@@ -13,8 +13,9 @@ check() { python3 - "$1" <<'PY'
 import json, sys
 r = sys.argv[1]; e = []
 bj = json.load(open(r + "/build.json")); secs = {s["id"]: s for s in bj["ui"]["sections"]}
+svc = set(bj["ui"].get("service_pages", []))   # #2156 each service's own Status / Exposure pages follow the declared ones
 if "auth" not in [p["id"] for p in secs["api"]["pages"]]: e.append("api tab has no Auth page")
-if [p["id"] for p in secs["sshd"].get("pages", [])] != ["doors", "sshd-auth"]: e.append("sshd tab is not Doors, Auth (page id sshd-auth: unique in the app, N12)")
+if [p["id"] for p in secs["sshd"].get("pages", []) if p["id"] not in svc] != ["doors", "sshd-auth"]: e.append("sshd tab is not Doors, Auth (page id sshd-auth: unique in the app, N12)")
 app = open(r + "/server/src/app.rs").read()
 for tab in ("api", "sshd"):
     sp = [s for s in bj["subpages"] if s["tab"] == tab and s["id"] == "auth"]
@@ -39,11 +40,15 @@ mutate "api Auth tab dropped"     build.json '"id": "auth",
             "label": "Auth",
             "icon": "verified_user",
             "pages": []
-          }
-        ]
-      },
-      {
-        "id": "home"' '"id": "x", "label": "X", "icon": "info", "pages": [] } ] }, { "id": "home"'
+          },
+          {
+            "id": "api_status"' '"id": "x",
+            "label": "Auth",
+            "icon": "verified_user",
+            "pages": []
+          },
+          {
+            "id": "api_status"'
 mutate "sshd Doors dropped"       build.json '"id": "doors"' '"id": "doorz"'
 mutate "sshd Auth route unserved" server/src/app.rs '"/__app__/api/sub/sshd-auth"' '"/__app__/api/sub/sshd-gone"'
 mutate "Shell not opening SshdSection" "$K/Shell.kt" 'SshdSection(page)' 'SshdPage()'

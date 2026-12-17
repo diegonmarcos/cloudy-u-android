@@ -275,24 +275,13 @@ PY
     rm -f "$OUT/c3-1955-graph-rev2-$n-412-table.png"
   done
   adb shell wm size reset; adb shell wm density reset; sleep 4
-  # #1955 C the Health debugger: every tab, then X-ray C3. The emulator has no token: the device-side state and the not-served routes must be said, not hidden.
-  open_page ops_health_health; sleep 2; shot c3-1955-health-overview 8
-  chk c3-1955-health-overview "Probe_now,Overview,Lights,Containers,VMs,Network_/_Mesh,This_phone,C3_token"
-  has c3-1955-health-overview "ROOT CAUSE" && bad "c3-1955-health-overview: a root cause is blamed on a token-less device"
-  for t in Lights Containers VMs "Network / Mesh" "More layers" Profile Cause; do
-    n="$(printf '%s' "$t" | tr 'A-Z /' 'a-z--' | tr -s -)"
-    tap_text c3-1955-health-overview "$t"; shot "c3-1955-health-$n" 4
+  # #2155 Obsv > Health: the five declared sub-pages (Summary | Infra | Services | Containers | Engines), each under the one header (counts, as-of stamp, Refresh).
+  # The emulator is off the mesh: the rows must say "not read" with the reason, none may read up or down.
+  for pg in summary infra services containers engines; do
+    open_page "ops_health_$pg"; sleep 3; shot "c3-2155-health-$pg" 6
+    chk "c3-2155-health-$pg" "Refresh,Down_0,Degraded_0,Up_0,Not_read"
   done
-  chk c3-1955-health-more-layers "not_served"
-  chk c3-1955-health-lights "Public,Private"
-  open_page ops_health_tests; sleep 2; shot c3-1955-health-tests-open 8
-  chk c3-1955-health-tests-open "Engines,C3_full,VMs,Services,Suites"
-  tap_text c3-1955-health-tests-open "C3 full"; shot c3-1955-health-xray-full 4
-  chk c3-1955-health-xray-full "C3_full,VMs,Services,Suites,X-ray"
-  for t in VMs Services Suites; do
-    n="$(printf '%s' "$t" | tr 'A-Z' 'a-z')"
-    tap_text c3-1955-health-xray-full "$t"; shot "c3-1955-health-xray-$n" 4
-  done
+  chk c3-2155-health-summary "Infra,Services,Containers,Engines"
 fi
 
 # #1954 the GH Releases Graph (the former Release page) behind the Table | Graph switch, and the Containers Table's deployed-state columns
@@ -305,32 +294,12 @@ if [ "$T" = all ] || [ "$T" = 1954 ]; then
   chk c3-1954-containers-drift "Live_state,Drift"
 fi
 
-# #1983 Ops > Health > Tests: every engine as a card, the mail card opened (history, reasons: no token on this emulator), X-ray C3 full fed by the engines
+# #1983, #2155 Obsv > Health > Engines: every engine as a row; the mail row's detail (verdict reason, history) opens in the sheet
 if [ "$T" = all ] || [ "$T" = 1983 ]; then
-  eng_open() { open_page ops_health_tests; sleep 2; shot "$1-pre" 2; tap_text "$1-pre" "Engines"; sleep 1; }   # the page keeps the last tab: open Engines explicitly
-  open_page ops_health_tests; sleep 2; shot c3-1983-tests-list 8
-  chk c3-1983-tests-list "Engines,C3_full,cloud-mail-health-full,cloud-health-full-daily,Run"
-  tap_text c3-1983-tests-list "cloud-mail-health-full"; shot c3-1983-mail-card 4
-  chk c3-1983-mail-card "HISTORY,no_verdict"
-  open_page ops_health_tests; sleep 2; shot c3-1983-tests-open 6
-  tap_text c3-1983-tests-open "C3 full"; shot c3-1983-xray-c3-full 4
-  chk c3-1983-xray-c3-full "fed_by,X-ray"
-  # the cards added by the owner check (security audits, cgc surfaces, vm-pilotd, CrowdSec, the lint workflows, the shell scripts' engines): the whole list, one swipe per half screen
-  eng_open c3-1983-list; sz="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)"; sw="${sz%x*}"; shh="${sz#*x}"
-  for n in $(seq -w 1 14); do   # one slow swipe (about a third of the screen, no fling) per shot, so no card falls between two shots
-    shot c3-1983-cards-s$n 2; adb shell input swipe $((sw / 2)) $((shh * 7 / 10)) $((sw / 2)) $((shh * 4 / 10)) 1500; sleep 1
-  done
-  cat "$OUT"/c3-1983-cards-s*.xml > "$OUT/c3-1983-cards-all.xml"
-  chk c3-1983-cards-all "leak-scan.yml,lint-secrets-coverage.yml,audit-credentials-coverage.sh,cloud-cgc-verify-surfaces.sh,vm-pilotd-test.yml,infra-sec+crowdsec,lint-agent-credential.yml,lint-pipeline.yml,licence-inventory-guard.yml,readme-check.yml,cloud-run-guard.yml,cloud-run-verify.yml"
-  chk c3-1983-cards-all "replaces_1+cicd/src/ops/cloud-health-all-vms.sh,replaces_1+cicd/src/ops/cloud-health-check-vm.sh,replaces_1+cicd/src/ops/cloud-health-full.sh,replaces_1+cicd/src/ops/cloud-health-http-public.sh,replaces_1+cicd/src/ops/cloud-health-http-private.sh,replaces_1+cicd/src/ops/cloud-health-mail-full.sh"
-  # the no-token reason is a tap target: it opens Cloud Account at Config import (or says why it could not)
-  open_page ops_health_tests; sleep 2; shot c3-1983-cards-notoken-pre 2
-  tap_text c3-1983-cards-notoken-pre "C3 full"; shot c3-1983-cards-notoken-before 2
-  tap_text c3-1983-cards-notoken-before "device: this device has no C3 token"; shot c3-1983-cards-notoken-tap 3
-  # the VMs tab lists the three devices after the VMs
-  open_page ops_health_tests; sleep 2; shot c3-1983-cards-vms-pre 3
-  tap_text c3-1983-cards-vms-pre "VMs"; shot c3-1983-cards-vms 3
-  chk c3-1983-cards-vms "DEVICES,SamsungA37,SamsungS21,SurfacePro8"
+  open_page ops_health_engines; sleep 3; shot c3-1983-engines-list 8
+  chk c3-1983-engines-list "Report_engines,cloud-mail-health-full,cloud-health-full-daily,Refresh"
+  tap_text c3-1983-engines-list "cloud-mail-health-full"; shot c3-1983-mail-detail 4
+  chk c3-1983-mail-detail "About,Verdict,Run,Close"
 fi
 
 adb logcat -d -t 3000 > "$OUT/logcat.txt" 2>/dev/null || true

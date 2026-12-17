@@ -29,8 +29,9 @@ for lit in FROZEN_PAGES:
     if '"' + lit not in pages + rd(K + "/ui/Links.kt"): bad.append("S1 Pages lost %r" % lit)
 for need in ["c3_status_summary", "c3_mode_edit", "c3_mode_view", "View only", "c3_master_keep_alive", "c3_sec_", "c3_status_api", '"MCP"', '"SSHD"', '"ADB SHELL"', "mcpTools"]:
     if need not in status: bad.append("S2 StatusPage lacks %s" % need)
-order = [home.find('SectionBand("%s"' % b) for b in ("summary", "pages", "api", "sshd", "adb")]
-if -1 in order or order != sorted(order): bad.append("S2 HomePage bands missing or out of order: %r" % order)
+# #2156 Home is the Summary list, the Exposure Mode table and VPN; each service's band is the Status page of that service (ServicePages.kt)
+order = [home.find(x) for x in ("SummaryTable(data)", "ExposureTable(h.tick, open)", 'SectionBand("vpn"')]
+if -1 in order or order != sorted(order): bad.append("S2 HomePage parts missing or out of order: %r" % order)
 if bj["power"]["default"]["keep_alive"] is not True: bad.append("S3 build.json keep_alive default is not ON")
 if 'flag(ctx, "keep_alive", true)' not in rd(K + "/PowerState.kt"): bad.append("S3 PowerState default is not ON")
 for need in ["c3_root_toggle_", "c3_root_chips_", '"page "', '"app "', '"serving "', "c3_root_serving_", "Open page", "Open app/folder", "View only"]:

@@ -3,6 +3,8 @@ package com.diegonmarcos.cloudwebserver.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -176,4 +178,48 @@ fun <T> DLoaded(load: Load<T>, what: String, body: @Composable (T) -> Unit) {
 @Composable
 fun DActs(content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = KitDensity.rowPadH, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { content() }
+}
+
+/**
+ * #2156 the big on/off toggle of a Summary row: a 60 x 34 dp pill, the knob slides, green (Tone.Up) when ON and the line colour when OFF, ON / OFF
+ * written in it; one touch target taller than the 48 dp row text. [enabled] false draws it dimmed (a service that cannot be switched here).
+ */
+@Composable
+fun BigToggle(on: Boolean, tag: String, enabled: Boolean = true, onToggle: (Boolean) -> Unit) {
+    val knob = androidx.compose.animation.core.animateDpAsState(if (on) 28.dp else 2.dp, label = "knob")
+    Box(
+        Modifier.width(60.dp).height(34.dp).alpha(if (enabled) 1f else 0.4f).background(if (on) Tone.Up else Tone.Line, RoundedCornerShape(17.dp)).testTag(tag)
+            .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onToggle),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(if (on) "ON" else "OFF", style = capStyle.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.padding(start = if (on) 8.dp else 0.dp, end = if (on) 0.dp else 8.dp).align(if (on) Alignment.CenterStart else Alignment.CenterEnd))
+        Box(Modifier.padding(start = knob.value).size(30.dp).background(MaterialTheme.colorScheme.surface, CircleShape))
+    }
+}
+
+/** #2156 a clear status pill: green UP / red DOWN, grey only while unread (null). */
+@Composable
+fun StatusPill(up: Boolean?, tag: String = "") {
+    val c = when (up) { true -> Tone.Up; false -> Tone.Bad; null -> Tone.Line }
+    Text(
+        when (up) { true -> "UP"; false -> "DOWN"; null -> "..." }, style = capStyle.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.background(c, RoundedCornerShape(11.dp)).padding(horizontal = 10.dp, vertical = 3.dp).let { if (tag.isNotEmpty()) it.testTag(tag) else it },
+    )
+}
+
+/** #2156 one Summary row: status pill, the service name and its one-line state (tap opens the service page), the big toggle at the right. */
+@Composable
+fun ServiceRow(name: String, up: Boolean?, msg: String, on: Boolean, tag: String, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().testTag(tag).padding(horizontal = KitDensity.rowPadH, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).testTag(tag + "_open"), verticalAlignment = Alignment.CenterVertically) {
+            StatusPill(up, tag + "_status")
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(name, style = bodyStyle.copy(fontWeight = FontWeight.Bold, fontSize = KitDensity.body * 1.15f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                if (msg.isNotEmpty()) Text(msg, style = capStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text("›", style = bodyStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp))
+        }
+        BigToggle(on, tag + "_toggle", onToggle = onToggle)
+    }
 }

@@ -220,7 +220,7 @@ async fn accept_loop(listener: TcpListener, config: Arc<Config>, policy: Policy,
             acc = listener.accept() => {
                 let (sock, peer) = match acc { Ok(x) => x, Err(_) => continue };
                 // THE GATE: judged by source address before any SSH byte is exchanged.
-                if !mesh_gate(peer.ip(), (policy.mesh_only)(), &policy.cidrs) {
+                if !mesh_gate(peer.ip(), (policy.mesh_only)(), &policy.cidrs) || crate::exposure::sshd_refuses(peer.ip()) {
                     note(&format!("dropped {} (outside loopback and the mesh ranges)", peer.ip()));
                     drop(sock);
                     continue;

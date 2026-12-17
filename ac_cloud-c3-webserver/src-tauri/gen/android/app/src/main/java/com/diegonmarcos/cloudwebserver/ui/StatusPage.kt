@@ -67,7 +67,23 @@ private fun edit(ctx: android.content.Context, go: () -> Unit) { if (UiMode.edit
 @Composable
 private fun ServiceStatusRows(rows: List<HomeModel.SRow>) { rows.forEach { DRow(it.key, it.value, up = it.up) } }
 
-/** Summary: one row per service with its three lights, the Mode switch and the three bulk actions with their live status messages. */
+/** #2156 the Summary's service rows: [name] as the Summary names it, the page its row opens, its on/off. */
+data class SumService(val name: String, val section: String, val page: String?, val tag: String)
+
+val SUMMARY_SERVICES = listOf(
+    SumService("Server", Decl.SECTION_CONFIGS, Decl.PAGE_SERVER_STATUS, "c3_sum_server"),
+    SumService("Pages", Decl.SECTION_PAGES, Decl.PAGE_PAGES_STATUS, "c3_sum_pages"),
+    SumService("API", Decl.SECTION_API, Decl.PAGE_API_STATUS, "c3_sum_api"),
+    SumService("SSHD", Decl.SECTION_SSHD, Decl.PAGE_SSHD_STATUS, "c3_sum_sshd"),
+    SumService("ADB Shell", Decl.SECTION_ADB_SHELL, Decl.PAGE_ADB_HOME, "c3_sum_adb"),
+)
+
+/**
+ * #2156 Summary: ONE list of the services. Each row = the service name, a clear green / red status ("UP" only when the service is on AND its
+ * real probe answered; every other state is red, grey only while the first read has not come back), the one-line state, and a big on/off
+ * toggle. Tapping the row opens the service's own page (Status view: the table this Summary used to hold). Below the list: the Mode switch
+ * and the three bulk actions, unchanged.
+ */
 @Composable
 fun SummaryTable(h: HomeData) {
     val ctx = LocalContext.current
@@ -81,21 +97,38 @@ fun SummaryTable(h: HomeData) {
     val pages = HomeModel.pages(pw, h.served); val api = HomeModel.api(pw, h.health); val ssh = HomeModel.sshd(h.sshd, pw)
     val sum = HomeModel.summaryRows(pw, h.health, h.served, h.sshd, h.adb, h.live)
     val state = HomeModel.summary(pw, listOf(pages, api, ssh), adbUp)
-    val goto = mapOf<String, () -> Unit>(
-        "Server" to { h.open(Decl.SECTION_CONFIGS, Decl.PAGE_SERVER) }, "Pages" to { h.open(Decl.SECTION_PAGES, Decl.PAGE_ALL) }, "API" to { h.open(Decl.SECTION_API, Decl.PAGE_TOPOLOGY) },
-        "SSHD" to { h.open(Decl.SECTION_SSHD, null) }, "ADB Shell" to { h.open(Decl.SECTION_ADB_SHELL, Decl.PAGE_ADB_STATUS) })
-    val tags = mapOf("Server" to "c3_sum_server", "Pages" to "c3_sum_pages", "API" to "c3_sum_api", "SSHD" to "c3_sum_sshd", "ADB Shell" to "c3_sum_adb")
+    val read = pw != null
+    fun toggled(name: String): Boolean = when (name) {
+        "Server" -> serverOn
+        "Pages" -> HomeModel.svcOn(pw, "pages") == true
+        "API" -> HomeModel.svcOn(pw, "api") == true
+        "SSHD" -> HomeModel.svcOn(pw, "sshd") == true
+        else -> adbUp == true
+    }
+    fun flip(name: String, to: Boolean) = edit(ctx) {
+        when (name) {
+            "Server" -> if (to) h.setPower("server", true) else h.askOff(false)
+            "Pages" -> h.setMany(HomeModel.svcSet("pages", to))
+            "API" -> h.setMany(HomeModel.svcSet("api", to))
+            "SSHD" -> h.setMany(HomeModel.svcSet("sshd", to))
+            else -> if (!h.live.owner) toast(ctx, "ADB Shell: this build links no ADB channel; open its page")
+                else scope.launch { started = "ADB: " + withContext(Dispatchers.IO) { runCatching { if (to) AdbOwnerSide.startServer(ctx) else AdbOwnerSide.stopServer(ctx) }.getOrElse { "failed (${it.javaClass.simpleName})" } }; h.bump() }
+        }
+    }
     DenseCard("Summary", "c3_status_summary", badges = { when (state) {
             SummaryState.UNKNOWN -> Badge("?"); SummaryState.STOPPED -> Badge("STOPPED"); SummaryState.ALL_DISABLED -> Badge("ALL DISABLED")
             SummaryState.STARTING -> Badge("STARTING", Tone.Down); SummaryState.ALL_UP -> Badge("ALL UP", Tone.Up); SummaryState.ATTENTION -> Badge("ATTENTION", Tone.Bad)
         } },
         trailing = { DLink("Device ›", "c3_home_goto_device") { h.open(Decl.SECTION_CONFIGS, Decl.PAGE_DEVICE) } }) {
-        // #1845 one row per service with its three lights, its state and, when it is not healthy, the cause named on the row
-        sum.forEach { r ->
-            DLights(r.name, r.lights, r.msg + (if (r.cause.isEmpty()) "" else " · ${r.cause}"), tags[r.name].orEmpty()) { goto[r.name]?.invoke() }
+        SUMMARY_SERVICES.forEach { svc ->
+            val r = sum.firstOrNull { it.name == svc.name }
+            val up = if (!read || r == null) null else r.lights.on == true && r.lights.healthy == true && !r.lights.disabled
+            ServiceRow(svc.name, up, if (r == null) "" else r.msg + (if (r.cause.isEmpty()) "" else " · ${r.cause}"), toggled(svc.name), svc.tag,
+                onOpen = { h.open(svc.section, svc.page) }, onToggle = { flip(svc.name, it) })
         }
         if (state == SummaryState.ATTENTION) HomeModel.attentionWhy(sum).takeIf { it.isNotEmpty() }?.let { DNote("Why ATTENTION: $it") }
-        DNote(HomeModel.LEGEND)
+        if (started.isNotEmpty()) DNote(started)
+        DNote("Green = on and its real probe answered. Tap a service for its table; the toggle turns it on or off.")
         DRow("Mode", if (UiMode.edit) "Edit (switches work)" else "View only (switches locked)")
         DActs {
             DAct((if (UiMode.edit) "● " else "○ ") + "Edit", "c3_mode_edit") { UiMode.edit = true }
@@ -113,7 +146,7 @@ fun SummaryTable(h: HomeData) {
         }
         // #2118 Keep Alive All governs the servers' keep-alive. It turns the ADB keep-alive OFF with them, but never ON: turning it on
         // silently armed the Wireless debugging keeper, which re-armed it on every new Wi-Fi network (Android's trust dialog). The ADB
-        // keep-alive is turned on only from its own switch (ADB table below).
+        // keep-alive is turned on only from its own switch (ADB table).
         val allKa = pw?.optBoolean("keep_alive") == true
         DActMsg(if (allKa) "Keep Alive All: turn OFF" else "Keep Alive All: turn ON", "c3_master_keep_alive", HomeModel.keepAliveMsg(pw, h.live) + (if (kept.isEmpty()) "" else " · $kept")) {
             edit(ctx) {

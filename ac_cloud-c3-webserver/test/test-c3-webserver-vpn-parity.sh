@@ -23,7 +23,7 @@ def check(src):
     home, status, reader, vmodel, report, model = (src[k] for k in ("home", "status", "reader", "vmodel", "report", "model"))
     # V
     h = home
-    if not (0 <= h.find("ServerTable(data)") < h.find("VpnTable(data")): bad.append("V1 the VPN table is not drawn after the Server table")
+    if not (0 <= h.find("ExposureTable(h.tick, open)") < h.find("VpnTable(data")): bad.append("V1 the VPN table is not drawn after the Summary and the Exposure table")   # #2156 the per-service tables moved to their service pages
     if "AidlBackend" not in reader or "getState(" not in reader or "getStatistics(" not in reader: bad.append("V2 VpnReader does not read the engine's INetBackend (AidlBackend)")
     if "127.0.0.1" in reader or "Api." in reader: bad.append("V3 VpnReader reads through the loopback server: a proxy, not the engine")
     if 'implementation(project(":libs:net"))' not in src["gradle"] or '"libs:net"' not in src["build"]: bad.append("V4 libs:net is not linked and declared")
@@ -78,7 +78,7 @@ def mut(name, key, a, b):
     if not check(s): print("  FAIL: mutation not caught:", name); return False
     print("  PASS: mutation turns red:", name); return True
 ok = all([
-    mut("VPN table before Server", "home", "VpnTable(data, vpn)", "ServerTableX(data); VpnTable"),
+    mut("VPN table before the Exposure table", "home", "ExposureTable(h.tick, open)", "VpnTable(data, h.vpn); ExposureTable(h.tick, open)"),
     mut("VPN read through a proxy", "reader", "AidlBackend(ctx", 'Api.get("127.0.0.1"); AidlBackend(ctx'),
     mut("one mesh row lost", "vmodel", '$l hub IP', '$l hub'),
     mut("listener back to one address", "meshlogs", "for addr in add {", "for addr in add.into_iter().take(1) { let _ = pick_bind(m.bind, &[], |_| true);"),

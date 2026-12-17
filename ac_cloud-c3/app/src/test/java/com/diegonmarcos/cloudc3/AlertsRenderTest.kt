@@ -117,9 +117,8 @@ class AlertsRenderTest {
         for (s in listOf("cloud-c3", "ac_cloud-c3", "[cloud-c3] crash: java.lang.IllegalStateException (v1.2.3)", "30m", "as of ${AlertsReader.asOf(now)}", "2 unread")) assertTrue("missing $s", x.any { it.contains(s) })
         val t = tags()
         for (f in listOf("name", "group", "unread", "last_time", "last_title")) assertTrue("field $f", AlertsTags.field(f) in t)
-        val order = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.TestTag] }.filter { it.startsWith("alerts_row:") }
-        assertEquals(listOf("app:cloud-c3", "app:cloud-drive", "app:cloud-camera"), order)
+        val top = listOf("app:cloud-c3", "app:cloud-drive", "app:cloud-camera").map { compose.onNodeWithTag(AlertsTags.row(it)).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("latest activity first, no post last: $top", top[0] < top[1] && top[1] < top[2])
         shot("alerts-apps-list.png")
     }
 
@@ -193,18 +192,21 @@ class AlertsRenderTest {
             return out
         }
         val now = walk(ops["pages"] as JsonArray, mutableMapOf())
-        // #2119 the one declared rename: Health > Health is Probes (the id, so every deep link and the `health` alias, is unchanged)
-        val renamed = mapOf("ops_health_health" to "Probes")
+        val renamed = emptyMap<String, String>()
         // the four moved pages took their new parent's prefix (the shell guard); the old ids are ui.aliases, the labels are unchanged
-        val movedIds = mapOf("obs_metrics" to "ops_health_metrics", "obs_stack" to "alerts_infra", "obs_alerts" to "alerts_infra", "obs_notify" to "alerts_infra")
+        val movedIds = mapOf("obs_stack" to "alerts_infra", "obs_alerts" to "alerts_infra", "obs_notify" to "alerts_infra")
         val lost = (before["pages"] as JsonArray).map { it as JsonObject }.filter { val id = (it["id"] as JsonPrimitive).content; now[movedIds[id] ?: id] != (renamed[id] ?: (it["label"] as JsonPrimitive).content) }
         // #2152 Observability, Alerts and Notify were removed by the owner's order; their data is reachable (ui.aliases -> Channels Infra, map in ticket #2152)
         val removedByOrder = setOf("Observability", "Alerts", "Notify")
-        assertTrue("Obsv pages lost or renamed: $lost", lost.filter { (it["label"] as JsonPrimitive).content !in removedByOrder }.isEmpty())
+        // #2155 Health was redesigned by order into Summary | Infra | Services | Containers | Engines: Uptime, Tests, the old Health (Probes) and Metrics are deleted pages whose ids are ui.aliases to one of the five
+        val redesigned2155 = setOf("ops_health_uptime", "ops_health_tests", "ops_health_health", "obs_metrics")
+        assertTrue("Obsv pages lost or renamed: $lost", lost.filter { (it["id"] as JsonPrimitive).content !in redesigned2155 && (it["label"] as JsonPrimitive).content !in removedByOrder }.isEmpty())
+        val aliases = (((build["ui"] as JsonObject)["aliases"] as JsonObject)["pages"] as JsonObject)
+        redesigned2155.forEach { id -> assertTrue("$id resolves to a Health sub-page", (aliases[id] as? JsonPrimitive)?.content.orEmpty().startsWith("ops/ops_health_")) }
         // the Logs pages MOVED, none removed: Metrics under Health, Observability (ntfy centre), Alerts and Notify under Alerts
         fun parentOf(id: String): String? = (ops["pages"] as JsonArray).map { it as JsonObject }.flatMap { g -> ((g["pages"] as? JsonArray).orEmpty()).map { (g["id"] as JsonPrimitive).content to (it as JsonObject) } }
             .firstOrNull { (it.second["id"] as JsonPrimitive).content == id }?.first
-        assertEquals("ops_health", parentOf("ops_health_metrics"))
+        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"), now.keys.filter { parentOf(it) == "ops_health" })
         listOf("alerts_stack", "alerts_alerts", "alerts_notify").forEach { assertEquals(it, null, parentOf(it)) }
         assertEquals("Logs keeps only its own page", listOf("obs_logs"), now.keys.filter { parentOf(it) == "obs" })
         assertEquals(listOf("alerts", "alerts_apps", "alerts_websites", "alerts_infra"), now.keys.filter { it.startsWith("alerts") })

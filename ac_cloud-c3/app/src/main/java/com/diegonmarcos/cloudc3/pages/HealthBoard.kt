@@ -1,0 +1,576 @@
+package com.diegonmarcos.cloudc3.pages
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * #2155 Obsv > Health, the pure half (no Android; HealthBoardTest runs it as it is). Health is five declared sub-pages, in this order:
+ * Summary | Infra | Services | Containers | Engines (build.json ui.sections[ops] pages[ops_health]).
+ *
+ * ONE row type for every page ([Row]: tone, title, one-line reason, a right-aligned metric, the facts of its detail sheet) and ONE rule for
+ * every status: a tone is the REAL state of the row's own source, read from the answer text in [In.reads]. A source that was not read (or
+ * could not be parsed) makes its rows [Tone.UNKNOWN] with the reason; it never reads up and it never reads down.
+ *
+ *   Infra       GET /v2/health/snapshot (the poller: reachable, latency, memory), GET /v2/health/uptime, GET /health/tier3/<vm> (df),
+ *               GET /security/wireguard (wg show)
+ *   Services    GET /alerts/channels?posts=0 (the prober's state of every declared app and website, the same state the alert report posts;
+ *               Obsv > Alerts reads only the channel names from this route, the state belongs here)
+ *   Containers  GET /health/deployed/<vm> (docker ps), the poller snapshot (docker stats), GET /v2/health/services/uptime
+ *   Engines     GET /reports/status, /reports/runs, /reports/data/<family>, and the GitHub Actions runs of the test workflows
+ *   Summary     the four areas above, nothing of its own
+ */
+object HealthBoard {
+    const val SUMMARY = "summary"
+    const val INFRA = "infra"
+    const val SERVICES = "services"
+    const val CONTAINERS = "containers"
+    const val ENGINES = "engines"
+
+    /** The five sub-pages in the declared order; the declared page id is [pageId]. */
+    val PAGES = listOf(SUMMARY, INFRA, SERVICES, CONTAINERS, ENGINES)
+
+    /** The four areas, most fundamental first: the order a problem is ranked in on Summary (a VM explains its containers, a container its service). */
+    val AREAS = listOf(INFRA, CONTAINERS, SERVICES, ENGINES)
+
+    /** The declared parent page (build.json ui.sections[ops] pages[ops_health]). */
+    const val PARENT = "ops_health"
+    fun pageId(page: String) = "${PARENT}_$page"
+    fun label(page: String) = when (page) { SUMMARY -> "Summary"; INFRA -> "Infra"; SERVICES -> "Services"; CONTAINERS -> "Containers"; ENGINES -> "Engines"; else -> page }
+
+    /** Worst first (the sort order). [word] is what the header, the filter and the detail sheet print. */
+    enum class Tone(val id: String, val word: String) { DOWN("down", "Down"), WARN("warn", "Degraded"), UNKNOWN("unknown", "Not read"), UP("up", "Up") }
+
+    data class Fact(val key: String, val value: String)
+
+    /**
+     * One row of any Health page. [page] is the area it belongs to (a Summary row keeps its own area, so a tap opens it there); [since] is when
+     * the state began (epoch ms, 0 = the source does not say); [action] is the label of the row's one action in its detail sheet ("" = none).
+     */
+    data class Row(
+        val id: String, val page: String, val tone: Tone, val title: String, val reason: String, val metric: String = "", val group: String = "",
+        val facts: List<Fact> = emptyList(), val since: Long = 0L, val url: String = "", val action: String = "",
+    )
+
+    /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
+    data class Read(val body: String?, val at: Long, val error: String? = null)
+
+    /** The header's stamp: [asOf] the oldest answer shown (0 = none), [errors] every source whose last refresh failed, [pending] a source not read yet. */
+    data class Stamp(val asOf: Long, val errors: List<String>, val pending: Boolean)
+
+    /** What a page is built from. [reads] by source path ([sources]); [vms] the mesh VMs; [entries] the declared containers. */
+    data class In(val vms: List<FleetModel.Vm>, val entries: List<ContainersModel.Entry>, val reads: Map<String, Read>, val now: Long)
+
+    /** A built page: [rows] in display order (grouped by [Row.group]), [counts] of the fleet behind it, [headline] the verdict or the page name. */
+    data class Board(val page: String, val rows: List<Row>, val counts: Map<Tone, Int>, val stamp: Stamp, val headline: String, val tone: Tone, val probe: String = "")
+
+    // ── sources ─────────────────────────────────────────────────────────────
+
+    /** posts=0: the prober's states only; the API does not read ntfy for it, so the answer never waits on ntfy. */
+    const val CHANNELS = "/alerts/channels?posts=0"
+    const val SNAPSHOT = "/v2/health/snapshot"
+    const val VM_UPTIME = "/v2/health/uptime?hours=24"
+    const val SVC_UPTIME = "/v2/health/services/uptime?hours=24"
+    const val WIREGUARD = "/security/wireguard"
+    const val REPORTS = "/reports/status"
+    const val RUNS = "/reports/runs"
+    const val GITHUB = "github:"
+    fun disk(vmId: String) = "/health/tier3/$vmId"
+    fun deployed(vmId: String) = "/health/deployed/$vmId"
+    fun report(family: String) = "/reports/data/$family"
+    fun github(file: String) = "${GITHUB}actions/workflows/$file/runs"
+
+    /** The test workflows whose runs the Engines page reads (cloudy-t-infra, public). */
+    val WORKFLOWS: List<String> get() = EnginesModel.ENGINES.mapNotNull { it.workflow }.distinct()
+
+    /** Every source of a page as (label, path); Summary reads the four areas' sources and none of its own. */
+    fun sources(page: String, vmIds: List<String>): List<Pair<String, String>> = when (page) {
+        INFRA -> listOf("VM poller" to SNAPSHOT, "VM uptime" to VM_UPTIME) + vmIds.map { "disk of $it" to disk(it) } + listOf("WireGuard" to WIREGUARD)
+        SERVICES -> listOf("prober" to CHANNELS)
+        CONTAINERS -> vmIds.map { "docker ps of $it" to deployed(it) } + listOf("VM poller" to SNAPSHOT, "container uptime" to SVC_UPTIME)
+        ENGINES -> listOf("report status" to REPORTS, "report runs" to RUNS) +
+            EnginesModel.ENGINES.mapNotNull { it.family }.distinct().map { "report $it" to report(it) } + WORKFLOWS.map { "workflow $it" to github(it) }
+        SUMMARY -> AREAS.flatMap { sources(it, vmIds) }.distinctBy { it.second }
+        else -> emptyList()
+    }
+
+    /** A page's sources in the form build.json declares them (`sources`): one entry per route, {vm} / {family} / {file} for the per-item ones. */
+    fun declaredSources(page: String): List<String> = sources(page, listOf("{vm}")).map { it.second.substringBefore('?') }.map { p ->
+        when {
+            p.startsWith("/reports/data/") -> "/reports/data/{family}"
+            p.startsWith(GITHUB) -> "${GITHUB}actions/workflows/{file}/runs"
+            else -> p
+        }
+    }.distinct()
+
+    fun stamp(page: String, i: In): Stamp {
+        val src = sources(page, i.vms.map { it.id })
+        val reads = src.map { it.first to i.reads[it.second] }
+        return Stamp(
+            reads.mapNotNull { it.second?.takeIf { r -> r.body != null }?.at }.minOrNull() ?: 0L,
+            reads.mapNotNull { (label, r) -> r?.error?.let { "$label: $it" } },
+            reads.any { it.second == null },
+        )
+    }
+
+    /** "as of 14:03 (5m ago)", "reading...", or "not read" when no source answered and none is pending. */
+    fun stampText(s: Stamp, now: Long): String = when {
+        s.asOf > 0 -> "as of ${clock(s.asOf)} (${ago(now, s.asOf)})" + if (s.pending) ", reading..." else ""
+        s.pending -> "reading..."
+        else -> "not read"
+    }
+
+    // ── text ────────────────────────────────────────────────────────────────
+
+    fun clock(ms: Long): String = if (ms <= 0) "-" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+
+    /** "just now", "5m ago", "3h ago", "2d ago" between [ms] and [now]. */
+    fun ago(now: Long, ms: Long): String {
+        if (ms <= 0) return "never"
+        val d = ((now - ms) / 1000).coerceAtLeast(0)
+        return when { d < 60 -> "just now"; d < 3600 -> "${d / 60}m ago"; d < 86_400 -> "${d / 3600}h ago"; else -> "${d / 86_400}d ago" }
+    }
+
+    /** A span as "45s", "5m", "3h", "2d". */
+    fun span(seconds: Long): String = when { seconds < 60 -> "${seconds}s"; seconds < 3600 -> "${seconds / 60}m"; seconds < 86_400 -> "${seconds / 3600}h"; else -> "${seconds / 86_400}d" }
+
+    fun pct(v: Double): String = (if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.1f", v)) + "%"
+
+    private fun iso(t: String): Long = runCatching { java.time.Instant.parse(t).toEpochMilli() }.getOrDefault(0L)
+    private fun why(r: Read?): String = when { r == null -> "reading..."; r.error != null -> r.error; else -> "the answer is not readable" }
+
+    // ── counts, filter, grouping ────────────────────────────────────────────
+
+    fun counts(rows: List<Row>): Map<Tone, Int> = Tone.values().associateWith { t -> rows.count { it.tone == t } }
+
+    /** "2 down · 1 degraded · 14 up · 3 not read", the zero parts left out; "nothing listed" for no rows. */
+    fun countsText(c: Map<Tone, Int>): String =
+        Tone.values().filter { (c[it] ?: 0) > 0 }.joinToString(" · ") { "${c[it]} ${it.word.lowercase()}" }.ifBlank { "nothing listed" }
+
+    /** The tone of a set of rows: down if any is down, degraded if any is, up if any was measured up, else not read. */
+    fun toneOf(rows: List<Row>): Tone = when {
+        rows.any { it.tone == Tone.DOWN } -> Tone.DOWN
+        rows.any { it.tone == Tone.WARN } -> Tone.WARN
+        rows.any { it.tone == Tone.UP } -> Tone.UP
+        else -> Tone.UNKNOWN
+    }
+
+    fun filter(rows: List<Row>, tone: Tone?): List<Row> = if (tone == null) rows else rows.filter { it.tone == tone }
+
+    /** The rows by group in the order the groups first appear; within a group worst first, then by title. */
+    fun grouped(rows: List<Row>): List<Pair<String, List<Row>>> =
+        rows.groupBy { it.group }.map { (g, rs) -> g to rs.sortedWith(compareBy<Row>({ it.tone.ordinal }, { it.title.lowercase() })) }
+
+    // ── answers ─────────────────────────────────────────────────────────────
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private fun parse(t: String): JsonElement? = runCatching { json.parseToJsonElement(t) }.getOrNull()
+    private fun JsonObject.prim(k: String): JsonPrimitive? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }
+    private fun JsonObject.s(k: String): String = prim(k)?.contentOrNull.orEmpty()
+    private fun JsonObject.d(k: String): Double? = prim(k)?.doubleOrNull
+    private fun JsonObject.l(k: String): Long? = prim(k)?.let { it.longOrNull ?: it.doubleOrNull?.toLong() }
+    private fun JsonObject.o(k: String): JsonObject? = this[k] as? JsonObject
+    private fun JsonObject.a(k: String): List<JsonObject> = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+
+    data class SnapContainer(val name: String, val state: String, val cpu: Double?, val mem: Double?)
+    data class SnapVm(val vm: String, val reachable: Boolean, val latencyMs: Long?, val memPercent: Double?, val memUsedMb: Long?, val memTotalMb: Long?, val error: String, val containers: List<SnapContainer>)
+
+    /** GET /v2/health/snapshot. [reason] is set (and [vms] empty) when the poller has no snapshot yet. */
+    data class Snapshot(val at: String, val ageS: Long?, val reason: String, val vms: List<SnapVm>)
+
+    /** null when [body] is not the snapshot answer. */
+    fun parseSnapshot(body: String): Snapshot? {
+        val o = parse(body) as? JsonObject ?: return null
+        if (!o.containsKey("snapshot")) return null
+        val s = o.o("snapshot") ?: return Snapshot("", null, o.s("reason").ifBlank { "the poller has no snapshot yet" }, emptyList())
+        return Snapshot(s.s("timestamp"), o.l("age_s"), "", s.a("vms").map { v ->
+            val m = v.o("mem")
+            SnapVm(v.s("vm"), v.prim("reachable")?.booleanOrNull == true, v.l("latency_ms"), m?.d("percent"), m?.l("usedMb"), m?.l("totalMb"), v.s("error"),
+                v.a("containers").map { c -> SnapContainer(c.s("name"), c.s("state"), c.d("cpu"), c.d("mem")) })
+        })
+    }
+
+    data class VmUp(val vm: String, val percent: Double, val checks: Int, val up: Int, val down: Int)
+    data class SvcUp(val vm: String, val name: String, val percent: Double?, val state: String, val restarts: Int, val ooms: Int, val observedS: Long, val lastEvent: String)
+
+    /** GET /v2/health/uptime: `{windowHours, vms:[{vm, uptimePercent, checks, up, down}]}`. */
+    fun parseVmUptime(body: String): List<VmUp>? {
+        val o = parse(body) as? JsonObject ?: return null
+        if (o["vms"] !is JsonArray) return null
+        return o.a("vms").map { VmUp(it.s("vm"), it.d("uptimePercent") ?: 0.0, (it.l("checks") ?: 0).toInt(), (it.l("up") ?: 0).toInt(), (it.l("down") ?: 0).toInt()) }
+    }
+
+    /** GET /v2/health/services/uptime: `{services:[{vm, name, uptime_pct, state, restarts, ooms, observed_s, last_event}]}`. */
+    fun parseSvcUptime(body: String): List<SvcUp>? {
+        val o = parse(body) as? JsonObject ?: return null
+        if (o["services"] !is JsonArray) return null
+        return o.a("services").map { SvcUp(it.s("vm"), it.s("name"), it.d("uptime_pct"), it.s("state"), (it.l("restarts") ?: 0).toInt(), (it.l("ooms") ?: 0).toInt(), it.l("observed_s") ?: 0, it.s("last_event")) }
+    }
+
+    /** One row of GET /alerts/channels: the prober's state of one declared app, website or web service ([since], [lastCheck] in epoch ms). */
+    data class Service(
+        val id: String, val section: String, val kind: String, val label: String, val group: String, val desc: String, val source: String,
+        val status: String, val reason: String?, val since: Long?, val lastCheck: Long?, val latencyMs: Long?, val http: Long?, val tlsDays: Long?,
+        val releaseAt: String?, val crashes: Long?, val probes: List<String>,
+    )
+    data class Services(val lastProbeRun: Long?, val rows: List<Service>)
+    const val STATE_UP = "up"
+    const val STATE_DOWN = "down"
+
+    /** null when [body] is not the channels answer. A row with no `status` reads "unknown": it was not probed. */
+    fun parseServices(body: String): Services? {
+        val o = parse(body) as? JsonObject ?: return null
+        if (o["rows"] !is JsonArray) return null
+        return Services(o.l("last_probe_run"), o.a("rows").map { r ->
+            Service(r.s("id"), r.s("section"), r.s("kind"), r.s("label").ifBlank { r.s("name") }, r.s("group"), r.s("desc"), r.s("source"),
+                r.s("status").ifBlank { "unknown" }, r.s("status_reason").ifBlank { null }, r.l("status_since"), r.l("last_check"), r.l("latency_ms"), r.l("http"), r.l("tls_days"),
+                r.s("release_at").ifBlank { null }, r.l("crashes"), (r["probes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
+        })
+    }
+
+    private fun snapshot(i: In): Snapshot? = i.reads[SNAPSHOT]?.body?.let { parseSnapshot(it) }
+    private fun services(i: In): Services? = i.reads[CHANNELS]?.body?.let { parseServices(it) }
+    private fun isVm(name: String, vm: FleetModel.Vm) = name == vm.id || name == vm.alias
+
+    // ── Infra ───────────────────────────────────────────────────────────────
+
+    /** A VM is degraded from this share of memory or disk in use. */
+    const val RESOURCE_WARN = 90.0
+    /** A WireGuard handshake is fresh up to this age: wg renews a live session every two minutes, a keepalive holds it; three minutes of silence is a stale link. */
+    const val HANDSHAKE_FRESH_S = 180L
+    const val VMS = "VMs"
+    const val MESH = "WireGuard mesh"
+
+    fun infraRows(i: In): List<Row> {
+        val snapRead = i.reads[SNAPSHOT]
+        val snap = snapshot(i)
+        val uptime = i.reads[VM_UPTIME]?.body?.let { parseVmUptime(it) }
+        val vmRows = i.vms.map { vm ->
+            val s = snap?.vms?.firstOrNull { isVm(it.vm, vm) }
+            val up = uptime?.firstOrNull { isVm(it.vm, vm) }
+            val diskRead = i.reads[disk(vm.id)]
+            val du = diskRead?.body?.let { FleetModel.parseDisks(it) }?.let { m -> m[vm.id] ?: m[vm.alias] ?: m.values.firstOrNull() }
+            val diskPct = du?.percent?.trim()?.removeSuffix("%")?.toDoubleOrNull()
+            val mem = s?.memPercent
+            val tone = when {
+                s == null -> Tone.UNKNOWN
+                !s.reachable -> Tone.DOWN
+                (mem ?: 0.0) >= RESOURCE_WARN || (diskPct ?: 0.0) >= RESOURCE_WARN -> Tone.WARN
+                else -> Tone.UP
+            }
+            val reason = when {
+                snap == null -> "not read: ${why(snapRead)}"
+                snap.reason.isNotBlank() -> "not read: ${snap.reason}"
+                s == null -> "not in the poller snapshot"
+                !s.reachable -> "unreachable: ${s.error.ifBlank { "the probe got no answer" }}"
+                else -> listOfNotNull(
+                    s.latencyMs?.let { "$it ms" }, mem?.let { "memory ${pct(it)}" }, diskPct?.let { "disk ${pct(it)}" }, "${s.containers.size} containers running",
+                ).joinToString(" · ")
+            }
+            Row("vm:${vm.id}", INFRA, tone, vm.alias, reason, up?.let { "${pct(it.percent)} 24h" }.orEmpty(), VMS, buildList<Fact> {
+                add(Fact("VM", vm.id))
+                add(Fact("Mesh address", vm.wgIp.orEmpty()))
+                vm.wgRole?.let { add(Fact("Mesh role", it)) }
+                add(Fact("Provider", listOfNotNull(vm.provider, vm.region, vm.size).joinToString(" · ")))
+                if (s != null) {
+                    add(Fact("Reachable", if (s.reachable) "yes" else "no"))
+                    s.latencyMs?.let { add(Fact("Probe round trip", "$it ms")) }
+                    if (s.memUsedMb != null && s.memTotalMb != null) add(Fact("Memory", "${s.memUsedMb} MB of ${s.memTotalMb} MB" + (mem?.let { " (${pct(it)})" } ?: "")))
+                    add(Fact("Containers running", s.containers.size.toString()))
+                    if (s.error.isNotBlank()) add(Fact("Probe error", s.error))
+                }
+                add(Fact("Disk", du?.line() ?: "not read: ${why(diskRead)}"))
+                add(Fact("Uptime 24 h", up?.let { "${pct(it.percent)} (${it.up} up, ${it.down} down of ${it.checks} checks)" } ?: "not read: ${why(i.reads[VM_UPTIME])}"))
+                snap?.at?.takeIf { it.isNotBlank() }?.let { add(Fact("Poller tick", it + (snap?.ageS?.let { a -> " (${span(a)} old)" } ?: ""))) }
+            })
+        }
+        return vmRows + meshRows(i)
+    }
+
+    /** One row per VM that reported its WireGuard peers. A stale link to another VM degrades the row; a sleeping phone or laptop does not. */
+    fun meshRows(i: In): List<Row> {
+        val read = i.reads[WIREGUARD]
+        val wg = read?.body?.let { NetLive.parseWireguard(it) } ?: return listOf(Row("mesh", INFRA, Tone.UNKNOWN, "WireGuard peers", "not read: ${why(read)}", group = MESH))
+        val vmIps = i.vms.mapNotNull { it.wgIp }.toSet()
+        return wg.map { v ->
+            val peers = v.peers.map { p ->
+                val ip = p.allowedIps.firstOrNull().orEmpty()
+                Triple(p, ip, NetLive.handshakeAgeS(p.latestHandshake))
+            }
+            fun fresh(age: Long?) = age != null && age <= HANDSHAKE_FRESH_S
+            val freshN = peers.count { fresh(it.third) }
+            val staleVms = peers.filter { !fresh(it.third) && it.second.substringBefore('/') in vmIps }
+            val tone = when {
+                peers.isEmpty() -> Tone.UNKNOWN
+                freshN == 0 -> Tone.DOWN
+                staleVms.isNotEmpty() -> Tone.WARN
+                else -> Tone.UP
+            }
+            val reason = when {
+                peers.isEmpty() -> "no peers read (no WireGuard on this VM, or the read failed)"
+                freshN == 0 -> "no peer has a fresh handshake"
+                staleVms.isNotEmpty() -> "stale link to ${staleVms.joinToString(", ") { it.second.substringBefore('/') }}"
+                else -> "$freshN of ${peers.size} peers with a fresh handshake"
+            }
+            val newest = peers.mapNotNull { it.third }.minOrNull()
+            Row("mesh:${v.vm}", INFRA, tone, v.vm, reason, newest?.let { span(it) }.orEmpty(), MESH,
+                listOf(Fact("Peers", "${peers.size} ($freshN fresh, handshake within ${HANDSHAKE_FRESH_S / 60} min)")) + peers.map { (p, ip, age) ->
+                    Fact(ip.ifBlank { "peer" }, listOf(age?.let { "handshake ${span(it)} ago" } ?: "no handshake", p.endpoint.ifBlank { "no endpoint" }, p.transfer).filter { it.isNotBlank() }.joinToString(" · "))
+                })
+        }
+    }
+
+    // ── Services ────────────────────────────────────────────────────────────
+
+    /** A certificate with this many days left (or fewer) degrades a service that is otherwise up. */
+    const val TLS_WARN_DAYS = 7L
+    /** The channel sections that are services with health checks (the Infra channels are message topics, not services). */
+    val SERVICE_SECTIONS = listOf("apps" to "Apps", "websites" to "Websites")
+
+    fun serviceRows(i: In): List<Row> {
+        val read = i.reads[CHANNELS]
+        val snap = services(i) ?: return listOf(Row("services", SERVICES, Tone.UNKNOWN, "Apps and websites", "not read: ${why(read)}"))
+        return SERVICE_SECTIONS.flatMap { (section, group) ->
+            snap.rows.filter { it.section == section }.map { c ->
+                val tls = c.tlsDays
+                val tone = when {
+                    c.status == STATE_DOWN -> Tone.DOWN
+                    c.status != STATE_UP -> Tone.UNKNOWN
+                    tls != null && tls <= TLS_WARN_DAYS -> Tone.WARN
+                    else -> Tone.UP
+                }
+                val reason = when (tone) {
+                    Tone.DOWN -> c.reason ?: "down, the prober recorded no reason"
+                    Tone.UNKNOWN -> c.reason ?: "not probed yet"
+                    Tone.WARN -> "certificate expires in $tls days"
+                    Tone.UP -> listOfNotNull(c.http?.let { "HTTP $it" }, c.latencyMs?.let { "$it ms" }, tls?.let { "TLS $it d" }).joinToString(" · ").ifBlank { "up" }
+                }
+                val since = c.since ?: 0L
+                val metric = when {
+                    tone == Tone.DOWN && since > 0 -> span((i.now - since).coerceAtLeast(0) / 1000)
+                    tone == Tone.UP -> c.latencyMs?.let { "$it ms" }.orEmpty()
+                    else -> ""
+                }
+                Row("svc:${c.id}", SERVICES, tone, c.label, reason, metric, group, buildList<Fact> {
+                    add(Fact("Kind", listOf(c.kind, c.group).filter { it.isNotBlank() }.joinToString(" · ")))
+                    c.probes.forEach { add(Fact("Check", it)) }
+                    if (since > 0) add(Fact("In this state since", "${clock(since)} (${ago(i.now, since)})"))
+                    c.lastCheck?.takeIf { it > 0 }?.let { add(Fact("Last check", "${clock(it)} (${ago(i.now, it)})")) }
+                    c.http?.let { add(Fact("HTTP", it.toString())) }
+                    c.latencyMs?.let { add(Fact("Latency", "$it ms")) }
+                    tls?.let { add(Fact("Certificate", "$it days left")) }
+                    c.releaseAt?.let { add(Fact("Release", it)) }
+                    c.crashes?.let { add(Fact("Crashes", it.toString())) }
+                    if (c.desc.isNotBlank()) add(Fact("About", c.desc))
+                    if (c.source.isNotBlank()) add(Fact("Declared in", c.source))
+                }, since, c.probes.firstNotNullOfOrNull { p -> p.split(' ').firstOrNull { it.startsWith("https://") && ".mesh." !in it } }.orEmpty())
+            }
+        }
+    }
+
+    // ── Containers ──────────────────────────────────────────────────────────
+
+    /** This many restarts in 24 h (or one OOM kill) degrade a container that is running now. */
+    const val RESTART_WARN = 3
+
+    /** "healthy", "unhealthy", "health: starting" out of a docker ps status, "no healthcheck" when it carries none. */
+    fun dockerHealth(status: String): String = Regex("\\(([^)]*)\\)").find(status)?.groupValues?.get(1) ?: "no healthcheck"
+
+    fun containerRows(i: In): List<Row> {
+        val snap = snapshot(i)
+        val svcRead = i.reads[SVC_UPTIME]
+        val svc = svcRead?.body?.let { parseSvcUptime(it) }
+        return i.vms.flatMap { vm ->
+            val read = i.reads[deployed(vm.id)]
+            val body = read?.body
+            val dep: TopologyModel.Deployed? = when {
+                read == null -> null
+                body != null -> TopologyModel.parseDeployed(vm.id, body)
+                else -> TopologyModel.Deployed.Blind(read.error ?: "not read")
+            }
+            val boxes = (dep as? TopologyModel.Deployed.Seen)?.boxes.orEmpty()
+            val stats = snap?.vms?.firstOrNull { isVm(it.vm, vm) }?.containers.orEmpty()
+            val declared = i.entries.filter { it.host == vm.alias && it.role != "repo" }
+            fun facts(name: String, status: String?, image: String, e: ContainersModel.Entry?): Pair<List<Fact>, String> {
+                val st = stats.firstOrNull { it.name == name }
+                val up = svc?.firstOrNull { it.name == name && isVm(it.vm, vm) }
+                val f = buildList<Fact> {
+                    add(Fact("VM", vm.alias))
+                    if (e != null && e.service.isNotBlank()) add(Fact("Service", e.service))
+                    add(Fact("State", status ?: "not in docker ps"))
+                    if (status != null) add(Fact("Health", dockerHealth(status)))
+                    if (image.isNotBlank()) add(Fact("Image running", image))
+                    if (e != null && e.image.isNotBlank()) add(Fact("Image declared", e.image))
+                    st?.cpu?.let { add(Fact("CPU", pct(it))) }
+                    st?.mem?.let { add(Fact("Memory", pct(it))) }
+                    if (up != null) {
+                        add(Fact("Uptime 24 h", up.percent?.let { pct(it) } ?: "not observed"))
+                        add(Fact("Restarts 24 h", up.restarts.toString()))
+                        add(Fact("OOM kills 24 h", up.ooms.toString()))
+                        if (up.lastEvent.isNotBlank()) add(Fact("Last event", up.lastEvent))
+                    } else add(Fact("Uptime 24 h", if (svc == null) "not read: ${why(svcRead)}" else "not observed in the window"))
+                    if (e != null && e.dns.isNotBlank()) add(Fact("Mesh name", e.dns + (e.port?.let { ":$it" } ?: "")))
+                }
+                return f to (st?.mem?.let { "mem ${pct(it)}" } ?: up?.percent?.let { pct(it) }.orEmpty())
+            }
+            val rows = declared.map { e ->
+                val box = boxes.firstOrNull { it.name == e.name }
+                val up = svc?.firstOrNull { it.name == e.name && isVm(it.vm, vm) }
+                val flapping = up != null && (up.restarts >= RESTART_WARN || up.ooms > 0)
+                val (tone, reason) = when {
+                    dep == null -> Tone.UNKNOWN to "not read: ${why(read)}"
+                    dep is TopologyModel.Deployed.Blind -> Tone.UNKNOWN to "VM not read: ${dep.why}"
+                    box == null -> Tone.DOWN to "declared, not running"
+                    !box.status.startsWith("Up") -> Tone.DOWN to box.status
+                    box.status.contains("unhealthy") -> Tone.DOWN to box.status
+                    box.status.contains("starting") -> Tone.WARN to box.status
+                    flapping -> Tone.WARN to "${box.status} · ${up?.restarts ?: 0} restarts, ${up?.ooms ?: 0} OOM kills in 24 h"
+                    else -> Tone.UP to box.status
+                }
+                val (f, metric) = facts(e.name, box?.status, box?.image.orEmpty(), e)
+                Row("ctr:${vm.id}/${e.name}", CONTAINERS, tone, e.name, reason, metric, vm.alias, f)
+            }
+            val undeclared = boxes.filter { b -> declared.none { it.name == b.name } }.map { b ->
+                val up = b.status.startsWith("Up") && !b.status.contains("unhealthy")
+                val (f, metric) = facts(b.name, b.status, b.image, null)
+                Row("ctr:${vm.id}/${b.name}", CONTAINERS, if (up) Tone.UP else Tone.DOWN, b.name, "${b.status} · not declared", metric, vm.alias, f)
+            }
+            rows + undeclared
+        }
+    }
+
+    // ── Engines ─────────────────────────────────────────────────────────────
+
+    private fun result(r: Read?): FleetLive.Result? {
+        val body = r?.body
+        return when {
+            r == null -> null
+            body != null -> FleetLive.Result.Body(body)
+            else -> FleetLive.Result.Failed(r.error ?: "not read")
+        }
+    }
+
+    /** The engine's body as the Engines model classifies it: the last run of its workflow, its published report, or the reason there is neither. */
+    fun engineBody(e: EnginesModel.Engine, i: In): EnginesModel.Body {
+        val wf = e.workflow
+        val family = e.family
+        return when {
+            wf != null -> i.reads[github(wf)]?.let { r -> EnginesModel.classifyWorkflow(wf, if (r.body != null) "OK" else r.error.orEmpty().substringBefore(':'), r.body) } ?: EnginesModel.Body.Idle
+            family != null -> result(i.reads[report(family)])?.let { EnginesModel.classify(e, it) } ?: EnginesModel.Body.Idle
+            else -> EnginesModel.Body.Why(e.note.ifBlank { "no report" })
+        }
+    }
+
+    fun engineGroup(e: EnginesModel.Engine): String = when (e.tag) { "rust" -> "Report engines"; "gha" -> "Test workflows"; else -> "Scripts and containers" }
+
+    fun engineRows(i: In): List<Row> {
+        val fresh = i.reads[REPORTS]?.body?.let { EnginesModel.parseStatus(it) }.orEmpty()
+        val runsRead = i.reads[RUNS]
+        val apiRuns = runsRead?.body?.let { EnginesModel.parseRuns(it) }
+        return EnginesModel.ENGINES.map { e ->
+            val body = engineBody(e, i)
+            val fr = e.family?.let { fresh[it] }
+            val stale = fr?.stale == true
+            val got = (body as? EnginesModel.Body.Got)?.report
+            val last = (body as? EnginesModel.Body.Last)?.run
+            val tone = when (EnginesModel.verdictWord(body)) {
+                "PASS" -> if (stale) Tone.WARN else Tone.UP
+                "WARN" -> Tone.WARN
+                "FAIL" -> Tone.DOWN
+                null, "RUNNING", "UNKNOWN" -> Tone.UNKNOWN
+                else -> Tone.WARN
+            }
+            val reason = if (got != null) "${got.verdict} · pass ${got.pass} · warn ${got.warn} · fail ${got.fail}" + (if (stale) " · stale" else "") else EnginesModel.verdictText(body)
+            val at = last?.let { iso(it.createdAt) } ?: 0L
+            val metric = if (at > 0) ago(i.now, at) else fr?.ageHours?.let { "${it}h ago" }.orEmpty()
+            val wf = e.workflow
+            val history = if (wf != null) i.reads[github(wf)]?.body?.let { EnginesModel.parseWorkflowRuns(it) } else if (e.origin == "reports") apiRuns else null
+            Row("engine:${e.id}", ENGINES, tone, e.title, reason, metric, engineGroup(e), buildList<Fact> {
+                add(Fact("About", e.blurb))
+                add(Fact("Source", "${e.dir} [${e.tag}]"))
+                if (e.note.isNotBlank()) add(Fact("Note", e.note))
+                if (e.needsRewrite) add(Fact("Rewrite", EnginesModel.REWRITE))
+                EnginesModel.replacedLines(e.id).forEach { add(Fact("Replaces", it.removePrefix("replaces "))) }
+                add(Fact("Verdict", EnginesModel.verdictText(body)))
+                if (last != null) add(Fact("Last run", "${last.createdAt} · ${EnginesModel.runSeconds(last)} · ${last.event} · #${last.id} · ${last.status}/${last.conclusion.ifBlank { "-" }}"))
+                if (got != null) add(Fact("Last run", "${got.generated.ifBlank { "n/a" }} · ${EnginesModel.durationText(got.durationMs)}"))
+                if (e.family != null) add(Fact("Published", EnginesModel.freshText(fr)))
+                got?.extra?.forEach { (k, v) -> add(Fact(k, v)) }
+                got?.phases?.forEach { ph ->
+                    add(Fact("Phase ${ph.id}", "pass ${ph.pass} · warn ${ph.warn} · fail ${ph.fail} · ${ph.checks.size} checks"))
+                    ph.checks.filter { it.status == "fail" || it.status == "warn" }.take(MAX_CHECKS).forEach { c ->
+                        add(Fact("${c.status.uppercase()} ${ph.id}", c.name + c.fields.filter { it.first != "name" }.take(6).joinToString("") { "\n${it.first}: ${it.second}" }))
+                    }
+                }
+                when {
+                    history == null && e.origin == "reports" -> add(Fact("History", "not read: ${why(runsRead)}"))
+                    history == null && wf != null -> add(Fact("History", "not read: ${why(i.reads[github(wf)])}"))
+                    history == null -> add(Fact("History", "no workflow runs this"))
+                    history.isEmpty() -> add(Fact("History", "no runs listed"))
+                    else -> history.take(MAX_HISTORY).forEach { add(Fact("Run", "${it.createdAt} · ${it.status}/${it.conclusion.ifBlank { "-" }} · ${EnginesModel.runSeconds(it)} · ${it.event} · #${it.id}")) }
+                }
+            }, at, action = if (EnginesModel.canRun(e)) "Run" else "")
+        }
+    }
+
+    const val MAX_CHECKS = 20
+    const val MAX_HISTORY = 8
+
+    // ── pages ───────────────────────────────────────────────────────────────
+
+    fun areaRows(page: String, i: In): List<Row> = when (page) {
+        INFRA -> infraRows(i)
+        SERVICES -> serviceRows(i)
+        CONTAINERS -> containerRows(i)
+        ENGINES -> engineRows(i)
+        else -> emptyList()
+    }
+
+    const val AREAS_GROUP = "Areas"
+    const val PROBLEMS_GROUP = "Problems now"
+    /** Summary lists this many problems; the rest are on their own pages (the header counts all of them). */
+    const val MAX_PROBLEMS = 12
+    fun areaRowId(page: String) = "area:$page"
+
+    /** "Last probe run 14:02 (3m ago) by the c3 API prober · apps 51 up, 10 down · websites 36 up, 60 down"; "" when the prober was not read. */
+    fun probeLine(i: In): String {
+        val snap = services(i) ?: return ""
+        val run = snap.lastProbeRun ?: 0L
+        fun part(section: String): String {
+            val rows = snap.rows.filter { it.section == section }
+            val up = rows.count { it.status == STATE_UP }
+            val down = rows.count { it.status == STATE_DOWN }
+            return "$section $up up, $down down" + if (rows.size > up + down) ", ${rows.size - up - down} unknown" else ""
+        }
+        return "Last probe run " + (if (run > 0) "${clock(run)} (${ago(i.now, run)})" else "not recorded") + " by the c3 API prober · " + SERVICE_SECTIONS.joinToString(" · ") { part(it.first) }
+    }
+
+    /** The Summary headline: "All up" only when nothing was left unread ([unread] rows), else plainly "Up". */
+    fun verdictWord(t: Tone, unread: Int): String = when (t) { Tone.DOWN -> "Down"; Tone.WARN -> "Degraded"; Tone.UP -> if (unread == 0) "All up" else "Up"; Tone.UNKNOWN -> "Not read" }
+
+    fun build(page: String, i: In): Board {
+        if (page != SUMMARY) {
+            val rows = areaRows(page, i)
+            return Board(page, rows, counts(rows), stamp(page, i), label(page), toneOf(rows), if (page == SERVICES) probeLine(i) else "")
+        }
+        val per = AREAS.associateWith { areaRows(it, i) }
+        val all = per.values.flatten()
+        val areas = AREAS.map { a ->
+            val rows = per.getValue(a)
+            val st = stamp(a, i)
+            Row(areaRowId(a), a, toneOf(rows), label(a), countsText(counts(rows)), if (st.asOf > 0) clock(st.asOf) else "", AREAS_GROUP)
+        }
+        val problems = all.filter { it.tone == Tone.DOWN || it.tone == Tone.WARN }
+            .sortedWith(compareBy<Row>({ it.tone.ordinal }, { AREAS.indexOf(it.page) }, { if (it.since > 0) it.since else Long.MAX_VALUE }, { it.title.lowercase() }))
+        val shown = problems.take(MAX_PROBLEMS).map { it.copy(group = PROBLEMS_GROUP + if (problems.size > MAX_PROBLEMS) " ($MAX_PROBLEMS of ${problems.size})" else "", title = "${label(it.page)} · ${it.title}") }
+        val tone = toneOf(all)
+        return Board(SUMMARY, areas + shown, counts(all), stamp(SUMMARY, i), verdictWord(tone, all.count { it.tone == Tone.UNKNOWN }), tone, probeLine(i))
+    }
+}

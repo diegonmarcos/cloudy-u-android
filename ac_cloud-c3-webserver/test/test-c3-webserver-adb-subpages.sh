@@ -36,7 +36,7 @@ NOT_ON_SERVER = ["ShellBroker.exec", "AdbShellPage()", "AdbReadiness.connect", "
 def check(bj, owner, server, shell, wpage, decl):
     bad = []
     secs = {s["id"]: s for s in bj["ui"]["sections"]}
-    got = [(p["id"], p["label"]) for p in (secs.get("adb_shell") or {}).get("pages") or []]
+    got = [(p["id"], p["label"]) for p in (secs.get("adb_shell") or {}).get("pages") or [] if p["id"] not in bj["ui"].get("service_pages", [])]   # #2156 service pages are not the owner's sub pages
     if got != ORDER: bad.append("N1 build.json::ui adb_shell pages %r, want %r" % (got, ORDER))
     for pid, _ in ORDER:
         c = "PAGE_" + pid.upper()
@@ -72,7 +72,7 @@ def mut(name, **kw):
     a = dict(bj=json.loads(json.dumps(bj)), owner=owner, server=server, shell=shell, wpage=wpage, decl=decl); a.update(kw)
     red = bool(check(**a)); print(("  PASS: " if red else "  FAIL: ") + "mutation turns red: " + name); fails += 0 if red else 1
 b2 = json.loads(json.dumps(bj)); [s for s in b2["ui"]["sections"] if s["id"] == "adb_shell"][0]["pages"].reverse(); mut("pages reordered", bj=b2)
-b3 = json.loads(json.dumps(bj)); [s for s in b3["ui"]["sections"] if s["id"] == "adb_shell"][0]["pages"].pop(); mut("a page undeclared", bj=b3)
+b3 = json.loads(json.dumps(bj)); [s for s in b3["ui"]["sections"] if s["id"] == "adb_shell"][0]["pages"].remove([p for p in [s for s in b3["ui"]["sections"] if s["id"] == "adb_shell"][0]["pages"] if p["id"] == "adb_all"][0]); mut("a page undeclared", bj=b3)
 mut("custom tab row back", owner=owner + "\nRow(Modifier.horizontalScroll(s)) {}")
 mut("shared second row dropped", shell=shell.replace("NavSectionLayout(", "XLayout("))
 for n in list(OLD) + list(LIBTABS): mut("drop " + n, owner=owner.replace(n, "X"))

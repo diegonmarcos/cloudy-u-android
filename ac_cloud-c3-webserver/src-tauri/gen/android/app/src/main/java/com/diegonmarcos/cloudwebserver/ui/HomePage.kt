@@ -34,15 +34,60 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Home (#1834, #1836): the Summary (three real lights per service and for the Server, Start/Stop All, Keep Alive All, Probe All) and then one table per service,
- * Pages, API, SSHD, ADB Shell (StatusPage.kt), each with its whole control chain. The tables of the previous Home are folded into the
- * service they describe (rule 16: test-c3-webserver-home-dense.sh holds every field); the device report stays on Configs > Device.
- * Drawn as the dense console of #1723 (Dense.kt, KitDensity).
+ * Home (#1834, #1836, #2156): the Summary is ONE list of the services (name, a clear green/red status, a big on/off toggle; a tap opens the
+ * service's own page), the Exposure Mode table, the three bulk actions, the VPN table and the Markdown export. The detailed table each
+ * service used to carry here (Pages, API, SSHD, ADB Shell, Server: StatusPage.kt) now lives on that service's own page as its Status
+ * view ([ServiceStatusPage]), unchanged (test-c3-webserver-service-pages-2156.sh holds every field). The device report stays on Configs > Device.
  */
 @Composable
 fun HomePage(open: (String, String?) -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val h = rememberHomeScope(open)
+    val data = h.data
+    DensePage("c3_home") {
+        DActs { DAct("Refresh", "c3_home_refresh") { h.bump() } }
+        if (h.powerErr != null) DErr("power: ${h.powerErr}")
+        SummaryTable(data)
+        ExposureTable(h.tick, open)
+        SectionBand("vpn", "VPN")
+        VpnTable(data, h.vpn)
+        // #1845 the whole page as Markdown, from the same models the tables draw
+        DenseCard("Export", "c3_home_export") {
+            DActs {
+                DAct("Export all to Md", "c3_home_export_md") { shareMarkdown(ctx, HomeReport.markdown(data, h.vpn, homeStamp())) }
+                DAct("Copy all", "c3_home_copy_all") { copyText(ctx, "Home", HomeReport.markdown(data, h.vpn, homeStamp())) }
+            }
+        }
+    }
+    h.OffDialog()
+}
+
+/** Everything a page of the Home family reads, loaded once per page: the live data, the VPN reading, the refresh tick and the Server-OFF question. */
+class HomeScope(val data: HomeData, val vpn: VpnReading?, val tick: Int, val bump: () -> Unit, val powerErr: String?, private val confirmOff: androidx.compose.runtime.MutableState<Boolean?>, private val actions: Actions) {
+    /** The "Turn the Server OFF?" question (true = Stop All, the ADB server goes down too). Draw it once per page. */
+    @Composable
+    fun OffDialog() {
+        val ctx = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val ask = confirmOff.value ?: return
+        AlertDialog(
+            onDismissRequest = { confirmOff.value = null },
+            title = { Text("Turn the Server OFF?") },
+            text = { Text("Served pages, sshd, DNS and sites stop. This admin page stays up, so you can turn it back ON here.") },
+            confirmButton = { TextButton({
+                confirmOff.value = null
+                actions.post(Api.POWER, JSONObject().put("server", false)) { "Applied" }
+                if (ask) scope.launch { withContext(Dispatchers.IO) { runCatching { AdbOwnerSide.stopServer(ctx) } }; bump() }
+            }) { Text("Turn OFF") } },
+            dismissButton = { TextButton({ confirmOff.value = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** #2156 the reads every page of the Home family needs (Summary, each service's Status view): the server's own routes, the ADB owner's live reads, the VPN engine. */
+@Composable
+fun rememberHomeScope(open: (String, String?) -> Unit): HomeScope {
+    val ctx = LocalContext.current
     val (tick, bump) = rememberTick()
     val power = rememberObj(Api.POWER, tick)
     val serving = rememberObj(Api.SERVING, tick)
@@ -71,50 +116,15 @@ fun HomePage(open: (String, String?) -> Unit) {
     val vpnDecl = (power as? Load.Ok)?.value?.optJSONObject("vpn")
     LaunchedEffect(tick, vpnDecl) { if (vpnDecl != null) vpn = withContext(Dispatchers.IO) { runCatching { VpnReader.read(ctx, vpnDecl) }.getOrDefault(vpn) } }
     val actions = rememberActions(bump)
-    var confirmOff by remember { mutableStateOf<Boolean?>(null) }   // non-null = the Server OFF question is open (true = Stop All, ADB goes down too)
+    val confirmOff = remember { mutableStateOf<Boolean?>(null) }   // non-null = the Server OFF question is open (true = Stop All, ADB goes down too)
     val data = HomeData(
         (power as? Load.Ok)?.value, (health as? Load.Ok)?.value, (serving as? Load.Ok)?.value, (served as? Load.Ok)?.value, (sshd as? Load.Ok)?.value,
         (about as? Load.Ok)?.value, (roots as? Load.Ok)?.value, (adb as? Load.Ok)?.value, (mcp as? Load.Ok)?.value, (mesh as? Load.Ok)?.value, live, bump, open,
-        { all -> confirmOff = all },
+        { all -> confirmOff.value = all },
         { key, value -> actions.post(Api.POWER, JSONObject().put(key, value ?: JSONObject.NULL)) { "Applied" } },
         { body -> actions.post(Api.POWER, body) { "Applied" } },
     )
-    DensePage("c3_home") {
-        DActs { DAct("Refresh", "c3_home_refresh") { bump() } }
-        if (power is Load.Err) DErr("power: ${power.reason}")
-        SectionBand("summary", "Summary")
-        SummaryTable(data)
-        SectionBand("pages", "Pages")
-        PagesTable(data)
-        SectionBand("api", "API")
-        ApiTable(data)
-        SectionBand("sshd", "SSHD")
-        SshdTable(data)
-        SectionBand("adb", "ADB Shell")
-        AdbTable(data, tick)
-        SectionBand("server", "Server")
-        ServerTable(data)
-        SectionBand("vpn", "VPN")
-        VpnTable(data, vpn)
-        // #1845 the whole page as Markdown, from the same models the tables draw
-        DenseCard("Export", "c3_home_export") {
-            DActs {
-                DAct("Export all to Md", "c3_home_export_md") { shareMarkdown(ctx, HomeReport.markdown(data, vpn, homeStamp())) }
-                DAct("Copy all", "c3_home_copy_all") { copyText(ctx, "Home", HomeReport.markdown(data, vpn, homeStamp())) }
-            }
-        }
-    }
-    if (confirmOff != null) AlertDialog(
-        onDismissRequest = { confirmOff = null },
-        title = { Text("Turn the Server OFF?") },
-        text = { Text("Served pages, sshd, DNS and sites stop. This admin page stays up, so you can turn it back ON here.") },
-        confirmButton = { TextButton({
-            val all = confirmOff == true; confirmOff = null
-            actions.post(Api.POWER, JSONObject().put("server", false)) { "Applied" }
-            if (all) scope.launch { withContext(Dispatchers.IO) { runCatching { AdbOwnerSide.stopServer(ctx) } }; bump() }
-        }) { Text("Turn OFF") } },
-        dismissButton = { TextButton({ confirmOff = null }) { Text("Cancel") } },
-    )
+    return HomeScope(data, vpn, tick, bump, (power as? Load.Err)?.reason, confirmOff, actions)
 }
 
 /** renderPower: Server, Keep alive and the SSH door switches with the live state (POST /__app__/api/power). */

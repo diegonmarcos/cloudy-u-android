@@ -53,7 +53,7 @@ class VpnTest {
         val all = (ops + network + section("projects")).flatMap { tree(it) }.toSet()
         // #2012 the two owner-named merges (net_wg + net_mesh, net_auth + net_security) and the move of net_dns: their ids resolve through ui.aliases (OrchOpsReorgTest)
         listOf("net", "net_wgmesh", "net_network", "net_security", "mail", "mail_tables", "mail_topology_inbound", "mail_topology_outbound",
-            "ops_health", "ops_health_uptime", "ops_health_tests", "ops_health_health", "obs", "obs_logs", "ops_health_metrics", "alerts_infra").forEach { assertTrue("$it missing", it in all) }
+            "ops_health", "ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines", "obs", "obs_logs", "alerts_infra").forEach { assertTrue("$it missing", it in all) }
     }
 
     private fun wg(handshake: String, endpoint: String = "35.226.147.64:51820", ips: String = "10.0.0.3/32") =

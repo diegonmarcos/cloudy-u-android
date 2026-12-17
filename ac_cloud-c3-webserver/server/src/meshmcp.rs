@@ -21,7 +21,7 @@ const TOOLS: [(&str, &str); 4] = [
 ];
 
 pub fn tool_names() -> Vec<&'static str> {
-    TOOLS.iter().map(|t| t.0).collect()
+    TOOLS.iter().map(|t| t.0).chain(crate::peers::names()).collect()
 }
 
 fn schema(name: &str) -> Value {
@@ -92,11 +92,29 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
         "ping" => rpc(&id, json!({})),
         m if m.starts_with("notifications/") => Resp::bytes(202, "application/json", Vec::new()),
         "tools/list" => {
-            let tools: Vec<Value> = TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": schema(n)})).collect();
+            let mut tools: Vec<Value> = TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": schema(n)})).collect();
+            // #2156 the phone tools the fleet router sends (peers.*), served without a token on the mesh
+            tools.extend(crate::peers::TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": crate::peers::schema(n)})));
             rpc(&id, json!({"tools": tools}))
         }
         "tools/call" => {
             let name = msg["params"]["name"].as_str().unwrap_or("");
+            if name.starts_with("peers.") {
+                let ipc = |method: &str, path: &str, query: &[(String, String)], body: Vec<u8>| {
+                    let mut headers: Vec<(String, String)> = req.headers.iter().filter(|(k, _)| k == "x-c3-peer").cloned().collect();
+                    if method == "POST" {
+                        headers.push(("content-type".into(), "application/json".into()));
+                    }
+                    let r = dispatch(&Req { method: method.into(), path: path.into(), query: query.to_vec(), headers, body });
+                    (r.status, String::from_utf8_lossy(&r.body).to_string())
+                };
+                let token = crate::meshlogs::current_token();
+                let gw = |path: &str, query: &[(String, String)]| crate::peers::gateway_get(path, query, token.as_deref(), 45);
+                return match crate::peers::run(name, &msg["params"]["arguments"], crate::apis::apps(), &ipc, &gw) {
+                    Ok((text, is_err)) => rpc(&id, json!({"content": [{"type": "text", "text": text}], "isError": is_err})),
+                    Err(e) => rpc_err(&id, -32602, &e),
+                };
+            }
             let (path, query) = match path_of(name, &msg["params"]["arguments"]) {
                 Ok(p) => p,
                 Err(e) => return rpc_err(&id, -32602, &e),
@@ -138,6 +156,7 @@ mod tests {
         assert!(path_of("app_logs", &json!({"app": "../x"})).is_err());
         assert!(path_of("app_logs", &json!({"app": "a\r\nb"})).is_err());
         assert!(path_of("shell", &json!({})).is_err());
+        assert!(path_of("peers.apps", &json!({})).is_err(), "peers.* are routed by handle, not by path_of");
     }
 
     #[test]
