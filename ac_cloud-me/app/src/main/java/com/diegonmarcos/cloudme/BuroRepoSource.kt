@@ -53,7 +53,7 @@ class BuroRepoSource(private val door: (Context) -> RepoDoorSource = { ClientRep
         for ((name, file) in sources) {
             val r = dr.read(path, file.removePrefix("./"))
             if (!r.ok) return Attempt.Missing("$file of ${role.repo} could not be read (${r.text})")
-            if (runCatching { org.json.JSONTokener(r.text).nextValue() }.isFailure) return Attempt.Missing("$file of ${role.repo} is not JSON")
+            if (runCatching { if (r.text.trimStart().startsWith("[")) org.json.JSONArray(r.text) else JSONObject(r.text) }.isFailure) return Attempt.Missing("$file of ${role.repo} is not JSON")
             datasets[name] = r.text
         }
         if (datasets.isEmpty()) return Attempt.Missing("$pack holds no dataset in ${role.repo}")
