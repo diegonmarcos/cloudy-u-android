@@ -10,5 +10,6 @@ T="${1:-${CLOUD_T_INFRA:-}}"
 for c in "$T" "$HOME/git/cloud-t-infra" "$HERE/../../../cloudy-t-infra"; do [ -n "$c" ] && [ -f "$c/1_cloud-configs/dist/mesh-peers.json" ] && { T="$c"; break; }; done
 [ -f "$T/1_cloud-configs/dist/mesh-peers.json" ] || { echo "cloudy-t-infra checkout with dist/mesh-peers.json not found"; exit 1; }
 cp "$T/1_cloud-configs/dist/mesh-peers.json" "$HERE/mesh_peers.json"
-# data/mesh.json is NOT synced yet: C3 tests and vpn_framework.json still assume the gcp-proxy hub (see test-mesh-peers-mirror.sh)
+cp "$T/1_cloud-configs/dist/mesh-snapshot.json" "$HERE/mesh.json"
+# after a sync run the C3 generators: data/gen_infra_slice.py then data/gen_vpn_framework.py (the hub of wg0 is read from the consolidated SoT)
 echo "synced mesh_peers.json + mesh.json from $T (SoT sha $(python3 -c "import json,sys;print(json.load(open('$HERE/mesh_peers.json'))['sot']['sha256'][:12])"))"
