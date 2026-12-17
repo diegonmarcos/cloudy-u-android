@@ -159,7 +159,7 @@ A="$(sed -n '/^class SuperSavingOffReceiver/,/^}/p' "$RT" | grep -v '^ *//' | gr
 if grep -q 'goAsync' <<<"$A"; then bad "N1 the Off receiver holds the broadcast open over a long restore"; else ok "N1 the Off receiver does not hold the broadcast open"; fi
 
 echo "== A1: the ADB status line =="
-first="$(grep -n 'AdbStatusLine(shell' "$PRE" | head -1 | cut -d: -f1)"; groups="$(grep -n 'page.forEachIndexed' "$PRE" | head -1 | cut -d: -f1)"
+first="$(grep -n 'AdbStatusLine(shell' "$PRE" | head -1 | cut -d: -f1)"; groups="$(grep -n 'shown.forEachIndexed' "$PRE" | head -1 | cut -d: -f1)"
 if [ -n "$first" ] && [ -n "$groups" ] && [ "$first" -lt "$groups" ] && grep -q 'st.armed -> UP to st.line()' "$PRE" \
    && grep -q 'AdbReadiness.openAdbShell(requireContext())' "$PRE" && grep -q 'ShellClient.status(it)' "$PRE"; then ok "A1 the line is drawn before the groups, from the broker's live status, with the ADB Shell link"
 else bad "A1 the ADB status line is missing, not first, or not the live status"; fi

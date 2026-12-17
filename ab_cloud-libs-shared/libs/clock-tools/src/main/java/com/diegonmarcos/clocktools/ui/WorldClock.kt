@@ -107,7 +107,7 @@ fun WorldClockScreen(modifier: Modifier = Modifier) {
     val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()
     // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
     val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {
-        WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }
+        WorldTable.rows(home, zones, ref, coords = { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) })
     }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingHome by rememberSaveable { mutableStateOf(false) }
