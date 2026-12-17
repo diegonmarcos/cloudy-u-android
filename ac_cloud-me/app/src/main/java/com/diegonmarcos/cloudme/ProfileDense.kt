@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,21 +104,18 @@ fun DenseActions(actions: List<KitAction>, modifier: Modifier = Modifier, extra:
 }
 
 /**
- * The views that used to sit in the "Details" card of a tab, as toolbar buttons: one button per declared `group`; a group of one opens its view, a group of several opens a menu
- * with one item per view. Nothing is dropped: the same ids open the same detail views, with the same test tags (`me:<tab>:group:<group>`, `me:<tab>:detail:<id>`).
+ * The views that used to sit in the "Details" card of a tab, as toolbar buttons: one button per declared `group`; a group of one opens its view, a group of several unfolds inline
+ * into one button per view. Nothing is dropped: the same ids open the same detail views, with the same test tags (`me:<tab>:group:<group>`, `me:<tab>:detail:<id>`).
  */
 @Composable
 fun DetailMenus(details: List<Sections.Detail>, tab: String, open: (String) -> Unit) {
     details.groupBy { it.group.ifBlank { "More" } }.forEach { (group, rows) ->
         if (rows.size == 1) DenseButton(group, "me:$tab:detail:" + rows[0].id) { open(rows[0].id) }
         else {
+            // a group of several unfolds INLINE, in the same toolbar line (no dropdown menu: Cloud Me draws no dropdown, see test-me-redesign N3)
             var shown by remember { mutableStateOf(false) }
-            Box {
-                DenseButton("$group ▾", "me:$tab:group:$group") { shown = true }
-                DropdownMenu(expanded = shown, onDismissRequest = { shown = false }) {
-                    rows.forEach { d -> DropdownMenuItem(text = { Text(d.label, fontSize = 12.sp) }, onClick = { shown = false; open(d.id) }, modifier = Modifier.testTag("me:$tab:detail:" + d.id)) }
-                }
-            }
+            DenseButton(if (shown) "$group ▴" else "$group ▾", "me:$tab:group:$group") { shown = !shown }
+            if (shown) rows.forEach { d -> DenseButton("· " + d.label, "me:$tab:detail:" + d.id) { shown = false; open(d.id) } }
         }
     }
 }
