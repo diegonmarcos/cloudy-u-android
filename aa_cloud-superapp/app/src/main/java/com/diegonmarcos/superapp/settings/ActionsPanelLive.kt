@@ -277,6 +277,9 @@ internal object PanelReads {
     }
 
     fun wifiSsid(ctx: Context): String? = runCatching {
+        // a screen-scoped read (the panel refreshes only while it is on screen), noted in the app's location ledger like the network table's
+        com.diegonmarcos.superapp.perms.LocationUse.note(ctx, "settings.PanelReads.wifiSsid (Actions > All Wi-Fi pill)",
+            "WifiManager.getConnectionInfo (SSID)", com.diegonmarcos.superapp.perms.LocationUse.Trigger.SCREEN)
         val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         @Suppress("DEPRECATION")
         wm.connectionInfo?.ssid?.trim('"')?.takeIf { it.isNotBlank() && it != "<unknown ssid>" && it != "0x" }

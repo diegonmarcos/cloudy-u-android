@@ -52,9 +52,21 @@ class HierarchyTest {
 
     @Test
     fun `the hierarchy has the sections of the app in the app's order`() {
-        val declared = ui["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+        // #2171 the API tree keeps /containers: the hierarchy splits the Projects section into Projects (Docs) and Containers (Apps), see gen_c3_hierarchy.split_sections
+        val declared = ui["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }.flatMap { if (it == "projects") listOf("projects", "containers") else listOf(it) }
         assertEquals(declared, hierarchy["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content })
         assertEquals(ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content }, hierarchy["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    /** #2171 the pages a hierarchy section stands for: Projects = its Docs row, Containers = the Apps pages (a category page's projects hoisted, its `_all` view dropped). */
+    private fun appPagesOf(nav: NavDecl, id: String): List<NavPage> {
+        val projects = nav.section("projects")!!
+        val docs = projects.groups.first { it.id == "docs" }.pages.map { it.id }.toSet()
+        return when (id) {
+            "projects" -> projects.pages.filter { it.id in docs }
+            "containers" -> projects.pages.filter { it.id !in docs }.flatMap { p -> if (p.id.startsWith("cat-")) p.pages.filterNot { it.id.endsWith("_all") } else listOf(p) }
+            else -> nav.section(id)!!.pages
+        }
     }
 
     @Test
@@ -62,7 +74,7 @@ class HierarchyTest {
         val nav = nav()
         hierarchy["sections"]!!.jsonArray.map { it.jsonObject }.forEach { s ->
             val id = s["id"]!!.jsonPrimitive.content
-            val app = leaves(nav.section(id)!!.pages)
+            val app = leaves(appPagesOf(nav, id))
             val hier = s["children"]?.jsonArray?.let { hierLeaves(it) } ?: emptyList()
             assertEquals("section $id: app leaf pages vs hierarchy leaves", app.sorted(), hier.sorted())
         }
