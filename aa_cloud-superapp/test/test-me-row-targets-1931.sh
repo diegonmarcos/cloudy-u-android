@@ -16,7 +16,7 @@ import json, sys, copy, re
 root = sys.argv[1]
 bj0 = json.load(open(root + '/aa_cloud-superapp/build.json'))
 me0 = json.load(open(root + '/ac_cloud-me/build.json'))
-WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'declarative', 'myprofile': 'me-profile'}   # #2058; #2086 owner order removed Me-Invent. (myduties, tasks)
+WANT = {'me': 'lnktree', 'myburo': 'buro', 'myvault': 'secrets', 'mydata': 'text', 'myconfigs': 'cfg-infra', 'myprofile': 'me-connect'}   # #2058; #2086 owner order removed Me-Invent. (myduties, tasks)
 
 def ids(node):
     out = set()
@@ -63,7 +63,7 @@ mut('Me-Lnktree on the stale proj/lnktree-site', 'R1', lambda b, m: tile(b, 'me'
 mut('a target names a page that does not exist', 'R1', lambda b, m: tile(b, 'myburo').__setitem__('target', 'extapp:cloud-me#page:buro/nope'))
 mut('Cloud Me drops the page a tile opens', 'R1', lambda b, m: [s['pages'].remove(p) for s in m['ui']['sections'] if s['id'] == 'secrets' for p in list(s['pages']) if p['id'] == 'logins'])
 mut('Me-Vault opens ID instead of Secrets', 'R2', lambda b, m: tile(b, 'myvault').__setitem__('target', 'extapp:cloud-me#page:id/ids'))
-mut('Me-Data points at Configs', 'R2', lambda b, m: tile(b, 'mydata').__setitem__('target', 'extapp:cloud-me#page:declarative/repos'))
+mut('Me-Data points at Configs', 'R2', lambda b, m: tile(b, 'mydata').__setitem__('target', 'extapp:cloud-me#page:cfg-infra/ha-repos'))
 mut('Me-Lnktree leaves Cloud Me', 'R2', lambda b, m: tile(b, 'me').__setitem__('target', 'extapp:cloud-wiki'))
 mut('Me-Configs shares Me-Buro\'s icon', 'R3', lambda b, m: tile(b, 'myconfigs').__setitem__('icon', 'ic_p_folder'))
 mut('Me-Lnktree loses ic_tree', 'R3', lambda b, m: tile(b, 'me').__setitem__('icon', 'ic_vcard'))

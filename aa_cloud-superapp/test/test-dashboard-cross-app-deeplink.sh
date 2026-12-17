@@ -186,8 +186,8 @@ TARGETS = {
     "biomed": "extapp:hardtech-biomed",
     "myvault":     "extapp:cloud-me#page:secrets/logins",   # #2058 Me-Vault opens Vault > Secrets
     "mydata":      "extapp:cloud-me#page:text/data-browser",   # #2058 Me-Data
-    "myconfigs":   "extapp:cloud-me#page:declarative/repos",   # #2058 Me-Configs
-    "myprofile":   "extapp:cloud-me#page:me-profile/connect",   # #2091 Me-Profile opens Profile > Connect
+    "myconfigs":   "extapp:cloud-me#page:cfg-infra/ha-repos",   # #2058 Me-Configs
+    "myprofile":   "extapp:cloud-me#page:me-connect/pf-connect",   # #2091 Me-Profile opens Profile > Connect
     "myburo":      "extapp:cloud-me#page:buro/accounts",   # #2050 IDs and the Configs row left Buro (Vault page, page 4); Buro opens on Financial > Accounts
 }
 
