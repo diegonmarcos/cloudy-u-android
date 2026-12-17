@@ -101,8 +101,10 @@ class NetGraphTest {
 
     @Test fun `DNS - lanes are the VMs of the data and the mesh names depend on the primary's address`() {
         val (_, g) = page("net_dns")
+        // #2167 a mesh's hub address is a floating address its hub VM carries: that VM is the lane of every name resolved to it
+        val hubAddr = infra.subnets.filter { it.hubAddress.isNotBlank() }.mapNotNull { s -> slice.vms.firstOrNull { it.id == s.hub }?.alias?.let { s.hubAddress to it } }.toMap()
         val vms = (infra.routes.map { r -> slice.vms.firstOrNull { it.id == r.vm }?.alias ?: r.vm } +
-            infra.dns.map { d -> slice.vms.firstOrNull { it.wgIp == d.value }?.alias ?: d.value }).toSet()
+            infra.dns.map { d -> hubAddr[d.value] ?: slice.vms.firstOrNull { it.wgIp == d.value }?.alias ?: d.value }).toSet()
         assertEquals(vms, g.lanes.map { it.id }.toSet())
         assertTrue(g.depends.isNotEmpty())
         assertTrue(g.depends.all { it.to == "address:${infra.dnsPrimary}" })

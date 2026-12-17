@@ -223,12 +223,12 @@ class VpnFrameworkTest {
         assertEquals(St.FAIL, rows.first { it.mesh == "wg0" && it.name == "oci-apps" }.state)
         assertEquals("declared, absent on the hub", rows.first { it.mesh == "wg0" && it.name == "oci-apps" }.evidence)
         // the answer carries only wg0: the other mesh's interface was not read, which is not the same as absent
-        val wg0Only = VpnFramework.peers(d, mesh, healthy(wg = hubs().take(1)))
+        val wg0Only = VpnFramework.peers(d, mesh, healthy(wg = hubs().map { h -> h.copy(peers = h.peers.filter { p -> p.allowedIps.all { it.startsWith("10.0.0.") } }) }))   // the one hub (oci-analytics) answers with wg0 peers only
         assertTrue(wg0Only.filter { it.mesh == "wg-public" && it.role != "hub" }.all { it.state == St.UNTESTED })
         val unread = VpnFramework.peers(d, mesh, healthy(wg = null))
         assertTrue(unread.filter { it.role != "hub" }.all { it.state == St.UNTESTED && it.present == null })
         // a peer the hub holds that nobody declared is listed, not dropped
-        val extra = VpnFramework.peers(d, mesh, healthy(wg = hubs().let { h -> listOf(h[0].copy(peers = h[0].peers + peer("10.0.0.77", "5 seconds ago", "203.0.113.1:1")), h[1]) }))
+        val extra = VpnFramework.peers(d, mesh, healthy(wg = hubs().let { h -> listOf(h[0].copy(peers = h[0].peers + peer("10.0.0.77", "5 seconds ago", "203.0.113.1:1"))) }))
         assertEquals(St.WARN, extra.first { it.wgIp == "10.0.0.77" }.state); assertFalse(extra.first { it.wgIp == "10.0.0.77" }.declared)
         // two samples say whether the counters move
         val prev = VpnFramework.transfers(rows).toMutableMap().apply { put("wg0|10.0.0.9", "1 KiB received, 1 KiB sent") }

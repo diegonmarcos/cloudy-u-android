@@ -293,7 +293,9 @@ object NetGraph {
         }
         val list = nodes.values.map { it.node }
         if (rule.str("cluster_by") == "lane_column") {
-            list.groupBy { it.lane to it.column }.forEach { (k, ms) ->
+            // #2167 a page may cluster only some of its columns / lanes (WireGuard: the roaming clients of the mesh lane), the rest stay single nodes
+            val onlyCols = rule.strs("cluster_columns").mapNotNull { it.toIntOrNull() }.toSet(); val onlyLanes = rule.strs("cluster_lanes").toSet()
+            list.filter { (onlyCols.isEmpty() || it.column in onlyCols) && (onlyLanes.isEmpty() || it.lane in onlyLanes) }.groupBy { it.lane to it.column }.forEach { (k, ms) ->
                 val label = rule.strs("columns").getOrNull(k.second) ?: "nodes"
                 clusters += GCluster("cl:${k.first}:${k.second}", "${ms.size} ${label.lowercase()}", k.first, k.second, ms.map { it.id })
             }
