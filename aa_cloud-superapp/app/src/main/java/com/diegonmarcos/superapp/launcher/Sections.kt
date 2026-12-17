@@ -94,9 +94,8 @@ object Sections {
          *     to EXPAND instead — one HomeGroup per TileGroup (Labs uses
          *     this so each sub-title gets its own card). */
         val tileGroups:  List<TileGroup> = emptyList(),
-        /** A page's OWN titled groups (`tile_groups_<page>`, e.g. Cloud ▸ WebApps), keyed by the page id like [tilesByPage]. A page
-         *  with an entry here is drawn by [GroupedTilesFragment] over THESE groups, not over the section-wide [tileGroups]. */
-        val tileGroupsByPage: Map<String, List<TileGroup>> = emptyMap(),
+        /** `tile_groups_configs`: Phone ▸ Configs' own topic groups (Android Settings screens), drawn by [PhoneConfigsFragment]. */
+        val configGroups: List<TileGroup> = emptyList(),
         /** Per-mode stack panels — vertical scroll of collapsable cards.
          *  When a stack_* list is non-empty for the active mode, the
          *  aggregator renders [AggregatorStackFragment] instead of the
@@ -374,9 +373,9 @@ object Sections {
         val comingSoon: Boolean = false,
         /** A drawable already resolved by the page builder (Configs' grid, whose tiles arrive with their icon); 0 = resolve [iconName]. */
         @androidx.annotation.DrawableRes val iconRes: Int = 0,
-        /** An app's OWN icon shipped as an asset (Phone ▸ WebApps: assets/webapp-icons/<pkg>.png, fetched by data/fetch-phone-webapp-icons.py);
-         *  blank = [iconName]. When the asset is missing the tile draws a letter tile, never a shared glyph. */
-        val iconAsset: String = "",
+        /** `"fallback"` in build.json: the `intent:` target to open when [target] resolves to no activity on this device (the tile's parent
+         *  Settings screen). PhoneConfigIntents picks one at render time; with none resolvable the tile is drawn disabled. */
+        val fallback: String = "",
     ) {
         /** What can actually be OPENED from this tile: itself when it is a
          *  destination, and its [children] when it is a folder. A folder
@@ -393,7 +392,8 @@ object Sections {
     }
 
     /** A themed sub-group of an aggregator section's tile list. */
-    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "") {
+    /** [wrap] = the strip wraps onto further lines instead of scrolling sideways (`"wrap": true`; Phone ▸ Configs). */
+    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "", val wrap: Boolean = false) {
         /** [tiles] minus the separators — the ones that actually go somewhere.
          *  Only a renderer laying this group out as a ROW wants [tiles]; every
          *  other reader is asking "what can be opened from here", and a rule
@@ -738,6 +738,15 @@ object Sections {
 
     /** #1477 (runtime-data guard D3) Phone > WebApps' declaration: the shared tier-3 dataset phone-webapps served by Cloud Store (FleetData),
      *  until then its byte-identical cold-start seed `seed/phone-webapps.json`. No longer a BuildConfig field. Null when there is no context. */
+    /** Phone > WebApps (#2148, native by owner order): package -> web URL (null = no web version) in the file's order, from [phoneWebAppsJson]. */
+    fun phoneWebAppUrls(): Map<String, String?> {
+        val d = runCatching { org.json.JSONObject(phoneWebAppsJson() ?: return emptyMap()) }.getOrNull() ?: return emptyMap()
+        val out = LinkedHashMap<String, String?>()
+        val gs = d.optJSONArray("groups") ?: return out
+        for (gi in 0 until gs.length()) { val apps = gs.getJSONObject(gi).optJSONArray("apps") ?: continue
+            for (ai in 0 until apps.length()) { val a = apps.getJSONObject(ai); out[a.getString("pkg")] = a.optString("url", "").takeIf { it.isNotBlank() && it != "null" } } }
+        return out
+    }
     private fun phoneWebAppsJson(): String? {
         val app = datasetContext()?.applicationContext ?: return null
         return runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(app, "phone-webapps") { it } }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -861,6 +870,7 @@ object Sections {
                             note       = t.optString("note", ""),
                             tint       = t.optBoolean("tint", true),
                             comingSoon = t.optBoolean("coming_soon", false),
+                            fallback   = t.optString("fallback", ""),
                         )
                     )
                 }
@@ -899,6 +909,7 @@ object Sections {
                         title = g.optString("title", ""),
                         tiles = parseTilesInline(g.optJSONArray("tiles")),
                         glyph = g.optString("glyph", ""),
+                        wrap  = g.optBoolean("wrap", false),
                     ))
                 }
                 return out
@@ -1057,57 +1068,6 @@ object Sections {
                 return out
             }
 
-            val sectionTileGroups = parseTileGroups("tile_groups")
-            /** A page's own groups (`tile_groups_<page>`). A group that declares `web_builds` (app ids) and `web_base` is the page of the Cloud
-             *  APKs' Kotlin/Wasm web builds (Cloud ▸ WebApps, #2148): it is the Cloud ▸ Apps page ITSELF, group for group (same titles, glyphs,
-             *  order, folders, tiles), narrowed to the listed apps, each tile keeping its Apps label and glyph and opening the app's web build
-             *  `<web_base><app id>/` instead of the app. A group left with no tile is not drawn. */
-            /** Phone ▸ WebApps (#1466, #2148): data/phone-webapps.json (the shared dataset phone-webapps, #1477: served, else the byte-identical seed), one group per phone-app group, one tile per
-             *  app, in the file's order. An app with a url opens it in the embedded browser; one with none is [AggTile.comingSoon]: greyed and
-             *  disabled, the signal that it has no known web version. Each tile carries the app's own icon asset. */
-            fun phoneWebAppGroups(): List<TileGroup> {
-                val d = runCatching { org.json.JSONObject(phoneWebAppsJson() ?: return emptyList()) }.getOrNull() ?: return emptyList()
-                val gs = d.optJSONArray("groups") ?: return emptyList()
-                return (0 until gs.length()).mapNotNull { gi ->
-                    val g = gs.getJSONObject(gi); val apps = g.optJSONArray("apps") ?: return@mapNotNull null
-                    val tiles = (0 until apps.length()).map { ai ->
-                        val a = apps.getJSONObject(ai)
-                        val url = a.optString("url", "").takeIf { it.isNotBlank() && it != "null" }
-                        AggTile(id = a.getString("pkg"), label = a.getString("label"), iconName = "ic_world", target = url.orEmpty(),
-                            comingSoon = url == null, iconAsset = "webapp-icons/${a.getString("pkg")}.png")
-                    }
-                    if (tiles.isEmpty()) null else TileGroup(g.optString("title", ""), tiles)
-                }
-            }
-
-            fun parsePageGroups(arrName: String): List<TileGroup> {
-                val arr = o.optJSONArray(arrName) ?: return emptyList()
-                return (0 until arr.length()).flatMap { j ->
-                    val g = arr.getJSONObject(j)
-                    val base = g.optString("web_base", "")
-                    if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()
-                    val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }?.toSet()
-                    if (ids == null) listOf(TileGroup(g.optString("title", ""), parseTilesInline(g.optJSONArray("tiles")), g.optString("glyph", "")))
-                    else {
-                        fun narrow(ts: List<AggTile>): List<AggTile> = ts.mapNotNull { t ->
-                            val app = t.target.removePrefix("extapp:").takeIf { t.target.startsWith("extapp:") && '#' !in t.target }
-                            when {
-                                t.separator -> t
-                                app != null -> if (app in ids) t.copy(target = "$base$app/") else null
-                                t.children.isNotEmpty() -> narrow(t.children).takeIf { it.any { c -> !c.separator } }?.let { t.copy(children = it) }
-                                else -> null
-                            }
-                        }
-                        sectionTileGroups.mapNotNull { sg ->
-                            // a separator stays only between two kept tiles (a rule at an edge or doubled would be drawn on nothing)
-                            val n = narrow(sg.tiles)
-                            val tiles = n.filterIndexed { i, t -> !t.separator || (i > 0 && !n[i - 1].separator && i < n.size - 1) }
-                            if (tiles.none { !it.separator }) null else sg.copy(tiles = tiles)
-                        }
-                    }
-                }
-            }
-
             parsed.add(
                 Section(
                     id              = o.getString("id"),
@@ -1136,8 +1096,8 @@ object Sections {
                     tilesApps       = parseTiles("tiles_apps"),
                     tilesAdmin      = parseTiles("tiles_admin"),
                     tilesByPage     = parseByPage("tiles_") { parseTiles(it) },
-                    tileGroups      = sectionTileGroups,
-                    tileGroupsByPage = parseByPage("tile_groups_") { parsePageGroups(it) },
+                    tileGroups      = parseTileGroups("tile_groups"),
+                    configGroups    = parseTileGroups("tile_groups_configs"),
                     stackShared     = parseStack("stack_shared"),
                     stackApps       = parseStack("stack_apps"),
                     stackAdmin      = parseStack("stack_admin"),

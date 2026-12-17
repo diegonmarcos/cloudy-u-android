@@ -44,10 +44,11 @@ class TopicsReceiveTest {
         assertEquals(0, TopicsReceiveWorker.receive(feed(), notify, 0))
     }
 
-    @Test fun withoutTheBearerNothingIsRead() {
+    /** #2200 the private mesh is token-free: with no Cloud Account bearer the background pull still reads (the first run only takes the baseline). */
+    @Test fun withoutTheBearerTheTokenFreeMeshIsStillRead() {
         api.text("n1", "x", null)
         assertEquals(0, FeedBackend(api, decl, store, { "" to FeedBackend.NOT_DELIVERED }, { "g" }, { }).pull(0).size)
-        assertTrue(api.reads.isEmpty())
+        assertTrue(api.reads.isNotEmpty())
     }
 
     /** The link a notification carries is the one SiOpen turns into the Topics row of that chat. */

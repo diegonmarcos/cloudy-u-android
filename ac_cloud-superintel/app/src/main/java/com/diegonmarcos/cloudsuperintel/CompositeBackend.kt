@@ -48,12 +48,21 @@ class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBack
         return decl.groups.any { it.g == m.g }
     }
 
-    override fun publicChannels(): List<ChatChannel> =
-        (if (feedUp) feed.publicChannels() else emptyList()) + (if (chatUp) chat.publicChannels().filterNot { mirrored(it) } else emptyList())
+    /**
+     * #2200 the C3 Bot's declared channels are listed even while the feed is down or empty (they come from the declaration, not from the
+     * network), so the groups are never "waiting for the server" because of a missing credential or a slow feed. Only when Cloud Chat is up
+     * and carries its own mirror of the C3 Bot group (and the feed is down) do the mirror channels stand in for them, as before.
+     */
+    override fun publicChannels(): List<ChatChannel> {
+        val chats = if (chatUp) chat.publicChannels() else emptyList()
+        val mirrorOwnsGroup = !feedUp && chats.any { c -> TopicGroups.parseMarker(c.purpose, decl.prefix, decl.version)?.let { m -> decl.groups.any { it.g == m.g } } == true }
+        return (if (feedUp || !mirrorOwnsGroup) feed.publicChannels() else emptyList()) + chats.filterNot { mirrored(it) }
+    }
 
     override fun myChannels(): List<ChatChannel> = if (chatUp) chat.myChannels().filterNot { mirrored(it) } else emptyList()
 
-    override fun directChannel(username: String): ChatChannel? = (if (feedUp) feed.directChannel(username) else null) ?: if (chatUp) chat.directChannel(username) else null
+    override fun directChannel(username: String): ChatChannel? =
+        (if (feedUp) feed.directChannel(username) else null) ?: (if (chatUp) chat.directChannel(username) else null) ?: feed.directChannel(username)
 
     override fun readCounts(): Map<String, Long> = (if (feedUp) feed.readCounts() else emptyMap()) + (if (chatUp) runCatching { chat.readCounts() }.getOrDefault(emptyMap()) else emptyMap())
     override fun join(channelId: String) = of(channelId).join(channelId)
