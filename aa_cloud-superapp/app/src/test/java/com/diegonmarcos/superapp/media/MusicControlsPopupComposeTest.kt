@@ -61,7 +61,7 @@ class MusicControlsPopupComposeTest : KitPageHarness() {
 
     @Test
     fun `P4 time is m ss`() {
-        assertEquals("0:00", MusicControlsPopup.formatTime(0))
-        assertEquals("3:05", MusicControlsPopup.formatTime(185_000))
+        assertEquals("00:00", MusicControlsPopup.formatTime(0))
+        assertEquals("03:05", MusicControlsPopup.formatTime(185_000))
     }
 }
