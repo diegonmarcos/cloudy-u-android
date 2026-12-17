@@ -1724,7 +1724,10 @@
       "<pkg>.ACCOUNT_OPEN"
      ],
      "uris": [],
-     "callers": []
+     "callers": [
+      "browser",
+      "matrix"
+     ]
     },
     {
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
