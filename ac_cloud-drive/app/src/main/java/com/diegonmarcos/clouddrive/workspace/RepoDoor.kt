@@ -46,7 +46,28 @@ object RepoDoor {
         val cfg = File(p, ".git/config")
         if (!cfg.isFile) return DoorReply.no("no git config")
         val text = runCatching { cfg.readText(Charsets.UTF_8) }.getOrElse { return DoorReply.no("unreadable") }
-        return RepoWorkspace.parseRemote(text)?.let { DoorReply.ok(it.encode()) } ?: DoorReply.no("no remote")
+        return parseRemote(text)?.let { DoorReply.ok(it.encode()) } ?: DoorReply.no("no remote")
+    }
+
+    /**
+     * Pure: the `origin` remote (else the first remote) a `.git/config` text names, as host / owner / name; null when it names none or the URL has no owner.
+     * Handles https (user info and port dropped), ssh:// and scp-style `git@host:owner/repo.git`.
+     */
+    fun parseRemote(config: String): RepoWorkspace.Remote? {
+        var remote = ""
+        val urls = LinkedHashMap<String, String>()
+        for (raw in config.lineSequence()) {
+            val l = raw.trim()
+            if (l.startsWith("[")) { remote = Regex("""\[remote\s+"([^"]+)"\]""").matchEntire(l)?.groupValues?.get(1).orEmpty(); continue }
+            if (remote.isNotEmpty() && l.startsWith("url") && '=' in l) urls.putIfAbsent(remote, l.substringAfter('=').trim())
+        }
+        val url = (urls["origin"] ?: urls.values.firstOrNull()).orEmpty()
+        if (url.isBlank()) return null
+        val hostAndPath = if ("://" in url) url.substringAfter("://") else url.substringAfter('@', url).replaceFirst(':', '/')
+        val host = hostAndPath.substringBefore('/').substringAfter('@').substringBefore(':')
+        val parts = hostAndPath.substringAfter('/', "").removeSuffix("/").removeSuffix(".git").split('/').filter { it.isNotBlank() }
+        if (parts.size < 2 || host.isBlank()) return null
+        return RepoWorkspace.Remote(host, parts[parts.size - 2], parts.last())
     }
 
     /** "" = the commit job may start on [path] (listed, registered, message ok); else the reason. */

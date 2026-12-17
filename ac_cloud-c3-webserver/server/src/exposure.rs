@@ -640,7 +640,7 @@ mod tests {
         for ok in ["10.0.0.7", "10.1.0.12"] {
             assert!(peer_ok(mesh_addr, ok.parse().unwrap()), "{} is a mesh peer", ok);
         }
-        for bad in ["192.168.1.9", "8.8.8.8", "10.0.1.5", "10.2.0.1", "127.0.0.1", "172.16.0.3"] {
+        for bad in ["192.168.1.9", "203.0.113.9", "10.0.1.5", "10.2.0.1", "127.0.0.1", "172.16.0.3"] {
             assert!(!peer_ok(mesh_addr, bad.parse().unwrap()), "{} must be refused on the mesh listener", bad);
         }
     }
