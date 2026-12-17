@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -168,16 +169,21 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
          *  R.drawable.ic_app_not_installed exists. */
         val icon: Drawable?,
         val installed: Boolean = true,
+        /** #2148 Phone ▸ WebApps (web mode): this tile opens [url] in the embedded browser; a null [url] = no web version (drawn dimmed, says so). */
+        val web: Boolean = false,
+        val url: String? = null,
     )
 
     @Composable
     override fun Content() {
         val session = remember { SearchSession(this, SearchEntry.PHONE_APPS_PAGE).also { search = it } }
-        SearchFrame(session, "Search", Modifier.fillMaxSize()) { SuitePhoneAppsBody() }
+        SearchFrame(session, "Search", Modifier.fillMaxSize()) { SuitePhoneAppsBody(web = arguments?.getBoolean(ARG_WEB) == true) }
     }
 
     companion object {
-        fun newInstance() = SuitePhoneAppsFragment()
+        private const val ARG_WEB = "web"
+        /** [web] = Phone ▸ WebApps (#2148, NATIVE by owner order 2026-12-17): THIS page (Quickmarks + All, the same components) over the web versions of the phone apps. */
+        fun newInstance(web: Boolean = false) = SuitePhoneAppsFragment().apply { if (web) arguments = android.os.Bundle().apply { putBoolean(ARG_WEB, true) } }
 
         const val TAG_LIST = "suitephone:list"
         const val TAG_SMART_HEADER = "suitephone:smart:header"
@@ -291,7 +297,7 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
  * exactly as long as the composition, so a page nobody is looking at does not rebuild itself.
  */
 @Composable
-internal fun SuitePhoneAppsBody() {
+internal fun SuitePhoneAppsBody(web: Boolean = false) {
     val ctx = LocalContext.current
     var epoch by remember { mutableIntStateOf(0) }
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -311,7 +317,7 @@ internal fun SuitePhoneAppsBody() {
         ContextCompat.registerReceiver(ctx, packageChanged, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { runCatching { ctx.unregisterReceiver(packageChanged) } }
     }
-    SuitePhonePage(epoch) { epoch++ }
+    SuitePhonePage(epoch, web) { epoch++ }
 }
 
 /** What the lazy Smart Folders section can be: still working, done, empty, or failed. */
@@ -335,8 +341,9 @@ private typealias Entry = SuitePhoneAppsFragment.Entry
 private typealias AppInfo = SuitePhoneAppsFragment.AppInfo
 
 @Composable
-private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
+private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     val ctx = LocalContext.current
+    val view = LocalView.current
     // Phone is the THIRD-PARTY half of the launcher. Everything the constellation already offers a way into
     // lives one tab over in Cloud ▸ Apps, so the ENUMERATED sections drop it. Quickmarks is a curated list and
     // is left alone on purpose.
@@ -362,31 +369,50 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
     // THE ONE PLACE THE MISSING-PACKAGE FILTER IS LIFTED, and only for curated entries: the owner wrote this list, so
     // the answer to "not installed" is a placeholder offering to fix that, not silence. curated() cannot return null,
     // which makes the guarantee structural rather than a convention.
+    // #2148 web mode: every app is a tile with a REAL icon (the installed app's launcher icon, else the shipped webapp-icons asset), never a letter tile;
+    // a tap opens its web version, an app with no web version is dimmed.
+    val webUrls = remember(web) { if (web) Sections.phoneWebAppUrls() else emptyMap() }
+    fun webInfo(pkg: String, label: String): AppInfo {
+        val inst = resolve(pkg)
+        val icon = inst?.icon ?: WebAppIcons.asset(ctx, pkg)
+        return AppInfo(pkg, inst?.label ?: label, icon = icon, installed = icon != null, web = true, url = webUrls[pkg])
+    }
     fun curated(entry: Entry): AppInfo =
-        resolve(entry.pkg)
+        if (web) webInfo(entry.pkg, entry.label)
+        else resolve(entry.pkg)
             ?: AppInfo(entry.pkg, entry.label, icon = null, installed = false)
     // #1889 the user's Quickmark adds and removes laid over the declared groups (the declarations are never edited)
     val quickVersion = Quickmarks.changes.intValue
-    val groups = remember(epoch, quickVersion) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }
+    val groups = remember(epoch, quickVersion, web) { PhonePageFleet.groups(if (web) SuitePhoneAppsFragment.parseGroups() else Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }
     var open by remember { mutableStateOf<SuiteOpen?>(null) }
     var phoneOpen by remember { mutableStateOf<OpenFolder?>(null) }
     // Below the fold: produced AFTER the first frame — All Apps is a lot of view construction, and Smart Folders
     // is about a thousand blocking package-manager IPCs (#261), so it gets a background thread.
     val pinVersion = com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.changes.intValue
-    val all by produceState<AllApps?>(null, epoch, pinVersion) { value = withContext(Dispatchers.Default) { allApps(ctx, exclude = PhonePageFleet.exclude(ourApps)) } }
+    // #2148 web mode: the SAME allApps() over the web apps (every app of the page's groups, installed or not), not over what is installed.
+    val all by produceState<AllApps?>(null, epoch, pinVersion, web) {
+        value = withContext(Dispatchers.Default) {
+            val webSource = if (web) groups.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.distinctBy { it.pkg }
+                .map { e -> val i = webInfo(e.pkg, e.label); PhoneApp(e.pkg, null, i.label, i.icon, android.os.Process.myUserHandle()) } else null
+            allApps(ctx, exclude = PhonePageFleet.exclude(ourApps), source = webSource)
+        }
+    }
+    val openWeb: (PhoneApp) -> Unit = { a -> webUrls[a.packageName]?.let { WebAppIcons.launch(ctx, it) } ?: view.snack("${a.label}: no web version") }
+    val dimmedPkgs = remember(web, webUrls) { webUrls.filterValues { it == null }.keys }
     // The same sheet a tap on an All Apps folder opens; a quickmark folder declaring `opens_folder` (Phone quickmark Social) calls it.
     fun openAllAppsFolder(id: String) {
         val data = all ?: return
         val prefixes = PhoneSections.loadFromBuildConfig().map { it.prefix }
         data.sections.asSequence().flatMap { it.folders.asSequence() }.firstOrNull { it.id == id }?.let { f ->
-            phoneOpen = OpenFolder(PhoneTaxonomyLayout.displayLabel(f.label, prefixes), data.grouped[f.id].orEmpty())
+            phoneOpen = OpenFolder(PhoneTaxonomyLayout.displayLabel(f.label, prefixes), data.grouped[f.id].orEmpty(), onApp = if (web) openWeb else null, dimmed = dimmedPkgs)
         }
     }
     val smart by produceState<SmartState>(SmartState.Loading, epoch) {
+        if (web) return@produceState
         value = PhoneAppsFragment.loadSmartFolders(ctx, PhonePageFleet.exclude(ourApps))?.let { SmartState.Done(it) } ?: SmartState.Failed
     }
-    val activeLoaded by produceState<RunningApps.Result?>(null, epoch) { value = withContext(Dispatchers.IO) { RunningApps.load(ctx, PhonePageFleet.exclude(ourApps)) } }
-    val lastLoaded by produceState<List<String>>(emptyList(), epoch) { value = withContext(Dispatchers.IO) { RunningApps.loadLastOpened(ctx, PhonePageFleet.exclude(ourApps)) } }
+    val activeLoaded by produceState<RunningApps.Result?>(null, epoch) { if (web) return@produceState; value = withContext(Dispatchers.IO) { RunningApps.load(ctx, PhonePageFleet.exclude(ourApps)) } }
+    val lastLoaded by produceState<List<String>>(emptyList(), epoch) { if (web) return@produceState; value = withContext(Dispatchers.IO) { RunningApps.loadLastOpened(ctx, PhonePageFleet.exclude(ourApps)) } }
     // COLLAPSED AT BIRTH — the whole point of #261: the page is finished and interactive without the section.
     var expanded by remember { mutableStateOf(false) }
     var userChose by remember { mutableStateOf(false) }
@@ -443,14 +469,14 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
         // ── Active Apps — apps that are STILL RUNNING (a foreground service, or in the foreground), not "recently
         //    used". AppUsageProvider.activeNow via libs:datamanager; hidden when the grant is missing or nothing
         //    launchable matches. Constellation packages filtered out.
-        if (BuildConfig.UI_SUITE_ACTIVE_APPS_ENABLED) {
+        if (!web && BuildConfig.UI_SUITE_ACTIVE_APPS_ENABLED) {
             // #1769 really running/open apps (ADB dumpsys activity when up, else usage events), launcher and System UI excluded.
             usageSection(BuildConfig.UI_SUITE_ACTIVE_APPS_TITLE,
                 PhonePageFleet.apps(activeLoaded?.packages.orEmpty(), ourApps).asSequence().mapNotNull { resolve(it) }
                     .take(BuildConfig.UI_SUITE_ACTIVE_APPS_LIMIT.coerceAtLeast(1)).toList(), activeLoaded?.line())
         }
         // ── Last open apps — most recently OPENED (MOVE_TO_FOREGROUND), last used first, one tile per app.
-        if (BuildConfig.UI_SUITE_LAST_APPS_ENABLED) {
+        if (!web && BuildConfig.UI_SUITE_LAST_APPS_ENABLED) {
             usageSection(BuildConfig.UI_SUITE_LAST_APPS_TITLE,
                 PhonePageFleet.apps(lastLoaded, ourApps).asSequence().mapNotNull { resolve(it) }
                     .take(BuildConfig.UI_SUITE_LAST_APPS_LIMIT.coerceAtLeast(1)).toList())
@@ -459,11 +485,11 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
         item(key = "div:1") { PhoneSectionDivider() }
         all?.let { data ->
             item(key = "h:allapps") { PhoneSubhead("All Apps") }
-            allAppsItems(ctx, data) { phoneOpen = it }
+            allAppsItems(ctx, data) { phoneOpen = if (web) OpenFolder(it.label, it.apps, it.note, openWeb, dimmedPkgs) else it }
         }
-        // ── Smart Folders — lazy: the header lands now, the contents arrive off a background thread.
-        item(key = "div:2") { PhoneSectionDivider() }
-        item(key = "smart:header") {
+        // ── Smart Folders — lazy: the header lands now, the contents arrive off a background thread. (Not on Phone ▸ WebApps: they sort installed apps.)
+        if (!web) item(key = "div:2") { PhoneSectionDivider() }
+        if (!web) item(key = "smart:header") {
             val chevron = if (expanded) "▾" else "▸"
             val state = if (expanded) "expanded" else "collapsed"
             // The chevron is invisible to a screen reader, and so is the difference between a section that is
@@ -481,7 +507,7 @@ private fun SuitePhonePage(epoch: Int, refresh: () -> Unit) {
                     .semantics { contentDescription = if (note.isEmpty()) "Smart Folders, $state" else "Smart Folders, $state, $note" }
                     .testTag(SuitePhoneAppsFragment.TAG_SMART_HEADER))
         }
-        if (expanded) {
+        if (expanded && !web) {
             when {
                 smartDone?.isNotEmpty() == true -> smartFolderItems(ctx, smartDone) { phoneOpen = it }
                 else -> item(key = "smart:status") {
@@ -550,7 +576,8 @@ private fun AppTile(app: AppInfo) {
         Modifier.width(cell)
             .combinedClickable(
                 onClick = {
-                    if (app.installed) {
+                    if (app.web) WebAppIcons.open(ctx, view, app)
+                    else if (app.installed) {
                         if (!SelfTile.open(ctx, app.pkg)) runCatching {
                             val intent = ctx.packageManager.getLaunchIntentForPackage(app.pkg)
                             if (intent != null) ctx.startActivity(intent)
@@ -563,8 +590,9 @@ private fun AppTile(app: AppInfo) {
                 },
                 // Long-press → stock options menu (shortcuts + App info + Uninstall). A package that is not
                 // installed has no App-info screen and nothing to uninstall, so it has no long-press at all.
-                onLongClick = if (app.installed) ({ AppLongPressMenu.show(ctx, app.pkg) }) else null,
+                onLongClick = if (app.installed && !app.web) ({ AppLongPressMenu.show(ctx, app.pkg) }) else null,
             )
+            .then(if (app.web && app.url == null) Modifier.alpha(0.45f) else Modifier)
             .padding(6.dp)
             .semantics { contentDescription = desc }
             .testTag(SuitePhoneAppsFragment.tileTag(app.pkg)),
@@ -573,11 +601,15 @@ private fun AppTile(app: AppInfo) {
         val sz = (GridColumns.iconPx((52 * ctx.resources.displayMetrics.density).toInt(),
             (cell.value * ctx.resources.displayMetrics.density).toInt(), (12 * ctx.resources.displayMetrics.density).toInt(),
             (24 * ctx.resources.displayMetrics.density).toInt()) / ctx.resources.displayMetrics.density).dp
-        if (app.installed) Quickmarks.StarBadge(app.pkg, sz) { AppIcon(app.icon, sz) }
+        if (app.web) AppIcon(app.icon, sz)
+        else if (app.installed) Quickmarks.StarBadge(app.pkg, sz) { AppIcon(app.icon, sz) }
         else Icon(painterResource(R.drawable.ic_app_not_installed), contentDescription = null, tint = p.textSecondary, modifier = Modifier.size(sz))
         Text(app.label, color = if (app.installed) p.textPrimary else p.textSecondary, fontSize = 11.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-        if (!app.installed) {
+        if (app.web && app.url == null) {
+            Text("No web version", color = p.textSecondary, fontSize = 9.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        } else if (!app.installed) {
             Text(stringResource(R.string.phone_app_not_installed), color = p.accent, fontSize = 9.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
@@ -673,9 +705,11 @@ private fun SuiteFolderSheet(open: SuiteOpen, onDismiss: () -> Unit) {
                 for (app in row) {
                     val desc = if (app.installed) app.label else stringResource(R.string.phone_app_not_installed_tile_hint, app.label)
                     ExpandedAppTile(SuitePhoneAppsFragment.tileTag("sheet:${app.pkg}"),
-                        if (app.installed) app.label else desc, app.icon, app.installed, cols, iconDp, desc, Modifier.weight(1f), starPkg = app.pkg,
+                        if (app.installed) app.label else desc, app.icon, app.installed, cols, iconDp, desc, Modifier.weight(1f), starPkg = if (app.web) null else app.pkg,
+                        dim = app.web && app.url == null,
                         onClick = {
-                            if (app.installed) {
+                            if (app.web) { onDismiss(); WebAppIcons.open(ctx, view, app) }
+                            else if (app.installed) {
                                 if (!SelfTile.open(ctx, app.pkg)) runCatching {
                                     val intent = ctx.packageManager.getLaunchIntentForPackage(app.pkg)
                                     if (intent != null) ctx.startActivity(intent)
@@ -686,10 +720,31 @@ private fun SuiteFolderSheet(open: SuiteOpen, onDismiss: () -> Unit) {
                                 view.snack(AppInstall.start(ctx, app.pkg, app.label).message)
                             }
                         },
-                        onLong = if (app.installed) ({ onDismiss(); AppLongPressMenu.show(ctx, app.pkg) }) else null)
+                        onLong = if (app.installed && !app.web) ({ onDismiss(); AppLongPressMenu.show(ctx, app.pkg) }) else null)
                 }
                 for (k in row.size until cols) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** #2148 Phone ▸ WebApps helpers: a web app's shipped icon asset and the tap that opens its web version in the SuperApp's embedded browser. */
+internal object WebAppIcons {
+    /** `assets/webapp-icons/<pkg>.png` (data/phone-webapp-icons.json lists source and licence), or null when the app has none (then the installed app's own icon is the source). */
+    fun asset(ctx: Context, pkg: String): Drawable? = runCatching {
+        ctx.assets.open("webapp-icons/$pkg.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+            ?.let { android.graphics.drawable.BitmapDrawable(ctx.resources, it) }
+    }.getOrNull()
+
+    fun open(ctx: Context, view: android.view.View, app: AppInfo) {
+        val url = app.url
+        if (url == null) { view.snack("${app.label}: no web version"); return }
+        launch(ctx, url)
+    }
+
+    fun launch(ctx: Context, url: String) {
+        var c: Context? = ctx
+        while (c is android.content.ContextWrapper && c !is com.diegonmarcos.superapp.ShellActivity) c = c.baseContext
+        (c as? com.diegonmarcos.superapp.ShellActivity)?.launchUri(url)
     }
 }

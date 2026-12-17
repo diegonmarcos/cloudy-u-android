@@ -14,7 +14,7 @@ ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 J="$APP/build.json"
 L="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher"
-for f in "$J" "$L/PhoneConfigIntents.kt" "$L/GroupedTilesFragment.kt" "$L/Sections.kt" "$L/TileFolderDialog.kt"; do [ -f "$f" ] || { echo "ERROR: missing $f" >&2; exit 2; }; done
+for f in "$J" "$L/PhoneConfigIntents.kt" "$L/PhoneConfigsFragment.kt" "$L/LauncherNavController.kt" "$L/Sections.kt" "$L/TileFolderDialog.kt"; do [ -f "$f" ] || { echo "ERROR: missing $f" >&2; exit 2; }; done
 
 checker() {
 python3 - "$1" "$ROOT" <<'PY'
@@ -91,9 +91,11 @@ if [ -z "$out" ]; then ok "T1-T4 parity, topic groups, sub pages, intents with f
 miss() { grep -q -- "$2" "$1" || echo "FAIL T5 $(basename "$1") lacks: $2"; }
 k="$( { miss "$L/PhoneConfigIntents.kt" "resolveActivity"; miss "$L/PhoneConfigIntents.kt" "Intent.parseUri"
         miss "$L/PhoneConfigIntents.kt" "tile.fallback"; miss "$L/PhoneConfigIntents.kt" "comingSoon = true"
-        miss "$L/Sections.kt" 'optString("fallback"'; miss "$L/Sections.kt" 'optBoolean("wrap"'
-        miss "$L/GroupedTilesFragment.kt" "PhoneConfigIntents.resolve"; miss "$L/GroupedTilesFragment.kt" "wrap = g.wrap, menu = menu"
-        miss "$L/GroupedTilesFragment.kt" "actionsFromSection"; miss "$L/GroupedTilesFragment.kt" "TileStrip(g.tiles"
+        miss "$L/Sections.kt" 'optString("fallback"'; miss "$L/Sections.kt" 'optBoolean("wrap"'; miss "$L/Sections.kt" 'parseTileGroups("tile_groups_configs")'
+        miss "$L/LauncherNavController.kt" "PhoneConfigsFragment.newInstance"
+        miss "$L/PhoneConfigsFragment.kt" "PhoneConfigIntents.resolve"; miss "$L/PhoneConfigsFragment.kt" "TileStrip(g.tiles"
+        miss "$L/PhoneConfigsFragment.kt" "GroupTitle(g.title"; miss "$L/PhoneConfigsFragment.kt" "TileFolderSheet("
+        miss "$L/PhoneConfigsFragment.kt" "actionsFromSection"; miss "$L/PhoneConfigsFragment.kt" 'GroupTitle("Actions")'
         miss "$L/TileFolderDialog.kt" "child.comingSoon"; } )"
 if [ -z "$k" ]; then ok "T5 resolveActivity -> fallback -> dimmed, shared TileStrip/TileCell, borrowed Actions, folder sheet dims"; else while read -r l; do bad "${l#FAIL }"; done <<<"$k"; fi
 

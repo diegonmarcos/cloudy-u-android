@@ -481,10 +481,8 @@ class LauncherNavController(private val host: NavHost) {
             // any (Cloud) served the same grouped grid to every page.
             Sections.aggregatorIsStack(section, page.id) ->
                 AggregatorStackFragment.newInstance(section.id, section.label, page.id)
-            // A page with its own titled groups (`tile_groups_<id>`: Cloud ▸ WebApps, the Kotlin/Wasm web builds of the Cloud APKs) is
-            // the Cloud ▸ Apps icon grid over those groups. No child pages, no second tab row.
-            section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->
-                GroupedTilesFragment.newInstance(section.id, pageId = page.id)
+            // Phone ▸ Configs: Android's settings grouped by topic, drawn like Quickmarks (PhoneConfigsFragment).
+            page.id == "configs" && section.configGroups.isNotEmpty() -> PhoneConfigsFragment.newInstance(section.id, page.id)
             ownTiles.isNotEmpty() -> {
                 val ctx = host.navContext()
                 val actions = page.actionsFromSection.takeIf { it.isNotBlank() }
