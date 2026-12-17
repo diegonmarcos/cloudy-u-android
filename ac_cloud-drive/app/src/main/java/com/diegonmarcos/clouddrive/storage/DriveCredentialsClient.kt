@@ -117,7 +117,8 @@ class DriveCredentialsClient(private val transport: Transport) {
             private val app = ctx.applicationContext
             override fun call(method: String, arg: String?): Reply {
                 val b: Bundle? = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(app, com.diegonmarcos.superapp.fleetendpoints.DriveCredentialsContract.GRANT_READ) {
-                    app.contentResolver.call(Uri.parse("content://${Wire.AUTHORITY}"), method, arg, null)
+                    // #2159 the SuperApp's account door first (new authority), Cloud Account's as the fallback
+                    com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(app, method, arg)
                 }
                 return when {
                     b == null -> Reply(false, null, "Cloud Account returned nothing")

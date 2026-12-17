@@ -111,6 +111,11 @@ CHK=(
   "$LIBS/autofill/src/main/java/com/diegonmarcos/superapp/autofill/AutofillSot.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
   "$LIBS/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/FleetDataRouting.kt|listOf(ACCOUNT_NEW, ACCOUNT)"
   "$LIBS/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt|listOf(newIntent(), intent())"
+  "$ROOT/ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/data/FleetBearer.kt|listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)"
+  "$ROOT/ac_cloud-kg-store/app/src/main/java/com/diegonmarcos/cloudkgstore/KgServices.kt|listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)"
+  "$ROOT/ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/FleetTokenAndroid.kt|listOf(NEW_ACCOUNT_URI, ACCOUNT_URI)"
+  "$ROOT/ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimSecretVault.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
+  "$ROOT/ac_cloud-keyboard/../ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/autocomplete/AutocompleteSync.kt|AutocompleteContract.AUTHORITIES"
   "$LIBS/autofill/src/main/java/com/diegonmarcos/superapp/autofill/AutofillSotClient.kt|AutofillSot.AUTHORITIES"
   "$LIBS/fleet-endpoints-android/src/main/java/com/diegonmarcos/superapp/fleetendpoints/android/AccountDoor.kt|AccountDoors.resolve(AccountDoors.AUTHORITIES"
 )
@@ -119,6 +124,13 @@ for c in "${CHK[@]}"; do
   [ -f "$f" ] || { bad "D6: $f is missing"; continue; }
   msg=$(d6 "$f" "$needle") && ok "D6: $(basename "$f") asks new first" || bad "D6: $msg"
 done
+# the shared client and the app sites call through the one resolver / door
+for f in "$ROOT/ac_cloud-mail/app/src/main/kotlin/app/sterna/fleet/MailEndpointSync.kt" "$ROOT/ac_cloud-mail/app/src/main/kotlin/app/sterna/fleet/CloudAccountOAuthBroker.kt" \
+         "$ROOT/ac_cloud-mail/app/src/main/kotlin/app/sterna/fleet/MailAccountSync.kt" "$ROOT/ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/storage/DriveCredentialsClient.kt"; do
+  grep -qF 'AccountDoor.' "$f" && ok "D6: $(basename "$f") calls through AccountDoor" || bad "D6: $(basename "$f") does not call through AccountDoor"
+done
+grep -qF 'AccountDoor.start(' "$ROOT/ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/connect/ConnectScreen.kt" && ok "D6: Mail's MAIL_OAUTH_CODE launch goes through AccountDoor.start (new action first)" || bad "D6: Mail's MAIL_OAUTH_CODE launch is not new-first"
+grep -qF 'ACCOUNT_OPEN' "$LIBS/browser/src/main/java/com/diegonmarcos/superapp/browser/BrowserHostFragment.kt" && ok "D6: Cloud Browser's OPEN link tries the SuperApp's ACCOUNT_OPEN first" || bad "D6: Cloud Browser's OPEN link is not new-first"
 echo "-- D6 mutation: swapping the order is caught --"
 FB="$LIBS/perms/src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt"
 sed 's/listOf(NEW_AUTHORITY, AUTHORITY)/listOf(AUTHORITY, NEW_AUTHORITY)/' "$FB" > "$T/vg.kt"
