@@ -46,7 +46,7 @@ if pw.get("url") or pw.get("webapps_base") or pw.get("facet") or any(k.startswit
 sp = open(os.path.join(src, "java/com/diegonmarcos/superapp/launcher/SectionPages.kt")).read()
 if 'sectionId == "phone" && pageId == "webapps"' not in sp or "SuitePhoneAppsFragment.newInstance(web = true)" not in sp: bad.append("G5 Phone WebApps is not routed to SuitePhoneAppsFragment(web = true)")
 fr = open(os.path.join(src, "java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt")).read()
-for tok in ('PhoneSubhead("Quickmarks")', 'PhoneSubhead("All Apps")', "allAppsItems(ctx, data)", "allApps(ctx, exclude = PhonePageFleet.exclude(ourApps), source = webSource)", "SearchFrame(session"):
+for tok in ('PhoneSubhead("Quickmarks")', 'PhoneSubhead("All Apps")', "allAppsItems(ctx, data)", "allAppsOf(ctx, webSource)", "SearchFrame(session"):
     if tok not in fr: bad.append("G5 Phone WebApps no longer reuses the Apps page component: %s" % tok)
 wa = json.load(open(os.path.join(data, "phone-webapps.json")))
 ic = json.load(open(os.path.join(data, "phone-webapp-icons.json")))

@@ -383,7 +383,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
             ?: AppInfo(entry.pkg, entry.label, icon = null, installed = false)
     // #1889 the user's Quickmark adds and removes laid over the declared groups (the declarations are never edited)
     val quickVersion = Quickmarks.changes.intValue
-    val groups = remember(epoch, quickVersion, web) { PhonePageFleet.groups(if (web) SuitePhoneAppsFragment.parseGroups() else Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }
+    val groups = remember(epoch, quickVersion) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }
     var open by remember { mutableStateOf<SuiteOpen?>(null) }
     var phoneOpen by remember { mutableStateOf<OpenFolder?>(null) }
     // Below the fold: produced AFTER the first frame — All Apps is a lot of view construction, and Smart Folders
@@ -394,7 +394,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         value = withContext(Dispatchers.Default) {
             val webSource = if (web) groups.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.distinctBy { it.pkg }
                 .map { e -> val i = webInfo(e.pkg, e.label); PhoneApp(e.pkg, null, i.label, i.icon, android.os.Process.myUserHandle()) } else null
-            allApps(ctx, exclude = PhonePageFleet.exclude(ourApps), source = webSource)
+            if (webSource != null) allAppsOf(ctx, webSource) else allApps(ctx, exclude = PhonePageFleet.exclude(ourApps))
         }
     }
     val openWeb: (PhoneApp) -> Unit = { a -> webUrls[a.packageName]?.let { WebAppIcons.launch(ctx, it) } ?: view.snack("${a.label}: no web version") }
@@ -507,7 +507,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
                     .semantics { contentDescription = if (note.isEmpty()) "Smart Folders, $state" else "Smart Folders, $state, $note" }
                     .testTag(SuitePhoneAppsFragment.TAG_SMART_HEADER))
         }
-        if (expanded && !web) {
+        if (expanded) {
             when {
                 smartDone?.isNotEmpty() == true -> smartFolderItems(ctx, smartDone) { phoneOpen = it }
                 else -> item(key = "smart:status") {
