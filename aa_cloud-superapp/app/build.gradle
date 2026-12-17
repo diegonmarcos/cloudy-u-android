@@ -901,8 +901,8 @@ android {
         // readers' one CONSTELLATION_FLEET_B64 String is unchanged and the manifest can
         // keep growing. The fleet-manifest guard fails any bake that goes back to one literal.
         buildConfigField "String", "CONSTELLATION_FLEET_B64", bakeB64(constellationFleetB64)
-        // #2159 the declaration the account doors publish (build.json::account_door.fleet_endpoints; this app routes nothing through it)
-        buildConfigField "String", "FLEET_ENDPOINTS_B64", bakeB64(groovy.json.JsonOutput.toJson(buildJson.account_door?.fleet_endpoints ?: [:]).bytes.encodeBase64().toString())
+        // #2159 the declaration the account doors publish (data/fleet-endpoints.json::fleet_endpoints, the fleet's one declaration; this app routes nothing through it)
+        buildConfigField "String", "FLEET_ENDPOINTS_B64", bakeB64(groovy.json.JsonOutput.toJson(new groovy.json.JsonSlurper().parse(file('../data/fleet-endpoints.json')).fleet_endpoints ?: [:]).bytes.encodeBase64().toString())
         // DECLARATIVE fleet token: build.sh exports SUPERAPP_FLEET_TOKEN from the
         // vault sops secret; empty on an unsigned dev build (falls back at runtime).
         buildConfigField "String", "FLEET_TOKEN", "\"${System.getenv('SUPERAPP_FLEET_TOKEN') ?: ''}\""

@@ -42,7 +42,7 @@ mkdir -p "$BASE"
         # plain grep over the tracked Kotlin/Java sources: `git grep` also opens every .gitattributes on the way, which the trigger
         # coverage check then counts as an input of this guard
         git ls-files -z -- 'a[acd]_*.kt' 'a[acd]_*.java' ':!*/test/*' ':!*/androidTest/*' | xargs -0 grep -l -E 'NavBarTopFirstRowScaffold\(|FleetConfigsActivity\.intent\(|FleetConfigsMenu\(|FleetConfigsButtons\(|FleetConfigsEntries\.(addTo|addButtons|open)\('
-        printf '%s\n' "$DATA" ac_cloud-account/build.json ac_cloud-c3-webserver/build.json licenses/curated.json
+        printf '%s\n' "$DATA" aa_cloud-superapp/data/fleet-endpoints.json ac_cloud-c3-webserver/build.json licenses/curated.json
         # the files G4 reads to see that a shortcut_reach app links libs:ui-nav-bars: its settings / build scripts or a patch of its series (Cloud Office, #1630)
         git ls-files -z -- 'a[acd]_*settings.gradle' 'a[acd]_*settings.gradle.kts' 'a[acd]_*build.gradle' 'a[acd]_*build.gradle.kts' 'a[acd]_*build-extras.gradle' 'a[acd]_*.patch' | xargs -0 grep -l -F ':libs:ui-nav-bars'
         # #1652 an app whose UI lives in a shared lib module (build.json::android.ui_module_dirs): that module's sources are the app's
@@ -134,7 +134,7 @@ green  "a grant whose why the app overrides"    "$APP/build.json" "$(J "$AB['per
 mutate "backends not a list"                    "$APP/build.json" "$(J "$AB['backends']='jmap'")"         "G3 $APP: configs_pages.about.backends must be a list"
 mutate "a backend that is no fleet service"     "$APP/build.json" "$(J "$AB['backends'].append({'id':'nope','why':'x'})")" "G3 $APP: backend 'nope' is not a service"
 mutate "a backend without a why"                "$APP/build.json" "$(J "$AB['backends'].append({'id':'jmap'})")" "G3 $APP: every configs_pages.about.backends entry needs an id and a why"
-mutate "a backend whose service has no mesh name" ac_cloud-account/build.json "$(J "[x.pop('mesh_dns') for x in d['fleet_endpoints']['services'] if x['id']=='jmap']")" "G3 $APP: backend 'jmap' has no mesh_dns"
+mutate "a backend whose service has no mesh name" aa_cloud-superapp/data/fleet-endpoints.json "$(J "[x.pop('mesh_dns') for x in d['fleet_endpoints']['services'] if x['id']=='jmap']")" "G3 $APP: backend 'jmap' has no mesh_dns"
 mutate "an app the licence map does not know"   licenses/curated.json "$(J "del d['directories']['$APP']")"           "G3 $APP: About field 'license' does not resolve"
 mutate "the crash sink without a port"          ac_cloud-c3-webserver/build.json "$(J "del d['runtime']['port']")"    "About field 'crash' does not resolve"
 mutate "an app without a debug API port"        "$APP/debug-api.json" "$(J "d['ports']={}")"                         "G3 $APP: About field 'debug' does not resolve"

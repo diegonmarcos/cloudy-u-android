@@ -136,7 +136,7 @@ for a in ("stop", "restart"):
     if a in acts and acts[a].get("confirm") is not True: bad.append("S5 %s does not require confirmation in control.json" % a)
     if a in acts and not acts[a].get("enabled_when"): bad.append("S5 %s is available in no state" % a)
 if ctl["api"].get("mesh_only") is not True: bad.append("S5 the control api is not declared mesh_only")
-acct = json.loads(read(os.path.join(root, "ac_cloud-account/build.json")))["fleet_endpoints"]["services"]
+acct = json.loads(read(os.path.join(root, "aa_cloud-superapp/data/fleet-endpoints.json")))["fleet_endpoints"]["services"]
 fe = next((s for s in acct if s["id"] == ctl["api"].get("fleet_endpoint")), None)
 if not fe or not fe.get("mesh_dns"): bad.append("S5 control fleet endpoint %r has no mesh address in ac_cloud-account fleet_endpoints" % ctl["api"].get("fleet_endpoint"))
 if prim:

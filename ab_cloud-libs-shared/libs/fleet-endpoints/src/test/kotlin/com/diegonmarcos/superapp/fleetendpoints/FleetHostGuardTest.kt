@@ -19,10 +19,10 @@ class FleetHostGuardTest {
     private fun repoRoot(): File {
         var d: File? = File(System.getProperty("user.dir")).absoluteFile
         while (d != null) {
-            if (File(d, "ab_cloud-libs-shared").isDirectory && File(d, "ac_cloud-account").isDirectory) return d
+            if (File(d, "ab_cloud-libs-shared").isDirectory && File(d, "aa_cloud-superapp").isDirectory) return d
             d = d.parentFile
         }
-        error("the repository root (ab_cloud-libs-shared next to ac_cloud-account) was not found above ${System.getProperty("user.dir")}")
+        error("the repository root (ab_cloud-libs-shared next to aa_cloud-superapp) was not found above ${System.getProperty("user.dir")}")
     }
 
     private fun baseline(root: File): Map<String, String> =
@@ -82,7 +82,7 @@ class FleetHostGuardTest {
 
     @Test fun `every declared mesh endpoint is plain http on the mesh and every public URL is https`() {
         val root = repoRoot()
-        val services = org.json.JSONObject(File(root, "ac_cloud-account/build.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
+        val services = org.json.JSONObject(File(root, "aa_cloud-superapp/data/fleet-endpoints.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
         for (i in 0 until services.length()) {
             val s = services.getJSONObject(i); val id = s.getString("id")
             assertTrue("$id: mesh names are .mesh.diegonmarcos.com names", s.getString("mesh_dns").endsWith(".mesh.diegonmarcos.com"))
@@ -94,7 +94,7 @@ class FleetHostGuardTest {
 
     @Test fun `the mail service reaches its mesh endpoint over http - the request is rewritten onto it`() {
         val root = repoRoot()
-        val decl = org.json.JSONObject(File(root, "ac_cloud-account/build.json").readText()).getJSONObject("fleet_endpoints").toString()
+        val decl = org.json.JSONObject(File(root, "aa_cloud-superapp/data/fleet-endpoints.json").readText()).getJSONObject("fleet_endpoints").toString()
         val jmap = FleetEndpointsContract.parseDecl(decl).single { it.id == "jmap" }
         assertEquals("http://stalwart.mesh.diegonmarcos.com:${jmap.meshPort}", jmap.meshUrl())
         val router = EndpointRouter(probe = { _, _, _ -> true })
@@ -158,9 +158,7 @@ object FleetHostScan {
         fun walk(v: Any?, path: List<String>) {
             when (v) {
                 is org.json.JSONObject -> v.keys().forEach { k ->
-                    if (k.startsWith("_doc") || k in proseKeys || (path.isEmpty() && k == "fleet_endpoints") ||
-                        // #2159 the SuperApp's copy of the declaration for the account doors (the same declaration, under the door's own key)
-                        (path == listOf("account_door") && k == "fleet_endpoints")) return@forEach
+                    if (k.startsWith("_doc") || k in proseKeys || (path.isEmpty() && k == "fleet_endpoints")) return@forEach
                     walk(v.get(k), path + k)
                 }
                 is org.json.JSONArray -> for (i in 0 until v.length()) walk(v.get(i), path + "*")

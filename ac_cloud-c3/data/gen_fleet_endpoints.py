@@ -3,7 +3,7 @@
 
 The fleet services' public and mesh URLs used to be listed by Cloud C3 Webserver > API (Public Endpoints, and the fleet group of
 Mesh Endpoints). That page shows only the phone now; the list lives here, in the app that is about the C3 environment. NOTHING is
-typed: every service is READ from ac_cloud-account/build.json::fleet_endpoints.services (the declaration Cloud Account serves),
+typed: every service is READ from aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints.services (the declaration Cloud Account serves),
 and each row keeps every field the webserver showed (id, kind, policy, health, the public URL, the mesh URL) plus the ones it did
 not (source, auth, aliases, route paths). No secret: the declaration holds names and addresses only.
 
@@ -18,7 +18,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = "ac_cloud-account/build.json"
+SOURCE = "aa_cloud-superapp/data/fleet-endpoints.json"
 KEY = "fleet_endpoints.services"
 OUT = "ac_cloud-c3/data/api_providers.json"
 GROUP = "c3_endpoints"

@@ -18,12 +18,12 @@ import java.io.File
 /**
  * #1718 Infra > APIs > C3 Endpoints: the fleet services' public and mesh URLs, moved here from Cloud C3 Webserver > API. The shipped
  * block parses, answers a declared page, and holds EVERY row the webserver listed: the rows are recomputed from the fleet
- * endpoint declaration (ac_cloud-account/build.json) with the webserver's URL rules and each must be drawn here, whole.
+ * endpoint declaration (aa_cloud-superapp/data/fleet-endpoints.json) with the webserver's URL rules and each must be drawn here, whole.
  */
 class FleetEndpointsTest {
     private val text = File(FleetFixtures.moduleDir(), "data/api_providers.json").readText()
     private val decl = FleetEndpoints.parse(text)
-    private val declared = Json.parseToJsonElement(File(FleetFixtures.moduleDir().parentFile, "ac_cloud-account/build.json").readText())
+    private val declared = Json.parseToJsonElement(File(FleetFixtures.moduleDir().parentFile, "aa_cloud-superapp/data/fleet-endpoints.json").readText())
         .jsonObject["fleet_endpoints"]!!.jsonObject["services"]!!.jsonArray.map { it.jsonObject }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
@@ -32,7 +32,7 @@ class FleetEndpointsTest {
         val group = ApiProviders.parse(text).groups.firstOrNull { it.id == decl.group }
         assertNotNull("fleet_endpoints.group ${decl.group} is not a declared API group", group)
         assertEquals(declared.map { it.s("id") }, decl.services.map { it.id })
-        assertTrue(decl.source.startsWith("ac_cloud-account/build.json#"))
+        assertTrue(decl.source.startsWith("aa_cloud-superapp/data/fleet-endpoints.json#"))
     }
 
     @Test

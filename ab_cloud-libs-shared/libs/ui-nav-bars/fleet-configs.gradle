@@ -6,7 +6,7 @@
 // FleetConfigs.kt. Nothing per app lives in Kotlin: the General sections and the About text are the app's build.json.
 //
 // What is resolved here, so the page never types a host or a package:
-//   about.backends[].id  -> the service's MESH URL from ac_cloud-account/build.json::fleet_endpoints (as fleet-urls.gradle does)
+//   about.backends[].id  -> the service's MESH URL from aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints (as fleet-urls.gradle does)
 //   store_pkg / superapp_pkg -> android.application_id of ac_cloud-store and aa_cloud-superapp (the About's two Open buttons)
 //   version, version_code, application_id, name -> the app's own build.json (a fork without android.* gets version and package
 //   from the installed package at runtime); sha -> GITHUB_SHA (CI) or "local"
@@ -55,7 +55,8 @@ ext.fleetConfigsB64 = { ->
         def f = new File(repoRoot, dir + '/build.json')
         f.isFile() ? slurp.parse(f) : null
     }
-    def services = sibling('ac_cloud-account')?.fleet_endpoints?.services ?: []
+    def decl = new File(repoRoot, 'aa_cloud-superapp/data/fleet-endpoints.json')
+    def services = (decl.isFile() ? slurp.parse(decl).fleet_endpoints?.services : null) ?: []
     def cp = app.configs_pages ?: [:]
     def about = new LinkedHashMap(cp.about ?: [:])
     about.backends = (about.backends ?: []).collect { b ->

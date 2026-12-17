@@ -102,12 +102,12 @@ if (gatewayRow?.private_dns == null) throw new GradleException("agent gateway '$
 def agentGatewayUrl = "${gatewayRow.protocol ?: 'http'}://${gatewayRow.private_dns}"
 def fleetAppsB64 = b64(fleetManifest.apps.findAll { it.kind == 'app' }.collect { [id: it.id, label: it.label, package: it.package] })
 // #1184 The fleet services the two code indexes call (search.cgc.indexes[].service),
-// as ac_cloud-account/build.json::fleet_endpoints declares them: mesh base, public base, policy. No host is spelled anywhere else.
-def fleetDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../ac_cloud-account/build.json')).fleet_endpoints.services
+// as aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints declares them: mesh base, public base, policy. No host is spelled anywhere else.
+def fleetDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
 def fleetUsed = (buildJson.search?.cgc?.indexes ?: []).collect { it.service }.findAll { it }
 def fleetEndpointsB64 = b64(fleetUsed.unique().collect { id ->
     def sv = fleetDecl.find { it.id == id }
-    if (sv == null) throw new GradleException("build.json::search names the fleet service '${id}', which ac_cloud-account/build.json::fleet_endpoints does not declare")
+    if (sv == null) throw new GradleException("build.json::search names the fleet service '${id}', which aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints does not declare")
     [id: id,
      mesh_url: sv.mesh_dns ? "${sv.mesh_scheme ?: 'http'}://${sv.mesh_dns}${sv.mesh_port ? ':' + sv.mesh_port : ''}${sv.mesh_path ?: ''}".toString() : '',
      public_url: sv.public_domain ? "${sv.public_scheme ?: 'https'}://${sv.public_domain}${sv.public_path ?: ''}".toString() : '',

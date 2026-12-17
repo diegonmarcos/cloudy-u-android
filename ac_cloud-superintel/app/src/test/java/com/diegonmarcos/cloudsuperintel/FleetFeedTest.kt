@@ -104,7 +104,7 @@ class FleetFeedTest {
     /** The real build config: both feed addresses come from the fleet catalogue's c3-public-api entry (the c3-pvt tier for the public one). */
     @Test fun theBuildBakesBothAddressesFromTheCatalogue() {
         val decl = TopicsDecl.parse(Data.buildJson().getJSONObject("topics").toString())
-        val svc = org.json.JSONObject(java.io.File("../../ac_cloud-account/build.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
+        val svc = org.json.JSONObject(java.io.File("../../aa_cloud-superapp/data/fleet-endpoints.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
             .let { a -> (0 until a.length()).map { a.getJSONObject(it) }.single { it.optString("id") == decl.feedService } }
         assertEquals("c3-pvt.diegonmarcos.com", svc.getString("public_domain"))
         assertTrue((0 until svc.getJSONArray("route_paths").length()).map { svc.getJSONArray("route_paths").getString(it) }.contains(FleetFeedPair.routePath(decl.feedPath)))

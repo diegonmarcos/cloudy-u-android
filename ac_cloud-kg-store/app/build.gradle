@@ -75,14 +75,14 @@ def searchDecl = new groovy.json.JsonSlurper().parse(file('../../ac_cloud-search
 if (searchDecl == null) throw new GradleException("ac_cloud-search/build.json::search missing - the Web and Repo pages would have nothing to read")
 def searchConfigB64 = b64(searchDecl)
 // data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json (served at runtime by Cloud Store, #1547, not an APK asset) is this app's own page declaration; the fleet services it names (and the two code indexes') are baked with
-// their mesh and public addresses from ac_cloud-account/build.json::fleet_endpoints, never spelled here.
+// their mesh and public addresses from aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints, never spelled here.
 def kgDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json'))
-def fleetDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../ac_cloud-account/build.json')).fleet_endpoints.services
+def fleetDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
 def fleetUsed = (kgDecl.pages.values().collectMany { (it.services ?: []) + (it.service ? [it.service] : []) + (it.rerank ? [it.rerank.service] : []) } +
                  (searchDecl.cgc?.indexes ?: []).collect { it.service }).unique()
 def fleetServicesB64 = b64(fleetUsed.collect { id ->
     def sv = fleetDecl.find { it.id == id }
-    if (sv == null) throw new GradleException("data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json names the fleet service '${id}', which ac_cloud-account/build.json::fleet_endpoints does not declare")
+    if (sv == null) throw new GradleException("data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json names the fleet service '${id}', which aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints does not declare")
     [id: id, kind: sv.kind ?: '', health: sv.health ?: '', route_paths: sv.route_paths ?: [],
      mesh_url: sv.mesh_dns ? "${sv.mesh_scheme ?: 'http'}://${sv.mesh_dns}${sv.mesh_port ? ':' + sv.mesh_port : ''}${sv.mesh_path ?: ''}".toString() : '',
      public_url: sv.public_domain ? "${sv.public_scheme ?: 'https'}://${sv.public_domain}${sv.public_path ?: ''}".toString() : '',

@@ -76,7 +76,7 @@ for f in build.json app/src/main/AndroidManifest.xml core/pap/Lohnsteuer2026.xml
     [ -f "$APP/$f" ] || { echo "ERROR missing source: $APP/$f — this tester is unrun, not passing"; exit 1; }
 done
 
-export ACCT_JSON="$APP/../ac_cloud-account/build.json"
+export ACCT_JSON="$APP/../aa_cloud-superapp/data/fleet-endpoints.json"
 export NSC_JSON="$APP/../1_cicd/src/data/fleet-nsc.json"
 CHECK="$(mktemp)"
 trap 'rm -f "$CHECK"; rm -rf "${WORK:-}"' EXIT

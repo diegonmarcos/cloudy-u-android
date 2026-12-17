@@ -100,8 +100,8 @@ class FleetRecipientCheckerTest {
         assertTrue(app.contains("app.sterna.fleet.FleetRecipientChecker.bind(this)"))
         assertEquals("communication-mcp", FleetRecipientChecker.SERVICE_ID)
         // the service is declared once, in Cloud Account's fleet_endpoints, and Mail's cleartext mesh list is generated from it
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "ac_cloud-account/build.json").isFile }
-        val decl = org.json.JSONObject(File(root, "ac_cloud-account/build.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "aa_cloud-superapp/data/fleet-endpoints.json").isFile }
+        val decl = org.json.JSONObject(File(root, "aa_cloud-superapp/data/fleet-endpoints.json").readText()).getJSONObject("fleet_endpoints").getJSONArray("services")
         val svc = (0 until decl.length()).map { decl.getJSONObject(it) }.single { it.getString("id") == FleetRecipientChecker.SERVICE_ID }
         assertEquals("cloudy-apps-communication-mcp.mesh.diegonmarcos.com", svc.getString("mesh_dns"))
         assertTrue(svc.getJSONArray("route_paths").toString().contains("/v1"))

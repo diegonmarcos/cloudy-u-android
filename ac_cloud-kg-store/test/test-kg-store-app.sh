@@ -147,7 +147,7 @@ for key in ("status_unavailable", "status_refused", "console_missing", "web_unde
 if mods.get("search-core", {}).get("dir") != "../ac_cloud-search/core": bad.append("B7 search-core is not linked by reference to ../ac_cloud-search/core")
 if "search-core" not in mods["app"]["depends_on"] or "project(':search-core')" not in script: bad.append("B7 the app does not link search-core")
 if "ac_cloud-search/build.json" not in script or "SEARCH_CONFIG_B64" not in script: bad.append("B7 the build script does not bake Cloud Search's build.json::search")
-if "ac_cloud-account/build.json" not in script or "FLEET_SERVICES_B64" not in script: bad.append("B7 the build script does not bake the fleet services from ac_cloud-account")
+if "aa_cloud-superapp/data/fleet-endpoints.json" not in script or "FLEET_SERVICES_B64" not in script: bad.append("B7 the build script does not bake the fleet services from ac_cloud-account")
 own = "\n".join(code(os.path.join(dp, f)) for dp, dn, fn in os.walk(os.path.join(app, "app/src/main/java")) for f in fn if f.endswith(".kt"))
 for pat in (r"object\s+Parsers\b", r"class\s+SearchEngine\b", r"class\s+SearchConfig\b", r"object\s+Cgc\b", r"class\s+McpClient\b", r"class\s+FleetEndpoint\b", r"fun\s+parse\(\s*parser"):
     if re.search(pat, own): bad.append("B7 this app defines its own %s: the lib has it" % pat)

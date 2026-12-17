@@ -5,7 +5,7 @@
 #      rules, read out of server/src/apis.rs (public_url / mesh_url: scheme, domain, port, path) and checked to still be those
 #      rules: for each service with a public URL the row (id, kind, policy, health, URL) and for each with a mesh URL the row
 #      (id, policy, URL) is in data/api_providers.json::fleet_endpoints, and no service of the declaration is missing.
-#   F2 the block is GENERATED (data/gen_fleet_endpoints.py check) from ac_cloud-account/build.json::fleet_endpoints.services.
+#   F2 the block is GENERATED (data/gen_fleet_endpoints.py check) from aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints.services.
 #   F3 the page is declared and drawn: group `c3_endpoints` answers page api_endpoints, the APIs row lists it, InfraPages draws the group
 #      through FleetEndpointsScreen with every field (FleetEndpoints.lines / links), and Kotlin spells no service and no page id.
 #   F4 the webserver no longer shows them: no Public Endpoints sub-page or page in its nav, no api-public route, and its own Mesh
@@ -25,7 +25,7 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 cat > "$WORK/check.py" <<'PY'
 import json, re, subprocess, sys
 root = sys.argv[1]
-c3, web, acc = root + "/ac_cloud-c3", root + "/ac_cloud-c3-webserver", root + "/ac_cloud-account/build.json"
+c3, web, acc = root + "/ac_cloud-c3", root + "/ac_cloud-c3-webserver", root + "/aa_cloud-superapp/data/fleet-endpoints.json"
 bad = []
 ap = json.load(open(c3 + "/data/api_providers.json", encoding="utf-8"))
 fe = ap.get("fleet_endpoints") or {}
@@ -111,7 +111,7 @@ else
 fi
 
 # ── M: mutation-proof ──────────────────────────────────────────────────────
-FILES="ac_cloud-c3/data/api_providers.json ac_cloud-c3/data/gen_fleet_endpoints.py ac_cloud-c3/build.json ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt ac_cloud-account/build.json ac_cloud-c3-webserver/build.json ac_cloud-c3-webserver/server/src/apis.rs ac_cloud-c3-webserver/server/src/app.rs ac_cloud-c3-webserver/server/src/sub.rs ac_cloud-c3-webserver/server/src/meshlogs.rs"
+FILES="ac_cloud-c3/data/api_providers.json ac_cloud-c3/data/gen_fleet_endpoints.py ac_cloud-c3/build.json ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt aa_cloud-superapp/data/fleet-endpoints.json ac_cloud-c3-webserver/build.json ac_cloud-c3-webserver/server/src/apis.rs ac_cloud-c3-webserver/server/src/app.rs ac_cloud-c3-webserver/server/src/sub.rs ac_cloud-c3-webserver/server/src/meshlogs.rs"
 mutate() { # title file from to
   local title="$1" file="$2" from="$3" to="$4" d="$WORK/m$RANDOM" f
   for f in $FILES; do mkdir -p "$d/$(dirname "$f")"; cp "$ROOT/$f" "$d/$f"; done
@@ -125,7 +125,7 @@ PY
 mutate "a public URL lost in the move"             ac_cloud-c3/data/api_providers.json '"public_url": "https://auth.diegonmarcos.com"' '"public_url": null'
 mutate "a mesh URL changed in the move"            ac_cloud-c3/data/api_providers.json '"mesh_url": "http://gitea.mesh.diegonmarcos.com:3002"' '"mesh_url": "http://gitea.mesh.diegonmarcos.com:3003"'
 mutate "a service dropped in the move"             ac_cloud-c3/data/api_providers.json '{"id": "languagetool", ' '{"id": "languagetool-x", '
-mutate "a new fleet service not regenerated"       ac_cloud-account/build.json '"id": "gitea"' '"id": "gitea2"'
+mutate "a new fleet service not regenerated"       aa_cloud-superapp/data/fleet-endpoints.json '"id": "gitea"' '"id": "gitea2"'
 mutate "the health path lost"                      ac_cloud-c3/data/api_providers.json '"health": "/api/healthz"' '"health": ""'
 mutate "the group no longer drawn"                 ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt 'if (it.id == fleet.group) C3ApiScreen(section, it, fleet, apis.groups.firstOrNull { g -> g.id == mcp.group } ?: it.copy(id = mcp.group), mcp) else ' ''
 mutate "a field dropped from the row"              ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt '        "Health: ${s.health.ifBlank { "not declared" }}",' ''

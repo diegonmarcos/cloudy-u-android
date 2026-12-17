@@ -1,7 +1,7 @@
 # ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-fleet-nsc.py ───
 #!/usr/bin/env python3
 """cloud-android-fleet-nsc -- the cleartext mesh allowlist of every fleet app's network_security_config.xml is GENERATED
-from the one fleet endpoint declaration (ac_cloud-account/build.json::fleet_endpoints), never hand-listed (#1093).
+from the one fleet endpoint declaration (aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints), never hand-listed (#1093).
 
   write ROOT   rewrite the generated block of every app listed in 1_cicd/src/data/fleet-nsc.json
   check ROOT   exit 1 when a file's block differs from what the declaration derives (FleetHostGuardTest runs the same rule)
