@@ -25,7 +25,7 @@ grep -q 'sha-(\[0-9a-f\]' "$BF" && ok "T3 versionName sha" || bad "T3 versionNam
 grep -q 'versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"' "$SG" && grep -q 'GITHUB_SHA' "$SG" \
   && grep -q 'GIT_SHORT_SHA' "$SG" && ok "T4 superapp bakes its sha" || bad "T4 superapp sha bake changed"
 grep -q 'BuiltFrom.shaFromVersionName(d.versionName)' "$DS" && ok "T5 installed built-from" || bad "T5 installed built-from missing"
-grep -q 'BuiltFrom.fetchReleaseCommit(app.abiReleaseUrl)' "$DS" && grep -q '"Available built from"' "$DS" && ok "T5 available built-from" || bad "T5 available built-from missing"
+grep -q 'BuiltFrom.fetchReleaseSidecar(app.abiReleaseUrl)' "$DS" && grep -q '"Available built from"' "$DS" && ok "T5 available built-from" || bad "T5 available built-from missing"
 # #1477 a FETCH of the sidecar: a URL template or a literal suffix ("$url.source", "${url}.source", ".source"), not a data field that
 # happens to end in .source (libs:maps' Google Takeout schema lists "activitySegment.transitPath.source" and alike)
 others="$(grep -rlE '(\$\{?[A-Za-z_][A-Za-z0-9_.]*\}?|")\.source"' "$L" --include=*.kt | grep -v '/BuiltFrom.kt$' || true)"

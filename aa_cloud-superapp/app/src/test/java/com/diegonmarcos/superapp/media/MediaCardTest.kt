@@ -47,7 +47,7 @@ class MediaCardTest : KitPageHarness() {
         showKit { MediaCardBody(ctx, fake(), MediaCardActions()) {} }
         for (t in listOf("music:card", "music:scrim", "music:app-icon", "music:title", "music:progress", "music:elapsed", "music:volume",
             "music:route-row", "music:route", "music:shazam", "music:heart", "music:prev", "music:play", "music:next", "music:idle-apps",
-            "music:shuffle", "music:output")) compose.onNodeWithTag(t).assertExists()
+            "music:shuffle", "music:output")) compose.onNodeWithTag(t, useUnmergedTree = t == "music:route").assertExists()   // the Bluetooth route row is a tap target (the buds app), so its text merges into it: read the label in the unmerged tree
         for (pkg in MusicControlsPopup.IDLE_LAUNCH_PKGS) compose.onNodeWithTag("music:idle:$pkg").assertExists()
         for (a in listOf(MediaHub.Action.PLAY_PAUSE, MediaHub.Action.PLAY, MediaHub.Action.PAUSE, MediaHub.Action.NEXT, MediaHub.Action.PREV,
             MediaHub.Action.SEEK, MediaHub.Action.OPEN)) assertTrue(MediaHub.Action.values().contains(a))

@@ -661,5 +661,6 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/test-vault-offline-emulator.yml
+    secrets: inherit   # the called job checks out the private fleet data with ANDROID_SIGNING_VAULT_TOKEN
     with:
       new_run_id: ${{ github.run_id }}
