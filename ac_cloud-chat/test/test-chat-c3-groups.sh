@@ -12,6 +12,7 @@
 #   G6  every string the Groups code shows is in assets/base/i18n/en.json
 #   G7  the marker contract: parse accepts only v 1, build keeps the key order of the bridge (pure, jest-covered in group.test.ts)
 #   G8  build.json::build.prepare runs the Groups jest tests and this guard
+#   G9  (#2163) the sidebar drops channels whose purpose carries cloud-chat-hidden:1 (town-square), also from the unread count
 # then plants a defect per rule in a scratch copy and requires RED for each.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -85,6 +86,11 @@ if "JSON.stringify({v: 1, g: m.g, gn: m.gn, t: m.t, l: m.l, o: m.o, i: m.i, pin:
 # G8
 prep = " ".join(bj["forks"]["chat"]["build"]["prepare"])
 if "app/products/c3_groups" not in prep or "test-chat-c3-groups.sh" not in prep: bad.append("G8 build.json::build.prepare does not run the Groups jest tests and this guard")
+# G9 (#2163) hidden channels: the server marker keeps town-square out of the sidebar (never archived, never leaves its members)
+hid = read("app/products/c3_groups/hidden.ts")
+if "cloud-chat-hidden:" not in hid or "`${HIDDEN_MARKER}1`" not in hid: bad.append("G9 hidden.ts lost the cloud-chat-hidden:1 marker")
+if "observeHiddenChannelIds(database)" not in flat or "withoutHidden(catData.sortedChannels, hiddenChannelIds)" not in flat: bad.append("G9 the sidebar does not drop the hidden channels")
+if "withoutHidden(catData.allUnreadChannels, hiddenChannelIds)" not in flat: bad.append("G9 a hidden channel would still count as unread")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -129,6 +135,8 @@ mutant "the exact name is not sent"      "sed -i 's/name: channelName/name: disp
 mutant "a string is missing from en.json" "sed -i '/\"c3_groups.new_topic\"/d' assets/base/i18n/en.json"                     "G6 c3_groups.new_topic is not in en.json"
 mutant "any marker version is accepted"  "sed -i 's/m.v === 1/true/' $G/group.ts"                                          "G7 parseGroupMarker must accept only version 1"
 mutant "the marker key order drifts"     "sed -i 's/pin: m.pin, gen: m.gen, ca: m.ca})/ca: m.ca, pin: m.pin, gen: m.gen})/' $G/group.ts" "G7 buildGroupMarker lost the bridge's key order"
+mutant "the hidden marker is renamed"     "sed -i 's/cloud-chat-hidden:/cloud-chat-shown:/' $G/hidden.ts"                    "G9 hidden.ts lost the cloud-chat-hidden:1 marker"
+mutant "the sidebar keeps hidden channels" "sed -i 's/withoutHidden(catData.sortedChannels, hiddenChannelIds)/catData.sortedChannels/' app/screens/home/channel_list/categories_list/categories/helpers/observe_flattened_categories.ts" "G9 the sidebar does not drop the hidden channels"
 mutant "the jest step is dropped"        "sed -i 's#app/products/c3_groups#app/products/gone#' build.json"                 "G8 build.json::build.prepare"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

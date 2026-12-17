@@ -4,6 +4,7 @@
 import {of as of$, combineLatest, type Observable} from 'rxjs';
 import {switchMap, map, distinctUntilChanged} from 'rxjs/operators';
 
+import {observeHiddenChannelIds, withoutHidden} from '@c3_groups/hidden';
 import {Preferences} from '@constants';
 import {CHANNELS_CATEGORY, DMS_CATEGORY, MANAGED_LOCAL_CATEGORY_PREFIX, UNREADS_CATEGORY} from '@constants/categories';
 import {getSidebarPreferenceAsBool} from '@helpers/api/preference';
@@ -191,7 +192,14 @@ const observeFlattenedUnreads = (
     );
 };
 
-const processCategoriesData = (categoriesData: CategoryData[], unreadsOnTopValue: boolean): FlattenedCategoriesData => {
+const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopValue: boolean, hiddenChannelIds: Set<string> = new Set()): FlattenedCategoriesData => {
+    // #2163 channels the server marks hidden (town-square, which Mattermost cannot archive) are not drawn in any category.
+    const categoriesData = hiddenChannelIds.size ? allCategoriesData.map((catData) => ({
+        ...catData,
+        sortedChannels: withoutHidden(catData.sortedChannels, hiddenChannelIds),
+        allUnreadChannels: withoutHidden(catData.allUnreadChannels, hiddenChannelIds),
+    })) : allCategoriesData;
+
     // #2082 the Channels group is not drawn while it is empty (its channels live in the groups).
     const filtered = filterManagedDuplicates(categoriesData).filter((c) => c.category.type !== CHANNELS_CATEGORY || c.sortedChannels.length > 0);
 
@@ -264,8 +272,8 @@ const observeFlattenedCategoriesNormal = (
         observeCategoryData(category, database, currentUserId, locale, isTablet),
     );
 
-    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop]).pipe(
-        map(([categoriesData, unreadsOnTopValue]) => processCategoriesData(categoriesData, unreadsOnTopValue)),
+    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop, observeHiddenChannelIds(database)]).pipe(
+        map(([categoriesData, unreadsOnTopValue, hiddenChannelIds]) => processCategoriesData(categoriesData, unreadsOnTopValue, hiddenChannelIds)),
         distinctUntilChanged((prev, curr) => {
             if (prev.items.length !== curr.items.length) {
                 return false;
