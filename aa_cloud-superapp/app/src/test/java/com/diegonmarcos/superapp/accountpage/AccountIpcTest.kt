@@ -75,7 +75,7 @@ class AccountIpcTest {
         assertEquals("Cloud Mail", r.value.apps[0].label)
     }
 
-    @Test fun `state routes are asked read-only with no body, as a profile route; refresh is sent only when asked`() {
+    @Test fun `state routes are asked read-only with no body, as a profile route, and refresh is sent only when asked`() {
         val me = FakeMe().also { it.ok(AccountIpc.CONNECT_STATE, connectJson) }
         client(me).connectState(refresh = true)
         assertEquals(listOf("profile/connect.state"), me.calls.map { it.first })
