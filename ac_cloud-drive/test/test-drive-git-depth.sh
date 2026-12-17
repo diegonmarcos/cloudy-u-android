@@ -70,7 +70,7 @@ sys.exit(bad)
 PY
 }
 # #1315 the existing clones come from THE ONE INVENTORY (every tree the pass found, whatever its class), never a scan of their own.
-d2() { for t in 'BulkDepth.planClones(' 'existingClones(list)' 'Declarations.repoSot.canonical(it)' 'inv.rows.filter { it.isClone }' 'already cloned at'; do grep -qF "$t" "$1" || { echo "    coordinator lacks $t"; return 1; }; done; grep -qF 'LocalRepos.scan(' "$1" && { echo "    coordinator still scans with LocalRepos.scan"; return 1; }; return 0; }
+d2() { for t in 'BulkDepth.planClones(' 'existingClones(list)' 'Declarations.repoSot.canonical(it)' 'inv.rows.filter { it.isClone && isCloneOnDisk(' 'already cloned at'; do grep -qF "$t" "$1" || { echo "    coordinator lacks $t"; return 1; }; done; grep -qF 'LocalRepos.scan(' "$1" && { echo "    coordinator still scans with LocalRepos.scan"; return 1; }; return 0; }
 d3() {
     python3 - "$1" <<'PY' || return 1
 import re, sys
@@ -151,7 +151,7 @@ coord, reader, page = (open(f).read() for f in sys.argv[1:4])
 bad = 0
 i = coord.find("val cached = runCatching { statusCache.load() }"); j = coord.find("statusReader.statuses.collect")
 if i < 0 or j < 0 or i > j: print("    the cache is not loaded synchronously before the collector"); bad = 1
-if "runCatching { registry.load() }.getOrNull()?.let { repos.value = it }" not in coord: print("    the registry is not loaded before the first frame"); bad = 1
+if "runCatching { CloneTruth.live(registry.load(), CloneTruth::isCloneDir) }.getOrNull()?.let { repos.value = it }" not in coord: print("    the registry is not loaded before the first frame"); bad = 1
 if "if (!ran.get())" not in reader: print("    a read cancelled before it ran leaks READING and its claim"); bad = 1
 if "copy(readAtMs = 0)" in reader: print("    invalidate zeroes readAtMs again (drops it from StatusCache)"); bad = 1
 if re.search(r"glances\[GitSyncCoordinator\.statusKey\(", page): print("    a row looks its glance up without the fallback"); bad = 1

@@ -201,6 +201,11 @@ f7() {
             || { echo "    TermuxActivity does not ask for the legacy READ+WRITE grant target $target needs"; bad=1; }
         grep -q 'requestPermissions(legacy, PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION)' "$1" || { echo "    the legacy grant is never requested"; bad=1; }
         grep -q 'android.permission.READ_EXTERNAL_STORAGE' "$2" || { echo "    the manifest does not declare READ_EXTERNAL_STORAGE, so it cannot be granted"; bad=1; }
+    else
+        # target 30+ (the fleet targets 35, target-sdk guard): the grant is All-Files-Access, asked through the per-app settings page
+        grep -q 'Environment.isExternalStorageManager()' "$1" || { echo "    TermuxActivity does not check All-Files-Access (target $target)"; bad=1; }
+        grep -q 'Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg' "$1" || { echo "    TermuxActivity never opens the All-Files-Access page of this app"; bad=1; }
+        grep -q 'android.permission.MANAGE_EXTERNAL_STORAGE' "$2" || { echo "    the manifest does not declare MANAGE_EXTERNAL_STORAGE, so it cannot be granted"; bad=1; }
     fi
     return $bad
 }
@@ -237,8 +242,8 @@ mut F5a "$ENTER" "s.replace('mkdir -p \"\$CLOUD_STORE\" \"\$CLOUD_STORE_CFG\"', 
 mut F5b "$BAKE" "s.replace('cloud_storage_link \"\$HOME/{store_dir}\" \"\$CLOUD_STORE_OWNER\"', 'cloud_storage_link \"\$HOME/{store_dir}\" \"\$CLOUD_STORE_OWNER.old\"')" f5 "$ENTER" MUTATED
 mut F6a "$ENTER" "s.replace('    storage_unlink \"\$HOME/emulated\"\n', '')" f6 MUTATED "$BAKE"
 mut F6b "$BAKE" "s.replace(\"'  cloud_storage_unlink \\\"\$HOME/emulated\\\"\\\\n'\", \"''\")" f6 "$ENTER" MUTATED
-mut F7a "$TACT" "s.replace('Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE', 'Manifest.permission.WRITE_EXTERNAL_STORAGE')" f7 MUTATED "$TMAN" "$TPROPS"
-mut F7b "$TMAN" "s.replace('<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" />', '')" f7 "$TACT" MUTATED "$TPROPS"
+mut F7a "$TACT" "s.replace('Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg', 'Settings.ACTION_APPLICATION_SETTINGS, pkg')" f7 MUTATED "$TMAN" "$TPROPS"
+mut F7b "$TMAN" "s.replace('android.permission.MANAGE_EXTERNAL_STORAGE', 'android.permission.MANAGE_EXTERNAL_STORAG_')" f7 "$TACT" MUTATED "$TPROPS"
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "PASS — test-drive-fresh-phone"; exit 0; fi

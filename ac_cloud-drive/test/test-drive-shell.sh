@@ -195,7 +195,7 @@ echo "── D5 the fleet island ──"
 if python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); m=b["modules"]; sys.exit(0 if "libs:bottomnav" in m and "libs:bottomnav" in m["app"]["depends_on"] and m["libs:bottomnav"].get("dir","").endswith("libs/bottomnav") else 1)' "$BJ"; then pass "libs:bottomnav declared and depended on"; else fail "libs:bottomnav missing from build.json modules / app.depends_on"; fi
 if grep -qE "implementation project\(':libs:bottomnav'\)" "$GRADLE"; then pass "libs:bottomnav linked"; else fail "libs:bottomnav not linked in app/build.gradle"; fi
 if grep -qE 'NavBarBottomHost\(' "$SHELL_KT" && grep -qE 'entries = Declarations\.nav\.islandEntries\(\)' "$SHELL_KT"; then pass "DriveShell draws the island from the declared tabs, on the fleet's host (which owns the scroll-collapse)"; else fail "DriveShell does not draw NavBarBottomHost from Declarations.tabs"; fi
-if grep -qE 'setContent \{ (CompositionLocalProvider\([A-Za-z.]+ provides [A-Za-z.]+\) \{ )?DriveTheme \{ Root\(\)(; [A-Za-z.]+\(\))* \} \}' "$MAIN" && grep -qE 'class MainActivity : ComponentActivity\(\), DriveActions' "$MAIN"; then pass "MainActivity is a Compose host implementing DriveActions"; else fail "MainActivity is not the Compose host"; fi
+if grep -qE 'setContent \{ (CompositionLocalProvider\(.*\) \{ )?DriveTheme \{ Root\(\)(; [A-Za-z.]+\(\))* \} \}' "$MAIN" && grep -qE 'class MainActivity : ComponentActivity\(\), DriveActions' "$MAIN"; then pass "MainActivity is a Compose host implementing DriveActions"; else fail "MainActivity is not the Compose host"; fi
 
 echo "── D6 the WebView shell is gone ──"
 for gone in "$APP/app/src/main/assets/drive.html" "$APP/app/src/main/assets/vendor/tailwind.js" "$SRC/FilesBridge.kt" "$APP/app/src/main/res/layout/activity_main.xml"; do
@@ -210,8 +210,9 @@ if grep -qE 'class PdfReaderActivityBase : ComponentActivity\(\)' "$PDFLIB/PdfRe
 if grep -qE 'AlertDialog\.Builder|PopupMenu|\bEditText\(|\bTextView\(|\bsetContentView\(' "$PDFLIB/PdfReaderActivityBase.kt" "$SRC/PdfReaderActivity.kt"; then fail "the PDF reader builds a View widget again (its pdfium surface PdfReaderView is the one View, hosted by AndroidView)"; else pass "the PDF reader builds no View widget: dialogs, menu, fields and bars are Compose"; fi
 if grep -qE "^import com\.google\.android\.material\." -r "$SRC"; then fail "a Material Views widget in the chrome"; else pass "no Material Views widget in Kotlin (the material dependency only supplies the AppCompat-descended dark theme the reader needs)"; fi
 # #1395 Git > Open repo on web is the ONE embedded page, built by libs:web-core's CloudWeb (webview guard); no other file touches a WebView.
-WV="$(grep -rlE 'android\.webkit\.WebView' "$SRC" --include='*.kt' | grep -v '/sync/RepoWebViewer\.kt$' || true)"
-if [ -n "$WV" ]; then fail "a WebView is back in the chrome (the PDF reader is native pdfium, #577; the only page is RepoWebViewer): $WV"; else pass "no WebView outside RepoWebViewer: the chrome is Compose, the PDF reader is native (#577)"; fi
+# Convert > HTML to PDF lays a page out in one OFF-SCREEN web view of libs:web-core (UNTRUSTED_HTML: no script, storage, files or remote images): a converter, never chrome.
+WV="$(grep -rlE 'android\.webkit\.WebView' "$SRC" --include='*.kt' | grep -v '/sync/RepoWebViewer\.kt$' | grep -v '/files/convert/HtmlPdf\.kt$' || true)"
+if [ -n "$WV" ]; then fail "a WebView is back in the chrome (the PDF reader is native pdfium, #577; the only page is RepoWebViewer, the only converter HtmlPdf): $WV"; else pass "no WebView outside RepoWebViewer: the chrome is Compose, the PDF reader is native (#577)"; fi
 if grep -qE 'CloudWeb\.create\(' "$SRC/sync/RepoWebViewer.kt" && ! grep -qE '[^.\w]WebView\(|addJavascriptInterface|@JavascriptInterface' "$SRC/sync/RepoWebViewer.kt"; then pass "RepoWebViewer builds its page with CloudWeb.create and bridges nothing into Kotlin"; else fail "RepoWebViewer builds a WebView of its own or bridges Kotlin by string name"; fi
 for gone in "$APP/app/src/main/assets/reader.html" "$APP/app/src/main/assets/vendor"; do [ -e "$gone" ] && fail "still present: ${gone#$APP/}" || pass "gone: ${gone#$APP/}"; done
 
@@ -230,7 +231,7 @@ src, strings, manifest = sys.argv[1], sys.argv[2], sys.argv[3]
 used = set()
 for d, _, fs in os.walk(src):
     for f in fs:
-        if f.endswith(".kt"): used |= set(re.findall(r"R\.string\.([a-z0-9_]+)", open(os.path.join(d, f), encoding="utf-8").read()))
+        if f.endswith(".kt"): used |= set(re.findall(r"(?<![\w.])R\.string\.([a-z0-9_]+)", open(os.path.join(d, f), encoding="utf-8").read()))
 used |= set(re.findall(r"@string/([a-z0-9_]+)", open(manifest, encoding="utf-8").read()))
 import glob
 declared = set()
@@ -267,7 +268,7 @@ echo "── D9 dark is the default ──"
 if grep -qE 'parent="Theme\.Material3\.Dark\.NoActionBar"' "$THEMES" && grep -qE 'darkColorScheme\(' "$THEME" && grep -qE 'colorResource\(R\.color\.drive_background\)' "$THEME"; then pass "forced dark in both halves, colours from resources"; else fail "the theme is not the forced-dark, resource-driven one"; fi
 
 echo "── D10 the JVM suite and the layout-tree test exist and name the tags ──"
-for t in "$TESTS/files/FilesStateTest.kt" "$TESTS/files/FileOpsTest.kt" "$TESTS/sync/SyncHistoryTest.kt" "$TESTS/DeclarationsTest.kt" "$TESTS/ui/DriveShellTest.kt" "$TESTS/PdfConvertTest.kt" "$APP/../ab_cloud-libs-shared/libs/pdf/src/test/java/com/diegonmarcos/cloudlib/pdf/PdfLayoutTest.kt"; do
+for t in "$TESTS/files/FilesStateTest.kt" "$TESTS/files/FileOpsTest.kt" "$APP/../ab_cloud-libs-shared/libs/git-repos/src/test/java/com/diegonmarcos/cloudlib/gitrepos/SyncHistoryTest.kt" "$TESTS/DeclarationsTest.kt" "$TESTS/ui/DriveShellTest.kt" "$TESTS/PdfConvertTest.kt" "$APP/../ab_cloud-libs-shared/libs/pdf/src/test/java/com/diegonmarcos/cloudlib/pdf/PdfLayoutTest.kt"; do
     [ -f "$t" ] && pass "exists: ${t#$APP/}" || fail "missing: ${t#$APP/}"
 done
 if grep -qE 'RobolectricTestRunner' "$TESTS/ui/DriveShellTest.kt" && grep -qE 'BottomNavTags\.item\(' "$TESTS/ui/DriveShellTest.kt" && grep -qE 'DriveTags\.FILES_TAB_STRIP' "$TESTS/ui/DriveShellTest.kt" && grep -qE 'DriveTags\.FILES_SELECTION_BAR' "$TESTS/ui/DriveShellTest.kt"; then pass "DriveShellTest renders the island and the Files tree under Robolectric"; else fail "DriveShellTest does not measure the declared tree"; fi
