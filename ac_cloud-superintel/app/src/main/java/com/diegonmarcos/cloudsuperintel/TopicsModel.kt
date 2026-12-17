@@ -345,7 +345,20 @@ class TopicsModel(
     /** Full read: channels (markers decide the groups), the c3-bot direct chat, then the newest posts of each bound channel. Safe to repeat. */
     suspend fun refresh(): Unit = withContext(io) {
         when (val link = backend.connect()) {
-            is ChatBackend.Link.Down -> { wasDown = true; synchronized(lock) { note = link.line; sourceNotes = backend.notes() }; publish() }
+            is ChatBackend.Link.Down -> {
+                wasDown = true
+                // #2200 the declared channels (the C3 Bot group's topics, the direct chat) still list while every source is down, so the groups are
+                // not "waiting for the server"; what the phone already holds (the saved copy) stays.
+                val declared = runCatching { backend.publicChannels() }.getOrDefault(emptyList())
+                val direct = decl.dmUser.takeIf { it.isNotBlank() }?.let { runCatching { backend.directChannel(it) }.getOrNull() }
+                synchronized(lock) {
+                    note = link.line; sourceNotes = backend.notes()
+                    val have = channels.map { it.id }.toSet()
+                    channels = channels + declared.filter { it.id !in have }
+                    if (dm == null) dm = direct
+                }
+                publish()
+            }
             is ChatBackend.Link.Up -> {
                 runCatching { load(link.meId, link.meName) }.onFailure { synchronized(lock) { note = "The chat server did not answer"; sourceNotes = backend.notes() }; publish() }
             }
@@ -493,7 +506,8 @@ class TopicsModel(
 
     private fun publish() {
         data = synchronized(lock) {
-            if (me.isEmpty()) TopicsAssembler.initial(decl, note, sourceNotes)
+            // #2200 no identity yet (every source down) but the declared channels are listed: build from them, never the bare waiting default
+            if (me.isEmpty() && channels.isEmpty() && dm == null) TopicsAssembler.initial(decl, note, sourceNotes)
             else TopicsAssembler.build(decl, channels, dm, posts.toMap(), names.toMap(), me, reads.toMap(), totals.toMap(), note, meName, others, sourceNotes, offline, outbox.toList(), olderNow())
         }
     }

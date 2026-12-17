@@ -334,6 +334,27 @@ object HealthBoard {
     /** The channel sections that are services with health checks (the Infra channels are message topics, not services). */
     val SERVICE_SECTIONS = listOf("apps" to "Apps", "websites" to "Websites")
 
+    /**
+     * The per-app (and per-website) status fields of the prober, each with the fact that shows it in the row's detail. Every one is a fact of EVERY
+     * service row ("not reported" when the prober gave none): these are the fields the Alerts pages listed before #2157 made them a channel reader.
+     */
+    val SERVICE_FIELDS = listOf(
+        "status" to "State", "status_reason" to "Reason", "status_since" to "In this state since", "last_check" to "Last check", "latency_ms" to "Latency",
+        "http" to "HTTP", "tls_days" to "Certificate", "release_at" to "Release", "crashes" to "Crashes 24 h", "probes" to "Checks",
+    )
+    const val NOT_REPORTED = "not reported"
+
+    /** One probe of the catalogue, "kind (via) target", as a fact: a backend check is named by its backend, the others by their kind. */
+    fun probeFact(probe: String): Fact {
+        val via = Regex("\\(([^)]*)\\)").find(probe)?.groupValues?.get(1).orEmpty()
+        val target = probe.substringAfterLast(' ', "")
+        val kind = probe.substringBefore(' ')
+        return if (via.startsWith("backend:")) Fact("Backend ${via.removePrefix("backend:")}", "$kind $target") else Fact("Check $kind", listOf(via, target).filter { it.isNotBlank() }.joinToString(" "))
+    }
+
+    /** "release 3d ago" from the prober's release time, the raw value when it is not a time. */
+    private fun releaseText(at: String, now: Long): String = iso(at).let { t -> if (t > 0) "${at.take(10)} (${ago(now, t)})" else at }
+
     fun serviceRows(i: In): List<Row> {
         val read = i.reads[CHANNELS]
         val snap = services(i) ?: return listOf(Row("services", SERVICES, Tone.UNKNOWN, "Apps and websites", "not read: ${why(read)}"))
@@ -346,31 +367,39 @@ object HealthBoard {
                     tls != null && tls <= TLS_WARN_DAYS -> Tone.WARN
                     else -> Tone.UP
                 }
-                val reason = when (tone) {
+                val backends = c.probes.count { it.contains("(backend:") }
+                val state = when (tone) {
                     Tone.DOWN -> c.reason ?: "down, the prober recorded no reason"
                     Tone.UNKNOWN -> c.reason ?: "not probed yet"
                     Tone.WARN -> "certificate expires in $tls days"
-                    Tone.UP -> listOfNotNull(c.http?.let { "HTTP $it" }, c.latencyMs?.let { "$it ms" }, tls?.let { "TLS $it d" }).joinToString(" · ").ifBlank { "up" }
+                    Tone.UP -> if (backends > 0) "all backends up" else listOfNotNull(c.http?.let { "HTTP $it" }, c.latencyMs?.let { "$it ms" }, tls?.let { "TLS $it d" }).joinToString(" · ").ifBlank { "up" }
                 }
+                // the one line: the state (the failing backend when down), then release freshness and the crash count when the prober reports them
+                val release = c.releaseAt?.let { at -> iso(at).let { t -> if (t > 0) "release ${ago(i.now, t)}" else "release $at" } }
+                val reason = listOfNotNull(state, release, c.crashes?.let { "$it crashes" }).joinToString(" · ")
                 val since = c.since ?: 0L
+                val checked = c.lastCheck ?: 0L
                 val metric = when {
                     tone == Tone.DOWN && since > 0 -> span((i.now - since).coerceAtLeast(0) / 1000)
-                    tone == Tone.UP -> c.latencyMs?.let { "$it ms" }.orEmpty()
+                    checked > 0 -> clock(checked)
                     else -> ""
                 }
                 Row("svc:${c.id}", SERVICES, tone, c.label, reason, metric, group, buildList<Fact> {
+                    add(Fact("State", "${tone.word} (prober: ${c.status})"))
+                    add(Fact("Reason", c.reason ?: if (tone == Tone.UP || tone == Tone.WARN) "none: every check passed" else NOT_REPORTED))
+                    add(Fact("In this state since", if (since > 0) "${clock(since)} (${ago(i.now, since)})" else NOT_REPORTED))
+                    add(Fact("Last check", if (checked > 0) "${clock(checked)} (${ago(i.now, checked)})" else NOT_REPORTED))
+                    add(Fact("Latency", c.latencyMs?.let { "$it ms" } ?: NOT_REPORTED))
+                    add(Fact("HTTP", c.http?.toString() ?: NOT_REPORTED))
+                    add(Fact("Certificate", tls?.let { "$it days left" } ?: NOT_REPORTED))
+                    add(Fact("Release", c.releaseAt?.let { releaseText(it, i.now) } ?: NOT_REPORTED))
+                    add(Fact("Crashes 24 h", c.crashes?.toString() ?: NOT_REPORTED))
+                    add(Fact("Checks", if (c.probes.isEmpty()) "none declared" else "${c.probes.size} declared" + if (backends > 0) ", $backends backend" + (if (backends > 1) "s" else "") else ""))
+                    c.probes.forEach { add(probeFact(it)) }
                     add(Fact("Kind", listOf(c.kind, c.group).filter { it.isNotBlank() }.joinToString(" · ")))
-                    c.probes.forEach { add(Fact("Check", it)) }
-                    if (since > 0) add(Fact("In this state since", "${clock(since)} (${ago(i.now, since)})"))
-                    c.lastCheck?.takeIf { it > 0 }?.let { add(Fact("Last check", "${clock(it)} (${ago(i.now, it)})")) }
-                    c.http?.let { add(Fact("HTTP", it.toString())) }
-                    c.latencyMs?.let { add(Fact("Latency", "$it ms")) }
-                    tls?.let { add(Fact("Certificate", "$it days left")) }
-                    c.releaseAt?.let { add(Fact("Release", it)) }
-                    c.crashes?.let { add(Fact("Crashes", it.toString())) }
                     if (c.desc.isNotBlank()) add(Fact("About", c.desc))
                     if (c.source.isNotBlank()) add(Fact("Declared in", c.source))
-                }, since, c.probes.firstNotNullOfOrNull { p -> p.split(' ').firstOrNull { it.startsWith("https://") && ".mesh." !in it } }.orEmpty())
+                }, since, c.probes.firstNotNullOfOrNull { p -> p.split(' ').firstOrNull { it.startsWith("https://") && ".mesh." !in it && "github.com" !in it } }.orEmpty())
             }
         }
     }

@@ -481,6 +481,8 @@ class LauncherNavController(private val host: NavHost) {
             // any (Cloud) served the same grouped grid to every page.
             Sections.aggregatorIsStack(section, page.id) ->
                 AggregatorStackFragment.newInstance(section.id, section.label, page.id)
+            // Phone ▸ Configs: Android's settings grouped by topic, drawn like Quickmarks (PhoneConfigsFragment).
+            page.id == "configs" && section.configGroups.isNotEmpty() -> PhoneConfigsFragment.newInstance(section.id, page.id)
             ownTiles.isNotEmpty() -> {
                 val ctx = host.navContext()
                 val actions = page.actionsFromSection.takeIf { it.isNotBlank() }
