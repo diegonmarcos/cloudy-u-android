@@ -59,27 +59,27 @@
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_list",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_backlog_list",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.backlog_get",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_get",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_backlog_get",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.backlog_add",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_add",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_backlog_add",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.backlog_update",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_backlog_update",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_backlog_update",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "browser.read",
@@ -155,27 +155,27 @@
     },
     {
      "tool": "devops.build.service",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_service",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_build_service",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.build.all",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_all",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_build_all",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.build.ship",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_ship",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_build_ship",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.build.docker",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_docker",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_build_docker",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.build.secrets_status",
@@ -185,27 +185,27 @@
     },
     {
      "tool": "devops.build.backup",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_build_backup",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_build_backup",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.create",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_create",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_create",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.rename",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_rename",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_rename",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.repo.delete_branch",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_repo_delete_branch",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_repo_delete_branch",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.secrets.list",
@@ -566,9 +566,9 @@
     },
     {
      "tool": "obs.debug.report",
-     "tree": "c3_stores stores_workflow.stores_home.obs_debug_report",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.obs_debug_report",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "obs.debug.db_health_history",
@@ -1133,117 +1133,117 @@
     },
     {
      "tool": "devops.workflows.all",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_all",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_all",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_errors",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_errors",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_errors",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_ok",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_ok",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_ok",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_trigger",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_trigger",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_trigger",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_definition",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_definition",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_definition",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_runs",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_runs",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_runs",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_run",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_run",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_run",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_run_logs",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_run_logs",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_run_logs",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_cancel",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_cancel",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_cancel",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.release.assets",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_release_assets",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_release_assets",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.release.delete_asset",
-     "tree": "c3_stores stores_releases.stores_gh_releases.devops_release_delete_asset",
-     "route": "/stores/stores_releases/stores_gh_releases <- /updates",
-     "node": "stores/stores_releases/stores_gh_releases"
+     "tree": "c3_stores releases.stores_releases.devops_release_delete_asset",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.workflows.gha_artifacts",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_artifacts",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_artifacts",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_artifact_download",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_artifact_download",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_artifact_download",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.gha_rerun_job",
-     "tree": "c3_stores stores_workflow.stores_home.devops_workflows_gha_rerun_job",
-     "route": "/stores/stores_workflow/stores_home <- /workflows /workflows/gha /workflows/dispatch /reports/* +2",
-     "node": "stores/stores_workflow/stores_home"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_rerun_job",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.dagu",
-     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu",
-     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
-     "node": "stores/stores_workflow/stores_dagu"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_dagu",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.dagu_errors",
-     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_errors",
-     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
-     "node": "stores/stores_workflow/stores_dagu"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_dagu_errors",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.dagu_ok",
-     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_ok",
-     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
-     "node": "stores/stores_workflow/stores_dagu"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_dagu_ok",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.workflows.dagu_trigger",
-     "tree": "c3_stores stores_workflow.stores_dagu.devops_workflows_dagu_trigger",
-     "route": "/stores/stores_workflow/stores_dagu <- /workflows/dagu",
-     "node": "stores/stores_workflow/stores_dagu"
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_dagu_trigger",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     }
    ]
   },

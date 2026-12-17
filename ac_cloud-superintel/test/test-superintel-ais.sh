@@ -21,7 +21,7 @@ bad = []
 def read(p):
     with open(p, encoding="utf-8") as f: return f.read()
 def code(p):
-    t = re.sub(r"/\*.*?\*/", "", read(p), flags=re.S)
+    t = re.sub(r"(?<!\S)/\*.*?\*/", "", read(p), flags=re.S)   # a block comment starts after whitespace: a '/*' inside a quoted glob (META-INF/versions/*/...) opens nothing
     return "\n".join(re.sub(r"(?<![:\"])//.*$", "", l) for l in t.splitlines())
 bj = json.loads(read(os.path.join(app, "build.json")))
 ai = os.path.join(app, "app/src/main/assets/ai")
