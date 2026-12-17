@@ -135,6 +135,8 @@ object NetGraphLayout {
         var columns: List<Pair<String, Pair<Float, Float>>> = emptyList()
         val contained = LinkedHashMap<String, MutableList<String>>()
         var straight = false
+        // the scale the page opens at when its world was widened to the canvas (fixed-size text needs w * scale of room, #2167)
+        var openS = 1f
         fun laneFrame(lane: String, r: MailStack.Rect) {
             val gl = g.lanes.firstOrNull { it.id == lane }
             laneRects[lane] = r
@@ -195,7 +197,7 @@ object NetGraphLayout {
         }
 
         /** layered / star / dns_bands: one frame per lane; columns row-aligned; declared grid lanes three across; dns_bands folds 4 columns to two bands of 2. */
-        fun placeLayered(fold: Boolean, wideAt: Float? = null, widenTo: Float? = null) {
+        fun placeLayered(fold: Boolean, wideAt: Float? = null, widenTo: Float? = null, needScale: Float = 1f) {
             val grid = v.strs(g.page, "grid_lanes").toSet()
             val across = v.num(g.page, "grid_across", 3f).toInt().coerceAtLeast(1)
             val wideW = wideAt ?: (v.num(g.page, "wide_w", 158f) * unit); val wideGap = v.num(g.page, "wide_gap", 40f) * unit
@@ -203,8 +205,8 @@ object NetGraphLayout {
             // #1955 A rev2.1 column widths: each column as wide as its longest name needs; when they do not all fit, the declared yield
             // columns give way first (WireGuard's roaming clients), then the widest share one level; room left over widens the gaps
             val cols = (0..maxCol).toList()
-            val colWs = allocate(cols.associateWith { c -> items.values.filter { it.column == c && it.lane !in grid }.maxOfOrNull { wantRaw(it.id) } ?: nodeW },
-                contentW - maxCol * gapX, v.strs(g.page, "yield_columns").mapNotNull { it.toIntOrNull() }, sp.needDp(NetLabel.MIN_CHARS + 1) * unit, nodeW)
+            val colWs = allocate(cols.associateWith { c -> (items.values.filter { it.column == c && it.lane !in grid }.maxOfOrNull { wantRaw(it.id) / needScale } ?: nodeW) },
+                contentW - maxCol * gapX, v.strs(g.page, "yield_columns").mapNotNull { it.toIntOrNull() }, sp.needDp(NetLabel.MIN_CHARS + 1) * unit / needScale, nodeW)
             val gapC = if (maxCol > 0) (contentW - cols.sumOf { colWs.getValue(it).toDouble() }.toFloat()) / maxCol else 0f
             val colX = HashMap<Int, Float>().also { m -> var x = 0f; cols.forEach { c -> m[c] = x; x += colWs.getValue(c) + gapC } }
             var y = 0f
@@ -378,7 +380,8 @@ object NetGraphLayout {
                     if (s >= sp.farBelow && s < 1f) {
                         val widened = (ow - 2 * pad) / s - 2 * framePad
                         rects.clear(); frames.clear(); frameOf.clear(); laneRects.clear(); room.clear()
-                        placeLayered(false, widenTo = widened)
+                        openS = s
+                        placeLayered(false, widenTo = widened, needScale = s)
                     }
                 }
             }
@@ -454,7 +457,7 @@ object NetGraphLayout {
         // a name is capped when its room is too narrow for it, or it is longer than the scene's character cap for a box that wide
         val capped = items.keys.filter { id ->
             val w = room[id] ?: rects[id]?.let { it.r - it.l } ?: 0f
-            need(id) > w + 0.5f || names.getValue(id).length > (if (w / unit >= sp.wideFrom) sp.capNameWide else sp.capName)
+            need(id) > w * openS + 0.5f || names.getValue(id).length > (if (w / unit >= sp.wideFrom) sp.capNameWide else sp.capName)
         }.toSet()
         val all = nodes.map { it.rect } + laneRects.values + frames.map { it.rect }
         val bounds = if (all.isEmpty()) MailStack.Rect(0f, 0f, 1f, 1f) else MailStack.Rect(all.minOf { it.l }, all.minOf { it.t }, all.maxOf { it.r }, all.maxOf { it.b })
