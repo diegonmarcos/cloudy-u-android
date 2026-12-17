@@ -25,8 +25,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -230,10 +228,9 @@ class ExchangeScreenTest {
         assertEquals(0, compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyKind(0)).fetchSemanticsNodes().size)
         compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyFilter("all")).performClick()
         compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(0)).performClick()
-        try { compose.waitUntil(5_000) { prefs.getString("exchange_source", null) == "EUR" } }
-        catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            org.junit.Assert.fail("the History tap did not reopen Exchange: tab=${calc.tab} (want ${mode.tab}) mode=${calc.modeByTab[mode.tab]} jump=${calc.exchangeJump} source=${prefs.getString("exchange_source", null)} amount=${prefs.getString("exchange_amount", null)} testCalc=${System.identityHashCode(calc)} trace=${com.diegonmarcos.cloudcalc.ui.ExchangeTrace.log.toString().takeLast(1800)} prefsAll=${prefs.all} exchangePageDrawn=${compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.mode(mode.id)).fetchSemanticsNodes().size} sourceCards=${compose.onAllNodesWithTag(ExchangeTags.SOURCE_CARD).fetchSemanticsNodes().size} tree=${runCatching { compose.onRoot().printToString(4).take(1500) }.getOrNull()}")
-        }
+        // waitUntil only advances the compose clock: the main looper (which delivers the recomposition and its effects under Robolectric) is pumped by waitForIdle
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.waitForIdle(); prefs.getString("exchange_source", null) == "EUR" }
         assertEquals(mode.tab, calc.tab)
         assertEquals("5", prefs.getString("exchange_amount", null))
         assertTrue(prefs.getString("exchange_targets", "")!!.startsWith("[\"GBP\""))
