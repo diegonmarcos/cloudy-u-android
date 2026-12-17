@@ -66,28 +66,26 @@ class InfraFragment : PagedFragment() {
  * ContainersFragment drew, ids unchanged. The maps of Cloud C3 are gathered in the Topology tab: TopologyFragment (pages/TopologyPages.kt). */
 
 /**
- * STORES (#2137, renamed from Orch #1942/#1954) - the fleet progress watcher and the CI/CD orchestration page: Builds and Installs (the Ship progress per service and per VM), Home (the pipeline flow with live status), Workflows, Deploy history, GH Releases
- * ([Table | Graph], the former Release page is its Graph), GHCR, the static Flow map, Dagu (libs:ops' own [DaguFragment]) and Agents. What is
- * deployed (the old Service and Declared pages) is in Containers. The page ids are `stores_*`; the old `orch_*` ids are ui.aliases.
+ * STORES (#2168) - TWO ROWS declared in build.json (`nav_mode: horizontal_two_rows` + `groups`) and drawn by the fleet's shared
+ * [com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows] (see [PagedFragment]), never a row of this app's own: Workflows | Releases | Deployments, and under
+ * them Workflows | Commits | Queues | Builds | Containers, Releases | Images | Topology, Deployments | History. Every page but Topology is one [StoresBoardFragment]
+ * (cache first, one header whose counts are the filters, rows, a detail sheet); the page ids are `stores_*`, the old ids (Apps, Home, Agents, Dagu, Drift, Installs, ...)
+ * are ui.aliases.pages.
  */
 class StoresFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.storesPages
-    /** #2151 Releases | Workflow | Deployments, each a declared page with its sub-pages, drawn by the shared nav (no groups, no tab row of our own). */
+    override fun section() = Declarations.nav.section("stores")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "stores_releases_binaries" -> StoresBinariesFragment.newInstance()
-        "stores_gh_releases" -> GhReleasesViewerFragment.newInstance()
-        "stores_ghcr" -> OrchRegistryFragment.newInstance(OrchRegistryFragment.KIND_GHCR)
-        "stores_workflow_commits" -> StoresCommitsFragment.newInstance()
-        "stores_workflow_queue" -> StoresQueueFragment.newInstance()
-        "stores_builds" -> StoresBuildsFragment.newInstance()
-        "stores_workflow_apps" -> StoresAppsFragment.newInstance()
-        "stores_home" -> OrchHomeFragment.newInstance()
-        "stores_workflows" -> OrchWorkflowsFragment.newInstance()
-        "stores_dagu" -> DaguFragment.newInstance()
-        "stores_agents" -> AgentsFragment()
-        "stores_deployments_drift" -> StoresDriftFragment.newInstance()
-        "stores_installs" -> StoresInstallsFragment.newInstance()
-        "stores_deploys" -> OrchDeploysFragment.newInstance()
+        "stores_workflows" -> StoresBoardFragment.newInstance("workflows")
+        "stores_commits" -> StoresBoardFragment.newInstance("commits")
+        "stores_queues" -> StoresBoardFragment.newInstance("queues")
+        "stores_builds" -> StoresBoardFragment.newInstance("builds")
+        "stores_containers" -> StoresBoardFragment.newInstance("containers")
+        "stores_releases" -> StoresBoardFragment.newInstance("releases")
+        "stores_images" -> StoresBoardFragment.newInstance("images")
+        "stores_release_topology" -> ReleaseTopologyFragment.newInstance()
+        "stores_deployments" -> StoresBoardFragment.newInstance("deployments")
+        "stores_deploy_history" -> StoresBoardFragment.newInstance("deploy_history")
         else -> null
     }
 }

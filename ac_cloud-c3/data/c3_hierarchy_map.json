@@ -194,25 +194,61 @@
    "api": [],
    "mcp": []
   },
-  "stores/stores_releases/binaries": {
+  "stores/workflows/stores_workflows": {
+   "api": [
+    "/workflows",
+    "/workflows/gha",
+    "/workflows/dispatch",
+    "/reports/*",
+    "/files/report/:",
+    "/ops/push-event",
+    "/workflows/dagu"
+   ],
+   "mcp": [
+    "devops.workflows.*",
+    "obs.debug.report",
+    "devops.workflows.dagu*"
+   ]
+  },
+  "stores/workflows/stores_commits": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/workflows/stores_queues": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/workflows/stores_builds": {
+   "api": [
+    "/ship/progress"
+   ],
+   "mcp": []
+  },
+  "stores/workflows/stores_containers": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/releases/stores_releases": {
+   "api": [
+    "/updates"
+   ],
+   "mcp": [
+    "devops.build.*",
+    "devops.release.*",
+    "devops.repo.*"
+   ]
+  },
+  "stores/releases/stores_images": {
    "api": [
     "/hosts/:/registry"
    ],
    "mcp": []
   },
-  "stores/stores_workflow/commits": {
+  "stores/releases/stores_release_topology": {
    "api": [],
    "mcp": []
   },
-  "stores/stores_workflow/queue": {
-   "api": [],
-   "mcp": []
-  },
-  "stores/stores_workflow/apps": {
-   "api": [],
-   "mcp": []
-  },
-  "stores/stores_deployments/drift": {
+  "stores/deployments/stores_deployments": {
    "api": [
     "/stores",
     "/stores/*",
@@ -224,39 +260,7 @@
    ],
    "mcp": []
   },
-  "stores/stores_workflow/stores_builds": {
-   "api": [
-    "/ship/progress"
-   ],
-   "mcp": []
-  },
-  "stores/stores_deployments/stores_installs": {
-   "api": [],
-   "mcp": []
-  },
-  "stores/stores_workflow/stores_home": {
-   "api": [
-    "/workflows",
-    "/workflows/gha",
-    "/workflows/dispatch",
-    "/reports/*",
-    "/files/report/:",
-    "/ops/push-event"
-   ],
-   "mcp": [
-    "devops.workflows.*",
-    "obs.debug.report"
-   ]
-  },
-  "stores/stores_workflow/stores_workflows": {
-   "api": [],
-   "mcp": []
-  },
-  "stores/stores_deployments/stores_deploys": {
-   "api": [],
-   "mcp": []
-  },
-  "stores/stores_workflow/stores_agents": {
+  "stores/deployments/stores_deploy_history": {
    "api": [],
    "mcp": []
   },
@@ -335,14 +339,6 @@
     "obs.db.prune"
    ]
   },
-  "stores/stores_workflow/stores_dagu": {
-   "api": [
-    "/workflows/dagu"
-   ],
-   "mcp": [
-    "devops.workflows.dagu*"
-   ]
-  },
   "configs/general": {
    "api": [
     "/fleet/profile"
@@ -366,20 +362,6 @@
    "mcp": [
     "plugin.*"
    ]
-  },
-  "stores/stores_releases/stores_gh_releases": {
-   "api": [
-    "/updates"
-   ],
-   "mcp": [
-    "devops.build.*",
-    "devops.release.*",
-    "devops.repo.*"
-   ]
-  },
-  "stores/stores_releases/stores_ghcr": {
-   "api": [],
-   "mcp": []
   },
   "network/vpn/net/wgmesh": {
    "api": [

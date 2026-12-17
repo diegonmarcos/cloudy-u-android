@@ -56,7 +56,7 @@ object TopologyPages {
             "topo_infra_service" -> TopologyViewFragment.newInstance(TopologyModel.SERVICE)
             "topo_infra_infrastructure" -> TopologyViewFragment.newInstance(TopologyModel.INFRASTRUCTURE)
             "topo_infra_orchestration" -> TopologyViewFragment.newInstance(TopologyModel.ORCHESTRATION)
-            "topo_infra_release" -> TopologyViewFragment.newInstance(TopologyModel.RELEASE)
+            "topo_infra_release" -> ReleaseTopologyFragment.newInstance()
             "topo_infra_flow" -> OpsMapFragment.newInstance("flow")
             // the container graphs: every container, a category, a host
             "topo_proj_containers" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, Declarations.appsAllId)

@@ -25,6 +25,8 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -230,7 +232,7 @@ class ExchangeScreenTest {
         compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(0)).performClick()
         try { compose.waitUntil(5_000) { prefs.getString("exchange_source", null) == "EUR" } }
         catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            org.junit.Assert.fail("the History tap did not reopen Exchange: tab=${calc.tab} (want ${mode.tab}) mode=${calc.modeByTab[mode.tab]} jump=${calc.exchangeJump} source=${prefs.getString("exchange_source", null)} amount=${prefs.getString("exchange_amount", null)}")
+            org.junit.Assert.fail("the History tap did not reopen Exchange: tab=${calc.tab} (want ${mode.tab}) mode=${calc.modeByTab[mode.tab]} jump=${calc.exchangeJump} source=${prefs.getString("exchange_source", null)} amount=${prefs.getString("exchange_amount", null)} exchangePageDrawn=${compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.mode(mode.id)).fetchSemanticsNodes().size} sourceCards=${compose.onAllNodesWithTag(ExchangeTags.SOURCE_CARD).fetchSemanticsNodes().size} tree=${runCatching { compose.onRoot().printToString(4).take(1500) }.getOrNull()}")
         }
         assertEquals(mode.tab, calc.tab)
         assertEquals("5", prefs.getString("exchange_amount", null))

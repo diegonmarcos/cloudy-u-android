@@ -1,0 +1,252 @@
+package com.diegonmarcos.cloudc3.pages
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudc3.Declarations
+import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
+import com.diegonmarcos.superapp.ops.dagu.DaguClient
+import com.diegonmarcos.superapp.ops.dagu.DaguPrefs
+import com.diegonmarcos.superapp.uikit.KitComposeFragment
+import com.diegonmarcos.superapp.uikit.KitDensity
+import com.diegonmarcos.superapp.uikit.KitPalette
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * #2168 Stores > Workflows | Commits | Queues | Builds | Containers, Releases | Images, Deployments | History: ONE fragment, the declared page picks which board it
+ * draws ([StoresBoard]). Every page is cache first: [StoresStore.prime] paints the kept answers with "as of", [StoresStore.refresh] then asks again and a failed refresh
+ * keeps the copy and prints its real error. Navigation between the pages is the shared navbar's (they are declared pages, groups in build.json).
+ */
+class StoresBoardFragment : KitComposeFragment() {
+    private var visible by mutableStateOf(false)
+    override fun palette(): KitPalette = c3KitPalette(requireContext())
+    override fun onResume() { super.onResume(); visible = true }
+    override fun onPause() { visible = false; super.onPause() }
+
+    private fun openUrl(url: String) { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) }
+
+    @Composable
+    override fun Content() {
+        val page = remember { arguments?.getString(ARG_PAGE).orEmpty() }
+        val ctx = LocalContext.current.applicationContext
+        val scope = rememberCoroutineScope()
+        val isVisible = visible
+        // what the page asks for on top of its fixed sources: more build history, repos loaded on demand, the sources of rows that were opened
+        var limit by remember { mutableStateOf(StoresBoard.SHIP_LIMITS.first()) }
+        var older by remember { mutableStateOf(false) }
+        val extraRepos = remember { mutableStateListOf<String>() }
+        val opened = remember { mutableStateListOf<String>() }
+        var note by remember { mutableStateOf("") }
+        var signIn by remember { mutableStateOf(false) }
+        val reads = StoresStore.reads
+        val version = ContainersSource.version
+        val now = remember(reads) { System.currentTimeMillis() }
+
+        val vmHosts = remember(version) { StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys) }
+        val vms = vmHosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }
+        val flow = remember { Declarations.orchFlow }
+        val pipelineRepos = remember { flow.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct() }
+        val daguPrefs = remember { DaguPrefs(ctx) }
+        val wfIn = StoresBoard.WorkflowsIn(pipelineRepos, flow, agents(), daguPrefs.isLoggedIn(), Declarations.containerProjects.repos.count { it.role == "repo" })
+        val shipLimit = when (page) { "builds" -> limit; "containers" -> 12; else -> 6 }
+        val shipKey = StoresBoard.ship(shipLimit)
+        val loadedRepos = StoresNet.RELEASE_REPOS + extraRepos
+
+        val keys: List<String> = when (page) {
+            "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
+            "commits" -> StoresPipeline.COMMIT_REPOS.map { StoresBoard.commits(it) } + shipKey + opened
+            "queues" -> listOf(shipKey)
+            "builds" -> listOf(shipKey) + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())
+            "containers" -> listOf(shipKey)
+            "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
+            "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
+            "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
+            "deploy_history" -> listOf(StoresBoard.DEPLOYS) + vms.map { StoresBoard.hostHistory(it) }
+            else -> emptyList()
+        }
+        val live = page in setOf("queues", "builds", "containers")
+        LaunchedEffect(page, keys, isVisible) {
+            StoresStore.prime(ctx, keys)
+            if (!isVisible) return@LaunchedEffect
+            if (page in setOf("containers", "deployments", "images", "workflows")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
+            if (live) {
+                while (true) {
+                    StoresStore.refresh(ctx, keys, force = true)
+                    val feed = StoresStore.reads[shipKey]?.body?.let { ShipProgress.parse(it) }
+                    if (feed != null) runCatching { ShipNotifier.update(ctx, feed) }
+                    delay(if (feed?.runs?.any { r -> r.jobs.any { it.state == "queued" || it.state == "running" } } == true) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS)
+                }
+            } else StoresStore.refresh(ctx, keys, force = false)
+        }
+
+        val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
+        val feed = remember(feedBody) { feedBody?.let { ShipProgress.parse(it) } }
+        val phones = remember(reads[StoresBoard.PHONES]?.body) { StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body) }
+        val board = remember(page, reads, version, limit, older, extraRepos.size, feed) {
+            when (page) {
+                "workflows" -> StoresBoard.workflows(wfIn, reads, now)
+                "commits" -> StoresBoard.commitsBoard(reads, feed, now)
+                "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey)
+                "builds" -> StoresBoard.buildsBoard(feed, reads[shipKey], shipKey, reads[StoresBoard.SHIP_RUNS], now, older, limit)
+                "containers" -> StoresBoard.containersBoard(catalogue(), feed, reads[shipKey], shipKey, now)
+                "releases" -> StoresBoard.releasesBoard(loadedRepos, declaredRepos(), reads, phones, now)
+                "images" -> {
+                    val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
+                    StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
+                }
+                "deployments" -> StoresBoard.deploymentsBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now)
+                "deploy_history" -> StoresBoard.historyBoard(vmHosts, reads, now)
+                else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
+            }
+        }
+        val ui = StoresUi(board, now, StoresStore.busy, note)
+        val client = remember(ctx) { StoresActionClient(ctx) }
+        DriftUi.shared.runAction = { r, dry -> client.run(r, dry) }
+
+        fun refreshNow(extra: List<String> = emptyList()) { scope.launch { StoresStore.refresh(ctx, keys + extra, force = true) } }
+
+        StoresBoardScreen(
+            ui = ui,
+            onRefresh = { refreshNow() },
+            onMore = {
+                val next = StoresBoard.SHIP_LIMITS.firstOrNull { it > limit }
+                if (next != null) limit = next else older = true
+            },
+            onOpenRow = { r ->
+                // a row's own source is read when it is opened (kept with its time like every other)
+                val extra = when {
+                    r.meta["repo"] != null && r.meta["sha"] != null -> listOf(StoresBoard.commit(r.meta["repo"]!!, r.meta["sha"]!!))
+                    r.meta["image"] != null -> listOf(StoresBoard.ghcr(r.meta["image"]!!))
+                    else -> emptyList()
+                }
+                if (extra.isNotEmpty()) { extra.forEach { if (it !in opened) opened.add(it) }; refreshNow(extra) }
+            },
+            onAction = { r -> act(r, scope, ctx, { note = it }, { signIn = true }, { refreshNow() }) },
+            onLine = { act ->
+                if (act.startsWith("load:")) { val repo = act.removePrefix("load:"); if (repo !in extraRepos) extraRepos.add(repo); refreshNow(listOf(StoresBoard.releases(repo))) }
+            },
+            onOpenUrl = { openUrl(it) },
+            extra = { r ->
+                if (r.extra == "flow_map") OpsMapBody("flow")
+                val kind = r.meta["kind"]
+                val hostId = r.meta["hostId"]
+                if (kind != null && hostId != null) {
+                    val hk = runCatching { StoresPipeline.HostKind.valueOf(r.meta["hostKind"].orEmpty()) }.getOrDefault(StoresPipeline.HostKind.VM)
+                    ActionRow(kind, StoresPipeline.Host(hostId, r.meta["hostLabel"].orEmpty().ifBlank { hostId }, hk), r.meta["item"].orEmpty(), r.meta["pkg"].orEmpty(), DriftUi.shared)
+                }
+            },
+        )
+        DriftUi.shared.action?.let { ActionDialog(it, DriftUi.shared) }
+        if (signIn) DaguSignIn(ctx, onDone = { signIn = false; refreshNow() })
+    }
+
+    // ── what the pages are built from, outside the store ─────────────────────
+
+    private fun agents(): List<StoresBoard.Agent> = Declarations.externalApps.map { t ->
+        StoresBoard.Agent(t.display, t.packageName, runCatching { requireContext().packageManager.getLaunchIntentForPackage(t.packageName) != null }.getOrDefault(false))
+    }
+
+    /** The declared containers of the VMs the fleet topology declares: what the Containers page lists. */
+    private fun catalogue(): List<StoresBoard.Cat> {
+        val vmNames = Declarations.fleet.vms.flatMap { listOf(it.alias, it.id) }.filter { it.isNotBlank() }.toSet()
+        return ContainersSource.current().entries.filter { it.role != "repo" && it.host in vmNames }.map { StoresBoard.Cat(it.name, it.service.ifBlank { it.name }, it.host, it.image, it.role) }
+    }
+
+    private fun declaredRepos(): List<String> = Declarations.containerProjects.repos.map { it.name }.filter { it !in StoresNet.RELEASE_REPOS }.distinct()
+
+    private fun packages(): List<OrchRegistries.Pkg> = OrchRegistries.packages(ContainersSource.current().entries.map { it.image }, Declarations.containerProjects.repos.filter { it.role == "repo" }.map { it.name })
+
+    /** The row's one action: Run now (a Dagu DAG), Sign in to Dagu, Open (a launchable C3 sibling). Nothing else runs from here. */
+    private fun act(r: StoresBoard.Row, scope: kotlinx.coroutines.CoroutineScope, ctx: android.content.Context, say: (String) -> Unit, signIn: () -> Unit, refresh: () -> Unit) {
+        when {
+            r.id.startsWith("dagu:") && r.meta["dagu_file"] != null -> scope.launch {
+                say("asking Dagu to run ${r.title}...")
+                say(withContext(Dispatchers.IO) {
+                    runCatching {
+                        val p = DaguPrefs(ctx)
+                        val id = DaguClient(ctx, p.serverUrl, p.bearerToken).startDag(r.meta["dagu_file"].orEmpty())
+                        "Dagu started ${r.title}: run $id"
+                    }.getOrElse { "Dagu refused ${r.title}: ${it.message ?: it.javaClass.simpleName}" }
+                })
+                refresh()
+            }
+            r.id.startsWith("dagu:") -> signIn()
+            r.id.startsWith("agent:") -> {
+                val intent = runCatching { ctx.packageManager.getLaunchIntentForPackage(r.meta["pkg"].orEmpty()) }.getOrNull()
+                if (intent == null) Toast.makeText(ctx, "Cannot open ${r.title}", Toast.LENGTH_SHORT).show()
+                else { intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); runCatching { startActivity(intent) } }
+            }
+        }
+    }
+
+    companion object {
+        private const val ARG_PAGE = "stores_page"
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, deploy_history. */
+        fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
+    }
+}
+
+/** The Dagu sign-in the former Dagu page held: the server URL and the Authelia bearer, kept encrypted by DaguPrefs (the one Dagu config of the device). */
+@Composable
+private fun DaguSignIn(ctx: android.content.Context, onDone: () -> Unit) {
+    val p = LocalKitPalette.current
+    val prefs = remember { DaguPrefs(ctx) }
+    var server by remember { mutableStateOf(prefs.serverUrl) }
+    var token by remember { mutableStateOf(prefs.bearerToken) }
+    @Composable
+    fun field(value: String, hint: String, secret: Boolean, onChange: (String) -> Unit) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).border(1.dp, p.hairline, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            if (value.isEmpty()) Text(hint, color = p.textSecondary, fontSize = KitDensity.caption)
+            BasicTextField(value = value, onValueChange = onChange, singleLine = true, textStyle = TextStyle(color = p.textPrimary, fontSize = KitDensity.caption), cursorBrush = SolidColor(p.accent),
+                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None, modifier = Modifier.fillMaxWidth().testTag("stores_dagu_$hint"))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDone, containerColor = p.surface, titleContentColor = p.textPrimary, textContentColor = p.textSecondary,
+        title = { Text("Dagu sign-in") },
+        text = { Column { field(server, "server", false) { server = it }; field(token, "bearer", true) { token = it } } },
+        confirmButton = { TextButton(onClick = { prefs.serverUrl = server.trim(); prefs.bearerToken = token.trim(); onDone() }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } },
+    )
+}
+
+/** Stores > Releases > Topology: the release topology graph (the Graph of the former GH Releases page, nothing else on the page). */
+class ReleaseTopologyFragment : KitComposeFragment() {
+    override fun palette(): KitPalette = c3KitPalette(requireContext())
+
+    @Composable
+    override fun Content() {
+        TopologyViewBody(TopologyModel.RELEASE, parentFragment as? PagedFragment, activity)
+    }
+
+    companion object { fun newInstance() = ReleaseTopologyFragment() }
+}

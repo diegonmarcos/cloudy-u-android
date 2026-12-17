@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Cloud Store's [FleetDataProvider] and Cloud Account's accountdata provider both delegate here; nothing is per-dataset.
  */
 class FleetDataEndpoint private constructor(private val app: Context, val authority: String) {
-    val store = FleetDataStore(File(app.filesDir, "fleetdata"), if (authority == FleetDataRouting.ACCOUNT) KeystoreCodec() else null)
+    val store = FleetDataStore(File(app.filesDir, "fleetdata"), if (FleetDataRouting.isAccountAuthority(authority)) KeystoreCodec() else null)
     val log = AccessLog(File(app.filesDir, "fleetdata/access.log"))
     val server = FleetDataServer(store, log, app.packageName)
     private val statusFile = File(app.filesDir, "fleetdata/status.json")

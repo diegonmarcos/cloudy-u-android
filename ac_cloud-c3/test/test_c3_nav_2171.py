@@ -170,12 +170,19 @@ def check(app):
     sec_ids = set(secs)
     for old, tgt in fx["aliases"]["pages"].items():
         sec, _, page = tgt.partition("/")
-        new_sec = "projects" if sec == "containers" else sec
-        want = "%s/%s" % (new_sec, page)
-        if al["pages"].get(old) != want:
-            bad.append("N4 alias %s -> %s, baseline %s (expected %s)" % (old, al["pages"].get(old), tgt, want))
-        if page and page not in ids_all:
-            bad.append("N4 alias %s points at %s, which is no declared page" % (old, want))
+        now = al["pages"].get(old)
+        if now is None:
+            bad.append("N4 alias %s is gone" % old)
+            continue
+        nsec, _, npage = now.partition("/")
+        if sec == "containers":
+            # a Containers id lives in Projects now, same page id
+            if now != "projects/%s" % page:
+                bad.append("N4 alias %s -> %s, baseline %s (expected projects/%s)" % (old, now, tgt, page))
+        elif nsec not in sec_ids:
+            bad.append("N4 alias %s points at %s, which is no section" % (old, now))
+        if npage and npage not in ids_all:
+            bad.append("N4 alias %s points at %s, which is no declared page" % (old, now))
     for old, tgt in fx["aliases"]["sections"].items():
         if old == "topology":
             continue

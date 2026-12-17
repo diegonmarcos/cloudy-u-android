@@ -16,6 +16,8 @@ object AccountPageModel {
 
     const val CONNECT_CAPTION = "Open Cloud Me > Profile > Connect"
     const val SYNC_CAPTION = "Open Cloud Me > Profile > Sync"
+    /** #2159 the page the account OPEN door lands on (Setup > Apps > Account). */
+    const val ACCOUNT_TARGET = "page:config/profile"
     const val CONNECT_TARGET = "page:me-profile/connect"
     const val SYNC_TARGET = "page:me-profile/sync"
     const val MISSING = "Cloud Me is not installed"
