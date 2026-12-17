@@ -89,6 +89,7 @@ private const val DEBOUNCE_MS = 150L
  */
 @Composable
 fun ModeScreen(mode: Declarations.Mode) {
+    ExchangeTrace.log.append("M[${mode.id} state=${System.identityHashCode(LocalCalcState.current)}] ")   // TEMPORARY trace
     Box(Modifier.fillMaxSize().testTag(CalcTags.mode(mode.id))) {
         when (mode.kind) {
             "expression" -> ExpressionMode(mode)
