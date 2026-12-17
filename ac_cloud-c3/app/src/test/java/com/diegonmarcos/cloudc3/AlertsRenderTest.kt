@@ -4,7 +4,6 @@ import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,8 +13,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import com.diegonmarcos.cloudc3.pages.AlertMessages
 import com.diegonmarcos.cloudc3.pages.Alerts
+import com.diegonmarcos.cloudc3.pages.AlertsFeed
+import com.diegonmarcos.cloudc3.pages.AlertsReader
 import com.diegonmarcos.cloudc3.pages.AlertsBody
 import com.diegonmarcos.cloudc3.pages.AlertsTags
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
@@ -41,10 +41,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * #2119 Obsv > Alerts rendered by the real [AlertsBody] at the owner's phone density (Galaxy A37: 1080 px wide at 420 dpi = 411 dp),
- * over a fixture answer of GET /alerts/channels. Each sub-page draws its header, KPI cards, status split, posts per group and the
- * channel table with one row per channel of its section; a tap opens the channel: EVERY row field (Alerts.ROW_FIELDS: name, unread,
- * last post time, status and the rest) and its messages are drawn. Rule 16 parity: every Obsv page of the baseline before the tab
+ * Obsv > Alerts, the channel reader, rendered by the real [AlertsBody] at the owner's phone density (Galaxy A37: 1080 px wide at 420 dpi = 411 dp),
+ * over a fixture catalogue and a fixture ntfy poll. Each sub-page draws its header (as of, unread, mark all read), KPI cards, posts per group and
+ * one row per channel (name, group, unread badge, last post time, last post title), latest activity first; a tap opens the channel posts
+ * (newest first, marks it read), a tap on a post opens it in full (message, priority, tags, links), Back walks up; no uptime figure is drawn. Rule 16 parity: every Obsv page of the baseline before the tab
  * (test/fixtures/obsv-2119-before.json) is still declared with its label. Screenshots go to app/build/c3-1983/ (the Ship artifact).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -67,16 +67,17 @@ class AlertsRenderTest {
     private val dir = FleetFixtures.moduleDir()
     private fun res(name: String) = File(dir, "app/src/test/resources/alerts/$name").readText()
     private val snap = Alerts.parseLive(res("channels_live.json"))
-    private val msgs = Alerts.parseMessages(res("messages_cloud-c3.json"))
     private val now = 1_765_706_400L
-    private val messages = mutableStateMapOf<String, AlertMessages>()
+    private val cache = AlertsFeed.merge(AlertsFeed.Cache(asOfS = now), AlertsFeed.parsePosts(res("ntfy_poll.ndjson")), now)
+    private val opened = mutableListOf<String>()
+    private var markedAll = 0
 
-    private fun show(section: String, s: Alerts.Snapshot = snap) {
+    private fun show(section: String, s: Alerts.Snapshot = snap, c: AlertsFeed.Cache = cache, error: String? = null) {
         val palette = c3KitPalette(RuntimeEnvironment.getApplication())
         compose.setContent {
             CloudKitTheme(palette) {
                 Column(Modifier.background(palette.surface)) {
-                    AlertsBody(section, s, mapOf("app:cloud-c3" to now - 3600), now, messages, onOpen = { c -> messages[c.id] = AlertMessages.Ok(if (c.id == "app:cloud-c3") msgs else emptyList()) }, onRefresh = {})
+                    AlertsBody(section, s, c, mapOf("app:cloud-drive" to 1765700000L), now, error, onOpenChannel = { opened += it.id }, onMarkAllRead = { markedAll++ }, onRefresh = {})
                 }
             }
         }
@@ -95,48 +96,92 @@ class AlertsRenderTest {
     }
 
     // one test per sub-page: a compose rule takes setContent once per test
-    private fun subPageDrawsItsPanelsAndOneRowPerChannel(section: String) {
+    private fun subPageDrawsTheReaderListAndOneRowPerChannel(section: String) {
         show(section)
         val t = tags()
-        for (tag in listOf(AlertsTags.HEADER, AlertsTags.KPIS, AlertsTags.SPLIT, AlertsTags.GROUPS, AlertsTags.TABLE)) assertTrue("$section: no $tag", tag in t)
-        val rows = t.filter { it.startsWith("${AlertsTags.TABLE}:rows:row:") }.map { it.substringAfter(":row:") }.toSet()
+        for (tag in listOf(AlertsTags.HEADER, AlertsTags.KPIS, AlertsTags.GROUPS, AlertsTags.LIST, AlertsTags.SEARCH, AlertsTags.GROUP_FILTER, AlertsTags.MARK_ALL)) assertTrue("$section: no $tag", tag in t)
+        val rows = t.filter { it.startsWith("alerts_row:") }.map { it.removePrefix("alerts_row:") }.toSet()
         assertEquals(section, Alerts.inSection(snap, section).map { it.id }.toSet(), rows)
         assertEquals("the skipped declarations show on Websites only", section == "websites", AlertsTags.SKIPPED in t)
-        shot("alerts-2119-$section.png")
-    }
-    @Test fun appsSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("apps")
-    @Test fun websitesSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("websites")
-    @Test fun infraSubPageDrawsItsPanelsAndOneRowPerChannel() = subPageDrawsItsPanelsAndOneRowPerChannel("infra")
-
-    @Test fun aTapOpensTheChannelWithEveryFieldAndItsMessages() {
-        show("apps")
-        compose.onNodeWithTag("${AlertsTags.TABLE}:rows:row:app:cloud-c3").performClick()
-        compose.waitForIdle()
-        val t = tags()
-        assertTrue(AlertsTags.DETAIL in t && AlertsTags.MESSAGES in t)
-        val missing = Alerts.ROW_FIELDS.filter { AlertsTags.field(it) !in t }
-        assertTrue("row fields not drawn: $missing", missing.isEmpty())
         val x = texts().joinToString("\n")
-        for (s in listOf("cloud-c3 (cloud-c3)", "[cloud-c3] crash: java.lang.IllegalStateException (v1.2.3)", "cloud-c3 is back up (84 ms).", "2025-12-13T21:04:00Z", "84", "200")) assertTrue("missing $s", x.contains(s))
-        shot("alerts-2119-apps-open.png")
+        for (w in listOf("Latency", "HTTP", "TLS", "Crashes", "Status", "up", "down")) assertTrue("$section draws the uptime word '$w'", !texts().contains(w) && !x.contains("$w ms"))
+        shot("alerts-$section.png")
     }
+    @Test fun appsSubPageDrawsTheReaderListAndOneRowPerChannel() = subPageDrawsTheReaderListAndOneRowPerChannel("apps")
+    @Test fun websitesSubPageDrawsTheReaderListAndOneRowPerChannel() = subPageDrawsTheReaderListAndOneRowPerChannel("websites")
+    @Test fun infraSubPageDrawsTheReaderListAndOneRowPerChannel() = subPageDrawsTheReaderListAndOneRowPerChannel("infra")
 
-    @Test fun statusUnreadAndLastPostAreInTheRowsAndDownSortsFirst() {
+    @Test fun aRowShowsNameGroupUnreadBadgeLastTimeAndTheLastPostTitleLatestFirst() {
         show("apps")
         val x = texts()
-        assertTrue(x.contains(Alerts.DOWN) && x.contains(Alerts.UP) && x.contains(Alerts.UNKNOWN))
-        assertTrue("unread of cloud-c3 after this phone read it an hour ago = 1", x.contains("1"))
-        assertTrue("last post 30m ago", x.contains("30m"))
+        for (s in listOf("cloud-c3", "ac_cloud-c3", "[cloud-c3] crash: java.lang.IllegalStateException (v1.2.3)", "30m", "as of ${AlertsReader.asOf(now)}", "2 unread")) assertTrue("missing $s", x.any { it.contains(s) })
+        val t = tags()
+        for (f in listOf("name", "group", "unread", "last_time", "last_title")) assertTrue("field $f", AlertsTags.field(f) in t)
+        val order = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.TestTag] }.filter { it.startsWith("alerts_row:") }
+        assertEquals(listOf("app:cloud-c3", "app:cloud-drive", "app:cloud-camera"), order)
+        shot("alerts-apps-list.png")
     }
 
-    @Test fun theBakedCatalogueDrawsEveryChannelWithItsReason() {
+    @Test fun aTapOpensTheChannelPostsNewestFirstAndMarksItRead() {
+        show("apps")
+        compose.onNodeWithTag(AlertsTags.row("app:cloud-c3")).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("app:cloud-c3"), opened)
+        val t = tags()
+        assertTrue(AlertsTags.CHANNEL in t && AlertsTags.BACK in t && AlertsTags.LIST !in t)
+        val posts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.TestTag] }.filter { it.startsWith("alerts_post_row:") }
+        assertEquals(listOf("alerts_post_row:m2", "alerts_post_row:m1"), posts)
+        val x = texts()
+        assertTrue(x.any { it.contains("sync failed") } && x.any { it.contains("RECOVERED") } && x.contains("●"))
+        assertTrue("two posts, no Load more", AlertsTags.LOAD_MORE !in t)
+        shot("alerts-channel.png")
+    }
+
+    @Test fun aTapOnAPostShowsItInFullAndBackWalksUp() {
+        show("apps")
+        compose.onNodeWithTag(AlertsTags.row("app:cloud-c3")).performClick(); compose.waitForIdle()
+        compose.onNodeWithTag(AlertsTags.postRow("m2")).performClick(); compose.waitForIdle()
+        val t = tags()
+        assertTrue(AlertsTags.POST in t && AlertsTags.CHANNEL !in t)
+        for (f in listOf("message", "priority", "tags", "click")) assertTrue("post field $f", AlertsTags.field(f) in t)
+        val x = texts().joinToString("\n")
+        assertTrue(x.contains("sync failed\n\tat com.diegonmarcos.cloudc3.Sync.run(Sync.kt:42)") && x.contains("https://example.org/crash/42") && x.contains("boom") && x.contains("4"))
+        shot("alerts-post.png")
+        compose.onNodeWithTag(AlertsTags.BACK).performClick(); compose.waitForIdle()
+        assertTrue(AlertsTags.CHANNEL in tags())
+        compose.onNodeWithTag(AlertsTags.BACK).performClick(); compose.waitForIdle()
+        assertTrue(AlertsTags.LIST in tags())
+    }
+
+    @Test fun anAttachmentIsALinkOfThePost() {
+        show("apps")
+        compose.onNodeWithTag(AlertsTags.row("app:cloud-c3")).performClick(); compose.waitForIdle()
+        compose.onNodeWithTag(AlertsTags.postRow("m1")).performClick(); compose.waitForIdle()
+        assertTrue(AlertsTags.field("attachment") in tags() && texts().any { it.contains("https://example.org/f/log.txt") })
+    }
+
+    @Test fun markAllReadIsOneTapInTheHeader() {
+        show("infra")
+        compose.onNodeWithTag(AlertsTags.MARK_ALL).performClick()
+        assertEquals(1, markedAll)
+    }
+
+    @Test fun anErrorIsShownAndTheCachedPostsStayReadable() {
+        show("apps", error = "rate limited by ntfy (HTTP 429), next read in 120s (showing cached posts)")
+        assertTrue(texts().any { it.contains("HTTP 429") && it.contains("cached") })
+        assertTrue(AlertsTags.row("app:cloud-c3") in tags())
+    }
+
+    @Test fun theBakedCatalogueListsEveryChannelAndSaysItHasNoTopics() {
         val cat = Json.parseToJsonElement(File(dir, "data/alert_channels.json").readText()) as JsonObject
-        val baked = Alerts.parseBaked(cat, "HTTP 401 Unauthorized")
-        show("infra", baked)
-        val rows = tags().filter { it.startsWith("${AlertsTags.TABLE}:rows:row:") }.size
+        val baked = Alerts.parseBaked(cat, "the channel list has not been read yet")
+        show("infra", baked, AlertsFeed.Cache(), error = baked.why)
+        val rows = tags().filter { it.startsWith("alerts_row:") }.size
         assertEquals(Alerts.inSection(baked, "infra").size, rows)
-        assertTrue(texts().any { it.contains("HTTP 401 Unauthorized") })
-        shot("alerts-2119-infra-baked.png")
+        assertTrue(texts().any { it.contains("not read yet") })
+        shot("alerts-infra-baked.png")
     }
 
     @Test fun obsvParityNoPageOfTheBaselineIsLost() {

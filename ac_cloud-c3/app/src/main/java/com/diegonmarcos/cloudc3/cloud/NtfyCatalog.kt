@@ -131,6 +131,19 @@ object NtfyCatalog {
     fun readBaseUrl(): String =
         config().optString("base_url").ifBlank { "http://10.0.0.6:8090" }.trimEnd('/')
 
+    /**
+     * The origins a programmatic ntfy read tries, in order: the mesh addresses first (declared `ui.ntfy.mesh_urls`, no credential: ntfy
+     * answers anonymous read on the WireGuard mesh), then the public c3-pvt route (`ui.ntfy.public_url`, the fleet bearer). The single
+     * `base_url` stays the first mesh leg when no list is declared.
+     */
+    fun meshUrls(): List<String> {
+        val a = config().optJSONArray("mesh_urls")
+        val out = (0 until (a?.length() ?: 0)).map { a!!.getString(it).trim().trimEnd('/') }.filter { it.isNotEmpty() }
+        return out.ifEmpty { listOf(readBaseUrl()) }
+    }
+
+    fun publicUrl(): String = config().optString("public_url").trim().trimEnd('/')
+
     /** The origin a HUMAN is sent to — the topic page, opened in the in-app
      *  browser, where the Authelia cookie makes the gate a non-event. Never
      *  used for a programmatic read; see [readBaseUrl] for why. */

@@ -1624,9 +1624,14 @@
             "id": "alerts",
             "label": "Alerts",
             "icon": "ic_p_c3_health",
-            "_doc": "#2119 NEW: the Notify/RSS alert channels, one per fleet Android app (Channels Apps), per website, Pages site and web service (Channels Websites) and the existing infra channels (Channels Infra: VM disk/memory/CPU, Mail health, DNS, SSH/sudo, Backup freshness, Auth log, Releases and every other registry topic, plus Health (targets), the consolidated probe report). The catalogue is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts, from the fleet declarations) and read live from c3-infra-api GET `source` (mesh first, then the public c3-pvt path with the bearer); the copy baked from data/alert_channels.json is the fallback and the declared-app guard (test/test-c3-alert-channels.sh: every app of aa_cloud-superapp/data/constellation-fleet.json has a channel). Each row: name, unread (posts newer than this phone's last read of the channel), last post time, status (up / down / unknown with its reason: the probe state machine for apps and websites, the newest post for infra), posts in 7 days, latency, HTTP, TLS days, newest release, crash reports; a tap opens its messages (`messages`) and marks it read. Drawn by AlertsFragment (pages/AlertsScreens.kt) over pages/Alerts.kt with libs:ops charts (OpsKpiCard, OpsDonut, OpsBarList, OpsDataTable, OpsPanel): palette tokens only, no monospace. #2119 MOVED here from Logs, nothing removed (rule 16): the ntfy centre (Observability, now alerts_stack), the /alerts/* catalog (alerts_alerts) and Notify (alerts_notify); the old obs_* ids are ui.aliases. Metrics moved to Health; Health > Health is Probes (id unchanged) beside Ping URL | Ping IP | Probe service | Probe API and Checks.",
+            "_doc": "Obsv > Alerts is a channel READER (not an uptime board: status, latency, HTTP, TLS days and crashes belong to Obsv > Health). Channels Apps | Channels Websites | Channels Infra list the Notify/RSS channels (ntfy topics: one per fleet Android app, per website, Pages site and web service, and the infra channels), latest activity first, with unread badge, last post time and last post title; search and a group filter narrow the list. The catalogue (names, groups, topics) is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts) and read from c3-infra-api GET `source` (?posts=0: the API does not read ntfy for it; mesh first, then the public c3-pvt path with the bearer; the last answer is kept on disk; data/alert_channels.json is the baked fallback and the declared-app guard test/test-c3-alert-channels.sh). The posts are read by the phone from ntfy itself (ui.ntfy.mesh_urls then public_url with the bearer): ONE batched request per 25 topics, an incremental since cursor per topic, a disk cache shown first with an as-of stamp, and a back-off that honours Retry-After on HTTP 429 (pages/AlertsFeed.kt). The detail views `views` are drawn in the page (pages/AlertsScreens.kt) through the shared back handling, never a tab row: `channel` (the channel posts, newest first, Load more; opening it marks the channel read on this device) and `post` (title, message, time, priority, tags, click and attachment links). Mark all read in the header. #2119 MOVED here from Logs, nothing removed (rule 16): the ntfy centre (Observability, now alerts_stack), the /alerts/* catalog (alerts_alerts) and Notify (alerts_notify); the old obs_* ids are ui.aliases. Metrics moved to Health; Health > Health is Probes (id unchanged) beside Ping URL | Ping IP | Probe service | Probe API and Checks.",
             "source": "/alerts/channels",
             "messages": "/alerts/channels/{id}/messages",
+            "views": [
+              {"id": "channels", "label": "Channels"},
+              {"id": "channel", "label": "Posts"},
+              {"id": "post", "label": "Post"}
+            ],
             "pages": [
               {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
               {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
@@ -2273,6 +2278,9 @@
     "ntfy": {
       "_doc_base_url": "Origin for PROGRAMMATIC reads (the JSON poll API). This is ntfy itself on the WireGuard mesh. It is NOT rss.diegonmarcos.com: that hostname is the same container behind Caddy, whose only anonymous prefix is /feed* (infra-sec_caddy/src/caddyfile.nix::mkNtfyBlock, feed_auth=\"none\"), and /feed* is served by the rss-gateway sidecar which publishes profiles.json, channels.json and <profile>.atom / c/<topic>.atom — it has no /<topic>/json route at all. Every other path on that host falls through to `handle { forward_auth authelia }` and answers 302 to the SSO portal, which is the 401 the Notify cards rendered. Measured anonymously from a mesh peer on 2026-09-09: /feed/channels.json 200, /feed/<topic>/json 404, /<topic>/json 302 -> auth.diegonmarcos.com, http://10.0.0.6:8090/<topic>/json 200 for all 26 channels below.",
       "base_url": "http://10.0.0.6:8090",
+      "_doc_mesh_urls": "Alerts reader: the mesh legs tried in order with NO credential (oci-apps on wg-public 10.1.0.4, then wg0 10.0.0.6; ntfy answers anonymous read on the mesh), before public_url with the fleet bearer (the c3-pvt tier route to ntfy; the edge withholds the bearer from ntfy).",
+      "mesh_urls": ["http://10.1.0.4:8090", "http://10.0.0.6:8090"],
+      "public_url": "https://c3-pvt.diegonmarcos.com/ntfy",
       "_doc_web_base_url": "Origin for HUMAN links — the topic page a card opens in the in-app browser. The public hostname on purpose: a WebView carries the Authelia session cookie and satisfies the gate, which is the tier that exists for people.",
       "web_base_url": "https://rss.diegonmarcos.com",
       "_doc_poll_window": "`since` for the channel cards, in a unit ntfy parses — s/m/h, a Unix timestamp, a message id or `all`. NEVER `d`: since=7d answers HTTP 400 {\"code\":40008}. Kept at a day rather than a week because health_resources alone replays 851 KB / 2101 messages over 24h and 3.6 MB over 168h, and a shade only ever shows the newest handful.",
@@ -2553,6 +2561,15 @@
         "what": "The last good copy of the consolidated fleet data the C3 pages draw (CloudData: live first, then this copy).",
         "refetch_cost": "One request to the fleet at next open.",
         "invalidation": "Replaced at each successful refresh; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "alerts-reader",
+        "label": "Alerts reader cache",
+        "path": "files/c3_alerts_*",
+        "what": "Obsv > Alerts: the cached posts of every channel (c3_alerts_posts.json, up to 300 per channel over 7 days, with the per-topic read cursor and the HTTP 429 back-off) and the last channel list read from c3-infra-api (c3_alerts_catalogue.json). Read state is a separate small preferences file.",
+        "refetch_cost": "One batched ntfy read per 25 channels, one request for the channel list.",
+        "invalidation": "Posts merge in at each read and age out after 7 days; the channel list is replaced at each successful read.",
         "survives_update": true
       },
       {

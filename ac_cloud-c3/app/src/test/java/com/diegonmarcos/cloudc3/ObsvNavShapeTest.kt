@@ -14,7 +14,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #2152 nav shape of Obsv > Health: every level of it (Checks > Summary | All checks | Lights | ..., Tests > Declared | Engines | ...) is a DECLARED page drawn by the shared top nav
+ * #2152 nav shape of Obsv > Health (and the Alerts reader: three declared channel pages, channel and post as declared detail views behind Back): every level of it (Checks > Summary | All checks | Lights | ..., Tests > Declared | Engines | ...) is a DECLARED page drawn by the shared top nav
  * (libs:bottomnav through PagedFragment); the Health, X-ray, Probes and Alerts sources hold no tab row of their own. Each rule is proven red by a planted mutation of the real text.
  */
 class ObsvNavShapeTest {
@@ -57,6 +57,27 @@ class ObsvNavShapeTest {
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
         assertTrue("Checks views are dispatched by parent", dispatch.contains("\"ops_health_checks\"") && dispatch.contains("HEALTH_VIEWS"))
         for (v in XrayModel.TABS.map { it.first }) assertTrue("Tests view $v is dispatched", dispatch.contains("\"$v\""))
+    }
+
+    @Test
+    fun `Obsv Alerts is the three declared channel pages and its channel and post views are declared detail views behind Back, not a tab or chip row`() {
+        val alerts = kids(ops()).first { it["id"]!!.jsonPrimitive.content == "alerts" }
+        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra"), ids(alerts))
+        assertEquals(listOf("channels", "channel", "post"), (alerts["views"] as JsonArray).map { it.jsonObject["id"]!!.jsonPrimitive.content })
+        val src = blank(File(pagesDir, "AlertsScreens.kt").readText())
+        assertTrue("the detail views go Back through the activity back handling", src.contains("BackHandler") && src.contains("AlertsView.channel(") && src.contains("AlertsView.post("))
+        assertEquals(emptyList<String>(), offenders(src))
+        assertTrue("no chip or segmented row", !Regex("""\b(Chip|FilterChip|AssistChip|InputChip|SuggestionChip|SegmentedButton|SingleChoiceSegmentedButtonRow)\(""").containsMatchIn(src))
+        val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
+        for (v in listOf("apps", "websites", "infra")) assertTrue("Channels $v is dispatched", dispatch.contains("\"$v\" -> alertsPage(leafId)"))
+    }
+
+    @Test
+    fun `mutation - a chip row of views planted in the Alerts reader is caught`() {
+        val real = File(pagesDir, "AlertsScreens.kt").readText()
+        assertEquals(emptyList<String>(), offenders(real))
+        assertEquals(listOf("view chips"), offenders(real + "\nval c = { views.forEach { v -> Chip(v) {} } }"))
+        assertEquals(listOf("TabRow"), offenders(real + "\nval x = { TabRow(selectedTabIndex = 0) {} }"))
     }
 
     @Test

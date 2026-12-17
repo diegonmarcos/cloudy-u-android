@@ -7,7 +7,8 @@
 #   A3  no keyed (unguessable) topic is in the copy: those live only inside cloudy-c3-api
 #   A7  the Logs pages that moved (Metrics -> Health; Observability = ntfy centre, Alerts, Notify -> Alerts) are declared in their new place, Logs keeps obs_logs
 #   A4  Obsv reads Health | Logs | Analytics | Alerts; Alerts declares source, messages and Channels Apps | Websites | Infra
-#   A5  OpsFragment dispatches the three sub-pages to AlertsFragment; the page draws with the shared libs:ops components only
+#   A5  OpsFragment dispatches the three sub-pages to AlertsFragment; the page draws with the shared libs:ops components only, as a channel reader (no uptime donut or table)
+#   A8  the reader is one batched, cursor-based, cached read with a 429 back-off (AlertsFeed), the page declares its channel and post views, and no uptime column is left in the page
 #   A6  app/build.gradle bakes the copy (ALERT_CHANNELS_B64) and Declarations decodes it
 # Every check is proven red by its own planted mutation.
 set -uo pipefail
@@ -49,13 +50,20 @@ tf = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/Ta
 sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt")).read()
 if not all(re.search(r'^\s*"%s" -> alertsPage\(leafId\)$' % v, tf, re.M) for v in ("apps", "websites", "infra")) \
    or not re.search(r'Alerts\.decl\(Declarations\.uiSectionsJson\)\.pages\.firstOrNull \{ it\.id == leafId \}\?\.let \{ AlertsFragment\.newInstance\(it\.section\) \}', tf) \
-   or not all(f"OpsDataTable(" in sc and k in sc for k in ("OpsKpiCard(", "OpsDonut(", "OpsBarList(", "OpsPanel(")) \
+   or not all(k in sc for k in ("OpsKpiCard(", "OpsBarList(", "OpsPanel(", "KitSearchBar(")) or any(k in sc for k in ("OpsDonut(", "OpsDataTable(")) \
    or re.search(r"Color\(0x|FontFamily\.Monospace", sc):
     bad.append("A5 the Alerts sub-pages are not dispatched to AlertsFragment, or the page does not draw with libs:ops components only")
 g = open(os.path.join(app, "app/build.gradle")).read()
 d = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")).read()
 if 'buildConfigField "String[]", "ALERT_CHANNELS_B64", alertChannelsB64Array' not in g or "BuildConfig.ALERT_CHANNELS_B64" not in d:
     bad.append("A6 the catalogue copy is not baked and decoded")
+feed = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")).read() if os.path.exists(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")) else ""
+if feed and (not all(k in feed for k in ("const val BATCH", "fun sinceFor(", "fun backoffS(", "fun retryAfterS(", "notBeforeS", "poll=1&since="))):
+    bad.append("A8 the ntfy read is not batched with a cursor, a cache and a Retry-After back-off")
+if [v.get("id") for v in al[0].get("views", [])] != ["channels", "channel", "post"]:
+    bad.append("A8 the Alerts page does not declare its channels, channel and post views")
+if re.search(r"alerts_col_(status|latency|http|tls|crashes)|OpsDonut|latency", sc):
+    bad.append("A8 an uptime column or chart is back in the Alerts reader")
 for x in bad: print("  FAIL  " + x)
 sys.exit(1 if bad else 0)
 PY
@@ -70,7 +78,7 @@ mutate() {  # name, python edit over the copy at $T/app (+ $T/fleet.json)
   cp "$A/data/alert_channels.json" "$T/app/data/"; cp "$A/build.json" "$A/app/build.gradle" "$T/app/" 2>/dev/null
   mkdir -p "$T/app/app" && cp "$A/app/build.gradle" "$T/app/app/build.gradle"
   cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"
-  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
+  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
   cp "$R/aa_cloud-superapp/data/constellation-fleet.json" "$T/fleet.json"
   python3 - "$T" <<PY
 import json, sys, re
@@ -91,7 +99,11 @@ mutate "the Notify page comes back under Alerts" 'b=json.loads(rd("app/build.jso
 mutate "Metrics goes back under Logs" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; h=o["pages"][0]; m=[p for p in h["pages"] if p["id"]=="ops_health_metrics"][0]; h["pages"].remove(m); [p for p in o["pages"] if p["id"]=="obs"][0]["pages"].append(m); wr("app/build.json", json.dumps(b))'
 mutate "Channels Infra is dropped" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; a=[p for p in o["pages"] if p["id"]=="alerts"][0]; a["pages"]=a["pages"][:2]; wr("app/build.json", json.dumps(b))'
 mutate "the sub-pages lose their dispatch" "wr('app/$P/TabFragments.kt', rd('app/$P/TabFragments.kt').replace('\"infra\" -> alertsPage(leafId)', '\"infra\" -> null'))"
-mutate "the page draws its own table instead of OpsDataTable" "wr('app/$P/AlertsScreens.kt', rd('app/$P/AlertsScreens.kt').replace('OpsDataTable(', 'MyTable('))"
+mutate "the uptime donut comes back" "wr('app/$P/AlertsScreens.kt', rd('app/$P/AlertsScreens.kt').replace('OpsBarList(', 'OpsDonut(OpsBarList('))"
+mutate "the uptime table comes back" "wr('app/$P/AlertsScreens.kt', rd('app/$P/AlertsScreens.kt') + '\\nval t = OpsDataTable(')"
+mutate "the read loses its Retry-After back-off" "wr('app/$P/AlertsFeed.kt', rd('app/$P/AlertsFeed.kt').replace('fun retryAfterS(', 'fun retryAfterX('))"
+mutate "the read loses its cursor" "wr('app/$P/AlertsFeed.kt', rd('app/$P/AlertsFeed.kt').replace('fun sinceFor(', 'fun sinceX('))"
+mutate "the channel view is no longer declared" 'b=json.loads(rd("app/build.json")); o=[s for s in b["ui"]["sections"] if s["id"]=="ops"][0]; a=[p for p in o["pages"] if p["id"]=="alerts"][0]; a["views"]=a["views"][:1]; wr("app/build.json", json.dumps(b))' 
 mutate "the copy is not baked" "wr('app/app/build.gradle', rd('app/app/build.gradle').replace('\"ALERT_CHANNELS_B64\"', '\"X_B64\"'))"
 
 [ "$fails" -eq 0 ] && { echo "PASS  test-c3-alert-channels"; exit 0; } || { echo "FAIL  test-c3-alert-channels: $fails"; exit 1; }
