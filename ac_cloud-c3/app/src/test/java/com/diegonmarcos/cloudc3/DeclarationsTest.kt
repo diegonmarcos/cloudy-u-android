@@ -57,7 +57,7 @@ class DeclarationsTest {
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
             7, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Stores | Ops; Configs is off the bar",
-            listOf("Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"), tabs.map { it.label })
+            listOf("Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"), tabs.map { it.label })
         assertEquals("Home must be the centre item", "home", tabs[3].id)
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })

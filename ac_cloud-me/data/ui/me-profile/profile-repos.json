@@ -7,7 +7,6 @@
     "page": "repos",
     "repo_prefix": "cloud-me-",
     "skip_prefix": "z-archived",
-    "commit_message": "cloud-me: update",
-    "limit": 60
+    "commit_message": "cloud-me: update"
   }
 ]

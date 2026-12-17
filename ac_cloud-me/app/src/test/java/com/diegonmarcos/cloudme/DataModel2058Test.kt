@@ -28,7 +28,7 @@ class DataModel2058Test {
         assertEquals("$sec/$id is a fleet_data page", DataDecl.FRAGMENT, arr.getJSONObject(0).getString("id"))
         return DataDecl.parse(arr.getJSONObject(0))
     }
-    private fun all() = listOf("text", "media", "bin").flatMap { s -> pageIds(s).map { s to it } }
+    private fun all() = listOf("text", "media", "bin").flatMap { s -> pageIds(s).filter { it != "data-repo" }.map { s to it } }   // #2172 data-repo is the repo viewer, not a fleet_data page
 
     @Test fun `the Data page holds Text, Media and Bin before Configs`() {
         val paging = ui.getJSONObject("bottom_nav_paging")
@@ -36,9 +36,9 @@ class DataModel2058Test {
         val names = paging.getJSONArray("names").let { a -> (0 until a.length()).map { a.getString(it) } }
         assertEquals(listOf("Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"), names)
         assertEquals(listOf("text", "media", "bin"), pages[names.indexOf("Data")])
-        assertEquals(listOf("me-profile"), pages.last())
-        assertEquals(listOf("declarative"), pages[pages.size - 2])
-        assertEquals(listOf("data-browser", "data-nav", "data-tasks", "data-mail", "data-notes"), pageIds("text"))
+        assertEquals(listOf("me-connect", "me-repos", "me-sync"), pages.last())   // #2172
+        assertEquals(listOf("cfg-android", "cfg-desktop", "cfg-infra"), pages[pages.size - 2])
+        assertEquals(listOf("data-browser", "data-nav", "data-tasks", "data-mail", "data-notes", "data-repo"), pageIds("text"))   // #2172 data-repo is the repo viewer
         assertEquals(listOf("data-gallery"), pageIds("media"))
         assertEquals(listOf("data-drive", "data-installers"), pageIds("bin"))
     }
