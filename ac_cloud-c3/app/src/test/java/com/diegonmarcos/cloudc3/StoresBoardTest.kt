@@ -141,7 +141,7 @@ class StoresBoardTest {
     fun `Dagu not signed in is one row that says so and offers the sign-in, the GitHub rows still show`() {
         val b = StoresBoard.workflows(wfIn(signed = false), mapOf(StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now), StoresBoard.DAGU to Read(null, 0L, "Dagu: not signed in")), now)
         val d = b.rows.single { it.id == "dagu:-" }
-        assertEquals("Sign in to Dagu", d.action); assertTrue(d.reason.contains("not read"))
+        assertEquals("Sign in to Dagu", d.action); assertTrue(d.reason, d.reason.contains("not signed in"))
         assertEquals(2, b.rows.count { it.id.startsWith("gha:") })
     }
 
