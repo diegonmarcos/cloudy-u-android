@@ -34,7 +34,7 @@
    "logs_route": "/logs",
    "endpoints_route": "/endpoints",
    "aliases": {
-    "adb-owner": "ac_cloud-c3-webserver"
+    "adb-owner": "c3-webserver"
    },
    "what": "the one mesh gateway: every app's on-device IPC behind <ipc_route>/<app>/<route>, per-peer ACL, mesh peers only"
   }

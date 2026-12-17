@@ -398,8 +398,8 @@ if not body or min(b0, b1, k0) < 0 or not (b0 < b1 < k0):
     bad.append("C14 ExpressionMode must hold // DISPLAY BEGIN ... // DISPLAY END above PadGrid(")
 else:
     box = body[b0:b1]
-    if "heightIn(min = CalcMetrics.displayMinHeight" not in box.split("\n", 2)[1]:
-        bad.append("C14 the display of ExpressionMode must open with a bounded heightIn(min = CalcMetrics.displayMinHeight, so the keypad is anchored below it")
+    if ".height(displayHeight)" not in box.split("\n", 2)[1] or "CalcMetrics.displayMinHeight" not in body.split("Column(Modifier.fillMaxSize()")[0]:
+        bad.append("C14 the display of ExpressionMode must open with a fixed .height(displayHeight) built from CalcMetrics.displayMinHeight, so the keypad is anchored below it")
     c0 = body.find("Column(Modifier.fillMaxSize()")
     loose = body[max(c0, 0):b0] + body[b1:k0]
     for tok in ("ResultBlock(", "bases", "suggestions", "result", "AskAboutResult("):
@@ -683,7 +683,7 @@ mutate ocr-nowhere build.json 's.replace("\"send_to_mode\": \"standard\"", "\"se
 
 mutate ask-above-keys "$J/ui/ModeScreens.kt" 's.replace("        // DISPLAY END", "        // DISPLAY END\n        AskAboutResult(mode.id, text, text)")' "C14 ModeScreens.kt calls AskAboutResult("
 mutate result-above-keys "$J/ui/ModeScreens.kt" 's.replace("        // DISPLAY END", "        // DISPLAY END\n        ResultBlock(result)")' "C14 ExpressionMode: ResultBlock( sits outside the display"
-mutate display-unfixed "$J/ui/ModeScreens.kt" 's.replace(".heightIn(min = CalcMetrics.displayMinHeight", ".wrapContentHeight(")' "C14 the display of ExpressionMode must open with a bounded heightIn"
+mutate display-unfixed "$J/ui/ModeScreens.kt" 's.replace(".height(displayHeight)", ".wrapContentHeight()")' "C14 the display of ExpressionMode must open with a fixed .height(displayHeight)"
 mutate display-zero "$J/ui/CalcTheme.kt" 's.replace("val displayMinHeight: Dp = 96.dp", "val displayMinHeight: Dp = 0.dp")' "C14 CalcMetrics.displayMinHeight is not a positive dp"
 mutate clock-in-measure build.json 's.replace("\"id\": \"toolkit\"", "\"id\": \"toolkitx\"")' "C16 the Clock page must sit in the toolkit section"
 mutate torch-second-copy "$J/ui/CameraScreens.kt" 's + "\nprivate fun torch(cm: android.hardware.camera2.CameraManager) = cm.setTorchMode(\"0\", true)\n"' "C16 setTorchMode in the app"
