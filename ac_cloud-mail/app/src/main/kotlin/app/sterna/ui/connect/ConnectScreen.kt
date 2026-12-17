@@ -1010,14 +1010,10 @@ private fun BrowserAuthorizationPanel(state: ConnectState.AwaitingBrowser, onCan
                 // Reports back rather than swallowing: a build with no browser must say so, and
                 // must not crash on ActivityNotFoundException either.
                 // #1703 the browser trip starts in Cloud Account (it holds the PKCE verifier, the state and the URL): this opens ITS page for the handle.
-                val opened = runCatching {
-                    context.startActivity(
-                        Intent(MailOAuthContract.ACTION_CODE_OPEN)
-                            .setPackage(MailOAuthContract.ACCOUNT_PACKAGE)
-                            .putExtra(MailOAuthContract.EXTRA_HANDLE, state.handle)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }.isSuccess
+                // #2159 the SuperApp's door first (new action), Cloud Account's as the fallback: the first activity that resolves starts.
+                val opened = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.start(
+                    context, com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_MAIL_OAUTH_CODE, MailOAuthContract.ACTION_CODE_OPEN,
+                ) { it.putExtra(MailOAuthContract.EXTRA_HANDLE, state.handle) }
                 noBrowser = !opened
                 opened
             }

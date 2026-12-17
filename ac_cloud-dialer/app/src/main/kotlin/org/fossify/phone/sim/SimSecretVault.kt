@@ -21,7 +21,8 @@ class AccountSimSecretVault(context: Context, private val decl: SimVaultDecl) : 
     private val resolver = context.applicationContext.contentResolver
 
     private fun call(method: String, arg: String, extras: Bundle?): Bundle? =
-        runCatching { resolver.call(Uri.parse("content://$AUTHORITY"), method, arg, extras) }.getOrNull()?.takeIf { it.getBoolean(KEY_OK) }
+        // #2159 the SuperApp's account door first (new authority), Cloud Account's as the fallback
+        AUTHORITIES.firstNotNullOfOrNull { a -> runCatching { resolver.call(Uri.parse("content://$a"), method, arg, extras) }.getOrNull()?.takeIf { it.getBoolean(KEY_OK) } }
 
     override fun get(key: String, field: String): String? = call(decl.get, "$key.$field", null)?.let { it.getString(KEY_VALUE).orEmpty() }
 
@@ -30,6 +31,9 @@ class AccountSimSecretVault(context: Context, private val decl: SimVaultDecl) : 
 
     companion object {
         const val AUTHORITY = "com.diegonmarcos.cloudaccount.accountdata"
+        /** #2159 the SuperApp serves the same door under its own authority; asked first, [AUTHORITY] (Cloud Account) is the fallback. */
+        const val NEW_AUTHORITY = "com.diegonmarcos.superapp.accountdata"
+        val AUTHORITIES = listOf(NEW_AUTHORITY, AUTHORITY)
         const val KEY_OK = "ok"
         const val KEY_VALUE = "value"
     }
@@ -48,8 +52,10 @@ object SimGrant {
     const val KEY_HELD = "held"
 
     private fun call(ctx: Context, method: String): Bundle? =
-        runCatching { ctx.applicationContext.contentResolver.call(Uri.parse("content://" + AccountSimSecretVault.AUTHORITY), method, GRANT, null) }
-            .getOrNull()?.takeIf { it.getBoolean(AccountSimSecretVault.KEY_OK) }
+        AccountSimSecretVault.AUTHORITIES.firstNotNullOfOrNull { a ->
+            runCatching { ctx.applicationContext.contentResolver.call(Uri.parse("content://$a"), method, GRANT, null) }
+                .getOrNull()?.takeIf { it.getBoolean(AccountSimSecretVault.KEY_OK) }
+        }
 
     /** true = held, false = not held, null = Cloud Account did not answer (missing, or not fleet-signed). BLOCKS: call off the main thread. */
     fun held(ctx: Context): Boolean? = call(ctx, METHOD_STATE)?.getBoolean(KEY_HELD)

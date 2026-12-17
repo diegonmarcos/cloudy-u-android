@@ -41,7 +41,7 @@ check() {
     code "$sign" | grep >/dev/null 'repo.finishAuthorizationCode(request.handle, code = code, state = state, error = error)' && code "$sign" | grep >/dev/null 'repo.startAuthorizationCode(' || { echo "C1 the driver does not go through Cloud Account"; return 1; }
     code "$mr" | grep >/dev/null 'codeBroker().start(' && code "$mr" | grep >/dev/null 'codeBroker().finish(' || { echo "C3 the repository does not reach the grant through the broker"; return 1; }
     # C2
-    code "$cs" | grep >/dev/null 'Intent(MailOAuthContract.ACTION_CODE_OPEN)' && code "$cs" | grep >/dev/null 'putExtra(MailOAuthContract.EXTRA_HANDLE, state.handle)' || { echo "C2 the screen does not open Cloud Account's browser activity for the handle"; return 1; }
+    code "$cs" | grep >/dev/null 'AccountDoors.NEW_ACTION_MAIL_OAUTH_CODE, MailOAuthContract.ACTION_CODE_OPEN' && code "$cs" | grep >/dev/null 'putExtra(MailOAuthContract.EXTRA_HANDLE, state.handle)' || { echo "C2 the screen does not open Cloud Account's browser activity for the handle"; return 1; }
     code "$cs" | grep >/dev/null 'Uri.parse(state.authorizationUrl)' && { echo "C2 the screen opens an authorization page itself"; return 1; }
     # C3
     code "$br" | grep >/dev/null 'MailOAuthContract.METHOD_CODE_START' && code "$br" | grep >/dev/null 'MailOAuthContract.METHOD_CODE_FINISH' || { echo "C3 the broker lacks the code methods"; return 1; }
@@ -58,7 +58,7 @@ PY
 import sys, re
 s = open(sys.argv[1], encoding='utf-8').read()
 i = s.index('com.diegonmarcos.superapp.profile.MailOAuthCodeActivity'); block = s[i:s.index('</activity>', i)]
-sys.exit(0 if 'android:exported="true"' in block and 'android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"' in block and 'com.diegonmarcos.cloudaccount.MAIL_OAUTH_CODE' in block else 1)
+sys.exit(0 if 'android:exported="true"' in block and 'android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"' in block and 'MAIL_OAUTH_CODE' in block else 1)
 PY
     code "$act" | grep >/dev/null 'SignInOwner.isOwner(this)' && code "$act" | grep >/dev/null 'MailOAuthCodeSessions.authorizationUrl(' || { echo "C5 the activity is not owner-checked or opens something that is not a request in flight"; return 1; }
     # C6
@@ -101,7 +101,7 @@ m "the driver opens the browser itself" "$SIGN" 'slot.disarm()
         job = scope.launch {' 'slot.disarm(); appContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW))
         job = scope.launch {'
 m "the redirect is not handed to Cloud Account" "$SIGN" 'repo.finishAuthorizationCode(request.handle, code = code, state = state, error = error)' 'null as DeviceTokenResult'
-m "the screen opens the authorization page itself" "$CS" 'Intent(MailOAuthContract.ACTION_CODE_OPEN)' 'Intent(Intent.ACTION_VIEW, Uri.parse(state.authorizationUrl))'
+m "the screen opens the authorization page itself" "$CS" 'AccountDoors.NEW_ACTION_MAIL_OAUTH_CODE, MailOAuthContract.ACTION_CODE_OPEN' 'Intent.ACTION_VIEW, Uri.parse(state.authorizationUrl)'
 m "the screen drops the handle" "$CS" 'putExtra(MailOAuthContract.EXTRA_HANDLE, state.handle)' 'putExtra("x", "y")'
 m "the broker drops the finish method" "$BR" 'MailOAuthContract.METHOD_CODE_FINISH' 'MailOAuthContract.METHOD_POLL'
 m "the repository skips the broker" "$MR" 'codeBroker().finish(' 'null.finish('

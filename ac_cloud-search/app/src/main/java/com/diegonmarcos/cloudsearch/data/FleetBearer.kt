@@ -12,6 +12,7 @@ import android.net.Uri
  */
 object FleetBearer {
     private const val ACCOUNT_AUTHORITY = "com.diegonmarcos.cloudaccount.accountdata"
+    private const val NEW_ACCOUNT_AUTHORITY = "com.diegonmarcos.superapp.accountdata"
     private const val SUPERAPP_AUTHORITY = "com.diegonmarcos.superapp.fleetbearer"
 
     /** Tests replace the provider reads. */
@@ -20,10 +21,13 @@ object FleetBearer {
     fun token(ctx: Context): String? = reader(ctx).takeIf { it.isNotBlank() }
 
     private fun read(ctx: Context): String {
-        val fromAccount = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
-            ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null)
-        }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
-        if (fromAccount.isNotEmpty()) return fromAccount
+        // #2159 the SuperApp's account door first (new authority), Cloud Account's as the fallback
+        for (authority in listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)) {
+            val v = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
+                ctx.contentResolver.call(Uri.parse("content://$authority"), "secret", "fleet.bearer", null)
+            }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
+            if (v.isNotEmpty()) return v
+        }
         return runCatching {
             ctx.contentResolver.call(Uri.parse("content://$SUPERAPP_AUTHORITY"), "bearer", null, null)
         }.getOrNull()?.takeIf { it.getBoolean("ok") }?.getString("token").orEmpty().trim()

@@ -19,15 +19,19 @@ import java.io.File
  */
 object KgBearer {
     private const val ACCOUNT_AUTHORITY = "com.diegonmarcos.cloudaccount.accountdata"
+    private const val NEW_ACCOUNT_AUTHORITY = "com.diegonmarcos.superapp.accountdata"
 
     /** Tests replace the provider read. */
     @Volatile var reader: (Context) -> String = { read(it) }
 
     fun token(ctx: Context): String? = reader(ctx).takeIf { it.isNotBlank() }
 
-    private fun read(ctx: Context): String = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
-        ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null)
-    }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
+    /** #2159 the SuperApp's account door first (new authority), Cloud Account's as the fallback. */
+    private fun read(ctx: Context): String = listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY).firstNotNullOfOrNull { authority ->
+        com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching {
+            ctx.contentResolver.call(Uri.parse("content://$authority"), "secret", "fleet.bearer", null)
+        }.getOrNull() }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim().takeIf { it.isNotEmpty() }
+    }.orEmpty()
 }
 
 /**

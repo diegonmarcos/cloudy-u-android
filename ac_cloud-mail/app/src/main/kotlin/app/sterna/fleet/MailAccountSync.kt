@@ -26,18 +26,16 @@ object MailAccountSync {
     /** The sign-in link: opens Cloud Account at the mail provider's page; null when it opened, else the reason. */
     fun openCloudAccount(ctx: Context): String? {
         if (!accountInstalled(ctx)) return SignInContract.missing(MailAccountsContract.PROVIDER).line
-        val i = android.content.Intent(SignInContract.ACTION_OPEN).setPackage(SignInContract.ACCOUNT_PACKAGE)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        for ((k, v) in SignInContract.openIntentExtras(MailAccountsContract.PROVIDER)) i.putExtra(k, v)
-        // unguarded: a single tap on a button that reports the reason it could not open (a repeat tap only re-opens the same Cloud Account page).
-        return runCatching { ctx.startActivity(i); null }.getOrElse { "Cloud Account cannot be opened (${it.javaClass.simpleName})" }
+        // #2159 the SuperApp's OPEN door first (new action), Cloud Account's as the fallback
+        val opened = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.start(ctx, com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_OPEN, SignInContract.ACTION_OPEN) { i ->
+            for ((k, v) in SignInContract.openIntentExtras(MailAccountsContract.PROVIDER)) i.putExtra(k, v)
+        }
+        return if (opened) null else "The Account page cannot be opened"
     }
 
     fun pull(ctx: Context, store: AccountStore): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailAccountsContract.GRANT_READ) { runCatching {
-            ctx.contentResolver.call(Uri.parse("content://${MailAccountsContract.AUTHORITY}"), MailAccountsContract.METHOD, null, null)
-        }.getOrNull() } ?: return Outcome.Refused("Cloud Account did not answer: update it or open it once")
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailAccountsContract.GRANT_READ) { com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, MailAccountsContract.METHOD, null) } ?: return Outcome.Refused("Cloud Account did not answer: update it or open it once")
         if (!reply.getBoolean(MailAccountsContract.KEY_OK)) return Outcome.Refused(MailAccountsContract.refusal(reply.getString(MailAccountsContract.KEY_ERROR)))
         val p = MailAccountsContract.parse(reply.getString(MailAccountsContract.KEY_JSON))
             ?: return Outcome.Refused("Cloud Account answered something that is not a mail account list: update Cloud Mail")

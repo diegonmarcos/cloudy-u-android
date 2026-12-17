@@ -26,7 +26,7 @@ class CloudAccountOAuthBroker(private val ctx: Context) : OAuthDeviceBroker, OAu
     private fun call(method: String, arg: String): android.os.Bundle? {
         if (!MailEndpointSync.accountInstalled(ctx)) return null
         return com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailOAuthContract.GRANT_REQUEST) {
-            runCatching { ctx.contentResolver.call(Uri.parse("content://${FleetEndpointsContract.AUTHORITY}"), method, arg, null) }.getOrNull()
+            com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, method, arg)
         }
     }
 

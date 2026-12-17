@@ -46,13 +46,17 @@ object FleetTokens {
      * (MainActivity start, the page's "Fetch from vault"): Cloud Account is never woken on a peer's behalf (#1502).
      */
     private const val ACCOUNT_URI = "content://com.diegonmarcos.cloudaccount.accountdata"
+    /** #2159 the SuperApp serves the same door under its own authority; asked first, [ACCOUNT_URI] (Cloud Account) is the fallback. */
+    private const val NEW_ACCOUNT_URI = "content://com.diegonmarcos.superapp.accountdata"
     const val VAULT_CREDENTIAL = "fleet.mesh_token"
 
     fun deliver(ctx: Context): Boolean {
-        val v = runCatching {
-            ctx.applicationContext.contentResolver.call(Uri.parse(ACCOUNT_URI), "app_credential", VAULT_CREDENTIAL, null)
-                ?.takeIf { it.getBoolean("ok") }?.getString("value")
-        }.getOrNull()
+        val v = listOf(NEW_ACCOUNT_URI, ACCOUNT_URI).firstNotNullOfOrNull { u ->
+            runCatching {
+                ctx.applicationContext.contentResolver.call(Uri.parse(u), "app_credential", VAULT_CREDENTIAL, null)
+                    ?.takeIf { it.getBoolean("ok") }?.getString("value")
+            }.getOrNull()
+        }
         return of(ctx).deliver(v)
     }
 

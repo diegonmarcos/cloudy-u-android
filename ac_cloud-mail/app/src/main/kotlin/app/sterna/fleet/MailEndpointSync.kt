@@ -24,15 +24,12 @@ object MailEndpointSync {
         data class Refused(val why: String) : Outcome()
     }
 
-    fun accountInstalled(ctx: Context): Boolean = runCatching {
-        ctx.packageManager.getApplicationInfo(MailEndpointsContract.ACCOUNT_PACKAGE, 0).enabled
-    }.getOrDefault(false)
+    /** #2159 a door host is installed: the SuperApp (new names) or Cloud Account (old names). */
+    fun accountInstalled(ctx: Context): Boolean = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.installed(ctx)
 
     fun pull(ctx: Context, wiring: FleetEndpointWiring, accounts: List<StoredAccount>, now: Long = System.currentTimeMillis()): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailEndpointsContract.GRANT_ENDPOINTS) { runCatching {
-            ctx.contentResolver.call(Uri.parse("content://${MailEndpointsContract.AUTHORITY}"), MailEndpointsContract.METHOD, null, null)
-        }.getOrNull() } ?: return Outcome.Refused("no answer")
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailEndpointsContract.GRANT_ENDPOINTS) { com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, MailEndpointsContract.METHOD, null) } ?: return Outcome.Refused("no answer")
         if (!reply.getBoolean(MailEndpointsContract.KEY_OK)) return Outcome.Refused("not granted")
         val published = MailEndpointsContract.parse(reply.getString(MailEndpointsContract.KEY_JSON).orEmpty())
             ?: return Outcome.Refused("unreadable")
