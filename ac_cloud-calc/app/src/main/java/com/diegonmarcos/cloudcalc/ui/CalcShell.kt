@@ -198,11 +198,14 @@ object CalcTags {
     fun historyExpr(i: Int) = "calc_history_expr_$i"
     fun historyResult(i: Int) = "calc_history_result_$i"
     fun historyDelete(i: Int) = "calc_history_delete_$i"
+    fun historyKind(i: Int) = "calc_history_kind_$i"
+    fun historyFilter(id: String) = "calc_history_filter_$id"
     const val HISTORY_CLEAR = "calc_history_clear"
     fun tab(id: String) = "calc_tab_$id"
     fun mode(id: String) = "calc_mode_$id"
     /** #1377 a form chip of a form mode (Tools ▸ Time & Date ▸ Calendars …). */
     fun form(id: String) = "calc_form_$id"
+    const val PAD = "calc_pad"
     fun key(label: String) = "calc_key_$label"
 
     // #770 the Jev section and the follow-up question box.

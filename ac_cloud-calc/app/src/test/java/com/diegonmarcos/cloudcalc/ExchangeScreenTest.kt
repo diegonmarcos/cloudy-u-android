@@ -180,4 +180,57 @@ class ExchangeScreenTest {
         compose.onNodeWithTag(ExchangeTags.UPDATED).assertTextContains("Last updated:", substring = true)
         compose.onNodeWithTag(ExchangeTags.targetRate("USD"), useUnmergedTree = true).assertTextContains("0.0108", substring = true)
     }
+
+    private fun launchWithHistory(calc: com.diegonmarcos.cloudcalc.ui.CalcState) {
+        compose.setContent { CalcTheme { CompositionLocalProvider(LocalCalcApi provides engine, com.diegonmarcos.cloudcalc.ui.LocalCalcState provides calc) { ExchangeMode(mode) } } }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(ExchangeTags.targetRate("USD"), useUnmergedTree = true).assertTextContains("0.0108", substring = true) }.isSuccess }
+    }
+
+    @Test fun `a committed conversion is written to History once per target with its rate and source, and is not repeated`() {
+        val calc = com.diegonmarcos.cloudcalc.ui.CalcState(null)
+        launchWithHistory(calc)
+        assertTrue("opening writes nothing", calc.history.isEmpty())
+        compose.onNodeWithTag(ExchangeTags.AMOUNT).performTextReplacement("100")
+        compose.waitUntil(5_000) { calc.history.size >= 4 }
+        compose.waitForIdle()
+        assertEquals(4, calc.history.size)
+        val usd = calc.history.first { it.expr == "100 INR to USD" }
+        assertEquals(Logic.KIND_EXCHANGE, usd.kind)
+        assertEquals("1.08 USD", usd.result)
+        assertTrue(usd.ts > 0)
+        val m = JSONObject(usd.meta)
+        assertEquals("INR", m.getString("from")); assertEquals("100", m.getString("amount")); assertEquals("USD", m.getString("to"))
+        assertEquals(0.0108, m.getDouble("rate"), 1e-9)
+        assertEquals(Exchange.spec(mode).sourceName, m.getString("source"))
+        assertTrue(m.getLong("asof") > 0)
+        // the same value again (a duplicate) adds nothing
+        calc.rememberOnce(Logic.Entry(mode.id, usd.expr, usd.result, kind = Logic.KIND_EXCHANGE, meta = usd.meta), 200)
+        assertEquals(4, calc.history.size)
+    }
+
+    @Test fun `History shows an Exchange entry with its label and rate line, filters by kind, and a tap reopens Exchange with the same amount and currencies`() {
+        val calc = com.diegonmarcos.cloudcalc.ui.CalcState(null)
+        calc.remember(Logic.Entry("standard", "2+2", "4"), 50)
+        calc.remember(Logic.Entry(mode.id, "5 EUR to GBP", "4.2 GBP", kind = Logic.KIND_EXCHANGE,
+            meta = Logic.exchangeMeta("EUR", "5", "GBP", 0.84, "Rates", 1_600_000_000_000L)), 50)
+        compose.setContent { CalcTheme { com.diegonmarcos.cloudcalc.ui.CalcShell(engine, calc) } }
+        val hist = Declarations.modes.first { it.kind == "history" }
+        compose.runOnIdle { calc.tab = hist.tab; calc.modeByTab[hist.tab] = hist.id }
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyKind(0)).assertTextContains("Exchange")
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(1)).assertExists()
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyFilter("exchange")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(0)).assertExists()
+        assertEquals(0, compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(1)).fetchSemanticsNodes().size)
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyFilter("calc")).performClick()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyKind(0)).fetchSemanticsNodes().size)
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyFilter("all")).performClick()
+        compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(0)).performClick()
+        compose.waitUntil(5_000) { prefs.getString("exchange_source", null) == "EUR" }
+        assertEquals(mode.tab, calc.tab)
+        assertEquals("5", prefs.getString("exchange_amount", null))
+        assertTrue(prefs.getString("exchange_targets", "")!!.startsWith("[\"GBP\""))
+    }
 }

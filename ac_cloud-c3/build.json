@@ -2580,8 +2580,8 @@
       {
         "id": "health-board",
         "label": "Health answers",
-        "path": "shared_prefs/c3_health_board.xml",
-        "what": "The last answer of every source of Obsv > Health with the time it was taken, shown first while the page refreshes (HealthStore c3_health_board).",
+        "path": "shared_prefs/c3_health_report.xml",
+        "what": "The last answer of every source of Obsv > Health with the time it was taken, shown first while the page refreshes (HealthStore c3_health_report).",
         "refetch_cost": "One request per source to the c3 API on the mesh.",
         "invalidation": "Each answer is replaced at its next successful refresh.",
         "survives_update": true

@@ -34,17 +34,22 @@ object HealthStore {
     /** An answer is asked again after this long (Refresh asks at once). */
     const val TTL_MS = 45_000L
     private const val MAX_KEPT = 400_000
-    private const val OLD_DROPPED = "old_report_store_dropped"
+    private const val OLD_DROPPED = "old_report_keys_dropped"
     private const val WORKFLOW_PREFIX = HealthBoard.GITHUB + "actions/workflows/"
     private val answered = HashMap<String, Long>()
 
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("c3_health_board", Context.MODE_PRIVATE)
+    /** The store the fleet manifest declares for the Health answers (c3_health_report): the same file the report before #2155 kept its answers in, same `b:<path>` / `t:<path>` keys. */
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("c3_health_report", Context.MODE_PRIVATE)
 
     /** The kept copy of every source of [paths] that has no read yet. */
     fun prime(ctx: Context, paths: List<String>) {
         val p = prefs(ctx)
-        // the store of the report this page replaced (#2152 c3_health_report) is dropped once
-        if (!p.getBoolean(OLD_DROPPED, false)) { runCatching { ctx.deleteSharedPreferences("c3_health_report") }; p.edit().putBoolean(OLD_DROPPED, true).apply() }
+        // once: the keys only the report before #2155 wrote (per-check history, the phone's probe runs) leave the file
+        if (!p.getBoolean(OLD_DROPPED, false)) {
+            val ed = p.edit()
+            p.all.keys.filter { it.startsWith("h:") || it == "phone_runs" }.forEach { ed.remove(it) }
+            ed.putBoolean(OLD_DROPPED, true).apply()
+        }
         val kept = paths.filter { it !in reads }.mapNotNull { path -> p.getString("b:$path", null)?.let { path to HealthBoard.Read(it, p.getLong("t:$path", 0L)) } }
         if (kept.isNotEmpty()) reads = reads + kept
     }
