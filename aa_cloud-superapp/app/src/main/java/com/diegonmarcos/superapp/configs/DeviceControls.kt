@@ -1126,6 +1126,22 @@ object DeviceControls {
         byIndex.withIndex().filter { (i, g) -> g != null && arr!!.getJSONObject(i).optBoolean("draw", true) }.map { it.value!! }
     }
 
+    /**
+     * #2169 the HOME tab of every declared control: the tab of the first group that declares it itself (not a derived view of it),
+     * drawn or not (`security_home` is a home only). Actions puts each control on that one page, whatever derived views repeat it.
+     */
+    val homeTab: Map<String, String> by lazy {
+        val out = LinkedHashMap<String, String>()
+        val arr = declaration.optJSONArray("groups") ?: return@lazy out
+        for (i in 0 until arr.length()) {
+            val g = arr.getJSONObject(i)
+            if (g.optString("derive").isNotBlank()) continue
+            val ca = g.optJSONArray("controls") ?: continue
+            for (j in 0 until ca.length()) out.putIfAbsent(ca.getJSONObject(j).optString("id"), g.optString("tab", TAB_TOOLS))
+        }
+        out
+    }
+
     private fun group(g: JSONObject, rows: List<Row>, derived: Boolean) = Group(
         id = g.optString("id"),
         label = g.optString("label", g.optString("id")),

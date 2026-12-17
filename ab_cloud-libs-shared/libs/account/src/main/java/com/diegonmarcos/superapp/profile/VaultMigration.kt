@@ -27,11 +27,16 @@ import java.security.SecureRandom
  */
 object VaultMigration {
     const val ME_PACKAGE = "com.diegonmarcos.cloudme"
+    /** #2159 the SuperApp takes the same export once (the doors move to it); it does NOT make Cloud Account read through to anything. */
+    const val DOOR_PACKAGE = com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_PACKAGE
+    private val TAKERS = setOf(ME_PACKAGE, DOOR_PACKAGE)
     /** The revocable grant that lets Cloud Me take the export (seeded for it in AccountVault.DEFAULT_GRANTS_BY_VERSION). */
     const val GRANT = "vault.migrate"
     const val METHOD_EXPORT = "vault_export"
     const val METHOD_HANDOVER = "vault_handover"
     const val KEY_PAYLOAD = "payload"
+    /** #2159 the export says whether Cloud Account already reads through to Cloud Me (then the SuperApp's door does too). */
+    const val KEY_HANDED_OVER = "handed_over"
     private const val TAG = "VaultMigration"
     private const val VERSION = 1
 
@@ -192,14 +197,15 @@ object VaultMigration {
 
     /** Cloud Account's answer to [METHOD_EXPORT]: only Cloud Me, only with the revocable [GRANT]. */
     fun serveExport(ctx: Context, caller: String, salt: String?): Bundle {
-        if (caller != ME_PACKAGE) return refuse("only Cloud Me takes the export")
+        if (caller !in TAKERS) return refuse("only Cloud Me or the SuperApp takes the export")
         val vault = AccountVault(ctx)
         if (!vault.grants.allow(caller, GRANT)) return refuse("no grant for $caller")
         if (salt.isNullOrBlank() || salt.length < 16) return refuse("no salt")
         return runCatching {
             Bundle().apply {
                 putBoolean(AccountData.KEY_OK, true)
-                putString(KEY_PAYLOAD, export(vault.localConnections(), vault.localGrants(), vault.seededVersion(), salt).toString())
+                putString(KEY_PAYLOAD, export(vault.localConnections(), vault.localGrants(), vault.seededVersion(), salt)
+                    .put(KEY_HANDED_OVER, VaultOwnerRouting.handedOver(ctx)).toString())
             }
         }.getOrElse { refuse(it.javaClass.simpleName) }
     }
@@ -231,6 +237,8 @@ object VaultMigration {
     /** The IPC seam (Cloud Account's accountdata provider); the JVM suite swaps it for the provider object. */
     fun interface Link { fun call(method: String, arg: String?): Bundle? }
     fun accountLink(ctx: Context) = Link { m, a -> runCatching { ctx.contentResolver.call(Uri.parse("content://${AccountData.AUTHORITY}"), m, a, null) }.getOrNull() }
+    /** #2159 the SuperApp's link to the OLD door only (it is the one being migrated from). */
+    fun oldDoorLink(ctx: Context) = accountLink(ctx)
 
     /**
      * The pass, run by Cloud Me at start (background): export, take, verify, confirm. Safe to repeat: it merges only what is missing and re-confirms,
@@ -329,7 +337,7 @@ class VaultStoreProvider : android.content.ContentProvider() {
         if (android.os.Binder.getCallingUid() != android.os.Process.myUid() &&
             ctx.checkCallingPermission(com.diegonmarcos.superapp.core.FleetConfig.PERMISSION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return err("caller is not a fleet app")
         val who = AccountData.callerResolver(ctx)
-        if (who != AccountData.PKG && who != ctx.packageName) return err("only Cloud Account reads through")
+        if (who !in com.diegonmarcos.superapp.fleetendpoints.AccountDoors.PACKAGES && who != ctx.packageName) return err("only the account door reads through")
         val prefs = ConfigsPrefs(ctx)
         return when (method) {
             METHOD_READ -> when (arg) {

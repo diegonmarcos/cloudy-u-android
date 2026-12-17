@@ -2641,50 +2641,36 @@
    "label": "Stores",
    "children": [
     {
-     "id": "stores_releases",
-     "label": "Releases",
+     "id": "workflows",
+     "label": "Workflows",
      "children": [
       {
-       "id": "binaries",
-       "label": "Binaries",
+       "id": "stores_workflows",
+       "label": "Workflows",
        "api": [
-        "/hosts/:/registry"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "stores_gh_releases",
-       "label": "GH Releases",
-       "api": [
-        "/updates"
+        "/workflows",
+        "/workflows/gha",
+        "/workflows/dispatch",
+        "/reports/*",
+        "/files/report/:",
+        "/ops/push-event",
+        "/workflows/dagu"
        ],
        "mcp": [
-        "devops.build.*",
-        "devops.release.*",
-        "devops.repo.*"
+        "devops.workflows.*",
+        "obs.debug.report",
+        "devops.workflows.dagu*"
        ]
       },
       {
-       "id": "stores_ghcr",
-       "label": "GHCR",
-       "api": [],
-       "mcp": []
-      }
-     ]
-    },
-    {
-     "id": "stores_workflow",
-     "label": "Workflow",
-     "children": [
-      {
-       "id": "commits",
+       "id": "stores_commits",
        "label": "Commits",
        "api": [],
        "mcp": []
       },
       {
-       "id": "queue",
-       "label": "Queue",
+       "id": "stores_queues",
+       "label": "Queues",
        "api": [],
        "mcp": []
       },
@@ -2697,58 +2683,52 @@
        "mcp": []
       },
       {
-       "id": "apps",
-       "label": "Apps",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_home",
-       "label": "Home",
-       "api": [
-        "/workflows",
-        "/workflows/gha",
-        "/workflows/dispatch",
-        "/reports/*",
-        "/files/report/:",
-        "/ops/push-event"
-       ],
-       "mcp": [
-        "devops.workflows.*",
-        "obs.debug.report"
-       ]
-      },
-      {
-       "id": "stores_workflows",
-       "label": "Workflows",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_dagu",
-       "label": "Dagu",
-       "api": [
-        "/workflows/dagu"
-       ],
-       "mcp": [
-        "devops.workflows.dagu*"
-       ]
-      },
-      {
-       "id": "stores_agents",
-       "label": "Agents",
+       "id": "stores_containers",
+       "label": "Containers",
        "api": [],
        "mcp": []
       }
      ]
     },
     {
-     "id": "stores_deployments",
+     "id": "releases",
+     "label": "Releases",
+     "children": [
+      {
+       "id": "stores_releases",
+       "label": "Releases",
+       "api": [
+        "/updates"
+       ],
+       "mcp": [
+        "devops.build.*",
+        "devops.release.*",
+        "devops.repo.*"
+       ]
+      },
+      {
+       "id": "stores_images",
+       "label": "Images",
+       "api": [
+        "/hosts/:/registry"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "stores_release_topology",
+       "label": "Topology",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "deployments",
      "label": "Deployments",
      "children": [
       {
-       "id": "drift",
-       "label": "Drift",
+       "id": "stores_deployments",
+       "label": "Deployments",
        "api": [
         "/stores",
         "/stores/*",
@@ -2761,14 +2741,8 @@
        "mcp": []
       },
       {
-       "id": "stores_installs",
-       "label": "Installs",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_deploys",
-       "label": "Deploy history",
+       "id": "stores_deploy_history",
+       "label": "History",
        "api": [],
        "mcp": []
       }

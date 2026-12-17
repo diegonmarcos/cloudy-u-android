@@ -1,0 +1,130 @@
+package com.diegonmarcos.cloudc3.pages
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.diegonmarcos.superapp.ops.dagu.DaguClient
+import com.diegonmarcos.superapp.ops.dagu.DaguPrefs
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+
+/**
+ * #2168 What every Stores page shares: each source's last answer ([reads], by key, [StoresBoard] names the keys), kept across page switches AND across launches.
+ * CACHE FIRST: [prime] shows the kept copy with the time it was taken ("as of HH:MM"), [refresh] then asks again; a failed refresh keeps the copy and records the
+ * real error beside it ([StoresBoard.keep]); it never blanks a page and never passes an old answer off as new. Nothing here holds a credential: the c3 API is read
+ * on the mesh or with the Authelia bearer the Dagu sign-in stored, GitHub and GHCR anonymously.
+ */
+object StoresStore {
+    var reads by mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    private var running = 0
+
+    /** An answer is asked again after this long (Refresh asks at once). */
+    const val TTL_MS = 45_000L
+    private const val MAX_KEPT = 700_000
+    private val answered = HashMap<String, Long>()
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("c3_stores_cache", Context.MODE_PRIVATE)
+
+    /** The kept copy of every source of [keys] that has no read yet. */
+    fun prime(ctx: Context, keys: List<String>) {
+        val p = prefs(ctx)
+        val kept = keys.filter { it !in reads }.mapNotNull { k -> p.getString("b:$k", null)?.let { k to StoresBoard.Read(it, p.getLong("t:$k", 0L)) } }
+        if (kept.isNotEmpty()) reads = reads + kept
+    }
+
+    private fun put(ctx: Context, key: String, body: String?, error: String?) {
+        val now = System.currentTimeMillis()
+        val next = StoresBoard.keep(reads[key], body, error, now)
+        reads = reads + (key to next)
+        answered[key] = now
+        if (body != null && error == null && body.length < MAX_KEPT) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).apply() }
+    }
+
+    /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
+    suspend fun refresh(ctx: Context, keys: List<String>, force: Boolean) {
+        val app = ctx.applicationContext
+        val now = System.currentTimeMillis()
+        val due = keys.distinct().filter { force || now - (answered[it] ?: 0L) >= TTL_MS }
+        if (due.isEmpty()) return
+        running += 1
+        busy = true
+        try {
+            coroutineScope {
+                // GitHub reads one after the other (the anonymous quota); every other source in parallel
+                val gh = async { due.filter { it.startsWith("gh:") }.forEach { k -> val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
+                val rest = due.filter { !it.startsWith("gh:") }.map { k -> async { val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
+                rest.awaitAll()
+                gh.await()
+            }
+        } finally {
+            running -= 1
+            busy = running > 0
+        }
+    }
+
+    private suspend fun fetch(ctx: Context, key: String, force: Boolean): Pair<String?, String?> = when {
+        key.startsWith("api:") -> when (val r = ApiFleetLive(ctx).get(key.removePrefix("api:"))) {
+            is FleetLive.Result.Body -> r.text to null
+            is FleetLive.Result.Failed -> null to r.why
+        }
+        key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
+        key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null
+        key == StoresBoard.DAGU -> fetchDagu(ctx)
+        key == StoresBoard.PHONES -> fetchPhones(ctx)
+        else -> null to "unknown source $key"
+    }
+
+    /** The phones that report, then each one's Cloud Store state, as one JSON object (host to the raw state text). */
+    private suspend fun fetchPhones(ctx: Context): Pair<String?, String?> {
+        val live = ApiFleetLive(ctx)
+        val list = when (val r = live.get("/stores/phone")) {
+            is FleetLive.Result.Body -> r.text
+            is FleetLive.Result.Failed -> return null to "/stores/phone: ${r.why}"
+        }
+        val hosts = runCatching { ((Json.parseToJsonElement(list) as JsonObject)["phones"] as JsonArray).mapNotNull { ((it as JsonObject)["host"] as? JsonPrimitive)?.contentOrNull } }.getOrNull()
+            ?: return null to "/stores/phone: unreadable answer"
+        val out = LinkedHashMap<String, JsonElement>()
+        val errs = mutableListOf<String>()
+        for (h in hosts) when (val s = live.get("/stores/phone/$h/state")) {
+            is FleetLive.Result.Body -> out[h] = JsonPrimitive(s.text)
+            is FleetLive.Result.Failed -> errs += "$h: ${s.why}"
+        }
+        return JsonObject(out).toString() to errs.joinToString("; ").ifBlank { null }
+    }
+
+    /** The Dagu DAG list with each DAG's last run and the recent runs, as one JSON object; needs the Dagu sign-in (DaguPrefs). */
+    private suspend fun fetchDagu(ctx: Context): Pair<String?, String?> = withContext(Dispatchers.IO) {
+        try {
+            val p = DaguPrefs(ctx)
+            if (!p.isLoggedIn()) return@withContext null to "Dagu: not signed in"
+            val dags = DaguClient(ctx, p.serverUrl, p.bearerToken).listDags().dags
+            val runs = runCatching { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.recentRuns(p.serverUrl, p.bearerToken, 50) }.getOrDefault(emptyList())
+            val body = buildJsonObject {
+                put("dags", JsonArray(dags.map { d ->
+                    buildJsonObject {
+                        put("name", JsonPrimitive(d.name)); put("file", JsonPrimitive(d.fileName)); put("schedule", JsonPrimitive(d.schedule)); put("description", JsonPrimitive(d.description))
+                        d.lastRun?.let { r -> put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) }
+                    }
+                }))
+                put("runs", JsonArray(runs.map { r -> buildJsonObject { put("name", JsonPrimitive(r.name)); put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) } }))
+            }.toString()
+            body to null
+        } catch (t: Throwable) {
+            null to (t.message ?: t.javaClass.simpleName)
+        }
+    }
+}

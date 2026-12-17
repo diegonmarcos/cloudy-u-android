@@ -303,6 +303,11 @@
       "ticket": "#2140"
     },
     {
+      "glob": "ab_cloud-libs-shared/libs/autofill/**",
+      "reason": "static lib compiled by the three autofill apps and the Account host family (Cloud Browser, Cloud Keyboard, Cloud Account, Cloud Me via libs:account-ui): the autofill provider and its store move to it so the SuperApp serves the same door under the new authority, and the clients ask the new door first (#2159, a declared cross-cutting change: the account doors move to the SuperApp)",
+      "ticket": "#2159"
+    },
+    {
       "glob": "ab_cloud-libs-shared/libs/account/**",
       "reason": "static lib compiled by the Account host and Cloud Me: the provider and the Connect, Sync and Vault source pages (#2140)",
       "ticket": "#2140"

@@ -13,6 +13,7 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Process
 import com.diegonmarcos.superapp.autofill.AutofillSot
+import com.diegonmarcos.superapp.autofill.AutofillSot.uri as sotUri
 
 /**
  * `content://com.diegonmarcos.cloudaccount.autofill/{profiles|rules|snippets}[/<id>]` — the
@@ -36,24 +37,26 @@ class AutofillSotProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor? {
         val ctx = context ?: return null
         enforce(ctx, AutofillSot.PERMISSION_READ)
+        beforeServe(ctx)
         val (path, id) = match(uri) ?: return null
         val all = AutofillSot.columns(path)
         val cols = projection?.filter { it in all }?.takeIf { it.isNotEmpty() } ?: all
         val c = MatrixCursor(cols.toTypedArray())
         val rows = if (id != null) listOfNotNull(store.row(path, id)) else store.rows(path)
         rows.forEach { r -> c.addRow(cols.map { r[it].orEmpty() }) }
-        c.setNotificationUri(ctx.contentResolver, AutofillSot.uri(path))
+        c.setNotificationUri(ctx.contentResolver, sotUri(authorityOf(uri), path))
         return c
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         val ctx = context ?: return null
         enforce(ctx, AutofillSot.PERMISSION_WRITE)
+        beforeServe(ctx)
         val (path, id) = match(uri) ?: return null
         if (id != null) return null
         val newId = store.insert(path, values.toMap()) ?: return null
         changed(ctx, path)
-        return ContentUris.withAppendedId(AutofillSot.uri(path), newId)
+        return ContentUris.withAppendedId(sotUri(authorityOf(uri), path), newId)
     }
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?): Int {
@@ -77,28 +80,40 @@ class AutofillSotProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val ctx = context ?: return null
         enforce(ctx, AutofillSot.PERMISSION_READ)
+        beforeServe(ctx)
         return when (method) {
             AutofillSot.METHOD_VERSION -> Bundle().apply { putInt("version", AutofillSot.VERSION) }
+            // #2159 the whole store, for the one-time move to the SuperApp's door (read permission: a reader gets every row anyway)
+            AutofillSot.METHOD_EXPORT -> Bundle().apply { putBoolean("ok", true); putString(AutofillSot.KEY_EXPORT_JSON, store.exportAll()) }
             else -> null
         }
     }
 
     override fun getType(uri: Uri): String? = match(uri)?.let { (path, id) ->
-        (if (id == null) "vnd.android.cursor.dir/" else "vnd.android.cursor.item/") + "vnd.${AutofillSot.AUTHORITY}.$path"
+        (if (id == null) "vnd.android.cursor.dir/" else "vnd.android.cursor.item/") + "vnd.${authorityOf(uri)}.$path"
     }
 
-    private fun changed(ctx: Context, path: String) = ctx.contentResolver.notifyChange(AutofillSot.uri(path), null)
+    private fun changed(ctx: Context, path: String) = AutofillSot.AUTHORITIES.forEach { ctx.contentResolver.notifyChange(sotUri(it, path), null) }
 
     private fun ContentValues?.toMap(): Map<String, String?> =
         this?.keySet()?.associateWith { k -> getAsString(k) } ?: emptyMap()
 
     companion object {
+        // #2159 one matcher for both names: Cloud Account serves the old authority, the SuperApp the new one (same rows, same checks)
         private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
-            AutofillSot.PATHS.forEachIndexed { i, p ->
-                addURI(AutofillSot.AUTHORITY, p, i * 2)
-                addURI(AutofillSot.AUTHORITY, "$p/#", i * 2 + 1)
+            AutofillSot.AUTHORITIES.forEach { authority ->
+                AutofillSot.PATHS.forEachIndexed { i, p ->
+                    addURI(authority, p, i * 2)
+                    addURI(authority, "$p/#", i * 2 + 1)
+                }
             }
         }
+
+        /** The authority a request came in on (the two names are the only ones this class is declared under). */
+        fun authorityOf(uri: Uri): String = uri.authority?.takeIf { it in AutofillSot.AUTHORITIES } ?: AutofillSot.AUTHORITY
+
+        /** Runs before a request is served: the SuperApp's door moves Cloud Account's rows over once (idempotent); Cloud Account sets nothing. */
+        @Volatile var beforeServe: (Context) -> Unit = {}
 
         /** (table, id or null) for a SOT uri, null for anything else. */
         fun match(uri: Uri): Pair<String, Long?>? {

@@ -188,6 +188,8 @@
          read-only provider ac_cloud-drive/data/agent-screenshots-contract.json
          declares. Signature-level: granted because both APKs carry the fleet key. -->
     <uses-permission android:name="com.diegonmarcos.clouddrive.permission.READ_AGENT_RESULTS" />
+    <!-- #2159 the move of Cloud Account's autofill rows into this app's door reads them over the old provider (signature permission, libs:autofill). -->
+    <uses-permission android:name="com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_READ" />
 
     <!-- #1600 Privileged-channel and terminal integration permissions, surfaced on the
          Perms page (catalogue ids shizuku / termux_run_command). Shizuku's API permission
@@ -310,6 +312,46 @@
             android:authorities="${applicationId}.fleetalerts"
             android:exported="true"
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+        <!-- #2159 THE ACCOUNT DOORS, served here under the com.diegonmarcos.superapp.* names (Cloud Account keeps serving the old ones until it is
+             retired). Same contracts, same signature permissions, same grant and fleet-token checks, re-checked in call() / on every entry point;
+             the vault and the autofill rows are moved in from Cloud Account once (libs:account DoorMigration), never logging a value.
+             accountdata: every method of libs:account AccountData.Provider and the generic fleet-data routes (openFile). -->
+        <provider
+            android:name=".accountdoor.AccountDoorProvider"
+            android:authorities="${applicationId}.accountdata"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+        <!-- The non-secret autofill Source of Truth (profiles, per-site rules, snippets), read by Cloud Browser and Cloud Keyboard. AUTOFILL_PROFILE_READ /
+             _WRITE are signature permissions libs:autofill defines; the provider re-checks them and lets only this app update or delete. Never secrets. -->
+        <provider
+            android:name="com.diegonmarcos.cloudaccount.autofill.AutofillSotProvider"
+            android:authorities="${applicationId}.autofill"
+            android:exported="true"
+            android:readPermission="com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_READ"
+            android:writePermission="com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_WRITE" />
+        <!-- Cloud Mail's OAuth code grant opens its browser trip from HERE (PKCE, state and the authorization URL live in the door's vault).
+             Fleet signature permission: only an APK signed with the fleet key can start it; it holds no UI, it opens the browser and finishes. -->
+        <activity
+            android:name="com.diegonmarcos.superapp.profile.MailOAuthCodeActivity"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.diegonmarcos.superapp.MAIL_OAUTH_CODE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- The OPEN target (Cloud Browser's "Cloud Account" link, Matrix's sign-in link): opens Setup > Apps > Account (ShellActivity maps the action). -->
+        <activity-alias
+            android:name=".AccountOpenActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="com.diegonmarcos.superapp.ACCOUNT_OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
         <!-- #866 the fleet bearer, read-only, for Cloud Store's feeds. Signature
              permission, re-checked in call(); the token is never logged. -->
         <provider

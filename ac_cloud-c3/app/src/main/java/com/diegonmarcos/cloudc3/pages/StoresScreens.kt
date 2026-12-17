@@ -319,7 +319,7 @@ class DriftUi {
 }
 
 @Composable
-private fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String, pkg: String, ui: DriftUi) {
+internal fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String, pkg: String, ui: DriftUi) {
     val p = LocalKitPalette.current
     val kinds = StoresActions.available(host.kind, itemKind)
     if (kinds.isEmpty()) return
@@ -336,7 +336,7 @@ private fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String,
  * where not), and Confirm. The gate decision and the run id are shown as the answer; nothing here can skip a gate, it only calls the paths StoresActions names.
  */
 @Composable
-private fun ActionDialog(req: StoresActions.Request, ui: DriftUi) {
+internal fun ActionDialog(req: StoresActions.Request, ui: DriftUi) {
     val p = LocalKitPalette.current
     val plan = StoresActions.plan(req)
     var result by remember(req) { mutableStateOf<StoresActions.Outcome?>(null) }

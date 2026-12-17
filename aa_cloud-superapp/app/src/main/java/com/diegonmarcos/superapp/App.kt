@@ -51,6 +51,11 @@ class App : Application(), WorkManagerConfiguration.Provider {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate()
         com.diegonmarcos.superapp.launcher.Sections.appContext = this
+        // #2159 the account doors (accountdata, autofill, MAIL_OAUTH_CODE, ACCOUNT_OPEN) are served from here under the com.diegonmarcos.superapp.* names;
+        // Cloud Account's rows and vault are moved in once, in the background, before any caller needs them.
+        runCatching { com.diegonmarcos.superapp.accountdoor.DoorHost.configure(this) }
+        if (android.os.Build.VERSION.SDK_INT < 28 || android.app.Application.getProcessName() == packageName)
+            runCatching { com.diegonmarcos.superapp.accountdoor.DoorHost.startBackground(this) }
         // #2101 the SuperApp keeps Cloud Mail and Cloud Store alive by binding them (FleetHost): they post no notification of their own.
         // Main process only: bind again every hosting live before this process stopped; a hosted process that dies loses its hub card
         // until it is recreated by the binding and publishes again.

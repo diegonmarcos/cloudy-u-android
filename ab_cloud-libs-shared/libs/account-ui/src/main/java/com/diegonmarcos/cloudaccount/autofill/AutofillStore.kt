@@ -146,6 +146,35 @@ class AutofillStore(context: Context, private val clock: () -> Long = System::cu
         ed.commit()
     }
 
+    /** #2159 the whole store as one document (every table's rows and the next id), for the one-time move to the SuperApp's door. */
+    @Synchronized
+    fun exportAll(): String = JSONObject().also { o ->
+        AutofillSot.PATHS.forEach { p -> o.put(p, JSONArray().also { a -> rows(p).forEach { r -> a.put(JSONObject(r)) } }) }
+        o.put(K_NEXT_ID, sp.getLong(K_NEXT_ID, 1L))
+    }.toString()
+
+    /** True when no table holds a row. */
+    fun isEmpty(): Boolean = AutofillSot.PATHS.all { rows(it).isEmpty() }
+
+    /** Takes [json] (an [exportAll] document) in, ONLY while this store is empty: never overwrites. Answers the number of rows taken. */
+    @Synchronized
+    fun importAllIfEmpty(json: String): Int {
+        if (!isEmpty()) return 0
+        val o = runCatching { JSONObject(json) }.getOrNull() ?: return 0
+        var n = 0
+        val ed = sp.edit()
+        for (p in AutofillSot.PATHS) {
+            val a = o.optJSONArray(p) ?: continue
+            val cols = AutofillSot.columns(p)
+            val clean = JSONArray()
+            for (i in 0 until a.length()) a.optJSONObject(i)?.let { r -> clean.put(JSONObject().also { c -> cols.forEach { k -> c.put(k, r.optString(k, "")) } }); n++ }
+            ed.putString(key(p), clean.toString())
+        }
+        ed.putLong(K_NEXT_ID, maxOf(o.optLong(K_NEXT_ID, 1L), 1L))
+        ed.commit()
+        return n
+    }
+
     companion object {
         /** Declared in fleet-config.json (stores.autofill_sot). */
         const val FILE = "autofill_sot"

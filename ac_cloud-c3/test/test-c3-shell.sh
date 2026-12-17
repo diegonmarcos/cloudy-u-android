@@ -286,11 +286,8 @@ for tab, cls in (("infra", "InfraFragment"), ("containers", "ContainersFragment"
     # #1454 a page that declares pages of its own (Containers: project -> Topology | Table) resolves its NESTED ids through
     # leafFragment(parent, leaf) -> the view is the leaf id after "<parent>_"; the top ids need no fragment of their own.
     # #2151 Stores nests Releases | Workflow | Deployments: StoresFragment resolves every leaf id in pageFragment (no leafFragment arm), so the declared set is the leaves
-    if tab == "stores":
-        declared = [q["id"] for p in (sec.get("pages") or []) for q in (p.get("pages") or [])]
-        nested = []
-    else:
-        nested = [(p["id"], [q["id"] for q in p["pages"]]) for p in (sec.get("pages") or []) if p.get("pages")]
+    # #2168 Stores is flat pages in groups (nav_mode horizontal_two_rows), like Network: the declared set is the page list
+    nested = [(p["id"], [q["id"] for q in p["pages"]]) for p in (sec.get("pages") or []) if p.get("pages")]
     if nested:
         views = sorted({lid[len(pid) + 1:] for pid, leaves in nested for lid in leaves if lid.startswith(pid + "_")})
         if any(not lid.startswith(pid + "_") for pid, leaves in nested for lid in leaves):
@@ -578,11 +575,11 @@ def _all(ps):
     for p in ps or []:
         yield p["id"]
         for q in _all(p.get("pages")): yield q
-_want = ["stores_releases", "stores_workflow", "stores_deployments"]
+_want = ["stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers", "stores_releases", "stores_images", "stores_release_topology", "stores_deployments", "stores_deploy_history"]
 _have = list(_all((secs.get("stores") or {}).get("pages")))
-if pids("stores") != _want: bad.append("Stores top pages are %s, not Releases | Workflow | Deployments (#2151)" % pids("stores"))
-for _id in ["stores_releases_binaries", "stores_gh_releases", "stores_ghcr", "stores_workflow_commits", "stores_workflow_queue", "stores_builds", "stores_workflow_apps", "stores_home", "stores_workflows", "stores_dagu", "stores_agents", "stores_deployments_drift", "stores_installs", "stores_deploys"]:
-    if _id not in _have: bad.append("Stores page %s is not declared (#2151)" % _id)
+if pids("stores") != _want: bad.append("Stores pages are %s, not the #2168 ten (nav shape: test_stores_2168.py)" % pids("stores"))
+for _id in _want:
+    if _id not in _have: bad.append("Stores page %s is not declared (#2168)" % _id)
 if "observ" in secs: bad.append("the observ section is merged into Ops and Stores (#1942)")
 _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")
@@ -736,7 +733,7 @@ open(p,"w").write(s)
 PY
 }
 # T6: the three shapes of "a shipped tab is empty"
-m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("stores")["pages"][0]["pages"].append(collections.OrderedDict([("id","workflows"),("label","Workflows"),("icon","ic_p_c3_workflows")]))'; }   # #2151 Stores resolves its LEAF pages: the unbuilt page is declared as a leaf
+m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("stores")["pages"].append(collections.OrderedDict([("id","stores_unbuilt"),("label","Unbuilt"),("icon","ic_p_c3_workflows")]))'; }   # #2151 Stores pages are flat in groups: the unbuilt page is declared as a leaf
 m_placeholder_body() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
