@@ -698,6 +698,11 @@
       "receiver": "com.diegonmarcos.cloudwebserver.BootReceiver",
       "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
     },
+    "host_action": {
+      "_doc": "#2156: the Stop action of the one card the Cloud SuperApp shows for this server (HostedServer.publishOnce). A receiver that is NOT exported, reached only by this app's own PendingIntent; it stops the hosted server. Declared here so the manifest guard (test-c3-webserver.sh T5) accepts exactly the keep-alive receiver plus this one.",
+      "receiver": "com.diegonmarcos.cloudwebserver.HostActionReceiver",
+      "exported": false
+    },
     "opener": {
       "package": "com.diegonmarcos.cloudbrowser",
       "_doc": "A served page is handed to this app as an explicit-package VIEW intent by the diagnostics bridge's opener; it is never offered to any other browser, because a private name sent to the system would resolve on the public internet."

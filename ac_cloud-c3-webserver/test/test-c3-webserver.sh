@@ -226,8 +226,15 @@ pkg_id = bj["android"]["application_id"]
 def full(n): return pkg_id + n if n.startswith(".") else n
 if [full(n) for n in services] != [ka.get("service")]:
     bad.append("the manifest's services %r are not exactly build.json::serving.keepalive.service %r" % (services, ka.get("service")))
-if [full(n) for n in receivers] != [ka.get("receiver")]:
-    bad.append("the manifest's receivers %r are not exactly build.json::serving.keepalive.receiver %r" % (receivers, ka.get("receiver")))
+# #2156: plus the declared, non-exported host-action receiver (build.json::serving.host_action), nothing else.
+ha = (json.loads(read("build.json")).get("serving") or {}).get("host_action") or {}
+want_rx = [ka.get("receiver")] + ([ha["receiver"]] if ha.get("receiver") else [])
+if sorted(full(n) for n in receivers) != sorted(want_rx):
+    bad.append("the manifest's receivers %r are not exactly build.json::serving.keepalive.receiver + host_action.receiver %r" % (receivers, want_rx))
+if ha.get("receiver") and ha.get("exported") is False:
+    _m = re.search(r'<receiver\b[^>]*android:name="\.?%s"[^>]*>' % re.escape(ha["receiver"].rsplit(".", 1)[1]), manifest)
+    if not _m or 'android:exported="false"' not in _m.group(0):
+        bad.append("the host-action receiver must be declared android:exported=\"false\"")
 for want in ("android.permission.FOREGROUND_SERVICE", "android.permission.RECEIVE_BOOT_COMPLETED",
              "android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED"):
     if want not in manifest:
