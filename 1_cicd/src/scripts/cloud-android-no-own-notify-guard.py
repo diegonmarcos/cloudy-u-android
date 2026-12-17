@@ -7,7 +7,7 @@ LOW when a foreground service posts on it ("Increase the importance of fgs/uij n
 "hidden" channel) left both apps' own cards in the shade beside the SuperApp's. Now the SuperApp binds their process (FleetHost)
 and shows their card; the apps run no foreground service and post no keep-alive, progress or group-summary card.
 
-RULES (ROOT is the repository root; SCOPE = Cloud Mail, Cloud Store and the libs code their background work runs)
+RULES (ROOT is the repository root; SCOPE = Cloud Mail, Cloud Store, Cloud C3 Webserver and the libs code their background work runs)
   N1  no startForeground / startForegroundService / setForeground / setForegroundAsync / ForegroundInfo( / FleetNotify.startKeepAlive
       in SCOPE, except a file the allowlist names for that call
   N2  no NotificationManager[Compat].notify( (any `.notify(` call) and no FleetNotify.post( / postBackgroundSummary( / keepAliveNotification(
@@ -31,6 +31,9 @@ SCOPE = [
     "ab_cloud-libs-shared/libs/updater/src/main",
     "ab_cloud-libs-shared/libs/appstore/src/main",
     "ab_cloud-libs-shared/libs/torrent/src/main",
+    # #2156 Cloud C3 Webserver: the SuperApp hosts it (HostedServer) and shows its one card; the foreground service survives only as the
+    # fallback for a phone without the SuperApp (allowlisted below, KeepAliveStarter starts it only then)
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main",
 ]
 SKIP_DIRS = {".git", "build", ".gradle", "test", "androidTest", "testFixtures", "dist", "out", "node_modules"}
 FG = {

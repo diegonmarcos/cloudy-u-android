@@ -116,6 +116,11 @@ pub extern "system" fn Java_com_diegonmarcos_cloudwebserver_HostedServer_nativeH
 ) -> jni::sys::jboolean {
     let ok = start_servers().is_ok();
     bridge::note_service(&mut env, Some(&ctx));
+    // #2156 the SuperApp's binding is the keep-alive now (no foreground service of this app), so the SSH door supervisor, which the service's
+    // start used to run, runs here: once, only while Server and Keep alive are ON (the binding exists only then). Never ADB; a failure is logged.
+    if let Err(e) = c3_webserver::door::sync(false, false) {
+        eprintln!("c3-webserver: ssh door not started: {}", e);
+    }
     ok as jni::sys::jboolean
 }
 

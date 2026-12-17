@@ -150,13 +150,15 @@ class HostedServerTest {
                 "KeepAliveStarter", "startForegroundService", "startService", "adb_wifi", "door")) {
             assertFalse("HostedServer.kt must not reach $bad", src.contains(bad))
         }
-        // the core's hosted entry binds the HTTP servers and nothing else: no door supervisor pass, nothing of ADB
+        // the core's hosted entry binds the HTTP servers and, since #2156 (the binding IS the keep-alive, no foreground service), runs the SSH door
+        // supervisor once (it only exists while Server AND Keep alive are ON); nothing of ADB, nothing of the power switches
         val lib = listOf("../../../../core/src/lib.rs", "../../../core/src/lib.rs").map(::File).first { it.exists() }.readText()
         val entry = lib.substringAfter("fn Java_com_diegonmarcos_cloudwebserver_HostedServer_nativeHostStart(").substringBefore("\n}\n")
         assertTrue("the hosted entry starts the servers", entry.contains("start_servers()"))
-        for (bad in listOf("door::", "power::", "adb", "Adb", "keep_alive", "KeepAlive")) {
+        for (bad in listOf("power::", "adb", "Adb", "keep_alive", "KeepAlive")) {
             assertFalse("the core's hosted entry must not reach $bad", entry.contains(bad))
         }
+        assertTrue("the SSH door supervisor runs once from the hosted entry", entry.contains("door::sync(false, false)"))
         svc.onUnbind(bindIntent())
     }
 
@@ -185,6 +187,7 @@ class HostedServerTest {
         assertTrue("every declared WebServer field: $keys", keys.containsAll(BackgroundCards.spec(BackgroundCards.WEBSERVER).fields))
         assertEquals("serving", serving.fields.first { it.key == BackgroundCards.Webserver.STATE }.value)
         assertTrue(serving.lines().any { it.contains("Hosted by Cloud SuperApp") })
+        assertEquals("#2156 Stop and Open stay on the card under Cloud SuperApp", listOf("stop", "open"), HostedServer.statusCardActions())
         val starting = HostedServer.card("p", now, hosted = true, serverOn = true, up = false, ports = "Ports 8002 down", mesh = "mesh up", clients = null, startedAt = now)!!
         assertTrue(starting.running)
         assertEquals("starting", starting.state)

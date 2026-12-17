@@ -44,6 +44,7 @@ sending an unauthenticated request (`GET /__app__/api/exposure`), applies a chan
 0.0.0.0; the API's is the mesh listener, Server's and Pages' sit on `runtime.exposure_server` / `exposure_pages`, SSHd's is the sshd source gate),
 persists it in `exposure.json` and answers the re-read. Server's admin surface and SSHd refuse the no-auth modes; ADB Shell is read only.
 The mesh MCP (`/mcp`) also serves the 15 `peers.*` phone tools the fleet router sends (`server/src/peers.rs`), bearer-free on the mesh.
+**One card, not two (#2156).** With the Cloud SuperApp installed this app runs no foreground service and posts no notification: the SuperApp holds the process through its FleetHost binding (`HostedServer`, `KeepAliveStarter` returns before `startForegroundService`) and shows the one card, published from `HostedServer.publishOnce` (and answered live on the fleet door `background/card`, Stop through `background/act`). Only a phone without the SuperApp falls back to the foreground service on the minimum channel (allowlisted in `no-own-notify-guard.json`).
 **The notification card** shows the five services as one row of coloured dots (`BackgroundCards.statusDots`) from five real probes
 (`CardProbe`), refreshed by its own pump thread (fast at first, then every 10 s with a red dot and 30 s all green).
 
