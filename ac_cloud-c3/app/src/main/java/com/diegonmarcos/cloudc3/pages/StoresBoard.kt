@@ -1,0 +1,741 @@
+package com.diegonmarcos.cloudc3.pages
+
+import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
+import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * #2168 Stores on the Cloud Store and Obsv Health patterns, the pure half (no Android; StoresBoardTest runs it as it is).
+ *
+ * ONE row type for every page ([Row]: state, tone, title, one-line reason, a right-aligned metric, the facts and sections of its detail sheet) and ONE header
+ * ([Board]: the counts of [Board.states] are the state filter, the as-of stamp of the oldest source, the real refresh errors). Every state is the real state of the
+ * row's own source: a source that was not read says so and never reads as success. CACHE FIRST: [keep] is the rule a refresh follows (a failed refresh keeps the
+ * previous answer beside the real error), [stamp] and [stampText] print "as of HH:MM" for the answer that is shown.
+ *
+ * Sources are keyed strings ([SHIP], [ghRuns], ...): "api:<path>" is a c3 API read, "gh:<path>" an anonymous GitHub read, "dagu", "phones", "ghcr:<image>".
+ */
+object StoresBoard {
+
+    // ── the row, the board, the cache rule ───────────────────────────────────
+
+    enum class Tone { BAD, WARN, OK, NONE }
+
+    data class Fact(val key: String, val value: String)
+
+    /** One line of a detail section; [act] (non-blank) makes it a tap target (the page's onLine). */
+    data class Line(val tone: Tone, val text: String, val url: String = "", val act: String = "")
+    data class Section(val title: String, val lines: List<Line>)
+
+    /**
+     * [state] is the filter id (one of [Board.states], or "info" for a row that is not counted); [atS] orders the rows (epoch seconds, 0 = unknown);
+     * [action] is the label of the row's one action in the sheet ("" = none); [meta] carries what the action needs; [extra] names a body the screen draws in the sheet.
+     */
+    data class Row(
+        val id: String, val group: String, val state: String, val tone: Tone, val title: String, val reason: String, val metric: String = "", val atS: Long = 0L,
+        val facts: List<Fact> = emptyList(), val sections: List<Section> = emptyList(), val url: String = "", val action: String = "",
+        val meta: Map<String, String> = emptyMap(), val extra: String = "",
+    )
+
+    /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
+    data class Read(val body: String?, val at: Long, val error: String? = null)
+
+    data class Stamp(val asOf: Long, val errors: List<String>, val pending: Boolean)
+
+    /** A built page. [states] are the header counts in order (id to word); [more] = a "Load more" is offered; [note] is a line under the header (a degraded source named). */
+    data class Board(
+        val page: String, val headline: String, val states: List<Pair<String, String>>, val rows: List<Row>, val stamp: Stamp, val more: Boolean = false, val note: String = "",
+    ) {
+        fun count(state: String) = rows.count { it.state == state }
+    }
+
+    /** The answer to keep after a refresh: a fresh body replaces the copy; a failed refresh keeps the previous copy (and its time) with the real error, never a blank. */
+    fun keep(prev: Read?, body: String?, error: String?, now: Long): Read = when {
+        body != null && error == null -> Read(body, now)
+        body != null -> Read(body, prev?.at ?: 0L, error)
+        else -> Read(prev?.body, prev?.at ?: 0L, error ?: "not read")
+    }
+
+    fun stamp(labels: List<Pair<String, String>>, reads: Map<String, Read>): Stamp {
+        val rs = labels.map { it.first to reads[it.second] }
+        return Stamp(
+            rs.mapNotNull { it.second?.takeIf { r -> r.body != null && r.at > 0 }?.at }.minOrNull() ?: 0L,
+            rs.mapNotNull { (label, r) -> r?.error?.let { "$label: $it" } },
+            rs.any { it.second == null },
+        )
+    }
+
+    /** "as of 14:03 (5m ago)", "reading...", or "not read" when no source answered and none is pending. */
+    fun stampText(s: Stamp, now: Long): String = when {
+        s.asOf > 0 -> "as of ${clock(s.asOf)} (${agoMs(now, s.asOf)})" + if (s.pending) ", reading..." else ""
+        s.pending -> "reading..."
+        else -> "not read"
+    }
+
+    fun clock(ms: Long): String = if (ms <= 0) "-" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+
+    fun agoMs(now: Long, ms: Long): String {
+        if (ms <= 0) return "never"
+        val d = ((now - ms) / 1000).coerceAtLeast(0)
+        return when { d < 60 -> "just now"; d < 3600 -> "${d / 60}m ago"; d < 86_400 -> "${d / 3600}h ago"; else -> "${d / 86_400}d ago" }
+    }
+
+    fun agoS(nowS: Long, atS: Long?): String = if (atS == null || atS <= 0) "-" else agoMs(nowS * 1000, atS * 1000)
+
+    fun dateTime(atS: Long?): String = ShipProgress.dateTime(atS)
+
+    fun tone(h: H): Tone = when (h) { H.OK -> Tone.OK; H.WARN -> Tone.WARN; H.BAD -> Tone.BAD; else -> Tone.NONE }
+
+    /** The rows a state filter keeps; null = all. */
+    fun filter(rows: List<Row>, state: String?): List<Row> = if (state == null) rows else rows.filter { it.state == state }
+
+    /** Rows in groups, in the order the groups first appear. */
+    fun grouped(rows: List<Row>): List<Pair<String, List<Row>>> = rows.groupBy { it.group }.map { it.key to it.value }
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    internal fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
+    internal fun JsonObject.l(k: String): Long? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.longOrNull
+    internal fun JsonObject.b(k: String): Boolean = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.booleanOrNull ?: false
+    internal fun JsonObject.a(k: String) = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    internal fun obj(body: String?): JsonObject? = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+    internal fun arr(body: String?): List<JsonObject>? = body?.let { b -> runCatching { (json.parseToJsonElement(b) as? JsonArray)?.mapNotNull { it as? JsonObject } }.getOrNull() }
+
+    private fun iso(t: String): Long? = StoresPipeline.isoS(t)
+
+    /** The phones' Cloud Store reports of the "phones" source (a JSON object, host to the raw state text). */
+    fun parsePhones(body: String?): Map<String, PR.Report> =
+        obj(body)?.entries?.mapNotNull { (h, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { PR.parse(it) }?.let { h to it } }?.toMap().orEmpty()
+
+    // ── source keys ──────────────────────────────────────────────────────────
+
+    const val OWNER = "diegonmarcos"
+    const val SHIP_REPO = "cloudy-t-infra"
+    const val SHIP_BASE = "api:/ship/progress?limit="
+    fun ship(limit: Int) = "$SHIP_BASE$limit"
+    const val SHIP_LIMITS_MAX = 20
+    val SHIP_LIMITS = listOf(6, 12, SHIP_LIMITS_MAX)
+    fun ghRuns(repo: String) = "gh:/repos/$OWNER/$repo/actions/runs?per_page=50"
+    val SHIP_RUNS = "gh:/repos/$OWNER/$SHIP_REPO/actions/workflows/ship.yml/runs?per_page=100"
+    const val DAGU = "dagu"
+    const val PHONES = "phones"
+    const val DEPLOYS = "api:/db/deploy/history?limit=100"
+    fun commits(repo: String) = "gh:/repos/$OWNER/$repo/commits?per_page=30"
+    fun commit(repo: String, sha: String) = "gh:/repos/$OWNER/$repo/commits/$sha"
+    fun releases(repo: String) = "gh:/repos/$OWNER/$repo/releases?per_page=10"
+    fun installed(host: String) = "api:/hosts/$host/installed"
+    fun hostHistory(host: String) = "api:/hosts/$host/history"
+    fun storeState(host: String) = "api:/stores/$host/state"
+    fun ghcr(image: String) = "ghcr:$image"
+
+    // ══ Workflows: GitHub Actions + Dagu, merged ══════════════════════════════
+
+    /** One GitHub Actions run (GET /repos/:o/:r/actions/runs). */
+    data class GhRun(
+        val id: Long, val number: Long, val name: String, val title: String, val status: String, val conclusion: String, val event: String, val sha: String,
+        val url: String, val startS: Long?, val updatedS: Long?, val file: String,
+    )
+
+    fun parseGhRuns(body: String?): List<GhRun>? {
+        val list = (obj(body)?.a("workflow_runs")) ?: return null
+        return list.map { r ->
+            val start = iso(r.s("run_started_at")) ?: iso(r.s("created_at"))
+            GhRun(r.l("id") ?: 0, r.l("run_number") ?: 0, r.s("name"), r.s("display_title"), r.s("status"), r.s("conclusion"), r.s("event"), r.s("head_sha"), r.s("html_url"),
+                start, iso(r.s("updated_at")), r.s("path").substringAfterLast('/'))
+        }
+    }
+
+    /** running / queued / failed / success / idle, from a GitHub run's own status and conclusion. */
+    fun runState(r: GhRun): String = when {
+        r.status == "in_progress" -> "running"
+        r.status != "completed" && r.status.isNotBlank() -> "queued"
+        r.conclusion == "success" -> "success"
+        r.conclusion in setOf("failure", "timed_out", "startup_failure", "cancelled", "action_required", "stale") -> "failed"
+        else -> "idle"
+    }
+
+    /** The run's duration: updated - started for a finished run, now - started while it runs. */
+    fun runDurationS(r: GhRun, nowS: Long): Long? {
+        val s = r.startS ?: return null
+        return when (runState(r)) {
+            "running" -> (nowS - s).coerceAtLeast(0)
+            "queued", "idle" -> if (r.status == "completed") ((r.updatedS ?: s) - s).coerceAtLeast(0) else null
+            else -> ((r.updatedS ?: s) - s).coerceAtLeast(0)
+        }
+    }
+
+    private fun stateTone(state: String): Tone = when (state) { "failed" -> Tone.BAD; "running", "queued" -> Tone.WARN; "success" -> Tone.OK; else -> Tone.NONE }
+
+    /** One Dagu DAG with its last run; [status] is Dagu's own number (1 running, 2 failed, 3 cancelled, 4 success, 5 queued, 6 partial). */
+    data class Dag(val name: String, val file: String, val schedule: String, val description: String, val status: Int?, val startedMs: Long, val finishedMs: Long)
+    data class DaguRun(val name: String, val status: Int, val startedMs: Long, val finishedMs: Long)
+    data class Dagu(val dags: List<Dag>, val runs: List<DaguRun>)
+
+    fun parseDagu(body: String?): Dagu? {
+        val o = obj(body) ?: return null
+        return Dagu(
+            o.a("dags").map { d -> Dag(d.s("name"), d.s("file"), d.s("schedule"), d.s("description"), d.l("status")?.toInt(), d.l("startedMs") ?: 0L, d.l("finishedMs") ?: 0L) },
+            o.a("runs").map { r -> DaguRun(r.s("name"), (r.l("status") ?: 0L).toInt(), r.l("startedMs") ?: 0L, r.l("finishedMs") ?: 0L) },
+        )
+    }
+
+    fun daguState(status: Int?): String = when (status) { 1 -> "running"; 5 -> "queued"; 2, 3, 6 -> "failed"; 4 -> "success"; else -> "idle" }
+    fun daguWord(status: Int?): String = when (status) { 1 -> "running"; 5 -> "queued"; 2 -> "failed"; 3 -> "cancelled"; 4 -> "success"; 6 -> "partially succeeded"; else -> "never run" }
+
+    data class Agent(val display: String, val pkg: String, val installed: Boolean)
+
+    val WORKFLOW_STATES = listOf("running" to "Running", "queued" to "Queued", "failed" to "Failed", "success" to "Success", "idle" to "Idle")
+
+    /** What the Workflows page is built from: the pipeline repos, the Dagu sign-in, the pipeline declaration and the launchable siblings. */
+    data class WorkflowsIn(val repos: List<String>, val decl: OrchFlow.Decl, val agents: List<Agent>, val daguSignedIn: Boolean, val reposDeclared: Int = 0)
+
+    fun workflowSources(i: WorkflowsIn): List<Pair<String, String>> =
+        i.repos.map { "$it runs" to ghRuns(it) } + listOf("Dagu" to DAGU, "deploy history" to DEPLOYS) + i.repos.map { "$it releases" to releases(it) }
+
+    private fun live(r: Read?): HomeLive.Live<String> = when {
+        r == null -> HomeLive.Live.Pending
+        r.body != null -> HomeLive.Live.Ok(r.body)
+        else -> HomeLive.Live.Failed(r.error ?: "not read")
+    }
+
+    fun toFeedRun(r: GhRun) = GitHubFeed.Run(r.name, r.title, r.status, r.conclusion, r.url, (r.startS ?: r.updatedS ?: 0L) * 1000, r.file)
+
+    /** The Releases of a repo as the pipeline fold reads them (tag, assets, published). */
+    fun toFeedRelease(r: Rel) = GitHubFeed.Release(r.tag, r.assets.map { GitHubFeed.Release.Asset(it.name, it.size, (it.updatedS ?: 0L) * 1000) }, (r.publishedS ?: 0L) * 1000, r.url)
+
+    fun workflows(i: WorkflowsIn, reads: Map<String, Read>, now: Long): Board {
+        val nowS = now / 1000
+        val rows = mutableListOf<Row>()
+        // GitHub Actions: one row per workflow (its file), the newest run is the headline
+        for (repo in i.repos) {
+            val rd = reads[ghRuns(repo)]
+            val runs = parseGhRuns(rd?.body).orEmpty().sortedByDescending { it.startS ?: 0L }
+            val byWf = runs.groupBy { it.file.ifBlank { it.name } }
+            for ((file, rs) in byWf) {
+                val head = rs.first()
+                val st = runState(head)
+                rows += Row(
+                    "gha:$repo:$file", repo, st, stateTone(st), head.name.ifBlank { file }, "${st}  ${head.title.take(70)}", agoS(nowS, head.startS), head.startS ?: 0L,
+                    listOf(
+                        Fact("Source", "GitHub workflow run"), Fact("Repo", repo), Fact("Workflow file", file), Fact("State", "$st (${head.status} ${head.conclusion})".trim()),
+                        Fact("Last run", "#${head.number}  ${dateTime(head.startS)}"), Fact("Duration", ShipProgress.duration(runDurationS(head, nowS))), Fact("Event", head.event),
+                        Fact("Commit", ShipProgress.short(head.sha)), Fact("Title", head.title),
+                    ),
+                    listOf(Section("Recent runs", rs.take(10).map { r ->
+                        Line(stateTone(runState(r)), "#${r.number}  ${runState(r)}  ${agoS(nowS, r.startS)}  ${ShipProgress.duration(runDurationS(r, nowS))}  ${ShipProgress.short(r.sha)}  ${r.title.take(60)}", r.url)
+                    })),
+                    url = head.url,
+                )
+            }
+            if (byWf.isEmpty()) rows += Row("gha:$repo:-", repo, "idle", Tone.NONE, repo, rd?.error?.let { "runs not read: $it" } ?: if (rd == null) "reading..." else "no workflow run read", facts = listOf(Fact("Source", "GitHub workflow run"), Fact("Repo", repo)))
+        }
+        // Dagu: one row per DAG
+        val dRead = reads[DAGU]
+        val dagu = parseDagu(dRead?.body)
+        if (dagu != null) for (d in dagu.dags) {
+            val st = daguState(d.status)
+            val mine = dagu.runs.filter { it.name == d.name }.sortedByDescending { it.startedMs }
+            val end = if (d.status == 1) now else d.finishedMs
+            rows += Row(
+                "dagu:${d.file.ifBlank { d.name }}", "Dagu", st, stateTone(st), d.name, "${daguWord(d.status)}  ${d.schedule.ifBlank { "no schedule" }}", agoS(nowS, d.startedMs / 1000), d.startedMs / 1000,
+                listOf(
+                    Fact("Source", "Dagu"), Fact("DAG file", d.file), Fact("Schedule", d.schedule.ifBlank { "-" }), Fact("State", daguWord(d.status)), Fact("Last run", dateTime(d.startedMs / 1000)),
+                    Fact("Duration", if (d.startedMs > 0 && end >= d.startedMs) ShipProgress.duration((end - d.startedMs) / 1000) else "-"), Fact("Description", d.description.ifBlank { "-" }),
+                ),
+                listOf(Section("Recent runs", mine.take(10).map { r -> Line(stateTone(daguState(r.status)), "${daguWord(r.status)}  ${agoS(nowS, r.startedMs / 1000)}  ${if (r.finishedMs >= r.startedMs && r.finishedMs > 0) ShipProgress.duration((r.finishedMs - r.startedMs) / 1000) else "-"}") })),
+                action = "Run now", meta = mapOf("dagu_file" to d.file),
+            )
+        } else rows += Row("dagu:-", "Dagu", "idle", Tone.NONE, "Dagu", when {
+            dRead == null -> "reading..."
+            !i.daguSignedIn -> "not signed in: open this row to sign in"
+            else -> "not read: ${dRead.error ?: "no answer"}"
+        }, facts = listOf(Fact("Source", "Dagu"), Fact("Signed in", if (i.daguSignedIn) "yes" else "no")), action = "Sign in to Dagu")
+        // order: groups by their most recent run, rows by recency; the moved groups (Pipeline, Agents) come last
+        val ordered = rows.sortedByDescending { it.atS }.let { all ->
+            val groupAt = all.groupBy { it.group }.mapValues { e -> e.value.maxOf { it.atS } }
+            all.sortedWith(compareByDescending<Row> { groupAt[it.group] ?: 0L }.thenBy { it.group }.thenByDescending { it.atS })
+        }
+        // pipeline lanes and the flow map (moved from the deleted Home page)
+        val reading = OrchFlow.fold(i.decl, OrchFlow.Inputs(
+            runs = i.repos.associateWith { r -> live(reads[ghRuns(r)]).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Ok(parseGhRuns(l.value).orEmpty().map { toFeedRun(it) }) else l as HomeLive.Live<List<GitHubFeed.Run>> } },
+            releases = i.repos.associateWith { r -> live(reads[releases(r)]).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Ok(parseReleases(r, l.value).orEmpty().map { toFeedRelease(it) }) else l as HomeLive.Live<List<GitHubFeed.Release>> } },
+            dagu = if (dagu != null) HomeLive.Live.Ok(dagu.runs.map { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.Run(it.name, it.status, it.startedMs, it.finishedMs) }) else live(dRead).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Failed("unreadable Dagu answer") else l as HomeLive.Live<List<com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.Run>> },
+            deploys = live(reads[DEPLOYS]).let { l -> if (l is HomeLive.Live.Ok) (OrchFlow.parseDeploys(l.value)?.let { HomeLive.Live.Ok(it) } ?: HomeLive.Live.Failed("unreadable deploy history")) else l as HomeLive.Live<List<OrchFlow.Deploy>> },
+            running = HomeLive.Live.Failed("the running state is read in Containers and Obsv > Health, not here"),
+            reposDeclared = i.reposDeclared, nowMs = now,
+        ))
+        val stages = reading.stages.map { sr ->
+            Row("stage:${sr.stage.id}", "Pipeline", "info", tone(sr.health), sr.stage.label, sr.text.take(120), atS = 0L,
+                facts = listOf(Fact("Stage", sr.stage.label), Fact("State", sr.health.name.lowercase()), Fact("Reading", sr.text)),
+                sections = listOf(Section("Items", sr.items.take(40).map { Line(tone(it.health), "${it.label}  ${it.detail}", it.url) })))
+        }
+        val lanes = i.decl.pipelines.map { p ->
+            val cells = reading.cells.filter { it.pipeline == p.id }
+            Row("lane:${p.id}", "Pipeline", "info", tone(cells.map { it.health }.filter { it != H.NONE }.minOrNull() ?: H.UNKNOWN), "Lane ${p.label}", cells.joinToString("  ") { "${it.stage} ${it.text}" }.take(120),
+                facts = listOf(Fact("Pipeline", p.label), Fact("Repo", p.repo.ifBlank { "-" }), Fact("Stages", p.stages.joinToString(" > "))),
+                sections = listOf(Section("Stages", cells.map { Line(tone(it.health), "${it.stage}: ${it.text}") })))
+        }
+        val flow = Row("flowmap", "Pipeline", "info", Tone.NONE, "CI/CD flow map", "the declared flow of every pipeline (rows and edges)", extra = "flow_map")
+        val agents = i.agents.map { a ->
+            Row("agent:${a.pkg}", "Agents", "info", if (a.installed) Tone.OK else Tone.NONE, a.display, if (a.installed) "installed, tap to open" else "not installed",
+                facts = listOf(Fact("Package", a.pkg), Fact("Installed", if (a.installed) "yes" else "no")), action = if (a.installed) "Open ${a.display}" else "", meta = mapOf("pkg" to a.pkg, "display" to a.display))
+        }
+        val all = ordered + stages + lanes + flow + agents
+        val sources = workflowSources(i)
+        val failing = ordered.count { it.state == "failed" }
+        return Board("workflows", "${ordered.count { it.group != "Dagu" }} GitHub workflows, ${ordered.count { it.group == "Dagu" && !it.id.endsWith(":-") }} Dagu DAGs${if (failing > 0) ", $failing failed" else ""}",
+            WORKFLOW_STATES, all, stamp(sources, reads))
+    }
+
+    // ══ Commits ════════════════════════════════════════════════════════════
+
+    fun commitStates(): List<Pair<String, String>> = StoresPipeline.COMMIT_REPOS.map { it.removePrefix("cloudy-") to it.removePrefix("cloudy-").replaceFirstChar { c -> c.uppercase() } }
+
+    fun commitsBoard(reads: Map<String, Read>, ship: ShipProgress.Feed?, now: Long): Board {
+        val nowS = now / 1000
+        val rows = StoresPipeline.COMMIT_REPOS.flatMap { repo ->
+            StoresPipeline.parseCommits(repo, reads[commits(repo)]?.body ?: "").orEmpty().map { c ->
+                val runs = StoresPipeline.runsOf(c, ship)
+                val det = reads[commit(repo, c.sha)]
+                val cd = StoresPipeline.parseCommitDetail(det?.body ?: "")
+                val tone = when {
+                    runs.any { it.conclusion == "failure" } -> Tone.BAD
+                    runs.any { it.status != "completed" } -> Tone.WARN
+                    runs.any { it.conclusion == "success" } -> Tone.OK
+                    else -> Tone.NONE
+                }
+                Row(
+                    "commit:$repo:${c.short}", "", repo.removePrefix("cloudy-"), tone, c.title.ifBlank { "(no title)" }, "${c.short}  ${c.author.ifBlank { "unknown author" }}", agoS(nowS, c.atS), c.atS ?: 0L,
+                    listOf(Fact("Commit", c.sha), Fact("Repo", repo), Fact("Author", c.author.ifBlank { "unknown" }), Fact("Time", dateTime(c.atS)), Fact("Built by", if (runs.isEmpty()) "no Ship run in the recent runs" else runs.joinToString { "#${it.number} ${it.conclusion.ifBlank { it.status }}" })),
+                    listOf(
+                        Section("Files", when {
+                            cd != null -> listOf(Line(Tone.NONE, "${cd.files.size} file(s)  +${cd.additions}  -${cd.deletions}")) + cd.files.take(60).map { f -> Line(Tone.NONE, "${f.status.take(1).uppercase()} +${f.additions} -${f.deletions}  ${f.name}") } +
+                                (if (cd.files.size > 60) listOf(Line(Tone.NONE, "... ${cd.files.size - 60} more file(s) on GitHub")) else emptyList())
+                            det?.error != null -> listOf(Line(Tone.BAD, "files not read: ${det.error}"))
+                            else -> listOf(Line(Tone.NONE, "reading the files..."))
+                        }),
+                        Section("Ship runs", runs.map { Line(stateTone(if (it.conclusion == "success") "success" else if (it.conclusion == "failure") "failed" else "running"), "built in Ship run #${it.number}  ${it.conclusion.ifBlank { it.status }}", it.url) }),
+                    ),
+                    url = c.url, meta = mapOf("repo" to repo, "sha" to c.sha),
+                )
+            }
+        }.sortedByDescending { it.atS }
+        val src = StoresPipeline.COMMIT_REPOS.map { "$it commits" to commits(it) }
+        return Board("commits", "Commits  ${rows.size}", commitStates(), rows, stamp(src, reads))
+    }
+
+    // ══ Queues ═════════════════════════════════════════════════════════════
+
+    val QUEUE_STATES = listOf("running" to "Running", "queued" to "Queued")
+
+    fun queuesBoard(ship: ShipProgress.Feed?, read: Read?, now: Long, key: String): Board {
+        val nowS = now / 1000
+        val q = StoresPipeline.queue(ship, nowS)
+        val rows = q.map { x ->
+            val st = if (x.running) "running" else "queued"
+            Row(
+                "queue:${x.run.number}:${x.job.id}", "", st, if (x.running) Tone.OK else Tone.WARN, "Run #${x.run.number}  ${x.job.name}", StoresPipeline.queueLine(x).take(110),
+                "waited ${ShipProgress.duration(x.waitS)}", x.job.createdAt ?: 0L,
+                listOf(
+                    Fact("Position", x.position?.let { "#$it in the queue" } ?: "running"), Fact("Waited", ShipProgress.duration(x.waitS)), Fact("Runner", x.runner), Fact("Steps", if (x.stepsTotal > 0) "${x.stepsDone}/${x.stepsTotal}" else "-"),
+                    Fact("Now", x.job.stepNow.ifBlank { "-" }), Fact("Run", "#${x.run.number}  ${x.run.title.take(70)}"), Fact("Commit", ShipProgress.short(x.run.sha)), Fact("Event", x.run.event),
+                    Fact("Created", dateTime(x.job.createdAt)), Fact("Started", dateTime(x.job.startedAt)),
+                ),
+                emptyList(), url = x.job.url,
+            )
+        }
+        val headline = if (ship == null) "Queues  reading..." else "${rows.count { it.state == "running" }} running, ${rows.count { it.state == "queued" }} queued"
+        return Board("queues", headline, QUEUE_STATES, rows, stamp(listOf("/ship/progress" to key), mapOf(key to (read ?: Read(null, 0L)))).let { if (read == null) it.copy(pending = true) else it },
+            note = if (ship != null && rows.isEmpty()) "no Ship job is queued or running (the last ${ship.runs.size} runs are all finished)" else "")
+    }
+
+    // ══ Builds: the history ═════════════════════════════════════════════════
+
+    /**
+     * One past build. [jobLevel] = the c3 API could not read the job's log (it has no GitHub token, GitHub refuses the log download), so the entry is the whole
+     * `Build -> <vm>` job; a service-level entry comes from the parsed log of the job. [runLevel] = an older run read from GitHub's run list (jobs not read).
+     */
+    data class BuildEvent(
+        val key: String, val service: String, val vm: String, val jobName: String, val state: String, val atS: Long, val durationS: Long?, val queuedS: Long?, val runNumber: Long,
+        val sha: String, val runUrl: String, val jobUrl: String, val failedStep: String, val reason: String, val errorLines: List<String>, val jobLevel: Boolean, val event: String,
+        val stepNow: String = "", val steps: List<ShipProgress.Step> = emptyList(), val runLevel: Boolean = false, val slotWaitS: Long? = null,
+    )
+
+    val BUILD_STATES = listOf("building" to "Building", "queued" to "Queued", "failed" to "Failed", "pushed" to "Pushed", "skipped" to "Skipped", "cancelled" to "Cancelled")
+
+    private fun jobBuildState(s: String) = when (s) { "queued" -> "queued"; "running" -> "building"; "success" -> "pushed"; "failure" -> "failed"; "cancelled" -> "cancelled"; else -> "skipped" }
+    private fun svcBuildState(p: String) = when (p) { "pushed" -> "pushed"; "failed" -> "failed"; "skipped" -> "skipped"; else -> "building" }
+    fun buildTone(state: String): Tone = when (state) { "failed" -> Tone.BAD; "building", "queued", "cancelled" -> Tone.WARN; "pushed" -> Tone.OK; else -> Tone.NONE }
+
+    /** Every past build of the feed's runs, newest first: a service entry for each service of a readable log, else the job as one entry. Never empty for a feed that has build jobs. */
+    fun buildEvents(f: ShipProgress.Feed): List<BuildEvent> {
+        val out = mutableListOf<BuildEvent>()
+        for (r in f.runs) {
+            val runAt = StoresPipeline.isoS(r.startedAt.ifBlank { r.createdAt }) ?: 0L
+            for (j in r.jobs) {
+                if (j.kind != "build") continue
+                val step = (j.steps.firstOrNull { it.name.startsWith("Ship via") } ?: j.steps.firstOrNull { it.state == "failure" })?.let { "step ${it.n}: ${it.name}" } ?: j.name
+                val l = j.log
+                val at = j.startedAt ?: j.createdAt ?: runAt
+                if (l != null && l.services.isNotEmpty()) {
+                    for (s in l.services) {
+                        val st = svcBuildState(s.phase)
+                        out += BuildEvent("${r.number}/${j.id}/${s.name}", s.name, j.vm, j.name, st, s.startedAt ?: at, s.runS, j.queuedS, r.number, r.sha, r.url, j.url,
+                            if (st == "failed") step else "", s.reason, s.errorLines, false, r.event, j.stepNow, j.steps, slotWaitS = s.slotWaitS)
+                    }
+                    if (j.state == "running" && l.pending > 0) out += BuildEvent("${r.number}/${j.id}/pending", "${l.pending} more service(s)", j.vm, j.name, "queued", at, null, j.queuedS, r.number, r.sha, r.url, j.url, "",
+                        "waiting for one of ${l.parallel} parallel slots", emptyList(), false, r.event, j.stepNow, j.steps)
+                } else {
+                    val st = jobBuildState(j.state)
+                    out += BuildEvent("${r.number}/${j.id}", "", j.vm, j.name, st, at, j.runS, j.queuedS, r.number, r.sha, r.url, j.url, if (st == "failed") step else "",
+                        if (st == "failed") "the job failed; its per-service log was not read" else "", emptyList(), true, r.event, j.stepNow, j.steps)
+                }
+            }
+        }
+        return out.sortedByDescending { it.atS }
+    }
+
+    /** WHY a history used to read empty: build jobs exist but none carries a parsed log (the c3 API has no GitHub token, so GitHub refuses the job log download and the API's read swallowed the failure). "" when logs are read or there is nothing to explain. */
+    fun logCause(f: ShipProgress.Feed?): String {
+        if (f == null) return ""
+        val builds = f.runs.flatMap { r -> r.jobs.filter { it.kind == "build" && it.state != "queued" } }
+        if (builds.isEmpty() || builds.any { it.log != null && it.log.services.isNotEmpty() }) return ""
+        return "the c3 API could not read the job logs (it holds no GitHub token, so GitHub refuses the download): the history is job level per VM, each row is a whole Build job"
+    }
+
+    /** Older runs from GitHub's run list that the feed does not reach: run level, newest first. [feed] bounds them (only runs older than its oldest run). */
+    fun olderRuns(feed: ShipProgress.Feed?, ghBody: String?): List<BuildEvent> {
+        val runs = parseGhRuns(ghBody).orEmpty()
+        val oldest = feed?.runs?.minOfOrNull { it.number } ?: Long.MAX_VALUE
+        return runs.filter { it.number < oldest }.sortedByDescending { it.startS ?: 0L }.map { r ->
+            val st = when (runState(r)) { "running" -> "building"; "queued" -> "queued"; "failed" -> if (r.conclusion == "cancelled") "cancelled" else "failed"; "success" -> "pushed"; else -> "skipped" }
+            BuildEvent("run/${r.number}", "", "", "Ship run #${r.number}", st, r.startS ?: 0L, runDurationS(r, r.updatedS ?: 0L), null, r.number, r.sha, r.url, "", "", "", emptyList(), true, r.event, runLevel = true)
+        }
+    }
+
+    private fun buildRow(e: BuildEvent, nowS: Long): Row {
+        val title = if (e.service.isNotBlank()) e.service else e.jobName
+        val grain = when { e.runLevel -> "run level (jobs not read)"; e.jobLevel -> "job level (service log not read)"; else -> "service level (from the job log)" }
+        return Row(
+            "build:${e.key}", "", e.state, buildTone(e.state), title,
+            listOf(e.state, e.vm, "#${e.runNumber}", ShipProgress.short(e.sha), agoS(nowS, e.atS)).filter { it.isNotBlank() && it != "-" }.joinToString("  "), ShipProgress.duration(e.durationS), e.atS,
+            listOf(
+                Fact("Service", e.service.ifBlank { "(whole job)" }), Fact("VM", e.vm.ifBlank { "-" }), Fact("State", e.state), Fact("Run", "#${e.runNumber}"), Fact("Commit", e.sha.ifBlank { "-" }),
+                Fact("Started", dateTime(e.atS)), Fact("Build time", ShipProgress.duration(e.durationS)), Fact("Queued", ShipProgress.duration(e.queuedS)), Fact("Slot wait", ShipProgress.duration(e.slotWaitS)),
+                Fact("Event", e.event.ifBlank { "-" }), Fact("Failed in", e.failedStep.ifBlank { "-" }), Fact("Reason", e.reason.ifBlank { "-" }), Fact("Now", e.stepNow.ifBlank { "-" }), Fact("Granularity", grain),
+            ),
+            listOfNotNull(
+                e.errorLines.takeIf { it.isNotEmpty() }?.let { Section("Error lines", it.map { l -> Line(Tone.BAD, l) }) },
+                e.steps.takeIf { it.isNotEmpty() }?.let { Section("Job steps", it.map { s -> Line(if (s.state == "failure") Tone.BAD else if (s.state == "running") Tone.WARN else Tone.NONE, "${s.n}. ${s.name}  ${s.state}") }) },
+            ),
+            url = e.jobUrl.ifBlank { e.runUrl },
+        )
+    }
+
+    fun buildsBoard(feed: ShipProgress.Feed?, read: Read?, key: String, ghRead: Read?, now: Long, olderShown: Boolean, limit: Int): Board {
+        val nowS = now / 1000
+        val events = (feed?.let { buildEvents(it) }.orEmpty()) + (if (olderShown) olderRuns(feed, ghRead?.body) else emptyList())
+        val rows = events.map { buildRow(it, nowS) }
+        val more = feed != null && (feed.runs.size >= limit && limit < SHIP_LIMITS_MAX || (limit >= SHIP_LIMITS_MAX && !olderShown))
+        val cause = logCause(feed)
+        val c = BUILD_STATES.map { s -> s.first to rows.count { it.state == s.first } }.toMap()
+        val head = if (feed == null) "Builds  reading..." else "Builds  ${c["building"]} building, ${c["queued"]} queued, ${c["pushed"]} pushed, ${c["failed"]} failed"
+        val labels = listOf("/ship/progress" to key) + (if (olderShown) listOf("older Ship runs" to SHIP_RUNS) else emptyList())
+        val st = stamp(labels, mapOf(key to (read ?: Read(null, 0L))) + (if (olderShown && ghRead != null) mapOf(SHIP_RUNS to ghRead) else emptyMap())).let { if (read == null) it.copy(pending = true) else it }
+        return Board("builds", head, BUILD_STATES, rows, st, more, cause)
+    }
+
+    // ══ Containers ═════════════════════════════════════════════════════════
+
+    val CONTAINER_STATES = listOf("building" to "Building", "queued" to "Queued", "failed" to "Failed", "built" to "Built", "not seen" to "Not seen")
+
+    data class Cat(val name: String, val service: String, val host: String, val image: String, val role: String)
+
+    /** The status of one container: building / queued / failed (the last failed build is newer than the last success) / built / not seen, with the evidence behind it. */
+    data class CStatus(val state: String, val success: BuildEvent?, val failed: BuildEvent?, val active: BuildEvent?, val serviceLevel: Boolean, val history: List<BuildEvent>)
+
+    fun containerStatus(c: Cat, events: List<BuildEvent>, lastBuilds: Map<String, ShipProgress.LastBuild>): CStatus {
+        val mine = events.filter { !it.runLevel && it.service.isNotBlank() && (it.service == c.name || it.service == c.service) }
+        val vmJobs = events.filter { !it.runLevel && it.jobLevel && it.vm == c.host }
+        val serviceLevel = mine.isNotEmpty()
+        val src = if (serviceLevel) mine else vmJobs
+        val active = src.firstOrNull { it.state == "building" || it.state == "queued" }
+        val lb = lastBuilds[c.name] ?: lastBuilds[c.service]
+        val success = src.firstOrNull { it.state == "pushed" } ?: lb?.let {
+            BuildEvent("last/${c.name}", c.name, it.vm, "last successful build", "pushed", it.at, it.runS, it.queuedS, it.runNumber, it.sha, "", "", "", "", emptyList(), false, "")
+        }
+        val failed = src.firstOrNull { it.state == "failed" }
+        val state = when {
+            active?.state == "building" -> "building"
+            active?.state == "queued" -> "queued"
+            failed != null && (success == null || failed.atS > success.atS) -> "failed"
+            success != null -> "built"
+            else -> "not seen"
+        }
+        return CStatus(state, success, failed, active, serviceLevel, src)
+    }
+
+    fun containersBoard(cat: List<Cat>, feed: ShipProgress.Feed?, read: Read?, key: String, now: Long): Board {
+        val nowS = now / 1000
+        val events = feed?.let { buildEvents(it) }.orEmpty()
+        val lb = feed?.lastBuilds.orEmpty()
+        val rows = cat.map { c ->
+            val s = containerStatus(c, events, lb)
+            val grain = if (s.serviceLevel) "its own log" else "its VM's Build job (the per-service log was not read)"
+            val reason = when (s.state) {
+                "building" -> "building: run #${s.active?.runNumber}  ${s.active?.stepNow.orEmpty()}".trim()
+                "queued" -> "queued: run #${s.active?.runNumber}"
+                "failed" -> "failed ${agoS(nowS, s.failed?.atS)}" + (s.success?.let { ", last success ${agoS(nowS, it.atS)} ${ShipProgress.short(it.sha)}" } ?: ", no success seen")
+                "built" -> "built ${dateTime(s.success?.atS)}  ${ShipProgress.short(s.success?.sha.orEmpty())}  run #${s.success?.runNumber}"
+                else -> "no build in the recent runs"
+            }
+            val ok = s.success; val bad = s.failed
+            Row(
+                "container:${c.host}/${c.name}", c.host.ifBlank { "(no VM)" }, s.state, when (s.state) { "failed" -> Tone.BAD; "building", "queued" -> Tone.WARN; "built" -> Tone.OK; else -> Tone.NONE }, c.name, reason,
+                agoS(nowS, ok?.atS), (s.active ?: bad ?: ok)?.atS ?: 0L,
+                listOf(
+                    Fact("Container", c.name), Fact("VM", c.host.ifBlank { "-" }), Fact("Image", c.image.ifBlank { "-" }), Fact("Role", c.role.ifBlank { "-" }), Fact("Status", s.state),
+                    Fact("Last successful build", ok?.let { "${dateTime(it.atS)}  sha ${ShipProgress.short(it.sha)}  run #${it.runNumber}  ${ShipProgress.duration(it.durationS)}" } ?: "none in the recent runs"),
+                    Fact("Last failed build", bad?.let { "${dateTime(it.atS)}  sha ${ShipProgress.short(it.sha)}  run #${it.runNumber}  ${it.failedStep}" } ?: "none in the recent runs"),
+                    Fact("Evidence", grain),
+                ),
+                listOf(Section("Build history", s.history.take(30).map { e -> Line(buildTone(e.state), "${e.state}  #${e.runNumber}  ${ShipProgress.short(e.sha)}  ${dateTime(e.atS)}  ${ShipProgress.duration(e.durationS)}", e.jobUrl.ifBlank { e.runUrl }) }.ifEmpty { listOf(Line(Tone.NONE, "no build of this container in the recent runs")) })),
+                url = (s.active ?: bad ?: ok)?.let { it.jobUrl.ifBlank { it.runUrl } }.orEmpty(),
+            )
+        }.sortedWith(compareBy({ it.group }, { containerRank(it.state) }, { it.title }))
+        val c = CONTAINER_STATES.associate { s -> s.first to rows.count { it.state == s.first } }
+        return Board("containers", "${rows.size} containers  ${c["building"]} building, ${c["queued"]} queued, ${c["failed"]} failed", CONTAINER_STATES, rows,
+            stamp(listOf("/ship/progress" to key), mapOf(key to (read ?: Read(null, 0L)))).let { if (read == null) it.copy(pending = true) else it }, note = logCause(feed))
+    }
+
+    private fun containerRank(s: String) = when (s) { "failed" -> 0; "building" -> 1; "queued" -> 2; "built" -> 3; else -> 4 }
+
+    // ══ Releases ═══════════════════════════════════════════════════════════
+
+    data class RelAsset(val name: String, val size: Long, val digest: String, val downloads: Long, val updatedS: Long?, val url: String)
+    data class Rel(val repo: String, val tag: String, val name: String, val body: String, val prerelease: Boolean, val draft: Boolean, val publishedS: Long?, val url: String, val commitish: String, val assets: List<RelAsset>)
+
+    fun parseReleases(repo: String, body: String?): List<Rel>? = arr(body)?.map { r ->
+        Rel(repo, r.s("tag_name"), r.s("name"), r.s("body"), r.b("prerelease"), r.b("draft"), iso(r.s("published_at")) ?: iso(r.s("created_at")), r.s("html_url"), r.s("target_commitish"),
+            r.a("assets").map { a -> RelAsset(a.s("name"), a.l("size") ?: 0L, a.s("digest"), a.l("download_count") ?: 0L, iso(a.s("updated_at")), a.s("browser_download_url")) })
+    }
+
+    private val HEX = Regex("^[0-9a-f]{7,40}$")
+    private val HEX_IN = Regex("\\b[0-9a-f]{7,40}\\b")
+
+    fun channel(r: Rel): String = when {
+        r.draft -> "draft"
+        r.prerelease -> "pre-release"
+        Regex("nightly|latest|rolling", RegexOption.IGNORE_CASE).containsMatchIn(r.tag) -> "rolling"
+        else -> "stable"
+    }
+
+    /** The commit a release is of: target_commitish when it is a sha, else a sha named in the tag or the changelog, else "-". */
+    fun relSha(r: Rel): String = r.commitish.takeIf { HEX.matches(it) } ?: Regex("sha-([0-9a-f]{7,40})").find(r.tag)?.groupValues?.get(1) ?: HEX_IN.find(r.body)?.value ?: "-"
+
+    fun abis(r: Rel): List<String> {
+        val names = r.assets.joinToString(" ") { it.name.lowercase() }
+        val out = mutableListOf<String>()
+        if ("arm64" in names || "aarch64" in names) out += "arm64-v8a"
+        if ("armeabi" in names || "armv7" in names) out += "armeabi-v7a"
+        if ("x86_64" in names || "x64" in names) out += "x86_64"
+        if (Regex("x86(?!_64)").containsMatchIn(names)) out += "x86"
+        if ("universal" in names) out += "universal"
+        return out.distinct()
+    }
+
+    val RELEASE_STATES = listOf("stable" to "Stable", "pre-release" to "Pre-release", "rolling" to "Rolling", "draft" to "Draft", "not loaded" to "Not loaded")
+
+    fun releaseSources(repos: List<String>) = repos.map { "$it releases" to releases(it) }
+
+    fun releasesBoard(loaded: List<String>, declared: List<String>, reads: Map<String, Read>, phones: Map<String, PR.Report>, now: Long): Board {
+        val nowS = now / 1000
+        val rows = loaded.flatMap { repo ->
+            val rd = reads[releases(repo)]
+            val rels = parseReleases(repo, rd?.body)
+            if (rels == null) listOf(Row("rel:$repo:-", repo, "not loaded", Tone.NONE, repo, rd?.error?.let { "releases not read: $it" } ?: "reading...", facts = listOf(Fact("Repo", repo))))
+            else rels.map { r ->
+                val size = r.assets.sumOf { it.size }
+                val ch = channel(r)
+                val abi = abis(r)
+                Row(
+                    "rel:$repo:${r.tag}", repo, ch, when (ch) { "stable" -> Tone.OK; "draft" -> Tone.NONE; else -> Tone.WARN },
+                    "${r.name.ifBlank { r.tag }}".let { if (r.name.isNotBlank() && r.name != r.tag) "${r.tag}  ${r.name}" else r.tag },
+                    listOf(ShipProgress.short(relSha(r)).takeIf { it != "-" } ?: "no sha", dateTime(r.publishedS), OrchRegistries.size(size), abi.joinToString("/").ifBlank { "no ABI in the file names" }, ch).joinToString("  "),
+                    agoS(nowS, r.publishedS), r.publishedS ?: 0L,
+                    listOf(
+                        Fact("Repo", repo), Fact("Version", r.tag), Fact("Name", r.name.ifBlank { "-" }), Fact("Commit", relSha(r)), Fact("Date", dateTime(r.publishedS)), Fact("Size", OrchRegistries.size(size)),
+                        Fact("ABI", abi.joinToString(", ").ifBlank { "not in the file names" }), Fact("Channel", ch), Fact("Assets", "${r.assets.size}"), Fact("Downloads", "${r.assets.sumOf { it.downloads }}"),
+                    ),
+                    listOf(
+                        Section("Changelog", r.body.lineSequence().map { it.trimEnd() }.filter { it.isNotBlank() }.take(80).map { Line(Tone.NONE, it) }.toList().ifEmpty { listOf(Line(Tone.NONE, "no changelog text on this release")) }),
+                        Section("Assets", r.assets.map { a ->
+                            val running = StoresPipeline.phonesRunning(a.name, phones)
+                            Line(Tone.NONE, "${a.name}  ${OrchRegistries.size(a.size)}  ${a.digest.ifBlank { "no digest" }.take(30)}  ${a.downloads} downloads  ${dateTime(a.updatedS)}" + if (running.isNotEmpty()) "  runs on: ${running.joinToString(", ")}" else "", a.url)
+                        }.ifEmpty { listOf(Line(Tone.NONE, "no asset on this release")) }),
+                    ),
+                    url = r.url,
+                )
+            }
+        }.sortedWith(compareBy<Row> { it.state == "not loaded" }.thenByDescending { it.atS })
+        val other = declared.filter { it !in loaded }
+        val more = if (other.isEmpty()) emptyList() else listOf(Row("rel:more", "More repos", "not loaded", Tone.NONE, "${other.size} declared repo(s) not loaded", "tap a repo to read its releases (kept with its time)",
+            facts = listOf(Fact("Why lazy", "GitHub's anonymous quota is 60 requests per hour: a repo is read when asked")), sections = listOf(Section("Declared repos", other.map { Line(Tone.NONE, it, act = "load:$it") }))))
+        return Board("releases", "${rows.count { it.state != "not loaded" }} releases of ${loaded.size} repos", RELEASE_STATES, rows + more, stamp(releaseSources(loaded), reads))
+    }
+
+    // ══ Images (GHCR) ══════════════════════════════════════════════════════
+
+    val IMAGE_STATES = listOf("running" to "Running", "not running" to "Not running")
+
+    fun encodeTags(t: StoresNet.Tags): String = kotlinx.serialization.json.buildJsonObject {
+        put("image", JsonPrimitive(t.image)); put("total", JsonPrimitive(t.total)); put("error", JsonPrimitive(t.error))
+        put("tags", JsonArray(t.tags.map { x -> kotlinx.serialization.json.buildJsonObject { put("tag", JsonPrimitive(x.tag)); put("digest", JsonPrimitive(x.digest)); put("size", x.sizeBytes?.let { JsonPrimitive(it) } ?: JsonNull); put("created", JsonPrimitive(x.created)) } }))
+    }.toString()
+
+    fun decodeTags(body: String?): StoresNet.Tags? = obj(body)?.let { o ->
+        StoresNet.Tags(o.s("image"), o.a("tags").map { x -> StoresNet.Tag(x.s("tag"), x.s("digest"), x.l("size"), x.s("created")) }, (o.l("total") ?: 0L).toInt(), o.s("error"))
+    }
+
+    fun imagesBoard(binaries: List<StoresPipeline.Binary>, packages: List<OrchRegistries.Pkg>, reads: Map<String, Read>, sources: List<Pair<String, String>>, now: Long): Board {
+        val nowS = now / 1000
+        val have = binaries.map { it.name }.toSet()
+        fun tagsSection(image: String): Section {
+            val rd = reads[ghcr(image)]
+            val t = decodeTags(rd?.body)
+            val lines = when {
+                t != null && t.error.isBlank() -> listOf(Line(Tone.NONE, "${t.tags.size} of ${t.total} tag(s)  (as of ${clock(rd?.at ?: 0L)})")) + t.tags.map { x -> Line(Tone.NONE, "${x.tag}  ${x.digest.ifBlank { "-" }.take(26)}  ${x.sizeBytes?.let { OrchRegistries.size(it) } ?: "-"}  ${x.created.ifBlank { "-" }}") }
+                t != null -> listOf(Line(Tone.WARN, "private or unreadable anonymously: ${t.error}"))
+                rd?.error != null -> listOf(Line(Tone.BAD, "registry not read: ${rd.error}"))
+                else -> listOf(Line(Tone.NONE, "reading the registry..."))
+            }
+            return Section("Tags", lines)
+        }
+        val rows = binaries.map { b ->
+            val running = b.hosts.isNotEmpty()
+            Row(
+                "image:${b.name}", "Images", if (running) "running" else "not running", if (running) Tone.OK else Tone.NONE, "${b.name}:${b.tag}",
+                "digest ${b.digest.ifBlank { "-" }.take(19)}  ${if (b.runNumber > 0) "build #${b.runNumber}" else "no build seen"}  ${ShipProgress.short(b.sha).ifBlank { "-" }}", agoS(nowS, b.atS), b.atS ?: 0L,
+                listOf(Fact("Image", b.name), Fact("Tag", b.tag), Fact("Newest digest", b.digest.ifBlank { "-" }), Fact("Last successful build", if (b.runNumber > 0) "run #${b.runNumber}  ${dateTime(b.atS)}" else "-"),
+                    Fact("Source sha", b.sha.ifBlank { "-" }), Fact("Runs on", if (b.hosts.isEmpty()) "no host reported" else b.hosts.joinToString(", ")), Fact("Registry", b.source)),
+                listOf(tagsSection(b.name)), url = b.url, meta = mapOf("image" to b.name),
+            )
+        } + packages.filter { "${it.owner}/${it.name}" !in have }.map { p ->
+            val image = "${p.owner}/${p.name}"
+            Row("pkg:$image", "GHCR packages", "not running", Tone.NONE, image, "package of ${p.repo.ifBlank { "the fleet" }}", facts = listOf(Fact("Package", image), Fact("Repo", p.repo.ifBlank { "-" }), Fact("Registry", "ghcr.io/$image")),
+                sections = listOf(tagsSection(image)), url = "https://github.com/users/${p.owner}/packages/container/package/${p.name}", meta = mapOf("image" to image))
+        }
+        return Board("images", "${rows.size} images and packages", IMAGE_STATES, rows, stamp(sources, reads))
+    }
+
+    // ══ Deployments ════════════════════════════════════════════════════════
+
+    val DEPLOY_STATES = listOf("outdated" to "Outdated", "failed" to "Failed", "missing" to "Missing", "extra" to "Extra", "not running" to "Not running", "not read" to "Not read", "up to date" to "Up to date")
+
+    private fun driftState(d: StoresPipeline.Drift) = when (d) {
+        StoresPipeline.Drift.UP_TO_DATE -> "up to date"; StoresPipeline.Drift.OUTDATED -> "outdated"; StoresPipeline.Drift.MISSING -> "missing"; StoresPipeline.Drift.EXTRA -> "extra"
+        StoresPipeline.Drift.FAILED -> "failed"; StoresPipeline.Drift.NOT_RUNNING -> "not running"; StoresPipeline.Drift.UNKNOWN -> "not read"
+    }
+
+    fun deploymentSources(hosts: List<StoresPipeline.Host>, shipKey: String): List<Pair<String, String>> =
+        listOf("/ship/progress" to shipKey, "phones" to PHONES) + hosts.filter { it.kind == StoresPipeline.HostKind.VM }.flatMap { listOf("${it.id} installed" to installed(it.id), "${it.id} history" to hostHistory(it.id)) }
+
+    /** Rows per host: a host row (opens the VM sheet), then one row per service (VM) or app (phone). */
+    fun deploymentsBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long): Board {
+        val nowS = now / 1000
+        val declaredVms = hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }
+        val vmRows = feed?.let { ShipProgress.vmRows(it, declaredVms) }.orEmpty()
+        val rows = mutableListOf<Row>()
+        for (h in hosts) {
+            val isVm = h.kind == StoresPipeline.HostKind.VM
+            val inst = if (isVm) StoresHostApi.parseInstalled(reads[installed(h.id)]?.body ?: "") else null
+            val store = if (isVm) StoresHostApi.parseStoreState(reads[storeState(h.id)]?.body ?: "").orEmpty() else emptyMap()
+            val hist = if (isVm) StoresHostApi.parseHistory(reads[hostHistory(h.id)]?.body ?: "") else null
+            val rep = if (isVm) null else phones.entries.firstOrNull { it.key in h.ids }?.value
+            val items = if (isVm) StoresPipeline.vmDrift(h, inst, decls, feed, store) else StoresPipeline.phoneDrift(h, rep)
+            val vmRow = vmRows.firstOrNull { it.vm in h.ids }
+            val read = if (isVm) inst?.read == true else rep != null
+            val hh = StoresPipeline.hostHealth(items, read)
+            val group = "${h.label}  ${if (isVm) "VM" else "phone"}"
+            val histLines = hist?.rows?.take(25)?.map { r -> Line(if (r.ok == false) Tone.BAD else if (r.ok == true) Tone.OK else Tone.NONE, "${agoS(nowS, r.at)}  ${r.item}  ${r.what}${r.durationMs?.let { "  ${ShipProgress.duration(it / 1000)}" } ?: ""}  ${r.detail.take(90)}") }.orEmpty()
+            rows += Row(
+                "host:${h.id}", group, "host", tone(hh), h.label, if (vmRow != null) ShipProgress.shaLine(vmRow).take(100) else if (isVm) (reads[installed(h.id)]?.error?.let { "host not read: $it" } ?: "host not read") else if (rep != null) "Cloud Store reported ${rep.ageS?.let { ShipProgress.duration(it) + " ago" } ?: "just now"}${if (rep.stale) " (stale)" else ""}: ${rep.apps.size} apps" else StoresNotes.PHONE_NOT_REPORTED.take(100),
+                StoresPipeline.counts(items).let { "${it.outdated} outdated ${it.failed} failed" }, 0L,
+                listOfNotNull(
+                    Fact("Host", h.label), Fact("Kind", if (isVm) "VM" else "phone"),
+                    vmRow?.let { Fact("Deployed sha", ShipProgress.shaLine(it)) }, vmRow?.let { Fact("Disk", ShipProgress.diskLine(it)) },
+                    vmRow?.lastDeploy?.let { Fact("Last deploy", "run #${it.runNumber}  ${dateTime(it.at)}  ${ShipProgress.short(it.sha)}") },
+                    (vmRow?.deployJob ?: vmRow?.buildJob)?.let { j -> Fact("Ship job", "${j.name}  ${j.state}  queued ${ShipProgress.duration(j.queuedS)}  ran ${ShipProgress.duration(j.runS)}  ${j.stepNow}".trim()) },
+                    Fact("Services", StoresPipeline.counts(items).line()),
+                ),
+                listOfNotNull(
+                    vmRow?.refusals?.takeIf { it.isNotEmpty() }?.let { Section("Refusals", it.map { f -> Line(Tone.BAD, "REFUSED (${f.kind}): ${f.reason}") }) },
+                    vmRow?.history?.takeIf { it.isNotEmpty() }?.let { Section("Ship deploy runs", it.take(8).map { (run, st) -> Line(tone(ShipProgress.vmHealth(st)), "run #${run.number}  ${st.label}  ${run.event}  ${ShipProgress.short(run.sha)}  ${run.title.take(60)}", run.url) }) },
+                    Section("Host history", histLines.ifEmpty { listOf(Line(Tone.NONE, hist?.note?.takeIf { it.isNotBlank() } ?: reads[hostHistory(h.id)]?.error?.let { "history not read: $it" } ?: "no history read")) }),
+                ),
+                url = vmRow?.run?.url.orEmpty(),
+            )
+            items.forEach { it2 ->
+                val st = driftState(it2.status)
+                val svc = it2.service.ifBlank { it2.name }
+                val dep = vmRow?.run
+                val svcLog = feed?.runs.orEmpty().flatMap { r -> r.jobs.filter { it.kind == "deploy" && it.vm in h.ids }.mapNotNull { j -> j.log?.services?.firstOrNull { it.name == svc }?.let { s -> Triple(r, j, s) } } }.firstOrNull()
+                val last = hist?.rows?.firstOrNull { it.item == svc || it.item == it2.name }
+                val app = rep?.apps?.firstOrNull { it.id == it2.name }
+                rows += Row(
+                    "svc:${h.id}:${it2.name}", group, st, tone(it2.status.health), it2.name, "${it2.line()}  running ${it2.running.ifBlank { "-" }}  latest ${it2.latest.ifBlank { "-" }}".take(110),
+                    agoS(nowS, last?.at ?: svcLog?.third?.endedAt ?: vmRow?.lastDeploy?.at), last?.at ?: svcLog?.third?.endedAt ?: vmRow?.lastDeploy?.at ?: 0L,
+                    listOfNotNull(
+                        Fact("What", "${it2.name}  (${it2.kind})"), Fact("Where", h.label), Fact("Result", it2.line()),
+                        Fact("When", dateTime(last?.at ?: svcLog?.third?.endedAt ?: vmRow?.lastDeploy?.at)),
+                        Fact("Which run", svcLog?.let { "#${it.first.number}  ${it.second.name}  ${it.third.phase}" } ?: vmRow?.lastDeploy?.let { "#${it.runNumber} (the host's last deploy)" } ?: "no Ship run in the recent runs"),
+                        svcLog?.let { l -> Fact("Pull > recreate > healthy", "${ShipProgress.deployTrail(l.third)}  ${ShipProgress.duration(l.third.runS)}") },
+                        Fact("Provenance", it2.detail.ifBlank { "-" }), Fact("Running", it2.running.ifBlank { "-" }), Fact("Latest", it2.latest.ifBlank { "-" }),
+                        it2.behindCommits?.let { c -> Fact("Behind main", "$c commit(s)") }, it2.behindBuilds?.let { b -> Fact("Builds behind", "$b build(s)") },
+                        app?.let { a -> Fact("Cloud Store", "built ${a.builtVersionName ?: a.builtVersionCode?.toString() ?: "unknown"}  sha ${a.builtSha12 ?: "-"}  size ${a.builtSizeBytes?.let { s -> OrchRegistries.size(s) } ?: "-"}") },
+                        app?.let { a -> Fact("Download / install", "${a.download.state} / ${a.install.state}  ${dateTime(a.install.at)}") },
+                        app?.let { a -> Fact("Verify", PR.verifyText(a.verify)) },
+                    ),
+                    emptyList(),
+                    url = dep?.url.orEmpty(),
+                    meta = mapOf("hostId" to h.id, "hostLabel" to h.label, "hostKind" to h.kind.name, "item" to svc, "kind" to it2.kind, "pkg" to it2.pkg),
+                )
+            }
+        }
+        val c = DEPLOY_STATES.associate { s -> s.first to rows.count { it.state == s.first } }
+        val head = "${rows.count { it.state != "host" }} deployments on ${hosts.size} hosts  ${c["outdated"]} outdated, ${c["failed"]} failed, ${c["missing"]} missing"
+        return Board("deployments", head, DEPLOY_STATES, rows, stamp(deploymentSources(hosts, shipKey), reads))
+    }
+
+    // ══ Deploy history ═════════════════════════════════════════════════════
+
+    val HISTORY_STATES = listOf("failed" to "Failed", "ok" to "Ok", "info" to "Info")
+
+    fun historyBoard(hosts: List<StoresPipeline.Host>, reads: Map<String, Read>, now: Long): Board {
+        val nowS = now / 1000
+        val day = { s: Long -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(s * 1000)) }
+        val deploys = OrchFlow.parseDeploys(reads[DEPLOYS]?.body ?: "").orEmpty().map { d ->
+            Row("deploy:${d.tsMillis}:${d.service}:${d.step}", day(d.tsMillis / 1000), if (d.ok) "ok" else "failed", if (d.ok) Tone.OK else Tone.BAD, "${d.service}  ${d.step}".trim(),
+                (d.output.lineSequence().firstOrNull().orEmpty()).take(110), ShipProgress.duration(d.durationMs / 1000), d.tsMillis / 1000,
+                listOf(Fact("Service", d.service), Fact("Step", d.step.ifBlank { "-" }), Fact("Result", if (d.ok) "ok" else "FAILED"), Fact("Time", dateTime(d.tsMillis / 1000)), Fact("Duration", "${d.durationMs} ms"), Fact("Source", "c3-infra-api deploy_log")),
+                listOf(Section("Output", d.output.lineSequence().take(60).map { Line(Tone.NONE, it) }.toList().ifEmpty { listOf(Line(Tone.NONE, "no output recorded")) })))
+        }
+        val host = hosts.filter { it.kind == StoresPipeline.HostKind.VM }.flatMap { h ->
+            StoresHostApi.parseHistory(reads[hostHistory(h.id)]?.body ?: "")?.rows.orEmpty().map { r ->
+                Row("hosthist:${h.id}:${r.at}:${r.item}:${r.what}", day(r.at), if (r.ok == false) "failed" else if (r.ok == true) "ok" else "info", if (r.ok == false) Tone.BAD else if (r.ok == true) Tone.OK else Tone.NONE,
+                    "${r.item}  ${r.what}".trim(), "${h.label}  ${r.detail.take(90)}", r.durationMs?.let { ShipProgress.duration(it / 1000) } ?: "", r.at,
+                    listOf(Fact("Host", h.label), Fact("Item", r.item), Fact("What", r.what), Fact("Source", r.source), Fact("Time", dateTime(r.at)), Fact("Duration", r.durationMs?.let { ShipProgress.duration(it / 1000) } ?: "-")),
+                    listOf(Section("Detail", listOf(Line(Tone.NONE, r.detail.ifBlank { "no detail" })))))
+            }
+        }
+        val rows = (deploys + host).sortedByDescending { it.atS }
+        val src = listOf("deploy history" to DEPLOYS) + hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { "${it.id} history" to hostHistory(it.id) }
+        return Board("deploy_history", "${rows.size} deploy events  ${rows.count { it.state == "failed" }} failed", HISTORY_STATES, rows, stamp(src, reads))
+    }
+}

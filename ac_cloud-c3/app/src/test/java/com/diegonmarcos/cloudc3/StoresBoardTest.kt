@@ -1,0 +1,175 @@
+package com.diegonmarcos.cloudc3
+
+import com.diegonmarcos.cloudc3.pages.OrchFlow
+import com.diegonmarcos.cloudc3.pages.ShipProgress
+import com.diegonmarcos.cloudc3.pages.StoresBoard
+import com.diegonmarcos.cloudc3.pages.StoresBoard.Read
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * #2168 the pure half of the Stores boards: the build history is never empty for a feed that has build jobs (the root cause of the empty history is covered both ways: a
+ * fixture of REAL Ship runs whose job logs were unreadable, and the same run with a parsed log), the merged Workflows page lists GitHub and Dagu items with a state, the
+ * Containers status logic (building / queued / failed / built), and the cache-first rule (as-of stamp, kept cache on a failed refresh).
+ */
+class StoresBoardTest {
+    private fun appDir(): File {
+        var dir = File("").absoluteFile
+        while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
+        return dir
+    }
+    private fun fixture(n: String) = File(appDir(), "test/fixtures/$n").readText()
+    private val noLogs by lazy { ShipProgress.parse(fixture("stores-ship-progress-real.json"))!! }
+    private val withLogs by lazy { ShipProgress.parse(fixture("stores-ship-progress-real-logs.json"))!! }
+    private val now = 1_797_507_000_000L   // 2026-12-17 11:30 UTC, the moment of the fixture
+
+    // ── the empty history ───────────────────────────────────────────────────
+
+    @Test
+    fun `root cause - without job logs the old per-service rows are empty while the feed has build jobs`() {
+        val jobs = noLogs.runs.flatMap { r -> r.jobs.filter { it.kind == "build" } }
+        assertTrue("the fixture has real build jobs", jobs.size >= 4)
+        assertTrue("every job log is null: the c3 API has no GitHub token", jobs.all { it.log == null })
+        assertEquals("this is the old '0 of 0 services'", emptyList<ShipProgress.BuildRow>(), ShipProgress.buildRows(noLogs))
+    }
+
+    @Test
+    fun `the history is not empty without job logs - one job-level entry per Build job with status, duration, sha and time`() {
+        val ev = StoresBoard.buildEvents(noLogs)
+        val jobs = noLogs.runs.flatMap { r -> r.jobs.filter { it.kind == "build" } }
+        assertEquals(jobs.size, ev.size)
+        assertTrue(ev.all { it.jobLevel && it.atS > 0 && it.sha.length == 40 && it.runNumber > 0 })
+        assertEquals(setOf("failed", "pushed"), ev.map { it.state }.toSet())
+        assertTrue("a finished job has its duration", ev.filter { it.state != "building" && it.state != "queued" }.all { it.durationS != null })
+        assertEquals("newest first", ev.map { it.atS }.sortedDescending(), ev.map { it.atS })
+        assertTrue("the cause is named", StoresBoard.logCause(noLogs).contains("could not read the job logs"))
+        val b = StoresBoard.buildsBoard(noLogs, Read(fixture("stores-ship-progress-real.json"), now), "api:/ship/progress?limit=6", null, now, false, 6)
+        assertEquals(ev.size, b.rows.size)
+        assertTrue(b.rows.isNotEmpty() && b.note.isNotBlank())
+        assertEquals("Failed " + ev.count { it.state == "failed" }, b.states.first { it.first == "failed" }.second + " " + b.count("failed"))
+    }
+
+    @Test
+    fun `with a parsed log the history is per service, and the skipped and failed states are entries`() {
+        val ev = StoresBoard.buildEvents(withLogs)
+        val svc = ev.filter { !it.jobLevel }
+        assertEquals(setOf("cloud-me-api", "hickory-dns", "cloudy-drive-git-proxy-api", "unbound-dns64"), svc.map { it.service }.toSet())
+        assertTrue(svc.all { it.state == "pushed" && it.durationS != null && it.sha.isNotBlank() })
+        assertEquals("", StoresBoard.logCause(withLogs))
+    }
+
+    @Test
+    fun `load more - older runs come from the run list and never overlap the feed`() {
+        val body = """{"workflow_runs":[{"id":1,"run_number":5300,"name":"Ship","display_title":"old","status":"completed","conclusion":"failure","event":"push","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","html_url":"u","run_started_at":"2026-12-16T10:00:00Z","updated_at":"2026-12-16T10:20:00Z","path":".github/workflows/ship.yml"},
+            {"id":2,"run_number":5389,"name":"Ship","display_title":"in feed","status":"completed","conclusion":"success","event":"push","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","html_url":"u","run_started_at":"2026-12-17T10:00:00Z","updated_at":"2026-12-17T10:20:00Z","path":".github/workflows/ship.yml"}]}"""
+        val older = StoresBoard.olderRuns(noLogs, body)
+        assertEquals(listOf(5300L), older.map { it.runNumber })
+        assertEquals("failed", older.single().state)
+        assertEquals(1200L, older.single().durationS)
+        val more = StoresBoard.buildsBoard(noLogs, Read("x", now), "k", null, now, false, 20)
+        assertTrue("at the server's cap the older runs are offered", more.more)
+        assertFalse(StoresBoard.buildsBoard(noLogs, Read("x", now), "k", null, now, true, 20).more)
+    }
+
+    // ── Containers: building / queued / failed / built ──────────────────────
+
+    private fun ev(service: String, state: String, at: Long, run: Long, sha: String, jobLevel: Boolean = false, vm: String = "oci-apps") =
+        StoresBoard.BuildEvent("$run/$service", service, vm, "Build -> $vm", state, at, 60L, 5L, run, sha, "", "", "", "", emptyList(), jobLevel, "push")
+    private val cat = StoresBoard.Cat("alerts-api", "alerts-api", "oci-apps", "ghcr.io/x/alerts-api", "api")
+
+    @Test
+    fun `Containers status - building, queued, failed when newer than the last success, built, not seen`() {
+        val ok = ev("alerts-api", "pushed", 1000, 10, "a".repeat(40))
+        assertEquals("built", StoresBoard.containerStatus(cat, listOf(ok), emptyMap()).state)
+        assertEquals("building", StoresBoard.containerStatus(cat, listOf(ev("alerts-api", "building", 2000, 11, "b".repeat(40)), ok), emptyMap()).state)
+        assertEquals("queued", StoresBoard.containerStatus(cat, listOf(ev("alerts-api", "queued", 2000, 11, "b".repeat(40)), ok), emptyMap()).state)
+        val bad = ev("alerts-api", "failed", 2000, 11, "b".repeat(40))
+        val newerFail = StoresBoard.containerStatus(cat, listOf(bad, ok), emptyMap())
+        assertEquals("failed", newerFail.state); assertEquals(ok.atS, newerFail.success!!.atS); assertEquals(bad.atS, newerFail.failed!!.atS)
+        assertEquals("an older failure does not hide a newer success", "built", StoresBoard.containerStatus(cat, listOf(ev("alerts-api", "pushed", 3000, 12, "c".repeat(40)), bad), emptyMap()).state)
+        assertEquals("not seen", StoresBoard.containerStatus(cat, emptyList(), emptyMap()).state)
+        val lb = mapOf("alerts-api" to ShipProgress.LastBuild("alerts-api", "oci-apps", 1, 9, "d".repeat(40), 500, 30, 2, 0))
+        assertEquals("the feed's last successful build counts when the run is outside the window", "built", StoresBoard.containerStatus(cat, emptyList(), lb).state)
+        assertEquals(9L, StoresBoard.containerStatus(cat, emptyList(), lb).success!!.runNumber)
+    }
+
+    @Test
+    fun `Containers status falls back to the VM job when the service log was not read, and says so`() {
+        val job = ev("", "pushed", 1000, 10, "e".repeat(40), jobLevel = true)
+        val s = StoresBoard.containerStatus(cat, listOf(job), emptyMap())
+        assertEquals("built", s.state); assertFalse(s.serviceLevel)
+        val other = StoresBoard.containerStatus(cat, listOf(ev("", "pushed", 1000, 10, "e".repeat(40), jobLevel = true, vm = "gcp-proxy")), emptyMap())
+        assertEquals("another VM's job says nothing about this container", "not seen", other.state)
+        val b = StoresBoard.containersBoard(listOf(cat), noLogs, Read("x", now), "k", now)
+        assertEquals(1, b.rows.size)
+        assertTrue(b.rows.single().facts.any { it.key == "Evidence" && it.value.contains("not read") })
+    }
+
+    // ── Workflows: GitHub + Dagu merged ─────────────────────────────────────
+
+    private val ghRuns = """{"workflow_runs":[
+        {"id":11,"run_number":7,"name":"Ship Cloud C3","display_title":"build","status":"in_progress","conclusion":null,"event":"push","head_sha":"1111111111111111111111111111111111111111","html_url":"https://x/1","run_started_at":"2026-12-17T11:00:00Z","updated_at":"2026-12-17T11:10:00Z","path":".github/workflows/ship-cloud-c3.yml"},
+        {"id":10,"run_number":6,"name":"Ship Cloud C3","display_title":"older","status":"completed","conclusion":"success","event":"push","head_sha":"2222222222222222222222222222222222222222","html_url":"https://x/0","run_started_at":"2026-12-17T09:00:00Z","updated_at":"2026-12-17T09:30:00Z","path":".github/workflows/ship-cloud-c3.yml"},
+        {"id":12,"run_number":3,"name":"Guard","display_title":"guard","status":"completed","conclusion":"failure","event":"schedule","head_sha":"3333333333333333333333333333333333333333","html_url":"https://x/2","run_started_at":"2026-12-17T08:00:00Z","updated_at":"2026-12-17T08:05:00Z","path":".github/workflows/guard.yml"}]}"""
+    private val dagu = """{"dags":[{"name":"ops_git-sync","file":"ops_git-sync.yaml","schedule":"*/5 * * * *","description":"sync","status":4,"startedMs":1797505000000,"finishedMs":1797505060000},
+        {"name":"backup","file":"backup.yaml","schedule":"","description":"","status":1,"startedMs":1797506000000,"finishedMs":0},{"name":"never","file":"never.yaml","schedule":"","description":""}],
+        "runs":[{"name":"ops_git-sync","status":4,"startedMs":1797505000000,"finishedMs":1797505060000}]}"""
+    private fun wfIn(signed: Boolean = true) = StoresBoard.WorkflowsIn(listOf("cloudy-u-android"), OrchFlow.parse("""{"stages":[],"pipelines":[]}"""), emptyList(), signed)
+
+    @Test
+    fun `the merged Workflows page lists GitHub workflows and Dagu DAGs, each with its state, last run and duration`() {
+        val reads = mapOf(StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now), StoresBoard.DAGU to Read(dagu, now))
+        val b = StoresBoard.workflows(wfIn(), reads, now)
+        val gha = b.rows.filter { it.id.startsWith("gha:") }
+        val dg = b.rows.filter { it.id.startsWith("dagu:") }
+        assertEquals(setOf("Ship Cloud C3", "Guard"), gha.map { it.title }.toSet())
+        assertEquals("running", gha.first { it.title == "Ship Cloud C3" }.state)
+        assertEquals("failed", gha.first { it.title == "Guard" }.state)
+        assertEquals(setOf("success", "running", "idle"), dg.map { it.state }.toSet())
+        assertTrue("a GitHub row has its recent runs and a link", gha.first { it.title == "Ship Cloud C3" }.let { r -> r.sections.single().lines.size == 2 && r.url.isNotBlank() })
+        assertTrue("a Dagu row can be run", dg.all { it.action == "Run now" })
+        assertTrue(gha.first { it.title == "Ship Cloud C3" }.facts.any { it.key == "Duration" && it.value != "-" })
+        assertEquals("grouped by repo or source, the group with the most recent run first (the Dagu backup run is newer than the Actions run)", listOf("Dagu", "cloudy-u-android"), b.rows.filter { it.state != "info" }.map { it.group }.distinct())
+        assertEquals(1, b.count("failed")); assertEquals(2, b.count("running")); assertEquals(1, b.count("success"))
+    }
+
+    @Test
+    fun `Dagu not signed in is one row that says so and offers the sign-in, the GitHub rows still show`() {
+        val b = StoresBoard.workflows(wfIn(signed = false), mapOf(StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now), StoresBoard.DAGU to Read(null, 0L, "Dagu: not signed in")), now)
+        val d = b.rows.single { it.id == "dagu:-" }
+        assertEquals("Sign in to Dagu", d.action); assertTrue(d.reason.contains("not read"))
+        assertEquals(2, b.rows.count { it.id.startsWith("gha:") })
+    }
+
+    // ── cache first ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `cache first - a fresh answer replaces the copy, a failed refresh keeps the copy and its time beside the real error`() {
+        val first = StoresBoard.keep(null, "body-1", null, 1000L)
+        assertEquals(Read("body-1", 1000L), first)
+        val failed = StoresBoard.keep(first, null, "HTTP 502", 2000L)
+        assertEquals("body-1", failed.body); assertEquals("the copy keeps the time it was taken", 1000L, failed.at); assertEquals("HTTP 502", failed.error)
+        val stale = StoresBoard.keep(first, "body-1-stale", "GitHub rate limit, showing the last answer", 3000L)
+        assertEquals(1000L, stale.at); assertNotNull(stale.error)
+        val recovered = StoresBoard.keep(failed, "body-2", null, 4000L)
+        assertEquals(Read("body-2", 4000L), recovered)
+        assertEquals("nothing to keep and nothing read: the error stays", Read(null, 0L, "boom"), StoresBoard.keep(null, null, "boom", 5000L))
+    }
+
+    @Test
+    fun `the stamp prints as of HH mm for the oldest answer, the refresh errors, and reading while a source is pending`() {
+        val at = java.util.GregorianCalendar(2026, 11, 17, 14, 3).timeInMillis
+        val reads = mapOf("a" to Read("x", at), "b" to Read("y", at + 600_000, "HTTP 500"))
+        val st = StoresBoard.stamp(listOf("A" to "a", "B" to "b", "C" to "c"), reads)
+        assertEquals(at, st.asOf); assertEquals(listOf("B: HTTP 500"), st.errors); assertTrue(st.pending)
+        assertEquals("as of 14:03 (5m ago), reading...", StoresBoard.stampText(st, at + 5 * 60_000))
+        assertEquals("not read", StoresBoard.stampText(StoresBoard.Stamp(0L, emptyList(), false), at))
+        assertEquals("reading...", StoresBoard.stampText(StoresBoard.Stamp(0L, emptyList(), true), at))
+        val board = StoresBoard.queuesBoard(noLogs, Read("x", at), at, "k")
+        assertTrue(board.stamp.asOf == at)
+    }
+}
