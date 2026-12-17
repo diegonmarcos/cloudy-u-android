@@ -67,7 +67,7 @@ object RoutingModel {
         val extra = endpoints.services.filter { it.publicUrl != null && strip(it.publicUrl.orEmpty()) !in have }.sortedBy { it.id }.map { e ->
             val pu = e.publicUrl.orEmpty()
             Row(
-                key = "ep:" + e.id, name = e.id, url = "https://" + strip(pu) + healthPath(e), host = hostOf(pu), auth = e.auth.ifBlank { "not declared" },
+                key = "ep:" + e.id, name = if (pub.any { it.name == e.id }) "${e.id} (c3 endpoint)" else e.id, url = "https://" + strip(pu) + healthPath(e), host = hostOf(pu), auth = e.auth.ifBlank { "not declared" },
                 gated = null, vm = "", category = e.kind, protocol = "https", meshName = e.meshUrl.orEmpty(), sources = listOf("c3 endpoints"),
                 details = listOf("Public URL" to pu, "Declared gate" to gateWord(null)) + endpointDetails(e),
             )
@@ -94,7 +94,7 @@ object RoutingModel {
             val mu = e.meshUrl.orEmpty()
             val scheme = if (mu.startsWith("https://")) "https" else "http"
             Row(
-                key = "epm:" + e.id, name = e.id, url = "$scheme://" + strip(mu) + healthPath(e), host = hostOf(mu), auth = "mesh (${e.policy.ifBlank { "declared" }})", gated = null, vm = "",
+                key = "epm:" + e.id, name = if (priv.any { it.name == e.id }) "${e.id} (c3 endpoint)" else e.id, url = "$scheme://" + strip(mu) + healthPath(e), host = hostOf(mu), auth = "mesh (${e.policy.ifBlank { "declared" }})", gated = null, vm = "",
                 category = e.kind, protocol = scheme, meshName = mu, sources = listOf("c3 endpoints"),
                 details = listOf("Mesh URL" to mu) + endpointDetails(e),
             )

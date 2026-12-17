@@ -48,7 +48,7 @@ class RoutingModelTest {
         val auth = NavViews.names(opsMaps, "net_public_auth", pubPairs, emptyList())
         val open = NavViews.names(opsMaps, "net_public_open", pubPairs, emptyList())
         assertTrue(auth.isNotEmpty() && open.isNotEmpty())
-        val byName = rows.associateBy { it.name }
+        val byName = rows.filter { it.key.startsWith("pub:") }.associateBy { it.name }
         assertTrue("every Public Auth row", auth.all { byName[it]?.gated == true })
         assertTrue("every Public Open row", open.all { byName[it]?.gated == false })
         assertEquals("one row per declared public service plus the c3 endpoints no row carries", true, rows.size >= pub.size)

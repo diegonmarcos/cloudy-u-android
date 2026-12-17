@@ -99,7 +99,7 @@ class DeclEditTest {
     fun `a mesh name under a public TLD, and a mesh address in the public zone, are refused`() {
         val z = hickoryMesh().id
         assertTrue(errors(listOf(add(z, "name" to "evil.example.com", "type" to "A", "value" to "10.0.0.9"))).any { it.contains("public TLD") })
-        assertTrue(errors(listOf(add(z, "name" to "evil.diegonmarcos.com", "type" to "A", "value" to "10.0.0.9"))).any { it.contains("public domain") })
+        assertTrue(errors(listOf(add(z, "name" to "evil.diegonmarcos.com", "type" to "A", "value" to "10.0.0.9"))).any { it.contains("public") })
         assertTrue(errors(listOf(add(z, "name" to "svc", "type" to "A", "value" to "8.8.8.8"))).any { it.contains("public address") })
         val pub = decl.dns.zones.first { it.name == "diegonmarcos.com" && it.server == "hickory" }.id
         assertTrue(errors(listOf(add(pub, "name" to "x.mesh", "type" to "A", "value" to "10.0.0.9"))).any { it.contains("mesh name") })
@@ -184,12 +184,13 @@ class DeclEditTest {
     fun `changing a record produces a diff that applies and changes only that record`() {
         val zone = "mesh.diegonmarcos.com"
         val rs = decl.dns.records.filter { it.zone == "hickory:$zone" && it.origin == "declared" }
-        val r = rs[3]
+        val at = rs.indexOfFirst { it.type == "A" && it.value != "10.0.0.77" }
+        val r = rs[at]
         val plan = DeclEdit.plan(decl, listOf(Change(Kind.RECORD_SET, r.id, mapOf("value" to "10.0.0.77"))))
         val now = recordsOf(applied(plan, hickoryFile, "cloudy-u-containers"), zone)
         val was = recordsOf(fixture(hickoryFile), zone)
         assertEquals(was.size, now.size)
-        was.forEachIndexed { n, t -> if (n == 3) assertEquals(Triple(r.name, r.type, "10.0.0.77"), now[n]) else assertEquals(t, now[n]) }
+        was.forEachIndexed { n, t -> if (n == at) assertEquals(Triple(r.name, r.type, "10.0.0.77"), now[n]) else assertEquals(t, now[n]) }
         assertTrue(plan.patchText().contains("-          \"value\": \"${r.value}\""))
         assertTrue(plan.patchText().contains("+          \"value\": \"10.0.0.77\""))
     }

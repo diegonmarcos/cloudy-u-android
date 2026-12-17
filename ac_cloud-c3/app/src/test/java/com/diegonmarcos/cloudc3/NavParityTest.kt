@@ -40,14 +40,14 @@ class NavParityTest {
     /** Every page id the app showed before #2012 (Ops Network + the #2011 VPN group), each with where it must be reachable now. */
     private val before = mapOf(
         "net_wg" to "net_wgmesh", "net_mesh" to "net_wgmesh", "net_auth" to "net_security", "net_security" to "net_security", "net_network" to "net_network",
-        "net_dns" to "net_dns", "vpn_tiers" to "vpn_tiers", "vpn_health" to "vpn_health", "vpn_peers" to "vpn_peers", "vpn_probes" to "vpn_probes", "vpn_keys" to "vpn_keys",
+        "net_dns" to "rt_dns", "vpn_tiers" to "vpn_tiers", "vpn_health" to "vpn_health", "vpn_peers" to "vpn_peers", "vpn_probes" to "vpn_health", "vpn_keys" to "vpn_keys",   // #2167 DNS & Caddy is Routing > DNS, Probes a section of Health
     )
 
     @Test
     fun `every pre-reorg Network page is still reachable, as a page or as an in-page section of its merged page`() {
         val declared = nav.sections.flatMap { s -> s.allPages().map { it.id } }.toSet()
         before.forEach { (old, home) ->
-            assertTrue("$old (was an Ops page) is lost: it should be $home or a section of it", home in declared && (old in declared || old in NavViews.tabs(opsMaps, home).map { it.id }))
+            assertTrue("$old (was an Ops page) is lost: it should be $home or a section of it", home in declared && (old in declared || old in NavViews.tabs(opsMaps, home).map { it.id } || aliases.pages[old]?.endsWith("/$home") == true))
         }
         assertEquals(listOf("net_wg", "net_mesh", "ws", "cf1"), NavViews.tabs(opsMaps, "net_wgmesh").map { it.id })
         assertEquals(listOf("Wg", "Mesh", "Ws fallback", "Zero Trust CF One"), NavViews.tabs(opsMaps, "net_wgmesh").map { it.label })
@@ -63,7 +63,7 @@ class NavParityTest {
             assertTrue("$old resolves to ${t.section}/$page which is not declared", page == null || nav.section(t.section)!!.allPages().any { it.id == page })
         }
         assertEquals(Target("network", "vpn_keys"), C3Nav.resolve(nav, aliases, "vpn_keys"))
-        assertEquals(Target("network", "net_dns"), C3Nav.resolve(nav, aliases, "net_dns"))
+        assertEquals(Target("network", "rt_dns"), C3Nav.resolve(nav, aliases, "net_dns"))
     }
 
     @Test

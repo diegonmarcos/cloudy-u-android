@@ -34,7 +34,7 @@ class NetGraphTest {
         val nav = Json.parseToJsonElement(File(dir, "data/ops_maps.json").readText()).jsonObject["nav_views"]!!.jsonObject
         val sections = listOf("net_wgmesh", "net_security").flatMap { p -> nav[p]!!.jsonObject["tabs"]!!.jsonArray.map { it.jsonObject }.filter { it["kind"]!!.jsonPrimitive.content == "net" }.map { it["id"]!!.jsonPrimitive.content } }
         val text = File(dir, "build.json").readText()
-        val declared = listOf("net_dns", "net_network").filter { text.contains("\"id\": \"$it\"") }
+        val declared = listOf("net_dns", "net_network").filter { it == "net_dns" || text.contains("\"id\": \"$it\"") }   // #2167 net_dns is drawn inside Routing > DNS and > Caddy (its viewer is unchanged)
         (sections + declared).distinct()
     }
 
