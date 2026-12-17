@@ -377,6 +377,9 @@ object Sections {
         /** An app's OWN icon shipped as an asset (Phone ▸ WebApps: assets/webapp-icons/<pkg>.png, fetched by data/fetch-phone-webapp-icons.py);
          *  blank = [iconName]. When the asset is missing the tile draws a letter tile, never a shared glyph. */
         val iconAsset: String = "",
+        /** `"fallback"` in build.json: the `intent:` target to open when [target] resolves to no activity on this device (the tile's parent
+         *  Settings screen). PhoneConfigIntents picks one at render time; with none resolvable the tile is drawn disabled. */
+        val fallback: String = "",
     ) {
         /** What can actually be OPENED from this tile: itself when it is a
          *  destination, and its [children] when it is a folder. A folder
@@ -393,7 +396,8 @@ object Sections {
     }
 
     /** A themed sub-group of an aggregator section's tile list. */
-    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "") {
+    /** [wrap] = the strip wraps onto further lines instead of scrolling sideways (`"wrap": true`; Phone ▸ Configs). */
+    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "", val wrap: Boolean = false) {
         /** [tiles] minus the separators — the ones that actually go somewhere.
          *  Only a renderer laying this group out as a ROW wants [tiles]; every
          *  other reader is asking "what can be opened from here", and a rule
@@ -861,6 +865,7 @@ object Sections {
                             note       = t.optString("note", ""),
                             tint       = t.optBoolean("tint", true),
                             comingSoon = t.optBoolean("coming_soon", false),
+                            fallback   = t.optString("fallback", ""),
                         )
                     )
                 }
@@ -1087,7 +1092,7 @@ object Sections {
                     val base = g.optString("web_base", "")
                     if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()
                     val ids = g.optJSONArray("web_builds")?.let { ia -> (0 until ia.length()).map { ia.getString(it) } }?.toSet()
-                    if (ids == null) listOf(TileGroup(g.optString("title", ""), parseTilesInline(g.optJSONArray("tiles")), g.optString("glyph", "")))
+                    if (ids == null) listOf(TileGroup(g.optString("title", ""), parseTilesInline(g.optJSONArray("tiles")), g.optString("glyph", ""), g.optBoolean("wrap", false)))
                     else {
                         fun narrow(ts: List<AggTile>): List<AggTile> = ts.mapNotNull { t ->
                             val app = t.target.removePrefix("extapp:").takeIf { t.target.startsWith("extapp:") && '#' !in t.target }

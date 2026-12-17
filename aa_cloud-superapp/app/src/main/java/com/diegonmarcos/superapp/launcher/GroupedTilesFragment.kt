@@ -168,6 +168,17 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
         val ext = runCatching { Sections.externalApps() }.getOrDefault(emptyList())
         section?.tileGroups.orEmpty().map { it.copy(tiles = CloudAppMenu.dropRetired(it.tiles, ext, retired)) }
     }
+    // Phone ▸ Configs: every `intent:` tile is checked against this device now; an unresolvable deep screen opens its parent screen,
+    // and one with no way in is drawn disabled (PhoneConfigIntents). Pages without `intent:` targets pass through unchanged.
+    val shown = remember(groups, own) {
+        if (own == null) groups else PhoneConfigIntents.resolverFor(ctx).let { r -> groups.map { it.copy(tiles = PhoneConfigIntents.resolve(it.tiles, r)) } }
+    }
+    // A page that borrows another section's Actions (`actions_from_section`, Phone ▸ Configs) draws them as its last group.
+    val borrowedActions = remember(section, pageId, own) {
+        if (own == null) emptyList() else
+            section?.pages?.firstOrNull { it.id == pageId }?.actionsFromSection?.takeIf { it.isNotBlank() }
+                ?.let { Sections.byId(it) }?.let { actionTiles(it) }.orEmpty()
+    }
     var folder by remember { mutableStateOf<Sections.AggTile?>(null) }
     var apps by remember { mutableStateOf<OpenFolder?>(null) }
     var epoch by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -183,14 +194,18 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
         if (sectionId == "cloud") item(key = "h:quick") { GroupTitle("Quickmarks") }
-        groups.forEachIndexed { gi, g ->
+        shown.forEachIndexed { gi, g ->
             item(key = "g:$gi") {
                 Column {
                     GroupTitle(g.title, g.glyph)
                     // Cloud ▸ WebApps (own groups) is this very strip: same TileStrip, TileCell, cell width, group titles and glyphs.
-                    TileStrip(g.tiles, click, { folder = it }, menu = menu)
+                    TileStrip(g.tiles, click, { folder = it },
+                        wrap = g.wrap, menu = menu)  // a group declares "wrap" (Phone ▸ Configs); WebApps do not
                 }
             }
+        }
+        if (borrowedActions.isNotEmpty()) item(key = "g:borrowed-actions") {
+            Column { GroupTitle("Actions"); TileStrip(borrowedActions, click, { folder = it }, wrap = true) }
         }
         // #1860 home shortcuts are no longer drawn here: they are filed into the Phone page's folders (pins/PinnedFolders).
         // ── Actions, after the declared groups ──
@@ -225,6 +240,14 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
     folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> click(child.target) }) }
     apps?.let { PhoneFolderSheet(it) { apps = null } }
 }
+
+/** A section's Actions as tiles: its `is_action` pages plus its star extras (the same list LauncherNavController draws on a plain grid). */
+private fun actionTiles(section: Sections.Section): List<Sections.AggTile> =
+    section.pages.filter { it.isAction }.map { p ->
+        Sections.AggTile(id = p.id, label = p.label, iconName = p.iconName.orEmpty(),
+            target = if (p.action.isNotBlank()) p.action else "page:${section.id}/${p.id}")
+    } + (com.diegonmarcos.superapp.onehand.CircularMenu.config().nodes.firstOrNull { it.childKey == section.id }?.actions.orEmpty()
+        .map { Sections.AggTile(it.target, it.label, it.iconName, it.target) })
 
 @Composable
 internal fun GroupTitle(text: String, glyph: String = "") {
