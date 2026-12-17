@@ -205,29 +205,36 @@ class OpsFragment : PagedFragment() {
 }
 
 /**
- * NETWORK (#2012) - the Network bottom tab: VPN (#2047 Topo, the former Ops > Network, then the #2011 pillars Tiers, Health, Peers, Probes, Keys) | Public Auth, Public Open | C3, DNS & Caddy.
- * Public Auth and Public Open are the Containers Table over the public services split by auth tier (data/ops_maps.json nav_views).
+ * NETWORK (#2167) - the Network bottom tab, TWO ROWS declared in build.json (`nav_mode: horizontal_two_rows` + `groups`) and drawn by the fleet's
+ * shared [com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows] (see [PagedFragment]), never a row of this app's own:
+ * VPN = Health (the Probes are a section of it) | Topo | Tiers | Peers | Keys; Routing = Public | Private | DNS | Caddy.
+ * Topo (#2047, the former Ops > Network) nests Hub | Mesh WG WS CF1 | Routes | Security. Public and Private are one probed table each
+ * ([RoutingFragment]), DNS and Caddy the declarative viewers and editors; each draws its own topology section. The pages this replaces
+ * (vpn, vpn_probes, net_public_auth, net_public_open, net_c3, net_dns) are ui.aliases.pages.
  */
 class NetworkFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.networkPages
+    override fun section() = Declarations.nav.section("network")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "net_public_auth", "net_public_open" -> navViewTable(pageId)
-        "net_c3" -> InfraSectionFragment.newInstance(NavViews.infraPage(Declarations.opsMaps, pageId))
-        "net_dns" -> NetViewerFragment.newInstance(pageId)
+        "vpn_health", "vpn_tiers", "vpn_peers", "vpn_keys" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
+        "rt_public" -> RoutingFragment.newInstance(RoutingModel.Kind.PUBLIC)
+        "rt_private" -> RoutingFragment.newInstance(RoutingModel.Kind.PRIVATE)
+        "rt_dns" -> RoutingFragment.newInstance(RoutingModel.Kind.DNS)
+        "rt_caddy" -> RoutingFragment.newInstance(RoutingModel.Kind.CADDY)
         else -> null
     }
-    /** A nested page `vpn_<view>`: the VPN pillar of that view; #2047 a page of VPN > Topo (`net_<view>`, the former Ops > Network). */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when {
-        parentId == "vpn" && leafId.removePrefix("vpn_") in VpnTags.VIEWS -> VpnFragment.newInstance(leafId.removePrefix("vpn_"))
-        parentId == "net" -> topoLeaf(leafId)
+    /** A page of VPN > Topo (`net_<view>`: Hub, then the former Ops > Network pages). */
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (parentId) {
+        "net" -> topoLeaf(leafId)
         else -> null
     }
 
     /**
      * #2047 Topo (was Ops > Network, the same pages and ids): Mesh WG WS CF1 (WireGuard + WG Mesh merged, #2012) and Security (Auth + Security
-     * merged) are pages with in-page sections (data/ops_maps.json nav_views); Routes is the Network topology viewer.
+     * merged) are pages with in-page sections (data/ops_maps.json nav_views); Routes is the Network topology viewer. #2167 Hub is the VPN drawing.
      */
     private fun topoLeaf(leafId: String): Fragment? = when (leafId.removePrefix("net_")) {
+        "hub" -> VpnTopoFragment.newInstance()
         "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
         "network" -> NetViewerFragment.newInstance(leafId)
         "security" -> SubTabsFragment.newInstance("net_security")

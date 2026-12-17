@@ -1,0 +1,1388 @@
+{
+ "_doc": "#2167 the Network pages BEFORE the Routing reorg, captured from main 20435d665 (build.json ui.sections[network], ui.aliases.pages, data/ops_maps.json nav_views and viewers, data/vpn_framework_decl.json pages and actions, the public services and the c3 endpoints). test_network_2167.py and NetworkRows2167Test prove every page, field, row and action here is still reachable (declared, aliased or carried by a new page). Never regenerate it: it is the baseline.",
+ "nav": [
+  {
+   "id": "vpn",
+   "label": "VPN",
+   "icon": "ic_wg",
+   "pages": [
+    {
+     "id": "net",
+     "label": "Topo",
+     "icon": "ic_wg",
+     "pages": [
+      {
+       "id": "net_wgmesh",
+       "label": "Mesh WG WS CF1",
+       "icon": "ic_wg",
+       "pages": []
+      },
+      {
+       "id": "net_network",
+       "label": "Routes",
+       "icon": "ic_wg",
+       "pages": []
+      },
+      {
+       "id": "net_security",
+       "label": "Security",
+       "icon": "security",
+       "pages": []
+      }
+     ]
+    },
+    {
+     "id": "vpn_tiers",
+     "label": "Tiers",
+     "icon": "ic_wg",
+     "pages": []
+    },
+    {
+     "id": "vpn_health",
+     "label": "Health",
+     "icon": "ic_p_c3_health",
+     "pages": []
+    },
+    {
+     "id": "vpn_peers",
+     "label": "Peers",
+     "icon": "ic_wg",
+     "pages": []
+    },
+    {
+     "id": "vpn_probes",
+     "label": "Probes",
+     "icon": "ic_robot",
+     "pages": []
+    },
+    {
+     "id": "vpn_keys",
+     "label": "Keys",
+     "icon": "security",
+     "pages": []
+    }
+   ]
+  },
+  {
+   "id": "net_public_auth",
+   "label": "Public Auth",
+   "icon": "security",
+   "pages": []
+  },
+  {
+   "id": "net_public_open",
+   "label": "Public Open",
+   "icon": "ic_link_tile",
+   "pages": []
+  },
+  {
+   "id": "net_c3",
+   "label": "C3",
+   "icon": "ic_p_c3_stack",
+   "pages": []
+  },
+  {
+   "id": "net_dns",
+   "label": "DNS & Caddy",
+   "icon": "ic_link_tile",
+   "pages": []
+  }
+ ],
+ "aliases_pages": {
+  "stores_factory": "stores/stores_deployments_drift",
+  "stores_registry": "stores/stores_releases_binaries",
+  "stores_matrix": "stores/stores_deployments_drift",
+  "stores_artifact": "stores/stores_workflow_apps",
+  "stores_host": "stores/stores_deployments_drift",
+  "stores_host_catalog": "stores/stores_deployments_drift",
+  "stores_host_installed": "stores/stores_deployments_drift",
+  "stores_host_history": "stores/stores_deployments_drift",
+  "analytics_matomo": "ops/analytics",
+  "analytics_umami": "ops/analytics",
+  "public": "containers/all_table",
+  "private": "containers/all_table",
+  "table": "containers/all_table",
+  "stack": "infra/providers",
+  "service": "containers/all_table",
+  "infrastructure": "containers/all_table",
+  "orchestration": "containers/all_table",
+  "net_wg": "network/net_wgmesh",
+  "net_auth": "network/net_security",
+  "vpn": "network/vpn",
+  "vpn_tiers": "network/vpn_tiers",
+  "vpn_health": "network/vpn_health",
+  "vpn_peers": "network/vpn_peers",
+  "vpn_probes": "network/vpn_probes",
+  "vpn_keys": "network/vpn_keys",
+  "mail_map": "projects/mail_tables",
+  "mail": "projects/mail",
+  "mail_tables": "projects/mail_tables",
+  "mail_topology_inbound": "projects/mail_topology_inbound",
+  "mail_topology_outbound": "projects/mail_topology_outbound",
+  "mail_topo": "projects/mail",
+  "release": "stores/stores_gh_releases",
+  "agents": "stores/stores_agents",
+  "observability": "ops/alerts_infra",
+  "health": "ops/ops_health_summary",
+  "dagu": "stores/stores_dagu",
+  "mesh": "network/net_wgmesh",
+  "net_mesh": "network/net_wgmesh",
+  "lib": "containers/pj-wiki-modernsc_topology",
+  "pj-lib": "containers/pj-wiki-modernsc_topology",
+  "lib_topology": "containers/pj-wiki-modernsc_topology",
+  "lib_table": "containers/pj-wiki-modernsc_table",
+  "api_mcp": "infra/api_endpoints",
+  "orch_infrastructure": "containers/all_table",
+  "orch_service": "containers/all_table",
+  "orch_orchestration": "containers/all_table",
+  "orch_release": "stores/stores_gh_releases",
+  "orch_flow": "stores/stores_home",
+  "orch_home": "stores/stores_home",
+  "orch_workflows": "stores/stores_workflows",
+  "orch_deploys": "stores/stores_deploys",
+  "orch_gh_releases": "stores/stores_gh_releases",
+  "orch_ghcr": "stores/stores_ghcr",
+  "orch_dagu": "stores/stores_dagu",
+  "orch_agents": "stores/stores_agents",
+  "control": "infra/gadgets",
+  "net": "network/net",
+  "topo": "network/net",
+  "net_wgmesh": "network/net_wgmesh",
+  "net_network": "network/net_network",
+  "net_security": "network/net_security",
+  "obs_metrics": "ops/ops_health_infra",
+  "obs_alerts": "ops/alerts_infra",
+  "obs_notify": "ops/alerts_infra",
+  "obs_stack": "ops/alerts_infra",
+  "alerts_stack": "ops/alerts_infra",
+  "alerts_alerts": "ops/alerts_infra",
+  "alerts_notify": "ops/alerts_infra",
+  "ops_health_probe_url": "ops/ops_health_services",
+  "ops_health_probe_ip": "ops/ops_health_services",
+  "ops_health_probe_svc": "ops/ops_health_services",
+  "ops_health_probe_api": "ops/ops_health_services",
+  "ops_health_checks": "ops/ops_health_summary",
+  "ops_health_checks_summary": "ops/ops_health_summary",
+  "ops_health_checks_table": "ops/ops_health_summary",
+  "ops_health_checks_more": "ops/ops_health_summary",
+  "ops_health_checks_cause": "ops/ops_health_summary",
+  "ops_health_checks_lights": "ops/ops_health_services",
+  "ops_health_checks_profile": "ops/ops_health_services",
+  "ops_health_checks_containers": "ops/ops_health_containers",
+  "ops_health_checks_vms": "ops/ops_health_infra",
+  "ops_health_checks_mesh": "ops/ops_health_infra",
+  "ops_health_uptime": "ops/ops_health_infra",
+  "ops_health_health": "ops/ops_health_summary",
+  "ops_health_metrics": "ops/ops_health_infra",
+  "ops_health_tests": "ops/ops_health_engines",
+  "ops_health_tests_declared": "ops/ops_health_engines",
+  "ops_health_tests_engines": "ops/ops_health_engines",
+  "ops_health_tests_full": "ops/ops_health_engines",
+  "ops_health_tests_vms": "ops/ops_health_engines",
+  "ops_health_tests_services": "ops/ops_health_engines",
+  "ops_health_tests_suites": "ops/ops_health_engines"
+ },
+ "nav_views": {
+  "net_public_auth": {
+   "auth": [
+    "two_factor",
+    "bearer",
+    "ntfy-3tier"
+   ]
+  },
+  "net_public_open": {
+   "auth": [
+    "none",
+    "bypass"
+   ]
+  },
+  "net_c3": {
+   "infra_page": "api_endpoints"
+  },
+  "net_wgmesh": {
+   "tabs": [
+    {
+     "id": "net_wg",
+     "label": "Wg",
+     "kind": "net",
+     "icon": "ic_wg"
+    },
+    {
+     "id": "net_mesh",
+     "label": "Mesh",
+     "kind": "net",
+     "icon": "ic_wg"
+    },
+    {
+     "id": "ws",
+     "label": "Ws fallback",
+     "kind": "vpn",
+     "icon": "ic_wg"
+    },
+    {
+     "id": "cf1",
+     "label": "Zero Trust CF One",
+     "kind": "vpn",
+     "icon": "security"
+    }
+   ]
+  },
+  "net_security": {
+   "tabs": [
+    {
+     "id": "net_auth",
+     "label": "Auth",
+     "kind": "net",
+     "icon": "security"
+    },
+    {
+     "id": "net_security",
+     "label": "Security",
+     "kind": "net",
+     "icon": "security"
+    }
+   ]
+  }
+ },
+ "viewer_net_dns": {
+  "layout": "dns_bands",
+  "wide_w": 158,
+  "wide_w_max": 260,
+  "open_w": 412,
+  "open_h": 541,
+  "wide_gap": 40,
+  "collapse_over": 4,
+  "graph": {
+   "from": "map",
+   "map": "dns",
+   "columns": [
+    "Public hosts",
+    "Service",
+    "Mesh names",
+    "Address"
+   ],
+   "lanes": {
+    "by": "vm"
+   },
+   "resolve": [
+    "vm_id_to_alias"
+   ],
+   "cluster_by": "lane_column",
+   "sections": [
+    {
+     "match": "Caddy routes by VM",
+     "ns": "host",
+     "column": 0,
+     "lane_from": "edge_label",
+     "target_ns": "service",
+     "target_column": 1,
+     "edge_kind": "reverse_proxy",
+     "dep": "from_needs_to",
+     "bind": [
+      "host"
+     ],
+     "target_bind": [
+      "container"
+     ]
+    },
+    {
+     "match": "Mesh DNS",
+     "ns": "meshname",
+     "column": 2,
+     "lane_from": "edge_to",
+     "target_ns": "address",
+     "target_column": 3,
+     "edge_kind": "dns_a",
+     "dep": "from_needs_to",
+     "bind": [
+      "host"
+     ],
+     "target_bind": [
+      "vm"
+     ]
+    }
+   ],
+   "depends": [
+    {
+     "id": "dep:mesh-dns-primary",
+     "from_section": "Mesh DNS",
+     "on": "address:{infra.dns.primary}",
+     "label": "resolved by"
+    }
+   ]
+  }
+ },
+ "map_dns": {
+  "summary": "DNS and Caddy: every public host to its service and VM, then the mesh names.",
+  "sections": [
+   {
+    "title": "Caddy routes by VM",
+    "from": "caddy_routes"
+   },
+   {
+    "title": "Mesh DNS",
+    "from": "mesh_dns"
+   }
+  ]
+ },
+ "vpn_pages": {
+  "_doc": "What each Network > VPN page (build.json ui.sections[network].pages[vpn].pages) shows: the blocks in order and the layers whose rows it lists. `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
+  "vpn_tiers": {
+   "blocks": [
+    "strip",
+    "selector",
+    "tier_cards",
+    "matrix",
+    "actions",
+    "legacy"
+   ],
+   "layers": [
+    "L0",
+    "L1",
+    "L2",
+    "L3"
+   ]
+  },
+  "vpn_health": {
+   "blocks": [
+    "strip",
+    "selector",
+    "verdict",
+    "causes",
+    "actions",
+    "diff",
+    "rows",
+    "legacy"
+   ],
+   "layers": [
+    "POSTURE",
+    "L4"
+   ]
+  },
+  "vpn_peers": {
+   "blocks": [
+    "strip",
+    "selector",
+    "peers",
+    "actions",
+    "legacy"
+   ],
+   "layers": []
+  },
+  "vpn_probes": {
+   "blocks": [
+    "strip",
+    "selector",
+    "actions",
+    "diff",
+    "matrix",
+    "rows",
+    "legacy"
+   ],
+   "layers": [
+    "L0",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5",
+    "L6",
+    "POSTURE"
+   ]
+  },
+  "vpn_keys": {
+   "blocks": [
+    "strip",
+    "selector",
+    "keys",
+    "actions",
+    "legacy"
+   ],
+   "layers": [],
+   "secure": true
+  }
+ },
+ "vpn_actions": [
+  {
+   "id": "run_all",
+   "label": "Run all",
+   "effect": "DEV",
+   "backing": "run:all",
+   "pages": [
+    "vpn_probes",
+    "vpn_tiers",
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "run_tier",
+   "label": "Run tier",
+   "effect": "DEV",
+   "backing": "run:tier",
+   "pages": [
+    "vpn_probes"
+   ]
+  },
+  {
+   "id": "run_layer",
+   "label": "Run layer",
+   "effect": "DEV",
+   "backing": "run:layer",
+   "pages": [
+    "vpn_probes"
+   ]
+  },
+  {
+   "id": "clear",
+   "label": "Clear",
+   "effect": "DEV",
+   "backing": "run:clear",
+   "pages": [
+    "vpn_probes"
+   ]
+  },
+  {
+   "id": "export_redacted",
+   "label": "Export (redacted)",
+   "effect": "RO",
+   "backing": "copy:report",
+   "pages": [
+    "vpn_probes",
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "compare_last_ok",
+   "label": "Compare with last OK",
+   "effect": "RO",
+   "backing": "view:diff",
+   "pages": [
+    "vpn_probes",
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "deep_probe",
+   "label": "Deep probe",
+   "effect": "DEV",
+   "backing": "",
+   "pages": [
+    "vpn_probes"
+   ]
+  },
+  {
+   "id": "set_fleet_resolvers",
+   "label": "Set fleet resolvers + reconnect",
+   "effect": "DEV",
+   "backing": "app:tunnel",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "open_tunnel_app",
+   "label": "Open the tunnel app",
+   "effect": "DEV",
+   "backing": "app:tunnel",
+   "pages": [
+    "vpn_health",
+    "vpn_tiers"
+   ]
+  },
+  {
+   "id": "open_always_on",
+   "label": "Open Always-on VPN settings",
+   "effect": "DEV",
+   "backing": "intent:android.settings.VPN_SETTINGS",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "open_private_dns",
+   "label": "Open Private DNS settings",
+   "effect": "DEV",
+   "backing": "intent:android.settings.WIRELESS_SETTINGS",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "open_network_settings",
+   "label": "Open network settings",
+   "effect": "DEV",
+   "backing": "intent:android.settings.WIRELESS_SETTINGS",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "switch_profile",
+   "label": "Switch profile",
+   "effect": "DEV",
+   "backing": "app:tunnel",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "prefer_tier",
+   "label": "Prefer or force the active path",
+   "effect": "DEV",
+   "backing": "app:tunnel",
+   "pages": [
+    "vpn_tiers"
+   ]
+  },
+  {
+   "id": "load_relay_key",
+   "label": "Load relay key from the vault",
+   "effect": "DEV",
+   "backing": "",
+   "pages": [
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "clear_relay_key",
+   "label": "Clear relay key",
+   "effect": "DEV",
+   "backing": "",
+   "pages": [
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "enrol_cloudflare_one",
+   "label": "Enrol Cloudflare One",
+   "effect": "DEV",
+   "backing": "",
+   "pages": [
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "open_dns_caddy",
+   "label": "Open DNS & Caddy",
+   "effect": "RO",
+   "backing": "page:network/net_dns",
+   "pages": [
+    "vpn_health",
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "open_public_auth",
+   "label": "Open Public Auth",
+   "effect": "RO",
+   "backing": "page:network/net_public_auth",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "tier_enable_priority",
+   "label": "Tier enable and priority, fleet-wide",
+   "effect": "DECL",
+   "backing": "",
+   "pages": [
+    "vpn_tiers"
+   ]
+  },
+  {
+   "id": "peer_declare_retire",
+   "label": "Declare or retire a peer",
+   "effect": "DECL",
+   "backing": "",
+   "pages": [
+    "vpn_peers"
+   ]
+  },
+  {
+   "id": "t3_template_apply",
+   "label": "Apply the tier 3 template",
+   "effect": "DECL",
+   "backing": "",
+   "pages": [
+    "vpn_tiers"
+   ]
+  },
+  {
+   "id": "hub_restart_wstunnel",
+   "label": "Restart wstunnel on the hub",
+   "effect": "HUB",
+   "backing": "",
+   "pages": [
+    "vpn_tiers"
+   ]
+  },
+  {
+   "id": "hub_rotate_peer",
+   "label": "Rotate a peer key on the hub",
+   "effect": "HUB",
+   "backing": "",
+   "pages": [
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "hub_reload_caddy",
+   "label": "Reload Caddy on the hub",
+   "effect": "HUB",
+   "backing": "",
+   "pages": [
+    "vpn_health"
+   ]
+  },
+  {
+   "id": "hub_renew_cert",
+   "label": "Renew the mesh certificate",
+   "effect": "HUB",
+   "backing": "",
+   "pages": [
+    "vpn_keys"
+   ]
+  }
+ ],
+ "vpn_probes": [
+  "udp",
+  "dns",
+  "pinned",
+  "doh",
+  "relay",
+  "cloudflare"
+ ],
+ "public_rows": [
+  {
+   "name": "languagetool",
+   "public_url": "languagetool.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "languagetool.mesh.diegonmarcos.com:8010",
+   "category": "tools",
+   "service": "languagetool"
+  },
+  {
+   "name": "c3-infra-api",
+   "public_url": "api.diegonmarcos.com/c3-infra-api",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "c3-infra-api.mesh.diegonmarcos.com:8081",
+   "category": "sec",
+   "service": "c3-infra-api"
+  },
+  {
+   "name": "c3-public-api",
+   "public_url": "api.diegonmarcos.com/pub",
+   "auth": "two_factor",
+   "vm": "oci-E2-f_1",
+   "private_dns": "c3-public-api.mesh.diegonmarcos.com:8087",
+   "category": "obs",
+   "service": "c3-public-api"
+  },
+  {
+   "name": "c3-services-api",
+   "public_url": "api.diegonmarcos.com/c3-services-api",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "c3-services-api.mesh.diegonmarcos.com:8082",
+   "category": "obs",
+   "service": "c3-services-api"
+  },
+  {
+   "name": "cloud-drive-mcp",
+   "public_url": "mcp.diegonmarcos.com/cloud-drive-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "drive-mcp.mesh.diegonmarcos.com:3109",
+   "category": "app",
+   "service": "cloud-drive-mcp"
+  },
+  {
+   "name": "cloud-infra-mcp",
+   "public_url": "mcp.diegonmarcos.com/c3-infra-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "c3-infra-mcp.mesh.diegonmarcos.com:3100",
+   "category": "sec",
+   "service": "cloud-infra-mcp"
+  },
+  {
+   "name": "cloud-mail-mcp",
+   "public_url": "mcp.diegonmarcos.com/mail-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "mail-mcp.mesh.diegonmarcos.com:3103",
+   "category": "app",
+   "service": "cloud-mail-mcp"
+  },
+  {
+   "name": "cloud-mattermost-mcp",
+   "public_url": "mcp.diegonmarcos.com/mattermost-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "mattermost-mcp.mesh.diegonmarcos.com:3102",
+   "category": "app",
+   "service": "cloud-mattermost-mcp"
+  },
+  {
+   "name": "cloud-services-mcp",
+   "public_url": "mcp.diegonmarcos.com/c3-services-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "c3-services-mcp.mesh.diegonmarcos.com:3101",
+   "category": "obs",
+   "service": "cloud-services-mcp"
+  },
+  {
+   "name": "cloud-superapp-mcp",
+   "public_url": "mcp.diegonmarcos.com/cloud-superapp-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "superapp-mcp.mesh.diegonmarcos.com:3110",
+   "category": "app",
+   "service": "cloud-superapp-mcp"
+  },
+  {
+   "name": "google-personal-mcp",
+   "public_url": "mcp.diegonmarcos.com/g-personal",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "g-personal-mcp.mesh.diegonmarcos.com:3106",
+   "category": "app",
+   "service": "google-personal-mcp"
+  },
+  {
+   "name": "google-workspace-mcp",
+   "public_url": "mcp.diegonmarcos.com/g-workspace",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "g-workspace-mcp.mesh.diegonmarcos.com:3104",
+   "category": "app",
+   "service": "google-workspace-mcp"
+  },
+  {
+   "name": "http-to-smtp-proxy-api",
+   "public_url": "api.diegonmarcos.com/http-to-smtp-proxy-api",
+   "auth": "bearer",
+   "vm": "gcp-E2-f_0",
+   "private_dns": "http-to-smtp-proxy-api.mesh.diegonmarcos.com:8090",
+   "category": "app",
+   "service": "http-to-smtp-proxy-api"
+  },
+  {
+   "name": "gitea",
+   "public_url": "git.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "gitea.mesh.diegonmarcos.com:3002",
+   "category": "data",
+   "service": "gitea"
+  },
+  {
+   "name": "cloud-spec",
+   "public_url": "cloud.diegonmarcos.com/spec",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "c3-spec.mesh.diegonmarcos.com:3080",
+   "category": "tools",
+   "service": "cloud-spec"
+  },
+  {
+   "name": "dagu",
+   "public_url": "workflows.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "dagu.mesh.diegonmarcos.com:8070",
+   "category": "tools",
+   "service": "dagu"
+  },
+  {
+   "name": "dbgate",
+   "public_url": "db.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "dbgate.mesh.diegonmarcos.com:8086",
+   "category": "tools",
+   "service": "dbgate"
+  },
+  {
+   "name": "matomo-hybrid",
+   "public_url": "analytics.diegonmarcos.com/matomo",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "matomo.mesh.diegonmarcos.com:8080",
+   "category": "tools",
+   "service": "matomo"
+  },
+  {
+   "name": "ntfy",
+   "public_url": "rss.diegonmarcos.com",
+   "auth": "ntfy-3tier",
+   "vm": "oci-A1-f_0",
+   "private_dns": "ntfy.mesh.diegonmarcos.com:8090",
+   "category": "tools",
+   "service": "ntfy"
+  },
+  {
+   "name": "openobserve",
+   "public_url": "analytics.diegonmarcos.com/openobserve",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "openobserve.mesh.diegonmarcos.com:5080",
+   "category": "tools",
+   "service": "openobserve"
+  },
+  {
+   "name": "umami",
+   "public_url": "analytics.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-E2-f_1",
+   "private_dns": "umami.mesh.diegonmarcos.com:3006",
+   "category": "tools",
+   "service": "umami"
+  },
+  {
+   "name": "authelia",
+   "public_url": "auth.diegonmarcos.com",
+   "auth": "bypass",
+   "vm": "gcp-E2-f_0",
+   "private_dns": "authelia.mesh.diegonmarcos.com:9091",
+   "category": "sec",
+   "service": "authelia"
+  },
+  {
+   "name": "crowdsec",
+   "public_url": "crowdsec.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "crowdsec.mesh.diegonmarcos.com:8088",
+   "category": "sec",
+   "service": "crowdsec"
+  },
+  {
+   "name": "cloud-cgc-pub-mcp",
+   "public_url": "mcp.diegonmarcos.com/cloud-cgc-pub-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105",
+   "category": "obs",
+   "service": "cloud-cgc-pub-mcp"
+  },
+  {
+   "name": "cloud-cgc-pvt-mcp",
+   "public_url": "mcp.diegonmarcos.com/cloud-cgc-pvt-mcp",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "cloud-cgc-pvt-mcp:3107",
+   "category": "obs",
+   "service": "cloud-cgc-pub-mcp"
+  },
+  {
+   "name": "mattermost",
+   "public_url": "chat.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "mattermost.mesh.diegonmarcos.com:8065",
+   "category": "app",
+   "service": "chat-mattermost"
+  },
+  {
+   "name": "continuwuity",
+   "public_url": "matrix.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "matrix-continuwuity.mesh.diegonmarcos.com:8008",
+   "category": "app",
+   "service": "matrix-continuwuity"
+  },
+  {
+   "name": "matrix-element",
+   "public_url": "messenger.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "matrix-element.mesh.diegonmarcos.com:8083",
+   "category": "app",
+   "service": "matrix-element"
+  },
+  {
+   "name": "stalwart",
+   "public_url": "jmap.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-E2-f_0",
+   "private_dns": "stalwart.mesh.diegonmarcos.com:2443",
+   "category": "app",
+   "service": "stalwart"
+  },
+  {
+   "name": "scrappers-api",
+   "public_url": "api.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "scrappers-api.mesh.diegonmarcos.com:3020",
+   "category": "data",
+   "service": "scrappers-api"
+  },
+  {
+   "name": "fin-api",
+   "public_url": "api.diegonmarcos.com/fin-api",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "fin-api.mesh.diegonmarcos.com:8340",
+   "category": "fin",
+   "service": "fin-api"
+  },
+  {
+   "name": "photoprism_app",
+   "public_url": "photos.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "photoprism.mesh.diegonmarcos.com:3013",
+   "category": "app",
+   "service": "photoprism"
+  },
+  {
+   "name": "playlist-syncer",
+   "public_url": "playlist.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "playlist-syncer.mesh.diegonmarcos.com:8090",
+   "category": "app",
+   "service": "playlist-syncer"
+  },
+  {
+   "name": "calendar-radicale",
+   "public_url": "cal.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "calendar.mesh.diegonmarcos.com:5232",
+   "category": "app",
+   "service": "calendar-radicale"
+  },
+  {
+   "name": "code-server",
+   "public_url": "ide.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "code-server.mesh.diegonmarcos.com:8443",
+   "category": "app",
+   "service": "code-server"
+  },
+  {
+   "name": "contacts-radicale",
+   "public_url": "contacts.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "contacts.mesh.diegonmarcos.com:5233",
+   "category": "app",
+   "service": "contacts-radicale"
+  },
+  {
+   "name": "etherpad_app",
+   "public_url": "app.diegonmarcos.com/etherpad",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "etherpad.mesh.diegonmarcos.com:3012",
+   "category": "app",
+   "service": "etherpad"
+  },
+  {
+   "name": "filebrowser_app",
+   "public_url": "app.diegonmarcos.com/filebrowser",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "filebrowser.mesh.diegonmarcos.com:3015",
+   "category": "app",
+   "service": "filebrowser"
+  },
+  {
+   "name": "grist_app",
+   "public_url": "sheets.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "grist.mesh.diegonmarcos.com:3011",
+   "category": "app",
+   "service": "grist"
+  },
+  {
+   "name": "hedgedoc_app",
+   "public_url": "app.diegonmarcos.com/hedgedoc",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "hedgedoc.mesh.diegonmarcos.com:3018",
+   "category": "app",
+   "service": "hedgedoc"
+  },
+  {
+   "name": "paca-gateway",
+   "public_url": "paca.diegonmarcos.com",
+   "auth": "two_factor",
+   "vm": "oci-A1-f_0",
+   "private_dns": "paca.mesh.diegonmarcos.com:8095",
+   "category": "app",
+   "service": "paca"
+  },
+  {
+   "name": "send_app",
+   "public_url": "send.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "send.mesh.diegonmarcos.com:3016",
+   "category": "app",
+   "service": "send"
+  },
+  {
+   "name": "vaultwarden",
+   "public_url": "vault.diegonmarcos.com",
+   "auth": "none",
+   "vm": "oci-A1-f_0",
+   "private_dns": "vaultwarden.app:8880",
+   "category": "mic",
+   "service": "vaultwarden"
+  }
+ ],
+ "public_auth_tiers": [
+  "two_factor",
+  "bearer",
+  "ntfy-3tier"
+ ],
+ "public_open_tiers": [
+  "none",
+  "bypass"
+ ],
+ "c3_endpoints": [
+  {
+   "id": "ai-gateway",
+   "kind": "ai",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://my-ai-api.mesh.diegonmarcos.com:3217",
+   "source": "cloud-u-containers/user-ai_my-ai-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "embeddings-api",
+   "kind": "ai",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://embeddings-api.mesh.diegonmarcos.com:7997",
+   "source": "cloud-u-containers/infra-ai_embeddings-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "ollama",
+   "kind": "ai",
+   "policy": "mesh_only",
+   "health": "/api/tags",
+   "public_url": null,
+   "mesh_url": "http://my-ai-api.mesh.diegonmarcos.com:12436",
+   "source": "cloud-u-containers/user-ai_my-ai-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "jmap",
+   "kind": "mail",
+   "policy": "mesh_first",
+   "health": "/.well-known/jmap",
+   "public_url": "https://jmap.diegonmarcos.com",
+   "mesh_url": "http://stalwart.mesh.diegonmarcos.com:2080",
+   "source": "cloud-u-containers/user-comm_tools-stalwart/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "git-proxy-api",
+   "kind": "git",
+   "policy": "mesh_only",
+   "health": "/",
+   "public_url": null,
+   "mesh_url": "http://git-proxy-api.mesh.diegonmarcos.com:8123",
+   "source": "cloud-u-containers/infra-api_git-proxy-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "gitea",
+   "kind": "git",
+   "policy": "mesh_first",
+   "health": "/api/healthz",
+   "public_url": "https://git.diegonmarcos.com",
+   "mesh_url": "http://gitea.mesh.diegonmarcos.com:3002",
+   "source": "cloud-u-containers/infra-dat_gitea/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "authelia",
+   "kind": "auth",
+   "policy": "mesh_first",
+   "health": "/api/health",
+   "public_url": "https://auth.diegonmarcos.com",
+   "mesh_url": "http://authelia.mesh.diegonmarcos.com:9091",
+   "source": "cloud-u-containers/infra-sec_authelia/build.json",
+   "auth": "sso",
+   "aliases": [
+    "sso.diegonmarcos.com",
+    "account.diegonmarcos.com"
+   ],
+   "route_paths": [
+    "/api/health"
+   ]
+  },
+  {
+   "id": "c3-public-api",
+   "kind": "api",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/c3-public-api",
+   "mesh_url": "http://c3-public-api.mesh.diegonmarcos.com:8087",
+   "source": "cloud-u-containers/infra-api_c3-public-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/health",
+    "/ready",
+    "/analytics",
+    "/fleet",
+    "/c3bot"
+   ]
+  },
+  {
+   "id": "ntfy",
+   "kind": "push",
+   "policy": "mesh_first",
+   "health": "/v1/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/ntfy",
+   "mesh_url": "http://ntfy.mesh.diegonmarcos.com:8090",
+   "source": "cloud-u-containers/infra-obs_ntfy/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/"
+   ]
+  },
+  {
+   "id": "motis-api",
+   "kind": "api",
+   "policy": "mesh_first",
+   "health": "/api/v1/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/motis-api",
+   "mesh_url": "http://motis-api.mesh.diegonmarcos.com:8093",
+   "source": "cloud-u-containers/infra-api_motis-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/api"
+   ]
+  },
+  {
+   "id": "capital-stack-finterm-api",
+   "kind": "api",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://capital-stack-finterm-api.mesh.diegonmarcos.com:8340",
+   "source": "cloud-u-containers/user-fin_capital-stack-finterm-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "c3-infra-api",
+   "kind": "api",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/c3-infra-api",
+   "mesh_url": "http://c3-infra-api.mesh.diegonmarcos.com:8081",
+   "source": "cloud-u-containers/infra-api_c3-infra-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/public/events",
+    "/public/logs",
+    "/apk",
+    "/containers",
+    "/fleet-data"
+   ]
+  },
+  {
+   "id": "news",
+   "kind": "api",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://news-gdelt.diegonmarcos.com",
+   "mesh_url": "http://news-gdelt.mesh.diegonmarcos.com:3019",
+   "source": "cloud-u-containers/user-news_news-gdelt/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/articles",
+    "/timeline",
+    "/tone",
+    "/topics",
+    "/health"
+   ]
+  },
+  {
+   "id": "cgc-pub-mcp",
+   "kind": "mcp",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://mcp.diegonmarcos.com/cloud-cgc-pub-mcp",
+   "mesh_url": "http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105",
+   "source": "cloud-u-containers/user-ai_cloud-cgc-pub-mcp/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/mcp"
+   ]
+  },
+  {
+   "id": "cgc-pvt-mcp",
+   "kind": "mcp",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://cloud-cgc-pvt-mcp.mesh.diegonmarcos.com:3107",
+   "source": "cloud-u-containers/user-ai_cloud-cgc-pub-mcp/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "communication-mcp",
+   "kind": "mcp",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://mcp.diegonmarcos.com/cloudy-apps-communication-mcp",
+   "mesh_url": "http://cloudy-apps-communication-mcp.mesh.diegonmarcos.com:3103",
+   "source": "cloud-u-containers/infra-api_cloudy-apps-communication-mcp/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/v1"
+   ]
+  },
+  {
+   "id": "c3-services-mcp",
+   "kind": "mcp",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://mcp.diegonmarcos.com/c3-services-mcp",
+   "mesh_url": "http://c3-services-mcp.mesh.diegonmarcos.com:3101",
+   "source": "cloud-u-containers/infra-api_cloud-services-mcp/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": [
+    "/mcp"
+   ]
+  },
+  {
+   "id": "languagetool",
+   "kind": "tools",
+   "policy": "mesh_only",
+   "health": "/v2/languages",
+   "public_url": "https://languagetool.diegonmarcos.com",
+   "mesh_url": "http://languagetool.mesh.diegonmarcos.com:8010",
+   "source": "cloud-u-containers/infra-ai_languagetool/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "auth-broker",
+   "kind": "auth",
+   "policy": "mesh_only",
+   "health": "/oauth2/google/health",
+   "public_url": null,
+   "mesh_url": "http://auth-broker.mesh.diegonmarcos.com:4180",
+   "source": "cloud-u-containers/infra-sec_auth-broker/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "tokens-api",
+   "kind": "tokens",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/tokens-api",
+   "mesh_url": "http://tokens-api.mesh.diegonmarcos.com:4184",
+   "source": "cloud-u-containers/infra-sec_tokens-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "cloud-me-api",
+   "kind": "data",
+   "policy": "mesh_first",
+   "health": "/me/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/cloud-me-api",
+   "mesh_url": "http://cloud-me-api.mesh.diegonmarcos.com:8124",
+   "source": "cloud-u-containers/infra-api_cloud-me-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "am-api",
+   "kind": "data",
+   "policy": "mesh_first",
+   "health": "/health",
+   "public_url": "https://c3-pvt.diegonmarcos.com/am-api",
+   "mesh_url": "http://am-api.mesh.diegonmarcos.com:3114",
+   "source": "cloud-u-containers/infra-ai_am-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "vault",
+   "kind": "vault",
+   "policy": "mesh_first",
+   "health": "/alive",
+   "public_url": "https://vault.diegonmarcos.com",
+   "mesh_url": "http://vaultwarden.mesh.diegonmarcos.com:8880",
+   "source": "cloud-u-containers/user-vault_vaultwarden/build.json",
+   "auth": "mtls",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "browser-headless",
+   "kind": "tools",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://cloudy-browser-headless.mesh.diegonmarcos.com:3118",
+   "source": "cloud-u-containers/user-data_cloudy-browser-headless/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  },
+  {
+   "id": "scrapper-api",
+   "kind": "tools",
+   "policy": "mesh_only",
+   "health": "/health",
+   "public_url": null,
+   "mesh_url": "http://cloudy-browser-scrapper-api.mesh.diegonmarcos.com:3020",
+   "source": "cloud-u-containers/user-data_cloudy-browser-scrapper-api/build.json",
+   "auth": "",
+   "aliases": [],
+   "route_paths": []
+  }
+ ]
+}

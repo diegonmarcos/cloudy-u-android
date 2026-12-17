@@ -401,41 +401,38 @@
     "devops.build.secrets_status"
    ]
   },
-  "network/vpn/tiers": {
+  "network/vpn/vpn_tiers": {
    "api": [],
    "mcp": []
   },
-  "network/vpn/health": {
+  "network/vpn/vpn_health": {
    "api": [],
    "mcp": []
   },
-  "network/vpn/peers": {
+  "network/vpn/vpn_peers": {
    "api": [],
    "mcp": []
   },
-  "network/vpn/probes": {
+  "network/vpn/vpn_keys": {
    "api": [],
    "mcp": []
   },
-  "network/vpn/keys": {
+  "network/routing/rt_public": {
    "api": [],
    "mcp": []
   },
-  "network/net_public_auth": {
+  "network/routing/rt_private": {
    "api": [],
    "mcp": []
   },
-  "network/net_public_open": {
-   "api": [],
-   "mcp": []
-  },
-  "network/net_c3": {
-   "api": [],
-   "mcp": []
-  },
-  "network/net_dns": {
+  "network/routing/rt_dns": {
    "api": [
-    "/cloud-data/dns-services",
+    "/cloud-data/dns-services"
+   ],
+   "mcp": []
+  },
+  "network/routing/rt_caddy": {
+   "api": [
     "/cloud-data/caddy-routes"
    ],
    "mcp": [
@@ -472,6 +469,10 @@
     "obs.notify.*",
     "devops.telegram.*"
    ]
+  },
+  "network/vpn/net/hub": {
+   "api": [],
+   "mcp": []
   }
  }
 }

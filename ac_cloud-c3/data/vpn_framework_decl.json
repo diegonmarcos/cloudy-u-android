@@ -277,9 +277,9 @@
     {"id": "mesh_cert", "unread": "UNTESTED", "label": "Mesh wildcard certificate", "kind": "link", "source": "hub_read", "row": "l6.tls.mesh_wildcard", "fields": ["issuer", "SAN", "days to expiry"], "actions": ["open_dns_caddy"], "what": "Owned by DNS & Caddy; linked, not recomputed here."}
   ],
   "pages": {
-    "_doc": "What each Network > VPN page (build.json ui.sections[network].pages[vpn].pages) shows: the blocks in order and the layers whose rows it lists. `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
+    "_doc": "What each Network > VPN page (build.json ui.sections[network].pages, the vpn group) shows: the blocks in order and the layers whose rows it lists. `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
     "vpn_tiers": {"blocks": ["strip", "selector", "tier_cards", "matrix", "actions", "legacy"], "layers": ["L0", "L1", "L2", "L3"]},
-    "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "actions", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"]},
+    "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "actions", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"], "include": ["vpn_probes"]},
     "vpn_peers": {"blocks": ["strip", "selector", "peers", "actions", "legacy"], "layers": []},
     "vpn_probes": {"blocks": ["strip", "selector", "actions", "diff", "matrix", "rows", "legacy"], "layers": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]},
     "vpn_keys": {"blocks": ["strip", "selector", "keys", "actions", "legacy"], "layers": [], "secure": true}

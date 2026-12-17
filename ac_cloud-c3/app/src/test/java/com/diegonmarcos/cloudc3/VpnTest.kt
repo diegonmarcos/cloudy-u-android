@@ -39,10 +39,9 @@ class VpnTest {
     @Test
     fun `#2012 the VPN group moved from Ops to the Network tab, first, with a page per pillar`() {
         assertFalse("vpn left Ops", ops.map(::id).contains("vpn"))
-        assertEquals("vpn", id(network.first()))
-        val vpn = network.first { id(it) == "vpn" }["pages"]!!.jsonArray.map { id(it.jsonObject) }
-        // #2047 Topo (the former Ops > Network, id net) opens the group, just before Tiers
-        assertEquals(listOf("net") + VpnTags.VIEWS.map { "vpn_$it" }, vpn)
+        // #2167 the VPN row is Health | Topo | Tiers | Peers | Keys, flat pages of the Network tab (Probes is a section of Health, the id vpn_probes an alias)
+        assertEquals(listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), network.map(::id).take(5))
+        assertEquals(listOf("health", "tiers", "peers", "keys", "probes"), VpnTags.VIEWS.take(5).sortedBy { listOf("health", "tiers", "peers", "keys", "probes").indexOf(it) })
     }
 
     @Test

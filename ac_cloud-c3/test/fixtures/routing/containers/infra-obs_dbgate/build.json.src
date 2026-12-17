@@ -1,0 +1,84 @@
+{
+  "name": "dbgate",
+  "taxonomy": {"group": "Infra Apps", "category": "Ops-Observability"},
+  "description": "DBGate - Universal database manager for all cloud databases",
+  "dns": "dbgate.mesh.diegonmarcos.com",
+  "ports": {
+    "app": 8086
+  },
+  "category": "tools",
+  "domain": "db.diegonmarcos.com",
+  "deploy": {
+    "host": "oci-apps",
+    "remote_path": "/opt/containers/dbgate",
+    "compose_flags": "--build"
+  },
+  "proxy": {
+    "primary": {
+      "domain": "db.diegonmarcos.com",
+      "auth": "two_factor"
+    }
+  },
+  "health": {
+    "path": "/"
+  },
+  "monitoring": {
+    "tls_check": true,
+    "dns_check": true,
+    "endpoint_check": true
+  },
+  "backup": {
+    "enabled": true,
+    "volumes": [
+      "dbgate_data"
+    ]
+  },
+  "timezone": "Europe/Madrid",
+  "containers": {
+    "app": {
+      "container_name": "dbgate",
+      "image": "dbgate/dbgate:latest",
+      "port": 8086,
+      "port_env": "PORT",
+      "dns": "dbgate.mesh.diegonmarcos.com",
+      "public": true,
+      "proxy": {
+        "domain": "db.diegonmarcos.com",
+        "auth": "two_factor"
+      },
+      "healthcheck": "/",
+      "monitoring": {
+        "tls_check": true,
+        "dns_check": true,
+        "endpoint_check": true
+      },
+      "volumes": [
+        "dbgate_data:/root/.dbgate"
+      ],
+      "env_file": true,
+      "depends_on": [],
+      "resources": {
+        "reservations": {
+          "memory": "64M"
+        }
+      },
+      "read_only": false,
+      "protocol": "http"
+    }
+  },
+  "docker": {
+    "registry": "ghcr.io/diegonmarcos",
+    "image": "dbgate",
+    "dockerfile": "Dockerfile",
+    "arch": "arm64",
+    "runtime_packages": {
+      "apt": "wget"
+    }
+  },
+  "secrets": {
+    "escape_dollars": true
+  },
+  "build": {
+    "headers_enforced": true
+  }
+}

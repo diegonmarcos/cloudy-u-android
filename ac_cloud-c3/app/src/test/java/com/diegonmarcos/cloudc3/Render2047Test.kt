@@ -93,7 +93,7 @@ class Render2047Test {
         val services = page("projects", "prj-unix-cloudy_services")
         val mailSvc = page("projects", "svc_mail")
         val mailTopo = page("projects", "mail")
-        val vpn = page("network", "vpn")
+        val vpnRow = nav.section("network")!!.groups.first { it.id == "vpn" }.pages
         val topo = page("network", "net")
         val ops = nav.section("ops")!!
         compose.setContent {
@@ -107,7 +107,7 @@ class Render2047Test {
                     Strip("... > Services > Mail", mailSvc.pages, "mail")
                     Strip("... > Mail > Mail-Topo (the former Ops > Mail)", mailTopo.pages, "mail_tables")
                     Strip("... > Mail > Containers", mailSvc.pages.first { it.label == "Containers" }.pages, "svc_mail_containers_table")
-                    Strip("Network > VPN (Topo before Tiers)", vpn.pages, "net")
+                    Strip("Network > VPN row (Health | Topo | Tiers | Peers | Keys)", vpnRow, "net")
                     Strip("Network > VPN > Topo (the former Ops > Network)", topo.pages, "net_wgmesh")
                     Strip("Obsv (was Ops)", ops.pages, "analytics")
                     Strip("Obsv > Logs (was Obsv > Obsv)", ops.pages.first { it.id == "obs" }.pages, "obs_logs")

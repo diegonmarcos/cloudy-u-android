@@ -1,0 +1,1390 @@
+{
+ "routes": [
+  {
+   "domain": "languagetool.diegonmarcos.com",
+   "upstream": "10.0.0.6:8010",
+   "auth": "none",
+   "wg_only": true,
+   "comment": "LanguageTool grammar/spell-check HTTP API — rules-only, no n-grams, WG-only sidecar on oci-apps"
+  },
+  {
+   "domain": "git.diegonmarcos.com",
+   "upstream": "10.0.0.6:3002",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "wg_only": true,
+   "strip_authorization": true,
+   "identity": {
+    "header": "X-WEBAUTH-USER",
+    "bearer": {
+     "claude-admin": "diego"
+    },
+    "session": {
+     "me@diegonmarcos.com": "diego"
+    },
+    "_doc": "Which gitea user each identity the edge validated acts as (gitea reverse-proxy authentication). `bearer` is keyed by the fleet client_id introspect-proxy returns in X-Auth-User; `session` by the Authelia username forward_auth returns in Remote-User — the cloud-drive app reaches gitea with the Authelia session cookie, never a bearer, so without that row the phone could not see a private repo. The hub caddy strips any inbound `header` before forward_auth, sets it only from these tables, and answers 403 for a validated identity that has no row: an unmapped client never falls through to anonymous or to a default user. `diego` is the only human gitea account and owns every repo. Add a row here, not anywhere else."
+   },
+   "comment": "Self-hosted Git service"
+  },
+  {
+   "domain": "mesh.diegonmarcos.com",
+   "upstream": "10.0.0.6:8084",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_configs/cloud-c3/",
+   "wg_only": true,
+   "comment": "Read-only data-driven control panel for the WireGuard mesh + wstunnel TCP/443 fallback. Mimics Headscale's UI shape but holds zero state and exposes zero mutations — pure observability over the existing declarative VPN data (cloud-data-topology.json + bb-net_vpn/build.json + terraform.json). Snapshot is frozen at deploy time; the page hydrates from PORTAL_DATA, no runtime fetch."
+  },
+  {
+   "domain": "vpn.diegonmarcos.com",
+   "upstream": "10.0.0.4:8080",
+   "auth": "none",
+   "comment": "WireGuard-over-TCP/443 fallback for hostile networks (airport / hotel / corporate guest Wi-Fi blocking UDP). Sibling to bb-net_wireguard-mesh (the panel) — this folder owns the wstunnel-server that terminates WSS on gcp-proxy and forwards UDP to the kernel WG listener at 127.0.0.1:51820. UDP/51820 remains the primary transport; this kicks in only when clients can't reach UDP."
+  },
+  {
+   "domain": "workflows.diegonmarcos.com",
+   "upstream": "10.0.0.6:8070",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_configs/cloud-c3/",
+   "wg_only": true,
+   "comment": "Dagu - Lightweight DAG-based workflow scheduler"
+  },
+  {
+   "domain": "db.diegonmarcos.com",
+   "upstream": "10.0.0.6:8086",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_configs/cloud-c3/",
+   "wg_only": true,
+   "comment": "DBGate - Universal database manager for all cloud databases"
+  },
+  {
+   "domain": "auth.diegonmarcos.com",
+   "upstream": "172.16.101.3:9091",
+   "bypass_paths": [
+    "/.well-known/openid-configuration",
+    "/api/oidc/token",
+    "/jwks.json"
+   ],
+   "comment": "SSO and 2FA authentication portal"
+  },
+  {
+   "domain": "crowdsec.diegonmarcos.com",
+   "upstream": "10.0.0.6:8088",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_configs/cloud-c3/",
+   "wg_only": true,
+   "comment": "CrowdSec behavioral IDS/IPS engine — DORMANT placeholder (Cloudflare-off fallback). Container runs but detects/remediates nothing: empty acquisition, online API (CAPI) disabled, no bouncers wired."
+  },
+  {
+   "domain": "chat.diegonmarcos.com",
+   "upstream": "10.0.0.6:8065",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-chat/",
+   "wg_only": true,
+   "bypass_paths": [
+    "/api/v4/*"
+   ],
+   "comment": "Mattermost team chat (TE 11.x ESR) with ntfy bridge and C3 command bot"
+  },
+  {
+   "domain": "webmail.diegonmarcos.com",
+   "upstream": "10.0.0.6:3000",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-mail/",
+   "wg_only": true,
+   "comment": "Cloud Webmail — Stalwart-native JMAP webmail with multi-account/multi-server (webmail.diegonmarcos.com); OUR build of bulwarkmail/webmail 1.9.2. Replaces SnappyMail."
+  },
+  {
+   "domain": "matrix.diegonmarcos.com",
+   "upstream": "10.0.0.6:8008",
+   "auth": "none",
+   "comment": "Continuwuity Matrix homeserver (maintained conduwuit fork, Rust/RocksDB) — central hub for chat bridges. Federation enabled via .well-known delegation over :443."
+  },
+  {
+   "domain": "messenger.diegonmarcos.com",
+   "upstream": "10.0.0.6:8083",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-matrix/",
+   "wg_only": true,
+   "comment": "Element Web — browser Matrix client for the Continuwuity homeserver. Served at messenger.diegonmarcos.com behind Authelia 2FA."
+  },
+  {
+   "domain": "jmap.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "auth": "none",
+   "wg_only": true,
+   "security_import": "security_jmap",
+   "max_upload": "50MB",
+   "comment": "Stalwart Mail Server — JMAP webmail backend (jmap.diegonmarcos.com)"
+  },
+  {
+   "domain": "photos.diegonmarcos.com",
+   "upstream": "10.0.0.6:3013",
+   "landing_page": "myphotos",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-gallery/",
+   "wg_only": true,
+   "comment": "PhotoPrism AI-powered photo management (oci-flex-1)"
+  },
+  {
+   "domain": "playlist.diegonmarcos.com",
+   "upstream": "10.0.0.6:8101",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-media/",
+   "wg_only": true,
+   "bypass_paths": [
+    "/api/auth/spotify/callback",
+    "/api/auth/youtube/callback"
+   ],
+   "comment": "Spotube — bidirectional Spotify <-> YouTube Music playlist sync (playlist.diegonmarcos.com). Self-hosted Soundiiz alternative."
+  },
+  {
+   "domain": "cal.diegonmarcos.com",
+   "upstream": "10.0.0.6:5232",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-tasks/",
+   "wg_only": true,
+   "comment": "Radicale CalDAV server (calendars only) — cal.diegonmarcos.com"
+  },
+  {
+   "domain": "notes-sync.diegonmarcos.com",
+   "upstream": "10.0.0.6:8098",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "wg_only": true,
+   "comment": "Cloud Notes sync server: Yjs documents (Hocuspocus) and the HTTP delta API at notes-sync.diegonmarcos.com behind the edge gate (fleet Bearer or Authelia). Built by cloud-u-android ship-cloud-notes.yml (ghcr.io/diegonmarcos/cloud-notes-sync)."
+  },
+  {
+   "domain": "notes.diegonmarcos.com",
+   "upstream": "10.0.0.6:8097",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "wg_only": true,
+   "comment": "Cloud Notes web: the notes app (Miro + Notion + Obsidian) served as static files at notes.diegonmarcos.com behind the edge gate (Authelia 2FA or fleet Bearer). Built by cloud-u-android ship-cloud-notes.yml (ghcr.io/diegonmarcos/cloud-notes-web)."
+  },
+  {
+   "domain": "ide.diegonmarcos.com",
+   "upstream": "10.0.0.6:8443",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_agi/cloud-myterminal/",
+   "wg_only": true,
+   "comment": "VS Code IDE (ide.diegonmarcos.com)"
+  },
+  {
+   "domain": "contacts.diegonmarcos.com",
+   "upstream": "10.0.0.6:5233",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-contacts/",
+   "wg_only": true,
+   "comment": "Radicale CardDAV server (contacts / address books) — contacts.diegonmarcos.com"
+  },
+  {
+   "domain": "sheets.diegonmarcos.com",
+   "upstream": "10.0.0.6:3011",
+   "auth": "none",
+   "wg_only": true,
+   "comment": "Grist spreadsheet/database (sheets.diegonmarcos.com)"
+  },
+  {
+   "domain": "send.diegonmarcos.com",
+   "upstream": "10.0.0.6:3016",
+   "auth": "none",
+   "wg_only": true,
+   "comment": "Send — self-hosted end-to-end encrypted ephemeral file sharing (timvisee/send, Firefox Send fork). Files encrypted client-side; server sees only ciphertext. Links self-destruct after configured downloads or time."
+  },
+  {
+   "domain": "vault.diegonmarcos.com",
+   "upstream": "10.0.0.6:8880",
+   "auth": "none",
+   "wg_only": true,
+   "comment": "Bitwarden password manager",
+   "client_ca_der": [
+    "MIIB1TCCAXygAwIBAgIUevf3KLkiQCrKKq2MzCYDoS+NdskwCgYIKoZIzj0EAwIwNzEbMBkGA1UECgwSZGllZ29ubWFyY29zIGZsZWV0MRgwFgYDVQQDDA92YXVsdC1jbGllbnQtY2EwHhcNMjYxMDIzMTI1ODEwWhcNMzExMDIyMTI1ODEwWjA3MRswGQYDVQQKDBJkaWVnb25tYXJjb3MgZmxlZXQxGDAWBgNVBAMMD3ZhdWx0LWNsaWVudC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABFubJ5cslhgs+rlCkotBQ3dWaC7ZR7Gy4zZDe2x1aTpZkZp6rbe2OlOW6BWDXlHOhdJJTDayu7ewlz2E5FU1BGujZjBkMB0GA1UdDgQWBBRTr62hdUnQiWNp7mhq4BnJvSPcAzAfBgNVHSMEGDAWgBRTr62hdUnQiWNp7mhq4BnJvSPcAzASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNHADBEAiAymasO9OAyzH8F6/bHxCKIuF6dSo4YGb7Tjd8zn5UIIAIgdP6zyq/+sRwuwh2TkultuRgf0V2BJfwcj4A8yuMQGTg="
+   ]
+  },
+  {
+   "domain": "c3-am-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:3114",
+   "auth": "none",
+   "wg_only": true,
+   "container": "am-api",
+   "comment": "c3 container am-api (mesh-only; am-api-http-3114.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-ai-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:4185",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-ai-api",
+   "comment": "c3 container cloudy-ai-api (mesh-only; cloudy-ai-api-http-4185.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-public-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8087",
+   "auth": "none",
+   "wg_only": true,
+   "container": "c3-public-api",
+   "comment": "c3 container c3-public-api (mesh-only; c3-public-api-http-8087.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-drive-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3109",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-drive-mcp",
+   "comment": "c3 container cloud-drive-mcp (mesh-only; cloud-drive-mcp-http-3109.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-infra-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3100",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-infra-mcp",
+   "comment": "c3 container cloud-infra-mcp (mesh-only; cloud-infra-mcp-http-3100.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-mail-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3103",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-mail-mcp",
+   "comment": "c3 container cloud-mail-mcp (mesh-only; cloud-mail-mcp-http-3103.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-mattermost-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3102",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-mattermost-mcp",
+   "comment": "c3 container cloud-mattermost-mcp (mesh-only; cloud-mattermost-mcp-http-3102.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-me-api.diegonmarcos.com",
+   "upstream": "10.0.0.4:8124",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-me-api",
+   "comment": "c3 container cloud-me-api (mesh-only; cloud-me-api-http-8124.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-services-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3101",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-services-mcp",
+   "comment": "c3 container cloud-services-mcp (mesh-only; cloud-services-mcp-http-3101.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-superapp-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3113",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-superapp-mcp",
+   "comment": "c3 container cloud-superapp-mcp (mesh-only; cloud-superapp-mcp-http-3113.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-all-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8082",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-all-api",
+   "comment": "c3 container cloudy-all-api (mesh-only; cloudy-all-api-http-8082.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-all-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3112",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-all-mcp",
+   "comment": "c3 container cloudy-all-mcp (mesh-only; cloudy-all-mcp-http-3112.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-apps-communication-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3103",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-apps-communication-mcp",
+   "comment": "c3 container cloudy-apps-communication-mcp (mesh-only; cloudy-apps-communication-mcp-http-3103.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-apps-drive-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3109",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-apps-drive-mcp",
+   "comment": "c3 container cloudy-apps-drive-mcp (mesh-only; cloudy-apps-drive-mcp-http-3109.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-c3-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8081",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-c3-api",
+   "comment": "c3 container cloudy-c3-api (mesh-only; cloudy-c3-api-http-8081.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-drive-git-proxy-api.diegonmarcos.com",
+   "upstream": "10.0.0.4:8123",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-drive-git-proxy-api",
+   "comment": "c3 container cloudy-drive-git-proxy-api (mesh-only; cloudy-drive-git-proxy-api-http-8123.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-google-personal-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3106",
+   "auth": "none",
+   "wg_only": true,
+   "container": "google-personal-mcp",
+   "comment": "c3 container google-personal-mcp (mesh-only; google-personal-mcp-http-3106.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-google-workspace-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3104",
+   "auth": "none",
+   "wg_only": true,
+   "container": "google-workspace-mcp",
+   "comment": "c3 container google-workspace-mcp (mesh-only; google-workspace-mcp-http-3104.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-gitea.diegonmarcos.com",
+   "upstream": "10.0.0.6:3002",
+   "auth": "none",
+   "wg_only": true,
+   "container": "gitea",
+   "strip_authorization": true,
+   "comment": "c3 container gitea (mesh-only; gitea-http-3002.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-wireguard-mesh.diegonmarcos.com",
+   "upstream": "10.0.0.6:8084",
+   "auth": "none",
+   "wg_only": true,
+   "container": "wireguard-mesh",
+   "comment": "c3 container wireguard-mesh (mesh-only; wireguard-mesh-http-8084.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-spec.diegonmarcos.com",
+   "upstream": "10.0.0.6:3080",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-spec",
+   "comment": "c3 container cloud-spec (mesh-only; cloud-spec-http-3080.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-dagu.diegonmarcos.com",
+   "upstream": "10.0.0.6:8070",
+   "auth": "none",
+   "wg_only": true,
+   "container": "dagu",
+   "comment": "c3 container dagu (mesh-only; dagu-http-8070.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-dbgate.diegonmarcos.com",
+   "upstream": "10.0.0.6:8086",
+   "auth": "none",
+   "wg_only": true,
+   "container": "dbgate",
+   "comment": "c3 container dbgate (mesh-only; dbgate-http-8086.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-matomo-hybrid.diegonmarcos.com",
+   "upstream": "10.0.0.6:8080",
+   "auth": "none",
+   "wg_only": true,
+   "container": "matomo-hybrid",
+   "comment": "c3 container matomo-hybrid (mesh-only; matomo-hybrid-http-8080.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-ntfy.diegonmarcos.com",
+   "upstream": "10.0.0.6:8090",
+   "auth": "none",
+   "wg_only": true,
+   "container": "ntfy",
+   "strip_authorization": true,
+   "comment": "c3 container ntfy (mesh-only; ntfy-http-8090.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-openobserve.diegonmarcos.com",
+   "upstream": "10.0.0.6:5080",
+   "auth": "none",
+   "wg_only": true,
+   "container": "openobserve",
+   "comment": "c3 container openobserve (mesh-only; openobserve-http-5080.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-umami.diegonmarcos.com",
+   "upstream": "10.0.0.6:3006",
+   "auth": "none",
+   "wg_only": true,
+   "container": "umami",
+   "comment": "c3 container umami (mesh-only; umami-http-3006.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-c3bot-relay.diegonmarcos.com",
+   "upstream": "10.0.0.6:3119",
+   "auth": "none",
+   "wg_only": true,
+   "container": "c3bot-relay",
+   "comment": "c3 container c3bot-relay (mesh-only; c3bot-relay-http-3119.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-authelia.diegonmarcos.com",
+   "upstream": "172.16.101.3:9091",
+   "auth": "none",
+   "wg_only": true,
+   "container": "authelia",
+   "comment": "c3 container authelia (mesh-only; authelia-http-9091.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-ai-tokens-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:4184",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-ai-tokens-api",
+   "comment": "c3 container cloudy-ai-tokens-api (mesh-only; cloudy-ai-tokens-api-http-4184.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-crowdsec.diegonmarcos.com",
+   "upstream": "10.0.0.6:8088",
+   "auth": "none",
+   "wg_only": true,
+   "container": "crowdsec",
+   "comment": "c3 container crowdsec (mesh-only; crowdsec-http-8088.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-mcp-oauth.diegonmarcos.com",
+   "upstream": "10.0.0.6:4191",
+   "auth": "none",
+   "wg_only": true,
+   "container": "mcp-oauth",
+   "comment": "c3 container mcp-oauth (mesh-only; mcp-oauth-http-4191.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-cgc-pub-mcp.diegonmarcos.com",
+   "upstream": "10.0.0.6:3105",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-cgc-pub-mcp",
+   "comment": "c3 container cloud-cgc-pub-mcp (mesh-only; cloud-cgc-pub-mcp-http-3105.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-me-cgc-pvt-graph-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8001",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-me-cgc-pvt-graph-api",
+   "comment": "c3 container cloud-me-cgc-pvt-graph-api (mesh-only; cloud-me-cgc-pvt-graph-api-http-8001.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-cgc-pub-graph-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8002",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-cgc-pub-graph-api",
+   "comment": "c3 container cloudy-cgc-pub-graph-api (mesh-only; cloudy-cgc-pub-graph-api-http-8002.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-mattermost.diegonmarcos.com",
+   "upstream": "10.0.0.6:8065",
+   "auth": "none",
+   "wg_only": true,
+   "container": "mattermost",
+   "comment": "c3 container mattermost (mesh-only; mattermost-http-8065.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-webmail.diegonmarcos.com",
+   "upstream": "10.0.0.6:3000",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-webmail",
+   "comment": "c3 container cloud-webmail (mesh-only; cloud-webmail-http-3000.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-continuwuity.diegonmarcos.com",
+   "upstream": "10.0.0.6:8008",
+   "auth": "none",
+   "wg_only": true,
+   "container": "continuwuity",
+   "comment": "c3 container continuwuity (mesh-only; continuwuity-http-8008.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-matrix-element.diegonmarcos.com",
+   "upstream": "10.0.0.6:8083",
+   "auth": "none",
+   "wg_only": true,
+   "container": "matrix-element",
+   "comment": "c3 container matrix-element (mesh-only; matrix-element-http-8083.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-browser-headless.diegonmarcos.com",
+   "upstream": "10.0.0.6:3118",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-browser-headless",
+   "comment": "c3 container cloudy-browser-headless (mesh-only; cloudy-browser-headless-http-3118.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloudy-browser-scrapper-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:3020",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloudy-browser-scrapper-api",
+   "comment": "c3 container cloudy-browser-scrapper-api (mesh-only; cloudy-browser-scrapper-api-http-3020.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-capital-stack-finterm-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:8340",
+   "auth": "none",
+   "wg_only": true,
+   "container": "capital-stack-finterm-api",
+   "comment": "c3 container capital-stack-finterm-api (mesh-only; capital-stack-finterm-api-http-8340.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-capital-stack-finterminal-web.diegonmarcos.com",
+   "upstream": "10.0.0.6:8341",
+   "auth": "none",
+   "wg_only": true,
+   "container": "capital-stack-finterminal-web",
+   "comment": "c3 container capital-stack-finterminal-web (mesh-only; capital-stack-finterminal-web-http-8341.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-photoprism-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3013",
+   "auth": "none",
+   "wg_only": true,
+   "container": "photoprism_app",
+   "comment": "c3 container photoprism_app (mesh-only; photoprism_app-http-3013.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-playlist-syncer.diegonmarcos.com",
+   "upstream": "10.0.0.6:8101",
+   "auth": "none",
+   "wg_only": true,
+   "container": "playlist-syncer",
+   "comment": "c3 container playlist-syncer (mesh-only; playlist-syncer-http-8101.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-capital-stack-news-gdelt-api.diegonmarcos.com",
+   "upstream": "10.0.0.6:3019",
+   "auth": "none",
+   "wg_only": true,
+   "container": "capital-stack-news-gdelt-api",
+   "comment": "c3 container capital-stack-news-gdelt-api (mesh-only; capital-stack-news-gdelt-api-http-3019.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-calendar-radicale.diegonmarcos.com",
+   "upstream": "10.0.0.6:5232",
+   "auth": "none",
+   "wg_only": true,
+   "container": "calendar-radicale",
+   "comment": "c3 container calendar-radicale (mesh-only; calendar-radicale-http-5232.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-notes-sync.diegonmarcos.com",
+   "upstream": "10.0.0.6:8098",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-notes-sync",
+   "comment": "c3 container cloud-notes-sync (mesh-only; cloud-notes-sync-http-8098.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-cloud-notes-web.diegonmarcos.com",
+   "upstream": "10.0.0.6:8097",
+   "auth": "none",
+   "wg_only": true,
+   "container": "cloud-notes-web",
+   "comment": "c3 container cloud-notes-web (mesh-only; cloud-notes-web-http-8097.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-contacts-radicale.diegonmarcos.com",
+   "upstream": "10.0.0.6:5233",
+   "auth": "none",
+   "wg_only": true,
+   "container": "contacts-radicale",
+   "comment": "c3 container contacts-radicale (mesh-only; contacts-radicale-http-5233.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-etherpad-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3012",
+   "auth": "none",
+   "wg_only": true,
+   "container": "etherpad_app",
+   "comment": "c3 container etherpad_app (mesh-only; etherpad_app-http-3012.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-filebrowser-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3015",
+   "auth": "none",
+   "wg_only": true,
+   "container": "filebrowser_app",
+   "comment": "c3 container filebrowser_app (mesh-only; filebrowser_app-http-3015.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-grist-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3011",
+   "auth": "none",
+   "wg_only": true,
+   "container": "grist_app",
+   "comment": "c3 container grist_app (mesh-only; grist_app-http-3011.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-hedgedoc-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3018",
+   "auth": "none",
+   "wg_only": true,
+   "container": "hedgedoc_app",
+   "comment": "c3 container hedgedoc_app (mesh-only; hedgedoc_app-http-3018.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-send-app.diegonmarcos.com",
+   "upstream": "10.0.0.6:3016",
+   "auth": "none",
+   "wg_only": true,
+   "container": "send_app",
+   "comment": "c3 container send_app (mesh-only; send_app-http-3016.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "c3-vaultwarden.diegonmarcos.com",
+   "upstream": "10.0.0.6:8880",
+   "auth": "none",
+   "wg_only": true,
+   "container": "vaultwarden",
+   "comment": "c3 container vaultwarden (mesh-only; vaultwarden-http-8880.mesh.diegonmarcos.com)"
+  },
+  {
+   "domain": "cloud-account.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-account",
+   "web": {
+    "_doc": "#876 Cloud Account as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-account-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-account-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Account.wasm.zip",
+    "gh_asset": "Cloud-Account.wasm.zip",
+    "portal_slug": "cloud-account",
+    "entry": "index.html",
+    "tester": "test-account-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-account/"
+   },
+   "comment": "APK cloud-account: web target wasm bundle cloud-account (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-browser.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-browser",
+   "web": {
+    "_doc": "#876 Cloud Browser as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-browser-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-browser-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Browser.wasm.zip",
+    "gh_asset": "Cloud-Browser.wasm.zip",
+    "portal_slug": "cloud-browser",
+    "entry": "index.html",
+    "tester": "test-browser-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-browser/"
+   },
+   "comment": "APK cloud-browser: web target wasm bundle cloud-browser (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-c3.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_configs/cloud-c3/",
+   "apk": "cloud-c3",
+   "web": {
+    "_doc": "#876 Cloud C3 as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-c3-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-c3-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-C3.wasm.zip",
+    "gh_asset": "Cloud-C3.wasm.zip",
+    "portal_slug": "cloud-c3",
+    "entry": "index.html",
+    "tester": "test-c3-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-c3/"
+   },
+   "comment": "APK cloud-c3: web target wasm bundle cloud-c3 (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-c3-morpheus.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-c3-morpheus",
+   "comment": "APK cloud-c3-morpheus: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-c3-watchdog.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-c3-watchdog",
+   "comment": "APK cloud-c3-watchdog: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-c3-watchtower.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-c3-watchtower",
+   "comment": "APK cloud-c3-watchtower: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-calc.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-calc",
+   "web": {
+    "_doc": "#876 the calculator as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-calc-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-calc-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`, then diegonmarcos.github.io is told (repository_dispatch cloud-web-refresh). The page is a mocked shell: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, Calculator > Calc is a working keypad, every other page says it lives in the Android app (no libqalculate engine on the web). The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Calc.wasm.zip",
+    "gh_asset": "Cloud-Calc.wasm.zip",
+    "portal_slug": "cloud-calc",
+    "entry": "index.html",
+    "tester": "test-calc-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-calc/"
+   },
+   "comment": "APK cloud-calc: web target wasm bundle cloud-calc (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-camera.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-camera",
+   "web": {
+    "_doc": "#876 Cloud Camera as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-camera-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-camera-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Camera.wasm.zip",
+    "gh_asset": "Cloud-Camera.wasm.zip",
+    "portal_slug": "cloud-camera",
+    "entry": "index.html",
+    "tester": "test-camera-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-camera/"
+   },
+   "comment": "APK cloud-camera: web target wasm bundle cloud-camera (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-chat.diegonmarcos.com",
+   "upstream": "10.0.0.6:8065",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-chat/",
+   "apk": "cloud-chat",
+   "web": {
+    "kind": "container",
+    "target": "mattermost"
+   },
+   "comment": "APK cloud-chat: web target container mattermost"
+  },
+  {
+   "domain": "cloud-code.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-code",
+   "web": {
+    "_doc": "#876 Cloud Code as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-code-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-code-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: this app declares no bottom-nav island, so the page is one dense list of mock data. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Code.wasm.zip",
+    "gh_asset": "Cloud-Code.wasm.zip",
+    "portal_slug": "cloud-code",
+    "entry": "index.html",
+    "tester": "test-code-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-code/"
+   },
+   "comment": "APK cloud-code: web target wasm bundle cloud-code (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-contacts.diegonmarcos.com",
+   "upstream": "10.0.0.6:5233",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-contacts/",
+   "apk": "cloud-contacts",
+   "web": {
+    "kind": "container",
+    "target": "contacts-radicale"
+   },
+   "comment": "APK cloud-contacts: web target container contacts-radicale"
+  },
+  {
+   "domain": "cloud-dialer.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-dialer",
+   "web": {
+    "_doc": "#876 Cloud Dialer as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-dialer-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-dialer-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Dialer.wasm.zip",
+    "gh_asset": "Cloud-Dialer.wasm.zip",
+    "portal_slug": "cloud-dialer",
+    "entry": "index.html",
+    "tester": "test-dialer-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-dialer/"
+   },
+   "comment": "APK cloud-dialer: web target wasm bundle cloud-dialer (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-drive.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-drive",
+   "web": {
+    "_doc": "#876 Cloud Drive as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-drive-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-drive-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Drive.wasm.zip",
+    "gh_asset": "Cloud-Drive.wasm.zip",
+    "portal_slug": "cloud-drive",
+    "entry": "index.html",
+    "tester": "test-drive-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-drive/"
+   },
+   "comment": "APK cloud-drive: web target wasm bundle cloud-drive (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-gallery.diegonmarcos.com",
+   "upstream": "10.0.0.6:3013",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-gallery/",
+   "apk": "cloud-gallery",
+   "web": {
+    "kind": "container",
+    "target": "photoprism_app"
+   },
+   "comment": "APK cloud-gallery: web target container photoprism_app"
+  },
+  {
+   "domain": "cloud-keyboard.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-keyboard",
+   "comment": "APK cloud-keyboard: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-mail.diegonmarcos.com",
+   "upstream": "10.0.0.6:3000",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-mail/",
+   "apk": "cloud-mail",
+   "web": {
+    "kind": "container",
+    "target": "cloud-webmail"
+   },
+   "comment": "APK cloud-mail: web target container cloud-webmail"
+  },
+  {
+   "domain": "cloud-matrix.diegonmarcos.com",
+   "upstream": "10.0.0.6:8083",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_inboxes/cloud-matrix/",
+   "apk": "cloud-matrix",
+   "web": {
+    "kind": "container",
+    "target": "matrix-element"
+   },
+   "comment": "APK cloud-matrix: web target container matrix-element"
+  },
+  {
+   "domain": "cloud-me.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-me",
+   "web": {
+    "_doc": "#876 Cloud Me as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-me-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-me-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Me.wasm.zip",
+    "gh_asset": "Cloud-Me.wasm.zip",
+    "portal_slug": "cloud-me",
+    "entry": "index.html",
+    "tester": "test-me-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-me/"
+   },
+   "comment": "APK cloud-me: web target wasm bundle cloud-me (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-media-center.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-media-center",
+   "comment": "APK cloud-media-center: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-myterminal.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_agi/cloud-myterminal/",
+   "apk": "cloud-myterminal",
+   "web": {
+    "_doc": "#876 Cloud My Terminal as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-myterminal-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-myterminal-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: this app declares no bottom-nav island, so the page is one dense list of mock data. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Myterminal.wasm.zip",
+    "gh_asset": "Cloud-Myterminal.wasm.zip",
+    "portal_slug": "cloud-myterminal",
+    "entry": "index.html",
+    "tester": "test-myterminal-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-myterminal/"
+   },
+   "comment": "APK cloud-myterminal: web target wasm bundle cloud-myterminal (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-nav.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-nav",
+   "web": {
+    "_doc": "#876 Cloud Nav as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-nav-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-nav-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked shell: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, one page has mock data, the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Nav.wasm.zip",
+    "gh_asset": "Cloud-Nav.wasm.zip",
+    "portal_slug": "cloud-nav",
+    "entry": "index.html",
+    "tester": "test-nav-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-nav/"
+   },
+   "comment": "APK cloud-nav: web target wasm bundle cloud-nav (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-news.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-news",
+   "web": {
+    "_doc": "#876 Cloud News as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-news-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-news-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: this app declares no bottom-nav island, so the page is one dense list of mock data. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-News.wasm.zip",
+    "gh_asset": "Cloud-News.wasm.zip",
+    "portal_slug": "cloud-news",
+    "entry": "index.html",
+    "tester": "test-news-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-news/"
+   },
+   "comment": "APK cloud-news: web target wasm bundle cloud-news (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-notes.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-notes",
+   "web": {
+    "_doc": "#876 Cloud Notes as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-notes-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-notes-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Notes.wasm.zip",
+    "gh_asset": "Cloud-Notes.wasm.zip",
+    "portal_slug": "cloud-notes",
+    "entry": "index.html",
+    "tester": "test-notes-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-notes/"
+   },
+   "comment": "APK cloud-notes: web target wasm bundle cloud-notes (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-office.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-office",
+   "web": {
+    "_doc": "#876 Cloud Office as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-office-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by tests/test-office-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: this app declares no bottom-nav island, so the page is one dense list of mock data. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Office.wasm.zip",
+    "gh_asset": "Cloud-Office.wasm.zip",
+    "portal_slug": "cloud-office",
+    "entry": "index.html",
+    "tester": "test-office-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-office/"
+   },
+   "comment": "APK cloud-office: web target wasm bundle cloud-office (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-search.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-search",
+   "web": {
+    "_doc": "#876 Cloud Search as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-search-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-search-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Search.wasm.zip",
+    "gh_asset": "Cloud-Search.wasm.zip",
+    "portal_slug": "cloud-search",
+    "entry": "index.html",
+    "tester": "test-search-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-search/"
+   },
+   "comment": "APK cloud-search: web target wasm bundle cloud-search (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-store.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-store",
+   "web": {
+    "_doc": "#876 the store as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-store-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-store-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`, then diegonmarcos.github.io is told (repository_dispatch cloud-web-refresh). portal_slug is the tile's apps/<slug>/ folder on the cloud-web portal; entry is the page inside it. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Store.wasm.zip",
+    "gh_asset": "Cloud-Store.wasm.zip",
+    "portal_slug": "cloud-store",
+    "entry": "index.html",
+    "tester": "test-store-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-store/"
+   },
+   "comment": "APK cloud-store: web target wasm bundle cloud-store (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-superapp.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-superapp",
+   "comment": "APK cloud-superapp: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-tasks.diegonmarcos.com",
+   "upstream": "10.0.0.6:5232",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/c_data-apps/cloud-tasks/",
+   "apk": "cloud-tasks",
+   "web": {
+    "kind": "container",
+    "target": "calendar-radicale"
+   },
+   "comment": "APK cloud-tasks: web target container calendar-radicale"
+  },
+  {
+   "domain": "cloud-terminal-nix.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-terminal-nix",
+   "comment": "APK cloud-terminal-nix: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-terminal-termux.diegonmarcos.com",
+   "landing_only": true,
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-terminal-termux",
+   "comment": "APK cloud-terminal-termux: no web target, landing redirect"
+  },
+  {
+   "domain": "cloud-tools-small-llms.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-tools-small-llms",
+   "web": {
+    "_doc": "#876 Cloud Tools Small LLMs as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-tools-small-llms-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-tools-small-llms-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Tools-Small-LLMs.wasm.zip",
+    "gh_asset": "Cloud-Tools-Small-LLMs.wasm.zip",
+    "portal_slug": "cloud-tools-small-llms",
+    "entry": "index.html",
+    "tester": "test-tools-small-llms-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-tools-small-llms/"
+   },
+   "comment": "APK cloud-tools-small-llms: web target wasm bundle cloud-tools-small-llms (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-vault.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-vault",
+   "web": {
+    "_doc": "#876 Cloud Vault as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-vault-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-vault-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Vault.wasm.zip",
+    "gh_asset": "Cloud-Vault.wasm.zip",
+    "portal_slug": "cloud-vault",
+    "entry": "index.html",
+    "tester": "test-vault-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-vault/"
+   },
+   "comment": "APK cloud-vault: web target wasm bundle cloud-vault (Authelia-gated)"
+  },
+  {
+   "domain": "cloud-wallet.diegonmarcos.com",
+   "upstream": "https://diegonmarcos.github.io",
+   "landing": "https://diegonmarcos.github.io/c__Cloud/",
+   "apk": "cloud-wallet",
+   "web": {
+    "_doc": "#876 Cloud Wallet as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-wallet-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-wallet-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-Wallet.wasm.zip",
+    "gh_asset": "Cloud-Wallet.wasm.zip",
+    "portal_slug": "cloud-wallet",
+    "entry": "index.html",
+    "tester": "test-wallet-web.sh",
+    "size_budget_mb": 20,
+    "kind": "wasm",
+    "serve_path": "/cloud-web/apps/cloud-wallet/"
+   },
+   "comment": "APK cloud-wallet: web target wasm bundle cloud-wallet (Authelia-gated)"
+  },
+  {
+   "domain": "mails.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "auth": "none",
+   "wg_only": true,
+   "comment": "JMAP config URLs (well-known grafts public; rest of the vhost mesh-only)"
+  }
+ ],
+ "path_routes": [
+  {
+   "parent_domain": "api.diegonmarcos.com",
+   "paths": [
+    {
+     "base_path": "/pub",
+     "upstream": "10.0.0.6:8087",
+     "public_paths": [
+      "/pub/health",
+      "/pub/ready",
+      "/pub/analytics/*"
+     ],
+     "comment": "C3 Public API — single public-edge listener on oci-analytics. Consolidates http-to-smtp-proxy-api (Bearer-gated /mail/*) and c3-analytics-api passthrough (public /analytics/*). Replaces split listeners across gcp-proxy + oci-analytics so gcp-proxy becomes a pure wg0 spoke."
+    },
+    {
+     "base_path": "/cloudy-all-api",
+     "upstream": "10.0.0.6:8082",
+     "wg_only": true,
+     "comment": "C3 Services REST API — service API gateway Fastify API"
+    },
+    {
+     "base_path": "/cloudy-c3-api",
+     "upstream": "10.0.0.6:8081",
+     "public_paths": [
+      "/c3-infra-api/docs/json",
+      "/c3-infra-api/public/logs",
+      "/c3-infra-api/public/events/*"
+     ],
+     "wg_only": true,
+     "comment": "C3 REST API — Cloud Control Center Fastify API"
+    },
+    {
+     "base_path": "/git",
+     "upstream": "10.0.0.4:8123",
+     "public_paths": [
+      "/git/health"
+     ],
+     "wg_only": true,
+     "comment": "Git Proxy API — Authelia-fronted read path to GitHub so the phone holds NO GitHub credential (#647, route 3 of #646's fallback chain). The caller authenticates to US with the Authelia bearer it already has; this service holds the GitHub token server-side and streams the result back."
+    },
+    {
+     "base_path": "/cloudy-browser-scrapper-api",
+     "upstream": "10.0.0.6:3020",
+     "public_paths": [
+      "/scrappers/health",
+      "/scrappers/openapi.json"
+     ],
+     "wg_only": true,
+     "comment": "Unified scrapers API (Instagram / Pinterest / LinkedIn / generic crawl) — retires crawlee-cloud. Lean single-container FastAPI, on-demand, flat-JSON output."
+    },
+    {
+     "base_path": "/capital-stack-finterm-api",
+     "upstream": "10.0.0.6:8340",
+     "wg_only": true,
+     "comment": "Fincept Terminal backend (capital-stack-finterminal-api) — REST + WebSocket over DataHub, 35 data connectors, 7 analytics, 17 brokers, 6 investor personas, MCP tools"
+    }
+   ],
+   "comment": "API hub -- path-based routing to backend APIs",
+   "landing_page": "api"
+  },
+  {
+   "parent_domain": "cloud.diegonmarcos.com",
+   "paths": [
+    {
+     "base_path": "/spec",
+     "upstream": "10.0.0.6:3080",
+     "wg_only": true,
+     "comment": "Unified Cloud Documentation Portal"
+    }
+   ],
+   "comment": "Cloud dashboard + spec viewer",
+   "landing_page": "cloud"
+  },
+  {
+   "parent_domain": "analytics.diegonmarcos.com",
+   "paths": [
+    {
+     "base_path": "/matomo",
+     "upstream": "10.0.0.6:8080",
+     "public_paths": [
+      "/matomo/matomo.js",
+      "/matomo/matomo.php",
+      "/matomo/piwik.js",
+      "/matomo/piwik.php",
+      "/matomo/collect.php",
+      "/matomo/api.php",
+      "/matomo/track.php",
+      "/matomo/js/*"
+     ],
+     "comment": "Matomo hybrid analytics (oci-apps)"
+    },
+    {
+     "base_path": "/openobserve",
+     "upstream": "10.0.0.6:5080",
+     "comment": "OpenObserve - single-binary observability platform (logs + traces + metrics + RUM). Replaces LGTM stack."
+    },
+    {
+     "base_path": "/umami",
+     "upstream": "10.0.0.6:3006",
+     "public_paths": [
+      "/umami/script.js",
+      "/umami/api/send"
+     ],
+     "comment": "Umami Analytics - lightweight privacy-focused web analytics"
+    }
+   ],
+   "comment": ""
+  },
+  {
+   "parent_domain": "mcp.diegonmarcos.com",
+   "paths": [
+    {
+     "base_path": "/cloudy-browser-headless",
+     "upstream": "10.0.0.6:3118",
+     "wg_only": true,
+     "auth": "none",
+     "comment": "Headless browser for agents: official Playwright image (Apache-2.0, not browserless/SSPL) plus a small Node server implementing the shared headless-api JSON command API (open/wait/eval/click/type/scroll/html/text/readable (markdown|json|xml)/screenshot/cookies/storage/network, run(steps), sessions). Bearer-gated, mesh-only."
+    }
+   ],
+   "comment": "MCP -- Streamable HTTP endpoints for Claude Code MCP clients"
+  },
+  {
+   "parent_domain": "app.diegonmarcos.com",
+   "paths": [
+    {
+     "base_path": "/etherpad",
+     "upstream": "10.0.0.6:3012",
+     "wg_only": true,
+     "comment": "Etherpad collaborative editor"
+    },
+    {
+     "base_path": "/filebrowser",
+     "upstream": "10.0.0.6:3015",
+     "wg_only": true,
+     "comment": "FileBrowser web file manager (NEW - not deployed yet)"
+    },
+    {
+     "base_path": "/hedgedoc",
+     "upstream": "10.0.0.6:3018",
+     "wg_only": true,
+     "comment": "Collaborative markdown editor"
+    }
+   ],
+   "comment": "App hub -- path-based routing",
+   "fallback": "respond \"Not Found\" 404"
+  }
+ ],
+ "l4_routes": [
+  {
+   "port": 25,
+   "upstream": "10.0.0.3:25",
+   "comment": "SMTP MX plain TCP — design-complete listener; GCP firewall currently blocks public, CF Worker is the active inbound bridge"
+  },
+  {
+   "port": 443,
+   "upstream": "10.0.0.6:3993",
+   "comment": "IMAPS via SNI on :443 -> STALWART :2993 (2026-09-02). Maddy :993 (go-imap v1) advertises no CONDSTORE/QRESYNC/UIDPLUS, which forces clients into a full flag rescan of every synced folder each poll -- measured on-device: 9355 UID FLAGS fetches per 15-min pass, all night, phone dead at 04:49. Stalwart :2993 advertises CONDSTORE+QRESYNC+UIDPLUS+IMAP4rev2. The earlier objection to :2993 (IMAP clients see Stalwart's ENTIRE 1*-9* + A*-F* tree because JMAP and IMAP share one store) is mitigated by the subscription policy in mail-rules-profile-diego.json folder_options: only INBOX + the F* sender folders are subscribed, and clients honouring LSUB/subscriptions see the intended menu. Maddy keeps :25 inbound and its store stays intact for rollback: revert this upstream to oci-mail:993.",
+   "sni": "imap.diegonmarcos.com",
+   "proxy_protocol": true
+  },
+  {
+   "port": 443,
+   "upstream": "10.0.0.6:3465",
+   "comment": "SMTPS via SNI on :443 → Stalwart :2465 (Maddy's :465 is legacy)",
+   "sni": "smtps.diegonmarcos.com",
+   "proxy_protocol": true
+  }
+ ],
+ "redirects": [
+  {
+   "domain": "mail.diegonmarcos.com",
+   "target": "https://webmail.diegonmarcos.com{uri}",
+   "comment": "mail → webmail redirect"
+  },
+  {
+   "domain": "fin-api.diegonmarcos.com",
+   "target": "https://c3-pvt.diegonmarcos.com/capital-stack-finterminal-api{uri}",
+   "comment": "capital-stack-finterminal-api own host retired (#1104): redirect to the c3-pvt path"
+  }
+ ],
+ "well_known_routes": [
+  {
+   "path": "/.well-known/jmap",
+   "target_domain": "jmap.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "rewrite_to": "/jmap/session",
+   "comment": "JMAP discovery on jmap vhost (public per RFC 8620)"
+  },
+  {
+   "path": "/jmap/*",
+   "target_domain": "jmap.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "comment": "JMAP session/api/download/upload/eventsource follow-through on jmap vhost"
+  },
+  {
+   "path": "/.well-known/jmap",
+   "target_domain": "mails.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "rewrite_to": "/jmap/session",
+   "comment": "JMAP discovery on the mails vhost"
+  },
+  {
+   "path": "/jmap/*",
+   "target_domain": "mails.diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "comment": "JMAP session/api follow-through on the mails vhost"
+  },
+  {
+   "path": "/",
+   "target_domain": "mails.diegonmarcos.com",
+   "redirect_to": "/.well-known/jmap",
+   "comment": "Bare mails host -> JMAP discovery URL (308)"
+  },
+  {
+   "path": "/.well-known/jmap",
+   "target_domain": "diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "rewrite_to": "/jmap/session",
+   "comment": "JMAP autoconfig — proxies to Stalwart (preserves per-user session)"
+  },
+  {
+   "path": "/jmap/*",
+   "target_domain": "diegonmarcos.com",
+   "upstream": "10.0.0.6:2443",
+   "tls_skip_verify": true,
+   "comment": "JMAP API follow-through (matches relative redirect from /.well-known/jmap)"
+  },
+  {
+   "path": "/",
+   "target_domain": "jmap.diegonmarcos.com",
+   "redirect_to": "/.well-known/jmap",
+   "comment": "Bare host → JMAP discovery URL (308 redirect)"
+  }
+ ]
+}

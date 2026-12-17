@@ -97,7 +97,7 @@ private fun VpnChip(label: String, on: Boolean, tag: String, enabled: Boolean = 
 
 /** The console blocks of one page, in the order the declaration gives; `legacy` is drawn by the caller. */
 @Composable
-fun VpnConsoleBlock(block: String, view: String, c: VpnConsole, mesh: JsonObject) {
+fun VpnConsoleBlock(block: String, view: String, c: VpnConsole, mesh: JsonObject, layers: List<String>? = null, skipActions: Set<String> = emptySet()) {
     val d = c.decl
     val cells = VpnFramework.evaluate(d, c.readings, c.sel)
     when (block) {
@@ -105,11 +105,11 @@ fun VpnConsoleBlock(block: String, view: String, c: VpnConsole, mesh: JsonObject
         "selector" -> Selector(c)
         "tier_cards" -> TierCards(c, cells)
         "matrix" -> d.selected(c.sel).forEach { Matrix(c, cells, it) }
-        "rows" -> Rows(c, cells, d.page(view)?.layers.orEmpty())
+        "rows" -> Rows(c, cells, layers ?: d.page(view)?.layers.orEmpty())
         "verdict" -> VerdictDetail(c, cells)
         "causes" -> Causes(c, cells)
         "diff" -> Diff(c, cells)
-        "actions" -> Actions(c, "vpn_$view")
+        "actions" -> Actions(c, "vpn_$view", skipActions)
         "peers" -> Peers(c, mesh)
         "keys" -> Keys(c, cells, mesh)
     }
@@ -287,9 +287,9 @@ private fun Diff(c: VpnConsole, cells: List<VpnFramework.Cell>) {
 }
 
 @Composable
-private fun Actions(c: VpnConsole, page: String) {
+private fun Actions(c: VpnConsole, page: String, skip: Set<String> = emptySet()) {
     val d = c.decl; val p = LocalKitPalette.current
-    val list = d.actions.filter { page in it.pages }
+    val list = d.actions.filter { page in it.pages && it.id !in skip }
     Head("Management (${list.size}); effect boundary: " + d.effects.entries.joinToString(", ") { "${it.key} ${it.value}" })
     list.forEach { a ->
         val src = if (a.source.isBlank()) null else d.source(a.source)

@@ -46,11 +46,14 @@ object VpnTags {
     const val RUN = "vpn_probe_run"
     const val CLEAR = "vpn_probe_clear"
     /** The pillar views, in nav order (build.json network > vpn). */
-    val VIEWS = listOf("tiers", "health", "peers", "probes", "keys")
+    val VIEWS = listOf("health", "tiers", "peers", "keys", "probes")
     /** #2012 the single-tier sections of the merged Ops Network page Mesh WG WS CF1 (data/ops_maps.json nav_views.net_wgmesh): the relay tier and the Cloudflare One tier. */
     val TIER_VIEWS = listOf("ws", "cf1")
     /** #2015 the block id of the #2011 view inside a declared page, and the tag of its heading. */
     const val LEGACY = "legacy"
+    /** #2167 the section of a page included in another (Probes inside Health): its heading and its tag. */
+    fun section(view: String) = "vpn_section_$view"
+    val SECTION_TITLES = mapOf("probes" to "Probes")
     const val LEGACY_HEAD = "vpn_legacy_head"
 }
 
@@ -138,15 +141,41 @@ fun VpnScreen(
     running: Boolean = false, onRun: () -> Unit = {}, onClear: () -> Unit = {}, console: VpnConsole? = null,
 ) {
     val blocks = console?.decl?.page(view)?.blocks.orEmpty()
+    // #2167 a page that includes another (Health includes Probes) draws that page's sections after its own, in the same scroll
+    val included = if (view == "health") listOf("vpn_probes") else console?.decl?.page(view)?.include.orEmpty()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(VpnTags.page(view))) {
-        if (console == null || blocks.isEmpty()) VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
-        else blocks.forEach { b ->
-            if (b == VpnTags.LEGACY) {
-                Text("Legacy view (#2011), kept whole", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.meta,
-                    modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap).testTag(VpnTags.LEGACY_HEAD))
-                VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
-            } else VpnConsoleBlock(b, view, console, mesh)
+        VpnViewBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear, console, blocks)
+        included.forEach { inc ->
+            val iv = inc.removePrefix("vpn_")
+            Text(VpnTags.SECTION_TITLES[iv] ?: iv, color = LocalKitPalette.current.accent, fontSize = KitStoreRow.title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap * 2, bottom = KitStoreRow.tight).testTag(VpnTags.section(iv)))
+            Column(Modifier.testTag(VpnTags.page(iv))) {
+                // the strip and the mesh selector are the page's own (drawn once); the included page adds the rest of its blocks
+                val own = console?.decl?.page(view)
+                val inc = console?.decl?.page(iv)
+                val ib = inc?.blocks.orEmpty().filter { it != "strip" && it != "selector" && it != "diff" }
+                // a row, an action or a block the parent page already draws is drawn once (the same ids and tags): the section adds the rest
+                val ownActions = console?.decl?.actions.orEmpty().filter { "vpn_$view" in it.pages }.map { it.id }.toSet()
+                VpnViewBody(iv, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear, console, ib, layers = inc?.layers.orEmpty().filter { it !in own?.layers.orEmpty() }, skipActions = ownActions)
+            }
         }
+    }
+}
+
+/** One view's body: the console blocks its declaration lists (the #2011 view among them as `legacy`), or the #2011 view alone. */
+@Composable
+private fun VpnViewBody(
+    view: String, mesh: JsonObject, cfg: VpnModel.Cfg, wg: List<NetLive.WgVm>?, wgWhy: String, probes: List<VpnModel.Probe>,
+    running: Boolean, onRun: () -> Unit, onClear: () -> Unit, console: VpnConsole?, blocks: List<String>,
+    layers: List<String>? = null, skipActions: Set<String> = emptySet(),
+) {
+    if (console == null || blocks.isEmpty()) VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
+    else blocks.forEach { b ->
+        if (b == VpnTags.LEGACY) {
+            Text("Legacy view (#2011), kept whole", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.meta,
+                modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap).testTag(VpnTags.LEGACY_HEAD))
+            VpnLegacyBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear)
+        } else VpnConsoleBlock(b, view, console, mesh, layers, skipActions)
     }
 }
 

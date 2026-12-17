@@ -1,0 +1,687 @@
+{
+  "name": "caddy",
+  "taxonomy": {"group": "Infra Apps", "category": "Net-Routing & Security"},
+  "description": "Caddy reverse proxy + security dashboard (gcp-proxy, wg0 bind)",
+  "dns": "caddy.mesh.diegonmarcos.com",
+  "category": "sec",
+  "domain": "proxy.diegonmarcos.com",
+  "deploy": {
+    "host": "oci-apps",
+    "remote_path": "/opt/containers/caddy",
+    "excludes": [
+      "logs/"
+    ],
+    "compose_flags": "--build"
+  },
+  "runtime": {
+    "oom_score_adj": -800,
+    "_why_oom_score_adj": "#2124: the hub Caddy is the only L7 ingress for every c3-pvt/c3-pub route and the auth gates; on gcp-proxy it ran at -900 (#1898). On oci-apps the fleet kill order (_shared/oom-priority.json) keeps the control-plane MCP alone at the bottom (-900), so the edge auth plane sits right above it at -800: killed after every default (0) and sacrificial container, before the c3 control plane. Not -1000 (see infra-api_cloud-infra-mcp)."
+  },
+  "compose": {
+    "custom": true
+  },
+  "build": {
+    "headers_enforced": true
+  },
+  "secrets": {
+    "escape_dollars": "true"
+  },
+  "caddy_config": {
+    "public_landing": {
+      "_doc": "Public scheme {app}.diegonmarcos.com (cloud-infra a0_docs/eng-specs/url-scheme.md). A request to an Authelia-gated vhost with NO credential (no Authorization header, no session cookie) is redirected to base_url + the service's proxy.primary.landing (or default_path) instead of the Authelia wall. Bearer / Basic / cookie requests are untouched. Interactive sign-in: <vhost><login_path> redirects to auth_portal with rd back to the vhost.",
+      "base_url": "https://diegonmarcos.github.io/c__Cloud/",
+      "default_path": "",
+      "login_path": "/login",
+      "session_cookie": "authelia_session",
+      "auth_portal": "https://auth.diegonmarcos.com/",
+      "_landings_doc": "vhost -> c_<category>/<app> folder of diegonmarcos.github.io/c__Cloud (the Android app that fronts it). A service may override with its own proxy.primary.landing. Unlisted gated vhosts land on the c__Cloud hub (default_path).",
+      "landings": {
+        "cal.diegonmarcos.com": "c_data-apps/cloud-tasks",
+        "chat.diegonmarcos.com": "c_inboxes/cloud-chat",
+        "contacts.diegonmarcos.com": "c_data-apps/cloud-contacts",
+        "crowdsec.diegonmarcos.com": "c_configs/cloud-c3",
+        "db.diegonmarcos.com": "c_configs/cloud-c3",
+        "ide.diegonmarcos.com": "c_agi/cloud-myterminal",
+        "mail.diegonmarcos.com": "c_inboxes/cloud-mail",
+        "mesh.diegonmarcos.com": "c_configs/cloud-c3",
+        "messenger.diegonmarcos.com": "c_inboxes/cloud-matrix",
+        "photos.diegonmarcos.com": "c_data-apps/cloud-gallery",
+        "playlist.diegonmarcos.com": "c_data-apps/cloud-media",
+        "webmail.diegonmarcos.com": "c_inboxes/cloud-mail",
+        "workflows.diegonmarcos.com": "c_configs/cloud-c3"
+      }
+    },
+    "global": {
+      "debug": true,
+      "admin_bind": "localhost:2019",
+      "order": "respond before handle",
+      "auto_https": "disable_redirects",
+      "_doc_wg_bind_ip": "Caddy's wg0 IP on its host: oci-apps (10.0.0.6) since #2124 (2026-12-15), gcp-proxy (10.0.0.1) before it was lost with its suspended GCP project. Every public *.diegonmarcos.com site block dual-binds to (0.0.0.0, wg_bind_ip). Public clients reach this Caddy through the front edge caddy-public on oci-analytics (raw-TLS passthrough with PROXY v2 over wg-public to this host's wg-public address, trusted via front_edge); mesh clients dial it directly (hickory answers the Caddy host for every mesh name). Reverse-proxy upstreams traverse the meshes; resolveVmIpForCaddy() still prefers wg-public IPs (10.1.0.x) when both endpoints are wg-public peers (oci-apps is 10.1.0.4).",
+      "wg_bind_ip": "10.0.0.6",
+      "https_port": 8444,
+      "_doc_https_port": "#2124: internal L7 HTTPS port behind the layer4 :443 mux (00-globals https_port + the two local hand-offs in caddyfile.nix). 8444 on oci-apps: user-prod_code-server holds 8443 there. Was 8443 on gcp-proxy.",
+      "_doc_wg_cidrs": "Source CIDRs that count as \"on the mesh\" for every wg_only / bearer gate caddyfile.nix emits (@wg, @not_wg). Mirrors config.json wireguard.subnet + wireguard.subnet_v6. The wg0 mesh went dual-stack on 2026-07-26 but this gate stayed IPv4-only, so any client resolving the AAAA record (fd0c:1d00::1 \u2014 Hickory serves both, and clients prefer IPv6) arrived from fd0c:1d00::/64, missed the matcher and got 403. Keep both families listed or mesh-only routes break for IPv6-capable peers. Space-separated: Caddy remote_ip takes a CIDR list.",
+      "wg_cidrs": "10.0.0.0/24 fd0c:1d00::/64",
+      "_doc_front_edge": "#1897: the public front edge (caddy-public on oci-analytics) as the hub sees it over wg-public: config.json wireguard_public peer oci-analytics wg_ip/32 + wg_ipv6/128, nothing wider. Only this source may (a) prefix a PROXY v2 header on the hub's :443 layer4 (the front edge's raw-TLS passthrough tier carries the real client address that way) and (b) set X-Forwarded-For (trusted_proxies, for the hops the front edge terminates and re-proxies: c3-pvt, auth, WKD). Every other peer, mesh peers included, is keyed on its own connection address; a PROXY header or X-Forwarded-For from anyone else is ignored. remote_ip gates never read it (client_ip only feeds rate-limit keys and the access log).",
+      "front_edge": [ "10.1.0.1/32", "fd0c:1d01::1/128" ]
+    },
+    "on_demand_tls": {
+      "ask_bind": "127.0.0.1:2020",
+      "ask_url": "http://127.0.0.1:2020"
+    },
+    "security_snippets": {
+      "security_headers": {
+        "hsts_max_age": 31536000,
+        "frame_options": "SAMEORIGIN",
+        "referrer_policy": "strict-origin-when-cross-origin",
+        "permissions_policy": "camera=(), microphone=(), geolocation=()",
+        "cors_origin": "*",
+        "cors_methods": "GET, POST, OPTIONS",
+        "cors_headers": "Authorization, Content-Type",
+        "hide_headers": [
+          "Server"
+        ]
+      },
+      "rate_limit": {
+        "events": 100,
+        "window": "1m",
+        "key": "{client_ip}",
+        "zone": "global"
+      },
+      "bot_blocker": {
+        "user_agents": [
+          "sqlmap",
+          "nikto",
+          "masscan",
+          "nmap",
+          "zgrab",
+          "scrapy",
+          "dirbuster",
+          "gobuster",
+          "nuclei",
+          "wfuzz",
+          "havij",
+          "acunetix",
+          "nessus",
+          "openvas"
+        ]
+      },
+      "scanner_blocker": {
+        "paths": [
+          "/wp-admin*",
+          "/wp-login*",
+          "/xmlrpc.php",
+          "/.env",
+          "/.git*",
+          "/phpmyadmin*",
+          "/actuator*",
+          "/solr*",
+          "/console*",
+          "/.aws*",
+          "/cgi-bin/*"
+        ]
+      },
+      "request_limits": {
+        "max_body": "10MB"
+      },
+      "ip_block": {
+        "cidrs": []
+      },
+      "access_log": {
+        "path": "/var/log/caddy/access.log",
+        "format": "json",
+        "roll_size": "10mb",
+        "roll_keep": 5
+      },
+      "mcp_rate_limit": {
+        "events": 600,
+        "window": "1m",
+        "key": "{client_ip}",
+        "zone": "mcp"
+      },
+      "jmap_rate_limit": {
+        "events": 600,
+        "window": "1m",
+        "key": "{client_ip}",
+        "zone": "jmap"
+      },
+      "_doc_auth_rate_limit": "#1896. Authenticated traffic gets its own, larger allowance; anonymous stays strict per IP. The three zones above stay per IP for requests WITHOUT a credential. A request the edge gate (_shared/edge-auth.nix) sees carrying a credential (fleet Bearer, X-Fleet-Authorization, Authelia session cookie, broker cookie, Cloudflare Access JWT) skips them and: if the auth service refuses it, the refusal is counted in denied_rate_limit (strict, per IP, so a fake token buys nothing); if it passes, it is counted after forward_auth in auth_rate_limit (auth_mcp_rate_limit on the MCP hosts and on paths matching its path_regexp), keyed on the identity headers the auth service copied back (never on the credential, which never appears in a key or a log line). backstop_rate_limit is a high per-IP ceiling on every request. Remove auth_rate_limit to switch it all off (the render is then byte-identical to the pre-#1896 one). Guard: infra-sec_caddy/src/test/test-authed-rate-limit.sh.",
+      "auth_rate_limit": {
+        "events": 1000,
+        "window": "1m",
+        "key": "{http.request.header.X-Auth-Subject}|{http.request.header.X-Auth-User}|{http.request.header.Remote-User}|{http.request.header.X-Auth-Request-Email}",
+        "zone": "authed"
+      },
+      "auth_mcp_rate_limit": {
+        "events": 6000,
+        "window": "1m",
+        "key": "{http.request.header.X-Auth-Subject}|{http.request.header.X-Auth-User}|{http.request.header.Remote-User}|{http.request.header.X-Auth-Request-Email}",
+        "zone": "authed_mcp",
+        "path_regexp": "^/[^/]+-mcp(/|$)"
+      },
+      "denied_rate_limit": {
+        "events": 100,
+        "window": "1m",
+        "key": "{client_ip}",
+        "zone": "denied"
+      },
+      "backstop_rate_limit": {
+        "events": 6000,
+        "window": "1m",
+        "key": "{client_ip}",
+        "zone": "backstop"
+      }
+    },
+    "edge_auth": {
+      "multi_sso": {
+        "_doc": "MULTI-SSO (#1066). ONE flag. ON since 2026-10-21 (guard: src/test/test-multi-sso.sh pins this state and proves the ON render only ADDS to the OFF render; OFF/absent renders the pre-multi-SSO Caddyfile). enabled=true: the auth vhost also answers every host in `hosts` (account.diegonmarcos.com; DNS is covered by the wildcard record, TLS is on-demand), serves the four-button chooser (Authelia, Cloudflare One, Google, GitHub) on GET / for a browser with no Authelia session, proxies /oauth2/<provider>/* to the auth broker (device flow and web flow for GitHub, web code flow + PKCE for Google, Cloudflare Access login bridge for Cloudflare One; infra-sec_auth-broker, on oci-apps over the mesh), and the shared edge gate accepts a broker session cookie as a third credential beside the fleet Bearer and the Authelia session. The broker only admits `allowed_emails`. Per-provider switches live in infra-sec_auth-broker/build.json (providers[].enabled); a switched-off provider's button is hidden by the chooser.",
+        "enabled": true,
+        "primary_host": "auth.diegonmarcos.com",
+        "hosts": [
+          "auth.diegonmarcos.com",
+          "account.diegonmarcos.com",
+          "sso.diegonmarcos.com"
+        ],
+        "cookie_name": "_diego_sso",
+        "authelia_cookie": "authelia_session",
+        "providers": [
+          {
+            "id": "google",
+            "label": "Google",
+            "upstream": "10.0.0.6:4180",
+            "prefix": "/oauth2/google"
+          },
+          {
+            "id": "github",
+            "label": "GitHub",
+            "upstream": "10.0.0.6:4181",
+            "prefix": "/oauth2/github"
+          },
+          {
+            "id": "cloudflare",
+            "label": "Cloudflare One",
+            "upstream": "10.0.0.6:4182",
+            "prefix": "/oauth2/cloudflare"
+          },
+          {
+            "id": "email",
+            "label": "Email code",
+            "upstream": "10.0.0.6:4183",
+            "prefix": "/oauth2/email"
+          }
+        ],
+        "chooser": {
+          "_doc": "The sign-in chooser page served on the auth vhost (src/sso-chooser.html), GENERATED from this block, `providers` above and src/sso-chooser.tpl.html by src/gen-sso-chooser.py (test/test-sso-chooser.sh fails on drift). Self-contained: no third-party request at runtime. `order` is the button order (digit keys 1..n pick them); `authelia` is the portal entry that is not a broker; `hints` are the one-line captions; `links` are the footer icon links (public pages).",
+          "home": "https://suite.diegonmarcos.com/",
+          "order": ["authelia", "cloudflare", "google", "github", "email"],
+          "authelia": {
+            "label": "Authelia",
+            "href": "https://auth.diegonmarcos.com/?ui=authelia"
+          },
+          "hints": {
+            "authelia": "fleet SSO portal",
+            "cloudflare": "Zero Trust login bridge",
+            "google": "owner account",
+            "github": "owner account",
+            "email": "one-time code (recovery)"
+          },
+          "links": [
+            {"id": "linktree", "label": "Linktree", "url": "https://diegonmarcos.github.io/linktree"},
+            {"id": "superapp", "label": "Cloud SuperApp", "url": "https://diegonmarcos.github.io/cloud-webapps/cloud-superapp"},
+            {"id": "store", "label": "Cloud Store", "url": "https://diegonmarcos.github.io/cloud-webapps/cloud-store"}
+          ]
+        },
+        "cloudflare_access": {
+          "_doc": "Cloudflare Access JWT as the third credential (after the Authelia session and the broker cookie): a request carrying Cf-Access-Jwt-Assertion and neither cookie is sent to the broker's <prefix>/cf-auth, which verifies it against the team certs and the AUDs in infra-sec_auth-broker/build.json auth_broker.cloudflare_access (owner email only). Only active while multi_sso.enabled is true.",
+          "enabled": true,
+          "header": "Cf-Access-Jwt-Assertion"
+        }
+      },
+      "_doc": "THE edge auth policy, one list, three tiers. Every public URL is exactly one of: (a) private -- mesh/WireGuard only (route wg_only:true, or a *.mesh.diegonmarcos.com/.db/s3 name), answered 403 to any non-mesh source and never served by the public edge (caddy-public); (b) public-protected -- the DEFAULT for anything public: the shared (edge_auth) snippet requires `Authorization: Bearer <fleet token>` (introspect-proxy) OR a valid Authelia session cookie, else 401 (API / non-browser) or 302 to auth. (browser); (c) public-open -- anonymous allowed, ONLY what is listed in public_open / technical below, each with a reason. Adding a host to public_open is the only way to make something anonymous; add more entries here. The CI guard (cloud-infra 9_others/test/edge-auth-gate.test.sh) fails on a public site that is in no tier, in two tiers, or open without an entry here. Rendered by _shared/edge-auth.nix into BOTH Caddyfiles (hub infra-sec_caddy, edge infra-sec_caddy-public); the derive copies this block into build-caddy.json and build-caddy-edge.json.",
+      "public_open": [
+        {
+          "host": "auth.diegonmarcos.com",
+          "scope": "host",
+          "reason": "The IdP itself: login portal and OIDC endpoints (authorize / token / JWKS / discovery) cannot require the token or session they exist to issue."
+        },
+        {
+          "host": "linktree.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner decision 2026-10-16: the public link page is deliberately anonymous."
+        },
+        {
+          "host": "c3-pub.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Routing tier pub (#1104): Cloudflare-proxied, explicit unauthenticated allowlist only (_shared/fleet-addressing.json tiers.pub); every other path answers 404 and no upstream is reachable beyond the listed paths."
+        },
+        {
+          "host": "mcp.diegonmarcos.com",
+          "scope": "paths",
+          "paths": ["/.well-known/oauth-protected-resource*", "/.well-known/oauth-authorization-server*", "/.well-known/openid-configuration*", "/register", "/authorize", "/token", "/callback", "/oauth/*", "/*/.well-known/oauth-protected-resource*", "/*/.well-known/oauth-authorization-server*", "/*/register", "/*/authorize", "/*/token", "/*/callback"],
+          "reason": "Owner decision 2026-10-16 + item 5 (MCP auth discovery): a claude.ai MCP connector completes the OAuth sign-in BEFORE it holds a token -- discovery metadata (RFC 9728 / RFC 8414, incl. per-resource variants), Dynamic Client Registration (/register), /authorize, /token and the callback. The tool endpoints (/<route>/mcp) stay Bearer-protected; a request to any of these paths is answered by the MCP side itself."
+        },
+        {
+          "host": "analytics.diegonmarcos.com",
+          "scope": "paths",
+          "paths": ["/umami/script.js", "/umami/api/send", "/matomo/matomo.js", "/matomo/piwik.js", "/matomo/matomo.php", "/matomo/piwik.php", "/matomo/js/*"],
+          "reason": "Owner decision 2026-10-16: the tracker script and its event-collection endpoint are loaded by anonymous visitors of the public websites (umami script.js + /api/send; Matomo's tracker equivalents). Dashboards, the reporting APIs (matomo api.php, umami /api/*) and OpenObserve stay protected."
+        },
+        {
+          "host": "matrix.diegonmarcos.com",
+          "scope": "paths",
+          "paths": ["/_matrix/federation/*", "/_matrix/key/*", "/.well-known/matrix/*", "/_matrix/client/*"],
+          "reason": "Owner decision 2026-10-16: other homeservers federate and discover this one without credentials. Owner decision 22: the Matrix client API (/_matrix/client/*) is open for Element web and token-less clients -- the homeserver does its own auth. Media and everything else stays protected."
+        },
+        {
+          "host": "chat.diegonmarcos.com",
+          "scope": "paths",
+          "paths": ["/api/v4/*"],
+          "reason": "Owner decision 22: Mattermost mobile login and API -- Mattermost does its own authentication on /api/v4/*. The web UI stays gated."
+        },
+        {
+          "host": "git.diegonmarcos.com",
+          "scope": "paths",
+          "paths": ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack", "/api/v1/*"],
+          "reason": "Owner decision 22: git-over-HTTPS (smart HTTP) with Basic auth and the Gitea API -- Gitea does its own authentication; git clients cannot do a cookie/bearer handshake. The web UI stays gated."
+        },
+        {
+          "host": "diegonmarcos.com",
+          "scope": "host",
+          "reason": "Routing tier public HTML (#1104, owner ruling 2026-10-22): the apex and www are the ONLY unauthenticated public hosts. Static landing page plus WKD (OpenPGP public keys by design) and the /.well-known/jmap autoconfig redirect."
+        },
+        {
+          "host": "www.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Routing tier public HTML (#1104, owner ruling 2026-10-22): www and the apex are the ONLY unauthenticated public hosts; static landing page."
+        },
+        {
+          "host": "nexus.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner ruling 2026-10-22 (#1104): GitHub Pages custom domain, explicit public HTML host without auth; the content is public on github.io anyway."
+        },
+        {
+          "host": "suite.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner ruling 2026-10-22 (#1104): GitHub Pages custom domain, explicit public HTML host without auth; the content is public on github.io anyway."
+        },
+        {
+          "host": "maps.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner ruling 2026-10-22 (#1104): GitHub Pages custom domain, explicit public HTML host without auth; the content is public on github.io anyway."
+        },
+        {
+          "host": "*.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Routing tier (#1104, owner ruling 2026-10-22): there is NO public wildcard route. This catch-all serves nothing: an undeclared subdomain is redirected to the apex and reaches no upstream. Guard: _shared/test-fleet-addressing.mjs."
+        },
+        {
+          "host": "mta-sts.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner decision 2026-10-29 (#1292): the whole MTA-STS host is public, home page included. The policy (RFC 8461) is fetched anonymously by sending MTAs and the host carries nothing else: /.well-known/mta-sts.txt serves the policy, / a one-line public notice, any other path 404. Previously only the policy path was exempt (scope paths) so / answered 302 to auth."
+        },
+        {
+          "host": "vpn.diegonmarcos.com",
+          "scope": "websocket",
+          "reason": "Owner decision 2026-10-16: the wstunnel client opens a WebSocket upgrade to a secret path prefix and cannot do a cookie/bearer handshake. The exemption is `Upgrade: websocket` only; wstunnel itself rejects every upgrade whose path is not its secret --http-upgrade-path-prefix, and every non-upgrade request to vpn. is gated."
+        }
+      ],
+      "bearer_passthrough": [
+        {
+          "host": "jmap.diegonmarcos.com",
+          "reason": "Owner decision 2026-10-18: mail clients log in with a Stalwart OAuth or API token in `Authorization: Bearer`, which introspect-proxy (Authelia/fleet tokens) can never recognise, so the edge answered 401 and the client never reached Stalwart. The edge no longer introspects Bearer here; Stalwart validates it and answers its own 401. Still protected: Stalwart requires auth on every JMAP route, a request with NO Authorization still goes to the Authelia branch and is refused at the edge, X-Fleet-Authorization is still introspected, and the jmap rate limit stays."
+        },
+        {
+          "host": "mails.diegonmarcos.com",
+          "reason": "Same as jmap.: the mails. vhost serves the same Stalwart JMAP surface to the same clients."
+        }
+      ],
+      "held": [],
+      "technical": [
+        {
+          "id": "acme-http-01",
+          "match": "/.well-known/acme-challenge/*",
+          "reason": "Owner decision 2026-10-16: ACME http-01 validation requests come from the CA and cannot carry a token. Exempted on EVERY host (the path is excluded from the gate). Caddy core answers a live token before any route runs; this fleet itself issues via DNS-01."
+        },
+        {
+          "id": "cors-preflight",
+          "match": "OPTIONS with Access-Control-Request-Method",
+          "reason": "Browsers never attach credentials to a CORS preflight. The (edge_auth) snippet answers it itself with 204; it is never proxied to an upstream, so it serves no content. Plain OPTIONS (WebDAV discovery) is NOT exempt."
+        },
+        {
+          "id": "mail-protocol-l4",
+          "hosts": ["imap.diegonmarcos.com", "smtps.diegonmarcos.com"],
+          "reason": "IMAPS / SMTPS are not HTTP: caddy-l4 forwards the raw TLS stream to Stalwart, which authenticates the mail login itself. There is no HTTP request to carry a bearer or cookie."
+        }
+      ]
+    },
+    "mcp_oauth": {
+      "_doc": "WIP option 31.1 (branch wip/mcp-oauth, NOT approved). MCP OAuth authorization server (infra-sec_mcp-oauth) routes on mcp.diegonmarcos.com, rendered by _shared/mcp-oauth.nix into BOTH Caddyfiles. Every path here must already be in edge_auth.public_open for this host (the render asserts it). authorize_paths additionally require an Authelia session via forward_auth. The derive (cloud-infra) must copy this block into build-caddy.json and build-caddy-edge.json; until it does, nothing renders.",
+      "host": "mcp.diegonmarcos.com",
+      "upstream": "10.0.0.6:4191",
+      "open_paths": ["/.well-known/oauth-protected-resource*", "/.well-known/oauth-authorization-server*", "/.well-known/openid-configuration*", "/register", "/token", "/*/.well-known/oauth-protected-resource*", "/*/.well-known/oauth-authorization-server*", "/*/register", "/*/token"],
+      "authorize_paths": ["/authorize", "/*/authorize"]
+    },
+    "auth": {
+      "authelia_uri": "/api/authz/forward-auth",
+      "authelia_copy": [
+        "Remote-User",
+        "Remote-Groups",
+        "Remote-Email",
+        "Remote-Name"
+      ],
+      "introspect_uri": "/auth",
+      "introspect_copy": [
+        "X-Auth-User",
+        "X-Auth-Subject",
+        "X-Auth-Email"
+      ],
+      "ntfy_jwt_pattern": "^Bearer eyJ",
+      "ntfy_token_pattern": "^Bearer tk_"
+    },
+    "error_handler": {
+      "status_codes": [
+        502,
+        503,
+        504
+      ],
+      "error_html": "/srv/error.html"
+    },
+    "static_files": [
+      {
+        "src": "error.html",
+        "dest": "error.html"
+      },
+      {
+        "src": "dashboard.html",
+        "dest": "dashboard.html"
+      },
+      {
+        "src": "ntfy-setup.html",
+        "dest": "ntfy-setup.html"
+      },
+      {
+        "src": "servermail.html",
+        "dest": "mail/servermail.html"
+      },
+      {
+        "src": "servermail-config.html",
+        "dest": "mail/servermail-config.html"
+      },
+      {
+        "src": "pgp-wkd-key.bin",
+        "dest": "wkd/hu/s8y7oh5xrdpu9psba3i5ntk64ohouhga"
+      }
+    ],
+    "wkd": {
+      "domains": [
+        "diegonmarcos.com, www.diegonmarcos.com",
+        "linktree.diegonmarcos.com",
+        "nexus.diegonmarcos.com",
+        "suite.diegonmarcos.com",
+        "maps.diegonmarcos.com"
+      ],
+      "hash": "s8y7oh5xrdpu9psba3i5ntk64ohouhga",
+      "path": "/.well-known/openpgpkey/*"
+    },
+    "mta_sts": {
+      "domain": "mta-sts.diegonmarcos.com",
+      "policy_path": "/.well-known/mta-sts.txt",
+      "mode": "enforce",
+      "mx": [
+        "route1.mx.cloudflare.net",
+        "route2.mx.cloudflare.net",
+        "route3.mx.cloudflare.net"
+      ],
+      "max_age": 604800
+    },
+    "catch_all": {
+      "domain": "*.diegonmarcos.com",
+      "page": "/srv/error.html",
+      "redirect_to": "https://diegonmarcos.com/",
+      "_redirect_doc": "Undeclared subdomains have no route (#1104, owner ruling 2026-10-22): 302 to the apex, ungated, no upstream (caddyfile.nix catchAllBlock). page stays as the edge's fallback file."
+    },
+    "messages": {
+      "portless_placeholder": "Portless worker/sidecar \u2014 no HTTP endpoint",
+      "db_catalog_template": "DB catalog \u2014 container={container} engine={engine} port={port} upstream={upstream} path={path} vm={vm}",
+      "app_hub_fallback": "Not Found"
+    },
+    "url_scheme": {
+      "_doc": "Fleet URL scheme (cloud-infra a0_docs/eng-specs/url-scheme.md). container_prefix: every container gets c3-{container}.diegonmarcos.com (wg_only, 403 off-mesh) and c3-{container}.mesh.diegonmarcos.com. APKs get cloud-{name}.diegonmarcos.com (public, never wg_only, Authelia, anonymous -> landing) and, when they declare a container web target, cloud-{name}.mesh.diegonmarcos.com. Both lists are GENERATED: manifests.apk is cloud-u-android's 2_configs/apk-manifest.json (relative to the cloud-infra root), manifests.mcp is cloud-u-containers' _shared/mcp-manifest.json (relative to a_solutions). Nothing here lists an APK, container or MCP by hand. groups documents the special address groups and is asserted by test-url-scheme.sh. extra_routes are additive vhosts: mails. serves the JMAP config URLs (well-known paths public, rest of the vhost mesh-only, like jmap.).",
+      "container_prefix": "c3-",
+      "wasm_origin": {
+        "_doc": "#876 where the Kotlin/Wasm APK pages live: the cloud-web portal on GitHub Pages serves each bundle at <path_prefix>/<web.portal_slug>/ (the list is <path_prefix>/available.json). cloud-infra's apk-web-route.ts turns every web.kind wasm APK host into an Authelia-gated proxy to upstream with web.serve_path; the renderer rewrites to serve_path behind edge_auth. test/test-wasm-serve-path.sh asserts it.",
+        "upstream": "https://diegonmarcos.github.io",
+        "path_prefix": "/cloud-web/apps"
+      },
+      "manifests": {
+        "apk": "../cloud-u-android/2_configs/apk-manifest.json",
+        "mcp": "_shared/mcp-manifest.json"
+      },
+      "groups": {
+        "SPECIAL": {
+          "open": [
+            "auth.diegonmarcos.com",
+            "diegonmarcos.com",
+            "www.diegonmarcos.com",
+            "linktree.diegonmarcos.com",
+            "nexus.diegonmarcos.com",
+            "suite.diegonmarcos.com",
+            "maps.diegonmarcos.com"
+          ],
+          "comment": "Authelia must be open (wg_only:false); the rest are GitHub Pages."
+        },
+        "MAIL": {
+          "open": [
+            "mail.diegonmarcos.com",
+            "mails.diegonmarcos.com",
+            "imap.diegonmarcos.com",
+            "smtps.diegonmarcos.com",
+            "mta-sts.diegonmarcos.com"
+          ],
+          "l4_ports": [
+            25
+          ],
+          "well_known": [
+            "/.well-known/jmap"
+          ],
+          "comment": "All open as before; mails. is the new JMAP config-URL host."
+        },
+        "NETWORK": {
+          "wg_only": [],
+          "pending_wg_only": [
+            "vpn.diegonmarcos.com"
+          ],
+          "comment": "vpn. stays at its previous exposure (wg_only:false, wstunnel path-prefix gated) until the owner confirms they do not join the mesh via WireGuard-over-443 on vpn.; making it wg_only could lock them out. test-url-scheme.sh skips the vpn wg_only check with a TODO."
+        }
+      },
+      "extra_routes": [
+        {
+          "domain": "mails.diegonmarcos.com",
+          "service": "stalwart",
+          "auth": "none",
+          "wg_only": true,
+          "comment": "JMAP config URLs (well-known grafts public; rest of the vhost mesh-only)"
+        }
+      ]
+    }
+  },
+  "proxy": {
+    "type": "special",
+    "well_known": [
+      {
+        "_doc": "RFC 8620 JMAP discovery on the jmap vhost. These grafts do double duty: caddyfile.nix mkWellKnownBlock emits the public handlers AND mkSubdomainRoute exempts exactly these paths from the vhost's @not_wg mesh gate, so discovery works off-mesh (Stalwart itself enforces Basic auth) while the rest of the vhost (Stalwart web-admin) stays mesh-only. Mirrors the apex's public JMAP surface declared in user-comm_tools-stalwart proxy.well_known. Declared caddy-side because the gate exemption is a Caddy concern; upstream is explicit (auto-resolve would yield caddy's own VM, not Stalwart's 10.0.0.6:2443 (oci-apps since #1821)).",
+        "path": "/.well-known/jmap",
+        "target_domain": "jmap.diegonmarcos.com",
+        "upstream": "10.0.0.6:2443",
+        "tls_skip_verify": true,
+        "_doc_rewrite_to": "Serve the session AT the discovery URL rather than making the client chase Stalwart's relative 307 (Location: /jmap/session). Legal per RFC 8620 and the original design, but a client that mishandles a RELATIVE Location never arrives: Cloud-Mail failed 2026-09-01 with 'EndpointNotFoundException: Unable to fetch session object(https://jmap.diegonmarcos.com/.well-known/jmap)' while curl -L on that exact URL returned a valid session in ~1.3s. Same upstream, same Authorization passthrough, same per-user session JSON \u2014 the /jmap/* sibling below stays for the API calls that follow. Fixes every JMAP client instead of patching one.",
+        "rewrite_to": "/jmap/session",
+        "comment": "JMAP discovery on jmap vhost (public per RFC 8620)"
+      },
+      {
+        "path": "/jmap/*",
+        "target_domain": "jmap.diegonmarcos.com",
+        "upstream": "10.0.0.6:2443",
+        "tls_skip_verify": true,
+        "comment": "JMAP session/api/download/upload/eventsource follow-through on jmap vhost"
+      },
+      {
+        "path": "/.well-known/jmap",
+        "target_domain": "mails.diegonmarcos.com",
+        "upstream": "10.0.0.6:2443",
+        "tls_skip_verify": true,
+        "rewrite_to": "/jmap/session",
+        "comment": "JMAP discovery on the mails vhost"
+      },
+      {
+        "path": "/jmap/*",
+        "target_domain": "mails.diegonmarcos.com",
+        "upstream": "10.0.0.6:2443",
+        "tls_skip_verify": true,
+        "comment": "JMAP session/api follow-through on the mails vhost"
+      },
+      {
+        "path": "/",
+        "target_domain": "mails.diegonmarcos.com",
+        "redirect_to": "/.well-known/jmap",
+        "comment": "Bare mails host -> JMAP discovery URL (308)"
+      }
+    ],
+    "proxy_dashboard": {
+      "domain": "proxy.diegonmarcos.com",
+      "comment": "Infrastructure dashboard (static HTML)"
+    },
+    "parent_domain_meta": {
+      "api.diegonmarcos.com": {
+        "landing_page": "api",
+        "comment": "API hub -- path-based routing to backend APIs",
+        "extra_paths": [
+          {
+            "base_path": "/dash",
+            "type": "github_pages",
+            "github_path": "mcp-api-swagger",
+            "redirect_bare": true,
+            "comment": "C3 Dashboard from GitHub Pages"
+          }
+        ]
+      },
+      "app.diegonmarcos.com": {
+        "comment": "App hub -- path-based routing",
+        "fallback": "respond \"Not Found\" 404",
+        "extra_paths": [
+          {
+            "base_path": "/crawlee",
+            "upstream": "crawlee.mesh.diegonmarcos.com:3001",
+            "comment": "Crawlee Cloud dashboard (separate from API)"
+          }
+        ]
+      },
+      "cloud.diegonmarcos.com": {
+        "comment": "Cloud dashboard + spec viewer",
+        "landing_page": "cloud"
+      },
+      "mcp.diegonmarcos.com": {
+        "comment": "MCP -- Streamable HTTP endpoints for Claude Code MCP clients"
+      },
+      "mail.diegonmarcos.com": {
+        "comment": "Redirect to webmail.diegonmarcos.com"
+      }
+    }
+  },
+  "containers": {
+    "app": {
+      "container_name": "caddy",
+      "_image_doc": "#2124: the hub Caddy moved to oci-apps (aarch64); the pinned caddy-l4 digest (sha256:d8309fad…, amd64 only, pinned after the 2026-06-19 broken :latest) cannot run there. It now runs the service's OWN xcaddy image (src/code/Dockerfile: caddy-l4 + caddy-ratelimit + caddy-dns/cloudflare, the same plugin set as caddy-l4-image), built by the ship engine for docker.arch arm64 (oci-apps; a multi-platform build is not supported by the builder's docker driver, Ship 49644864625), its liveness guard runs on an arm64 runner and pushed as ghcr.io/diegonmarcos/caddy-binaries. Its guards still apply: caddy-liveness-image-guard runs the healthcheck in this exact image, caddy-validate-guard validates the rendered config, and the ship cutover gate restores the previous container if the new one fails.",
+      "image": "ghcr.io/diegonmarcos/caddy-binaries:latest",
+      "port": 443,
+      "extra_ports": [
+        {
+          "port": 80,
+          "protocol": "http",
+          "monitor": false,
+          "_comment": "Caddy is TLS-only on :443 \u2014 no plain :80 listener. Suppress canonical URL probe."
+        },
+        {
+          "port": 2019,
+          "protocol": "http",
+          "monitor": false,
+          "_comment": "Admin API bound to localhost:2019 only \u2014 local-only by design."
+        }
+      ],
+      "port_env": null,
+      "dns": "caddy.mesh.diegonmarcos.com",
+      "public": true,
+      "proxy": {
+        "type": "special",
+        "comment": "Caddy IS the reverse proxy \u2014 serves all domains"
+      },
+      "healthcheck": null,
+      "monitoring": null,
+      "volumes": [
+        "./Caddyfile:/etc/caddy/Caddyfile:ro",
+        "./error.html:/srv/error.html:ro",
+        "./dashboard.html:/srv/dashboard.html:ro",
+        "./ntfy-setup.html:/srv/ntfy-setup.html:ro",
+        "./wkd:/srv/wkd:ro",
+        "./logs:/var/log/caddy",
+        "caddy_data:/data",
+        "caddy_config:/config"
+      ],
+      "env_file": true,
+      "depends_on": [
+        "introspect-proxy"
+      ],
+      "resources": null,
+      "read_only": false,
+      "protocol": "https"
+    }
+  },
+  "docker": {
+    "registry": "ghcr.io/diegonmarcos",
+    "image": "caddy",
+    "dockerfile": "Dockerfile",
+    "arch": "arm64"
+  },
+  "tests": {
+    "authelia-rd-keeps-prefix": {
+      "cmd": "bash test/test-authelia-rd-keeps-prefix.sh",
+      "cwd": "src"
+    },
+    "no-site-respond-before-handle": {
+      "cmd": "bash test/test-no-site-respond-before-handle.sh",
+      "cwd": "src"
+    },
+    "multi-sso": {
+      "cmd": "bash test/test-multi-sso.sh",
+      "cwd": "src"
+    },
+    "authed-rate-limit": {
+      "cmd": "bash test/test-authed-rate-limit.sh",
+      "cwd": "src"
+    },
+    "sso-chooser": {
+      "cmd": "bash test/test-sso-chooser.sh",
+      "cwd": "src"
+    },
+    "hub-resource-budget": {
+      "cmd": "bash test/test-hub-resource-budget.sh",
+      "cwd": "src"
+    },
+    "hub-liveness": {
+      "cmd": "bash test/test-hub-liveness.sh",
+      "cwd": "src"
+    },
+    "vault-mtls": {
+      "cmd": "bash test/test-vault-mtls.sh",
+      "cwd": "src"
+    },
+    "fallback-redirect": {
+      "cmd": "bash test/test-fallback-redirect.sh",
+      "cwd": "src"
+    },
+    "public-route-allowlist": {
+      "cmd": "node test-public-route-allowlist.mjs",
+      "cwd": "../_shared"
+    }
+  }
+}

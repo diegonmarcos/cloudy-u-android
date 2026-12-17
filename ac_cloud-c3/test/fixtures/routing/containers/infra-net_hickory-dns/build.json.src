@@ -1,0 +1,328 @@
+{
+  "name": "hickory-dns",
+  "taxonomy": {"group": "Infra Apps", "category": "Net-Mesh"},
+  "description": "Internal DNS server for WireGuard mesh (per-service mesh zone)",
+  "dns": {
+    "zones": [
+      "db",
+      "mesh.diegonmarcos.com",
+      "diegonmarcos.com"
+    ],
+    "_mesh_zone_doc": "#1123 (owner decision, no transition): the zone mesh.diegonmarcos.com is the fleet-only mesh namespace (<container>.mesh.diegonmarcos.com), served ONLY by this resolver; the public zone carries no record under mesh (sentinel TXT). The public .app TLD zone is gone. The wildcard answers the Caddy hub as in every other zone.",
+    "forwarders": [
+      "1.1.1.1",
+      "8.8.8.8"
+    ],
+    "listen_ipv4": "10.0.0.1",
+    "listen_ipv6": "fd0c:1d00::1",
+    "_listen_doc": "#2124: where the resolver listens, declared apart from the wildcard target. The mesh DNS address is the wg0 hub address (config.json native.wireguard.hub_address 10.0.0.1 / hub_address_v6 fd0c:1d00::1, carried by the hub's wg0), which every VM (native.dns.primary), phone profile and unbound's forward-zone dial; the zones' wildcard answers the Caddy host (.services.caddy.ip). Both used to be gcp-proxy. On oci-analytics unbound-dns64 already serves port 53 on 10.0.0.4, 10.1.0.1 and IPv6, so hickory binds exactly these two addresses (unbound lists its v6 interfaces explicitly instead of ::0 so the two never share a socket address). Absent fields = the old behaviour (v4 = caddy IP, v6 = ::).",
+    "_records_aaaa_doc": "#2070: an owned A-only row not on the hub gets a generated AAAA (that VM's wg0 ULA, 10.0.0.N to fd0c:1d00::N) in flake.nix, because hickory answers the zone wildcard AAAA (the hub) for an owned name with no AAAA of its own and a zone file cannot hold an empty NODATA AAAA. Guard: _shared/test-hickory-owned-aaaa.mjs.",
+    "_records_doc": "Per-zone specific A records emitted BEFORE the wildcard so they win over the catch-all `* IN A <caddy_wg_ip>`. NOTE: do NOT override `mail.diegonmarcos.com` / `jmap.diegonmarcos.com` / `imap.diegonmarcos.com` here — those hostnames must still resolve to the public Caddy edge (oci-analytics) for HTTPS probes; the wildcard already covers that. The `mesh.diegonmarcos.com` zone is purely internal so its records can point straight at the backend VMs.",
+    "records": {
+      "mesh.diegonmarcos.com": [
+        {
+          "name": "steel-browser",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "steel-browser",
+          "type": "AAAA",
+          "value": "fd0c:1d00::6"
+        },
+        {
+          "name": "zap",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "zap",
+          "type": "AAAA",
+          "value": "fd0c:1d00::6"
+        },
+        {
+          "name": "maddy",
+          "type": "A",
+          "value": "10.0.0.3"
+        },
+        {
+          "name": "stalwart",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "maddy",
+          "type": "AAAA",
+          "value": "fd0c:1d00::3"
+        },
+        {
+          "name": "stalwart",
+          "type": "AAAA",
+          "value": "fd0c:1d00::6"
+        },
+        {
+          "name": "git-proxy-api",
+          "type": "A",
+          "value": "10.0.0.4"
+        },
+        {
+          "name": "cloud.maddy",
+          "type": "A",
+          "value": "10.0.0.3"
+        },
+        {
+          "name": "cloud.stalwart",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloud.maddy",
+          "type": "AAAA",
+          "value": "fd0c:1d00::3"
+        },
+        {
+          "name": "cloud.stalwart",
+          "type": "AAAA",
+          "value": "fd0c:1d00::6"
+        },
+        {
+          "name": "cloud.git-proxy-api",
+          "type": "A",
+          "value": "10.0.0.4"
+        },
+        {
+          "name": "c3-infra-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloud.c3-infra-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "embeddings-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "my-ai-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloud-cgc-pvt-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "capital-stack-finterminal-web",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-ai-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-ai-embeddings-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "c3bot-relay",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "am-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "c3-public-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "ntfy",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "motis-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "antigravity",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-all-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-apps-communication-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-apps-drive-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-c3-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-c3-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-android-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-cgc-pub-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloud-me-cgc-pvt-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "g-workspace-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "g-personal-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "c3-services-mcp",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-drive-git-proxy-api",
+          "type": "A",
+          "value": "10.0.0.4"
+        },
+        {
+          "name": "cloudy-ai-agents-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-browser-headless",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloudy-ai-tokens-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "tokens-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "mcp-oauth",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "redis",
+          "type": "A",
+          "value": "10.0.0.6"
+        }
+      ],
+      "diegonmarcos.com": [
+        {
+          "name": "wg-public",
+          "type": "AAAA",
+          "value": "2603:c026:c104:8f00:0:c704:63b:6eee"
+        }
+      ]
+    },
+    "caddy_wg_ipv6": "fd0c:1d00::6",
+    "_caddy_wg_ipv6_doc": "wg0 mesh ULA of the Caddy host (oci-apps since #2124; gcp-proxy before). Mirrors .services.caddy.ip in src/build-hickory-dns.json (10.0.0.6). Set => every zone gains apex + wildcard AAAA so mesh clients prefer IPv6 (Happy Eyeballs) and fall back to IPv4; remove the field to go back to v4-only zones.",
+    "_records_cloud_prefix_doc": "Private scheme cloud.<name>.mesh.diegonmarcos.com (cloud-infra a0_docs/eng-specs/url-scheme.md). The `*` wildcard already answers every cloud.<name>.mesh.diegonmarcos.com with the Caddy hub; only the direct-dial names above (mail backends, git-proxy-api mesh auth) need their own cloud.* rows, mirroring their legacy <name> rows.",
+    "_records_ntfy_doc": "#2092/#2103 the push wake: ntfy binds 8090 on oci-apps' host network (10.0.0.6). The mesh-direct row per the #1104 rule makes http://ntfy.mesh.diegonmarcos.com:8090 answer on oci-apps without a hub hop: the c3bot-relay posts its content-free wakes there and Cloud SI holds its subscription there first (the fleet catalogue's ntfy service), with c3-pvt.diegonmarcos.com/ntfy as the public fallback. Without the row the wildcard answered the hub, which does not listen on 8090. A only, the generated AAAA as every owned row.",
+    "_records_c3_public_api_doc": "#2103 P1b: c3-public-api is bound on oci-apps 10.0.0.6:8087 (the fleet catalogue's mesh endpoint http://c3-public-api.mesh.diegonmarcos.com:8087, ac_cloud-account/build.json::fleet_endpoints). Without this owned row the name fell to the wildcard (the hub 10.0.0.1, where nothing listens on 8087), so Cloud SI's C3 Bot feed and Cloud Account's alert outbox never had a mesh leg and always waited on a dead connect before the public fallback. A only, as c3bot-relay: the AAAA is generated from the VM's wg0 ULA (#2070). No client uses the hub's https vhost of this name (checked 2026-12-12).",
+    "_records_antigravity_doc": "#2128 the Antigravity (agy) web terminal (user-ai_antigravity) binds only oci-apps wg0 10.0.0.6:8450 (host network, oauth2-proxy HTTP_HOST from runtime.wg_bind) after the Cloud Run retirement; mesh antigravity.mesh.diegonmarcos.com:8450.",
+    "_records_motis_api_doc": "#2107 the fleet MOTIS (infra-api_motis-api) binds only oci-apps wg0 10.0.0.6:8093 (host network, server.host from runtime.wg_bind); the SuperApp's Mobility cards dial http://motis-api.mesh.diegonmarcos.com:8093 first (ac_cloud-account/build.json::fleet_endpoints motis-api), then c3-pvt.diegonmarcos.com/motis-api with the fleet bearer. Without this owned row the name falls to the wildcard (the hub, which does not listen on 8093). A only, no AAAA (no v6 bind). The service is held (build.ship_hold, disk gate #1994): until it ships, the mesh leg is refused fast on 10.0.0.6 and the client moves to the public leg.",
+    "_records_router_mcp_doc": "#2057: cloudy-c3-mcp and cloudy-android-mcp are the fleet MCP router's mesh names (infra-api_cloudy-all-mcp catalog.ts) for cloud-infra-mcp on oci-apps (10.0.0.6:3100; android = its /mcp-android endpoint, #1495). Without these rows the names fell to the wildcard (the hub, where nothing listens on 3100), so the router always used its public bearer fallback and lost both servers whenever that bearer or the edge failed. Used by nothing else (c3-infra-mcp.mesh stays the hub vhost). 2026-12-09: the router's other five mesh-first entries get owned rows on the same VM, each backed by a container that binds 10.0.0.6 on that port: cloudy-cgc-pub-mcp :3105 (cloud-cgc-pub-mcp), cloud-me-cgc-pvt-mcp :3107 (cloud-cgc-pvt-mcp, CGC_SURFACE=pvt), g-workspace-mcp :3104 (google-workspace-mcp), g-personal-mcp :3106 (google-personal-mcp), c3-services-mcp :3101 (cloud-services-mcp). Before these rows every one of them fell to the wildcard and the router answered 'fetch failed'. g-workspace-mcp, g-personal-mcp and c3-services-mcp are also the services' declared dns names and the hub's private short vhosts (https on the hub, upstream 10.0.0.6:<port>); the rows follow the #1104 mesh-direct rule (owned A row on the container's VM wg0 address) and are A only, the zone's wildcard AAAA still answers the hub for clients of those vhosts. Guard: infra-api_cloudy-all-mcp/src/test/test-catalog-mesh-rows.sh.",
+    "_records_mesh_direct_doc": "Mesh transport (#1104 architect ruling): the canonical mesh address of a container is http://<name>.mesh.diegonmarcos.com:<port>, dialled directly on its VM's WireGuard address (plain HTTP inside WG, no hub hop). A container gets an owned row here (A only, its VM wg0 IP) and binds its declared port on wg0 only. c3-infra-api: 10.0.0.6:8081 (HOST=10.0.0.6, network_mode host). Guard: _shared/test-fleet-addressing.mjs rule mesh_direct.",
+    "_records_cgc_pvt_mcp_doc": "The private code index (user-ai_cloud-cgc-pub-mcp containers.pvt, CGC_SURFACE=pvt) binds oci-apps wg0 10.0.0.6:3107 (compose.nix MCP_HTTP_HOST=vmIp); fleet_endpoints cgc-pvt-mcp dials http://cloud-cgc-pvt-mcp.mesh.diegonmarcos.com:3107. Without an owned row the wildcard answered the hub, which does not listen on 3107. A only, no AAAA (no v6 bind).",
+    "_records_tokens_api_doc": "#1885 the fleet token engine (infra-sec_cloudy-ai-tokens-api) binds only oci-apps wg0 10.0.0.6:4184 (compose.nix --bind self.ip); introspect-proxy (Python and Go) on gcp-proxy dials http://tokens-api.mesh.diegonmarcos.com:4184/v1/verify. Without owned rows the wildcard answered the hub, which does not listen on 4184, so every ft_ token failed closed at forward_auth. The canonical name and the #1450 legacy alias both get a row. A only, no AAAA: the service has no v6 bind. Guard: _shared/test-fleet-addressing.mjs rule mesh_dial.",
+    "_records_mcp_oauth_doc": "#2063 (option 1-A, hub to e2-micro): the MCP OAuth AS (infra-sec_mcp-oauth) moved from gcp-proxy to oci-apps and binds only wg0 10.0.0.6:4191 (compose.nix --bind bind_host). Mesh-direct row per the #1104 rule: mcp-oauth.mesh.diegonmarcos.com:4191 is dialled on oci-apps without a hub hop (the mesh-only /introspect lives there). The public front door stays the hub Caddy (c3-pub/c3-pvt /mcp-oauth/*), which dials 10.0.0.6:4191 by raw WG IP. A only, no AAAA: no v6 bind.",
+    "_records_redis_doc": "#2063 (option 1-A, hub to e2-micro): the generic redis (infra-db_redis) moved from gcp-proxy to oci-apps and binds wg0 10.0.0.6:6379 + 127.0.0.1 (compose.nix --bind svc.redis.ip). Plain TCP, so the hub Caddy cannot front it: mesh-direct row per the #1104 rule, redis.mesh.diegonmarcos.com:6379 is dialled on oci-apps. A only, no AAAA: no v6 bind.",
+    "_records_git_proxy_api_doc": "#849 git-proxy-api binds only oci-analytics wg0 10.0.0.4:8123 (no hub route, and #837 mesh auth needs a direct dial without X-Forwarded-*). A only, no AAAA: the service has no v6 bind, and an owned name stops the wildcard AAAA from pointing it back at the hub."
+  },
+  "ports": {
+    "dns": 53
+  },
+  "category": "cloud",
+  "domain": "dns.internal",
+  "deploy": {
+    "host": "oci-analytics",
+    "remote_path": "/opt/containers/hickory-dns",
+    "compose_flags": "--build"
+  },
+  "bind_host": [
+    "10.0.0.1",
+    "fd0c:1d00::1"
+  ],
+  "_bind_host_doc": "#2124: the resolver binds exactly the wg0 hub addresses (dns.listen_ipv4 / listen_ipv6) on oci-analytics, next to unbound-dns64 on the same host and port 53 (host-port-guard: distinct explicit addresses do not clash).",
+  "compose": {
+    "custom": true
+  },
+  "build": {
+    "include_cloud_data": "true",
+    "headers_enforced": true
+  },
+  "containers": {
+    "app": {
+      "container_name": "hickory-dns",
+      "image": "hickorydns/hickory-dns:latest",
+      "port": 53,
+      "port_env": null,
+      "dns": "hickory-dns.mesh.diegonmarcos.com",
+      "public": false,
+      "proxy": null,
+      "healthcheck": null,
+      "monitoring": null,
+      "volumes": [
+        "./named.toml:/etc/named.toml:ro",
+        "./zones:/etc/zones:ro"
+      ],
+      "env_file": false,
+      "depends_on": [],
+      "resources": {
+      },
+      "read_only": false,
+      "protocol": "udp"
+    }
+  },
+  "docker": {
+    "registry": "ghcr.io/diegonmarcos",
+    "image": "hickory-dns",
+    "dockerfile": "Dockerfile",
+    "arch": "amd64"
+  }
+}

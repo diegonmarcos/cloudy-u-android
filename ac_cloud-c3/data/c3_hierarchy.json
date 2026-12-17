@@ -179,9 +179,21 @@
      "label": "VPN",
      "children": [
       {
+       "id": "vpn_health",
+       "label": "Health",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "net",
        "label": "Topo",
        "children": [
+        {
+         "id": "hub",
+         "label": "Hub",
+         "api": [],
+         "mcp": []
+        },
         {
          "id": "wgmesh",
          "label": "Mesh WG WS CF1",
@@ -220,31 +232,19 @@
        ]
       },
       {
-       "id": "tiers",
+       "id": "vpn_tiers",
        "label": "Tiers",
        "api": [],
        "mcp": []
       },
       {
-       "id": "health",
-       "label": "Health",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "peers",
+       "id": "vpn_peers",
        "label": "Peers",
        "api": [],
        "mcp": []
       },
       {
-       "id": "probes",
-       "label": "Probes",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "keys",
+       "id": "vpn_keys",
        "label": "Keys",
        "api": [],
        "mcp": []
@@ -252,32 +252,39 @@
      ]
     },
     {
-     "id": "net_public_auth",
-     "label": "Public Auth",
-     "api": [],
-     "mcp": []
-    },
-    {
-     "id": "net_public_open",
-     "label": "Public Open",
-     "api": [],
-     "mcp": []
-    },
-    {
-     "id": "net_c3",
-     "label": "C3",
-     "api": [],
-     "mcp": []
-    },
-    {
-     "id": "net_dns",
-     "label": "DNS & Caddy",
-     "api": [
-      "/cloud-data/dns-services",
-      "/cloud-data/caddy-routes"
-     ],
-     "mcp": [
-      "devops.caddy.*"
+     "id": "routing",
+     "label": "Routing",
+     "children": [
+      {
+       "id": "rt_public",
+       "label": "Public",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "rt_private",
+       "label": "Private",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "rt_dns",
+       "label": "DNS",
+       "api": [
+        "/cloud-data/dns-services"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "rt_caddy",
+       "label": "Caddy",
+       "api": [
+        "/cloud-data/caddy-routes"
+       ],
+       "mcp": [
+        "devops.caddy.*"
+       ]
+      }
      ]
     }
    ]

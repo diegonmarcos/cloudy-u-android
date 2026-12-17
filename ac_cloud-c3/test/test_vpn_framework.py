@@ -117,11 +117,12 @@ def declaration(d, bj, ops, devtools_manifest):
             bad.append(f"action {a['id']}: undeclared source")
         if a["effect"] == "HUB" and a["backing"]:
             bad.append(f"action {a['id']}: a hub write has no endpoint yet and must not be wired")
-        if a["backing"].startswith("page:") and a["backing"][5:].split("/")[1] not in page_ids(bj):
+        if a["backing"].startswith("page:") and a["backing"][5:].split("/")[1] not in page_ids(bj) and bj["ui"]["aliases"]["pages"].get(a["backing"][5:].split("/")[1], "").split("/")[-1] not in page_ids(bj):
             bad.append(f"action {a['id']}: {a['backing']} is not a declared page")
     net = next(s for s in bj["ui"]["sections"] if s["id"] == "network")
     # #2047 Topo (the former Ops > Network, a group of its own pages) opens VPN; the framework pages are the VPN pillars
-    vpn = [p["id"] for p in next(p for p in net["pages"] if p["id"] == "vpn")["pages"] if not p.get("pages")]
+    # #2167 the pillar pages are flat pages of the VPN row; Probes is a section INCLUDED in Health (it keeps its own binding)
+    vpn = [p["id"] for p in net["pages"] if p["id"].startswith("vpn_")] + [i for q in pages.values() for i in q.get("include", [])]
     if sorted(pages) != sorted(vpn):
         bad.append(f"pages {sorted(pages)} are not the Network > VPN pages {sorted(vpn)}")
     blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy"}
@@ -208,15 +209,24 @@ def parity(before, cur_files, bj, ops):
                 bad.append(f"{f}: declaration removed: {decl}")
     net = next(s for s in bj["ui"]["sections"] if s["id"] == before["nav"]["section"])
     ids = [p["id"] for p in net["pages"]]
+    al = bj["ui"]["aliases"]["pages"]
+    # #2167 Network is two rows (VPN, Routing): the flat page list holds the pillar pages; a former page (the VPN group, Probes, Public Auth/Open, C3, DNS & Caddy)
+    # is declared OR an alias that resolves to a declared page
+    def kept(pid):
+        return pid in ids or al.get(pid, "").split("/")[-1] in ids
     for p in before["nav"]["network_pages"]:
-        if p not in ids:
-            bad.append(f"nav: Network page {p} removed")
-    vpn = {p["id"]: p for p in next(p for p in net["pages"] if p["id"] == before["nav"]["group"])["pages"]}
+        if not kept(p):
+            bad.append(f"nav: Network page {p} removed and not aliased")
+    vpn = {p["id"]: p for p in net["pages"]}
     for p in before["nav"]["pages"]:
-        if p["id"] not in vpn or any(vpn[p["id"]].get(k) != p[k] for k in ("label", "icon")):
-            bad.append(f"nav: VPN page {p['id']} removed or changed")
-    # #2047 Topo was added before Tiers (owner order): the previous pages keep their relative order
-    if [i for i in vpn if i in {p["id"] for p in before["nav"]["pages"]}] != [p["id"] for p in before["nav"]["pages"]]:
+        if not kept(p["id"]):
+            bad.append(f"nav: VPN page {p['id']} removed and not aliased")
+        elif p["id"] in vpn and any(vpn[p["id"]].get(k) != p[k] for k in ("label", "icon")):
+            bad.append(f"nav: VPN page {p['id']} changed")
+    # the declared pillar pages keep their relative order (Probes folded into Health, #2167)
+    # (Health moved to the front of the row by the owner's order, #2167: the others keep their order)
+    kept_ids = [p["id"] for p in before["nav"]["pages"] if p["id"] in vpn and p["id"] != "vpn_health"]
+    if [i for i in vpn if i in kept_ids] != kept_ids:
         bad.append("nav: the VPN pages changed order")
     for k, v in before["ops_maps_vpn"].items():
         if ops["vpn"].get(k) != v:
@@ -560,9 +570,9 @@ def main():
     mutant("a removed legacy literal", parity(before, {f: cut[f] for f in before["files"]}, bj, ops))
     cut = dict(kotlin); cut["VpnModel.kt"] = cut["VpnModel.kt"].replace("fun activePath(", "fun path(")
     mutant("a removed legacy function", parity(before, {f: cut[f] for f in before["files"]}, bj, ops))
-    b2 = copy.deepcopy(bj); n = next(s for s in b2["ui"]["sections"] if s["id"] == "network"); v = next(p for p in n["pages"] if p["id"] == "vpn"); v["pages"] = v["pages"][:-1]
+    b2 = copy.deepcopy(bj); n = next(s for s in b2["ui"]["sections"] if s["id"] == "network"); n["pages"] = [p for p in n["pages"] if p["id"] != "vpn_keys"]
     mutant("a removed VPN page", parity(before, {f: kotlin[f] for f in before["files"]}, b2, ops))
-    b3 = copy.deepcopy(bj); n = next(s for s in b3["ui"]["sections"] if s["id"] == "network"); v = next(p for p in n["pages"] if p["id"] == "vpn"); v["pages"][-1], v["pages"][-2] = v["pages"][-2], v["pages"][-1]
+    b3 = copy.deepcopy(bj); n = next(s for s in b3["ui"]["sections"] if s["id"] == "network"); ix = {p["id"]: i for i, p in enumerate(n["pages"])}; n["pages"][ix["vpn_peers"]], n["pages"][ix["vpn_keys"]] = n["pages"][ix["vpn_keys"]], n["pages"][ix["vpn_peers"]]
     mutant("#2047 two VPN pillar pages swapped", parity(before, {f: kotlin[f] for f in before["files"]}, b3, ops))
     o2 = copy.deepcopy(ops); o2["vpn"]["probes"].remove("doh"); mutant("a removed probe", parity(before, {f: kotlin[f] for f in before["files"]}, bj, o2))
 

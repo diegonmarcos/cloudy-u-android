@@ -740,9 +740,9 @@
     },
     {
      "tool": "devops.caddy.cert_repair",
-     "tree": "c3_network net_dns.devops_caddy_cert_repair",
-     "route": "/network/net_dns <- /cloud-data/dns-services /cloud-data/caddy-routes",
-     "node": "network/net_dns"
+     "tree": "c3_network routing.rt_caddy.devops_caddy_cert_repair",
+     "route": "/network/routing/rt_caddy <- /cloud-data/caddy-routes",
+     "node": "network/routing/rt_caddy"
     },
     {
      "tool": "obs.debug.docker_logs_search",

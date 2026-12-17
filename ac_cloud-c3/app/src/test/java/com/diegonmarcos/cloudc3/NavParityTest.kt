@@ -95,7 +95,7 @@ class NavParityTest {
         val link = NavViews.link(opsMaps, "svc_network")
         assertEquals("page:network/vpn", link)
         val place = C3Nav.resolve(nav, aliases, link.substringAfter("page:").substringAfter('/'))
-        assertEquals(Target("network", "vpn"), place)
+        assertEquals("#2167 the old VPN id is an alias of Health", Target("network", "vpn_health"), place)
     }
 
     @Test

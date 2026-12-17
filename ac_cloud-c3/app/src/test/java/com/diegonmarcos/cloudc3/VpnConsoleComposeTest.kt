@@ -139,6 +139,27 @@ class VpnConsoleComposeTest {
         }
     }
 
+    /** #2167 Probes is a SECTION of the Health page: its heading, every probe row, Run and Clear, and its actions, drawn once with the console and without it. */
+    @Test
+    fun `Probes is a section of Health with its Run and Clear, every probe row and its actions`() {
+        show("health", console = true)
+        compose.onNodeWithTag(VpnTags.section("probes")).assertExists()
+        compose.onNodeWithTag(VpnTags.RUN).assertExists()
+        compose.onNodeWithTag(VpnTags.CLEAR).assertExists()
+        cfg.probes.forEach { compose.onNodeWithTag(VpnTags.row("probes", it)).assertExists() }
+        d.actions.filter { "vpn_probes" in it.pages || "vpn_health" in it.pages }.forEach { compose.onNodeWithTag(VpnConsoleTags.action(it.id)).assertExists() }
+        assertLegacy("health")
+    }
+
+    @Test
+    fun `Probes is a section of Health without the console too`() {
+        show("health", console = false)
+        compose.onNodeWithTag(VpnTags.section("probes")).assertExists()
+        compose.onNodeWithTag(VpnTags.RUN).assertExists()
+        compose.onNodeWithTag(VpnTags.CLEAR).assertExists()
+        cfg.probes.forEach { compose.onNodeWithTag(VpnTags.row("probes", it)).assertExists() }
+    }
+
     private fun assertLegacy(view: String) {
         val tags = legacyTags(view)
         assertTrue("$view draws no legacy row in this fixture", tags.isNotEmpty())

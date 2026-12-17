@@ -78,7 +78,7 @@ cp "$APP/data/mcp-catalogue.json" "$M5/ac_cloud-c3-webserver/data/"; cp "$APP/..
 cp "$APP/../data/fleet/device-access.json" "$M5/data/fleet/"
 python3 - "$M5/ac_cloud-c3-webserver/data/mcp-catalogue.json" <<'PY'
 import sys
-p = sys.argv[1]; s = open(p).read(); n = s.replace('"node": "network/net_dns"', '"node": "network/net_moved"', 1); assert n != s; open(p, "w").write(n)
+p = sys.argv[1]; s = open(p).read(); n = s.replace('"node": "network/routing/rt_caddy"', '"node": "network/net_moved"', 1); assert n != s; open(p, "w").write(n)
 PY
 python3 -I "$GEN" check "$M5" >/dev/null 2>&1 && fail "M: 'a catalogue node moved, the C3 block not regenerated' stayed GREEN" \
   || pass "M: 'a catalogue node moved, the C3 block not regenerated' goes red"

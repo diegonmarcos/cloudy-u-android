@@ -1,0 +1,296 @@
+{
+  "provider": {
+    "version": "~> 4.0"
+  },
+
+  "domain": "diegonmarcos.com",
+  "_proxy_ip_doc": "Public edge = oci-analytics (129.151.228.66). Public clients hit oci-analytics:443 which runs caddy-public — a layer4 SNI mux: mail (imap./smtps.) → Stalwart/maddy L4; pure-public SNIs (gh-pages + auth=none) → local :8443 L7 serve; everything else → raw-TLS passthrough (PROXY v2) to the hub Caddy over wg-public, where TLS terminates + path-routes + the @wg gate runs. #2124 (2026-12-15): the hub Caddy is on oci-apps (10.1.0.4:443, derived from the caddy service host) since gcp-proxy (35.226.147.64, 10.1.0.2) was lost with its suspended GCP project; gcp-proxy is declared standby. wg0 clients resolve via hickory on the wg0 hub address 10.0.0.1:53, which moved with the wg0 hub role to oci-analytics; mesh names answer the Caddy host 10.0.0.6. Public DNS carries no mesh address (split horizon, _a_records_doc).",
+  "proxy_ip": "129.151.228.66",
+  "_proxy_ip6_doc": "IPv6 twin of proxy_ip: oci-analytics VNIC address, declared in c_vps/vps_oci (oci_core_ipv6.analytics_v6, output analytics_ipv6). Every a_record WITHOUT a per-record ip override gets an AAAA to this (or to its own ip6). Without it an IPv6-only uplink (no NAT64/DNS64) cannot reach the fleet at all (#519). Requires ::/0 tcp/443 in the OCI security list.",
+  "proxy_ip6": "2603:c026:c104:8f00:0:c704:63b:6eee",
+  "account_id": "e5cb0a0c6f448e54f217de484259f0ae",
+
+  "edge_hsts": {
+    "_doc": "HSTS (#1215) for every Cloudflare-proxied hostname (c3-pub, mta-sts, the two Zero Trust names). Access answers those requests itself and the tunnel origin never adds a header, so the header is set at the Cloudflare edge by hsts-edge.tf (response header transform rule). max_age 1 year; NO includeSubDomains (the proxied names have no subdomains and the zone wildcard also covers grey hosts that are not all HTTPS-only), NO preload.",
+    "max_age": 31536000
+  },
+
+  "dns_records": {
+    "_a_records_doc": "SPLIT-HORIZON: PUBLIC Cloudflare wildcard '*' resolves to proxy_ip (public edge) ONLY — NO RFC1918 mesh IPs in public DNS (avoids topology leak + blackholing public clients that pick an unroutable internal IP). Internal wg0 mesh resolution is handled by Hickory (10.0.0.1:53, separate engine) which returns the mesh IP for wg clients. PER-RECORD OVERRIDES: 'ip' field on any record overrides the global proxy_ip for that single name. 'extra_ips' (if ever needed) adds public-routable IPs only to the multi-value set; the engine emits one cloudflare_record per (name, ip). NEVER put mesh/RFC1918 IPs in extra_ips — they belong in Hickory, not public CF.",
+    "a_records": [
+      { "name": "diegonmarcos.com",  "proxied": false, "ttl": 300, "comment": null },
+      { "name": "www",               "proxied": false, "ttl": 300, "comment": null },
+      { "name": "*",                 "proxied": false, "ttl": 1,   "comment": "Wildcard → oci-analytics (public edge) ONLY. Internal wg0 mesh resolution is split-horizon via Hickory (10.0.0.1:53), NOT a public CF record — keeps RFC1918 mesh IPs off public DNS." },
+      { "name": "c3-pub",            "proxied": true,  "ttl": 1,   "comment": "Routing tier pub (#1104): the ONLY Cloudflare-proxied (orange) name. Unauthenticated explicit allowlist, served by the hub site c3-pub; geo-fence at the Cloudflare edge." },
+      { "name": "api",               "proxied": false, "ttl": 300, "comment": "api.* → public edge (oci-analytics). Public /pub/* routes here; internal wg-cloud routes resolve via Hickory split-horizon, not a public mesh record." },
+      { "name": "mail",              "proxied": false, "ttl": 300, "comment": "Explicit A — CF wildcard doesn't catch bare 'mail' label when MX exists at same name" }
+    ],
+
+    "cname_records": [
+      {
+        "key": "mta_sts",
+        "name": "mta-sts",
+        "content": "diegonmarcos.com",
+        "proxied": true,
+        "ttl": 1,
+        "comment": "MTA-STS policy endpoint — Caddy serves /.well-known/mta-sts.txt"
+      },
+      {
+        "key": "oci_dkim",
+        "name": "oci-mrs-202604._domainkey",
+        "content": "oci-mrs-202604.diegonmarcos.com.dkim.mrs1.oracleemaildelivery.com",
+        "proxied": false,
+        "ttl": 300,
+        "comment": "OCI Email Delivery DKIM — relay signs outbound"
+      }
+    ],
+
+    "txt_records": [
+      {
+        "key": "mesh_sentinel",
+        "name": "mesh",
+        "content": "private-namespace: served only by fleet DNS (Hickory), nothing here (#1123)",
+        "ttl": 300,
+        "comment": "#1123 mesh namespace is fleet-DNS only: blocks the * wildcard under mesh."
+      },
+      {
+        "key": "spf",
+        "_doc": "SPF (#1214): ip4:130.110.251.193 = oci-mail public IP (VM oci-E2-f_0, Stalwart + Maddy; b_infra/nixhm-sudo-oci-mail/build.json). Includes: CF Email Routing, Google Workspace, AWS SES, OCI Email Delivery relay = 4 DNS lookups (limit 10), all flat. -all kept because every real sender is listed. MX stays CF Email Routing only. DNS comments are capped at 100 chars, so the long note lives here.",
+        "name": "diegonmarcos.com",
+        "content": "v=spf1 ip4:130.110.251.193 include:_spf.mx.cloudflare.net include:_spf.google.com include:amazonses.com include:eu.rp.oracleemaildelivery.com -all",
+        "ttl": 300,
+        "comment": "ip4 = oci-mail VM (Stalwart/Maddy) + CF routing + Google + SES + OCI relay; 4 lookups; -all"
+      },
+      {
+        "key": "dmarc",
+        "name": "_dmarc",
+        "content": "v=DMARC1; p=reject; sp=reject; rua=mailto:postmaster@diegonmarcos.com; ruf=mailto:postmaster@diegonmarcos.com; fo=1",
+        "ttl": 300,
+        "comment": "DMARC: reject spoofed emails + subdomain policy + forensic reports"
+      },
+      {
+        "key": "ses_mail_from_spf",
+        "name": "mail",
+        "content": "v=spf1 include:amazonses.com ~all",
+        "ttl": 300,
+        "comment": "AWS SES custom MAIL FROM - SPF for bounce subdomain"
+      },
+      {
+        "key": "mta_sts",
+        "name": "_mta-sts",
+        "content": "v=STSv1; id=20260414",
+        "ttl": 300,
+        "comment": "MTA-STS: enforce TLS for inbound mail delivery"
+      },
+      {
+        "key": "tls_rpt",
+        "name": "_smtp._tls",
+        "content": "v=TLSRPTv1; rua=mailto:postmaster@diegonmarcos.com",
+        "ttl": 300,
+        "comment": "TLS-RPT: receive reports on TLS delivery failures"
+      }
+    ],
+
+    "dkim_records": [
+      { "key": "dkim_maddy",      "name": "default._domainkey",  "var": "dkim_maddy_public_key",    "ttl": 300, "comment": "Maddy DKIM - selector: default" },
+      { "key": "dkim_cloudflare", "name": "cf2024-1._domainkey", "var": "dkim_cf_public_key",       "ttl": 1,   "comment": "Cloudflare Email Routing DKIM (auto-managed by CF)" },
+      { "key": "dkim_google",     "name": "google._domainkey",   "var": "dkim_google_public_key",   "ttl": 1,   "comment": "Google Workspace DKIM (legacy)" }
+    ],
+
+    "ses_dkim_cnames": [
+      { "key": "ses_dkim_1", "var": "ses_dkim_token_1", "ttl": 300, "comment": "AWS SES DKIM 1/3" },
+      { "key": "ses_dkim_2", "var": "ses_dkim_token_2", "ttl": 300, "comment": "AWS SES DKIM 2/3" },
+      { "key": "ses_dkim_3", "var": "ses_dkim_token_3", "ttl": 300, "comment": "AWS SES DKIM 3/3" }
+    ],
+
+    "ses_verification": {
+      "name": "_amazonses",
+      "var": "ses_verification_token",
+      "ttl": 300,
+      "comment": "AWS SES domain verification"
+    },
+
+    "ses_mail_from_mx": {
+      "name": "mail",
+      "content": "feedback-smtp.us-east-1.amazonses.com",
+      "priority": 10,
+      "ttl": 300,
+      "comment": "AWS SES custom MAIL FROM - bounce handling"
+    },
+
+    "caa_records": [
+      {
+        "key": "caa_letsencrypt",
+        "name": "diegonmarcos.com",
+        "flags": "0",
+        "tag": "issue",
+        "value": "letsencrypt.org",
+        "ttl": 300,
+        "comment": "CAA: restrict cert issuance to Let's Encrypt only"
+      }
+    ],
+
+    "srv_records": [
+      {
+        "key": "srv_imaps",
+        "name": "_imaps._tcp",
+        "service": "_imaps",
+        "proto": "_tcp",
+        "domain": "diegonmarcos.com",
+        "priority": 0,
+        "weight": 1,
+        "port": 443,
+        "target": "imap.diegonmarcos.com",
+        "ttl": 300,
+        "comment": "RFC 6186: IMAPS autodiscovery -> imap. :443 (SNI mux at public edge)"
+      },
+      {
+        "key": "srv_submissions",
+        "name": "_submissions._tcp",
+        "service": "_submissions",
+        "proto": "_tcp",
+        "domain": "diegonmarcos.com",
+        "priority": 0,
+        "weight": 1,
+        "port": 443,
+        "target": "smtps.diegonmarcos.com",
+        "ttl": 300,
+        "comment": "RFC 6186: SMTP submission over TLS autodiscovery -> smtps. :443 (SNI mux at public edge)"
+      },
+      {
+        "key": "srv_jmap",
+        "name": "_jmap._tcp",
+        "service": "_jmap",
+        "proto": "_tcp",
+        "domain": "diegonmarcos.com",
+        "priority": 0,
+        "weight": 1,
+        "port": 443,
+        "target": "jmap.diegonmarcos.com",
+        "ttl": 300,
+        "comment": "RFC 8620: JMAP session autodiscovery -> jmap. :443 (Stalwart)"
+      }
+    ]
+  },
+
+  "tunnel": {
+    "id": "90b644ed-1339-4fbe-a467-687012aa84ae",
+    "ingress_rules": [
+      { "hostname": "smtp-proxy.diegonmarcos.com", "service": "http://localhost:8080" }
+    ],
+    "catchall_service": "http_status:404"
+  },
+
+
+  "ssl_settings": {
+    "ssl": "full",
+    "always_use_https": "on",
+    "min_tls_version": "1.2",
+    "automatic_https_rewrites": "on",
+    "opportunistic_encryption": "on"
+  },
+
+  "zero_trust": {
+        "adopted": {
+      "gateway_certificate_id": "bde4fa79-6198-4894-89a9-06df9bdc03bd",
+      "posture_rule_ids": { "gateway": "2c0fd525-23c3-4f3a-9f5c-52d697bd0822", "warp": "30b4d05d-9891-4ee9-8e60-ede950976fbd" },
+      "fallback_domains": ["home.arpa","intranet","internal","private","localdomain","domain","lan","home","host","corp","local","localhost","invalid","test"],
+      "settings_enabled": true,
+      "asserted_settings": [
+        { "path": "gateway/configuration", "jq": ".result.settings.tls_decrypt.enabled", "equals": "false", "doc": "TLS decryption off (no inspection)" },
+        { "path": "devices/settings", "jq": ".result.gateway_proxy_enabled", "equals": "true", "doc": "Gateway TCP proxy for WARP" },
+        { "path": "devices/settings", "jq": ".result.gateway_udp_proxy_enabled", "equals": "true", "doc": "Gateway UDP proxy for WARP" },
+        { "path": "devices/settings", "jq": ".result.root_certificate_installation_enabled", "equals": "false", "doc": "no root CA push to clients" },
+        { "path": "devices/settings", "jq": ".result.use_zt_virtual_ip", "equals": "true", "doc": "virtual (CGNAT) IP for clients" },
+        { "path": "devices/settings", "jq": ".result.disable_for_time", "equals": "0", "doc": "no WARP override-code window" }
+      ],
+      "_doc": "Live objects that existed before (or outside) this code and are ADOPTED by import blocks in zero-trust-adopted.tf, so the live account and the repo agree (#994). Values mirror the live account: a non-empty plan diff on any of them means the code is wrong, never the account.",
+      "org": {
+        "name": "diegonmarcos",
+        "auth_domain": "diegonmarcos.cloudflareaccess.com"
+      },
+      "vnet": {
+        "id": "09dd68e1-dad9-4d9b-84db-64cb3e6bc688",
+        "name": "default",
+        "comment": "This network was autogenerated because this account lacked a default one"
+      },
+      "smtp_tunnel": {
+        "id": "90b644ed-1339-4fbe-a467-687012aa84ae",
+        "name": "smtp-proxy-tunnel",
+        "_doc": "Down, 0 connectors (dead ingress, clean-up candidate). Adopted as-is; its secret is not readable, so secret is ignored."
+      },
+      "warp_split_exclude": [
+        "10.0.0.0/8",
+        "100.64.0.0/10",
+        "169.254.0.0/16|DHCP Unspecified",
+        "172.16.0.0/12",
+        "192.0.0.0/24",
+        "192.168.0.0/16",
+        "224.0.0.0/24",
+        "240.0.0.0/4",
+        "255.255.255.255/32|DHCP Broadcast",
+        "fe80::/10|IPv6 Link Local",
+        "fd00::/8",
+        "ff01::/16",
+        "ff02::/16",
+        "ff03::/16",
+        "ff04::/16",
+        "ff05::/16"
+      ]
+    },
+    "_doc": "Cloudflare One (Zero Trust) — PRIMARY auth + network edge, Authelia stays the FALLBACK. Design: a0_docs/eng-specs/cloudflare-zero-trust.md. Rendered by zero-trust.tf. Phase 1 = tunnel + cloudflared on oci-apps (always on) + ONE pilot Access app, ONE service token, ONE Gateway private-DNS override (gated by org_enabled). No existing hostname is touched in phase 1.",
+    "_org_enabled_doc": "false until the owner enables Zero Trust on the account (dashboard → Zero Trust → pick team name → Free plan). The 2026-10-14 probe returned access.api.error.not_enabled. While false, ONLY the tunnel (no public hostname, catch-all 404) is created — nothing is exposed. Flip to true, then run the cf-zero-trust workflow [zt:plan] → [zt:apply] → [zt:verify].",
+    "org_enabled": true,
+    "_tunnel_ingress_doc": "false = tunnel fleet-edge keeps only the catch-all 404 (pilot apply is pure creates). true adds the spec-zt ingress rule: one in-place update of cloudflare_zero_trust_tunnel_cloudflared_config.zt_fleet; rollback = set false and re-apply.",
+    "tunnel_ingress": true,
+    "team_name": "diegonmarcos",
+    "tunnel": {
+      "name": "fleet-edge",
+      "_doc": "ONE remotely-managed tunnel for the whole fleet. Connectors (cloudflared replicas) run on fleet VMs and reach origins over the WireGuard mesh (10.0.0.0/24), so a hostname can point at any VM. Phase 1: one replica on oci-apps (a_solutions/infra-net_cloudflared). Credentials: tunnel token in sops only.",
+      "catchall_service": "http_status:404"
+    },
+    "identity": {
+      "_doc": "No IdP existed (Access was never enabled). Phase 1 = Cloudflare one-time PIN (no client secret to manage, mail to me@ arrives via CF Email Routing → worker → Gmail + Stalwart). Phase 2 adds Google (OAuth client the owner creates) as the primary button; OTP stays as break-glass.",
+      "idp": "onetimepin",
+      "owner_emails": [
+        "me@diegonmarcos.com"
+      ],
+      "session_duration": "24h"
+    },
+    "pilot_app": {
+      "_doc": "Pilot = cloud-spec (static spec site, busybox httpd on oci-apps :3080, read-only, no user data). Its EXISTING route https://cloud.diegonmarcos.com/spec/ (Caddy + Authelia + WG gate) is untouched; the pilot adds a NEW hostname next to it. The DNS record depends_on the Access app, so the hostname is never live without Access in front.",
+      "name": "cloud-spec (zt pilot)",
+      "hostname": "spec-zt.diegonmarcos.com",
+      "record_name": "spec-zt",
+      "service": "http://10.0.0.6:3080"
+    },
+    "broker_app": {
+      "_doc": "Cloudflare One sign-in for the auth broker (cloud-u-containers infra-sec_auth-broker, provider cloudflare). The chooser's Cloudflare One button sends the browser here; Access logs the owner in (owner-only policy, no machine tokens) and forwards the request, with Cf-Access-Jwt-Assertion, through the fleet tunnel straight to the broker instance on oci-apps, whose /oauth2/cloudflare/callback verifies the JWT and issues the shared _diego_sso cookie. The Access app AUD (output zt_broker_aud) is listed in the broker build.json auth_broker.cloudflare_access.aud. The DNS record depends_on the Access app.",
+      "name": "auth broker (cloudflare one sign-in)",
+      "hostname": "auth-cf.diegonmarcos.com",
+      "record_name": "auth-cf",
+      "service": "http://10.0.0.6:4182"
+    },
+    "service_tokens": [
+      {
+        "key": "pilot",
+        "name": "zt-pilot-machine",
+        "duration": "8760h",
+        "_doc": "Machine bearer for API/MCP/CI clients: send CF-Access-Client-Id + CF-Access-Client-Secret headers. Secret leaves terraform only sops-encrypted (src/secrets.zt-service-token.yaml)."
+      }
+    ],
+    "private_dns": {
+      "_doc": "Gateway DNS location 'fleet' + DNS override policies = private names resolved by Cloudflare. Names live under fleet.internal (ICANN-reserved .internal: never collides with the public zone or its '*' wildcard, and never leaks to public DNS). Hickory (10.0.0.1) stays the fleet resolver and fallback; phase 2 points Hickory's forwarder at this location (DoT/DoH).",
+      "location_name": "fleet",
+      "records": [
+        {
+          "fqdn": "oci-apps.fleet.internal",
+          "ips": [
+            "10.0.0.6"
+          ],
+          "precedence": 1000
+        }
+      ]
+    }
+  }
+}

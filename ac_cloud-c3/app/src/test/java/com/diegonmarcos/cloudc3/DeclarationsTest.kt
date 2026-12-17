@@ -196,9 +196,10 @@ class DeclarationsTest {
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Stores`() {
         assertEquals("#2047 Network is Network > VPN > Topo now; #2119 Alerts last", listOf("ops_health", "obs", "analytics", "alerts"), pageIds("ops"))
-        assertEquals("#2047 Topo opens VPN, just before Tiers", listOf("net", "vpn_tiers", "vpn_health", "vpn_peers", "vpn_probes", "vpn_keys"), nav().section("network")!!.pages.first { it.id == "vpn" }.pages.map { it.id })
-        assertEquals("#2012 VPN and DNS & Caddy moved to the Network tab", listOf("vpn", "net_public_auth", "net_public_open", "net_c3", "net_dns"), pageIds("network"))
-        assertEquals(listOf("net_c3"), nav().section("network")!!.pages.filter { it.separatorBefore }.map { it.id })
+        assertEquals("#2167 Network is two rows: VPN, then Routing", listOf("vpn", "routing"), nav().section("network")!!.groups.map { it.id })
+        assertEquals("#2167 the VPN row", listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[0].pages.map { it.id })
+        assertEquals("#2167 the Routing row", listOf("rt_public", "rt_private", "rt_dns", "rt_caddy"), nav().section("network")!!.groups[1].pages.map { it.id })
+        assertEquals("#2167 the flat page list", listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_dns", "rt_caddy"), pageIds("network"))
         // #2047 the Services tab is Projects > Unix > Cloudy > Services (same ids, the User | Infra boundary is the separator before DNS & Caddy)
         val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })

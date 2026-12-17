@@ -36,10 +36,10 @@ class OrchOpsReorgTest {
     private val BEFORE: Map<String, String> = linkedMapOf(
         // #2012 the two merges the owner named (WireGuard + WG Mesh -> Mesh WG WS CF1, Auth + Security -> Security) and the two moves (DNS & Caddy and the #2011 VPN pillars -> the Network tab)
         // #2047 Ops > Network is Network > VPN > Topo (same ids)
-        "ops/net" to "network/net", "ops/net_wg" to "network/net_wgmesh", "ops/net_mesh" to "network/net_wgmesh", "ops/net_auth" to "network/net_security", "ops/net_dns" to "network/net_dns",
+        "ops/net" to "network/net", "ops/net_wg" to "network/net_wgmesh", "ops/net_mesh" to "network/net_wgmesh", "ops/net_auth" to "network/net_security", "ops/net_dns" to "network/rt_dns",
         "ops/net_network" to "network/net_network", "ops/net_security" to "network/net_security", "ops/net_wgmesh" to "network/net_wgmesh",
-        "ops/vpn" to "network/vpn", "ops/vpn_tiers" to "network/vpn_tiers", "ops/vpn_health" to "network/vpn_health", "ops/vpn_peers" to "network/vpn_peers",
-        "ops/vpn_probes" to "network/vpn_probes", "ops/vpn_keys" to "network/vpn_keys",
+        "ops/vpn" to "network/vpn_health", "ops/vpn_tiers" to "network/vpn_tiers", "ops/vpn_health" to "network/vpn_health", "ops/vpn_peers" to "network/vpn_peers",
+        "ops/vpn_probes" to "network/vpn_health", "ops/vpn_keys" to "network/vpn_keys",
         // #2047 Ops > Mail is Mail-Topo under Projects > Unix > Cloudy > Services > Mail (same ids)
         "ops/mail" to "projects/mail", "ops/mail_tables" to "projects/mail_tables", "ops/mail_topology_inbound" to "projects/mail_topology_inbound",
         "ops/mail_topology_outbound" to "projects/mail_topology_outbound", "ops/mail_map" to "projects/mail_tables",
@@ -77,7 +77,7 @@ class OrchOpsReorgTest {
             "observability" to Target("ops", "alerts_infra"), "health" to Target("ops", "ops_health_summary"), "dagu" to Target("stores", "stores_dagu"),
             "mesh" to Target("network", "net_wgmesh"), "net_mesh" to Target("network", "net_wgmesh"), "net_wg" to Target("network", "net_wgmesh"), "net_auth" to Target("network", "net_security"),
             "net" to Target("network", "net"), "topo" to Target("network", "net"), "net_wgmesh" to Target("network", "net_wgmesh"), "net_network" to Target("network", "net_network"), "net_security" to Target("network", "net_security"),
-            "net_dns" to Target("network", "net_dns"), "vpn" to Target("network", "vpn"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
+            "net_dns" to Target("network", "rt_dns"), "vpn" to Target("network", "vpn_health"), "vpn_probes" to Target("network", "vpn_health"), "net_public_auth" to Target("network", "rt_public"), "net_public_open" to Target("network", "rt_public"), "net_c3" to Target("network", "rt_private"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
             "orchestration" to Target("containers", "all_table"), "release" to Target("stores", "stores_gh_releases"), "agents" to Target("stores", "stores_agents"),
             "orch_service" to Target("containers", "all_table"), "orch_orchestration" to Target("containers", "all_table"), "orch_release" to Target("stores", "stores_gh_releases"),
             "network" to Target("network"), "observ" to Target("ops"), "mail_map" to Target("projects", "mail_tables"), "mail" to Target("projects", "mail"), "mail_tables" to Target("projects", "mail_tables"), "services" to Target("projects"),
@@ -197,10 +197,10 @@ class OrchOpsReorgTest {
             listOf("ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"),
             ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
         assertEquals("Summary", ops.pages.first { it.id == "ops_health" }.pages.first().label)
-        val topo = nav.section("network")!!.pages.first { it.id == "vpn" }.pages.first { it.id == "net" }
+        val topo = nav.section("network")!!.pages.first { it.id == "net" }
         assertEquals("#2047 Ops > Network is renamed Topo", "Topo", topo.label)
         assertEquals("Mesh WG WS CF1", topo.pages.first { it.id == "net_wgmesh" }.label)
-        assertEquals(listOf("net_wgmesh", "net_network", "net_security"), topo.pages.map { it.id })
+        assertEquals(listOf("net_hub", "net_wgmesh", "net_network", "net_security"), topo.pages.map { it.id })
         assertFalse("#2047 Network left Ops", ops.pages.any { it.id == "net" })
         val obs = ops.pages.first { it.id == "obs" }
         assertEquals("#2047 Obsv > Obsv is renamed Logs", "Logs", obs.label)
