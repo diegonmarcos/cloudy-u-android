@@ -152,7 +152,8 @@ def build(cons, zone, assets, users, gcloud=None):
         })
 
     buckets = [{"provider": b["provider"], "name": b["name"], "tier": b.get("tier"), "region": b.get("region"),
-                "dns": b.get("dns")} for b in cons["storage"]]
+                "dns": b.get("dns")} for b in cons["storage"]
+               if not b["name"].startswith("each.")]   # a terraform for_each reference (each.key) is no bucket: it has no region, no DNS name and no tenancy
 
     peers = {}
     for u in users["users"].values():

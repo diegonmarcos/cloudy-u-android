@@ -588,13 +588,6 @@
  "storage": {
   "buckets": [
    {
-    "provider": "gcp",
-    "name": "each.key",
-    "tier": "STANDARD",
-    "region": null,
-    "dns": null
-   },
-   {
     "provider": "oci",
     "name": "cloud-backups-binaries-medias",
     "tier": "Standard",

@@ -6,6 +6,7 @@ import com.diegonmarcos.cloudc3.pages.VpnFramework.St
 import com.diegonmarcos.cloudc3.pages.VpnModel
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -552,7 +553,7 @@ class VpnFrameworkTest {
         assertEquals(St.PASS, dev.state); assertEquals("AbCdE…wxy=", dev.fingerprint)
         assertEquals("AbCdE…wxy=", f(dev, "fingerprint")); assertEquals("0123456789abcdef", f(dev, "sha256 (first 16 hex)"))
         // a fingerprint that equals no declared NODE key is not a mismatch: a phone is not a declared node, so this is UNTESTED with the reason, never "no"
-        assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("UNTESTED: equals none of the 4 declared node fingerprints") && f(dev, "matches declaration").contains("a phone is not a node there"))
+        assertTrue(f(dev, "matches declaration"), f(dev, "matches declaration").startsWith("UNTESTED: equals none of the 3 declared node fingerprints") && f(dev, "matches declaration").contains("a phone is not a node there"))
         assertFalse(f(dev, "matches declaration").startsWith("no"))
         // the hub answered in the shape before its fingerprint fields: not compared, with the reason, on each mesh
         assertTrue(f(dev, "matches hub"), f(dev, "matches hub").startsWith("UNTESTED: not compared") && f(dev, "matches hub").contains("no key or fingerprint"))
@@ -736,7 +737,9 @@ class VpnFrameworkTest {
 
     @Test
     fun `declared node keys against the hub - the hub's peer entry and the node's own interface key, a mismatch is red, nothing read is UNTESTED`() {
-        fun rows(wg: List<NetLive.WgVm>?) = healthy(wg = wg).let { r -> VpnFramework.keys(d, mesh, VpnFramework.evaluate(d, r), r).filter { it.id.startsWith("wg_peers.") }.associateBy { it.id } }
+        // the declaration now holds only keyed nodes (the retired vast-ollama is gone from mesh.json): a declared node WITHOUT a key is added here to pin its NOT-PROVISIONED row
+        val keyless = JsonObject(mesh + ("nodes" to JsonArray(mesh["nodes"]!!.jsonArray + Json.parseToJsonElement("""{"alias":"vast-ollama","wg_ip":"10.0.0.8","public_key_fp":""}"""))))
+        fun rows(wg: List<NetLive.WgVm>?) = healthy(wg = wg).let { r -> VpnFramework.keys(d, keyless, VpnFramework.evaluate(d, r), r).filter { it.id.startsWith("wg_peers.") }.associateBy { it.id } }
         fun f(k: VpnFramework.KeyRow, name: String) = k.fields.first { it.first == name }.second
         val mail = declaredFp("oci-mail"); val hub = declaredFp("oci-analytics")
         val ok = rows(keyedHubs())

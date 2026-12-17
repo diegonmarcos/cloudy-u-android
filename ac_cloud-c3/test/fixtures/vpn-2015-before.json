@@ -308,8 +308,6 @@
    "wg key: oci-analytics",
    "wg key: oci-apps",
    "wg key: gcp-proxy",
-   "wg key: gcp-gpu-embed",
-   "wg key: vast-ollama",
    "TLS-443 relay key",
    "Cloudflare One enrollment"
   ]

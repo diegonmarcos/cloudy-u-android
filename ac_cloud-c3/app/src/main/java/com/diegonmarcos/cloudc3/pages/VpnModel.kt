@@ -38,6 +38,7 @@ object VpnModel {
 
     private fun JsonObject.str(k: String): String = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull.orEmpty()
     private fun JsonObject.arr(k: String): List<JsonObject> = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    private fun JsonObject.strs(k: String): List<String> = (this[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
     fun cfg(opsMaps: JsonObject): Cfg {
         val o = opsMaps["vpn"] as? JsonObject ?: return Cfg()
@@ -130,6 +131,8 @@ object VpnModel {
             val fp = n.str("public_key_fp")
             Key("wg key: ${n.str("alias")}", fp.ifBlank { "-" }, if (fp.isBlank()) "no key declared for this node" else "declared (fingerprint only)")
         }.toMutableList()
+        // #2166 a standby member (gcp-proxy) is no node of the mesh any more, but its key row stays (nothing the page drew is removed)
+        out += mesh.strs("standby").map { Key("wg key: $it", "-", "standby member: out of the mesh path, holds no declared key") }
         out += Key("TLS-443 relay key", "-", "held by the mesh app on the device, never read or shown here; relay reachability: " +
             (probe(probes, "relay")?.let { if (it.ok == true) "reachable" else "unreachable" } ?: "not probed"))
         val cf = probe(probes, "cloudflare")
