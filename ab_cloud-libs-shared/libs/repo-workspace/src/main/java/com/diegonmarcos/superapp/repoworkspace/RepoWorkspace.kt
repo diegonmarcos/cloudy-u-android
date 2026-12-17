@@ -67,27 +67,6 @@ object RepoWorkspace {
         }
     }
 
-    /**
-     * Pure: the `origin` remote (else the first remote) a `.git/config` text names, as host / owner / name; null when it names none or the URL has no owner.
-     * Handles https (user info and port dropped), ssh:// and scp-style `git@host:owner/repo.git`.
-     */
-    fun parseRemote(config: String): Remote? {
-        var remote = ""
-        val urls = LinkedHashMap<String, String>()
-        for (raw in config.lineSequence()) {
-            val l = raw.trim()
-            if (l.startsWith("[")) { remote = Regex("""\[remote\s+"([^"]+)"\]""").matchEntire(l)?.groupValues?.get(1).orEmpty(); continue }
-            if (remote.isNotEmpty() && l.startsWith("url") && '=' in l) urls.putIfAbsent(remote, l.substringAfter('=').trim())
-        }
-        val url = (urls["origin"] ?: urls.values.firstOrNull()).orEmpty()
-        if (url.isBlank()) return null
-        val hostAndPath = if ("://" in url) url.substringAfter("://") else url.substringAfter('@', url).replaceFirst(':', '/')
-        val host = hostAndPath.substringBefore('/').substringAfter('@').substringBefore(':')
-        val parts = hostAndPath.substringAfter('/', "").removeSuffix("/").removeSuffix(".git").split('/').filter { it.isNotBlank() }
-        if (parts.size < 2 || host.isBlank()) return null
-        return Remote(host, parts[parts.size - 2], parts.last())
-    }
-
     /** A plain repository name: no path separator, not "." / "..", no control character, bounded. */
     fun validName(name: String?): Boolean {
         val n = name?.trim().orEmpty()

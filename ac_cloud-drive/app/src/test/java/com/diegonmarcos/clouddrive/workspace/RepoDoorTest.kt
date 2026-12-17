@@ -81,11 +81,11 @@ class RepoDoorTest {
 
     @Test fun `parseRemote handles https ssh and scp urls and prefers origin`() {
         val cfg = { u: String -> "[remote \"origin\"]\n\turl = $u\n" }
-        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoWorkspace.parseRemote(cfg("git@github.com:a/b.git")))
-        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoWorkspace.parseRemote(cfg("ssh://git@github.com:22/a/b.git")))
-        assertEquals(RepoWorkspace.Remote("git.example.net", "diego", "vault"), RepoWorkspace.parseRemote(cfg("https://u:p@git.example.net:3000/diego/vault")))
-        assertEquals("o", RepoWorkspace.parseRemote("[remote \"x\"]\n\turl = git@h:z/y.git\n[remote \"origin\"]\n\turl = git@h:o/y.git\n")?.owner)
-        assertNull(RepoWorkspace.parseRemote(cfg("/mnt/usb/vault")))
-        assertNull(RepoWorkspace.parseRemote(""))
+        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoDoor.parseRemote(cfg("git@github.com:a/b.git")))
+        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoDoor.parseRemote(cfg("ssh://git@github.com:22/a/b.git")))
+        assertEquals(RepoWorkspace.Remote("git.example.net", "diego", "vault"), RepoDoor.parseRemote(cfg("https://u:p@git.example.net:3000/diego/vault")))
+        assertEquals("o", RepoDoor.parseRemote("[remote \"x\"]\n\turl = git@h:z/y.git\n[remote \"origin\"]\n\turl = git@h:o/y.git\n")?.owner)
+        assertNull(RepoDoor.parseRemote(cfg("/mnt/usb/vault")))
+        assertNull(RepoDoor.parseRemote(""))
     }
 }
