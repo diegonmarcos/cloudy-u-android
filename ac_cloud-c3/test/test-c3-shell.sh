@@ -735,12 +735,12 @@ open(p,"w").write(s)
 PY
 }
 # T6: the three shapes of "a shipped tab is empty"
-m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("stores")["pages"].append(collections.OrderedDict([("id","workflows"),("label","Workflows"),("icon","ic_p_c3_workflows")]))'; }
+m_declare_unbuilt() { jqset "$1$A/build.json" 'sec("stores")["pages"][0]["pages"].append(collections.OrderedDict([("id","workflows"),("label","Workflows"),("icon","ic_p_c3_workflows")]))'; }   # #2151 Stores resolves its LEAF pages: the unbuilt page is declared as a leaf
 m_placeholder_body() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
-s=s.replace('        "health" -> HealthDebugFragment.newInstance()',
-            '        "health" -> NotBuiltYet()')
+s=s.replace('        "summary" -> HealthPageFragment.newInstance(HealthBoard.SUMMARY)',
+            '        "summary" -> NotBuiltYet()')
 assert s!=b
 open(p,"w").write(s)
 PY

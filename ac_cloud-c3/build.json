@@ -247,7 +247,7 @@
         "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "projects": "projects_status",
         "stores_workflow": "stores_runs", "stores_releases": "stores_runs", "stores_deployments": "stores_runs", "stores_home": "stores_runs", "stores_workflows": "stores_runs", "stores_gh_releases": "stores_runs", "stores_dagu": "dagu_runs",
         "mail": "mail_state", "mail_tables": "mail_state", "mail_topology_inbound": "mail_state", "mail_topology_outbound": "mail_state",
-        "ops_health": "ops_uptime", "ops_health_uptime": "ops_uptime", "ops_health_health": "ops_reports", "ops_health_tests": "ops_reports"
+        "ops_health": "ops_uptime", "ops_health_summary": "ops_uptime", "ops_health_infra": "ops_uptime", "ops_health_engines": "ops_reports"
       }
     },
     "aliases": {
@@ -288,7 +288,7 @@
         "release": "stores/stores_gh_releases",
         "agents": "stores/stores_agents",
         "observability": "ops/alerts_infra",
-        "health": "ops/ops_health_health",
+        "health": "ops/ops_health_summary",
         "dagu": "stores/stores_dagu",
         "mesh": "network/net_wgmesh",
         "net_mesh": "network/net_wgmesh",
@@ -304,9 +304,13 @@
         "orch_flow": "stores/stores_home",
         "orch_home": "stores/stores_home", "orch_workflows": "stores/stores_workflows", "orch_deploys": "stores/stores_deploys", "orch_gh_releases": "stores/stores_gh_releases", "orch_ghcr": "stores/stores_ghcr", "orch_dagu": "stores/stores_dagu", "orch_agents": "stores/stores_agents",
         "control": "infra/gadgets", "net": "network/net", "topo": "network/net", "net_wgmesh": "network/net_wgmesh", "net_network": "network/net_network", "net_security": "network/net_security",
-        "obs_metrics": "ops/ops_health_metrics", "obs_alerts": "ops/alerts_infra", "obs_notify": "ops/alerts_infra", "obs_stack": "ops/alerts_infra",
+        "obs_metrics": "ops/ops_health_infra", "obs_alerts": "ops/alerts_infra", "obs_notify": "ops/alerts_infra", "obs_stack": "ops/alerts_infra",
         "alerts_stack": "ops/alerts_infra", "alerts_alerts": "ops/alerts_infra", "alerts_notify": "ops/alerts_infra",
-        "ops_health_probe_url": "ops/ops_health_health", "ops_health_probe_ip": "ops/ops_health_health", "ops_health_probe_svc": "ops/ops_health_health", "ops_health_probe_api": "ops/ops_health_health"
+        "ops_health_probe_url": "ops/ops_health_services", "ops_health_probe_ip": "ops/ops_health_services", "ops_health_probe_svc": "ops/ops_health_services", "ops_health_probe_api": "ops/ops_health_services",
+        "ops_health_checks": "ops/ops_health_summary", "ops_health_checks_summary": "ops/ops_health_summary", "ops_health_checks_table": "ops/ops_health_summary", "ops_health_checks_more": "ops/ops_health_summary", "ops_health_checks_cause": "ops/ops_health_summary",
+        "ops_health_checks_lights": "ops/ops_health_services", "ops_health_checks_profile": "ops/ops_health_services", "ops_health_checks_containers": "ops/ops_health_containers", "ops_health_checks_vms": "ops/ops_health_infra", "ops_health_checks_mesh": "ops/ops_health_infra",
+        "ops_health_uptime": "ops/ops_health_infra", "ops_health_health": "ops/ops_health_summary", "ops_health_metrics": "ops/ops_health_infra",
+        "ops_health_tests": "ops/ops_health_engines", "ops_health_tests_declared": "ops/ops_health_engines", "ops_health_tests_engines": "ops/ops_health_engines", "ops_health_tests_full": "ops/ops_health_engines", "ops_health_tests_vms": "ops/ops_health_engines", "ops_health_tests_services": "ops/ops_health_engines", "ops_health_tests_suites": "ops/ops_health_engines"
       }
     },
     "projects_nav": {
@@ -1514,64 +1518,20 @@
         "id": "ops",
         "label": "Obsv",
         "icon": "ic_robot",
-        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Stores bottom tab and the old Observ tab was merged here: its Health page is ops_health_health (next to Uptime and Tests), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Stores bottom tab and the old Observ tab was merged here: its Health page is Obsv > Health (#2155: Summary | Infra | Services | Containers | Engines; the old id ops_health_health is an alias of Summary), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
             "id": "ops_health",
             "label": "Health",
             "icon": "ic_p_c3_health",
             "separator_before": true,
+            "_doc": "#2155 Health REDESIGNED from zero: exactly five sub-pages, in this order, each a declared page drawn by the shared nav (no tab or chip row of its own): Summary | Infra | Services | Containers | Engines. ONE row pattern on every page (status dot, title, one-line reason, right-aligned time or metric, chevron to a detail sheet), ONE header (the counts are the state filter, the as-of stamp of the oldest source, Refresh), cache-first with the real error beside a kept copy. Every status is the real state of its source (`sources` of each page), never a proxy: a source that was not read is 'not read' with its reason, never up and never down. Drawn by HealthPageFragment over the pure HealthBoard model. The former pages (Checks and its nine views, Uptime, Probes, Tests and its six views, Metrics) are deleted; their ids are ui.aliases.pages.",
             "pages": [
-              {
-                "id": "ops_health_checks",
-                "label": "Checks",
-                "icon": "ic_code",
-                "source": "/tests/checks",
-                "pages": [
-                  {"id": "ops_health_checks_summary", "label": "Summary", "icon": "ic_p_c3_health"},
-                  {"id": "ops_health_checks_table", "label": "All checks", "icon": "ic_code"},
-                  {"id": "ops_health_checks_lights", "label": "Lights", "icon": "ic_link_tile"},
-                  {"id": "ops_health_checks_containers", "label": "Containers", "icon": "ic_p_c3_stack"},
-                  {"id": "ops_health_checks_vms", "label": "VMs", "icon": "ic_p_c3_stack"},
-                  {"id": "ops_health_checks_mesh", "label": "Mesh", "icon": "ic_p_c3_stack"},
-                  {"id": "ops_health_checks_more", "label": "More layers", "icon": "ic_code"},
-                  {"id": "ops_health_checks_profile", "label": "Profile", "icon": "ic_p_c3_workflows"},
-                  {"id": "ops_health_checks_cause", "label": "Cause", "icon": "ic_p_c3_health"}
-                ],
-                "_doc": "#2152 Health is a REPORT ONLY: Checks | Uptime | Probes | Tests. Checks = the summary (counts per layer and state, root cause, top problems) and ONE sortable, filterable table of every check (target, layer, host, kind, last result, latency, since, history). Sources: c3-infra-api GET /tests/checks and GET /health/report, read on the mesh with no token (OpsClient legs); the phone's own vantage checks join the same table."
-              },
-              {
-                "id": "ops_health_uptime",
-                "label": "Uptime",
-                "icon": "ic_p_c3_health",
-                "_doc": "#2152 availability over time per VM and per service, from the SAME checks (GET /v2/health/uptime, /v2/health/services/uptime), never a second list of checks; the declared services whose live state is not read say so with the real reason."
-              },
-              {
-                "id": "ops_health_health",
-                "label": "Probes",
-                "icon": "ic_p_c3_health",
-                "_doc": "#2152 the probe RUNS: when, from which vantage (this phone, the prober VMs, CI) and what each covered. The id stays (the old Health page, then #2119 Probes), so every deep link and the `health` alias keep resolving. #2152 REMOVED the interactive tool pages Ping URL, Ping IP, Probe service and Probe API by order; their targets and results are the Checks table and these runs (ui.aliases.pages points the old ids here)."
-              },
-              {
-                "id": "ops_health_tests",
-                "label": "Tests",
-                "icon": "ic_code",
-                "pages": [
-                  {"id": "ops_health_tests_declared", "label": "Declared", "icon": "ic_code"},
-                  {"id": "ops_health_tests_engines", "label": "Engines", "icon": "ic_robot"},
-                  {"id": "ops_health_tests_full", "label": "C3 full", "icon": "ic_p_c3_health"},
-                  {"id": "ops_health_tests_vms", "label": "VMs", "icon": "ic_p_c3_stack"},
-                  {"id": "ops_health_tests_services", "label": "Services", "icon": "ic_p_c3_stack"},
-                  {"id": "ops_health_tests_suites", "label": "Suites", "icon": "ic_p_c3_workflows"}
-                ],
-                "_doc": "#2152 every DECLARED test script (data/tests_declared.json, derived from the tester registry and the workflow sources): what it covers, script path, last run (time, result, duration, link), history, failing step on red; the X-ray engines and suites of #1495 stay under it."
-              },
-              {
-                "id": "ops_health_metrics",
-                "label": "Metrics",
-                "icon": "ic_p_c3_workflows",
-                "_doc": "#1495 NEW CATEGORY: /metrics/* and obs.debug.metrics. Data only: OpsMapFragment maps.hier_ops_health_metrics. #2119 MOVED here from Logs (id unchanged)."
-              }
+              {"id": "ops_health_summary", "label": "Summary", "icon": "ic_p_c3_health", "_doc": "Reads the sources of the four areas below, none of its own. The fleet verdict in one glance: down / degraded / up / not read over the four areas, the last probe run and where it ran, one row per area (opens that sub-page), then the problems that are down now, most fundamental first (Infra, Containers, Services, Engines) with since-when; a tap opens the row's detail on its own sub-page."},
+              {"id": "ops_health_infra", "label": "Infra", "icon": "ic_p_c3_vms", "sources": ["/v2/health/snapshot", "/v2/health/uptime", "/health/tier3/{vm}", "/security/wireguard"], "_doc": "VMs: reachability, probe latency, memory, disk and 24 h uptime per mesh VM (the poller snapshot, the uptime report, df). Mesh: WireGuard peers and handshake ages per VM (wg show)."},
+              {"id": "ops_health_services", "label": "Services", "icon": "ic_link_tile", "sources": ["/alerts/channels"], "_doc": "Every declared app and website with its health checks (mesh and public routes), as the prober last saw it: state, the failing dependency when down, since-when, HTTP, latency, TLS days. The same state the alert report posts."},
+              {"id": "ops_health_containers", "label": "Containers", "icon": "ic_p_c3_stack", "sources": ["/health/deployed/{vm}", "/v2/health/snapshot", "/v2/health/services/uptime"], "_doc": "Per VM, every declared container against docker ps: state and health, image, uptime, restarts and OOM kills in 24 h, CPU and memory share; a container that runs undeclared is listed too."},
+              {"id": "ops_health_engines", "label": "Engines", "icon": "ic_robot", "sources": ["/reports/status", "/reports/runs", "/reports/data/{family}", "github:actions/workflows/{file}/runs"], "_doc": "Every report engine and test workflow (EnginesModel.ENGINES): verdict, last run, pass/warn/fail, phases and failing checks, history, and the allow-listed Run."}
             ]
           },
           {
@@ -2615,6 +2575,15 @@
         "what": "The last GitHub activity feed shown on the C3 pages (GitHubFeed).",
         "refetch_cost": "One GitHub API request.",
         "invalidation": "Replaced at each refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "health-board",
+        "label": "Health answers",
+        "path": "shared_prefs/c3_health_board.xml",
+        "what": "The last answer of every source of Obsv > Health with the time it was taken, shown first while the page refreshes (HealthStore c3_health_board).",
+        "refetch_cost": "One request per source to the c3 API on the mesh.",
+        "invalidation": "Each answer is replaced at its next successful refresh.",
         "survives_update": true
       },
       {
