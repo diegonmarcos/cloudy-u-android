@@ -72,8 +72,8 @@ class MeBottomNavPages2043Test {
     private val page2 = listOf("inventory", "buro", "llc")
     private val page3 = listOf("id", "secrets", "money")   // #2050 the Vault page
     private val pageData = listOf("text", "media", "bin")   // #2058 the Data page, before Configs
-    private val page4 = listOf("declarative")
-    private val page6 = listOf("me-profile")   // #2091 correction: Profile (Connect, Sync) after Configs   // #2050 correction: Buro's Configs row (the declarative files)
+    private val page4 = listOf("cfg-android", "cfg-desktop", "cfg-infra")
+    private val page6 = listOf("me-connect", "me-repos", "me-sync")   // #2091 correction: Profile (Connect, Sync) after Configs   // #2050 correction: Buro's Configs row (the declarative files)
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
 
@@ -109,7 +109,7 @@ class MeBottomNavPages2043Test {
         assertEquals(emptyList<String>(), Sections.pagingProblems())
         val bar = Sections.bottom().map { it.id }
         assertEquals("every bar section is on exactly one page", bar.sorted(), Sections.bottomPages().flatten().sorted())
-        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "declarative", "me-profile"), bar)   // #2050 ID, Secrets, Money, Configs joined; #2058 Text, Media, Bin
+        assertEquals("the bar's membership is unchanged (rule 16)", listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "cfg-android", "cfg-desktop", "cfg-infra", "me-connect", "me-repos", "me-sync"), bar)   // #2050 ID, Secrets, Money, Configs joined; #2058 Text, Media, Bin
         // the declaration itself, as build.json writes it, passes the shared rule
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val problems = NavBarPages.problems(NavPaging.parse(ui.getJSONObject("bottom_nav_paging").toString()), bar)

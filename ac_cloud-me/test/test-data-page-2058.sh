@@ -31,16 +31,21 @@ pages, names = pg.get("pages") or [], pg.get("names") or []
 # D1
 if names != ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"]: E("D1", "the page names are %r" % names)
 elif pages[names.index("Data")] != ["text", "media", "bin"]: E("D1", "the Data page holds %r" % pages[names.index("Data")])
-if pages and pages[-2:] != [["declarative"], ["me-profile"]]: E("D1", "Configs and Profile are not the last two pages: %r" % pages)   # #2091 Profile after Configs
+if pages and pages[-2:] != [["cfg-android", "cfg-desktop", "cfg-infra"], ["me-connect", "me-repos", "me-sync"]]: E("D1", "Configs and Profile are not the last two pages: %r" % pages)   # #2091 Profile after Configs
 if pg.get("wrap", True) is not True: E("D1", "the pages stop wrapping")
 if sorted(sum(pages, [])) != sorted(ui.get("bottom_nav", [])): E("D1", "the pages do not hold exactly ui.bottom_nav")
 for i in ("text", "media", "bin"):
     if i not in secs: E("D1", "section %s is not declared" % i)
 # D2 parity with the snapshot
 base = json.loads(T("test/fixtures/nav-before-2058.json"))
+# #2172 Configs and Profile broke out into three bar pages each: the old bar ids declarative and me-profile are hosts now (not on the bar), their bar pages hold the new sections
+HOSTED = {"declarative": ["cfg-android", "cfg-desktop", "cfg-infra"], "me-profile": ["me-connect", "me-repos", "me-sync"]}
 for i in base["bottom_nav"]:
-    if i not in ui.get("bottom_nav", []): E("D2", "the bar lost %s" % i)
+    if i in HOSTED:
+        if not all(h in ui.get("bottom_nav", []) for h in HOSTED[i]) or i in ui.get("bottom_nav", []): E("D2", "the bar lost %s (its broken-out pages %r are not all on the bar)" % (i, HOSTED[i]))
+    elif i not in ui.get("bottom_nav", []): E("D2", "the bar lost %s" % i)
 for k, (old, nm) in enumerate(zip(base["pages"], base["names"])):
+    old = HOSTED[old[0]] if len(old) == 1 and old[0] in HOSTED else old
     if nm not in names: E("D2", "the page %s is gone" % nm); continue
     if pages[names.index(nm)] != old: E("D2", "the page %s changed: %r -> %r" % (nm, old, pages[names.index(nm)]))
 if [n for n in names if n in base["names"]] != base["names"]: E("D2", "the old pages are reordered: %r" % names)
@@ -63,7 +68,7 @@ en, es = T("app/src/main/res/values/strings.xml"), T("app/src/main/res/values-es
 want = {"text": ["data-browser", "data-nav", "data-tasks", "data-mail", "data-notes"], "media": ["data-gallery"], "bin": ["data-drive", "data-installers"]}
 decl = {}
 for s, pl in want.items():
-    got = [p["id"] for p in secs.get(s, {}).get("pages", [])]
+    got = [p["id"] for p in secs.get(s, {}).get("pages", []) if p["id"] != "data-repo"]   # #2172 the repo viewer page (repo_folders) is not a fleet_data page
     if got != pl: E("D3", "%s pages are %r, want %r" % (s, got, pl))
     for p in got:
         try: arr = json.loads(T("data/ui/%s/%s.json" % (s, p)))
@@ -152,7 +157,7 @@ mut "Data is placed after Configs" D1 "${BJ}G['pages'].append(G['pages'].pop(3))
 mut "the Data page is named Files" D1 "${BJ}G['names'][3]='Files';$WB"
 mut "Bin leaves the Data page" D1 "${BJ}G['pages'][3].remove('bin');U['bottom_nav'].remove('bin');$WB"
 mut "the Vault page loses Money" D2 "${BJ}G['pages'][2].remove('money');U['bottom_nav'].remove('money');G['pages'][3].append('money');U['bottom_nav'].append('money');$WB"
-mut "a Buro page is dropped" D2 "${BJ}S['buro']['pages'].pop();$WB"
+mut "a Buro page is dropped" D2 "${BJ}S['buro']['pages'].pop(0);$WB"
 mut "Configs is relabelled" D2 "${BJ}S['declarative']['label']='Files';$WB"
 mut "the Notes page becomes empty" D3 "$(printf "$PJ" text/data-notes)b.pop('missing')$WJ"
 mut "a source reads through an unknown route" D3 "$(printf "$PJ" text/data-mail)b['sources'][0]['via']='telepathy'$WJ"

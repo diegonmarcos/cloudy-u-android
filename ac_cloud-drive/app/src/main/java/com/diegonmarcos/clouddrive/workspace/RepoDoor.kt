@@ -23,6 +23,8 @@ object RepoDoor {
     fun read(rows: List<RepoWorkspace.RepoInfo>, path: String?, rel: String?, maxBytes: Int): DoorReply {
         val p = path.orEmpty().trimEnd('/')
         RepoChanges.reviewRefusal(rows, p).let { if (it.isNotEmpty()) return DoorReply.no(it) }
+        val r = rel.orEmpty().trim()
+        if (r.isEmpty() || r == "." || r.endsWith("/")) return list(File(p), r.removePrefix("./").trimEnd('/').takeIf { it.isNotEmpty() && it != "." })
         val f = confine(File(p), rel) ?: return DoorReply.no("not a repository file path")
         if (!f.isFile) return DoorReply.no("no such file")
         val cap = maxBytes.coerceIn(1, RepoWorkspace.FILE_MAX_BYTES)
@@ -30,6 +32,19 @@ object RepoDoor {
         val text = runCatching { f.readText(Charsets.UTF_8) }.getOrElse { return DoorReply.no("unreadable") }
         return if (text.contains('\u0000')) DoorReply.no("not a text file") else DoorReply.ok(text)
     }
+
+    /**
+     * #2172 a folder of a listed repository as text, one entry per line: `d<TAB>name` for a folder, `f<TAB>name<TAB>bytes` for a file, folders first then by name; `.git` never
+     * listed, at most [LIST_MAX] entries. [sub] null = the repository's top level. Cloud Me derives the sub-pages of its repo viewers from the top level of the fetched tree.
+     */
+    fun list(root: File, sub: String?): DoorReply {
+        val dir = if (sub == null) runCatching { root.canonicalFile }.getOrNull() else confine(root, sub)
+        if (dir == null || !dir.isDirectory) return DoorReply.no("no such folder")
+        val kids = dir.listFiles()?.filter { it.name != ".git" }?.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() })) ?: return DoorReply.no("unreadable")
+        return DoorReply.ok(kids.take(LIST_MAX).joinToString("\n") { if (it.isDirectory) "d\t" + it.name else "f\t" + it.name + "\t" + it.length() })
+    }
+
+    const val LIST_MAX = 2000
 
     fun write(rows: List<RepoWorkspace.RepoInfo>, path: String?, rel: String?, content: String?): DoorReply {
         val p = path.orEmpty().trimEnd('/')

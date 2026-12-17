@@ -111,11 +111,11 @@ def check(n, T):
         t = T['tabs'] + T['sync'] + T['repos'] + T['keys']
         for tag in ('me:sync-now:run', 'me:sync:token', 'me:sync-drift:refresh', 'me:connect-keys:fetch', 'me:connect-keys:clone-missing', 'me:connect-keys:clone:', 'me:connect-repos:commit:', 'me:connect-repos:push:', 'me:connect-repos:refresh:', 'me:connect-repos:message'):
             if tag not in t: f.append('the action %s is gone' % tag)
-        for k in ('SyncRun.Scope(', 'Fleet token → Cloud C3 Webserver', 'extapp:cloud-c3-webserver', 'SyncReports.overview(', 'DetailGroups(details, "sync"', '"Secrets"', '"Configs"', 'Credentials to sync'):
+        for k in ('SyncRun.Scope(', 'Fleet token → Cloud C3 Webserver', 'extapp:cloud-c3-webserver', 'SyncReports.overview(', 'DetailMenus(details, "sync"', '"Secrets"', '"Configs"', 'Credentials to sync'):
             if k not in T['tabs']: f.append('the Sync tab lost %s' % k)
-        for k in ('rememberScan(', 'IdentityCard(', 'DetailGroups(details, "connect"', 'IDs by provider'):
+        for k in ('rememberScan(', 'IdentityCard(', 'DetailMenus(details, "connect"', 'IDs by provider'):
             if k not in T['tabs']: f.append('the Connect tab lost %s' % k)
-        for k in ('ProfileScan.Visibility', 'DetailGroups(details, "repos"', '"connect-repos"'):
+        for k in ('ReposView.groups(', 'DetailMenus(details, "repos"', '"connect-repos"'):   # #2172 the Details card became toolbar menus (DetailMenus), the groups come from ReposView
             if k not in T['tabs']: f.append('the Repos tab lost %s' % k)
         if '"connect_repos" ->' not in T['sec'] or 'ConnectReposScreen(' not in T['sec']: f.append('the Repo state (commit, push) view is not hosted')
         if 'ProfileDetailView(' not in T['tabs'] or 'Back to' not in T['tabs']: f.append('a detail view has no Back row')
@@ -156,7 +156,7 @@ def check(n, T):
         if not T['idtest'] or 'fun a_drive_read_proves_the_owner' not in T['idtest'] or 'fun an_unplugged_pendrive_proves_nothing' not in T['idtest'] or 'fun repos_found_over_ipc_identify_the_owner' not in T['idtest']: f.append('the identity unit tests are missing')
     elif n == 'T9':
         t = T['tabs']
-        for k in ('YouLine(tick = tick', '"Refresh repos"', '"Source: $filter"', '"Pull"', '"Clone"', 'ProfileScan.Visibility.values()'):
+        for k in ('YouLine(tick = tick', '"Refresh repos"', '"Source: $filter"', '"Pull"', '"Clone"', 'ReposView.groups('):
             if k not in t: f.append('the Repos tab lost %s' % k)
         for k in ('"Sync all"', '"Dry run"', '"Push changes back"', '"Pull only"', 'Apps · secrets and configs', 'SyncRun.Scope(', 'open("sync-report")', 'open("sync-app:"'):
             if k not in t: f.append('the Sync tab lost %s' % k)

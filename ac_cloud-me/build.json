@@ -624,8 +624,12 @@
       "text",
       "media",
       "bin",
-      "declarative",
-      "me-profile"
+      "cfg-android",
+      "cfg-desktop",
+      "cfg-infra",
+      "me-connect",
+      "me-repos",
+      "me-sync"
     ],
     "default_section": "lnktree",
     "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear. #2058 (owner, 2026-12-06): a fifth page Data, placed before Configs: Text (the fleet apps' text records: Cloud Browser history, bookmarks and downloads, Cloud Nav timeline, places and trips, Cloud Tasks projects and the calendar engine's tasks, Cloud Mail, Cloud Notes), Media (Cloud Gallery's media) and Bin (Cloud Drive files and installers: APKs in Cloud Drive, Downloads and the Cloud Store cache). Every Data subpage reads the app's own route read-only (fleet IPC, a provider, the cal engine, MediaStore, the system picker) and names a missing route on the page; the pages are Lnktree | Buro | Vault | Data | Configs.",
@@ -635,8 +639,8 @@
         ["inventory", "buro", "llc"],
         ["id", "secrets", "money"],
         ["text", "media", "bin"],
-        ["declarative"],
-        ["me-profile"]
+        ["cfg-android", "cfg-desktop", "cfg-infra"],
+        ["me-connect", "me-repos", "me-sync"]
       ],
       "names": ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"]
     },
@@ -2125,7 +2129,7 @@
         ]
       },
       {
-        "_doc": "Buro \u2014 the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD). #2050: ID & DD (as ID), Secrets Web and Secrets CLI (as Secrets) and Money moved out to their own bar sections on the third bar page Vault (ui.sections id, secrets, money; every page id kept, page:buro/<id> resolves there through ui.renamed); Buro keeps Configs, Financial, Portfolio and Events. #2050 correction: the Configs row (the declarative files) moved out of Buro too, to bottom-nav page 4 (section declarative); Buro keeps Financial, Portfolio and Events.",
+        "_doc": "Buro — the owner's bureau, redesigned (#1557) as seven many_rows groups, each page in exactly one. ID & DD (identity documents, personal due-diligence, pay cards and autocomplete fed by the me-iddd pack, the wallet file browser, Account which launches Cloud Account). Secrets · Web (Logins, TOTP, Passkeys) and Secrets · CLI (SSH, API Tokens, JWT, Certificates) render the Vaultwarden export from the me-secrets pack as authenticator-first tables with an All | By Folders scope control; huge values open a file-link popup, never inline. Configs lists the owner's repos by domain (Repos, Android, Desktop, C3), a read-only viewer. Financial (Accounts, Cards, Statements, IR, Accounts vs Cashflow, Budgeting, Services) and Portfolio (Assets, Liabilities & Taxes, NaV, Performance) keep every former Buro/Docs ledger. Events (List, Calendar). The former Docs group is removed and its Assets/Services/Liabilities pages moved into Portfolio and Financial (buro/docs redirects to buro/assets). Personal data is fetched at runtime from private GitHub release-asset SQLite packs with the user's own GitHub login (github-login-direct); nothing personal is bundled in the public apk. No figure is seeded. #2050: ID & DD = IDs | DD (Dossier: the former Pers > DD; Personal DD: the ledger) | Autocomplete | Wallet | Account; the new Money row holds Pay Cards (moved out of ID & DD). #2050: ID & DD (as ID), Secrets Web and Secrets CLI (as Secrets) and Money moved out to their own bar sections on the third bar page Vault (ui.sections id, secrets, money; every page id kept, page:buro/<id> resolves there through ui.renamed); Buro keeps Configs, Financial, Portfolio and Events. #2050 correction: the Configs row (the declarative files) moved out of Buro too, to bottom-nav page 4 (section declarative); Buro keeps Financial, Portfolio and Events.",
         "id": "buro",
         "nav_mode": "horizontal_two_rows",
         "label": "Buro",
@@ -2195,6 +2199,11 @@
             "id": "calendar",
             "label": "Calendar",
             "icon": "calendar_month"
+          },
+          {
+            "id": "buro-repo",
+            "label": "Repo",
+            "icon": "account_tree"
           }
         ],
         "groups": [
@@ -2230,6 +2239,14 @@
             "pages": [
               "events-list",
               "calendar"
+            ]
+          },
+          {
+            "id": "repo",
+            "label": "Repo",
+            "icon": "account_tree",
+            "pages": [
+              "buro-repo"
             ]
           }
         ]
@@ -2311,6 +2328,11 @@
             "icon": "account_circle",
             "action": "extapp:cloud-account",
             "_doc": "A LAUNCH tab: hands `extapp:cloud-account` to MainActivity.onTarget instead of showing content."
+          },
+          {
+            "id": "vault-repo",
+            "label": "Repo",
+            "icon": "account_tree"
           }
         ]
       },
@@ -2443,11 +2465,36 @@
         "label": "Text",
         "icon": "description",
         "pages": [
-          {"id": "data-browser", "label": "Browser", "icon": "browser"},
-          {"id": "data-nav", "label": "Nav", "icon": "route"},
-          {"id": "data-tasks", "label": "Tasks", "icon": "tasks"},
-          {"id": "data-mail", "label": "Mail", "icon": "mail"},
-          {"id": "data-notes", "label": "Notes", "icon": "edit_note"}
+          {
+            "id": "data-browser",
+            "label": "Browser",
+            "icon": "browser"
+          },
+          {
+            "id": "data-nav",
+            "label": "Nav",
+            "icon": "route"
+          },
+          {
+            "id": "data-tasks",
+            "label": "Tasks",
+            "icon": "tasks"
+          },
+          {
+            "id": "data-mail",
+            "label": "Mail",
+            "icon": "mail"
+          },
+          {
+            "id": "data-notes",
+            "label": "Notes",
+            "icon": "edit_note"
+          },
+          {
+            "id": "data-repo",
+            "label": "Repo",
+            "icon": "account_tree"
+          }
         ]
       },
       {
@@ -2472,7 +2519,16 @@
       {
         "_doc": "#2050 Configs (bottom-nav page 4): the former Buro row Configs, the owner's declarative files: Repos (the repositories by domain, a read-only viewer over the me-configs pack), Android, Desktop, C3 and Import / Export (the Buro backup to a USB-C drive). Every page keeps its id and file; page:buro/<id> resolves here through ui.renamed. Not the app's Configs screen (section configs), which stays behind the gear.",
         "_page_order_doc": "#2098 THE declared page order of Configs (bottom-nav page 4), read by test-account-parity-2091.sh C1, test-nav-reorg.sh, test-me-redesign.sh and BuroLlcDeclTest: the pages must be exactly this list, in this order. The #2050 row (repos, android, desktop, c3, backup) and the #2091 pages (fleet-configs, devices) keep their order; a later page (memory, #2098) is appended after Devices.",
-        "page_order": ["repos", "android", "desktop", "c3", "backup", "fleet-configs", "devices", "memory"],
+        "page_order": [
+          "repos",
+          "android",
+          "desktop",
+          "c3",
+          "backup",
+          "fleet-configs",
+          "devices",
+          "memory"
+        ],
         "id": "declarative",
         "label": "Configs",
         "icon": "settings",
@@ -2574,7 +2630,8 @@
             "icon": "psychology",
             "_doc": "#2098 P6/P8 the Agents Memory audit page (MemoryScreen.kt): Entries, Ledger, Review, Health, Declarations, read from am-api (Cloud Account's fleet endpoint am-api, mesh first, then c3-pvt with the fleet bearer). Read-only on the phone (owner decision Q8): it sends X-AM-Client android and only GETs."
           }
-        ]
+        ],
+        "hosted": true
       },
       {
         "_doc": "#2153 Profile = three tabs, each feeding the next: Connect (identity card, one provider list), Repos (the owner's repos, Pull / Clone), Sync (what can be synced, Sync). Every earlier Profile page is a detail view in `details` (not baked: asset details.json), opened from a row of its tab, never a tab. The Repos tab id is profile-repos (Configs owns repos). test-profile-3tabs-2153.sh proves the field parity.",
@@ -2815,6 +2872,154 @@
             "group": "Activity",
             "caption": "the fleet data browser"
           }
+        ],
+        "hosted": true
+      },
+      {
+        "id": "me-connect",
+        "label": "Connect",
+        "icon": "link",
+        "pages": [
+          {
+            "id": "pf-connect",
+            "label": "Connect",
+            "icon": "link"
+          }
+        ]
+      },
+      {
+        "id": "me-repos",
+        "label": "Repos",
+        "icon": "account_tree",
+        "pages": [
+          {
+            "id": "pf-repos-all",
+            "label": "All",
+            "icon": "account_tree"
+          },
+          {
+            "id": "pf-repos-cloudme",
+            "label": "Cloud Me",
+            "icon": "cloud"
+          }
+        ]
+      },
+      {
+        "id": "me-sync",
+        "label": "Sync",
+        "icon": "sync",
+        "pages": [
+          {
+            "id": "pf-sync",
+            "label": "Sync",
+            "icon": "sync"
+          }
+        ]
+      },
+      {
+        "id": "cfg-android",
+        "label": "Android",
+        "icon": "smartphone",
+        "pages": [
+          {
+            "id": "ha-android",
+            "label": "Android",
+            "icon": "smartphone"
+          },
+          {
+            "id": "ha-cloud-apps",
+            "label": "Cloud Apps",
+            "icon": "apps"
+          },
+          {
+            "id": "ha-phone-apps",
+            "label": "Phone Apps",
+            "icon": "smartphone"
+          },
+          {
+            "id": "ha-runbook",
+            "label": "Runbook",
+            "icon": "menu_book"
+          }
+        ]
+      },
+      {
+        "id": "cfg-desktop",
+        "label": "Desktop",
+        "icon": "computer",
+        "pages": [
+          {
+            "id": "ha-desktop",
+            "label": "Desktop",
+            "icon": "computer"
+          },
+          {
+            "id": "ha-cfg-desktop",
+            "label": "Fleet desktop",
+            "icon": "desktop_windows"
+          }
+        ]
+      },
+      {
+        "id": "cfg-infra",
+        "label": "Infra",
+        "icon": "dns",
+        "pages": [
+          {
+            "id": "ha-c3",
+            "label": "C3",
+            "icon": "cloud"
+          },
+          {
+            "id": "ha-cfg-infra",
+            "label": "Infra",
+            "icon": "dns"
+          },
+          {
+            "id": "ha-cfg-containers",
+            "label": "Containers",
+            "icon": "inventory_2"
+          },
+          {
+            "id": "ha-repos",
+            "label": "Repos",
+            "icon": "account_tree"
+          },
+          {
+            "id": "ha-backup",
+            "label": "Import / Export",
+            "icon": "folder"
+          },
+          {
+            "id": "ha-devices-mesh",
+            "label": "Mesh",
+            "icon": "lan"
+          },
+          {
+            "id": "ha-devices-peer-control",
+            "label": "Peer Control",
+            "icon": "lan"
+          },
+          {
+            "id": "ha-devices-backup",
+            "label": "Device backup",
+            "icon": "backup"
+          },
+          {
+            "id": "ha-devices-setup",
+            "label": "Setup",
+            "icon": "build"
+          },
+          {
+            "id": "ha-memory",
+            "label": "Memory",
+            "icon": "psychology"
+          },
+          {
+            "id": "configs-repo",
+            "label": "Repo",
+            "icon": "account_tree"
+          }
         ]
       },
       {
@@ -2916,6 +3121,23 @@
         {"id": "library", "label": "Library", "root": "2___Library___", "under": ["2"], "sub": true, "icon": "menu_book"}
       ],
       "projects": {"id": "projects", "label": "Projects", "icon": "account_tree", "section": "lnktree", "group": "projects", "pages": ["lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front"]}
+    },
+    "_doc_2172": "#2172 Configs and Profile are broken out into bar pages: Configs = Android | Desktop | Infra (sections cfg-android, cfg-desktop, cfg-infra, whose pages show the pages of the HOSTED section `declarative` through the hosted_page fragment; every old Configs page is shown exactly once), Profile = Connect | Repos (All | Cloud Me) | Sync (sections me-connect, me-repos, me-sync, each a profile_tab fragment of the hosted section `me-profile`, which keeps the three tabs and every detail view; page:me-profile/<id> deep links still land there, with no strip). A hosted section is not on the bar and draws no strip. The repo viewers are the pages vault-repo (ID), buro-repo (Buro), data-repo (Text) and configs-repo (Infra). Docs are kept here, not in the sections, because the sections blob is baked into a BuildConfig string with javac's 64KB cap.",
+    "cloud_me_repos": {
+      "_doc": "#2172 THE ONE declaration of the Cloud Me repos. Profile > Connect fetches the repos (Cloud Drive holds them on the phone); every private Cloud Me section is the read-only VIEWER of one of them (RepoFoldersScreen.kt: its sub-pages are the top-level folders of the fetched tree, derived, never listed here), and Lnktree stays ONLINE (public). `repo` is the name in use TODAY, `target` the name the owner wants (cloud-me_<role>); the rename is the one-line change of `repo` here (plan: cloud-me-repo-plan.md). `prefixes` is what Profile > Repos > Cloud Me matches. `sections` maps today's bar sections onto a top-level folder of the repo ('' = online, or no folder yet): a section whose folder the fetched tree lacks stays and is marked 'no folder yet'. cloud-me-pvt-tasks (the backlog ledger) is not one of the five and stays as it is.",
+      "prefixes": ["cloud-me-", "cloud-me_"],
+      "roles": [
+        {"role": "lnktree", "label": "Lnktree", "repo": "cloud-me-pub-profiles-_lnktree", "target": "cloud-me_lnktree", "visibility": "public", "online": true,
+         "sections": [{"section": "prof", "folder": ""}, {"section": "lnktree", "folder": ""}, {"section": "pers", "folder": ""}]},
+        {"role": "buro", "label": "Buro", "repo": "cloud-me-pvt-buro", "target": "cloud-me_buro", "visibility": "private", "online": false,
+         "sections": [{"section": "inventory", "folder": "Inventory"}, {"section": "buro", "folder": "Buro"}, {"section": "llc", "folder": "LLC"}]},
+        {"role": "vault", "label": "Vault", "repo": "cloud-me-pvt-vault", "target": "cloud-me_vault", "visibility": "private", "online": false,
+         "sections": [{"section": "id", "folder": "Identity"}, {"section": "secrets", "folder": "Shared"}, {"section": "money", "folder": "Identity"}]},
+        {"role": "data", "label": "Data", "repo": "cloud-me-pvt-data", "target": "cloud-me_data", "visibility": "private", "online": false,
+         "sections": [{"section": "text", "folder": "journal"}, {"section": "media", "folder": "Media"}, {"section": "bin", "folder": "Bin"}]},
+        {"role": "configs", "label": "Configs", "repo": "cloud-me-pvt-configs", "target": "cloud-me_configs", "visibility": "private", "online": false,
+         "sections": [{"section": "cfg-android", "folder": "Apks"}, {"section": "cfg-desktop", "folder": "Linux-Desktop"}, {"section": "cfg-infra", "folder": "Linux-Containers"}]}
+      ]
     },
     "repo_tree": {
       "_doc": "#1298 Lnktree > Proj: the registry outline as a collapsible tree. outline_asset is libs:repos repos.outline.json (byte-equal copy in data/repos, guarded by RepoOutlineTest and libs/repos/sync.sh --check-outline). group is the second-row group whose label opens the FULL tree. areas maps each page of that group to a registry area code, in registry order. NO names here: a chip label, the area order and which areas are listed all come from the registry (git-repos-master projects-repos.json: area name, and the area flag show_in containing lnktree), through the outline; app/build.gradle bakes each chip label from the outline and RepoTreeTest guards that nothing is overridden. Expansion state is the SharedPreferences store repo_tree (one set of expanded node codes, declared in fleet-config.json). A leaf opens the fleet app whose constellation repo_url is its url when there is one, else its GitHub url.",

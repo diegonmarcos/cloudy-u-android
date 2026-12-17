@@ -34,6 +34,8 @@ data class Section(
     /** Non-blank ⇒ this bar item is a launch target, not a page host: the string goes to
      *  [MainActivity.onTarget] and nothing in this app is shown. No section declares one today. */
     val target: String,
+    /** #2172 the section only HOSTS pages that bar sections show (Configs for Android | Desktop | Infra, Profile for Connect | Repos | Sync): it is not on the bar, opens by deep link and draws no strip. */
+    val hosted: Boolean = false,
 ) {
     val id: String get() = nav.id
     val label: String get() = nav.label
@@ -147,7 +149,7 @@ object Sections {
         val arr = JSONArray(String(Base64.decode(BuildConfig.UI_SECTIONS_B64, Base64.DEFAULT)))
         val extras = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.associateBy { it.optString("id") }
         decl.sections.map {
-            Section(it, extras[it.id]?.optBoolean("toolbar", false) ?: false, extras[it.id]?.optString("target").orEmpty())
+            Section(it, extras[it.id]?.optBoolean("toolbar", false) ?: false, extras[it.id]?.optString("target").orEmpty(), extras[it.id]?.optBoolean("hosted", false) ?: false)
         }
     }.getOrDefault(emptyList())
 }
