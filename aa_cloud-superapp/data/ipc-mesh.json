@@ -2557,6 +2557,7 @@
         "listRepos",
         "push",
         "readFile",
+        "remoteOf",
         "requestClone",
         "requestCommit",
         "requestPush",
