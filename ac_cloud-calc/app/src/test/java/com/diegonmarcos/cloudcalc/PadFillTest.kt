@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import com.diegonmarcos.cloudcalc.ui.CalcTags
 import com.diegonmarcos.cloudcalc.ui.CalcTheme
 import com.diegonmarcos.cloudcalc.ui.PadGrid
