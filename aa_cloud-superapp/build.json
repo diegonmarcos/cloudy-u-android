@@ -8151,6 +8151,7 @@
       "phone": ["apps"],
       "feed": ["rss"],
       "wg": ["network"],
+      "actions": ["settings"],
       "config": ["settings", "configs", "devcontrol", "network", "agents", "batterystats", "apps", "accountpage"]
     },
     "_doc_swipe_walk": "Horizontal swipe (left/right) walk-list - the CIRCULAR ordered list of navigation stops the bottom-nav swipe-cycle steps through. Replaces the old 'cycle the 4 bottom-nav sections' behaviour: now it also visits each section's pages. Each stop: `section` (id in ui.sections) + an optional `page` (any page id of that section). Left-swipe = next (down the list), right-swipe = previous; wraps at both ends. Reorder/add/remove stops here - no Kotlin edit. Consumed by MainActivity.walkStep / Sections.swipeWalk(). Entries name a REAL section + page: infos-apps/infos-admin outlived the Apps|Admin facets Projects used to have and had been walking to page:infos/apps and page:infos/admin, neither of which exists — the walk step silently fell through to the section instead of the page.",
