@@ -92,6 +92,8 @@ fun WebserverShell() {
 /** The body of one section / page. An id nobody declares falls back to Home, never to a blank screen. */
 @Composable
 private fun SectionBody(section: String?, page: String?, open: (String, String?) -> Unit) {
+    // #2156 a service's own Status / Exposure page (declared in build.json::ui, drawn by the shared nav)
+    servicePage(page)?.let { (svc, exposure) -> ServicePageBody(svc, exposure, open); return }
     when (section) {
         Decl.SECTION_PAGES -> PagesSection(page ?: Decl.PAGE_ALL, open)
         Decl.SECTION_API -> ApiSection(page ?: Decl.PAGE_TOPOLOGY)

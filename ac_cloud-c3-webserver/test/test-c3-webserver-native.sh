@@ -156,8 +156,9 @@ web_bottom = [t.lower().replace(" ", "_").replace("-", "_") for p, t in rows if 
 if ui["bottom_nav"] != web_bottom:
     errors.append("P2 the native bottom nav %r is not the web shell's %r" % (ui["bottom_nav"], web_bottom))
 secs = {s["id"]: s for s in ui["sections"]}
-def labels(sid): return [p["label"] for p in (secs.get(sid) or {}).get("pages") or []]
-def ids(sid): return [p["id"] for p in (secs.get(sid) or {}).get("pages") or []]
+svc_pages = set(ui.get("service_pages", []))   # #2156 native-only pages of each service (Status, Exposure): not part of the web shell's tabs
+def labels(sid): return [p["label"] for p in (secs.get(sid) or {}).get("pages") or [] if p["id"] not in svc_pages]
+def ids(sid): return [p["id"] for p in (secs.get(sid) or {}).get("pages") or [] if p["id"] not in svc_pages]
 m = re.search(r"var PAGES_SUBS = \[(.*?)\];", shell)
 web_subs = re.findall(r"label: '([^']+)'", m.group(1)) if m else []
 if labels("pages") != web_subs:

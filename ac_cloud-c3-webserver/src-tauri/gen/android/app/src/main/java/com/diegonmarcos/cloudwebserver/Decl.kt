@@ -38,6 +38,18 @@ object Decl {
     const val PAGE_LINKS = "links"
     const val PAGE_FLEET_TOKEN = "fleet_token"   // Configs > Fleet token (#1835: this app owns the fleet bearer token)
 
+    // #2156 each service's own pages: Status (a copy of the Summary table it had) and Exposure (how it is reachable, the mode changer). Ids are unique (N12).
+    const val PAGE_PAGES_STATUS = "pages_status"
+    const val PAGE_PAGES_EXPOSURE = "pages_exposure"
+    const val PAGE_API_STATUS = "api_status"
+    const val PAGE_API_EXPOSURE = "api_exposure"
+    const val PAGE_SSHD_STATUS = "sshd_status"
+    const val PAGE_SSHD_EXPOSURE = "sshd_exposure"
+    const val PAGE_ADB_HOME = "adb_home"
+    const val PAGE_ADB_EXPOSURE = "adb_exposure"
+    const val PAGE_SERVER_STATUS = "server_status"
+    const val PAGE_SERVER_EXPOSURE = "server_exposure"
+
     // #1713 the ADB Shell section's sub pages (the fleet second row): Status, Shell, Perms, Server, All. Ids are unique in the app (N12).
     const val PAGE_ADB_STATUS = "adb_status"
     const val PAGE_ADB_TERM = "adb_term"

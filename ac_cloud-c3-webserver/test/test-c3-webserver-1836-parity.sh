@@ -46,8 +46,9 @@ def check(home, status, model, power, lib, app, mesh, door, ktest):
     for lit in ["c3_server_start", "c3_server_stop", "c3_server_restart", "c3_server_probe", '"PID"', '"Uptime"', '"Ports bound"', '"Keep-alive"', "restart"]:
         if lit not in st: bad.append("V1 Server table lacks %s" % lit)
     # #1845 the Summary rows are built once by HomeModel.summaryRows (Home draws them, the Markdown export prints them); the Server row is still the first
-    if 'SumRow("Server"' not in model or "HomeModel.summaryRows(" not in fn(status, "SummaryTable") or "DLights(r.name" not in fn(status, "SummaryTable"): bad.append("V2 no Server row in the Summary")
-    if "ServerTable(data)" not in home or home.find("AdbTable(data") > home.find("ServerTable(data"): bad.append("V3 the Server table is not drawn last")
+    # #2156 the Summary is one list (ServiceRow per SumService); the Server table is the Status view of the Server page (ServicePages.kt)
+    if 'SumRow("Server"' not in model or "HomeModel.summaryRows(" not in fn(status, "SummaryTable") or 'SumService("Server"' not in status or "ServiceRow(" not in fn(status, "SummaryTable"): bad.append("V2 no Server row in the Summary")
+    if "Svc.SERVER -> ServerTable(h.data)" not in rd(UI + "ServicePages.kt") or "ServerTable(data)" in home: bad.append("V3 the Server table is not on the Server Status page (or is still on Home)")
     for lit in ['Badge("STOPPED")', 'Badge("ALL DISABLED")', 'Badge("ATTENTION"', 'Badge("ALL UP"', '"Disabled']:
         if lit not in fn(status, "SummaryTable") + model: bad.append("N1 Summary lacks the neutral/fault state %s" % lit)
     if "!it.disabled && it.healthy != true" not in model: bad.append("N2 a disabled service counts toward ATTENTION")
@@ -72,7 +73,6 @@ print("  PASS: #1836 baseline kept, common status rows, per-service flags, Serve
 H = files[0]
 def rep(i, a, b):
     f = list(files); assert a in f[i], a; f[i] = f[i].replace(a, b); return tuple(f)
-srvlast = H.replace('SectionBand("server", "Server")\n        ServerTable(data)\n', "").replace('SectionBand("adb", "ADB Shell")', 'SectionBand("server", "Server")\n        ServerTable(data)\n        SectionBand("adb", "ADB Shell")')
 muts = [
   ("an old tag dropped", rep(1, '"c3_api_keep_alive"', '"x"')),
   ("an old label dropped", rep(1, '"Undeclared ports"', '"x"')),
@@ -84,7 +84,7 @@ muts = [
   ("Start does not turn the Server on", rep(2, 'if (on) it.put("server", true)', 'if (on) it.put("x", true)')),
   ("Server table without Restart", rep(1, '"c3_server_restart"', '"c3_server_rx"')),
   ("no Server summary row", rep(2, 'SumRow("Server"', 'SumRow("Srv"')),
-  ("Server table not last", (srvlast,) + files[1:]),
+  ("Server row out of the Summary list", rep(1, 'SumService("Server"', 'SumService("Srv"')),
   ("disabled counts toward ATTENTION", rep(2, '!it.disabled && it.healthy != true', 'it.healthy != true')),
   ("neutral Stopped test removed", rep(8, 'neutral Stopped', 'x')),
   ("Rust flag not persisted", rep(3, 'doc["svc"]', 'doc["svcx"]')),

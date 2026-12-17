@@ -1,0 +1,92 @@
+{
+ "_doc": "#2156 FROZEN from StatusPage.kt before the Summary was simplified (gen_service_status_fields.py freeze): the labels each Home table drew. Every one must still be drawn by the table that now lives on that service's own Status page.",
+ "tables": {
+  "Summary": [
+   "Summary",
+   "Device ›",
+   "Why ATTENTION:",
+   "Mode",
+   "Probe All"
+  ],
+  "Pages": [
+   "Pages ·  served",
+   "Pages ›",
+   "Pages service",
+   "Keep alive",
+   "Probe",
+   "Depends on",
+   "State",
+   "Ports",
+   "Active sites",
+   "Page status",
+   "App status",
+   "Serving status",
+   "Served list",
+   "Undeclared ports",
+   "PAGES"
+  ],
+  "API": [
+   "API",
+   "API ›",
+   "Probe health",
+   "Depends on",
+   "Health",
+   "Version",
+   "Uptime",
+   "MCP tools",
+   "MCP",
+   "Endpoint",
+   "Mesh",
+   "DNS",
+   "Topology"
+  ],
+  "SSHD": [
+   "SSHD",
+   "SSHd ›",
+   "SSHD service",
+   "Keep alive",
+   "SSH door :${ssh.str(",
+   "SSH door",
+   "Follow Keep alive",
+   "Depends on",
+   "Start",
+   "Stop",
+   "Restart",
+   "Re-check",
+   "ssh command",
+   "DEVICE",
+   "IPs"
+  ],
+  "ADB Shell": [
+   "Keep wireless debugging alive",
+   "Probe",
+   "Depends on",
+   "ADB SHELL",
+   "Loopback server",
+   "Opens",
+   "Server"
+  ],
+  "Server": [
+   "Server",
+   "Server ›",
+   "Keep alive",
+   "Start",
+   "Stop",
+   "Restart",
+   "Probe",
+   "Depends on",
+   "Service status",
+   "PID",
+   "Uptime",
+   "Ports bound",
+   "Keep-alive",
+   "Services enabled",
+   "Active sites"
+  ],
+  "VPN": [
+   "VPN",
+   "Probe",
+   "read live from the VPN engine (INetBackend), the same source as Cloud SuperApp > VPN > Status; probes run from this phone through the tunnel"
+  ]
+ }
+}

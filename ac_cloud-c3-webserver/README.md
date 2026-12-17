@@ -33,6 +33,20 @@ so only Start app (launch) is offered. "Add a place to serve" is the Repos add A
 probe range `build.json::served.probe`) and are in no declaration; Declare adopts one, Stop ends it only when this app holds it. The old
 Drive, Terminals and Repos sub-page routes still answer. Tests: `test/test-c3-webserver-served.sh`, `test/render-pages.mjs` (G1-G9).
 
+**Service pages and Exposure Mode (#2156).** Home is the Summary: ONE list of the five services (Server, Pages, API, SSHD, ADB Shell), each
+with a green / red status pill (green only when it is on AND its real probe answered), a big on/off toggle and a tap-through to its own page,
+then the Exposure Mode table and VPN. Every service owns two declared pages (`build.json::ui.service_pages`, drawn by the shared nav inside the
+service's section; Server's are under Configs): **Status** = the table the Summary used to hold for it (the same composables, frozen field list
+`data/service-status-fields.json`, proven by `test/test-c3-webserver-service-pages-2156.sh`) and **Exposure** = how it is reachable now with its
+mode changer. Modes: local only, mesh without auth, mesh with auth (bearer), web (public) with auth, web without auth (needs the explicit
+confirmation `web-without-auth`, never a default). `server/src/exposure.rs` reads the REAL mode by connecting to every address of the phone and
+sending an unauthenticated request (`GET /__app__/api/exposure`), applies a change by rebinding extra listeners on specific addresses (never
+0.0.0.0; the API's is the mesh listener, Server's and Pages' sit on `runtime.exposure_server` / `exposure_pages`, SSHd's is the sshd source gate),
+persists it in `exposure.json` and answers the re-read. Server's admin surface and SSHd refuse the no-auth modes; ADB Shell is read only.
+The mesh MCP (`/mcp`) also serves the 15 `peers.*` phone tools the fleet router sends (`server/src/peers.rs`), bearer-free on the mesh.
+**The notification card** shows the five services as one row of coloured dots (`BackgroundCards.statusDots`) from five real probes
+(`CardProbe`), refreshed by its own pump thread (fast at first, then every 10 s with a red dot and 30 s all green).
+
 **Mesh log route.** Every fleet app exports its recent logcat and crash ring through its `<package>.logexport` provider
 (`libs:log-export`, signature permission). The mesh listener (`server/src/meshlogs.rs`, `runtime.mesh.port`) serves `/logs` and
 `/logs/<app>` by calling it. It binds the phone's mesh address only (resolved from the SuperApp's WireGuard profile, refused unless it

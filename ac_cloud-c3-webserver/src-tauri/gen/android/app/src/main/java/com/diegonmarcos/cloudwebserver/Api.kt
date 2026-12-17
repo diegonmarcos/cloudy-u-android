@@ -43,6 +43,8 @@ object Api {
     const val AUTH_REVEAL = "/__app__/api/auth/reveal"
     const val CONFIGS_OPEN = "/__app__/api/configs-open"
     const val OPEN = "/__app__/api/open"
+    /** #2156 how each service is exposed right now (read from the real listeners) and the mode changer (POST {service, mode, confirm?}). */
+    const val EXPOSURE = "/__app__/api/exposure"
 
     fun base(): String = "http://127.0.0.1:${Core.port}"
 
@@ -85,7 +87,8 @@ object Api {
         try {
             c.requestMethod = method
             c.connectTimeout = 3000
-            c.readTimeout = 8000
+            // #2156 the exposure route connects to every address of the phone and, on POST, waits for the rebind to show
+            c.readTimeout = if (path == EXPOSURE) 25000 else 8000
             c.useCaches = false
             c.setRequestProperty("cache-control", "no-store")
             if (body != null) {

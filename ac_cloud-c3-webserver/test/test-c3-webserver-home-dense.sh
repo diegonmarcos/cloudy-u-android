@@ -31,7 +31,8 @@ FROZEN = [
  ("c3_power_server", "ServerTable"), ("c3_power_keep_alive", P), ("OFF stops the served pages, DNS, the mesh listener, sshd and every site", "ServerTable"),  # #1836: the Server switch moved to the Server table, Pages has its own service switch
  ("ON keeps the server up with a notification and starts it at boot", P), ("Server", P),
  ("c3_power_ssh_door", S), ("c3_power_ssh_follow", S), ("Follow Keep alive", S), ("SSH door", S), ("ON asks Cloud Terminal Nix-on-Droid to start its sshd", S),
- ("Server", "ServerTable"), ("Turn the Server OFF?", U), ("Turn OFF", U), ("Turn ON", "SwitchRow"),
+ ("Server", "ServerTable"), ("Turn the Server OFF?", "OffDialog"), ("Turn OFF", "OffDialog"),   # #2156 the question moved into HomeScope.OffDialog (HomePage.kt), drawn once per page of the Home family
+  ("Turn ON", "SwitchRow"),
  # Served pages / Pages status
  ("c3_home_pages", P), ("Pages \u203a", P), ("c3_home_goto_pages", P), ("Undeclared ports", P), ("serving", P), ("not serving", P), ("stopped", P), ("role", P),
  ("Page status", P), ("App status", P), ("Serving status", P), ("Served list", P), ("c3_status_goto_pages", P), ("answering now", P), ("PAGES", P),
