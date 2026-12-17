@@ -134,7 +134,7 @@ object T5577 {
 }
 
 object LfCommands {
-    private fun hex(s: String, n: Int, what: String): String { val u = s.uppercase(); require(Regex("^[0-9A-F]{$n}$").matches(u)) { "$what is $n hex digits" }; return u }
+    private fun hex(s: String, n: Int, what: String): String { val u = s.uppercase(); require(Regex("^[0-9A-F]{${n}}\$").matches(u)) { "$what is $n hex digits" }; return u }
 
     fun search(r: LfReader) = when (r) { LfReader.PROXMARK3 -> "lf search"; LfReader.FLIPPER -> "rfid read"; LfReader.EM_SERIAL -> "" }
 

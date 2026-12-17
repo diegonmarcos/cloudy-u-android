@@ -210,8 +210,6 @@
     <string name="volumes_folder_empty">empty folder</string>
 
     <!-- Home (#603, redesigned #609 into two sections: Apps and Volumes) -->
-    <string name="home_apps_section">Apps</string>
-    <string name="home_apps_hint">The fleet\'s data apps, from the constellation manifest</string>
 
     <!-- Sync tab strip (#609) -->
 
@@ -488,12 +486,8 @@
     <string name="agent_shots_never_run">No pass yet</string>
     <string name="agent_shots_run_now">Process all</string>
     <string name="agent_shots_stop">Stop</string>
-    <string name="agent_shots_retry_failed">Retry failed</string>
     <string name="agent_shots_turn_on">Turn on</string>
     <string name="agent_shots_turn_off">Turn off</string>
-    <string name="agent_shots_on">On · new screenshots are read as they are taken</string>
-    <string name="agent_shots_off">Off · nothing is read in the background</string>
-    <string name="agent_shots_about">On-device OCR: writes name.md (Markdown with tables) and name.json (metadata and OCR) beside each screenshot. Nothing leaves the phone.</string>
     <string name="agent_shots_output">Sidecars (.md, .json) beside the images in: %1$s</string>
     <string name="agent_shots_recent">Recent</string>
     <string name="agent_shots_empty">No screenshot read yet</string>
@@ -504,8 +498,6 @@
     <string name="git_terminal_sent">Cloning %1$s in cloud-terminal → %2$s</string>
     <string name="git_terminal_absent">cloud-terminal-nix (%1$s) is not installed, so git cannot run.</string>
     <string name="git_terminal_asking">cloud-terminal needs permission to run commands for this app.</string>
-    <string name="git_terminal_granted">Permission granted. Clone again to hand it to cloud-terminal.</string>
-    <string name="git_terminal_refused">Permission refused, so git cannot be handed to cloud-terminal.</string>
     <string name="git_terminal_no_service">cloud-terminal is installed but answers no %1$s service.</string>
     <string name="git_terminal_refused_by">cloud-terminal refused the handoff: %1$s</string>
     <string name="git_terminal_no_op">No %1$s command is declared for cloud-terminal.</string>
@@ -714,10 +706,7 @@
     <string name="repo_prs_none">No open pull requests.</string>
     <string name="repo_prs_failed">Pull requests could not be read: %1$s</string>
     <string name="repo_prs_open_web">Open PRs on the web</string>
-    <string name="repo_menu_close">Close menu</string>
     <string name="repo_full_progress">Full check %1$d / %2$d (one repository at a time)</string>
-    <string name="repo_act_copy_url">Copy URL</string>
-    <string name="repo_act_open_web">Open on web</string>
     <string name="repo_not_cloned_why">Not cloned: the greyed actions need the local clone. Clone it first.</string>
     <string name="repo_meta_k_size_disk">Size on disk</string>
     <string name="sync_glance_unchecked">not checked yet</string>
@@ -734,9 +723,6 @@
     <string name="auto_interval_off">Off</string>
     <string name="fsync_refresh">Refresh</string>
     <string name="mounts_refresh">Refresh</string>
-    <string name="repo_section_local">LOCAL (working copy)</string>
-    <string name="repo_section_server">SERVER (against the remote)</string>
-    <string name="repo_section_sync">SYNC (last sync job)</string>
     <string name="repo_sync_running">a sync job is running</string>
     <string name="repo_sync_never_ran">no sync, fetch, push or pull has run yet</string>
     <string name="repo_sync_ok_at">ok, %1$s ago: %2$s</string>
@@ -749,7 +735,6 @@
     <string name="repo_meta_k_branch">Branch</string>
     <string name="repo_meta_k_upstream">Upstream</string>
     <string name="repo_meta_k_default_branch">Default branch</string>
-    <string name="repo_meta_k_auth">Auth</string>
     <string name="repo_meta_k_last_sync">Last sync</string>
     <string name="repo_meta_k_size">Size (main depth 1 / total history)</string>
     <string name="repo_meta_k_branches">Branches</string>
