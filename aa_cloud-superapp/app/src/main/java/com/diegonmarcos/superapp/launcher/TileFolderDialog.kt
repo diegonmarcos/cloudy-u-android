@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -94,7 +95,8 @@ internal fun TileFolderSheet(folder: Sections.AggTile, onDismiss: () -> Unit, on
                     for (line in children.chunked(TileFolderDialog.GRID_COLUMNS)) {
                         Row(Modifier.fillMaxWidth()) {
                             for (child in line) {
-                                Column(Modifier.weight(1f).clickable { Haptics.tap(view); onDismiss(); onPick(child) }
+                                Column(Modifier.weight(1f).alpha(if (child.comingSoon) 0.4f else 1f)
+                                    .clickable(enabled = !child.comingSoon) { Haptics.tap(view); onDismiss(); onPick(child) }
                                     .padding(8.dp).testTag(TileFolderDialog.childTag(child.id)),
                                     horizontalAlignment = Alignment.CenterHorizontally) {
                                     val iconRes = Sections.iconResFor(ctx, child.iconName)

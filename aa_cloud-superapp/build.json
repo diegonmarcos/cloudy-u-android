@@ -3843,6 +3843,804 @@
           "title": "Last Apps",
           "limit": 21
         },
+        "_doc_tile_groups_configs": "Phone > Configs (owner request 2026-12): the Android Settings screens grouped by topic, drawn like Quickmarks (GroupedTilesFragment: the same TileStrip / TileCell, wrapped). A tile with `tiles` is a folder = a sub page (the folder popup). Every `target` is a real Settings intent (Intent-scheme URI) or, where Android has no public intent for a deep screen, its PARENT screen; every intent tile carries a `fallback` (its parent screen, root Settings at worst). At render time PhoneConfigIntents asks PackageManager.resolveActivity: target, else fallback, else the tile is dimmed and disabled. Actions are the Configs section's (actions_from_section), drawn as the last group. `tiles_configs` below is the pre-grouping flat list, kept as the parity reference (test-phone-configs-groups.sh).",
+        "tile_groups_configs": [
+          {
+            "title": "Connectivity",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "wifi",
+                "label": "Wi-Fi",
+                "icon": "ic_wifi",
+                "tiles": [
+                  {
+                    "id": "wifi-wifi",
+                    "label": "Wi-Fi",
+                    "icon": "ic_wifi",
+                    "target": "intent:#Intent;action=android.settings.WIFI_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "wifi-saved",
+                    "label": "Saved networks",
+                    "icon": "ic_file_stack",
+                    "target": "intent:#Intent;action=android.settings.WIFI_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "wifi-hotspot",
+                    "label": "Hotspot & tethering",
+                    "icon": "ic_hub",
+                    "target": "intent:#Intent;action=android.settings.TETHER_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+                  },
+                  {
+                    "id": "wifi-dns",
+                    "label": "Private DNS",
+                    "icon": "ic_act_shield",
+                    "target": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "wifi-ip",
+                    "label": "Wi-Fi IP settings",
+                    "icon": "ic_world",
+                    "target": "intent:#Intent;action=android.settings.WIFI_IP_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIFI_SETTINGS;end"
+                  },
+                  {
+                    "id": "wifi-panel",
+                    "label": "Internet panel",
+                    "icon": "ic_ctl_wifi",
+                    "target": "intent:#Intent;action=android.settings.panel.action.INTERNET_CONNECTIVITY;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIFI_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "mobile-net",
+                "label": "Mobile network",
+                "icon": "ic_ctl_mobile_data",
+                "tiles": [
+                  {
+                    "id": "mobile",
+                    "label": "Mobile data",
+                    "icon": "ic_ctl_mobile_data",
+                    "target": "intent:#Intent;action=android.settings.DATA_ROAMING_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+                  },
+                  {
+                    "id": "mobile-usage",
+                    "label": "Data usage",
+                    "icon": "ic_database",
+                    "target": "intent:#Intent;action=android.settings.DATA_USAGE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.DATA_ROAMING_SETTINGS;end"
+                  },
+                  {
+                    "id": "mobile-sims",
+                    "label": "SIMs & network",
+                    "icon": "ic_p_vault_id",
+                    "target": "intent:#Intent;action=android.settings.NETWORK_OPERATOR_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+                  },
+                  {
+                    "id": "mobile-network",
+                    "label": "Network & internet",
+                    "icon": "ic_world",
+                    "target": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "bt",
+                "label": "Bluetooth",
+                "icon": "ic_route_bluetooth",
+                "tiles": [
+                  {
+                    "id": "bluetooth",
+                    "label": "Bluetooth",
+                    "icon": "ic_route_bluetooth",
+                    "target": "intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "bt-devices",
+                    "label": "Connected devices",
+                    "icon": "ic_devices",
+                    "target": "intent:#Intent;action=android.settings.CONNECTED_DEVICE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end"
+                  },
+                  {
+                    "id": "bt-pair",
+                    "label": "Pair new device",
+                    "icon": "ic_p_add",
+                    "target": "intent:#Intent;action=android.settings.BLUETOOTH_PAIRING_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "nfc",
+                "label": "NFC",
+                "icon": "ic_p_vault_id",
+                "tiles": [
+                  {
+                    "id": "nfc-nfc",
+                    "label": "NFC",
+                    "icon": "ic_p_vault_id",
+                    "target": "intent:#Intent;action=android.settings.NFC_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+                  },
+                  {
+                    "id": "nfc-pay",
+                    "label": "Tap & pay",
+                    "icon": "ic_wallet",
+                    "target": "intent:#Intent;action=android.settings.NFC_PAYMENT_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.NFC_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "vpn",
+                "label": "VPN",
+                "icon": "ic_wg",
+                "target": "intent:#Intent;action=android.settings.VPN_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+              },
+              {
+                "id": "airplane",
+                "label": "Airplane mode",
+                "icon": "ic_ctl_airplane",
+                "target": "intent:#Intent;action=android.settings.AIRPLANE_MODE_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end"
+              },
+              {
+                "id": "cast",
+                "label": "Cast",
+                "icon": "ic_devices",
+                "target": "intent:#Intent;action=android.settings.CAST_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+              }
+            ]
+          },
+          {
+            "title": "Display & Sound",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "display-f",
+                "label": "Display",
+                "icon": "ic_device_desktop",
+                "tiles": [
+                  {
+                    "id": "display",
+                    "label": "Display",
+                    "icon": "ic_device_desktop",
+                    "target": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "dark-mode",
+                    "label": "Dark mode",
+                    "icon": "ic_nav_screensaver",
+                    "target": "intent:#Intent;action=android.settings.DARK_THEME_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
+                  },
+                  {
+                    "id": "brightness",
+                    "label": "Brightness",
+                    "icon": "ic_ctl_brightness",
+                    "target": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "font-size",
+                    "label": "Font size",
+                    "icon": "ic_subject",
+                    "target": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "screen-timeout",
+                    "label": "Screen timeout",
+                    "icon": "ic_nav_screensaver",
+                    "target": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "night-light",
+                    "label": "Night light",
+                    "icon": "ic_ctl_brightness",
+                    "target": "intent:#Intent;action=android.settings.NIGHT_DISPLAY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
+                  },
+                  {
+                    "id": "screen-saver",
+                    "label": "Screen saver",
+                    "icon": "ic_nav_screensaver",
+                    "target": "intent:#Intent;action=android.settings.DREAM_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.DISPLAY_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "sound-f",
+                "label": "Sound",
+                "icon": "ic_route_speaker",
+                "tiles": [
+                  {
+                    "id": "sound",
+                    "label": "Sound",
+                    "icon": "ic_route_speaker",
+                    "target": "intent:#Intent;action=android.settings.SOUND_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "volume",
+                    "label": "Volume",
+                    "icon": "ic_ctl_vibration",
+                    "target": "intent:#Intent;action=android.settings.panel.action.VOLUME;end",
+                    "fallback": "intent:#Intent;action=android.settings.SOUND_SETTINGS;end"
+                  },
+                  {
+                    "id": "dnd",
+                    "label": "Do Not Disturb",
+                    "icon": "ic_nav_dnd",
+                    "target": "intent:#Intent;action=android.settings.ZEN_MODE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SOUND_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "notif-f",
+                "label": "Notifications",
+                "icon": "ic_stat_notify",
+                "tiles": [
+                  {
+                    "id": "notifications",
+                    "label": "Notifications",
+                    "icon": "ic_stat_notify",
+                    "target": "intent:#Intent;action=android.settings.ALL_APPS_NOTIFICATION_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SOUND_SETTINGS;end"
+                  },
+                  {
+                    "id": "app-notifications",
+                    "label": "App notifications (this app)",
+                    "icon": "ic_stat_notify",
+                    "target": "intent:#Intent;action=android.settings.APP_NOTIFICATION_SETTINGS;S.android.provider.extra.APP_PACKAGE=com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.ALL_APPS_NOTIFICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "notif-access",
+                    "label": "Notification access",
+                    "icon": "ic_key",
+                    "target": "intent:#Intent;action=android.settings.NOTIFICATION_LISTENER_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.ALL_APPS_NOTIFICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "dnd-access",
+                    "label": "Do Not Disturb access",
+                    "icon": "ic_nav_dnd",
+                    "target": "intent:#Intent;action=android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.ALL_APPS_NOTIFICATION_SETTINGS;end"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Power & Storage",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "battery-f",
+                "label": "Battery",
+                "icon": "ic_battery",
+                "tiles": [
+                  {
+                    "id": "battery",
+                    "label": "Battery",
+                    "icon": "ic_p_health_vitals",
+                    "target": "intent:#Intent;action=android.settings.BATTERY_SAVER_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "battery-usage",
+                    "label": "Battery usage",
+                    "icon": "ic_battery",
+                    "target": "intent:#Intent;action=android.intent.action.POWER_USAGE_SUMMARY;end",
+                    "fallback": "intent:#Intent;action=android.settings.BATTERY_SAVER_SETTINGS;end"
+                  },
+                  {
+                    "id": "battery-opt",
+                    "label": "Battery optimization",
+                    "icon": "ic_nav_powersave",
+                    "target": "intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.BATTERY_SAVER_SETTINGS;end"
+                  },
+                  {
+                    "id": "power-saver",
+                    "label": "Power saver",
+                    "icon": "ic_nav_powersave",
+                    "target": "intent:#Intent;action=android.settings.BATTERY_SAVER_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "storage-f",
+                "label": "Storage",
+                "icon": "ic_database",
+                "tiles": [
+                  {
+                    "id": "storage",
+                    "label": "Storage",
+                    "icon": "ic_database",
+                    "target": "intent:#Intent;action=android.settings.INTERNAL_STORAGE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "storage-manage",
+                    "label": "Manage storage",
+                    "icon": "ic_file_stack",
+                    "target": "intent:#Intent;action=android.os.storage.action.MANAGE_STORAGE;end",
+                    "fallback": "intent:#Intent;action=android.settings.INTERNAL_STORAGE_SETTINGS;end"
+                  },
+                  {
+                    "id": "memory",
+                    "label": "Memory",
+                    "icon": "ic_database",
+                    "target": "intent:#Intent;action=android.settings.MEMORY_CARD_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.INTERNAL_STORAGE_SETTINGS;end"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Apps",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "apps-f",
+                "label": "Apps",
+                "icon": "ic_mode_apps",
+                "tiles": [
+                  {
+                    "id": "apps",
+                    "label": "Apps",
+                    "icon": "ic_mode_apps",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "apps-all",
+                    "label": "All apps",
+                    "icon": "ic_apps",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "apps-default",
+                    "label": "Default apps",
+                    "icon": "ic_p_rules",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_DEFAULT_APPS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "apps-home",
+                    "label": "Home app",
+                    "icon": "ic_home",
+                    "target": "intent:#Intent;action=android.settings.HOME_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.MANAGE_DEFAULT_APPS_SETTINGS;end"
+                  },
+                  {
+                    "id": "app-info",
+                    "label": "App info (this app)",
+                    "icon": "ic_info",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;data=package:com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "app-permissions",
+                    "label": "App permissions (this app)",
+                    "icon": "ic_lock",
+                    "target": "intent:#Intent;action=android.intent.action.MANAGE_APP_PERMISSIONS;S.android.intent.extra.PACKAGE_NAME=com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "special-f",
+                "label": "Special app access",
+                "icon": "ic_act_shield",
+                "tiles": [
+                  {
+                    "id": "sp-files",
+                    "label": "All files access",
+                    "icon": "ic_file_stack",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-usage",
+                    "label": "Usage access",
+                    "icon": "ic_p_health_activity",
+                    "target": "intent:#Intent;action=android.settings.USAGE_ACCESS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-overlay",
+                    "label": "Display over other apps",
+                    "icon": "ic_device_desktop",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_OVERLAY_PERMISSION;data=package:com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-unknown",
+                    "label": "Install unknown apps",
+                    "icon": "ic_system_update",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_UNKNOWN_APP_SOURCES;data=package:com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-write",
+                    "label": "Modify system settings",
+                    "icon": "ic_settings",
+                    "target": "intent:#Intent;action=android.settings.MANAGE_WRITE_SETTINGS;data=package:com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-alarms",
+                    "label": "Alarms & reminders",
+                    "icon": "ic_calendar",
+                    "target": "intent:#Intent;action=android.settings.REQUEST_SCHEDULE_EXACT_ALARM;data=package:com.diegonmarcos.superapp;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-admin",
+                    "label": "Device admin apps",
+                    "icon": "ic_key",
+                    "target": "intent:#Intent;action=android.settings.SECURITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-notif",
+                    "label": "Notification access",
+                    "icon": "ic_stat_notify",
+                    "target": "intent:#Intent;action=android.settings.NOTIFICATION_LISTENER_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-dnd",
+                    "label": "Do Not Disturb access",
+                    "icon": "ic_nav_dnd",
+                    "target": "intent:#Intent;action=android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-a11y",
+                    "label": "Accessibility services",
+                    "icon": "ic_p_health_body",
+                    "target": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  },
+                  {
+                    "id": "sp-battery",
+                    "label": "Unrestricted battery",
+                    "icon": "ic_nav_powersave",
+                    "target": "intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.APPLICATION_SETTINGS;end"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Privacy & Security",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "security-f",
+                "label": "Security",
+                "icon": "ic_lock",
+                "tiles": [
+                  {
+                    "id": "security",
+                    "label": "Security",
+                    "icon": "ic_lock",
+                    "target": "intent:#Intent;action=android.settings.SECURITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "screen-lock",
+                    "label": "Screen lock",
+                    "icon": "ic_nav_lock",
+                    "target": "intent:#Intent;action=android.app.action.SET_NEW_PASSWORD;end",
+                    "fallback": "intent:#Intent;action=android.settings.SECURITY_SETTINGS;end"
+                  },
+                  {
+                    "id": "biometrics",
+                    "label": "Biometrics",
+                    "icon": "ic_p_vault_totp",
+                    "target": "intent:#Intent;action=android.settings.BIOMETRIC_ENROLL;end",
+                    "fallback": "intent:#Intent;action=android.settings.SECURITY_SETTINGS;end"
+                  },
+                  {
+                    "id": "credentials",
+                    "label": "Encryption & credentials",
+                    "icon": "ic_vault",
+                    "target": "intent:#Intent;action=android.settings.SECURITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "privacy-f",
+                "label": "Privacy",
+                "icon": "ic_p_identities",
+                "tiles": [
+                  {
+                    "id": "privacy",
+                    "label": "Privacy",
+                    "icon": "ic_p_identities",
+                    "target": "intent:#Intent;action=android.settings.PRIVACY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "perm-manager",
+                    "label": "Permission manager",
+                    "icon": "ic_act_shield",
+                    "target": "intent:#Intent;action=android.intent.action.MANAGE_PERMISSIONS;end",
+                    "fallback": "intent:#Intent;action=android.settings.PRIVACY_SETTINGS;end"
+                  },
+                  {
+                    "id": "perm-usage",
+                    "label": "Permission usage",
+                    "icon": "ic_p_logs",
+                    "target": "intent:#Intent;action=android.intent.action.REVIEW_PERMISSION_USAGE;end",
+                    "fallback": "intent:#Intent;action=android.intent.action.MANAGE_PERMISSIONS;end"
+                  }
+                ]
+              },
+              {
+                "id": "location-f",
+                "label": "Location",
+                "icon": "ic_map_pin",
+                "tiles": [
+                  {
+                    "id": "location",
+                    "label": "Location",
+                    "icon": "ic_map_pin",
+                    "target": "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "location-services",
+                    "label": "Location services",
+                    "icon": "ic_maps",
+                    "target": "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "System",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "settings",
+                "label": "Settings",
+                "icon": "ic_settings",
+                "target": "intent:#Intent;action=android.settings.SETTINGS;end"
+              },
+              {
+                "id": "lang-f",
+                "label": "Language & input",
+                "icon": "ic_keyboard",
+                "tiles": [
+                  {
+                    "id": "language",
+                    "label": "Language",
+                    "icon": "ic_keyboard",
+                    "target": "intent:#Intent;action=android.settings.LOCALE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "keyboard",
+                    "label": "Keyboard",
+                    "icon": "ic_keyboard",
+                    "target": "intent:#Intent;action=android.settings.INPUT_METHOD_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "keyboard-lang",
+                    "label": "Keyboard languages",
+                    "icon": "ic_keyboard",
+                    "target": "intent:#Intent;action=android.settings.INPUT_METHOD_SUBTYPE_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.INPUT_METHOD_SETTINGS;end"
+                  },
+                  {
+                    "id": "keyboard-hw",
+                    "label": "Physical keyboard",
+                    "icon": "ic_keyboard",
+                    "target": "intent:#Intent;action=android.settings.HARD_KEYBOARD_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.INPUT_METHOD_SETTINGS;end"
+                  },
+                  {
+                    "id": "dictionary",
+                    "label": "Personal dictionary",
+                    "icon": "ic_wiki",
+                    "target": "intent:#Intent;action=android.settings.USER_DICTIONARY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.INPUT_METHOD_SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "datetime",
+                "label": "Date & time",
+                "icon": "ic_calendar",
+                "target": "intent:#Intent;action=android.settings.DATE_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+              },
+              {
+                "id": "a11y-f",
+                "label": "Accessibility",
+                "icon": "ic_p_health_body",
+                "tiles": [
+                  {
+                    "id": "accessibility",
+                    "label": "Accessibility",
+                    "icon": "ic_p_health_body",
+                    "target": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "captions",
+                    "label": "Captions",
+                    "icon": "ic_subject",
+                    "target": "intent:#Intent;action=android.settings.CAPTIONING_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end"
+                  },
+                  {
+                    "id": "color-correction",
+                    "label": "Color correction",
+                    "icon": "ic_ctl_brightness",
+                    "target": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "magnification",
+                    "label": "Magnification",
+                    "icon": "ic_search",
+                    "target": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "tts",
+                    "label": "Text-to-speech",
+                    "icon": "ic_music",
+                    "target": "intent:#Intent;action=android.settings.ACCESSIBILITY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "backup-f",
+                "label": "Backup & reset",
+                "icon": "ic_refresh",
+                "tiles": [
+                  {
+                    "id": "backup",
+                    "label": "Backup",
+                    "icon": "ic_drive",
+                    "target": "intent:#Intent;action=android.settings.PRIVACY_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "reset",
+                    "label": "Reset options",
+                    "icon": "ic_refresh",
+                    "target": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  }
+                ]
+              },
+              {
+                "id": "accounts",
+                "label": "Accounts & sync",
+                "icon": "ic_p_accounts",
+                "target": "intent:#Intent;action=android.settings.SYNC_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+              },
+              {
+                "id": "system-update",
+                "label": "System update",
+                "icon": "ic_system_update",
+                "target": "intent:#Intent;action=android.settings.SYSTEM_UPDATE_SETTINGS;end",
+                "fallback": "intent:#Intent;action=android.settings.DEVICE_INFO_SETTINGS;end"
+              },
+              {
+                "id": "about-f",
+                "label": "About phone",
+                "icon": "ic_p_logs",
+                "tiles": [
+                  {
+                    "id": "about",
+                    "label": "About phone",
+                    "icon": "ic_p_logs",
+                    "target": "intent:#Intent;action=android.settings.DEVICE_INFO_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "device-name",
+                    "label": "Device name",
+                    "icon": "ic_info",
+                    "target": "intent:#Intent;action=android.settings.DEVICE_NAME;end",
+                    "fallback": "intent:#Intent;action=android.settings.DEVICE_INFO_SETTINGS;end"
+                  },
+                  {
+                    "id": "regulatory",
+                    "label": "Legal & regulatory",
+                    "icon": "ic_info",
+                    "target": "intent:#Intent;action=android.settings.SHOW_REGULATORY_INFO;end",
+                    "fallback": "intent:#Intent;action=android.settings.DEVICE_INFO_SETTINGS;end"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Developer",
+            "wrap": true,
+            "tiles": [
+              {
+                "id": "dev-f",
+                "label": "Developer",
+                "icon": "ic_code",
+                "tiles": [
+                  {
+                    "id": "developer",
+                    "label": "Developer options",
+                    "icon": "ic_code",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "wireless-debugging",
+                    "label": "Wireless debugging",
+                    "icon": "ic_wifi",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "usb-debugging",
+                    "label": "USB debugging",
+                    "icon": "ic_terminal",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "running-services",
+                    "label": "Running services",
+                    "icon": "ic_ide",
+                    "target": "intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end",
+                    "fallback": "intent:#Intent;action=android.settings.SETTINGS;end"
+                  },
+                  {
+                    "id": "dev-animations",
+                    "label": "Animations",
+                    "icon": "ic_animation",
+                    "target": "action:toggle_animations"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
         "pages": [
           {
             "id": "apps",

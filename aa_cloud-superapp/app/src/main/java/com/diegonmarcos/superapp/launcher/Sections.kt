@@ -94,6 +94,8 @@ object Sections {
          *     to EXPAND instead — one HomeGroup per TileGroup (Labs uses
          *     this so each sub-title gets its own card). */
         val tileGroups:  List<TileGroup> = emptyList(),
+        /** `tile_groups_configs`: Phone ▸ Configs' own topic groups (Android Settings screens), drawn by [PhoneConfigsFragment]. */
+        val configGroups: List<TileGroup> = emptyList(),
         /** Per-mode stack panels — vertical scroll of collapsable cards.
          *  When a stack_* list is non-empty for the active mode, the
          *  aggregator renders [AggregatorStackFragment] instead of the
@@ -371,6 +373,9 @@ object Sections {
         val comingSoon: Boolean = false,
         /** A drawable already resolved by the page builder (Configs' grid, whose tiles arrive with their icon); 0 = resolve [iconName]. */
         @androidx.annotation.DrawableRes val iconRes: Int = 0,
+        /** `"fallback"` in build.json: the `intent:` target to open when [target] resolves to no activity on this device (the tile's parent
+         *  Settings screen). PhoneConfigIntents picks one at render time; with none resolvable the tile is drawn disabled. */
+        val fallback: String = "",
     ) {
         /** What can actually be OPENED from this tile: itself when it is a
          *  destination, and its [children] when it is a folder. A folder
@@ -387,7 +392,8 @@ object Sections {
     }
 
     /** A themed sub-group of an aggregator section's tile list. */
-    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "") {
+    /** [wrap] = the strip wraps onto further lines instead of scrolling sideways (`"wrap": true`; Phone ▸ Configs). */
+    data class TileGroup(val title: String, val tiles: List<AggTile>, val glyph: String = "", val wrap: Boolean = false) {
         /** [tiles] minus the separators — the ones that actually go somewhere.
          *  Only a renderer laying this group out as a ROW wants [tiles]; every
          *  other reader is asking "what can be opened from here", and a rule
@@ -864,6 +870,7 @@ object Sections {
                             note       = t.optString("note", ""),
                             tint       = t.optBoolean("tint", true),
                             comingSoon = t.optBoolean("coming_soon", false),
+                            fallback   = t.optString("fallback", ""),
                         )
                     )
                 }
@@ -902,6 +909,7 @@ object Sections {
                         title = g.optString("title", ""),
                         tiles = parseTilesInline(g.optJSONArray("tiles")),
                         glyph = g.optString("glyph", ""),
+                        wrap  = g.optBoolean("wrap", false),
                     ))
                 }
                 return out
@@ -1089,6 +1097,7 @@ object Sections {
                     tilesAdmin      = parseTiles("tiles_admin"),
                     tilesByPage     = parseByPage("tiles_") { parseTiles(it) },
                     tileGroups      = parseTileGroups("tile_groups"),
+                    configGroups    = parseTileGroups("tile_groups_configs"),
                     stackShared     = parseStack("stack_shared"),
                     stackApps       = parseStack("stack_apps"),
                     stackAdmin      = parseStack("stack_admin"),
