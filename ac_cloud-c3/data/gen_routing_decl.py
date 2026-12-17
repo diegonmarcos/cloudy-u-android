@@ -461,6 +461,11 @@ def caddy_section(cont, infra):
         add("well_known", r["target_domain"] + r["path"], r["target_domain"], r.get("upstream", ""), "public", False, r.get("comment"))
     for r in bc.get("l4_routes", []):
         add("l4", str(r["port"]), "tcp:%s" % r["port"], r.get("upstream", ""), None, False, r.get("comment"))
+        # Several L4 routes share a port and differ by SNI (IMAPS and SMTPS both on :443): the row id carries the SNI
+        # (or the upstream) so every id is unique. The UI keys its lists by id; a repeated id crashed Routing > Caddy.
+        routes[-1]["id"] = "l4:%s:%s" % (r["port"], r.get("sni") or r.get("upstream", ""))
+        if r.get("sni"):
+            routes[-1]["sni"] = r["sni"]
     # gate declarations
     clines = cb_text.split("\n")
     ck = "%s:%s" % (REPO_NAME["containers"], CADDY_BJ)
@@ -492,6 +497,10 @@ def caddy_section(cont, infra):
             ed["first"] = n == 0
             gates.append({"id": "gate:%s:%d" % (lname, n), "list": lname, "host": r.get("host") or r.get("id") or "", "scope": r.get("scope", ""), "paths": r.get("paths", []),
                           "reason": r.get("reason", ""), "fields": fields_of(r), "edit": ed})
+    _ids = [r["id"] for r in routes]
+    _dup = sorted({i for i in _ids if _ids.count(i) > 1})
+    if _dup:
+        raise SystemExit("gen_routing_decl: route ids must be unique (the UI keys its lists by id): %s" % ", ".join(_dup))
     return {"routes": routes, "gates": gates, "files": files, "tiers": ea.get("_doc", "")[:900],
             "chain": [
                 {"step": "declaration", "what": "proxy.primary (domain, auth, wg_only, strip_authorization) in each service build.json, and caddy_config.edge_auth in infra-sec_caddy/build.json", "file": "%s/<service>/build.json" % REPO_NAME["containers"]},

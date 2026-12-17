@@ -72,6 +72,9 @@ def problems(doc, cont, infra):
     ids = [r["id"] for r in recs]
     if len(ids) != len(set(ids)):
         bad.append("R1 record ids are not unique")
+    rids = [r["id"] for r in doc["caddy"]["routes"]]
+    if len(rids) != len(set(rids)):
+        bad.append("C0 caddy route ids are not unique (the Routing > Caddy list keys rows by id; a repeat crashes the app)")
     # R1 hickory declared records, in file order per zone
     for z, rs in hj["records"].items():
         got = [r for r in recs if r["zone"] == "hickory:" + z and r["origin"] == "declared"]
@@ -197,6 +200,8 @@ def mutations(doc, cont, infra):
             r["edit"]["start"] += 1; r["edit"]["end"] += 1
             break
     out.append(("a source span shifted by one line", d))
+    d = copy.deepcopy(doc); d["caddy"]["routes"][-1]["id"] = d["caddy"]["routes"][-2]["id"]
+    out.append(("two caddy routes share an id (l4:443 crash)", d))
     d = copy.deepcopy(doc); d["caddy"]["routes"].pop()
     out.append(("a caddy route dropped", d))
     d = copy.deepcopy(doc); d["caddy"]["gates"].pop()
