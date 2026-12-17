@@ -44,7 +44,7 @@
         {
           "port": 51821,
           "proto": "udp",
-          "desc": "WireGuard wg-public hub — handshake ingress (open enrollment mesh)",
+          "desc": "WireGuard wg-public hub — handshake ingress (declared peers only; mesh.json is the membership)",
           "source": "0.0.0.0/0",
           "owned_by": "wireguard-public",
           "_doc": "Should be auto-derived by engine from wireguard_public.hub == this VM's alias AND wireguard_public.port. Until that engine refactor, declared explicitly here so the hub actually receives WG handshakes."
@@ -66,90 +66,10 @@
       "ports_public": [],
       "wstunnel_server": false,
       "wstunnel_client": false
-    },
-    {
-      "name": "gcp-E2-f_0",
-      "role": "spoke",
-      "alias": "gcp-proxy",
-      "public_ip": "35.226.147.64",
-      "wg_ip": "10.0.0.1",
-      "region": "us-central1-a",
-      "provider": "gcloud",
-      "os": "NixOS",
-      "public_key_fp": "vV/ph…mDc=",
-      "ports_public": [
-        {
-          "port": 25,
-          "proto": "tcp",
-          "desc": "SMTP MX (Caddy L4 → maddy:25 via WG) — wg0 mesh source",
-          "source": "10.0.0.0/24",
-          "owned_by": "caddy"
-        },
-        {
-          "port": 25,
-          "proto": "tcp",
-          "desc": "SMTP MX — wg-public mesh source (oci-analytics → gcp-proxy via wg-public)",
-          "source": "10.1.0.0/24",
-          "owned_by": "caddy"
-        },
-        {
-          "port": 443,
-          "proto": "tcp",
-          "desc": "HTTPS (Caddy + caddy-l4 SNI mux for IMAPS/SMTPS) — wg0 mesh source",
-          "source": "10.0.0.0/24",
-          "owned_by": "caddy"
-        },
-        {
-          "port": 443,
-          "proto": "tcp",
-          "desc": "HTTPS — wg-public mesh source (oci-analytics → gcp-proxy via wg-public)",
-          "source": "10.1.0.0/24",
-          "owned_by": "caddy"
-        },
-        {
-          "port": 443,
-          "proto": "udp",
-          "desc": "WG fallback (NAT redirect → 51820/udp on hub) — wg0 mesh source. Operator decision 2026-05-22: WG handshake (51820/udp) is the ONLY public port; 443/udp fallback is no longer needed since the only external entry points are oci-analytics. Peers behind networks blocking 51820/udp lose the fallback path — accepted tradeoff.",
-          "source": "10.0.0.0/24",
-          "owned_by": "wireguard"
-        },
-        {
-          "port": 443,
-          "proto": "udp",
-          "desc": "WG fallback — wg-public mesh source",
-          "source": "10.1.0.0/24",
-          "owned_by": "wireguard"
-        }
-      ],
-      "wstunnel_server": false,
-      "wstunnel_client": false
-    },
-    {
-      "name": "gcp-L4-e_0",
-      "role": "spoke",
-      "alias": "gcp-gpu-embed",
-      "public_ip": "34.66.107.117",
-      "wg_ip": "",
-      "region": "?",
-      "provider": "gcloud",
-      "os": "NixOS",
-      "ports_public": [],
-      "wstunnel_server": false,
-      "wstunnel_client": false
-    },
-    {
-      "name": "vast-RTX-p_0",
-      "role": "spoke",
-      "alias": "vast-ollama",
-      "public_ip": "TBD",
-      "wg_ip": "",
-      "region": "?",
-      "provider": "vast",
-      "os": "NixOS",
-      "ports_public": [],
-      "wstunnel_server": false,
-      "wstunnel_client": false
     }
+  ],
+  "standby": [
+    "gcp-proxy"
   ],
   "peers": [
     {
@@ -183,54 +103,6 @@
         "10.0.0.0/24"
       ],
       "persistent_keepalive": 25
-    },
-    {
-      "from": "oci-E2-f_1",
-      "to": "gcp-E2-f_0",
-      "allowed_ips": [
-        "10.0.0.1/32"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "gcp-E2-f_0",
-      "to": "oci-E2-f_1",
-      "allowed_ips": [
-        "10.0.0.0/24"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "oci-E2-f_1",
-      "to": "gcp-L4-e_0",
-      "allowed_ips": [
-        "/32"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "gcp-L4-e_0",
-      "to": "oci-E2-f_1",
-      "allowed_ips": [
-        "10.0.0.0/24"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "oci-E2-f_1",
-      "to": "vast-RTX-p_0",
-      "allowed_ips": [
-        "/32"
-      ],
-      "persistent_keepalive": 25
-    },
-    {
-      "from": "vast-RTX-p_0",
-      "to": "oci-E2-f_1",
-      "allowed_ips": [
-        "10.0.0.0/24"
-      ],
-      "persistent_keepalive": 25
     }
   ],
   "transports": [
@@ -242,7 +114,7 @@
       "endpoint": "129.151.228.66:51820",
       "primary": true,
       "fallback": false,
-      "active_peers": 5,
+      "active_peers": 2,
       "use_case": "Default high-speed path. UDP-friendly networks."
     },
     {
@@ -265,21 +137,6 @@
     },
     {
       "src_node": "oci-A1-f_0",
-      "dst_subnet": "10.0.0.0/24",
-      "via_transport": "wg0"
-    },
-    {
-      "src_node": "gcp-E2-f_0",
-      "dst_subnet": "10.0.0.0/24",
-      "via_transport": "wg0"
-    },
-    {
-      "src_node": "gcp-L4-e_0",
-      "dst_subnet": "10.0.0.0/24",
-      "via_transport": "wg0"
-    },
-    {
-      "src_node": "vast-RTX-p_0",
       "dst_subnet": "10.0.0.0/24",
       "via_transport": "wg0"
     }
