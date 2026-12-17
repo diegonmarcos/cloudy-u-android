@@ -121,7 +121,6 @@ private fun TopRow(state: CalcState) {
 private fun TabContent(tabId: String) {
     val state = LocalCalcState.current
     val modes = ConfigsTail.order(tabId, Declarations.modesOf(tabId))
-    ExchangeTrace.log.append("T[tab=$tabId state=${System.identityHashCode(state)}] ")   // TEMPORARY trace
     if (modes.isEmpty()) {
         Text(stringResource(R.string.no_modes, tabId), Modifier.padding(CalcMetrics.gutter))
         return
