@@ -1,3 +1,5 @@
+@file:JvmName("SuperAppSnacksKt")   // #2159 libs:account (linked again for the doors) ships its own com.diegonmarcos.superapp.ui.SnacksKt: one class name each, or R8 reports it defined twice
+
 package com.diegonmarcos.superapp.ui
 
 

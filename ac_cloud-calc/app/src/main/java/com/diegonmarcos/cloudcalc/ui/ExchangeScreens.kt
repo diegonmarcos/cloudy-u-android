@@ -220,15 +220,15 @@ fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { 
 
     // A History tap on an Exchange entry: the same amount and currencies come back.
     val calc: CalcState? = LocalCalcState.current
-    calc?.dbg = (calc?.dbg ?: "") + "C[j=${calc?.exchangeJump} ctx=${ctx.javaClass.simpleName}] "   // TEMPORARY trace
+    ExchangeTrace.log.append("C[calc=${System.identityHashCode(calc)} j=${calc?.exchangeJump} ctx=${ctx.javaClass.simpleName}] ")   // TEMPORARY trace
     LaunchedEffect(calc?.exchangeJump) {
-        calc?.dbg = (calc?.dbg ?: "") + "E[j=${calc?.exchangeJump}] "   // TEMPORARY trace
+        ExchangeTrace.log.append("E[calc=${System.identityHashCode(calc)} j=${calc?.exchangeJump}] ")   // TEMPORARY trace
         val j = calc?.exchangeJump ?: return@LaunchedEffect
         calc.exchangeJump = null
         val targets = (listOf(j.third) + state.targets).filter { it != j.first }.distinct().take(spec.maxTargets)
         text = Exchange.sanitizeTyped(Exchange.editText(j.second, locale), locale, spec.amountDecimals)
         edit(Exchange.State(j.first, j.second, targets, 0))
-        calc.dbg += "S[${prefs.getString("exchange_source", null)}] "   // TEMPORARY trace
+        ExchangeTrace.log.append("S[${prefs.getString("exchange_source", null)}] ")   // TEMPORARY trace
     }
     // A conversion is kept in History once the user has stopped changing it for a moment (not on every keystroke), once per distinct value.
     var lastKept by remember { mutableStateOf(listOf(state.source, state.amount) + state.targets) }
@@ -476,3 +476,6 @@ private fun CurrencyPicker(rows: List<com.diegonmarcos.cloudcalc.Logic.Item>, ra
         }
     }
 }
+
+/** TEMPORARY trace (#2160 diagnosis of the History reopen). */
+object ExchangeTrace { val log = StringBuffer() }
