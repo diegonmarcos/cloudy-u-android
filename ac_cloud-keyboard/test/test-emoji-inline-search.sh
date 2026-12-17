@@ -30,7 +30,7 @@ INDEX=$J/keyboard/emoji/EmojiSearchIndex.kt
 BARV=$J/keyboard/emoji/EmojiSearchBarView.kt
 IME=$J/latin/LatinIME.java
 LOGIC=$J/latin/inputlogic/InputLogic.java
-DATA=$K/src/main/assets/emoji/search_en.tsv
+DATA=$K/src/main/assets/emoji-search/search_en.tsv
 FILES=("$PANEL" "$INDEX" "$BARV" "$IME" "$LOGIC" "$DATA")
 for f in "${FILES[@]}"; do [ -f "$ROOT/$f" ] || { echo "FAIL   missing input: $f"; exit 1; }; done
 

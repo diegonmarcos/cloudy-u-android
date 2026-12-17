@@ -3,7 +3,7 @@ package helium314.keyboard.keyboard.emoji
 
 /**
  * #2162 The emoji page search source: the CLDR English names and keywords that ship in the APK
- * (assets/emoji/search_en.tsv, one `emoji TAB name TAB kw1|kw2` row each, built by tools/gen-emoji-search-data.py).
+ * (assets/emoji-search/search_en.tsv, one `emoji TAB name TAB kw1|kw2` row each, built by tools/gen-emoji-search-data.py).
  * It needs no locale dictionary (the emoji dictionaries live in an optional companion APK, so before this the panel
  * had nothing to search and only the sticker lookup of the old bar answered). It returns EMOJI strings only; stickers
  * and GIFs are never part of it.
@@ -14,7 +14,7 @@ object EmojiSearchIndex {
         val keywordWords: List<String> = keywords.flatMap { EmojiSearchQuery.terms(it) }
     }
 
-    const val ASSET = "emoji/search_en.tsv"
+    const val ASSET = "emoji-search/search_en.tsv"
     const val MAX_RESULTS = 60
 
     fun parse(lines: Sequence<String>): List<Entry> = lines.mapNotNull {
