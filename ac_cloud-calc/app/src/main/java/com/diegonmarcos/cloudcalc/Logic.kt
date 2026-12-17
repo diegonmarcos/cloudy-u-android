@@ -93,19 +93,25 @@ object Logic {
     }
 
     /** A kept result; [decision] is a follow-up question's JSON (#770 Addendum A), "" when none was asked. */
-    data class Entry(val mode: String, val expr: String, val result: String, val decision: String = "", val ts: Long = 0L, val kind: String = "")
+    data class Entry(val mode: String, val expr: String, val result: String, val decision: String = "", val ts: Long = 0L, val kind: String = "", val meta: String = "")
 
     /** Newest first, every press kept (a timestamp tells two presses apart), at most [max] kept. */
     fun remember(history: List<Entry>, e: Entry, max: Int): List<Entry> = (listOf(e) + history).take(max)
 
+    /** The history kind of a currency conversion kept by Exchange; its [Entry.meta] is [exchangeMeta]'s JSON. */
+    const val KIND_EXCHANGE = "exchange"
+
+    fun exchangeMeta(from: String, amount: String, to: String, rate: Double?, source: String, asOfMs: Long): String =
+        JSONObject().put("from", from).put("amount", amount).put("to", to).put("rate", rate ?: JSONObject.NULL).put("source", source).put("asof", asOfMs).toString()
+
     fun encode(history: List<Entry>): String = JSONArray().apply {
         history.forEach { e ->
-            put(JSONObject().put("mode", e.mode).put("expr", e.expr).put("result", e.result).apply { if (e.decision.isNotEmpty()) put("decision", e.decision); if (e.ts != 0L) put("ts", e.ts); if (e.kind.isNotEmpty()) put("kind", e.kind) })
+            put(JSONObject().put("mode", e.mode).put("expr", e.expr).put("result", e.result).apply { if (e.decision.isNotEmpty()) put("decision", e.decision); if (e.ts != 0L) put("ts", e.ts); if (e.kind.isNotEmpty()) put("kind", e.kind); if (e.meta.isNotEmpty()) put("meta", e.meta) })
         }
     }.toString()
 
     fun decode(json: String?): List<Entry> = runCatching {
         val a = JSONArray(json ?: "[]")
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Entry(o.getString("mode"), o.getString("expr"), o.getString("result"), o.optString("decision"), o.optLong("ts", 0L), o.optString("kind")) } }
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Entry(o.getString("mode"), o.getString("expr"), o.getString("result"), o.optString("decision"), o.optLong("ts", 0L), o.optString("kind"), o.optString("meta")) } }
     }.getOrDefault(emptyList())
 }

@@ -28,6 +28,14 @@ object KeepAliveStarter {
         // process, OFF lets it go, so a switch flipped here takes effect without waiting for the SuperApp's next start
         runCatching { if (allowed) com.diegonmarcos.superapp.core.FleetHost.request(ctx, HostedServer.KEY) else com.diegonmarcos.superapp.core.FleetHost.release(ctx, HostedServer.KEY) }
         val svc = Intent(ctx, KeepAliveService::class.java)
+        // #2156 THE WEBSERVER POSTS NO CARD OF ITS OWN. With the Cloud SuperApp installed it holds this process through its FleetHost
+        // binding (BIND_AUTO_CREATE | BIND_IMPORTANT) and publishes the one Webserver card (HostedServer); no foreground service, no
+        // notification here. Only a phone without the SuperApp falls back to the foreground service (its card sits on the minimum channel).
+        if (allowed && com.diegonmarcos.superapp.core.FleetHost.hubInstalled(ctx)) {
+            ctx.stopService(svc)
+            KeepAliveReason.clear(ctx)
+            return@runCatching null
+        }
         if (!allowed) {
             ctx.stopService(svc)
             KeepAliveReason.clear(ctx)

@@ -30,11 +30,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class WebPagesLoadTest : KitPageHarness() {
 
-    /** #2148: no page of the SuperApp is a site pane any more; the load contract is held on the embed URL a tile would open. */
-    private val embedUrl = "https://diegonmarcos.github.io/cloud-webapps/phone/webapps/?embed=1"
-    private fun declared(id: String): String = embedUrl
+    private fun declared(id: String): String =
+        Sections.byId("cloud")!!.allPages.first { it.id == id }.url.also { assertTrue("$id declares no url", it.isNotBlank()) }
 
-    private fun pageFor(id: String): Fragment = WebPageFragment.newInstance(embedUrl)
+    private fun pageFor(id: String): Fragment =
+        SectionPages.pagesFor("cloud", includeHidden = true).first { it.id == id }.factory.invoke()
 
     private fun webViewOf(root: View): WebView? {
         if (root is WebView) return root
@@ -44,11 +44,11 @@ class WebPagesLoadTest : KitPageHarness() {
 
     private fun shown(id: String): Pair<WebPageFragment, WebView> {
         val page = pageFor(id)
-        assertTrue("page:phone/$id is not the embedded browser: ${page.javaClass.simpleName}", page is WebPageFragment)
+        assertTrue("page:cloud/$id is not the embedded browser: ${page.javaClass.simpleName}", page is WebPageFragment)
         show(page)
         compose.waitForIdle()
         val web = webViewOf(compose.activity.window.decorView)
-        assertNotNull("no WebView under page:phone/$id", web)
+        assertNotNull("no WebView under page:cloud/$id", web)
         return page as WebPageFragment to web!!
     }
 

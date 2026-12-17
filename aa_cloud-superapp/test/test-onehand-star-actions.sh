@@ -135,11 +135,11 @@ echo "── 4. Shared machinery kept because it is used elsewhere ──"
 # shortcut (action:import_configs) now opens it there; the shortcut keeps this icon.
 grep -q 'ic_p_import' "$APP/app/src/main/res/xml/shortcuts.xml" \
   && grep -q 'action:import_configs' "$APP/app/src/main/res/xml/shortcuts.xml" \
-  && grep -q 'AccountHandoff.openAt(this, "connect", "import-configs")' "$APP/app/src/main/java/com/diegonmarcos/superapp/ShellActivity.kt" \
+  && grep -q 'AccountPageData.openLink(this, "page:me-profile/sync-import-configs")' "$APP/app/src/main/java/com/diegonmarcos/superapp/ShellActivity.kt" \
   && grep -q 'R.drawable.ic_account_import' "$APP/../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/settings/ImportConfigsFragment.kt" \
-  && check OK "ic_p_import kept — still used by shortcuts.xml, whose Import configs opens Cloud Account's page" \
+  && check OK "ic_p_import kept — still used by shortcuts.xml, whose Import configs opens Cloud Me's Sync > Import configs page (#2159)" \
   || check "ic_p_import or its shortcut no longer reaches Import Configs" \
-           "ic_p_import kept — still used by shortcuts.xml, whose Import configs opens Cloud Account's page"
+           "ic_p_import kept — still used by shortcuts.xml, whose Import configs opens Cloud Me's Sync > Import configs page (#2159)"
 
 # The clipboard snapshot itself was never the star's — the About page has its
 # own button for it. Only the shortcut was removed, not the capability.

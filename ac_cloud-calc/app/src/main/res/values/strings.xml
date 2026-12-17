@@ -34,6 +34,10 @@
     <string name="data_rate_above_zero">The rate must be above zero.</string>
     <string name="plot_hint">y = f(x)</string>
     <string name="history">History</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_calc">Calc</string>
+    <string name="history_filter_exchange">Exchange</string>
+    <string name="history_exchange_label">Exchange</string>
     <string name="clear">Clear all</string>
     <string name="delete">Delete</string>
     <string name="history_empty">Every = you press is kept here with its time; tap an expression or a result to reuse it.</string>

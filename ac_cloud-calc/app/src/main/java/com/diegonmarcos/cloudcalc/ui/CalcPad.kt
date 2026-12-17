@@ -9,12 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LocalContentColor
@@ -100,27 +101,43 @@ class PadPalette(private val fills: Map<PadRole, Color>, private val inks: Map<P
     }
 }
 
-/** One round key: gradient fill, soft shadow, rim light, ripple and a small press-in. */
+/** One key: a rounded rectangle that fills its cell, with gradient fill, soft shadow, rim light, ripple and a small press-in; the label scales with the key. */
 @Composable
 fun PadKey(k: Declarations.Key, palette: PadPalette, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val role = CalcPad.role(k)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale = if (pressed) 0.94f else 1f
-    Box(modifier.height(CalcMetrics.padKey), contentAlignment = Alignment.Center) {
+    val scale = if (pressed) 0.96f else 1f
+    val shape = RoundedCornerShape(CalcMetrics.padCorner)
+    BoxWithConstraints(modifier.padding(CalcMetrics.padGap / 2).fillMaxSize()) {
+        val side = minOf(maxHeight.value, maxWidth.value)
+        val base = (side * 0.42f).coerceIn(CalcMetrics.padLabelMin.value, CalcMetrics.padLabelMax.value)
+        val size = if (k.label.length > 2) base * 0.72f else base
         Box(
-            Modifier.fillMaxHeight().aspectRatio(1f)
+            Modifier.fillMaxSize()
                 .graphicsLayer { scaleX = scale; scaleY = scale }
-                .shadow(if (pressed) CalcMetrics.hairline else CalcMetrics.padElevation, CircleShape)
-                .background(palette.brush(role), CircleShape)
-                .border(BorderStroke(CalcMetrics.hairline, palette.rim), CircleShape)
+                .shadow(if (pressed) CalcMetrics.hairline else CalcMetrics.padElevation, shape)
+                .background(palette.brush(role), shape)
+                .border(BorderStroke(CalcMetrics.hairline, palette.rim), shape)
                 .clickable(interactionSource = source, indication = ripple(color = palette.ink(role)), role = Role.Button, onClick = onClick)
                 .testTag(CalcTags.key(k.label))
                 .semantics { padRole = role.name },
             contentAlignment = Alignment.Center,
         ) {
             Text(k.label, color = palette.ink(role), maxLines = 1, softWrap = false,
-                style = TextStyle(fontSize = if (k.label.length > 2) 16.sp else 22.sp, fontWeight = FontWeight.Medium))
+                style = TextStyle(fontSize = size.sp, fontWeight = FontWeight.Medium))
+        }
+    }
+}
+
+/** The keypad: rows share the height, keys share each row's width, so it fills whatever area it is given. */
+@Composable
+fun PadGrid(rows: List<List<Declarations.Key>>, palette: PadPalette, modifier: Modifier = Modifier, onKey: (Declarations.Key) -> Unit) {
+    Column(modifier.fillMaxWidth().testTag(CalcTags.PAD)) {
+        rows.forEach { row ->
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                row.forEach { k -> PadKey(k, palette, { onKey(k) }, Modifier.weight(1f).fillMaxHeight()) }
+            }
         }
     }
 }

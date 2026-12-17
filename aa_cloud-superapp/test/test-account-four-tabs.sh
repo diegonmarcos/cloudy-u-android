@@ -55,7 +55,7 @@ sed 's/if (installed) OpenCloudAccount() else InstallCloudAccount()/OpenCloudAcc
 cmp -s "$HO" "$TMP/h.kt" && bad "N2-mutation did not apply" || { n2 "$TMP/h.kt" >/dev/null && bad "N2-mutation: no install offer was NOT caught" || ok "N2-mutation: missing-app state dropped -> RED"; }
 
 n3() {   # $1 = ShellActivity.kt, $2 = source dir
-    grep -qF 'AccountHandoff.openAt(this, "connect", "import-configs")' "$1" || { echo "Import configs does not open Cloud Account's Import page"; return 1; }
+    grep -qF 'AccountPageData.openLink(this, "page:me-profile/sync-import-configs")' "$1" || { echo "Import configs does not open Cloud Me's Sync > Import configs page (#2159)"; return 1; }
     for f in cloud/FleetBearerProvider.kt notificationcenter/AiBadgeService.kt devcontrol/XrayExport.kt; do
         grep -qF 'AccountClient.secret(ctx, "fleet.bearer")' "$2/$f" || { echo "$f does not read the bearer from Cloud Account"; return 1; }
     done
@@ -65,7 +65,7 @@ n3() {   # $1 = ShellActivity.kt, $2 = source dir
 }
 echo "== N3: Cloud Account's data comes over its provider =="
 msg=$(n3 "$SH" "$SRC") && ok "N3: bearer, profile, picked device and Import configs all go to Cloud Account" || bad "N3: $msg"
-sed 's/AccountHandoff.openAt(this, "connect", "import-configs")/Unit/' "$SH" > "$TMP/s.kt"
+sed 's|AccountPageData.openLink(this, "page:me-profile/sync-import-configs")|Unit|' "$SH" > "$TMP/s.kt"
 n3 "$TMP/s.kt" "$SRC" >/dev/null && bad "N3-mutation: Import configs unlinked was NOT caught" || ok "N3-mutation: Import configs unlinked -> RED"
 
 echo "== N4: the four-tab assertions live with Cloud Account =="

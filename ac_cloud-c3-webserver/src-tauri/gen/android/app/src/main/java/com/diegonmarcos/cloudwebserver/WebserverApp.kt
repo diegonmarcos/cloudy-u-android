@@ -25,6 +25,8 @@ class WebserverApp : Application() {
                         .map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Field(it.first, it.second) })
                 } else HostedServer.statusCard(ctx, own.generated) ?: own
             } }
+        // #2156 the Stop button of the card under Cloud SuperApp, sent over the door's `act`
+        com.diegonmarcos.superapp.devtools.BackgroundStatus.actor = { ctx, id -> if (id == "stop") { HostedServer.stop(ctx); true } else false }
         // #2109 the SuperApp binds this app's FleetHost HostService to keep its servers up without Keep alive: Server ON starts them, never ADB
         HostedServer.install()
     }

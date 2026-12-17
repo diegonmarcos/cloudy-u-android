@@ -17,7 +17,7 @@ eq "MySocials and MyTrips left the Me row" "$(jq -r "$G | select(.title == \"Me\
 eq "Me row starts with the Me - Lnktree tile (#2086 spacing; #2058, was Lnktree, #1771 was Me)" "$(jq -r "$G | select(.title == \"Me\") | .tiles[0].label" "$BJ")" "Me - Lnktree"
 eq "Me row ends with Me - Data, Me - Configs, Me - Profile (#2091): no rule, no Me-Invent. (#2086 owner order)" "$(jq -r "$G | select(.title == \"Me\") | [.tiles[-3:][].label] | join(\",\")" "$BJ")" "Me - Data,Me - Configs,Me - Profile"
 eq "Profile is still reachable: Setup ends Profile | About (#1903)" "$(jq -r "$G | select(.title == \"Setup\") | [.tiles[-2:][].label] | join(\",\")" "$BJ")" "Profile,About"
-eq "the Profile tile (configs-profile) opens Cloud Account's profile" "$(jq -r "$G | select(.title == \"Setup\") | .tiles[] | select(.id == \"configs-profile\") | .target" "$BJ")" "extapp:cloud-account"
+eq "the Profile tile (configs-profile) opens the Account page of this app (#2159)" "$(jq -r "$G | select(.title == \"Setup\") | .tiles[] | select(.id == \"configs-profile\") | .target" "$BJ")" "page:config/profile"
 eq "the old Profile tile id (tools-account) is not in the Me row any more" "$(jq -r "$G | select(.title == \"Me\") | [.tiles[] | select(.id == \"tools-account\")] | length" "$BJ")" "0"
 eq "Primary (renamed from 'Tools Primary', #1627) has no Account tile" "$(jq -r "$G | select(.title == \"Primary\") | [.tiles[] | select(.label == \"Account\")] | length" "$BJ")" "0"
 eq "Primary now ends with Calc (#1916 MOVED Wallet to Data, where it follows Vault)" "$(jq -r "$G | select(.title == \"Primary\") | .tiles[-1].label" "$BJ")" "Calc"

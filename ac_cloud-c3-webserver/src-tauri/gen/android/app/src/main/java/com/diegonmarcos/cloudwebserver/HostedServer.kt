@@ -6,6 +6,8 @@ import com.diegonmarcos.superapp.core.BackgroundApps
 import com.diegonmarcos.superapp.core.BackgroundCards
 import com.diegonmarcos.superapp.core.FleetHost
 import com.diegonmarcos.superapp.devtools.BackgroundStatus
+import android.app.PendingIntent
+import android.content.Intent
 
 /**
  * #2109 THE WEBSERVER HOSTED BY THE SUPERAPP. With Keep alive OFF (#2081: it also stopped the ADB Wireless debugging trust prompt) the
@@ -79,6 +81,7 @@ object HostedServer {
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         started = true
         val app = ctx.applicationContext ?: ctx
+        startPublisher(app)   // #2156 the one Webserver card, published to the hub from here (no foreground service, no notification of this app)
         exec(Runnable {
             runCatching { engine.start(app) }
                 .onSuccess { Log.i(TAG, "hosted by the SuperApp: servers " + (if (it) "up" else "not reporting up")) }
@@ -92,6 +95,49 @@ object HostedServer {
         if (key != KEY) return
         hosted = false
         started = false
+    }
+
+    /** The five status words of the newest read (the publisher's cadence and the door's card both set it). */
+    @Volatile private var lastWords: Map<String, String> = emptyMap()
+    @Volatile private var publisher: Thread? = null
+    /** #2156 the buttons of the card under Cloud SuperApp: Stop (the door's `act` and the published card's PendingIntent) and Open. */
+    private val ACTIONS = listOf(BackgroundStatus.Action("stop", "stop", "Stop"), BackgroundStatus.Action("open", "open", "Open"))
+    fun statusCardActions(): List<String> = ACTIONS.map { it.id }
+    const val ACTION_STOP = "com.diegonmarcos.cloudwebserver.HOSTED_STOP"
+
+    /**
+     * #2156 the card under Cloud SuperApp is published from here while the SuperApp hosts this process: one probe round (CardProbe, five
+     * real probes with their own timeouts), one [BackgroundApps.publish] to the hub, then a wait on [CardProbe.nextDelayMs]. It ends when the
+     * binding goes, and retracts the card (also when Server is OFF: the card is the running server's).
+     */
+    @Synchronized
+    private fun startPublisher(ctx: Context) {
+        if (publisher?.isAlive == true) return
+        publisher = Thread({
+            var round = 0
+            while (hosted) {
+                runCatching { publishOnce(ctx) }
+                runCatching { Thread.sleep(CardProbe.nextDelayMs(round++, CardProbe.allUp(lastWords))) }
+            }
+            runCatching { BackgroundApps.retract(ctx, KeepAliveService.NOTIFICATION_ID) }
+        }, "c3-hosted-card").apply { isDaemon = true; start() }
+    }
+
+    /** One probe round and one publish (or a retract while Server is OFF). Blocking: off the main thread. */
+    fun publishOnce(ctx: Context) {
+        val st = statusCard(ctx, System.currentTimeMillis()) ?: return
+        if (!st.running) { BackgroundApps.retract(ctx, st.id); return }
+        val open = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val stop = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, HostActionReceiver::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        BackgroundApps.publish(ctx, BackgroundApps.Card(ctx.packageName, st.id, BackgroundCards.WEBSERVER, st.app, st.title, st.fields.map { BackgroundApps.Field(it.key, it.value) },
+            listOf(BackgroundApps.Button(BackgroundCards.STOP, "Stop", stop), BackgroundApps.Button(BackgroundCards.OPEN, "Open", open)), open))
+    }
+
+    /** The Stop action (the card's button, or the door's `act`): Server OFF through the app's own admin route, then the binding is let go. Blocking. */
+    fun stop(ctx: Context) {
+        runCatching { kotlinx.coroutines.runBlocking { Api.post(Api.POWER, org.json.JSONObject().put("server", false)) } }
+        runCatching { FleetHost.release(ctx, KEY) }
+        runCatching { BackgroundApps.retract(ctx, KeepAliveService.NOTIFICATION_ID) }
     }
 
     /**
@@ -111,7 +157,7 @@ object HostedServer {
             app = "Cloud C3 WebServer", pkg = pkg, id = KeepAliveService.NOTIFICATION_ID, running = running,
             state = when { !running -> "stopped"; up -> "serving"; else -> "starting" }, title = "Cloud C3 WebServer",
             fields = fields.map { BackgroundStatus.Field(it.key, it.value) },
-            actions = listOf(BackgroundStatus.Action("open", "open", "Open")),
+            actions = ACTIONS,
             generated = now,
         )
     }
@@ -124,6 +170,6 @@ object HostedServer {
         return card(ctx.packageName, now, hosted, runCatching { PowerState.serviceAllowed(ctx) }.getOrDefault(false), ports[PORT_APP] == true,
             ks.portsLine("Ports", ports), ks.meshLine(ks.meshUp()),
             BackgroundCards.clientsOn(PORT_APP, listOf("/proc/net/tcp", "/proc/net/tcp6").map { runCatching { java.io.File(it).readText() }.getOrNull() }),
-            startedAt, ServiceStatus.read(ctx))
+            startedAt, ServiceStatus.read(ctx).also { lastWords = it })
     }
 }
