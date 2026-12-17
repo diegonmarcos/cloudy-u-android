@@ -170,7 +170,6 @@ def fleetPackage = { String fid ->
 }
 def mailPackage    = fleetPackage('mail')
 <<<<<<< HEAD
-def accountPackage = fleetPackage('aa_cloud-superapp')   // #2159 the account doors (the vault values, the Account link) are the SuperApp's now; Cloud Account is retired
 =======
 def accountPackage = fleetPackage('aa_cloud-superapp')   // #2159 Cloud Account is retired: the SuperApp serves the Account door (com.diegonmarcos.superapp.ACCOUNT_OPEN)
 >>>>>>> origin/main
