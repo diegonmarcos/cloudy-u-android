@@ -189,15 +189,16 @@ class AutofillSotProviderTest {
     // ── manifest: signature permissions, provider guarded ────────────────
 
     @Test fun manifests_declare_signature_permissions_and_guard_the_provider() {
-        val app = File("src/main/AndroidManifest.xml").readText()
+        // #2159 the provider is served by the SuperApp now (Cloud Account is retired): its manifest declares it
+        val app = File("../../aa_cloud-superapp/app/src/main/AndroidManifest.xml").readText()
         val lib = File("../../ab_cloud-libs-shared/libs/autofill/src/main/AndroidManifest.xml").readText()
         for (perm in listOf(read, write)) {
             val decl = Regex("<permission\\s+android:name=\"${Regex.escape(perm)}\"[^>]*>").find(lib)?.value.orEmpty()
             assertTrue("$perm defined", decl.isNotEmpty())
             assertTrue("$perm is signature", decl.contains("android:protectionLevel=\"signature\""))
         }
-        val prov = Regex("<provider\\s+android:name=\"\\.autofill\\.AutofillSotProvider\"[^>]*>").find(app)?.value.orEmpty()
-        assertTrue(prov.contains("android:authorities=\"${AutofillSot.AUTHORITY}\""))
+        val prov = Regex("<provider\\s+android:name=\"com\\.diegonmarcos\\.cloudaccount\\.autofill\\.AutofillSotProvider\"[^>]*>").find(app)?.value.orEmpty()
+        assertTrue(prov.contains("android:authorities=\"\${applicationId}.autofill\""))   // com.diegonmarcos.superapp.autofill = AutofillSot.NEW_AUTHORITY
         assertTrue(prov.contains("android:readPermission=\"$read\""))
         assertTrue(prov.contains("android:writePermission=\"$write\""))
         assertFalse("never CONSTELLATION_DATA-wide", prov.contains("CONSTELLATION_DATA"))

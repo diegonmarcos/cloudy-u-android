@@ -170,7 +170,7 @@ class FleetConfigTest {
         val out = provider.call(FleetConfig.METHOD_EXPORT, null, withManifest(Bundle()))
         assertNull("export refused: " + out.getString(FleetConfig.KEY_ERROR), out.getString(FleetConfig.KEY_ERROR))
         val json = JSONObject(out.getString(FleetConfig.KEY_JSON)!!)
-        assertEquals("account", json.getString("app"))
+        assertEquals("the fleet-config app id of the host this suite runs in (#2159: Cloud Me, it moved here from Cloud Account)", "me", json.getString("app"))
         assertEquals("cloud_minimalist_black", json.getJSONObject("stores").getJSONObject("launcher_theme_prefs").getString("theme"))
         val body = JSONObject().put("stores", JSONObject().put("launcher_theme_prefs", JSONObject().put("theme", "cloud")))
         val r = provider.call(FleetConfig.METHOD_IMPORT, null, withManifest(Bundle().apply { putString(FleetConfig.KEY_JSON, body.toString()) }))
