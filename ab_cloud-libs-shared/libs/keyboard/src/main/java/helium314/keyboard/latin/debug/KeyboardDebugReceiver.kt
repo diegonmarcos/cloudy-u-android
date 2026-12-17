@@ -11,7 +11,6 @@ import android.view.inputmethod.ExtractedTextRequest
 import androidx.core.content.ContextCompat
 import com.diegonmarcos.superapp.autofill.AutocompleteContract
 import helium314.keyboard.keyboard.KeyboardSwitcher
-import helium314.keyboard.keyboard.emoji.EmojiSearchUi
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.AiEngine
 import helium314.keyboard.latin.AiTask
@@ -36,7 +35,7 @@ import helium314.keyboard.latin.utils.prefs
  *
  *   code <KEY>    press a key code by name (ALPHA, EMOJI, AUTOCOMPLETE, GRAMMAR_MODE, ...)
  *   text <chars>  type the characters (into the emoji search box when it is open)
- *   search        what a tap on the emoji panel's search field sends (EmojiSearchUi.TAP_CODES)
+ *   search        what a tap on the emoji panel's search field sends (EmojiPalettesView.beginSearch, inline in the panel)
  *   page <id>     show an Autocomplete page (ids, addresses, urls, secrets)
  *   seed <json>   replace the Autocomplete store with the rows of <json> (made-up rows only)
  *   geometry      log where the toolbar strip is on the screen
@@ -66,7 +65,7 @@ class KeyboardDebugReceiver(private val ime: LatinIME) : BroadcastReceiver() {
         return when (cmd) {
             "code" -> { press(code(arg)); "ok" }
             "text" -> { arg.codePoints().forEach { press(it) }; "ok" }
-            "search" -> { EmojiSearchUi.TAP_CODES.forEach { press(it) }; "ok" }
+            "search" -> { switcher.emojiPalettesView.beginSearch(); "ok" }
             "page" -> {
                 val p = AutocompletePage.of(arg) ?: return "unknown page"
                 switcher.autocompleteView.showPage(p); "ok"
@@ -107,7 +106,7 @@ class KeyboardDebugReceiver(private val ime: LatinIME) : BroadcastReceiver() {
             "state" -> {
                 val ac = switcher.autocompleteView
                 "mode=${switcher.viewMode} grammar=${GrammarMode.read(ime.prefs()).id} autocompletePage=${ac.currentPage.id} " +
-                    "rows=${ac.rowCount} emojiBarActive=${ime.isEmojiSearchBarActive} emojiBarHeightPx=${ime.emojiSearchBarHeightPx} " +
+                    "rows=${ac.rowCount} emojiBarActive=${ime.isEmojiSearchBarActive} emojiSearching=${switcher.emojiPalettesView.searching} emojiBarHeightPx=${ime.emojiSearchBarHeightPx} " +
                     "density=${ime.resources.displayMetrics.density} " +
                     "numpad=${switcher.isShowingKeyboardId(helium314.keyboard.keyboard.KeyboardId.ELEMENT_NUMPAD)} " +
                     "lastPanel=${helium314.keyboard.keyboard.LastPanelMemory(ime.prefs()).remembered()}"

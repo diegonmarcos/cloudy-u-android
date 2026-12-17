@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.keyboard.emoji
 
-import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -11,12 +11,12 @@ import java.io.File
 class EmojiSearchUiTest {
     private val src = File("src/main/java/helium314/keyboard/keyboard/emoji")
 
-    @Test fun tappingTheSearchFieldReturnsToTheLetterPadThenOpensTheResultsBox() {
-        assertEquals(listOf(KeyCode.ALPHA, KeyCode.EMOJI_SEARCH), EmojiSearchUi.TAP_CODES)
+    @Test fun tappingTheSearchFieldSearchesInlineAndOpensNoTopBar() {
         val panel = File(src, "EmojiPalettesView.kt").readText()
-        val box = panel.substring(panel.indexOf("private fun SearchBox()"))
-        assertTrue("the search field sends the codes in TAP_CODES order", box.take(1200).contains("EmojiSearchUi.TAP_CODES.forEach"))
-        // and nothing else sends EMOJI_SEARCH from this panel (it would skip the return to the alphabet pad)
+        val box = panel.substring(panel.indexOf("private fun SearchBox()"), panel.indexOf("private fun SearchResults"))
+        assertTrue("a tap makes the field live", box.contains("clickable { beginSearch() }"))
+        assertTrue("the close mark returns to the emoji page", box.contains("clickable { endSearch() }"))
+        assertFalse("the emoji page never hosts the top bar", panel.contains("toggleEmojiSearchBar"))
         assertEquals(0, Regex("onCodeInput\\(KeyCode\\.EMOJI_SEARCH").findAll(panel).count())
     }
 

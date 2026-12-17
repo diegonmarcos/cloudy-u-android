@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
@@ -121,6 +123,25 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
     private var mediaType by mutableStateOf(MediaType.EMOJI)
     private val mediaPanel by lazy { MediaPanelView(context) }
 
+    // #2162: the inline emoji search. While [searching] the SearchBox below shows the typed query and the results
+    // replace the pager in the same panel; no second bar is created.
+    var searching by mutableStateOf(false)
+        private set
+    private var query by mutableStateOf("")
+    private var results by mutableStateOf<List<String>>(emptyList())
+    private val searchEntries by lazy {
+        runCatching { context.assets.open(EmojiSearchIndex.ASSET).bufferedReader().useLines { EmojiSearchIndex.parse(it) } }
+            .getOrDefault(emptyList())
+    }
+    /** normalized emoji to the form the panel's own pages draw: only emoji the panel can show are results. */
+    private val searchDisplay by lazy {
+        val m = HashMap<String, String>()
+        runCatching { context.assets.list("emoji").orEmpty() }.getOrDefault(emptyArray()).filter { it.endsWith(".txt") && it != "minApi.txt" }.forEach { f ->
+            runCatching { context.assets.open("emoji/$f").bufferedReader().useLines { ls -> ls.filter { it.isNotBlank() && !it.contains(' ') }.forEach { m.putIfAbsent(EmojiSearchIndex.normalize(it.trim()), it.trim()) } } }
+        }
+        m
+    }
+
     /** The bottom row keyboard; created here, handed to the Compose tree when it asks for it. */
     private val bottomRow by lazy { MainKeyboardView(context, null) }
 
@@ -197,6 +218,35 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
         // #843: the category strip belongs to KeyboardSwitcher's view-state model.
         KeyboardSwitcher.getInstance().setEmojiCategoryStripShown(emoji)
         if (!emoji) mediaPanel.showType(type)
+    }
+
+    /** #2162: open the inline search in the panel's own search field (the emoji page stays, the grid is swapped for results). */
+    fun beginSearch() {
+        if (searching) return
+        query = ""
+        results = emptyList()
+        searching = true
+        KeyboardSwitcher.getInstance().setEmojiCategoryStripShown(false)
+    }
+
+    /** #2162: close the search and return to the emoji page: the grid and its category strip are back. */
+    fun endSearch() {
+        if (!searching) return
+        searching = false
+        query = ""
+        results = emptyList()
+        if (mediaType == MediaType.EMOJI) KeyboardSwitcher.getInstance().setEmojiCategoryStripShown(true)
+    }
+
+    /** #2162: LatinIME routes its own key presses here while [searching] (not into the host app's editor). */
+    fun appendCodePoint(cp: Int) { query += String(Character.toChars(cp)); runSearch() }
+    fun backspace() {
+        if (query.isNotEmpty()) query = query.substring(0, query.offsetByCodePoints(query.length, -1))
+        runSearch()
+    }
+
+    private fun runSearch() {
+        results = EmojiSearchIndex.search(searchEntries, query) { searchDisplay[it] }
     }
 
     // patch 0011: patch 0010's in-panel EditText search (always-visible, emoji-only)
@@ -293,6 +343,9 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
         settledCategoryId = EmojiMerge.FIRST_PAGE_CATEGORY
         if (emojiCategory.currentCategoryId != EmojiMerge.FIRST_PAGE_CATEGORY) setCurrentCategoryId(EmojiMerge.FIRST_PAGE_CATEGORY, false)
         listStates.clear()
+        searching = false
+        query = ""
+        results = emptyList()
         cacheEpoch++
         // the sizes follow the settings, and change when the keyboard goes floating
         refreshGeometry()
@@ -329,6 +382,7 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
     }
 
     fun stopEmojiPalettes() {
+        if (searching) endSearch()
         if (!ready) return
         recentsKeyboard.flushPendingRecentKeys()
     }
@@ -408,16 +462,20 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
             if (typeTabRowShown) TypeTabRow()
             if (mediaType == MediaType.EMOJI) {
                 SearchBox()
-                HorizontalPager(
-                    pagerState,
-                    Modifier.fillMaxWidth()
-                        .height(with(density) { emojiLayout.emojiKeyboardHeight.toDp() } - SEARCH_ROW_HEIGHT)
-                        .padding(start = with(density) { sideLeftPx.toDp() }, end = with(density) { sideRightPx.toDp() }),
-                    beyondViewportPageCount = 1,
-                    key = { categories[it].mCategoryId },
-                ) { page -> CategoryPages(categories[page].mCategoryId) }
-                Box(Modifier.fillMaxWidth().height(with(density) { emojiLayout.categoryPageIdViewHeight.toDp() })) {
-                    PageIndicator()
+                if (searching) {
+                    SearchResults(with(density) { emojiLayout.emojiKeyboardHeight.toDp() - SEARCH_ROW_HEIGHT + emojiLayout.categoryPageIdViewHeight.toDp() })
+                } else {
+                    HorizontalPager(
+                        pagerState,
+                        Modifier.fillMaxWidth()
+                            .height(with(density) { emojiLayout.emojiKeyboardHeight.toDp() } - SEARCH_ROW_HEIGHT)
+                            .padding(start = with(density) { sideLeftPx.toDp() }, end = with(density) { sideRightPx.toDp() }),
+                        beyondViewportPageCount = 1,
+                        key = { categories[it].mCategoryId },
+                    ) { page -> CategoryPages(categories[page].mCategoryId) }
+                    Box(Modifier.fillMaxWidth().height(with(density) { emojiLayout.categoryPageIdViewHeight.toDp() })) {
+                        PageIndicator()
+                    }
                 }
             } else {
                 AndroidView(
@@ -433,9 +491,9 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
     }
 
     /**
-     * #1077/#1103: the search box of the panel. Typing needs the letter keys, so a tap brings the alphabet pad back and
-     * opens the results box above it ([EmojiSearchUi.TAP_CODES]); the results come from the bundled emoji dictionary:
-     * names and keywords, offline.
+     * #2162: the search box of the panel. It never moves: a tap makes it the live field (the typed query and a close
+     * mark replace the hint), the results replace the grid right below it, and closing it returns to the emoji page.
+     * The results are the bundled CLDR names and keywords ([EmojiSearchIndex]); stickers are searched on the sticker page.
      */
     @Composable
     private fun SearchBox() {
@@ -443,16 +501,60 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
         Row(
             Modifier.fillMaxWidth().height(SEARCH_ROW_HEIGHT).padding(horizontal = 8.dp, vertical = 3.dp)
                 .background(Color(colors.get(ColorType.STRIP_BACKGROUND)), RoundedCornerShape(8.dp))
-                .clickable {
-                    // #1103: back to the letter keys first (this panel has none), then the results box above them
-                    EmojiSearchUi.TAP_CODES.forEach {
-                        keyboardActionListener.onCodeInput(it, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
-                    }
-                }.padding(horizontal = 10.dp),
+                .clickable { beginSearch() }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("\uD83D\uDD0D  " + stringResource(R.string.emoji_search_hint), color = textColor.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1)
+            if (searching && query.isNotEmpty()) {
+                Text("\uD83D\uDD0D  $query", color = textColor, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            } else {
+                Text("\uD83D\uDD0D  " + stringResource(R.string.emoji_search_hint), color = textColor.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            }
+            if (searching) {
+                Text("\u2715", color = textColor, fontSize = 16.sp, modifier = Modifier.clickable { endSearch() }.padding(start = 10.dp, top = 2.dp, end = 4.dp, bottom = 2.dp))
+            }
         }
+    }
+
+    /** #2162: the filtered emoji, in the grid's place, with the letter keys to type the query. */
+    @Composable
+    private fun SearchResults(totalHeight: androidx.compose.ui.unit.Dp) {
+        val textColor = Color(colors.get(ColorType.EMOJI_KEY_TEXT))
+        Column(Modifier.fillMaxWidth().height(totalHeight)) {
+            Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp)) {
+                if (results.isEmpty()) {
+                    Text(if (query.isEmpty()) stringResource(R.string.emoji_search_hint) else "No results.",
+                        color = textColor.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 4.dp))
+                } else {
+                    LazyRow(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        items(results.size) { i ->
+                            val e = results[i]
+                            Box(Modifier.size(44.dp).clickable { commitSearchResult(e) }, contentAlignment = Alignment.Center) {
+                                Text(e, fontSize = 24.sp, color = textColor)
+                            }
+                        }
+                    }
+                }
+            }
+            SEARCH_PAD_ROWS.forEach { row ->
+                Row(Modifier.fillMaxWidth().height(SEARCH_PAD_KEY_HEIGHT).padding(horizontal = 2.dp)) {
+                    row.forEach { k ->
+                        Box(Modifier.weight(if (k == " ") 6f else 1f).fillMaxHeight().padding(1.5.dp)
+                            .background(Color(colors.get(ColorType.STRIP_BACKGROUND)), RoundedCornerShape(5.dp))
+                            .clickable { if (k == "\u232B") backspace() else appendCodePoint(k.codePointAt(0)) },
+                            contentAlignment = Alignment.Center) {
+                            Text(if (k == " ") "space" else k, color = textColor, fontSize = 15.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun commitSearchResult(emoji: String) {
+        keyboardActionListener.onTextInput(emoji)
+        endSearch()
+        if (Settings.getValues().mAlphaAfterEmojiInEmojiView)
+            keyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
     }
 
     @Composable
@@ -527,6 +629,14 @@ class EmojiPalettesView(context: Context, attrs: AttributeSet?, defStyle: Int) :
     companion object {
         private val TYPE_TAB_ROW_HEIGHT = 40.dp
         private val SEARCH_ROW_HEIGHT = 36.dp
+        private val SEARCH_PAD_KEY_HEIGHT = 30.dp
+        /** #2162: the typing pad of the inline search (the IME's own key presses are routed to the field too). */
+        private val SEARCH_PAD_ROWS = listOf(
+            "qwertyuiop".map { it.toString() },
+            "asdfghjkl".map { it.toString() },
+            "zxcvbnm".map { it.toString() } + "\u232B",
+            listOf(" "),
+        )
         private var sDictionaryFacilitator: SingleDictionaryFacilitator? = null
 
         @JvmStatic

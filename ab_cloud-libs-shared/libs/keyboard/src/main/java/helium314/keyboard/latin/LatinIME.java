@@ -1844,6 +1844,12 @@ public class LatinIME extends InputMethodService implements
             final int cp = event.getCodePoint();
             if (cp > 0) { mEmojiSearchBar.appendCodePoint(cp); return; }
         }
+        // #2162: the emoji page's inline search takes the typing itself (its own query field, never the host app's editor).
+        if (mKeyboardSwitcher.isShowingEmojiPalettes() && mKeyboardSwitcher.getEmojiPalettesView().getSearching()) {
+            if (KeyCode.DELETE == event.getKeyCode()) { mKeyboardSwitcher.getEmojiPalettesView().backspace(); return; }
+            final int searchCp = event.getCodePoint();
+            if (searchCp > 0) { mKeyboardSwitcher.getEmojiPalettesView().appendCodePoint(searchCp); return; }
+        }
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
             // SuperApp (patch 0005): toggle the bundled OFFLINE Vosk dictation bar
             // instead of switching to a system voice IME (absent on de-googled

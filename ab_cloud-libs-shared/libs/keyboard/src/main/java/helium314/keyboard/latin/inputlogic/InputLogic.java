@@ -923,7 +923,11 @@ public final class InputLogic {
                 // SuperApp (patch 0011): the bottom-row magnifier now toggles the
                 // inline EmojiSearchBarView (emoji + sticker + GIF results) instead
                 // of opening the old EmojiSearchActivity overlay.
-                mLatinIME.toggleEmojiSearchBar();
+                // #2162: on the emoji page the search is inline in the panel, never the extra top bar.
+                if (KeyboardSwitcher.getInstance().isShowingEmojiPalettes())
+                    KeyboardSwitcher.getInstance().getEmojiPalettesView().beginSearch();
+                else
+                    mLatinIME.toggleEmojiSearchBar();
                 break;
             case KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE:
                 IntentUtils.handleSendIntentKey(mLatinIME, event.getKeyCode());

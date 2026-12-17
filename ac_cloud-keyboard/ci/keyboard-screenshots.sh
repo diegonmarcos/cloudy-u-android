@@ -12,7 +12,7 @@
 #   04..06 grammar-*       the Grammar mode icon after each tap: Highlight, Off, Auto Correct again
 #   07..10 autocomplete-*  the Autocomplete panel: IDs, Addresses, URLs, Secrets (masked)
 #   11 emoji-panel         the emoji page with its search field
-#   12 emoji-search-open   after a tap on the search field: the letter pad is back, the results box is above it
+#   12 emoji-search-open   after a tap on the search field: the same page, the grid swapped for results under the field
 #   13 emoji-search-heart  the same, typed "heart"
 #   14..15 configs-*       Configs, with the Android keyboard settings entry
 #   16 ai-routing-refreshed  Configs ▸ AI Routing after the OpenRouter model list refreshed (updated stamp)
@@ -114,15 +114,12 @@ kb code ALPHA; state | grep -q "mode=TYPING" && ok "ABC returns to typing" || ba
 kb code EMOJI; sleep 1; state | grep -q "mode=PANEL(EMOJI)" && ok "emoji panel" || bad "not in the emoji panel: $(last state)"
 shot 11-emoji-panel
 kb search; sleep 1
-state | grep -q "mode=TYPING" && ok "a tap on the search field gave the letter pad back" || bad "the letter pad did not come back: $(last state)"
-last state | grep -q "emojiBarActive=true" && ok "the results box is open above it" || bad "the results box is not open: $(last state)"
+state | grep -q "mode=PANEL(EMOJI)" && ok "the emoji page stays on a tap on the search field" || bad "the emoji page was left: $(last state)"
+last state | grep -q "emojiSearching=true" && ok "the search is inline in the page" || bad "the inline search is not open: $(last state)"
+last state | grep -q "emojiBarActive=false" && ok "no second bar above the keyboard" || bad "a top bar is open: $(last state)"
 shot 12-emoji-search-open
 kb text heart; sleep 2
 shot 13-emoji-search-heart
-H="$(last state | sed -n 's/.*emojiBarHeightPx=\([0-9]*\).*/\1/p')"; kb state; H="$(last state | sed -n 's/.*emojiBarHeightPx=\([0-9]*\).*/\1/p')"
-D="$(last state | sed -n 's/.*density=\([0-9.]*\).*/\1/p')"
-WANT="$(awk -v d="${D:-1}" 'BEGIN { printf "%d", 95 * d + 0.5 }')"
-if [ -n "$H" ] && [ "$H" -ge $((WANT - 3)) ] && [ "$H" -le $((WANT + 3)) ]; then ok "the results box is ${H}px = 95dp (half of the old 190dp) at density $D"; else bad "the results box is ${H:-?}px, wanted $WANT (95dp at density $D)"; fi
 kb code ALPHA
 
 # ── Last panel memory: numpad, hide, kill the IME process, refocus -> the numpad is back ──
