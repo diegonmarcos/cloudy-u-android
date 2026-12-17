@@ -512,6 +512,8 @@ dependencies {
     // #531 MeBottomNavTest composes the real shell body (MeBody) under Robolectric and drives the island.
     testImplementation 'junit:junit:4.13.2'
     // #2159 the libs:account JVM suites moved here from Cloud Account (retired): this app hosts the library, so its suites run in this unit step
+    testImplementation project(':libs:shell-client')   // ShellBrokerLinesTest (ShellStatus)
+    testImplementation project(':libs:appstore')   // VaultCockpitTest (AppInventory.Entry)
     testImplementation project(':libs:auth')   // AuthHttpRoutingTest drives libs:auth's seam directly
     testImplementation project(':libs:fleetconfig-model')   // AccountFleetTest, AccountRuntimeCoverageTest
     testImplementation 'androidx.security:security-crypto:1.1.0-alpha06'   // PersonalC3Test (account-ui's PersonalStore keeps its keys encrypted)
