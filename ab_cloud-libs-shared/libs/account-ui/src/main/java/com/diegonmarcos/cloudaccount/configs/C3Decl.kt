@@ -32,7 +32,7 @@ object ComposeDecl {
     }
 
     /** A volume as `source:target[:mode]`; an env interpolation in it (`${X}`) is kept as its name only. */
-    private fun volume(item: String): String = unquote(item).replace(Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)[^}]*}")) { "\${" + it.groupValues[1] + "}" }
+    private fun volume(item: String): String = unquote(item).replace(Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\\}")) { "\${" + it.groupValues[1] + "}" }
 
     /** Generated compose files are often JSON (valid YAML): read those with org.json, names only, like [parse]. */
     private fun parseJson(text: String): List<ServiceDecl> {
