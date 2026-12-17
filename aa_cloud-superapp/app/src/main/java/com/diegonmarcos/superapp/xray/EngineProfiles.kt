@@ -216,7 +216,7 @@ object EngineProfiles {
                 Target("cloud_fetches", Kind.DEBUG, "Cloud fetches", "calls:cloud", source = "cloud data HTTP fetches since process start"),
             )),
         engine("configs", "Configs", "the Configs pages and settings: launcher settings and presets, perms, folders, one-hand, the Account link and sign-in state, the fleet config model",
-            appDirs = listOf("configs", "settings", "accountpage"), libs = listOf("libs:fleetconfig-model", "libs:auth"),
+            appDirs = listOf("configs", "settings", "accountpage", "accountdoor"), libs = listOf("libs:fleetconfig-model", "libs:auth"),
             libPackages = listOf("$APP.fleetconfig", "$APP.account", "$APP.profile", "com.diegonmarcos.cloudlib.auth"),
             hotPaths = listOf(HotPath("page", "Page open", 150.0, PAGE_WHERE)),
             cpuSharePct = 10.0, bgCpuMsPerH = 200.0,
