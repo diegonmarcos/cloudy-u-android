@@ -41,7 +41,7 @@ class WakeTopicDefaultGrantTest {
     }
 
     @Test fun `the catalogue declares ntfy mesh first with the c3-pvt public route`() {
-        val txt = java.io.File("../build.json").takeIf { it.exists() } ?: java.io.File("build.json")
+        val txt = java.io.File("../../aa_cloud-superapp/data/fleet-endpoints.json")
         val decl = org.json.JSONObject(txt.readText()).getJSONObject("fleet_endpoints").toString()
         val n = FleetEndpointsContract.parseDecl(decl).single { it.id == "ntfy" }
         assertEquals("ntfy.mesh.diegonmarcos.com", n.meshDns)

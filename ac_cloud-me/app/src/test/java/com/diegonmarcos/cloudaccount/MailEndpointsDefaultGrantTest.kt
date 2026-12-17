@@ -34,7 +34,7 @@ class MailEndpointsDefaultGrantTest {
     }
 
     @Test fun `the endpoint the grant is for is declared`() {
-        val decl = org.json.JSONObject(java.io.File("../build.json").readText()).getJSONObject("fleet_endpoints").toString()
+        val decl = org.json.JSONObject(java.io.File("../../aa_cloud-superapp/data/fleet-endpoints.json").readText()).getJSONObject("fleet_endpoints").toString()
         assertTrue(FleetEndpointsContract.parseDecl(decl).any { it.id == "communication-mcp" })
     }
 }

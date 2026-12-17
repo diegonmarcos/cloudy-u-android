@@ -560,8 +560,8 @@
       ],
       "related": [
         {
-          "app": "ac_cloud-account",
-          "why": "Restores a phone, then the Store installs the fleet."
+          "app": "aa_cloud-superapp",
+          "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."
         },
         {
           "app": "ac_cloud-c3",

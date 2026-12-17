@@ -18,7 +18,7 @@ T = {'bj': json.loads(rd('ac_cloud-me/build.json')), 'fx': json.loads(rd('ac_clo
      'contract': rd(L + 'fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/SignInContract.kt'),
      'hub': rd(L + 'account/src/main/java/com/diegonmarcos/cloudaccount/hub/HubNav.kt'),
      'owner': rd(L + 'account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt'),
-     'main': rd('ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt')}
+     'main': rd('z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt')}
 def table(c):
     b = c[c.index('val OWNER_FORWARD'):]; b = b[:b.index('\n    )')]
     return dict(re.findall(r'"([\w/-]+)" to "(page:[\w/-]+)"', b))

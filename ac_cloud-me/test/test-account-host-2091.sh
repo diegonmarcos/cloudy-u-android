@@ -13,7 +13,7 @@ exec python3 -I - "$ROOT" <<'PY'
 import json, re, sys, copy
 root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def rd(p): return open(p, encoding='utf-8').read()
-T = {'me': json.load(open(ME + 'build.json')), 'acct': json.load(open(root + '/ac_cloud-account/build.json')),
+T = {'me': json.load(open(ME + 'build.json')), 'acct': json.load(open(root + '/z_archive/ac_cloud-account/build.json')),
      'man': rd(ME + 'app/src/main/AndroidManifest.xml'), 'app': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/App.kt'), 'gradle': rd(ME + 'app/build.gradle')}
 def closure(mods, start):
     seen = set(); todo = [start]

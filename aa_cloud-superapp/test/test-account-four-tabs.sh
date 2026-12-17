@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#1693, replaces the #778 / Cloud Account redesign checks of the same name, which moved to
-# ac_cloud-account/test/test-account-four-tabs.sh with libs:account): the SuperApp holds NO Account page.
+# z_archive/ac_cloud-account/test/test-account-four-tabs.sh with libs:account): the SuperApp holds NO Account page.
 #   N1 (#2159) libs:account is linked in this app for the ACCOUNT DOORS only (the accountdata / autofill providers, MAIL_OAUTH_CODE,
 #      ACCOUNT_OPEN): declared in build.json::modules and linked in app/build.gradle, but no source outside superapp/accountdoor/
 #      names its classes (profile.*, settings.ConfigsPrefs/AccountVault, AccountHost / AccountData / AccountModel / VaultCockpit /
@@ -73,7 +73,7 @@ sed 's|AccountPageData.openLink(this, "page:me-profile/sync-import-configs")|Uni
 n3 "$TMP/s.kt" "$SRC" >/dev/null && bad "N3-mutation: Import configs unlinked was NOT caught" || ok "N3-mutation: Import configs unlinked -> RED"
 
 echo "== N4: the four-tab assertions live with Cloud Account =="
-[ -f "$APP/../ac_cloud-account/test/test-account-four-tabs.sh" ] && ok "N4: ac_cloud-account/test/test-account-four-tabs.sh holds them" || bad "N4: the Account page assertions are gone"
+[ -f "$APP/../z_archive/ac_cloud-account/test/test-account-four-tabs.sh" ] && ok "N4: z_archive/ac_cloud-account/test/test-account-four-tabs.sh holds them" || bad "N4: the Account page assertions are gone"
 
 echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" = 0 ]

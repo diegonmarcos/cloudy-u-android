@@ -5,8 +5,6 @@
   "1_cicd/src/cicd/ship-c3-morpheus.yml": 2,
   "1_cicd/src/cicd/ship-c3-watchdog.yml": 2,
   "1_cicd/src/cicd/ship-c3-watchtower.yml": 2,
-  "1_cicd/src/cicd/ship-cloud-account-wasm.yml": 3,
-  "1_cicd/src/cicd/ship-cloud-account.yml": 1,
   "1_cicd/src/cicd/ship-cloud-browser-wasm.yml": 3,
   "1_cicd/src/cicd/ship-cloud-browser.yml": 1,
   "1_cicd/src/cicd/ship-cloud-c3-webserver.yml": 2,

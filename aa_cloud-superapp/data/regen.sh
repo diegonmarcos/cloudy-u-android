@@ -171,6 +171,10 @@ regen_constellation() {
     # DATA (the jq predicate below), never of the depth or the prefix.
     for bj in "$UNIX"/*/build.json "$UNIX"/*/*/build.json; do
         [ -f "$bj" ] || continue
+        # #2159 a retired app (a RETIRED.json beside its build.json, the Hardtech-Sim2Real / Cloud Account precedent) or an archived one (z_archive/)
+        # is not a fleet member, whatever its build.json still declares
+        [ -f "$(dirname "$bj")/RETIRED.json" ] && [ "$(jq -r '.folder // ""' "$(dirname "$bj")/RETIRED.json")" = "$(basename "$(dirname "$bj")")" ] && continue
+        case "$bj" in "$UNIX"/z_archive/*) continue ;; esac
         jq -e '(.lib_apks != null) or (.forks != null)
                or (.android.application_id != null and .release.ghcr != null)' \
            "$bj" >/dev/null 2>&1 || continue

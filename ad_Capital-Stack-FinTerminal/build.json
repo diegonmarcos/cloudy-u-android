@@ -1311,10 +1311,6 @@
         {
           "app": "ac_cloud-news",
           "why": "The news source behind NW."
-        },
-        {
-          "app": "ac_cloud-account",
-          "why": "Signs in to the fleet and holds the tokens and secrets this app reads."
         }
       ]
     }

@@ -48,7 +48,6 @@ on:
       #   input: "1_cicd/src/cicd/ship-cloud-kg-store.yml"
       #   input: "1_cicd/src/data/debug-ports.json"
       #   input: "aa_cloud-superapp/data/constellation-fleet.json"
-      #   input: "ac_cloud-account/build.json"
       #   input: "ac_cloud-search/build.json"
       #   input: "ac_cloud-search/core/**"
       # ── end MANAGED-PATHS-HEADER ──

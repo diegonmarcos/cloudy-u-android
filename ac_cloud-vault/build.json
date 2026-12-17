@@ -356,8 +356,8 @@
       ],
       "related": [
         {
-          "app": "ac_cloud-account",
-          "why": "The account's secrets live here."
+          "app": "aa_cloud-superapp",
+          "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."
         },
         {
           "app": "ac_cloud-browser",

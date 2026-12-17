@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#2159): Cloud Account is a page of the SuperApp (Setup > Apps > Account), proven against the old app, static (no device, no build).
-#   A  parity: every section and page of ac_cloud-account/build.json::ui.sections has a declared home in this app (Connect and Sync are the two
+#   A  parity: every section and page of z_archive/ac_cloud-account/build.json::ui.sections has a declared home in this app (Connect and Sync are the two
 #      declared pages of the Account page, read over IPC from Cloud Me; Configs General | Perms | About are this app's own Configs pages);
 #      an old page nobody mapped is red, a mapped home that is not declared here is red.
 #   B  field parity: the old app's two links to Cloud Me (ConnectLinkRow.kt: package, activity, extra, target, caption, missing line) are
@@ -21,8 +21,8 @@ root = sys.argv[1]
 rd = lambda p: open(root + '/' + p, encoding='utf-8').read()
 SA = 'aa_cloud-superapp/'
 PKG = SA + 'app/src/main/java/com/diegonmarcos/superapp/accountpage/'
-OLD_BJ = json.loads(rd('ac_cloud-account/build.json'))
-OLD_LINK = rd('ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt')
+OLD_BJ = json.loads(rd('z_archive/ac_cloud-account/build.json'))
+OLD_LINK = rd('z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt')
 BJ = json.loads(rd(SA + 'build.json'))
 SRC = {k: rd(PKG + k + '.kt') for k in ('AccountPageModel', 'AccountIpc', 'AccountPageData', 'AccountPageFragment')}
 SRC['SectionPages'] = rd(SA + 'app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt')

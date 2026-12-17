@@ -3,7 +3,7 @@
   "_rule": "one place signs in: Cloud Me; every other app links to it and reads the result over IPC.",
   "owner": "ac_cloud-me",
   "owner_delegates": {
-    "ac_cloud-account": "#2091 the DOOR of the fleet wire: every grant other apps hold names its provider, which answers sign_in_status, session and the mail OAuth grants from Cloud Me (SignInOwner.answer / session / viaOwner) and falls back to its own copy only when Cloud Me does not answer; its sign-in pages are link rows and its OPEN intent forwards to Cloud Me (SignInOwner.forward). It binds no gh engine and starts no sign-in of its own page."
+    "aa_cloud-superapp": "#2159 the DOOR HOST of the fleet wire (it replaced Cloud Account): #2091 the DOOR of the fleet wire: every grant other apps hold names its provider, which answers sign_in_status, session and the mail OAuth grants from Cloud Me (SignInOwner.answer / session / viaOwner) and falls back to its own copy only when Cloud Me does not answer; its sign-in pages are link rows and its OPEN intent forwards to Cloud Me (SignInOwner.forward). It binds no gh engine and starts no sign-in of its own page."
   },
   "owner_impl": {
     "ab_cloud-libs-shared/libs/auth": "libs:auth IS the sign-in implementation (device grants, the SignInWays surface) Cloud Account hosts; callers of its surface elsewhere are caught by the signin-ui rule.",
@@ -27,11 +27,11 @@
       "why": "Cloud Me binds the gh engine for `gh auth login` (engines.gh): the one binding of the fleet"
     },
     {
-      "file": "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt",
+      "file": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/accountdoor/AccountDoorProvider.kt",
       "needles": [
-        "SignInOwner.forward(this"
+        "class AccountDoorProvider : AccountData.Provider()"
       ],
-      "why": "the door hands every OPEN intent for a sign-in page to Cloud Me"
+      "why": "the SuperApp is the door: the shared provider answers sign-in state and sessions from Cloud Me, and its OPEN door lands on the Account page that links every sign-in to Cloud Me"
     },
     {
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt",

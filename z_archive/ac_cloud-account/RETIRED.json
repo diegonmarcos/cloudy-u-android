@@ -1,0 +1,20 @@
+{
+  "_doc": "#2159 retirement record of the standalone Cloud Account app. Its UI is the Cloud SuperApp page Setup > Apps > Account (Connect and Sync, read from Cloud Me over IPC), and every door the fleet used is served by the SuperApp under com.diegonmarcos.superapp.* (accountdata provider, autofill provider, MAIL_OAUTH_CODE activity, ACCOUNT_OPEN): aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/accountdoor/, libs:account (the vault, the provider, DoorMigration) and test-account-doors-parity.sh hold the parity. Retiring follows the cloud-writer retirement (#1707): the Store lists an installed copy as RETIRED with Uninstall (appstore-retired-apps.json), the ship workflows are gone (1_cicd/src/cicd), the fleet manifest, the tile groups and the catalogs no longer name the app. The source stays in this folder as the record the parity testers read (ConnectLinkRow, the old manifest, build.json::ui) and as the home of the libs:account JVM suites; its published release assets are retained until the owner deletes them (1_cicd/src/data/release-orphan-guard.json).",
+  "package": "com.diegonmarcos.cloudaccount",
+  "name": "Cloud Account",
+  "slug": "cloud-account",
+  "folder": "ac_cloud-account",
+  "retired": "2026-12-17",
+  "replacement_package": "com.diegonmarcos.superapp",
+  "replacement_name": "Cloud SuperApp",
+  "replacement_label": "Cloud SuperApp > Setup > Apps > Account",
+  "reason": "The Account page is a page of the Cloud SuperApp now and the SuperApp serves every door the fleet used. No update is published any more.",
+  "store_entry": {
+    "package": "com.diegonmarcos.cloudaccount",
+    "label": "Cloud Account",
+    "retired": "2026-12-17",
+    "replacement_label": "Cloud SuperApp > Setup > Apps > Account",
+    "replacement_package": "com.diegonmarcos.superapp",
+    "reason": "The Account page is a page of the Cloud SuperApp now and the SuperApp serves every door the fleet used. No update is published any more."
+  }
+}

@@ -48,12 +48,11 @@
         "dumpsys deviceidle whitelist +cld.termux",
         "dumpsys deviceidle whitelist +cld.termux.nix",
         "dumpsys deviceidle whitelist +com.diegonmarcos.superapp",
-        "dumpsys deviceidle whitelist +com.diegonmarcos.cloudstore",
-        "dumpsys deviceidle whitelist +com.diegonmarcos.cloudaccount"
+        "dumpsys deviceidle whitelist +com.diegonmarcos.cloudstore"
       ],
       "verify": {
-        "cmd": "dumpsys deviceidle whitelist | grep -c -E \"cld.termux|com.diegonmarcos.(superapp|cloudstore|cloudaccount)\"",
-        "expect": "5"
+        "cmd": "dumpsys deviceidle whitelist | grep -c -E \"cld.termux|com.diegonmarcos.(superapp|cloudstore)\"",
+        "expect": "4"
       }
     },
     {

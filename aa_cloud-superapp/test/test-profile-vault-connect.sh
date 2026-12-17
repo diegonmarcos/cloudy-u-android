@@ -163,8 +163,8 @@ KEYS_FILED=$(codeof "$CW" | grep -oE 'putConnection\("[^"]+"' | sort -u | paste 
 # only from a click and the debug API only from its sync op.
 [ "$(grep -c 'AccountRuntime.push(' "$AM")" = 1 ] && grep -qF 'fun pushServerToRuntime(' "$AM" \
     && ok "T4: AccountRuntime.push has one caller, the model's server -> runtime" || bad "T4: AccountRuntime.push is called from more than the model's push"
-grep -q . <<<"$(grep -rn 'AccountRuntime.push(' "$APP/app/src/main/java" "$APP/../ab_cloud-libs-shared/libs/account/src/main/java" "$APP/../ac_cloud-account/app/src/main/java" | grep -v 'AccountModel.kt')" && bad "T4: something else pushes into an app" || ok "T4: nothing else pushes into an app"
-PUSHERS=$(grep -rn 'pushServerToRuntime(' "$PKG" "$APP/../ac_cloud-account/app/src/main/java" | grep -v 'fun pushServerToRuntime(' | grep -v 'AccountModel.kt' | cut -d: -f1,2)
+grep -q . <<<"$(grep -rn 'AccountRuntime.push(' "$APP/app/src/main/java" "$APP/../ab_cloud-libs-shared/libs/account/src/main/java" "$APP/../z_archive/ac_cloud-account/app/src/main/java" | grep -v 'AccountModel.kt')" && bad "T4: something else pushes into an app" || ok "T4: nothing else pushes into an app"
+PUSHERS=$(grep -rn 'pushServerToRuntime(' "$PKG" "$APP/../z_archive/ac_cloud-account/app/src/main/java" | grep -v 'fun pushServerToRuntime(' | grep -v 'AccountModel.kt' | cut -d: -f1,2)
 [ -n "$PUSHERS" ] && ok "T4: $(echo "$PUSHERS" | wc -l) call sites push server -> runtime" || bad "T4: nothing pushes"
 # Each call site is behind a tap: the diff page's applyToPhone is reached only through io { } from a KitAction/TextButton click,
 # the Drift tab's from an ActionButton click, the debug API's from its sync op.
@@ -253,7 +253,7 @@ jq -e '[.ui.vault_connect.cockpit.sections[] | select(.runtime.reports == false)
     || bad "T8: an app that reports nothing is not declared observed:false - its light would be a guess"
 # The Compose tests that draw these pages exist, and the debug API tags are the ones they read.
 # #1693 the libs:account suites run in Cloud Account now (libs:account is its own).
-CT="$APP/../ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/AccountTabsComposeTest.kt"
+CT="$APP/../ac_cloud-me/app/src/test/java/com/diegonmarcos/superapp/profile/AccountTabsComposeTest.kt"   # #2159 the libs:account suites run in Cloud Me now
 [ -f "$CT" ] && grep -qF 'AccountTags.' "$CT" && ok "T8: AccountTabsComposeTest draws the Account composables and reads their tags" || bad "T8: no Compose test for the Account composables"
 grep -q 'FleetCockpitViewTest\|VaultCockpitTest' "$GR" && bad "T8: a test class is named in gradle (should be found by the unit task, not listed)" || ok "T8: tests are discovered, not listed"
 

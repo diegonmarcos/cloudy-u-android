@@ -9,7 +9,7 @@ ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$P
 exec python3 -I - "$ROOT" <<'PY'
 import json, re, sys, copy
 root = sys.argv[1]
-A = root + '/ac_cloud-account/'
+A = root + '/z_archive/ac_cloud-account/'
 def rd(p): return open(p, encoding='utf-8').read()
 T = {'acct': json.load(open(A + 'build.json')), 'me': json.load(open(root + '/ac_cloud-me/build.json')),
      'main': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'row': rd(A + 'app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt'), 'gradle': rd(A + 'app/build.gradle'),
