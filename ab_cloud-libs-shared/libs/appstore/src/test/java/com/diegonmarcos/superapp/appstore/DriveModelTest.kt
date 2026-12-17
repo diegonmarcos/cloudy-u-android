@@ -3,7 +3,6 @@ package com.diegonmarcos.superapp.appstore
 import com.diegonmarcos.superapp.appstore.DriveModel.Cell
 import com.diegonmarcos.superapp.appstore.DriveModel.Column
 import com.diegonmarcos.superapp.appstore.DriveModel.Kind
-import com.diegonmarcos.superapp.appstore.DriveModel.KindFilter
 import com.diegonmarcos.superapp.appstore.DriveModel.Run
 import com.diegonmarcos.superapp.appstore.DriveModel.RunFilter
 import org.junit.Assert.assertEquals
@@ -68,28 +67,33 @@ class DriveModelTest {
     }
 
     @Test fun theRunSegmentFiltersAndAnUnknownStateIsInAllOnly() {
-        assertEquals(setOf("Bravo", "delta"), names(DriveModel.filter(rows, RunFilter.RUNNING, KindFilter.ALL)).toSet())
-        assertEquals(setOf("alpha"), names(DriveModel.filter(rows, RunFilter.IDLE, KindFilter.ALL)).toSet())
-        assertEquals(4, DriveModel.filter(rows, RunFilter.ALL, KindFilter.ALL).size)
-        assertTrue("Charlie (state needs the ADB owner channel) is neither Running nor Idle", "Charlie" !in names(DriveModel.filter(rows, RunFilter.RUNNING, KindFilter.ALL)) + names(DriveModel.filter(rows, RunFilter.IDLE, KindFilter.ALL)))
+        assertEquals(setOf("Bravo", "delta"), names(DriveModel.filter(rows, RunFilter.RUNNING)).toSet())
+        assertEquals(setOf("alpha"), names(DriveModel.filter(rows, RunFilter.IDLE)).toSet())
+        assertEquals(4, DriveModel.filter(rows, RunFilter.ALL).size)
+        assertTrue("Charlie (state needs the ADB owner channel) is neither Running nor Idle", "Charlie" !in names(DriveModel.filter(rows, RunFilter.RUNNING)) + names(DriveModel.filter(rows, RunFilter.IDLE)))
     }
 
-    @Test fun theTypeSegmentFiltersAndCombinesWithTheRunSegment() {
-        assertEquals(setOf("alpha", "delta"), names(DriveModel.filter(rows, RunFilter.ALL, KindFilter.CLOUD)).toSet())
-        assertEquals(setOf("Bravo", "Charlie"), names(DriveModel.filter(rows, RunFilter.ALL, KindFilter.PHONE)).toSet())
-        assertEquals(listOf("delta"), names(DriveModel.filter(rows, RunFilter.RUNNING, KindFilter.CLOUD)))
-        assertEquals(listOf("Bravo"), names(DriveModel.filter(rows, RunFilter.RUNNING, KindFilter.PHONE)))
+    @Test fun theRunSegmentCombinesWithTheScopeAndTheModelHasOneSource() {
+        assertEquals(listOf("Bravo"), names(DriveModel.filter(rows.filter { it.kind == Kind.PHONE }, RunFilter.RUNNING, phoneFleetOnly = true)))
+        assertTrue("no Type filter segment in the model", DriveModel::class.java.declaredClasses.none { it.simpleName == "KindFilter" })
+    }
+
+    /** Owner order: Drive is this phone only. The page names no cloud source and keeps no cloud state. */
+    @Test fun theDrivePageReadsOnlyThisPhone() {
+        val t = java.io.File("src/main/java/com/diegonmarcos/superapp/appstore/DrivePage.kt").readText().lines().filter { !it.trimStart().startsWith("*") && !it.trimStart().startsWith("//") && !it.trimStart().startsWith("/*") }.joinToString("\n")
+        for (bad in listOf("DriveCloud", "KindFilter", "cloudTiles", "DriveModel.Cloud", "viaTerminal", "CLOUD_REFRESH", "st.cloud")) assertTrue("DrivePage still uses $bad", !t.contains(bad))
+        assertTrue(t.contains("DrivePhone.deviceName()"))
     }
 
     @Test fun thePhoneScopeToggleNarrowsToFleetAppsAndNeverTouchesCloudRows() {
-        val fleetOnly = DriveModel.filter(rows, RunFilter.ALL, KindFilter.ALL, phoneFleetOnly = true)
+        val fleetOnly = DriveModel.filter(rows, RunFilter.ALL, phoneFleetOnly = true)
         assertTrue("Charlie (not a fleet app) is hidden", "Charlie" !in names(fleetOnly))
         assertTrue(names(fleetOnly).containsAll(listOf("alpha", "delta", "Bravo")))
-        assertEquals("the search finds by name or package", listOf("Bravo"), names(DriveModel.filter(rows, RunFilter.ALL, KindFilter.ALL, query = "brav")))
+        assertEquals("the search finds by name or package", listOf("Bravo"), names(DriveModel.filter(rows, RunFilter.ALL, query = "brav")))
     }
 
     @Test fun viewIsFilterThenSort() {
-        assertEquals(listOf("delta", "alpha"), names(DriveModel.view(rows, RunFilter.ALL, KindFilter.CLOUD, Column.CPU, true)))
+        assertEquals(listOf("delta", "Bravo", "alpha", "Charlie"), names(DriveModel.view(rows, RunFilter.ALL, Column.CPU, true)))
     }
 
     @Test fun aMissingGrantReadsNeedsAndNeverZero() {
@@ -183,7 +187,6 @@ class DriveModelTest {
     @Test fun theColumnsAreExactlyTheOrdersListAndLastUsed() {
         assertEquals(listOf("Name", "Type", "State", "Storage", "APK / image", "Data", "Cache", "Memory", "CPU %", "Last used"), Column.values().map { it.label })
         assertEquals(listOf("All", "Running", "Idle"), RunFilter.values().map { it.label })
-        assertEquals(listOf("All", "Cloud", "Phone"), KindFilter.values().map { it.label })
     }
 }
 

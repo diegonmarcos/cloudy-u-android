@@ -4,8 +4,8 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * #2141 THE DRIVE PAGE'S MODEL: the Processes table (one row per app: phone apps and the fleet's cloud containers), its sort and its two
- * filter segments, and the Overview tiles. Pure (text and numbers in, rows out), so the JVM suite runs the exact rules the phone runs.
+ * #2141 THE DRIVE PAGE'S MODEL: the Processes table (one row per app: phone apps and the fleet's cloud containers), its sort and its
+ * State filter, and the Overview tiles. Pure (text and numbers in, rows out), so the JVM suite runs the exact rules the phone runs.
  *
  * REAL VALUES ONLY. Every figure is a [Cell]: a value, or `needs <grant>` (the number exists but this phone has not been given what reads
  * it: usage access, the ADB owner channel), or not applicable. Never a zero standing in for either; a cell without a value sinks to the
@@ -59,7 +59,6 @@ internal object DriveModel {
     }
 
     enum class RunFilter(val label: String) { ALL("All"), RUNNING("Running"), IDLE("Idle") }
-    enum class KindFilter(val label: String) { ALL("All"), CLOUD("Cloud"), PHONE("Phone") }
 
     /** The sort key of [r] under [c]; null = no value (needs a grant / not applicable) and it sinks. */
     private fun key(r: Row, c: Column): Comparable<*>? = when (c) {
@@ -85,20 +84,19 @@ internal object DriveModel {
         return known.sortedWith(cmp) + unknown
     }
 
-    /** The two segments and the phone scope. A row whose state is unknown (needs a grant) is in All only. */
-    fun filter(rows: List<Row>, run: RunFilter, kind: KindFilter, phoneFleetOnly: Boolean = false, query: String = ""): List<Row> {
+    /** The State segment and the phone scope (the page has one source, this phone). A row whose state is unknown (needs a grant) is in All only. */
+    fun filter(rows: List<Row>, run: RunFilter, phoneFleetOnly: Boolean = false, query: String = ""): List<Row> {
         val q = query.trim().lowercase(Locale.ROOT)
         return rows.filter { r ->
             (run == RunFilter.ALL || r.run.v == (if (run == RunFilter.RUNNING) Run.RUNNING else Run.IDLE)) &&
-                (kind == KindFilter.ALL || r.kind == (if (kind == KindFilter.CLOUD) Kind.CLOUD else Kind.PHONE)) &&
                 !(phoneFleetOnly && r.kind == Kind.PHONE && !r.fleet) &&
                 (q.isEmpty() || r.name.lowercase(Locale.ROOT).contains(q) || r.where.lowercase(Locale.ROOT).contains(q))
         }
     }
 
     /** What the table shows for [rows] under the controls: filtered, then sorted. */
-    fun view(rows: List<Row>, run: RunFilter, kind: KindFilter, column: Column, descending: Boolean, phoneFleetOnly: Boolean = false, query: String = ""): List<Row> =
-        sort(filter(rows, run, kind, phoneFleetOnly, query), column, descending)
+    fun view(rows: List<Row>, run: RunFilter, column: Column, descending: Boolean, phoneFleetOnly: Boolean = false, query: String = ""): List<Row> =
+        sort(filter(rows, run, phoneFleetOnly, query), column, descending)
 
     // ── how a cell prints ───────────────────────────────────────────────────
 

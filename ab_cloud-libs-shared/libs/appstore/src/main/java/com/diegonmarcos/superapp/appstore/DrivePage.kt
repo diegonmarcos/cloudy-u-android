@@ -30,19 +30,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * #2141 THE DRIVE SUB-PAGE of the Cloud page: Overview (three tiles for the phone and three for the cloud: Storage, Memory, CPU) and
- * Processes (one table of apps, Cloud and Phone, sortable by every column, with the [All | Running | Idle] and [All | Cloud | Phone]
- * segments). The rules are [DriveModel]; the phone reads are [DrivePhone]; the cloud reads are [DriveCloud] (stored on disk, drawn at once
- * with "as of HH:MM", kept with the real error when a refresh fails). A figure that needs a grant says "needs <grant>", never 0.
+ * #2141 THE DRIVE SUB-PAGE of the Cloud page, LOCAL ONLY: this phone's storage, memory and CPU. Overview (three phone tiles: Storage, Memory,
+ * CPU) and Processes (one table of this phone's apps, sortable by every column, with the [All | Running | Idle] segment). The rules are
+ * [DriveModel]; the reads are [DrivePhone]. Nothing here reads the fleet's VMs. A figure that needs a grant says "needs <grant>", never 0.
  */
 internal class DriveState {
     var tab by mutableStateOf(OVERVIEW)
     var phone by mutableStateOf<DrivePhone.Snapshot?>(null)
     var phoneBusy by mutableStateOf(false)
     var phoneError by mutableStateOf<String?>(null)
-    var cloud by mutableStateOf(StoreStale.Shown<DriveModel.Cloud>())
     var run by mutableStateOf(DriveModel.RunFilter.ALL)
-    var kind by mutableStateOf(DriveModel.KindFilter.ALL)
     var column by mutableStateOf(DriveModel.Column.TOTAL)
     var descending by mutableStateOf(true)
     var fleetOnly by mutableStateOf(true)
@@ -53,14 +50,11 @@ internal class DriveState {
     var silent by mutableStateOf<Map<String, String>>(emptyMap())
     var measuring by mutableStateOf(false)
     var measuredAt by mutableStateOf<Long?>(null)
-    var terminalBusy by mutableStateOf(false)
-    var terminalNote by mutableStateOf<String?>(null)
     companion object { const val OVERVIEW = "overview"; const val PROCESSES = "processes" }
 }
 
 internal object DrivePage {
     const val PAGE_ROWS = 150
-    private const val CLOUD_REFRESH_MS = 60_000L
     private val GREEN = 0xFF68D391.toInt()
     private val RED = 0xFFF56565.toInt()
     private val AMBER = 0xFFED8936.toInt()
@@ -97,24 +91,12 @@ internal object DrivePage {
     @Composable
     fun Content(st: DriveState, fleetPkgs: Set<String>) {
         val ctx = LocalContext.current
-        // The phone read (IO) and the cloud read: the stored answer first, then live; again on Refresh and every minute while this page is open.
+        // The phone read (IO); again on Refresh.
         LaunchedEffect(st.tick) {
             st.phoneBusy = true
             withContext(Dispatchers.IO) { runCatching { DrivePhone.collect(ctx.applicationContext, fleetPkgs) } }.fold(
                 { st.phone = it; st.phoneError = null }, { st.phoneError = "${it.javaClass.simpleName}: ${it.message.orEmpty()}" })
             st.phoneBusy = false
-        }
-        LaunchedEffect(st.tick) {
-            while (true) {
-                st.cloud = st.cloud.copy(busy = true)
-                if (st.cloud.value == null) {
-                    val c = withContext(Dispatchers.IO) { runCatching { DriveCloud.cached() } }.getOrNull()
-                    st.cloud = StoreStale.cached(st.cloud, c)
-                }
-                val live = withContext(Dispatchers.IO) { runCatching { DriveCloud.live(ctx.applicationContext) } }
-                st.cloud = StoreStale.live(st.cloud, live, FeedViewer::explain)
-                delay(CLOUD_REFRESH_MS)
-            }
         }
         Column(Modifier.fillMaxWidth().testTag("store-drive"), verticalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S6))) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S4))) {
@@ -123,31 +105,6 @@ internal object DrivePage {
             }
             st.phoneError?.let { Tx("Phone read failed: $it", AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("phone-error"))) }
             if (st.tab == DriveState.OVERVIEW) Overview(ctx, st) else Processes(st)
-        }
-    }
-
-    /** The cloud half's status: as-of time, which leg served it, the banner with the real errors, and the user-initiated terminal fallback. */
-    @Composable
-    private fun CloudStatus(ctx: Context, st: DriveState, now: Long) {
-        val c = st.cloud
-        Tx(StoreStale.line(c, now) + (DriveCloud.servedBy?.takeIf { c.value != null }?.let { " · via $it" } ?: ""), Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:asof")))
-        StoreStale.banner(c, now)?.let { Tx(it, AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:banner"))) }
-        if (c.error != null) {
-            Tx(if (st.terminalBusy) "asking a fleet terminal to fetch it…" else "Fetch via Cloud Terminal", BLUE, StoreDensity.T_CAPTION, bold = true,
-                modifier = Modifier.testTag(tag("cloud:terminal")).tap {
-                    if (!st.terminalBusy) {
-                        st.terminalBusy = true; st.terminalNote = null
-                        kotlin.concurrent.thread(name = "drive-terminal") {
-                            val r = runCatching { DriveCloud.viaTerminal(ctx.applicationContext) }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                r.onSuccess { st.cloud = StoreStale.Shown(it.value, it.at, null, false, false) }
-                                r.onFailure { st.terminalNote = it.message }
-                                st.terminalBusy = false
-                            }
-                        }
-                    }
-                }.padding(vertical = sdp(StoreDensity.S4)))
-            st.terminalNote?.let { Tx(it, RED, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("cloud:terminal-note"))) }
         }
     }
 
@@ -200,8 +157,7 @@ internal object DrivePage {
 
     @Composable
     private fun Overview(ctx: Context, st: DriveState) {
-        val now by rememberNowState()
-        Tx("Phone", Ink.WHITE, StoreDensity.T_TITLE, bold = true)
+        Tx("This phone: " + DrivePhone.deviceName(), Ink.WHITE, StoreDensity.T_TITLE, bold = true, modifier = Modifier.testTag(tag("device")))
         val p = st.phone
         if (p == null) Tx(if (st.phoneBusy) "reading the phone…" else "not read yet", Ink.DIM, StoreDensity.T_CAPTION) else {
             Tiles(p.tiles.map { if (it.id == "phone-cpu") DriveModel.phoneCpuTile(st.reports.values, p.fleetPkgs.size, Runtime.getRuntime().availableProcessors()) else it })
@@ -212,23 +168,7 @@ internal object DrivePage {
             MeasureLine(st, p.fleetPkgs)
             Tx("read ${StoreStale.clockText(p.at / 1000)}", Ink.DIM, StoreDensity.T_MICRO)
         }
-        Tx("Cloud (the fleet's VMs)", Ink.WHITE, StoreDensity.T_TITLE, bold = true, modifier = Modifier.padding(top = sdp(StoreDensity.S8)))
-        val c = st.cloud
-        CloudStatus(ctx, st, now)
-        c.value?.let { cloud ->
-            Tiles(DriveModel.cloudTiles(cloud))
-            for (v in cloud.vms) {
-                Row(Modifier.fillMaxWidth().testTag(tag("vm:${v.vm}")).background(Ink.CARD.ink()).padding(horizontal = sdp(StoreDensity.S8), vertical = sdp(StoreDensity.S4))) {
-                    Tx(v.vm, Ink.WHITE, bold = true, modifier = Modifier.weight(1f), lines = 1)
-                    Tx(if (!v.reachable) "unreachable: ${v.error ?: "no answer"}" else
-                        "CPU ${v.cpuPct?.let(DriveModel::percent) ?: "—"} · RAM ${figure(v.memUsed, v.memTotal)} · disk ${figure(v.diskUsed, v.diskTotal)}",
-                        if (v.reachable) Ink.DIM else RED, StoreDensity.T_CAPTION, lines = 2)
-                }
-            }
-        }
     }
-
-    private fun figure(used: Long?, total: Long?) = if (used == null || total == null) "—" else "${DriveModel.bytes(used)} / ${DriveModel.bytes(total)}"
 
     @Composable
     private fun rememberNowState(): androidx.compose.runtime.State<Long> {
@@ -242,16 +182,12 @@ internal object DrivePage {
     @Composable
     private fun Processes(st: DriveState) {
         val now by rememberNowState()
-        val rows = DriveModel.applyReports(st.phone?.rows.orEmpty(), st.reports) + (st.cloud.value?.rows.orEmpty())
-        val shown = DriveModel.view(rows, st.run, st.kind, st.column, st.descending, st.fleetOnly)
+        val rows = DriveModel.applyReports(st.phone?.rows.orEmpty(), st.reports) 
+        val shown = DriveModel.view(rows, st.run, st.column, st.descending, st.fleetOnly)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S12))) {
             Segment("State", DriveModel.RunFilter.values().toList(), st.run, { it.label }, tag("run")) { st.run = it; st.limit = PAGE_ROWS }
-            Segment("Type", DriveModel.KindFilter.values().toList(), st.kind, { it.label }, tag("kind")) { st.kind = it; st.limit = PAGE_ROWS }
             Segment("Phone apps", listOf(true, false), st.fleetOnly, { if (it) "Fleet" else "All installed" }, tag("scope")) { st.fleetOnly = it; st.limit = PAGE_ROWS }
         }
-        val c = st.cloud
-        val ctx = LocalContext.current
-        CloudStatus(ctx, st, now)
         val p = st.phone
         if (p != null && !p.usageAccess) Tx("Storage, standby state and last used of other apps need usage access (Overview > Grant usage access).",
             AMBER, StoreDensity.T_CAPTION, modifier = Modifier.testTag(tag("grants")))
@@ -284,6 +220,6 @@ internal object DrivePage {
         }
         if (shown.size > st.limit) Tx("show ${shown.size - st.limit} more", BLUE, StoreDensity.T_CAPTION, bold = true,
             modifier = Modifier.testTag(tag("more")).tap { st.limit += PAGE_ROWS }.padding(vertical = sdp(StoreDensity.S6)))
-        if (rows.isEmpty()) Tx(if (st.phoneBusy || c.busy) "reading…" else "No rows yet: nothing was read from the phone or the cloud.", Ink.DIM, StoreDensity.T_CAPTION)
+        if (rows.isEmpty()) Tx(if (st.phoneBusy) "reading…" else "No rows yet: nothing was read from the phone.", Ink.DIM, StoreDensity.T_CAPTION)
     }
 }

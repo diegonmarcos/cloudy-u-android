@@ -28,6 +28,9 @@ import com.diegonmarcos.superapp.appstore.DriveModel.Run
  *    process, so it is never done on a timer). An app that is not in the fleet cannot report: its cells say so, they are not a 0.
  */
 internal object DrivePhone {
+    /** The model of the device this APK runs on, shown as the page's label. */
+    fun deviceName(): String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).filter { !it.isNullOrBlank() }.joinToString(" ")
+
     class Snapshot(val rows: List<DriveModel.Row>, val tiles: List<DriveModel.Tile>, val usageAccess: Boolean, val fleetPkgs: Set<String>, val at: Long)
 
     fun hasUsageAccess(ctx: Context): Boolean = com.diegonmarcos.superapp.perms.PermsUsageAccess.granted(ctx)
