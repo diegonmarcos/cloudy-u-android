@@ -39,6 +39,9 @@ class ProjectsNavTest {
     }
     private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
     private val projects by lazy { nav.section("projects")!! }
+    /** #2171 the Docs row of Projects (the generated Cloud Me > Proj pages); the Apps pages are the former Containers. */
+    private val docs by lazy { projects.pages.filter { p -> projects.groups.first { it.id == "docs" }.pages.any { it.id == p.id } } }
+    private fun flat(p: com.diegonmarcos.superapp.bottomnav.NavPage): List<com.diegonmarcos.superapp.bottomnav.NavPage> = listOf(p) + p.pages.flatMap { flat(it) }
     private val index by lazy { ProjectsNav.index(ui["sections"]!!.jsonArray) }
     private fun id(o: JsonObject) = o["id"]!!.jsonPrimitive.content
     private fun label(o: JsonObject) = o["label"]!!.jsonPrimitive.content
@@ -63,16 +66,16 @@ class ProjectsNavTest {
     fun `the Projects top rows are Cloud Me Proj, read from its build json, same order, labels and emoji`() {
         assertEquals("projects", nav.bottomNav[2])
         assertEquals("Projects", projects.label)
-        assertEquals(cloudMeRows(), c3Rows(projects.pages))
+        assertEquals(cloudMeRows(), c3Rows(docs))
         assertTrue(cloudMeRows().size > 30)
         // mutation: one project relabelled in the C3 copy -> red
-        val mutated = projects.pages.map { g -> g.copy(pages = g.pages.map { if (it.id == "prj-unix-cloudy") it.copy(label = "Cloudy") else it }) }
+        val mutated = docs.map { g -> g.copy(pages = g.pages.map { if (it.id == "prj-unix-cloudy") it.copy(label = "Cloudy") else it }) }
         assertFalse(cloudMeRows() == c3Rows(mutated))
     }
 
     @Test
     fun `every project has README, Docs and Services and every service Docs and Containers with Table and Graphic`() {
-        val leaves = projects.pages.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
         assertEquals(cloudMeRows().count { it.first.count { c -> c == '-' } >= 2 }, leaves.size)
         leaves.forEach { l ->
             assertEquals(l.id, listOf("${l.id}_readme", "${l.id}_docs", "${l.id}_services"), l.pages.map { it.id })
@@ -115,7 +118,7 @@ class ProjectsNavTest {
 
     @Test
     fun `every generated leaf page names a kind the Projects tab has a body for`() {
-        val kinds = projects.allPages().filter { it.pages.isEmpty() }.map { it.id to ProjectsNav.str(index[it.id], "kind") }
+        val kinds = docs.flatMap { flat(it) }.filter { it.pages.isEmpty() }.map { it.id to ProjectsNav.str(index[it.id], "kind") }
         kinds.forEach { (id, k) -> assertTrue("$id has kind '$k' with no body", k in ProjectsNav.KINDS) }
         assertTrue("mutation: an unknown kind must be red", "nope" !in ProjectsNav.KINDS)
         val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").readText()
@@ -124,10 +127,10 @@ class ProjectsNavTest {
 
     @Test
     fun `each README is Cloud Me's page file entry and the viewer follows Cloud Me's RepoViews`() {
-        val leaves = projects.pages.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
         var withRepo = 0
         leaves.forEach { l ->
-            val group = projects.pages.first { g -> g.pages.contains(l) }.id.replace("prj-", "pj-")
+            val group = docs.first { g -> g.pages.contains(l) }.id.replace("prj-", "pj-")
             val f = File(appDir(), "../ac_cloud-me/data/ui/lnktree/$group/${l.id.replace("prj-", "pj-")}.json")
             val readme = ProjectsNav.obj(index["${l.id}_readme"], "readme")
             if (f.isFile) {

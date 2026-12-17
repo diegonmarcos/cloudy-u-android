@@ -6,7 +6,7 @@
   "network",
   "projects",
   "home",
-  "containers",
+  "topology",
   "stores",
   "ops"
  ],
@@ -2619,6 +2619,324 @@
        "id": "table",
        "label": "Table",
        "same_as": "containers/all/table"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "topology",
+   "label": "Topology",
+   "children": [
+    {
+     "id": "topo_network",
+     "label": "Network",
+     "children": [
+      {
+       "id": "topo_net_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_net_hub",
+       "label": "Hub",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_net_wgmesh",
+       "label": "Mesh WG WS CF1",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_net_routes",
+       "label": "Routes",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_net_security",
+       "label": "Security",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "topo_routing",
+     "label": "Routing",
+     "children": [
+      {
+       "id": "topo_rt_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_rt_public",
+       "label": "Public",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_rt_private",
+       "label": "Private",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_rt_dns",
+       "label": "DNS",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_rt_caddy",
+       "label": "Caddy",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "topo_infra",
+     "label": "Infra",
+     "children": [
+      {
+       "id": "topo_infra_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_infra_service",
+       "label": "Service",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_infra_infrastructure",
+       "label": "Infrastructure",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_infra_orchestration",
+       "label": "Orchestration",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_infra_release",
+       "label": "Release",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_infra_flow",
+       "label": "CI/CD Flow",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "topo_proj",
+     "label": "Apps by Proj",
+     "children": [
+      {
+       "id": "topo_proj_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_containers",
+       "label": "Containers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_unix",
+       "label": "Unix",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_cg",
+       "label": "CG",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_capital",
+       "label": "Capital",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_hardtech",
+       "label": "Hardtech",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_wiki",
+       "label": "Wiki",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_projects",
+       "label": "Projects",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_proj_42",
+       "label": "42",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "topo_host",
+     "label": "Apps by Host",
+     "children": [
+      {
+       "id": "topo_host_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_oci-apps",
+       "label": "oci-apps",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_oci-analytics",
+       "label": "oci-analytics",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_oci-mail",
+       "label": "oci-mail",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_gcp-proxy",
+       "label": "gcp-proxy",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_surface-8-pro",
+       "label": "SurfacePro8",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_samsung-a37",
+       "label": "SamsungA37",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_samsung-s21plus",
+       "label": "SamsungS21",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_host_unknown",
+       "label": "Unknown host",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "topo_svc",
+     "label": "Services",
+     "children": [
+      {
+       "id": "topo_svc_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_drive",
+       "label": "Drive",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_mail",
+       "label": "Mail",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_chat",
+       "label": "Chat",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_analytics",
+       "label": "Analytics",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_others",
+       "label": "Others",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_dns",
+       "label": "DNS & Caddy",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_c3",
+       "label": "C3",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_network",
+       "label": "Network",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_mail_in",
+       "label": "Mail Inbound",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_mail_out",
+       "label": "Mail Outbound",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_svc_mail_map",
+       "label": "Mail map",
+       "api": [],
+       "mcp": []
       }
      ]
     }

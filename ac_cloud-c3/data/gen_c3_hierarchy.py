@@ -22,6 +22,32 @@ def strip(parent, cid):
     return cid[len(parent) + 1:] if cid.startswith(parent + "_") else cid
 
 
+def split_sections(ui):
+    """#2171 Containers is merged into Projects (Apps by Proj | Apps by Host rows), but the API serves, and the MCP names, the Containers tree
+    (/containers/<project>/..., c3_containers ...): a section declaring `hierarchy_split` yields TWO sections here, its Docs pages as itself and
+    its Apps pages as the section named by the split (the former Containers tree: All, every project hoisted out of its category page, every host).
+    The routes and tools stay exactly where they were; the category pages are views of the app only and own none."""
+    out = []
+    for s in ui["sections"]:
+        sp = s.get("hierarchy_split")
+        if not sp:
+            out.append(s)
+            continue
+        docs = set(next(g for g in s["groups"] if g["id"] == sp["docs_group"])["pages"])
+        rest = []
+        for p in s["pages"]:
+            if p["id"] in docs:
+                continue
+            if p["id"].startswith(sp["hoist_prefix"]):
+                rest += [q for q in p["pages"] if not q["id"].endswith(sp["skip_suffix"])]
+            else:
+                rest.append(p)
+        head = {k: v for k, v in s.items() if k not in ("groups", "nav_mode", "hierarchy_split")}
+        head["pages"] = [p for p in s["pages"] if p["id"] in docs]
+        out += [head, {"id": sp["section"], "label": sp["label"], "icon": s["icon"], "pages": rest}]
+    return dict(ui, sections=out)
+
+
 def tree(ui):
     out, ids = [], {}
     for s in ui["sections"]:
@@ -76,7 +102,7 @@ def leaves(nodes, prefix=""):
 
 
 def build():
-    bj = load(os.path.join(HERE, "..", "build.json"))["ui"]
+    bj = split_sections(load(os.path.join(HERE, "..", "build.json"))["ui"])
     mp = load("c3_hierarchy_map.json")
     cp = load("container_projects.json")
     secs, ids = tree(bj)

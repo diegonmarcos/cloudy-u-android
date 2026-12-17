@@ -38,7 +38,8 @@ object ContainersTags {
 /**
  * #1941 the Containers page's layout, top to bottom: 1) the project category (the Cloud Me Proj groups, plus All), 2) the project
  * names of that category, 3) Topology | Table, 4) the page's own Filters row ([filters]; the Table draws its own inside [content]), then the
- * [content]. The rows are the fleet's shared strip (libs:ui-nav-bars NavBarTopSecondRow), the one Cloud Me draws.
+ * [content]. #2171 in the app the two top rows are Projects' own Apps by Proj and Apps by Host rows (ProjectsFragment passes none here); the combined
+ * categories + VM strip below is kept for the layout tests. The rows are the fleet's shared strip (libs:ui-nav-bars NavBarTopSecondRow), the one Cloud Me draws.
  */
 @Composable
 fun ContainersChrome(
@@ -48,7 +49,7 @@ fun ContainersChrome(
     filters: @Composable () -> Unit = {},
     /** #1982 the VM row (its first chip is All): shown together with the categories as the two labelled rows Projects | ... and VM | ... (they filter together, AND). */
     vmPages: List<NavPage> = emptyList(), selectedVm: String? = null, onVm: (NavPage) -> Unit = {},
-    projectsLabel: String = "Projects", vmLabel: String = "VM",
+    projectsLabel: String = "Apps by Proj", vmLabel: String = "Apps by Host",
     content: @Composable ColumnScope.(Modifier) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {

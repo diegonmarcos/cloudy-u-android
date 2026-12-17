@@ -93,6 +93,8 @@ class RoutingFragment : KitComposeFragment() {
     override fun Content() {
         val kind = remember { runCatching { RoutingModel.Kind.valueOf(arguments?.getString(ARG_KIND).orEmpty()) }.getOrDefault(RoutingModel.Kind.PUBLIC) }
         val ctx = LocalContext.current.applicationContext
+        // #2171 the Topology tab draws ONLY the topology section of the page (the same TopoDiagram over the same builders), nothing else of it
+        if (remember { arguments?.getBoolean(ARG_TOPO_ONLY) == true }) { RoutingTopoOnly(kind); return }
         // the report of all four Routing pages: loads what has not run yet (or keeps the cached run, marked with its as-of), then reads exactly what the pages hold
         val report = rememberReport(RoutingReport.KIND) { routingReport(ctx) }
         Column(Modifier.fillMaxSize()) {
@@ -118,7 +120,35 @@ class RoutingFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_KIND = "routing_kind"
+        private const val ARG_TOPO_ONLY = "routing_topo_only"
         fun newInstance(kind: RoutingModel.Kind) = RoutingFragment().apply { arguments = Bundle().apply { putString(ARG_KIND, kind.name) } }
+        /** #2171 the topology section of the [kind] page alone (Topology > Routing). */
+        fun topology(kind: RoutingModel.Kind) = newInstance(kind).apply { arguments!!.putBoolean(ARG_TOPO_ONLY, true) }
+    }
+}
+
+/** #2171 the topology section of one Routing page on its own: the page's own TopoDiagram builders, no table (Public and Private probe once when never run, as the page does). */
+@Composable
+internal fun RoutingTopoOnly(kind: RoutingModel.Kind) {
+    val decl = remember { Declarations.routingDecl }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(RoutingTags.ROOT)) {
+        when (kind) {
+            RoutingModel.Kind.PUBLIC -> {
+                val rows = remember { RoutingReport.publicRows() }
+                val store = RoutingProbeStore.publicStore
+                LaunchedEffect(Unit) { if (store.asOfMs.value == 0L && rows.isNotEmpty() && !store.running.value) store.run(rows, SystemRoutingIo) }
+                TopoDiagram(RoutingReport.publicTopology(decl, rows, store.results.toMap()), RoutingTags.TOPO)
+            }
+            RoutingModel.Kind.PRIVATE -> {
+                val rows = remember { RoutingReport.privateRows() }
+                val vd = remember { VpnFramework.parse(Declarations.vpnFramework) }
+                val store = RoutingProbeStore.privateStore
+                LaunchedEffect(Unit) { if (store.asOfMs.value == 0L && rows.isNotEmpty() && !store.running.value) store.run(rows, SystemRoutingIo) }
+                TopoDiagram(RoutingReport.privateTopology(vd, rows, store.results.toMap()), RoutingTags.TOPO)
+            }
+            RoutingModel.Kind.DNS -> { TopoDiagram(RoutingTopo.dnsTopology(decl.dns), RoutingTags.TOPO); NetMapSection() }
+            RoutingModel.Kind.CADDY -> { TopoDiagram(RoutingTopo.caddyTopology(decl.caddy), RoutingTags.TOPO); NetMapSection() }
+        }
     }
 }
 

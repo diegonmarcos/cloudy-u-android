@@ -100,8 +100,8 @@ class NavParityTest {
 
     @Test
     fun `the new bar holds the seven sections and the old five are all still sections`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
-        listOf("infra", "stores", "home", "containers", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
+        assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
+        listOf("infra", "stores", "home", "topology", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
         assertEquals(emptyList<String>(), nav.problems())
         assertEquals(emptyList<String>(), nav.iconProblems())
     }
