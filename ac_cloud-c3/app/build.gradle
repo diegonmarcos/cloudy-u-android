@@ -356,6 +356,8 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // #2167 a failed assertion prints its whole message in the CI log (the short form named only the file and line)
+            all { testLogging { events "failed"; exceptionFormat "full"; showCauses true; showStackTraces false } }
         }
     }
 
