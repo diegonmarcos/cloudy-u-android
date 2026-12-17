@@ -1,0 +1,8 @@
+[
+  {
+    "kind": "fragment",
+    "id": "profile_tab",
+    "tab": "profile-repos",
+    "filter": "all"
+  }
+]

@@ -70,7 +70,7 @@ class MeBottomNav2050Test {
         }
     }).around(compose)
 
-    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("text", "media", "bin"), listOf("declarative"), listOf("me-profile"))   // #2058 the Data page before Configs
+    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("text", "media", "bin"), listOf("cfg-android", "cfg-desktop", "cfg-infra"), listOf("me-connect", "me-repos", "me-sync"))   // #2058 the Data page before Configs
     private val names = listOf("Lnktree", "Buro", "Vault", "Data", "Configs", "Profile")
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
@@ -106,7 +106,7 @@ class MeBottomNav2050Test {
         assertEquals(names, Sections.bottomPageNames())
         assertTrue("the pages wrap (ui.bottom_nav_paging.wrap absent = true)", Sections.bottomPagesWrap())
         assertEquals(emptyList<String>(), Sections.pagingProblems())
-        assertEquals("fourteen sections on the bar, eight at most per page", 14, Sections.bottom().size)   // #2058 Text, Media, Bin
+        assertEquals("eighteen sections on the bar, eight at most per page", 18, Sections.bottom().size)   // #2058 Text, Media, Bin
     }
 
     @Test fun `a swipe right on page 1 shows the last page, and swiping on from the last page comes back to page 1`() {
@@ -114,7 +114,7 @@ class MeBottomNav2050Test {
         assertTrue("page 1 is shown", pages[0].all { displayed(it) })
         bar().performTouchInput { swipeRight() }
         compose.waitForIdle()
-        assertTrue("a swipe right on page 1 shows Profile (Connect, Sync), the last page", displayed("me-profile"))
+        assertTrue("a swipe right on page 1 shows Profile (Connect, Sync), the last page", displayed("me-sync"))
         assertTrue("page 1 is gone", pages[0].none { displayed(it) })
         assertTrue(screenshot("wrap-to-last.png").length() > 0)
         bar().performTouchInput { swipeLeft() }

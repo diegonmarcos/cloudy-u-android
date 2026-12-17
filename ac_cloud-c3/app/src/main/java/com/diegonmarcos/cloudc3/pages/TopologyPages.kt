@@ -68,6 +68,7 @@ object TopologyPages {
                 id.startsWith("topo_proj_") -> Declarations.appsCategoryLabels["cat-" + id.removePrefix("topo_proj_")]
                     ?.let { C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, ContainerProjects.CAT + it) }
                 id.startsWith("topo_host_") -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, decl.vm.prefix + id.removePrefix("topo_host_"))
+                id.startsWith("topo_psvc_") -> projectsBody(id.removePrefix("topo_psvc_"))
                 id.startsWith("topo_svc_") -> projectsBody("svc_" + id.removePrefix("topo_svc_") + "_containers_graphic")
                 else -> null
             }

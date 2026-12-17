@@ -701,6 +701,11 @@
      "why": "Takes the one-shot copy of the Cloud Account profile (name, email, avatar)."
     },
     {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    },
+    {
      "id": "cred.*",
      "label": "App credentials",
      "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."

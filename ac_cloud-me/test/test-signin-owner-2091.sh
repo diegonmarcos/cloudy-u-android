@@ -25,7 +25,7 @@ def check(n, T):
         pk = re.search(r'OWNER_PACKAGE = "([\w.]+)"', c)
         if not pk or not re.search(r"applicationId '%s'" % re.escape(pk.group(1)), T['gradle']): f.append('OWNER_PACKAGE is not the applicationId of ac_cloud-me')
         if 'fun isOwner(ctx: Context): Boolean = ctx.packageName == SignInContract.OWNER_PACKAGE' not in o: f.append('isOwner is not the owner package')
-        if 'fun isDoor(ctx: Context): Boolean = ctx.packageName == SignInContract.ACCOUNT_PACKAGE' not in o: f.append('isDoor is not the Cloud Account package')
+        if 'fun isDoor(ctx: Context): Boolean = ctx.packageName in com.diegonmarcos.superapp.fleetendpoints.AccountDoors.PACKAGES' not in o: f.append('isDoor is not the account door host (Cloud Account or the SuperApp)')
         for k in ('mail1', 'mail2'):
             if 'SignInOwner.isOwner(ctx) || SignInOwner.isDoor(ctx)' not in T[k]: f.append('%s does not run in the owner or the door' % k)
         if 'SignInOwner.isOwner(this) || SignInOwner.isDoor(this)' not in T['mail3']: f.append('the OAuth code activity does not run in the owner or the door')
@@ -38,7 +38,9 @@ def check(n, T):
         if 'login_poll_ms' not in held.get('ac_cloud-me/build.json', ''): f.append('the owner is not required to bind engines.gh')
         if 'SignInOwner.forward(this' not in ' '.join(v for k, v in held.items() if k.startswith('ac_cloud-account/')): f.append('the door is not required to forward')
         if 'OWNER_PACKAGE' not in held.get(PR + 'SignInOwner.kt', ''): f.append('the owner check is not required')
-        if p.get('owner_only_libs_allowed'): f.append('an app other than the owner still hosts libs:account by allowance: %s' % p['owner_only_libs_allowed'])
+        # #2159 the SuperApp is the one declared DOOR HOST (it links libs:account for the doors only); any other allowance is a second host
+        extra = [a for a in (p.get('owner_only_libs_allowed') or []) if a.get('path') != 'aa_cloud-superapp/']
+        if extra: f.append('an app other than the owner and the SuperApp door host still hosts libs:account by allowance: %s' % extra)
         eng = (T['bj'].get('engines') or {}).get('gh') or {}
         if not eng.get('login_poll_ms'): f.append('the owner binds no gh engine')
     elif n == 'O3':
@@ -49,7 +51,7 @@ def check(n, T):
         if 'return SessionLease.answer(provider, allowed, probe)' not in o: f.append('the door does not fall back to its own session lease')
         if 'if (allowed && isDoor(ctx))' not in o: f.append('the owner is asked for a session of a caller that is not allowed')
         if 'METHOD_SIGNIN_STATUS ->' not in v or 'METHOD_SESSION ->' not in v: f.append('the owner provider answers no sign-in state or session')
-        if 'only Cloud Account reads through' not in v: f.append('the owner provider answers an app other than Cloud Account')
+        if 'only the account door reads through' not in v: f.append('the owner provider answers an app other than Cloud Account')
         if 'SignInOwner.forward(this' not in m: f.append('Cloud Account does not forward the sign-in pages to Cloud Me')
         if o.count('forward(') < 1 or 'ownerTarget(section, page) ?: SignInContract.forwardTarget(section, page) ?: return false' not in o: f.append('the forward does not map the old page to Cloud Me')
     elif n == 'O4':
@@ -92,7 +94,7 @@ mut('the owner binds no gh engine', 'O2', lambda t: t['bj']['engines'].pop('gh')
 mut('the door answers from its own copy only', 'O3', rp('data', 'SignInOwner.answer(ctx, provider)', 'SignInOwner.local(ctx, provider)'))
 mut('the door never falls back', 'O3', rp('owner', 'viaOwner(ctx, provider) ?: local(ctx, provider)', 'viaOwner(ctx, provider) ?: SignInContract.missing(provider)'))
 mut('the session is asked of the owner for any caller', 'O3', rp('owner', 'if (allowed && isDoor(ctx))', 'if (isDoor(ctx))'))
-mut('the owner provider answers any app', 'O3', rp('vault', 'only Cloud Account reads through', 'anybody reads through'))
+mut('the owner provider answers any app', 'O3', rp('vault', 'only the account door reads through', 'anybody reads through'))
 mut('Cloud Account stops forwarding', 'O3', rp('main', 'SignInOwner.forward(this', 'SignInOwner.noForward(this'))
 mut('the sessions migrate before the stores', 'O4', lambda t: t.__setitem__('app', t['app'].replace('VaultMigration.run(this)', 'X.run(this)').replace('SignInMigration.run(this)', 'VaultMigration.run(this)').replace('X.run(this)', 'SignInMigration.run(this)')))
 mut('anyone takes the session export', 'O4', rp('mig', 'caller != VaultMigration.ME_PACKAGE', 'false'))

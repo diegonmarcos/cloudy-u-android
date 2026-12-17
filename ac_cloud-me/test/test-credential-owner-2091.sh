@@ -24,13 +24,13 @@ def check(n, T):
         if not v or not steps or int(v.group(1)) != max(steps): f.append('SEED_VERSION is not the last seed step')
         for m in ('METHOD_EXPORT -> VaultMigration.serveExport(', 'METHOD_HANDOVER -> VaultMigration.serveHandover('):
             if m not in T['data']: f.append('the provider does not dispatch ' + m)
-        if 'if (caller != ME_PACKAGE) return refuse("only Cloud Me takes the export")' not in T['vm'] or 'if (caller != ME_PACKAGE) return refuse("only Cloud Me confirms")' not in T['vm']: f.append('export or confirmation is not limited to Cloud Me')
+        if 'if (caller !in TAKERS) return refuse("only Cloud Me or the SuperApp takes the export")' not in T['vm'] or 'if (caller != ME_PACKAGE) return refuse("only Cloud Me confirms")' not in T['vm']: f.append('export or confirmation is not limited to Cloud Me')
         if T['vm'].count('grants.allow(caller, GRANT)') < 2: f.append('export or confirmation does not need the grant')
     elif n == 'S2':
         m = re.search(r'<provider[^>]*VaultStoreProvider[^>]*/>', T['man'], re.S)
         if not m: return ['the manifest declares no VaultStoreProvider']
         if '${applicationId}.vaultstore' not in m.group(0) or 'permission.CONSTELLATION_DATA' not in m.group(0): f.append('the provider is not on the vaultstore authority behind CONSTELLATION_DATA')
-        if 'if (who != AccountData.PKG && who != ctx.packageName) return err("only Cloud Account reads through")' not in T['vm']: f.append('the provider does not limit itself to Cloud Account')
+        if 'if (who !in com.diegonmarcos.superapp.fleetendpoints.AccountDoors.PACKAGES && who != ctx.packageName) return err("only the account door reads through")' not in T['vm']: f.append('the provider does not limit itself to the account door (Cloud Account or the SuperApp)')
         if 'FleetConfig.PERMISSION' not in T['vm']: f.append('call() does not re-check the signature permission')
     elif n == 'S3':
         if 'VaultOwnerRouting.backend(appContext)?.read(com.diegonmarcos.superapp.profile.VaultOwnerRouting.WHAT_JSON)' not in T['prefs']: f.append('the connections blob is not routed')
@@ -63,10 +63,10 @@ def mut(name, n, fn):
     t = copy.deepcopy(T); fn(t); red = bool(check(n, t)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, n)); fails += not red
 rep = lambda k, a, b: (lambda t: t.__setitem__(k, t[k].replace(a, b)))
 mut('the seed step is gone', 'S1', rep('vault', 'VaultMigration.GRANT)', 'x)'))
-mut('export open to any package', 'S1', rep('vm', 'if (caller != ME_PACKAGE) return refuse("only Cloud Me takes the export")', ''))
+mut('export open to any package', 'S1', rep('vm', 'if (caller !in TAKERS) return refuse("only Cloud Me or the SuperApp takes the export")', ''))
 mut('provider drops the handover', 'S1', rep('data', 'METHOD_HANDOVER -> VaultMigration.serveHandover(', 'x('))
 mut('the provider is not signature gated', 'S2', rep('man', 'com.diegonmarcos.cloud.permission.CONSTELLATION_DATA', 'x'))
-mut('the provider answers anyone', 'S2', rep('vm', 'only Cloud Account reads through', 'x'))
+mut('the provider answers anyone', 'S2', rep('vm', 'only the account door reads through', 'x'))
 mut('the grants are not routed', 'S3', rep('prefs', 'key == K_GRANTS', 'key == "x"'))
 mut('the local copy is dropped', 'S3', rep('prefs', 'putLocalJson(v)\n', 'Unit\n'))
 mut('routing for any app', 'S3', rep('vm', 'ctx.packageName == readerPackage', 'true'))

@@ -3473,14 +3473,14 @@
                 "id": "myconfigs",
                 "label": "Me - Configs",
                 "icon": "ic_settings",
-                "target": "extapp:cloud-me#page:declarative/repos"
+                "target": "extapp:cloud-me#page:cfg-infra/ha-repos"
               },
               {
                 "_doc": "#2091 Me-Profile (layout v5.1) — the last tile of the Me row, mirroring Cloud Me's bottom bar (Lnktree, Buro, Vault, Data, Configs, Profile; test-me-tiles-2058.sh M4 proves the row equals ui.bottom_nav_paging.names of ac_cloud-me/build.json). Opens Cloud Me's Profile bar page (section me-profile) at its first page, Connect (sign-in, repo keys, repos held by Cloud Drive, Drive connections); Sync sits beside it on the same page. Was Me - Connect (id myconnect, kept as an alias so the Connect deep link and the old id stay reachable). Icon ic_account_circle is the drawable of the shared icon catalog's `profile` glyph (UiIcons Icons.Outlined.AccountCircle). Same `extapp:<appId>#<target>` hand-off as the tiles beside it; not installed, the same download-and-install path every other extapp tile uses.",
                 "id": "myprofile",
                 "label": "Me - Profile",
                 "icon": "ic_account_circle",
-                "target": "extapp:cloud-me#page:me-profile/connect",
+                "target": "extapp:cloud-me#page:me-connect/pf-connect",
                 "aliases": [
                   "myconnect"
                 ]
@@ -15355,7 +15355,7 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
-    "grants": ["fleet.endpoints", "fleet.bearer", "account.export", "cred.*"],
+    "grants": ["fleet.endpoints", "fleet.bearer", "account.export", "autocomplete.read", "cred.*"],
     "apk_variance": {
       "battery_opt": "The flavor the published APK is built from does not carry REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; another flavor of the repo manifests does, so the check skips this row."
     },

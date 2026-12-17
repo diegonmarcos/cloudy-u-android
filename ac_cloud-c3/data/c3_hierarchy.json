@@ -2939,6 +2939,48 @@
        "mcp": []
       }
      ]
+    },
+    {
+     "id": "topo_psvc",
+     "label": "Project services",
+     "children": [
+      {
+       "id": "topo_psvc_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic",
+       "label": "Unix_SuperApp cloud-superapp-mcp",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic",
+       "label": "Unix_Cloud-me cloud-me-api",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic",
+       "label": "Capital_FinTerm ntfy",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic",
+       "label": "Capital_FinTerm fin-api",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic",
+       "label": "Capital_FinTerm news-gdelt",
+       "api": [],
+       "mcp": []
+      }
+     ]
     }
    ]
   },

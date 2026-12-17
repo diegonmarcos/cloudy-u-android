@@ -42,7 +42,7 @@ mut() { rm -rf "$T/m"; mkdir -p "$T/m/app/src/main/java/com/diegonmarcos/cloudme
   python3 -c "$2" "$T/m"; r=$(check "$T/m"); if echo "$r" | grep -q "^$3"; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 SUB='import sys;d=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/";f=d+"%s";s=open(f).read();assert "%s" in s;open(f,"w").write(s.replace("%s","%s",1))'
 sub() { printf "$SUB" "$1" "$2" "$2" "$3"; }
-mut "the nav waits on the prefetcher" "$(sub SectionScreen.kt 'if (level >= from && siblings.size > 1) {' 'if (prefetcher?.queue?.stateOf(page.id) != PageFetchQueue.State.LOADING \&\& level >= from \&\& siblings.size > 1) {')" Q1
+mut "the nav waits on the prefetcher" "$(sub SectionScreen.kt 'if (level >= from && siblings.size > 1 && !section.hosted) {' 'if (prefetcher?.queue?.stateOf(page.id) != PageFetchQueue.State.LOADING \&\& level >= from \&\& siblings.size > 1 \&\& !section.hosted) {')" Q1
 mut "the prefetcher is never run" "$(sub SectionScreen.kt 'prefetcher?.run() }' 'Unit }')" Q2
 mut "the queue starts before the page on screen is shown (#2048)" "$(sub SectionScreen.kt 'prefetcher?.show(page.id); prefetcher?.run() }' 'prefetcher?.run() }')" Q2
 mut "two fetches may run at once" "$(sub PageFetchQueue.kt 'if (inFlight != null) return null' '')" Q2

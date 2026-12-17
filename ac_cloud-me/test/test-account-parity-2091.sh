@@ -147,7 +147,7 @@ def check(n, T):
         if _ids != _ord: f.append('Configs pages %s are not the declared page_order %s' % (_ids, _ord))
         _base = ['repos', 'android', 'desktop', 'c3', 'backup', 'fleet-configs', 'devices']
         if _ord[:len(_base)] != _base: f.append('Configs does not keep the #2091 pages in order ending with Devices before any later page: %s' % _ord)
-        if bj['ui']['bottom_nav_paging']['names'] != ['Lnktree', 'Buro', 'Vault', 'Data', 'Configs', 'Profile'] or bj['ui']['bottom_nav'][-2:] != ['declarative', 'me-profile']: f.append('the bottom nav is not Linktree, Buro, Vault, Data, Configs, Profile')
+        if bj['ui']['bottom_nav_paging']['names'] != ['Lnktree', 'Buro', 'Vault', 'Data', 'Configs', 'Profile'] or bj['ui']['bottom_nav'][-6:] != ['cfg-android', 'cfg-desktop', 'cfg-infra', 'me-connect', 'me-repos', 'me-sync']: f.append('the bottom nav is not Linktree, Buro, Vault, Data, Configs (Android, Desktop, Infra), Profile (Connect, Repos, Sync)')   # #2172
     elif n == 'C2':
         decl = re.findall(r'Provider\("([\w-]+)", "([^"]+)"', T['prov'][T['prov'].index('val CATALOG'):T['prov'].index('fun byId')])
         b = blocks('me-profile/connect') or [{}]

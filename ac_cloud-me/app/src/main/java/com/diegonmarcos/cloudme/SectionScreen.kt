@@ -129,7 +129,7 @@ fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier 
                 // One tab is not a choice — a single-tab strip reads as a broken
                 // control rather than as a navigation aid. Configs is shaped that
                 // way on purpose: a settings screen is a list you scroll.
-                if (level >= from && siblings.size > 1) {
+                if (level >= from && siblings.size > 1 && !section.hosted) {
                     if (level == 0 && nav.rows == SecondRowMode.ManyRows) {
                         // ui.sections[].nav_mode = horizontal_two_rows: one row per page group (label dropdown | icon chips).
                         NavBarTopSecondRows(
@@ -238,6 +238,10 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             "connect_keys" -> ConnectKeysScreen(single, modifier)
             // #2153 Profile: its three top tabs (Connect, Repos, Sync), each a list whose rows open the detail views the section declares (ProfileTabs.kt)
             "profile_tab" -> ProfileTabScreen(single, modifier)
+            // #2172 a bar page that shows a page of a hosting section (Configs > Android | Desktop | Infra show pages of `declarative`): the host's own page file, drawn here
+            "hosted_page" -> StackBody(Sections.stack(androidx.compose.ui.platform.LocalContext.current, single.optString("section"), single.optString("page")), single.optString("section") + "/" + single.optString("page"), page, modifier)
+            // #2172 a repo viewer: the sub-pages are the top-level folders of the fetched repo (RepoFoldersScreen.kt)
+            "repo_folders" -> RepoFoldersScreen(single, modifier)
             // #2153 round 2: a Profile detail per app (diff), the sync reports and one provider's detail
             "sync_app" -> SyncAppScreen(single, modifier)
             "sync_report" -> SyncReportScreen(modifier)

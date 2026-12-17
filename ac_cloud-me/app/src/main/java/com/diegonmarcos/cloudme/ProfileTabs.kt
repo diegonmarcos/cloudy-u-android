@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,8 +34,6 @@ import com.diegonmarcos.superapp.profile.FleetTokenImport
 import com.diegonmarcos.superapp.profile.IdentityCard
 import com.diegonmarcos.superapp.profile.ProfileIdentity
 import com.diegonmarcos.superapp.profile.rememberLiveProviders
-import com.diegonmarcos.superapp.profile.ProfileGroup
-import com.diegonmarcos.superapp.profile.ProfileRow
 import com.diegonmarcos.superapp.profile.SyncEngine
 import com.diegonmarcos.superapp.profile.YouLine
 import com.diegonmarcos.cloudaccount.hub.Providers
@@ -41,7 +42,6 @@ import com.diegonmarcos.superapp.repoworkspace.RepoWorkspaceClient
 import com.diegonmarcos.superapp.settings.AccountVault
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.uikit.KitAction
-import com.diegonmarcos.superapp.uikit.KitActionBar
 import com.diegonmarcos.superapp.uikit.KitState
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.Dispatchers
@@ -95,8 +95,8 @@ fun ProfileTabScreen(decl: JSONObject, modifier: Modifier = Modifier) {
 private fun FlowHint(tab: String) {
     val p = LocalKitPalette.current
     val step = when (tab) { "connect" -> "1 Connect"; "profile-repos" -> "2 Repos"; else -> "3 Sync" }
-    Text("$step · Connect proves who you are → Repos lists your repos → Sync puts them on this phone", color = p.textSecondary, fontSize = 12.sp,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("me:profile:flow"))
+    Text("$step · Connect proves who you are → Repos lists your repos → Sync puts them on this phone", color = p.textSecondary, fontSize = 10.5.sp, maxLines = 1,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp).testTag("me:profile:flow"))
 }
 
 /** One detail view: a Back row, then the page the detail's file declares. */
@@ -109,27 +109,6 @@ private fun ProfileDetailView(d: Sections.Detail, tabLabel: String, onBack: () -
     Column(modifier.fillMaxSize().testTag("me:profile-detail:" + d.id)) {
         ConfigsRow("Back to $tabLabel", d.label, c, Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag("me:profile-detail:back"), onClick = onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) { StackBody(stack, "$SECTION/${d.id}", Page(d.id, d.label, d.icon), Modifier.fillMaxSize()) }
-    }
-}
-
-/**
- * The "Details" card of a tab: one row per declared `group`; a group of one opens its view, a group of several unfolds into one row per view (each opens
- * its own detail). [lines] gives a group a live line (Drift: what differs), else the caption of its first view.
- */
-@Composable
-private fun DetailGroups(details: List<Sections.Detail>, tab: String, lines: Map<String, String> = emptyMap(), open: (String) -> Unit) {
-    var unfolded by rememberSaveable(tab) { mutableStateOf("") }
-    val groups = details.groupBy { it.group.ifBlank { "More" } }
-    if (groups.isEmpty()) return
-    ProfileGroup("Details", "me:$tab:details") {
-        groups.forEach { (group, rows) ->
-            val line = lines[group] ?: if (rows.size == 1) rows[0].caption else rows.joinToString(" · ") { it.label }
-            if (rows.size == 1) ProfileRow(group, line, KitState.IDLE, "me:$tab:detail:" + rows[0].id, onOpen = { open(rows[0].id) })
-            else {
-                ProfileRow(group, line, KitState.IDLE, "me:$tab:group:" + group, onOpen = { unfolded = if (unfolded == group) "" else group })
-                if (unfolded == group) rows.forEach { d -> ProfileRow(d.label, d.caption, KitState.IDLE, "me:$tab:detail:" + d.id, Modifier.padding(start = 20.dp), onOpen = { open(d.id) }) }
-            }
-        }
     }
 }
 
@@ -162,20 +141,22 @@ private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (
     var card by remember { mutableStateOf<ProfileIdentity.Card?>(null) }
     LaunchedEffect(scan) { card = withContext(Dispatchers.IO) { runCatching { ProfileIdentity.load(ctx) }.getOrNull() } }
     val p = LocalKitPalette.current
-    Column(modifier.testTag("me:connect").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column(modifier.testTag("me:connect").verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp)) {
         IdentityCard(card, onFix = { tick++ }, fixLabel = "Scan")
-        ProfileGroup("IDs by provider", "me:connect:ids") {
-            if (scan == null) Text("scanning", color = p.textSecondary, fontSize = 13.sp)
+        // #2172 the Sign-in views (Provider sign-in, Sign in ways, Settings, Provider) that the "Details" card held: toolbar buttons, one menu for the group of several
+        DenseActions(listOf(KitAction("Scan", "me:connect:scan") { tick++ }), extra = { DetailMenus(details, "connect", open) })
+        DenseGroup("IDs by provider", "me:connect:ids") {
+            if (scan == null) Text("scanning", color = p.textSecondary, fontSize = 11.sp)
             else idsSummary(scan.providers).forEach { (name, ids) ->
-                Text("$name · $ids", color = if (ids == "no ID") p.textSecondary else p.textPrimary, fontSize = 13.sp, modifier = Modifier.testTag("me:connect:ids:$name"))
+                Text("$name · $ids", color = if (ids == "no ID") p.textSecondary else p.textPrimary, fontSize = 11.sp, modifier = Modifier.testTag("me:connect:ids:$name"))
             }
         }
-        ProfileGroup("Providers · connect one or more", "me:connect:providers") {
-            if (scan == null) Text("scanning Cloud Drive over IPC and asking each provider", color = p.textSecondary, fontSize = 13.sp)
+        DenseGroup("Providers · connect one or more", "me:connect:providers") {
+            if (scan == null) Text("scanning Cloud Drive over IPC and asking each provider", color = p.textSecondary, fontSize = 11.sp)
             scan?.providers?.forEach { pr ->
                 val line = pr.reason + (if (pr.ids.isEmpty()) "" else " · IDs: " + pr.ids.joinToString(", "))
                 val action = pr.actions.firstOrNull()
-                ProfileRow(pr.label, line, statusDot(pr.status), "me:connect:provider:" + pr.id, label = pr.tag, action = action, onAction = {
+                DenseRow(pr.label, line, statusDot(pr.status), "me:connect:provider:" + pr.id, label = pr.tag, action = action, onAction = {
                     when (action) {
                         "Sign in", "Add account" -> open(pr.detail + if (pr.kind == "identity") ":" + pr.family else "")
                         else -> tick++
@@ -183,7 +164,6 @@ private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (
                 }, onOpen = { open(if (pr.kind == "repo") "connect-provider:" + pr.id else pr.detail + if (pr.kind == "identity") ":" + pr.family else "") })
             }
         }
-        DetailGroups(details, "connect", open = open)
     }
 }
 
@@ -210,8 +190,10 @@ internal fun repoLine(r: ProfileScan.RepoEntry): String =
         (if (r.onPhone) r.state.ifBlank { "on this phone" } else if (r.keysHeld) "not on this phone · keys held" else "not on this phone")
 
 /**
- * Repos: the "You" line, then every repo the providers found, split into Public, Private and Local only (a drive-found repo takes its visibility from its forge remote), each row
- * naming the provider that found it and the ID in that provider, with Pull / Clone; the repo state, Repo keys and Drive connections are detail rows.
+ * Repos (#2172 dense): the "You" line and one toolbar line (Refresh repos, Source filter, then the views the old "Details" card held: Drive connections, Repo state / commit / push, Keys),
+ * then the groups Private (open), Public (folded), Local only (open), each a one-line header with its count over one-line rows. EVERY row of a group is a row of a lazy list (nothing is cut,
+ * "and N more" is gone); the three groups share no budget, so Private is never starved by Public. [decl] `filter` is the sub-page: `all`, or `cloudme` (only the Cloud Me repos, with one
+ * line per declared role). A row names the provider that found it and the ID in it, with Pull / Clone; its chevron opens Repo state, commit and push.
  */
 @Composable
 private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (String) -> Unit, modifier: Modifier) {
@@ -219,33 +201,46 @@ private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (St
     val scope = rememberCoroutineScope()
     val client = remember { RepoWorkspaceClient(ctx) }
     val p = LocalKitPalette.current
-    val limit = decl.optInt("limit", 60)
+    val page = decl.optString("filter", "all")
+    val cloud = remember { CloudMeRepos.load(ctx) }
     var tick by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(REPO_FILTERS[0]) }
     var note by remember { mutableStateOf("") }
+    val folded = remember { mutableStateMapOf<String, Boolean>() }
     val scan = rememberScan(tick)
-    val rows = scan?.repos.orEmpty()
+    val rows = ReposView.subpage(scan?.repos.orEmpty(), page, cloud)
     val shown = rows.filter { repoMatches(it, filter) }
-    Column(modifier.testTag("me:repos").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    val groups = ReposView.groups(shown)
+    Column(modifier.testTag("me:repos").padding(horizontal = 8.dp, vertical = 2.dp)) {
         YouLine(tick = tick + (if (scan == null) 0 else 1))
-        KitActionBar(listOf(
+        DenseActions(listOf(
             KitAction("Refresh repos", "me:repos:refresh") { tick++ },
             KitAction("Source: $filter", "me:repos:filter") { filter = REPO_FILTERS[(REPO_FILTERS.indexOf(filter) + 1) % REPO_FILTERS.size] },
-        ), Modifier.padding(vertical = 8.dp))
-        if (note.isNotBlank()) Text(note, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:repos:note"))
+        ), extra = { DetailMenus(details, "repos", open) })
+        if (note.isNotBlank()) Text(note, color = p.textSecondary, fontSize = 11.sp, modifier = Modifier.testTag("me:repos:note"))
         Text(if (scan == null) "scanning" else "${shown.size} of ${rows.size} repos · ${rows.count { it.onPhone }} on this phone · found by " +
             scan.providers.filter { it.status == ProfileScan.Status.CONNECTED && it.kind != "identity" }.joinToString(", ") { it.label + " (" + it.ids.joinToString(", ") + ")" }.ifBlank { "no provider yet" },
-            color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp).testTag("me:repos:summary"))
-        if (scan != null && rows.isEmpty()) Text("no repo found yet: Cloud Drive found none on its store, removable drives or shared storage, and no forge is connected (see Connect)", color = p.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(8.dp).testTag("me:repos:empty"))
-        var budget = limit
-        for (v in ProfileScan.Visibility.values()) {
-            val part = shown.filter { it.visibility == v }
-            if (part.isEmpty()) continue
-            val take = part.take(budget.coerceAtLeast(0)); budget -= take.size
-            ProfileGroup(v.label + " · " + part.size, "me:repos:" + v.wire) {
-                take.forEach { r ->
+            color = p.textSecondary, fontSize = 10.5.sp, maxLines = 2, modifier = Modifier.padding(horizontal = 2.dp).testTag("me:repos:summary"))
+        if (scan != null && rows.isEmpty()) Text(if (page == "cloudme") "none of the Cloud Me repos is on a connected provider yet (see Connect)" else "no repo found yet: Cloud Drive found none on its store, removable drives or shared storage, and no forge is connected (see Connect)",
+            color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(4.dp).testTag("me:repos:empty"))
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("me:repos:list")) {
+            if (page == "cloudme") item(key = "roles") {
+                DenseGroup("Cloud Me repos · one per section", "me:repos:roles") {
+                    ReposView.roleLines(scan?.repos.orEmpty(), cloud).forEach { rl ->
+                        val r = rl.role; val e = rl.entry
+                        DenseRow(r.label + " · " + r.repo, (if (r.isPrivate) "private" else "public") + (if (r.online) " · fetched online" else " · read from the phone") + " · will be " + r.target + " · " +
+                            (if (e == null) "not found by a provider" else if (e.onPhone) "on this phone" else "not on this phone"),
+                            if (e == null) KitState.IDLE else if (e.onPhone) KitState.OK else KitState.WARN, "me:repos:role:" + r.role)
+                    }
+                }
+            }
+            groups.forEach { g ->
+                val v = g.visibility
+                val isOpen = folded[v.wire]?.not() ?: g.open
+                item(key = "h:" + v.wire) { DenseHeader(v.label + " · " + g.rows.size, g.rows.size, "me:repos:" + v.wire, open = isOpen, onToggle = { folded[v.wire] = isOpen }, modifier = Modifier.padding(top = 4.dp)) }
+                if (isOpen) items(g.rows, key = { v.wire + ":" + it.name }) { r ->
                     val action = if (r.inDoor) "Pull" else if (!r.onPhone) "Clone" else null
-                    ProfileRow(r.name, repoLine(r), repoDot(r), "me:repos:row:" + r.name, action = action, onAction = {
+                    DenseRow(r.name, repoLine(r), repoDot(r), "me:repos:row:" + r.name, action = action, onAction = {
                         scope.launch {
                             // Clone with keys held = Cloud Drive's own clone job; Pull, and a Clone without keys, open Cloud Drive's Git flow (Sync > Git) prefilled with the name
                             val reply = withContext(Dispatchers.IO) {
@@ -256,11 +251,9 @@ private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (St
                         }
                     }, onOpen = { open("connect-repos") })
                 }
-                if (take.size < part.size) Text("and ${part.size - take.size} more: use the source filter", color = p.textSecondary, fontSize = 12.sp)
             }
+            scan?.forgeNotes?.forEach { n -> item { Text(n, color = p.textSecondary, fontSize = 11.sp, modifier = Modifier.testTag("me:repos:forge-note")) } }
         }
-        scan?.forgeNotes?.forEach { Text(it, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:repos:forge-note")) }
-        DetailGroups(details, "repos", open = open)
     }
 }
 
@@ -307,23 +300,23 @@ private fun SyncTab(decl: JSONObject, details: List<Sections.Detail>, open: (Str
     val s = snap
     val lines = remember(s, tick) { s?.let { SyncReports.overview(it.rows, it.apps) { app, lane -> SyncLast.get(ctx, app, lane) } }.orEmpty() }
     val idle = busy.isEmpty()
-    Column(modifier.testTag("me:sync").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column(modifier.testTag("me:sync").verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp)) {
         YouLine(tick = tick)
-        KitActionBar(listOf(
+        DenseActions(listOf(
             KitAction(if (busy == "all") "Syncing" else "Sync all", "me:sync-now:run", idle) { scoped("all", "sync", SyncRun.Scope()) },
             KitAction(if (busy == "dry") "Reading" else "Dry run", "me:sync:dry-run", idle) { scoped("dry", "dryRun", SyncRun.Scope()) },
             KitAction(if (busy == "back") "Pushing" else "Push changes back", "me:sync:push-back", idle) { scoped("back", "push", SyncRun.Scope(push = false)) },
             KitAction(if (busy == "pull") "Pulling" else "Pull only", "me:sync:pull-only", idle) { scoped("pull", "pull", SyncRun.Scope(pull = false)) },
-        ), Modifier.padding(vertical = 8.dp))
+        ), extra = { DetailMenus(details, "sync", open) })
         if (s != null) Text("Plan: " + s.line, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:sync:plan"))
         report?.let { r ->
-            ProfileGroup("Report", "me:sync:report") {
-                ProfileRow((if (r.mode == "dryRun") "Dry run" else "Sync · " + r.mode) + " · " + r.at.take(16).replace('T', ' '),
+            DenseGroup("Report", "me:sync:report") {
+                DenseRow((if (r.mode == "dryRun") "Dry run" else "Sync · " + r.mode) + " · " + r.at.take(16).replace('T', ' '),
                     SyncReports.appLines(r).take(3).joinToString("; ").ifBlank { r.lines.lastOrNull().orEmpty() }, if (r.ok) KitState.OK else KitState.BAD, "me:sync:report-row", onOpen = { open("sync-report") })
             }
         }
-        ProfileGroup("Credentials to sync", "me:sync:credentials") {
-            ProfileRow("Fleet token → Cloud C3 Webserver",
+        DenseGroup("Credentials to sync", "me:sync:credentials") {
+            DenseRow("Fleet token → Cloud C3 Webserver",
                 if (token) "filed in Cloud Me's credential store (fleet.mesh_token); Cloud C3 Webserver takes it from the store" else "not filed yet: Sync reads it from the repo file and files it",
                 if (token) KitState.OK else KitState.WARN, "me:sync:token", action = "Sync", actionEnabled = idle,
                 onAction = { go("token") { SyncRun.fetchServer(ctx, client) } }, onOpen = { target("extapp:cloud-c3-webserver") })
@@ -331,25 +324,26 @@ private fun SyncTab(decl: JSONObject, details: List<Sections.Detail>, open: (Str
             for ((id, name, caption) in listOf(Triple("mail", "Mail", "mail account credentials"), Triple("openrouter", "OpenRouter", "API key"), Triple("other", "Other", "offline file · app credentials"))) {
                 val n = stored[id] ?: 0
                 val owner = s?.apps?.let { AccountDrift.ownerOf(id, it) }.orEmpty()
-                ProfileRow(name, (if (n > 0) "$n credential" + (if (n == 1) "" else "s") + " in the vault" else "nothing stored yet") + " · $caption" + (if (owner.isNotBlank()) " · reaches $owner through the Secrets lane" else ""),
+                DenseRow(name, (if (n > 0) "$n credential" + (if (n == 1) "" else "s") + " in the vault" else "nothing stored yet") + " · $caption" + (if (owner.isNotBlank()) " · reaches $owner through the Secrets lane" else ""),
                     if (n > 0) KitState.OK else KitState.IDLE, "me:sync:credential:$id",
                     action = if (owner.isNotBlank() && n > 0) "Sync" else "Open", actionEnabled = idle,
                     onAction = { if (owner.isNotBlank() && n > 0) scoped(id, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.SECRETS), app = owner, pull = false)) else open("connect-signin-way") },
                     onOpen = { open("connect-signin-way") })
             }
         }
-        ProfileGroup("Apps · secrets and configs · ${lines.size}", "me:sync:apps") {
+        DenseGroup("Apps · secrets and configs · ${lines.size}", "me:sync:apps") {
             if (s == null) Text("nothing read yet", color = p.textSecondary, fontSize = 13.sp)
             lines.forEach { a ->
                 val worst = if (cellDot(a.secrets.cell) == KitState.WARN || cellDot(a.configs.cell) == KitState.WARN) KitState.WARN else if (a.secrets.count + a.configs.count == 0) KitState.IDLE else KitState.OK
-                ProfileRow(a.label, "secrets ${a.secrets.state.replace('_', ' ')} · configs ${a.configs.state.replace('_', ' ')}", worst, "me:sync:app:" + a.app, onOpen = { open("sync-app:" + a.app) })
-                ProfileRow("Secrets", laneLineText(a.secrets), cellDot(a.secrets.cell), "me:sync:app:${a.app}:secrets", Modifier.padding(start = 20.dp), action = "Sync", actionEnabled = idle,
+                DenseRow(a.label, "secrets ${a.secrets.state.replace('_', ' ')} · configs ${a.configs.state.replace('_', ' ')}", worst, "me:sync:app:" + a.app, onOpen = { open("sync-app:" + a.app) })
+                DenseRow("Secrets", laneLineText(a.secrets), cellDot(a.secrets.cell), "me:sync:app:${a.app}:secrets", Modifier.padding(start = 14.dp), action = "Sync", actionEnabled = idle,
                     onAction = { scoped(a.app, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.SECRETS), app = a.app, pull = false)) }, onOpen = { open("sync-app:" + a.app) })
-                ProfileRow("Configs", laneLineText(a.configs), cellDot(a.configs.cell), "me:sync:app:${a.app}:configs", Modifier.padding(start = 20.dp), action = "Sync", actionEnabled = idle,
+                DenseRow("Configs", laneLineText(a.configs), cellDot(a.configs.cell), "me:sync:app:${a.app}:configs", Modifier.padding(start = 14.dp), action = "Sync", actionEnabled = idle,
                     onAction = { scoped(a.app, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.CONFIGS), app = a.app)) }, onOpen = { open("sync-app:" + a.app) })
             }
         }
         val differ = s?.rows?.count { it.state != SyncEngine.State.IN_SYNC } ?: 0
-        DetailGroups(details, "sync", mapOf("Drift" to (if (s == null) "where each field stands per app and lane" else "$differ of ${s.rows.size} values differ from the repo")), open)
+        Text("Drift: " + (if (s == null) "where each field stands per app and lane" else "$differ of ${s.rows.size} values differ from the repo"), color = p.textSecondary, fontSize = 10.5.sp,
+            modifier = Modifier.padding(top = 6.dp, start = 2.dp).testTag("me:sync:drift-line"))
     }
 }

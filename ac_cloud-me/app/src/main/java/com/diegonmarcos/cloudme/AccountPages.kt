@@ -68,7 +68,7 @@ import org.json.JSONObject
 fun AccountPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val target = LocalMeTarget.current
-    val go: (String, String) -> Unit = { s, p -> target(if (s == "vault" || s == "secrets") "page:secrets/acct-keys" else "page:me-profile/connect") }
+    val go: (String, String) -> Unit = { s, p -> target(if (s == "vault" || s == "secrets") "page:secrets/acct-keys" else "page:me-connect/pf-connect") }
     // the picker of Import and Backup > Bundle: the system document chooser, its text handed back
     var pending by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

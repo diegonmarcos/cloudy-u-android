@@ -68,8 +68,9 @@ def check(n, T):
     elif n == 'M3':
         pg = ui['bottom_nav_paging']
         if pg.get('names') != ['Lnktree', 'Buro', 'Vault', 'Data', 'Configs', 'Profile']: f.append('bar page names are %s' % pg.get('names'))
-        if pg.get('pages') != fx['paging']['pages'] + [['me-profile']]: f.append('bar pages are %s' % pg.get('pages'))
-        if ui['bottom_nav'] != fx['bottom_nav'] + ['me-profile']: f.append('ui.bottom_nav is %s' % ui['bottom_nav'])
+        # #2172 Configs and Profile are three bar pages each (the hosts declarative and me-profile left the bar)
+        if pg.get('pages') != fx['paging']['pages'][:-1] + [['cfg-android', 'cfg-desktop', 'cfg-infra'], ['me-connect', 'me-repos', 'me-sync']]: f.append('bar pages are %s' % pg.get('pages'))
+        if ui['bottom_nav'] != fx['bottom_nav'][:-1] + ['cfg-android', 'cfg-desktop', 'cfg-infra', 'me-connect', 'me-repos', 'me-sync']: f.append('ui.bottom_nav is %s' % ui['bottom_nav'])
         if sorted(sum(pg.get('pages', []), [])) != sorted(ui['bottom_nav']): f.append('the paging does not name every bar id once')
         ic = (ps or {}).get('icon', '')
         if not ic or ('"%s" to' % ic) not in T['icons']: f.append('Profile icon %r is not in the icon catalog' % ic)
@@ -81,7 +82,8 @@ def check(n, T):
         if _ids != d.get('page_order') or _ids[:len(want)] != want: f.append('Configs pages are %s, want the declared page_order %s starting with %s' % (_ids, d.get('page_order'), want))
         for i, ids in fx['sections_before'].items():
             s = sec(bj, i)
-            if not s or [p['id'] for p in s['pages']] != ids: f.append('section %s changed' % i)
+            # #2172 the repo viewer pages (repo_folders) are appended to Vault ID, Buro and Data Text
+            if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':
         ren = ui['renamed']['pages']
         for k, p in flat(fx['profile_page']['pages']):
@@ -101,11 +103,11 @@ def mut(name, n, fn):
 P = lambda t: sec(t['bj'], 'me-profile')
 mut('Profile is not last', 'M3', lambda t: t['bj']['ui']['bottom_nav_paging']['names'].reverse())
 mut('Profile is before Configs', 'M3', lambda t: t['bj']['ui']['bottom_nav_paging']['pages'].reverse())
-mut('Profile is off the bar', 'M3', lambda t: t['bj']['ui']['bottom_nav'].remove('me-profile'))
+mut('Profile is off the bar', 'M3', lambda t: t['bj']['ui']['bottom_nav'].remove('me-connect'))
 mut('Profile has an icon not in the catalog', 'M3', lambda t: P(t).__setitem__('icon', 'ic_nope'))
 mut('Configs loses Devices', 'M4', lambda t: sec(t['bj'], 'declarative')['pages'].pop())
 mut('Configs nests Profile again', 'M4', lambda t: sec(t['bj'], 'declarative')['pages'].append({'id': 'me-profile', 'label': 'Profile'}))
-mut('another section loses a page', 'M4', lambda t: sec(t['bj'], 'buro')['pages'].pop())
+mut('another section loses a page', 'M4', lambda t: sec(t['bj'], 'buro')['pages'].pop(0))
 mut('an old id stops resolving', 'M5', lambda t: t['bj']['ui']['renamed']['pages'].pop('declarative/connect-keys'))
 mut('a source still targets the old path', 'M5', lambda t: t['stale'].append(('ac_cloud-drive/build.json', 'page:declarative/connect-git')))
 print('== RESULT: %d failed ==' % fails)
