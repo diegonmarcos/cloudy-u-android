@@ -75,8 +75,10 @@ object SignInOwner {
     fun status(ctx: Context, provider: String): SignInContract.Status {
         if (isOwner(ctx)) return local(ctx, provider)
         if (isDoor(ctx)) return answer(ctx, provider)
-        if (!com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.installed(ctx)) return SignInContract.missing(provider)
-        val r: Bundle? = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, SignInContract.METHOD, provider)
+        if (!AccountData.accountInstalled(ctx)) return SignInContract.missing(provider)
+        val r: Bundle? = runCatching {
+            ctx.contentResolver.call(Uri.parse("content://${SignInContract.AUTHORITY}"), SignInContract.METHOD, provider, null)
+        }.getOrNull()
         r ?: return SignInContract.Status(provider, SignInContract.State.UNKNOWN, "Cloud Account did not answer: update it or open it once")
         return SignInContract.parse(provider, r.getBoolean(SignInContract.KEY_OK), r.getString(SignInContract.KEY_JSON), r.getString(SignInContract.KEY_ERROR))
     }

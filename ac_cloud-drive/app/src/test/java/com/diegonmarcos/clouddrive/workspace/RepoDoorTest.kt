@@ -88,4 +88,16 @@ class RepoDoorTest {
         assertNull(RepoDoor.parseRemote(cfg("/mnt/usb/vault")))
         assertNull(RepoDoor.parseRemote(""))
     }
+
+    @Test fun `a blank or trailing-slash path lists a folder, folders first, never the git folder, and stays inside the repository`() {
+        val (dir, rows) = repo()
+        File(dir, ".git").mkdirs(); File(dir, "Identity/IDs").mkdirs(); File(dir, "Shared").mkdirs(); File(dir, "README.md").writeText("hi")
+        File(dir, "Identity/a.txt").writeText("abc")
+        assertEquals(DoorReply.ok("d\tIdentity\nd\tShared\nf\tREADME.md\t2"), RepoDoor.read(rows, dir.path, "", 1000))
+        assertEquals(DoorReply.ok("d\tIDs\nf\ta.txt\t3"), RepoDoor.read(rows, dir.path, "Identity/", 1000))
+        assertFalse(RepoDoor.read(rows, dir.path, "../", 1000).ok)
+        assertFalse(RepoDoor.read(rows, dir.path, ".git/", 1000).ok)
+        assertFalse(RepoDoor.read(rows, "/data/other", "", 1000).ok)
+        assertFalse(RepoDoor.read(rows, dir.path, "README.md/", 1000).ok)
+    }
 }
