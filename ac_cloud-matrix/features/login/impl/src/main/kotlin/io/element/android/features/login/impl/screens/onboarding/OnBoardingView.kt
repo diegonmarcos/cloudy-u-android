@@ -380,7 +380,5 @@ private fun openCloudAccountSignIn(context: android.content.Context) {
         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
     val opened = listOf(intent("com.diegonmarcos.superapp", "com.diegonmarcos.superapp.ACCOUNT_OPEN"), intent(CLOUD_ACCOUNT_PACKAGE, "$CLOUD_ACCOUNT_PACKAGE.OPEN"))
         .any { i -> runCatching { context.startActivity(i); true }.getOrDefault(false) }
-    if (!opened) runCatching { error("no account door") }.onFailure {
-        android.widget.Toast.makeText(context, context.getString(R.string.cloud_account_missing), android.widget.Toast.LENGTH_LONG).show()
-    }
+    if (!opened) android.widget.Toast.makeText(context, context.getString(R.string.cloud_account_missing), android.widget.Toast.LENGTH_LONG).show()
 }

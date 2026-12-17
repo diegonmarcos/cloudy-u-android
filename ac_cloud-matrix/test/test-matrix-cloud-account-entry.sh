@@ -14,7 +14,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 check() {  # view strings manifest tags
     grep -q 'text = stringResource(id = R.string.cloud_account_sign_in)' "$1" && grep -q 'testTag(TestTags.onBoardingCloudAccount)' "$1" || { echo "the onboarding lacks the Cloud Account entry"; return 1; }
     grep -q 'putExtra("provider", "matrix")' "$1" && grep -q '"\$CLOUD_ACCOUNT_PACKAGE.OPEN"' "$1" || { echo "the entry does not open Cloud Account at the Matrix page"; return 1; }
-    grep -q 'R.string.cloud_account_missing' "$1" && grep -q 'runCatching { context.startActivity(intent) }' "$1" || { echo "a missing Cloud Account is not a toast"; return 1; }
+    grep -q 'R.string.cloud_account_missing' "$1" && grep -q 'runCatching { context.startActivity(i); true }' "$1" && grep -q 'intent("com.diegonmarcos.superapp", "com.diegonmarcos.superapp.ACCOUNT_OPEN")' "$1" || { echo "a missing Cloud Account is not a toast, or the SuperApp's door is not asked first"; return 1; }
     grep -q 'name="cloud_account_sign_in"' "$2" && grep -q 'name="cloud_account_missing"' "$2" || { echo "the strings are missing"; return 1; }
     grep -q '<package android:name="com.diegonmarcos.cloudaccount" />' "$3" || { echo "Cloud Account is not visible to this app (API 30+)"; return 1; }
     grep -q 'val onBoardingCloudAccount' "$4" || { echo "the test tag is missing"; return 1; }
@@ -33,9 +33,10 @@ PY
     check "${a[@]}" >/dev/null 2>&1 && bad "mutation SURVIVED: $label" || ok "mutation caught: $label"; }
 mut "the entry dropped" "$V" 'text = stringResource(id = R.string.cloud_account_sign_in)' 'text = ""'
 mut "opens another page" "$V" 'putExtra("provider", "matrix")' 'putExtra("provider", "x")'
-mut "a missing Cloud Account crashes" "$V" 'runCatching { context.startActivity(intent) }' 'run { context.startActivity(intent) }'
+mut "a missing Cloud Account crashes" "$V" 'runCatching { context.startActivity(i); true }' 'run { context.startActivity(i); true }'
+mut "the SuperApp's door is not asked first" "$V" 'intent("com.diegonmarcos.superapp", "com.diegonmarcos.superapp.ACCOUNT_OPEN")' 'intent("com.diegonmarcos.superapp", "x")'
 mut "the package is not visible" "$M" '<package android:name="com.diegonmarcos.cloudaccount" />' ''
 mut "the string is missing" "$S" 'name="cloud_account_missing"' 'name="x"'
-mut "the entry signs in by itself" "$V" '    val intent = android.content.Intent("$CLOUD_ACCOUNT_PACKAGE.OPEN")' '    login(password)
-    val intent = android.content.Intent("$CLOUD_ACCOUNT_PACKAGE.OPEN")'
+mut "the entry signs in by itself" "$V" '    // #2159 the SuperApp' '    login(password)
+    // #2159 the SuperApp'
 echo; echo "== RESULT: $PASS ok, $FAIL failed =="; [ "$FAIL" -eq 0 ]

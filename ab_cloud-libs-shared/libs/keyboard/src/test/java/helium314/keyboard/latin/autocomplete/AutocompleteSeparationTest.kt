@@ -75,7 +75,8 @@ class AutocompleteSeparationTest {
     @Test fun theRowsComeFromCloudAccountsProviderAndTheKeyboardOnlyAsksOnce() {
         val sync = text("latin/autocomplete/AutocompleteSync.kt")
         assertTrue(sync.contains("contentResolver.call("))
-        assertTrue(sync.contains("AutocompleteContract.AUTHORITY"))
+        // #2159 the SuperApp's door first, Cloud Account's as the fallback: both authorities, one provider call site
+        assertTrue(sync.contains("AutocompleteContract.AUTHORITIES"))
         assertEquals("only the provider call, nowhere else", 1, Regex("contentResolver").findAll(sync).count())
     }
 }
