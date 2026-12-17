@@ -18,6 +18,9 @@
 #       seeds it the fleet.endpoints grant; the URL baseline classifies topics.feed.public_base as routed
 #   F9  #2103 P1c recovery: every refresh ends in afterRefresh (live restart + backoff retry), the host wires networkChanged, the feed store
 #       keeps the cursor and the items, the sign-in redirect has its own sentence
+#   F10 #2200 the private mesh is token-free: a missing Cloud Account credential never stops the feed read (FeedBackend.connect and pull do not
+#       return early on a blank bearer, the client sends no Authorization header instead of refusing), and the declared channels list while
+#       every source is down or the feed is empty (CompositeBackend and the TopicsModel Down branch), so Topics is never "waiting" for that
 # then plants a defect per rule in a scratch copy and requires RED for each.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -91,6 +94,11 @@ if not re.search(r"\n        afterRefresh\(\)\n    \}", model) or "fun networkCh
 if "model.networkChanged()" not in host: bad.append("F9 the host does not retry on a network change")
 if "override var cursor: Long" not in feed or "override fun saveItems(" not in feed: bad.append("F9 the feed store does not keep the cursor and the items")
 if "sign-in page" not in feed or "e.signIn" not in feed: bad.append("F9 the sign-in redirect has no sentence of its own")
+# F10
+if re.search(r"isBlank\(\)\) \{ down =", feed) or "if (bearer().first.isBlank()) return emptyList()" in feed: bad.append("F10 FeedBackend stops on a blank bearer (the mesh is token-free)")
+if 'throw FeedException(401, "No fleet bearer", missingBearer = true)' in fc: bad.append("F10 the feed client refuses to send without a bearer (the mesh is token-free)")
+if "val mirrorOwnsGroup =" not in read(os.path.join(kt, "CompositeBackend.kt")): bad.append("F10 CompositeBackend lists the declared C3 Bot channels only while the feed is up")
+if "val declared = runCatching { backend.publicChannels() }" not in model: bad.append("F10 TopicsModel lists no declared channels while every source is down")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -132,6 +140,8 @@ mutant "the feed service is not declared"  "sed -i 's/\"service\": \"c3-public-a
 mutant "a hand-built mesh list is back"    "sed -i 's/val bases = FleetFeedPair.bases(/val bases0 = listOf(BuildConfig.FEED_MESH_URL); val bases = FleetFeedPair.bases(/' $KT/FeedBackend.kt" "F8 FeedBackend builds its own mesh list again"
 mutant "the client skips the transport"    "sed -i 's/C3BotFeedClient(bases, FleetFeedTransport())/C3BotFeedClient(bases)/' $KT/FeedBackend.kt"                                  "F8 FeedBackend.create does not build the client over the shared transport"
 mutant "the feed transport is plain"       "sed -i 's/FleetHttp.routed(/FleetHttp.plain(/' $KT/FleetFeed.kt"                               "F8 FleetFeedTransport does not go through FleetHttp.routed"
+mutant "a blank bearer stops the feed"    "sed -i 's/        return try {\$/        if (bearer().first.isBlank()) { down = NOT_DELIVERED; return ChatBackend.Link.Down(down) }\n        return try {/' $KT/FeedBackend.kt" "F10 FeedBackend stops on a blank bearer"
+mutant "the declared channels need the feed" "sed -i 's/val mirrorOwnsGroup =/val mirrorOwnsGroupX =/' $KT/CompositeBackend.kt" "F10 CompositeBackend lists the declared"
 mutant "routed follows redirects"          "sed -i 's/.followRedirects(false).followSslRedirects(false).addNetworkInterceptor/.addNetworkInterceptor/' ../$FHT" "F8 FleetHttp.routed follows redirects"
 mutant "a mesh 4xx stops"                  "sed -i 's/route == EndpointRoute.MESH \&\& r.code !in 200..299/false/' ../$FHT"            "F8 FleetHttp.routed follows redirects or does not let a mesh 4xx fall through"
 mutant "the plain leg follows redirects"   "sed -i 's/c.instanceFollowRedirects = false/c.instanceFollowRedirects = true/' ../$FCL"      "F8 the plain feed leg follows redirects"

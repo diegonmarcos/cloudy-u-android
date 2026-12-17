@@ -22,8 +22,18 @@ class FeedBackendTest {
         assertTrue(b.notes().isEmpty())
     }
 
+    /** #2200 a missing Cloud Account credential must not block the mesh read: the feed connects and the channels list. */
+    @Test fun withoutTheBearerTheMeshReadStillConnects() {
+        token = "" to FeedBackend.NOT_DELIVERED
+        api.text("m1", "hello", null)
+        val b = backend()
+        assertTrue(b.connect() is ChatBackend.Link.Up); assertTrue(b.notes().isEmpty()); assertTrue(api.reads.isNotEmpty())
+        assertTrue(b.publicChannels().isNotEmpty())
+    }
+
     @Test fun withoutTheBearerTheNoteNamesTheBearerNeverMattermost() {
         token = "" to FeedBackend.NOT_DELIVERED
+        api.down = FeedException(401, "No fleet bearer", missingBearer = true)
         val b = backend()
         val link = b.connect() as ChatBackend.Link.Down
         assertTrue(link.line.contains("bearer")); assertFalse(link.line.contains("mattermost", ignoreCase = true))

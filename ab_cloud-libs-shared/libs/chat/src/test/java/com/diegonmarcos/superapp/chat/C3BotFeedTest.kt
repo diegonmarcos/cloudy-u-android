@@ -3,6 +3,7 @@ package com.diegonmarcos.superapp.chat
 import java.net.ServerSocket
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -146,10 +147,22 @@ class C3BotFeedTest {
         assertTrue(seen.all { it.third == "Bearer tok-9" })
     }
 
-    @Test fun noBearerMeansNoRequestAtAll() {
-        val (url, seen) = server(200, page)
-        try { C3BotFeedClient(listOf(url)) { "" }.read(0); fail() } catch (e: FeedException) { assertEquals(401, e.code); assertTrue(e.missingBearer) }
-        assertTrue(seen.calls.isEmpty())
+    /** #2200 the private mesh is token-free: no bearer still makes the request, with no Authorization header, and a 200 is read. */
+    @Test fun noBearerStillReadsTheMeshLegWithNoAuthorizationHeader() {
+        var auth: String? = "unset"; var calls = 0
+        val c = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, h, _, _, _ -> calls++; auth = h["Authorization"]; FeedReply(200, page.toByteArray()) }) { "" }
+        c.read(0)
+        assertEquals(1, calls); assertNull(auth)
+    }
+
+    /** planted defect guard: a refusal with no bearer (the public leg, or an old gate) is the missing-bearer sentence, never a server fault. */
+    @Test fun noBearerAndARefusalIsTheMissingBearerState() {
+        for (code in listOf(302, 401, 403)) {
+            val c = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> FeedReply(code, ByteArray(0), "https://auth/") }) { "" }
+            try { c.read(0); fail() } catch (e: FeedException) { assertEquals(code, e.code); assertTrue(e.missingBearer) }
+        }
+        val d = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> FeedReply(500, ByteArray(0)) }) { "" }
+        try { d.read(0); fail() } catch (e: FeedException) { assertFalse(e.missingBearer) }
     }
 
     @Test fun answerSendReactAndFileGoToTheirRoutes() {
@@ -197,15 +210,15 @@ class C3BotFeedTest {
         assertTrue(seen.all { it.third == "Bearer tok" })
     }
 
-    /** #2103 no bearer = no request; a sign-in redirect from the last base is the error and is never followed. */
+    /** #2103/#2200 no bearer = the request goes without the header (the mesh is token-free); a sign-in redirect from the last base is the error and is never followed. */
     @Test fun theServerHalvesSendNothingWithoutTheBearerAndNeverFollowASignIn() {
         var calls = 0
-        val c = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> calls++; FeedReply(302, ByteArray(0), "https://auth/") }) { "" }
+        val c = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, h, _, _, _ -> calls++; assertNull(h["Authorization"]); FeedReply(302, ByteArray(0), "https://auth/") }) { "" }
         try { c.older(1, 1); fail() } catch (e: FeedException) { assertTrue(e.missingBearer) }
-        assertEquals(0, calls)
+        assertEquals(1, calls)
         val d = C3BotFeedClient(listOf("http://mesh/f"), FeedTransport { _, _, _, _, _, _ -> calls++; FeedReply(302, ByteArray(0), "https://auth/") }) { "tok" }
         try { d.search("x", 1); fail() } catch (e: FeedException) { assertTrue(e.signIn); assertEquals("https://auth/", e.location) }
-        assertEquals(1, calls)
+        assertEquals(2, calls)
     }
 
     /** #2103 a reader without the new routes (a fake) keeps compiling: older history says it is not available, search is empty, a mark is a no-op. */

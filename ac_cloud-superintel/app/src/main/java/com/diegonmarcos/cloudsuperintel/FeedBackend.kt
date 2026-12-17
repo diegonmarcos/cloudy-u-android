@@ -78,7 +78,7 @@ class FeedBackend(
     private val decl: TopicsDecl,
     private val store: FeedStore,
     /** The fleet bearer and the sentence naming where it is filed when it is missing. */
-    private val bearer: () -> Pair<String, String>,
+    @Suppress("unused") private val bearer: () -> Pair<String, String>,
     private val idGen: () -> String = { UUID.randomUUID().toString() },
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
 ) : ChatBackend {
@@ -116,8 +116,8 @@ class FeedBackend(
     override fun notes(): Map<String, String> = if (down.isEmpty()) emptyMap() else mapOf(Sources.FEED to down)
 
     override fun connect(): ChatBackend.Link {
-        val (tok, missing) = bearer()
-        if (tok.isBlank()) { down = missing.ifBlank { NOT_DELIVERED }; return ChatBackend.Link.Down(down) }
+        // #2200 a missing Cloud Account credential no longer blocks the read: the private mesh is token-free, so the feed is read with no bearer
+        // (the client sends no Authorization header); only the public leg needs it, and its refusal is worded as the delivery state (line()).
         return try {
             // #2103 read every page the cursor is behind (a restart after a long time away), not just the first 500
             var pages = 0
@@ -294,7 +294,6 @@ class FeedBackend(
      * run on a device with no copy yet only takes the baseline (the history is not "new"). Never notifies by itself: the caller does.
      */
     fun pull(waitS: Int): List<ChatPost> {
-        if (bearer().first.isBlank()) return emptyList()
         val first = synchronized(lock) { byId.isEmpty() && cursor == 0L }
         val page = api.read(synchronized(lock) { cursor }, if (first) 0 else waitS, if (first) 500 else 200)
         val got = ingest(page.items)
