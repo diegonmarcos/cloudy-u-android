@@ -39,7 +39,6 @@ import com.diegonmarcos.superapp.fleetconfigs.ConfigsTable
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import com.diegonmarcos.superapp.fleetdata.ui.FleetDataPage
-import com.diegonmarcos.superapp.profile.VaultSourcePage
 import com.diegonmarcos.superapp.profile.AccountConnectPage
 import com.diegonmarcos.superapp.profile.AccountPermsPage
 import com.diegonmarcos.superapp.profile.AccountSettingsPage
@@ -128,8 +127,7 @@ fun AccountPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
             // #2153 the Providers and Sign-in providers pages are ONE list, the Connect tab (ProfileTabs.kt); a row opens this view for ONE provider (the detail argument names its family): its sign-in ways
             "signin_hub" -> AuthProvidersPage(LocalProfileDetailArg.current)
             "signin" -> AccountConnectPage()
-            // #2080 R1b Profile > Connect > Vault source: the explicit source selector, the Active source card, the folder picker and Fetch now
-            "vault_source" -> VaultSourcePage()
+            // #2153 round 2: the Vault source selector is gone (owner order); the repos are found over Cloud Drive's IPC and the forges, see ProfileScan.kt
             "signin_settings" -> AccountSettingsPage("${BuildConfig.VERSION_NAME} · ${BuildConfig.GIT_SHORT_SHA} · built ${BuildConfig.BUILD_TIMESTAMP}")
             // #2091 Profile > Connect > Drive connections > Drive: the credential and mount definitions (rclone remotes, git ssh, mounts), Cloud Account's old Connect > Drive
             "drive" -> DriveSetupPage()

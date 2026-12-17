@@ -81,3 +81,83 @@ internal fun SyncDriftEngine(decl: JSONObject) {
         }
     }
 }
+
+/** #2153 Profile > Sync > App diff: one app's two lanes, field by field (path and state, never a value), with its own Sync and Dry run per lane. The app is the detail argument. */
+@Composable
+fun SyncAppScreen(decl: JSONObject, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val c = ThemeBackground.colors(true)
+    val scope = rememberCoroutineScope()
+    val app = LocalProfileDetailArg.current
+    val client = remember { RepoWorkspaceClient(ctx) }
+    val markers = remember(decl) { syncMarkers(decl) }
+    var snap by remember { mutableStateOf<SyncRun.Snapshot?>(null) }
+    var said by remember { mutableStateOf("") }
+    var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(tick) { snap = withContext(Dispatchers.IO) { runCatching { SyncRun.snapshot(ctx, markers) }.getOrNull() } }
+    fun go(label: String, call: () -> String) { scope.launch { said = "$label: working"; said = "$label: " + withContext(Dispatchers.IO) { runCatching(call).getOrElse { "✗ " + it.javaClass.simpleName } }; tick++ } }
+    Column(modifier.fillMaxSize().testTag("me:sync-app:$app").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val s = snap
+        val label = s?.apps?.firstOrNull { it.id == app }?.label ?: app.ifBlank { "no app" }
+        for (lane in SyncEngine.Lane.values()) {
+            val rows = s?.rows?.filter { it.app == app && it.lane == lane }.orEmpty()
+            val one = SyncRun.Scope(lanes = setOf(lane), app = app)
+            ConfigsCard("$label · ${lane.name.lowercase()}", c) {
+                ConfigsRow("State", if (s == null) "nothing read yet" else SyncReports.stateOf(SyncEngine.Cell(rows.count { it.state == SyncEngine.State.IN_SYNC }, rows.count { it.state == SyncEngine.State.DRIFTED }, rows.count { it.state == SyncEngine.State.MISSING }, rows.count { it.state == SyncEngine.State.NEWER_ON_DEVICE })).replace('_', ' ') + " · ${rows.size} fields · last sync " + SyncLast.get(ctx, app, lane).ifBlank { "never" }, c)
+                if (rows.isNotEmpty()) ConfigsTable(listOf("Field", "State"), rows.map { listOf(it.path, it.state.name.lowercase().replace('_', ' ')) }, c)
+                ConfigsRow("Dry run", "what would change, nothing written", c, Modifier.testTag("me:sync-app:dry:${lane.name.lowercase()}"), onClick = {
+                    go("Dry run") { SyncRun.dryRun(ctx, client, markers, one).let { r -> SyncReports.appLines(r).ifEmpty { listOf("nothing to move") }.joinToString("; ") } }
+                })
+                ConfigsRow("Sync", "move this lane for $label", c, Modifier.testTag("me:sync-app:sync:${lane.name.lowercase()}"), onClick = {
+                    go("Sync") { SyncRun.runWithReport(ctx, client, markers, one, "sync").lines.lastOrNull().orEmpty() }
+                })
+            }
+        }
+        if (said.isNotBlank()) ConfigsSubheading(said, c)
+    }
+}
+
+/** #2153 Profile > Sync > Report: the dry runs and real runs of this phone, newest first: the lines each printed and, per app and lane, the fields it moved or would move. */
+@Composable
+fun SyncReportScreen(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val c = ThemeBackground.colors(true)
+    val reports = remember { SyncReports.all(ctx) }
+    Column(modifier.fillMaxSize().testTag("me:sync-report").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (reports.isEmpty()) ConfigsCard("Reports", c) { ConfigsRow("Nothing yet", "run Dry run or Sync all on the Sync tab", c) }
+        reports.forEach { r ->
+            ConfigsCard((if (r.mode == "dryRun") "Dry run" else "Sync · ${r.mode}") + " · " + r.at.take(19).replace('T', ' ') + (if (r.ok) "" else " · failed"), c) {
+                ConfigsRow("Scope", r.scope, c)
+                r.lines.forEach { ConfigsRow("", it, c) }
+                val per = SyncReports.appLines(r)
+                if (per.isEmpty()) ConfigsRow("Per app", "nothing to move", c) else per.forEach { ConfigsRow("", it, c) }
+            }
+        }
+    }
+}
+
+/** #2153 Profile > Connect > Provider: one provider's status with its real reason, its IDs and the repos it found (from the last scan). The provider is the detail argument. */
+@Composable
+fun ProviderDetailScreen(modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val c = ThemeBackground.colors(true)
+    val id = LocalProfileDetailArg.current
+    var res by remember { mutableStateOf(ProfileScan.lastResult()) }
+    LaunchedEffect(Unit) { if (res == null) res = withContext(Dispatchers.IO) { runCatching { ProfileScan.refresh(ctx) }.getOrNull() } }
+    val p = res?.providers?.firstOrNull { it.id == id }
+    Column(modifier.fillMaxSize().testTag("me:connect-provider:$id").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ConfigsCard(p?.label ?: id, c) {
+            if (p == null) ConfigsRow("State", "not scanned yet", c)
+            else {
+                ConfigsRow("Status", p.status.wire.replace('_', ' ') + " · " + p.reason, c)
+                ConfigsRow("IDs", p.ids.joinToString(", ").ifBlank { "none" }, c)
+                ConfigsRow("Actions", p.actions.joinToString(" · "), c)
+            }
+        }
+        val found = res?.repos?.filter { r -> r.sources.any { it.providerId == id } }.orEmpty()
+        ConfigsCard("Repos it found · ${found.size}", c) {
+            found.take(80).forEach { r -> ConfigsRow(r.name, r.sources.filter { it.providerId == id }.joinToString(", ") { it.accountId } + " · " + r.visibility.label.lowercase(), c) }
+            if (found.isEmpty()) ConfigsRow("None", "no repo came from this provider", c)
+        }
+    }
+}

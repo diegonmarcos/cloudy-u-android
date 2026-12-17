@@ -238,6 +238,10 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             "connect_keys" -> ConnectKeysScreen(single, modifier)
             // #2153 Profile: its three top tabs (Connect, Repos, Sync), each a list whose rows open the detail views the section declares (ProfileTabs.kt)
             "profile_tab" -> ProfileTabScreen(single, modifier)
+            // #2153 round 2: a Profile detail per app (diff), the sync reports and one provider's detail
+            "sync_app" -> SyncAppScreen(single, modifier)
+            "sync_report" -> SyncReportScreen(modifier)
+            "provider_detail" -> ProviderDetailScreen(modifier)
             // #2091 P4 P5 P6 Cloud Account's Secrets, Devices and Sync pages, drawn natively over libs:account (AccountPages.kt)
             "account_page" -> AccountPageScreen(single, modifier)
             "fleet_about" -> Box(modifier) {
