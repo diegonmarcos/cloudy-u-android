@@ -78,5 +78,5 @@ mut "snapshot names the old hub" 'for n in s["nodes"]:\n    n["role"]="spoke" if
 mut "vpn_framework still names the old hub" 'f["fleet"]["meshes"][0]["hub_alias"]="gcp-proxy"'
 mut "the standby member is drawn as a peer" 'f["fleet"]["meshes"][0]["peers"].append({"name":"gcp-proxy","wg_ip":"10.0.0.1","role":"spoke"})'
 mut "infra_slice still names the old hub" 'i["wireguard"]["wg0"]["peers"][3]["role"]="hub"; i["wireguard"]["wg0"]["peers"][1]["role"]="spoke"'
-mut "two hubs" 'd["peers"][1]["class"]="hub"'
+mut "two hubs" '[x.__setitem__("class", "hub") for x in d["peers"] if x["class"] == "vm" and x["status"] == "active"][:1]'
 echo "mesh-peers-mirror: $pass ok, $fail failed"; [ "$fail" -eq 0 ]

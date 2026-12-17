@@ -131,7 +131,7 @@ def build(cons, zone, assets, users, gcloud=None):
             gcp_project = m.group(1)
             break
     account_from = {
-        "storage_namespace": lambda: "tenancy namespace %s" % cons["storage"][0]["namespace"],
+        "storage_namespace": lambda: "tenancy namespace %s" % next(s for s in cons["storage"] if s.get("namespace"))["namespace"],
         "gcp_project": lambda: "project %s" % gcp_project,
         "cf_account_id": lambda: "account %s" % zone["account_id"],
         "owner_github": lambda: "@%s" % cons["owner"]["github"],

@@ -179,8 +179,7 @@
    "vms": [
     "oci-E2-f_0",
     "oci-E2-f_1",
-    "oci-A1-f_0",
-    "gcp-E2-f_0"
+    "oci-A1-f_0"
    ]
   }
  ],
@@ -217,7 +216,7 @@
    "public_ip": "129.151.228.66",
    "wg_ip": "10.0.0.4",
    "wg_public_ip": "10.1.0.1",
-   "wg_role": "spoke",
+   "wg_role": "hub",
    "public_ingress": true,
    "desc": "Oracle Free - E2 Micro 1 - Analytics + Workflows"
   },
@@ -244,18 +243,18 @@
    "alias": "gcp-proxy",
    "provider": "gcloud",
    "region": "us-central1-a",
-   "size": "e2-micro",
+   "size": "e2-small",
    "gpu": null,
    "cpu": 2,
-   "ram_gb": 1,
+   "ram_gb": 2,
    "disk_gb": 30,
    "arch": "x86_64",
    "public_ip": "35.226.147.64",
-   "wg_ip": "10.0.0.1",
+   "wg_ip": null,
    "wg_public_ip": "10.1.0.2",
-   "wg_role": "hub",
+   "wg_role": null,
    "public_ingress": true,
-   "desc": "GCloud Free - E2 Micro 0 - Central Proxy + Control"
+   "desc": "GCloud E2 Small - Central Proxy + Control (resized from e2-micro 2026-11-30, #1989)"
   },
   {
    "id": "gcp-L4-e_0",
@@ -300,13 +299,13 @@
    "label": "Antigravity (agy)",
    "provider": "gcloud",
    "region": "us-central1",
-   "state": "live-unmanaged",
-   "managed": false,
+   "state": "live-managed",
+   "managed": true,
    "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/antigravity-repo/agy:latest",
    "port": 8080,
    "cpu": "2",
    "memory": "2Gi",
-   "min_instances": 1,
+   "min_instances": 0,
    "max_instances": 1,
    "from_host": null,
    "source": "cloudy-u-containers/user-ai_antigravity",
@@ -323,7 +322,7 @@
    "provider": "gcloud",
    "region": "us-central1",
    "state": "declared",
-   "managed": false,
+   "managed": true,
    "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/capital-stack-finterminal-api-cloudrun:latest",
    "port": 8340,
    "cpu": "1",
@@ -349,11 +348,11 @@
    "provider": "gcloud",
    "region": "us-central1",
    "state": "declared",
-   "managed": false,
+   "managed": true,
    "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/capital-stack-finterminal-web-cloudrun:latest",
    "port": 80,
    "cpu": "1",
-   "memory": "256Mi",
+   "memory": "512Mi",
    "min_instances": 0,
    "max_instances": 2,
    "from_host": "oci-apps",
@@ -371,7 +370,7 @@
    "provider": "gcloud",
    "region": "us-central1",
    "state": "declared",
-   "managed": false,
+   "managed": true,
    "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/scrappers-api-cloudrun:latest",
    "port": 3020,
    "cpu": "1",
@@ -384,10 +383,93 @@
    "volumes": [],
    "route": "api.diegonmarcos.com/scrappers",
    "blockers": [
-    "env_file: true - its keys must be listed as Secret Manager names in secret_env before the first apply",
-    "image is a native_build image-wrapper (python:3.13-slim) with no Dockerfile in src; an amd64 build entry is needed in cloud-run-images.yml",
-    "overlaps #1429 (scraper API on Cloud Run): that ticket reuses this entry rather than adding a second one"
+    "the image push (cloud-run-images.yml dispatch push=true) and the Terraform apply are the owner-approved steps"
    ]
+  },
+  {
+   "name": "languagetool",
+   "label": "LanguageTool",
+   "provider": "gcloud",
+   "region": "us-central1",
+   "state": "declared",
+   "managed": true,
+   "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/languagetool-cloudrun:latest",
+   "port": 8010,
+   "cpu": "1",
+   "memory": "2Gi",
+   "min_instances": 0,
+   "max_instances": 1,
+   "from_host": "oci-apps",
+   "source": "cloudy-u-containers/infra-ai_languagetool",
+   "persistence": "none: rules-only, the oci-apps languagetool_data volume holds no user data (n-grams deferred)",
+   "volumes": [],
+   "route": "languagetool.diegonmarcos.com (wg_only today)",
+   "blockers": [
+    "callers (mesh name languagetool.mesh.diegonmarcos.com) are repointed only after the edge-to-Cloud-Run identity-token step exists"
+   ]
+  },
+  {
+   "name": "cloudy-ai-embeddings-api",
+   "label": "Embeddings API (bge-m3 + reranker)",
+   "provider": "gcloud",
+   "region": "us-central1",
+   "state": "declared",
+   "managed": true,
+   "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/cloudy-ai-embeddings-api-cloudrun:latest",
+   "port": 7997,
+   "cpu": "2",
+   "memory": "8Gi",
+   "min_instances": 0,
+   "max_instances": 1,
+   "from_host": "oci-apps",
+   "source": "cloudy-u-containers/infra-ai_cloudy-ai-embeddings-api",
+   "persistence": "HF model cache on the instance's own disk (re-downloaded on cold start, about 4.6 GB); a GCS cache volume is optional",
+   "volumes": [],
+   "route": "embeddings-api.mesh.diegonmarcos.com:7997 today",
+   "blockers": [
+    "COST RISK: resident about 5 GB needs 8Gi/2 vCPU and a cold start re-downloads 4.6 GB of weights; free-tier vCPU/GiB-seconds go fast under load. Capped at max_instances 1 and concurrency 4",
+    "edge-to-Cloud-Run identity-token step for callers"
+   ]
+  },
+  {
+   "name": "cloudy-browser-headless",
+   "label": "Headless Browser API",
+   "provider": "gcloud",
+   "region": "us-central1",
+   "state": "declared",
+   "managed": true,
+   "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/cloudy-browser-headless-cloudrun:latest",
+   "port": 3118,
+   "cpu": "1",
+   "memory": "2Gi",
+   "min_instances": 0,
+   "max_instances": 1,
+   "from_host": "oci-apps",
+   "source": "cloudy-u-containers/user-data_cloudy-browser-headless",
+   "persistence": "none (sessions are re-creatable)",
+   "volumes": [],
+   "route": "mcp.diegonmarcos.com/cloudy-browser-headless",
+   "blockers": []
+  },
+  {
+   "name": "cloudy-cgc-pub-graph-api",
+   "label": "CGC public graph store (SurrealDB)",
+   "provider": "gcloud",
+   "region": "us-central1",
+   "state": "declared",
+   "managed": false,
+   "image": "us-central1-docker.pkg.dev/diegonmarcos-infra-prod/ghcr/diegonmarcos/cloudy-cgc-pub-graph-api-cloudrun:latest",
+   "port": 8000,
+   "cpu": "1",
+   "memory": "2Gi",
+   "min_instances": 0,
+   "max_instances": 1,
+   "from_host": "oci-apps",
+   "source": "cloudy-u-containers/user-ai_cloudy-cgc-pub-graph-api",
+   "persistence": "SurrealDB on RocksDB: NOT stateless; RocksDB on a gcsfuse volume is unsupported (no POSIX locks, random writes)",
+   "volumes": [],
+   "route": "unchanged (oci-apps)",
+   "blockers": []
   }
  ],
  "container_platforms": [
@@ -406,7 +488,7 @@
    "regions": [
     "us-central1"
    ],
-   "services": 4,
+   "services": 8,
    "live": 1
   }
  ],
@@ -505,6 +587,13 @@
  "public_domains": [],
  "storage": {
   "buckets": [
+   {
+    "provider": "gcp",
+    "name": "each.key",
+    "tier": "STANDARD",
+    "region": null,
+    "dns": null
+   },
    {
     "provider": "oci",
     "name": "cloud-backups-binaries-medias",
