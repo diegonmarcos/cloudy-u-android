@@ -45,8 +45,8 @@ class OrchOpsReorgTest {
         "ops/mail_topology_outbound" to "projects/mail_topology_outbound", "ops/mail_map" to "projects/mail_tables",
         "ops/orch" to "stores", "ops/orch_flow" to "stores/stores_workflows",
         // #1954 what is deployed (the Service and Declared pages) is in the Containers Table; the Release page is the Graph of the one GH Releases page
-        "ops/orch_service" to "containers/all_table",
-        "ops/orch_infrastructure" to "containers/all_table", "ops/orch_orchestration" to "containers/all_table",
+        "ops/orch_service" to "projects/all_table",
+        "ops/orch_infrastructure" to "projects/all_table", "ops/orch_orchestration" to "projects/all_table",
         "ops/orch_release" to "stores/stores_release_topology", "ops/orch_agents" to "stores/stores_workflows",
         "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_infra", "ops/ops_health_tests" to "ops/ops_health_engines",  // #2155 Health is Summary | Infra | Services | Containers | Engines
         "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/ops_health_infra", "ops/obs_alerts" to "ops/alerts_infra", "ops/obs_notify" to "ops/alerts_infra",
@@ -77,9 +77,9 @@ class OrchOpsReorgTest {
             "observability" to Target("ops", "alerts_infra"), "health" to Target("ops", "ops_health_summary"), "dagu" to Target("stores", "stores_workflows"),
             "mesh" to Target("network", "net_wgmesh"), "net_mesh" to Target("network", "net_wgmesh"), "net_wg" to Target("network", "net_wgmesh"), "net_auth" to Target("network", "net_security"),
             "net" to Target("network", "net"), "topo" to Target("network", "net"), "net_wgmesh" to Target("network", "net_wgmesh"), "net_network" to Target("network", "net_network"), "net_security" to Target("network", "net_security"),
-            "net_dns" to Target("network", "rt_dns"), "vpn" to Target("network", "vpn_health"), "vpn_probes" to Target("network", "vpn_health"), "net_public_auth" to Target("network", "rt_public"), "net_public_open" to Target("network", "rt_public"), "net_c3" to Target("network", "rt_private"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("containers", "all_table"), "infrastructure" to Target("containers", "all_table"), "orch_infrastructure" to Target("containers", "all_table"),
-            "orchestration" to Target("containers", "all_table"), "release" to Target("stores", "stores_release_topology"), "agents" to Target("stores", "stores_workflows"),
-            "orch_service" to Target("containers", "all_table"), "orch_orchestration" to Target("containers", "all_table"), "orch_release" to Target("stores", "stores_release_topology"),
+            "net_dns" to Target("network", "rt_dns"), "vpn" to Target("network", "vpn_health"), "vpn_probes" to Target("network", "vpn_health"), "net_public_auth" to Target("network", "rt_public"), "net_public_open" to Target("network", "rt_public"), "net_c3" to Target("network", "rt_private"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("projects", "all_table"), "infrastructure" to Target("projects", "all_table"), "orch_infrastructure" to Target("projects", "all_table"),
+            "orchestration" to Target("projects", "all_table"), "release" to Target("stores", "stores_release_topology"), "agents" to Target("stores", "stores_workflows"),
+            "orch_service" to Target("projects", "all_table"), "orch_orchestration" to Target("projects", "all_table"), "orch_release" to Target("stores", "stores_release_topology"),
             "network" to Target("network"), "observ" to Target("ops"), "mail_map" to Target("projects", "mail_tables"), "mail" to Target("projects", "mail"), "mail_tables" to Target("projects", "mail_tables"), "services" to Target("projects"),
         )
         moved.forEach { (old, to) -> assertEquals(old, to, C3Nav.resolve(nav, aliases, old)) }
@@ -87,7 +87,7 @@ class OrchOpsReorgTest {
 
     @Test
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "containers", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
         assertEquals(listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers", "stores_releases", "stores_images", "stores_release_topology", "stores_deployments", "stores_deploy_history"), nav.section("stores")!!.pages.map { it.id })
     }
@@ -95,8 +95,8 @@ class OrchOpsReorgTest {
     @Test
     fun `#1972 Stores has no Infrastructure page and its old ids resolve to Containers, where the deployed state is`() {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
-        assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
-        assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
+        assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
+        assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
         assertEquals("Stores has the ten #2168 pages in three groups", 10, nav.section("stores")!!.pages.size)
     }
 
@@ -142,7 +142,7 @@ class OrchOpsReorgTest {
         val ids = nav.section("stores")!!.pages.map { it.id }
         listOf("orch_service", "orch_orchestration", "orch_release", "orch_infrastructure").forEach { assertFalse("$it is back in Stores", it in ids) }
         listOf("orch_service", "orch_orchestration", "service", "orchestration", "infrastructure").forEach {
-            assertEquals(it, Target("containers", "all_table"), C3Nav.resolve(nav, aliases, it))
+            assertEquals(it, Target("projects", "all_table"), C3Nav.resolve(nav, aliases, it))
         }
     }
 

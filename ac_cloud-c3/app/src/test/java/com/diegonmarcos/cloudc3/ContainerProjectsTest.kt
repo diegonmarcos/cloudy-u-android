@@ -27,8 +27,15 @@ class ContainerProjectsTest {
     private val decl = ContainerProjects.parse(File(dir, "data/container_projects.json").readText(), File(dir, "data/repos_declared.json").readText())
     private val catalog = ContainersModel.parse(File(dir, "data/containers_declared.json").readText())!!
 
-    private fun containersPages() = Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray
-        .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "containers" }["pages"]!!.jsonArray.map { it.jsonObject }
+    /** #2171 the former Containers pages: the Apps pages of the Projects section (not in the Docs row; a category page holds its projects, its `_all` view dropped). */
+    private fun applyApps(sections: kotlinx.serialization.json.JsonArray): List<JsonObject> {
+        val s = sections.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }
+        val docs = s["groups"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "docs" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+        return s["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content !in docs }.flatMap { p ->
+            if (p["id"]!!.jsonPrimitive.content.startsWith("cat-")) p["pages"]!!.jsonArray.map { it.jsonObject }.filterNot { it["id"]!!.jsonPrimitive.content.endsWith("_all") } else listOf(p)
+        }
+    }
+    private fun containersPages() = applyApps(Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray)
 
     private val slice = com.diegonmarcos.cloudc3.pages.FleetModel.parse(File(dir, "data/fleet_slice.json").readText())
     private val hosts = com.diegonmarcos.cloudc3.pages.ContainerHosts.derive(slice, catalog, decl.vm.hostOrder)

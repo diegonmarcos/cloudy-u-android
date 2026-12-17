@@ -3,6 +3,7 @@ route/tool mapping; no route or tool pattern has two owners; every new category 
 import sys, os as _o
 sys.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "..", "data"))
 import gen_vm_hosts
+import gen_c3_hierarchy
 import json, os, re, subprocess, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,7 +39,7 @@ class Hierarchy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.h = J(os.path.join(D, "c3_hierarchy.json"))
-        cls.ui = J(os.path.join(APP, "build.json"))["ui"]
+        cls.ui = gen_c3_hierarchy.split_sections(J(os.path.join(APP, "build.json"))["ui"])  # #2171 Containers is merged into Projects; the API tree keeps /containers
         cls.leaves = dict(leaves([x for s in cls.h["sections"] for x in [s]]))
 
     def test_generated_files_are_fresh(self):
@@ -74,7 +75,7 @@ class Hierarchy(unittest.TestCase):
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "routing"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)
         self.assertEqual([g["id"] for g in by["projects"]["children"]][:3], ["prj-home", "prj-repos", "prj-unix"])
-        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "containers", "stores", "ops"])
+        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "topology", "stores", "ops"])  # #2171 Topology took Containers' slot
         self.assertEqual([g["id"] for g in by["containers"]["children"]], ["all"] + [p["id"] for p in json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "container_projects.json")))["projects"]] + __import__("sys").modules["gen_vm_hosts"].page_ids("vm-", os.path.join(os.path.dirname(__file__), "..", "data")))
         self.assertEqual([f["id"] for f in self.h["containers"]["filters"]], ["mcp", "api", "apps", "db", "repo"])
 

@@ -55,6 +55,7 @@ object SectionPages {
         // mechanism rather than two to keep in step. Checked before `url` and
         // before every id below, so grouping two pages behind one is a
         // build.json edit here too, not a branch.
+        sectionId == "config" && pageId == "controls" -> SectionTabsFragment.newInstance("actions", "act-all")
         tabs.isNotEmpty() -> SectionTabsFragment.forPage(sectionId, pageId)
         // A page that declares a `url` IS that page. Checked first and by
         // data, so embedding the next one is a build.json edit, not a branch.
@@ -62,8 +63,18 @@ object SectionPages {
         // #1545 #1548 A page that declares `hub_sections` IS the titled icon grid over those subgroups (Configs ▸ Agents ▸
         // Watchdog), by data like `tabs` and `url`, so another hub is a build.json edit, not a branch.
         hubSections.isNotEmpty() -> SubgroupHubFragment.newInstance(sectionId, pageId)
-        // #1848 Actions (the bottom-nav slot Boards left) IS Quick Actions: the one-row strip of Configs > Launcher, not a copy.
-        sectionId == "actions" && pageId == "quick-actions" -> SectionTabsFragment.forPage("config", "controls")
+        // #2169 Actions is a tabbed section over TWO shared rows (build.json ui.sections[actions].row_groups, drawn like Notify's):
+        // Modes = All | Sandboxes | Themes | Modes (the Presets page by group), Actions = All | Battery | Security | UI | Network | Others.
+        sectionId == "actions" && pageId == "act-modes-all" -> LauncherPresetsFragment.newInstance(LauncherPresetsFragment.SCOPE_ALL)
+        sectionId == "actions" && pageId == "act-sandboxes" -> LauncherPresetsFragment.newInstance(LauncherPresetsFragment.SCOPE_SANDBOXES)
+        sectionId == "actions" && pageId == "act-themes"    -> LauncherPresetsFragment.newInstance(LauncherPresetsFragment.SCOPE_THEMES)
+        sectionId == "actions" && pageId == "act-modes"     -> LauncherPresetsFragment.newInstance(LauncherPresetsFragment.SCOPE_MODES)
+        sectionId == "actions" && pageId == "act-all"       -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_ALL)
+        sectionId == "actions" && pageId == "act-battery"   -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_BATTERY)
+        sectionId == "actions" && pageId == "act-security"  -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_SECURITY)
+        sectionId == "actions" && pageId == "act-ui"        -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_UI)
+        sectionId == "actions" && pageId == "act-network"   -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_NETWORK)
+        sectionId == "actions" && pageId == "act-others"    -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_OTHERS)
         sectionId == "mail"  -> MailPages.fragmentFor(pageId)
         // Phone ▸ Apps: installed Android apps, not build.json tile data — so
         // it is an ordinary page here, unlike its `facet: true` sibling Configs.

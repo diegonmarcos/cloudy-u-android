@@ -126,12 +126,12 @@ secs = {s['id']: s for s in ui['sections']}
 probs = []
 if ui['bottom_nav'] != ['communication', 'actions', 'home', 'cloud', 'phone']: probs.append('bottom_nav %r' % ui['bottom_nav'])
 a = secs.get('actions')
-if not a or a.get('label') != 'Actions' or not a.get('single_page') or [p['id'] for p in a['pages']] != ['quick-actions']: probs.append('actions section')
+if not a or a.get('label') != 'Actions' or not a.get('tabs') or a.get('single_page') or [g['id'] for g in a.get('row_groups', [])] != ['modes', 'actions']: probs.append('actions section')
 if 'boards' not in secs: probs.append('the Boards section was removed')
 print('; '.join(probs) or 'OK')
 PY
-)" "bottom nav = Notify, Actions, Home, Cloud, Phone; Actions is a single-page section; Boards stays declared"
-has $KT/launcher/SectionPages.kt 'sectionId == "actions" && pageId == "quick-actions" -> SectionTabsFragment.forPage("config", "controls")' "Actions routes to the Quick Actions strip (one implementation)"
+)" "bottom nav = Notify, Actions, Home, Cloud, Phone; Actions is a two-row tabbed section (#2169); Boards stays declared"
+has $KT/launcher/SectionPages.kt 'sectionId == "config" && pageId == "controls" -> SectionTabsFragment.newInstance("actions", "act-all")' "Configs > Quick Actions opens the Actions section (one implementation, #2169)"
 
 echo "== N5: Badges -> Cards =="
 for f in app/src/main/res/values/strings.xml app/src/main/res/values-es/strings.xml; do

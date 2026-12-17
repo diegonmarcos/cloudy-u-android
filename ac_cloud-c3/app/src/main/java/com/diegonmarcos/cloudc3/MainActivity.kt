@@ -33,7 +33,7 @@ import com.diegonmarcos.cloudc3.cloud.C3MeshFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.cloudc3.pages.C3FragmentHost
 import com.diegonmarcos.cloudc3.pages.ConfigsFragment
-import com.diegonmarcos.cloudc3.pages.ContainersFragment
+import com.diegonmarcos.cloudc3.pages.TopologyFragment
 import com.diegonmarcos.cloudc3.pages.HomeFragment
 import com.diegonmarcos.cloudc3.pages.InfraFragment
 import com.diegonmarcos.cloudc3.pages.StoresFragment
@@ -195,7 +195,7 @@ class MainActivity : AppCompatActivity(),
             "infra" -> InfraFragment()
             "network" -> NetworkFragment()
             "projects" -> ProjectsFragment()
-            "containers" -> ContainersFragment()
+            "topology" -> TopologyFragment()
             "stores" -> StoresFragment()
             "home" -> HomeFragment()
             "ops" -> OpsFragment()

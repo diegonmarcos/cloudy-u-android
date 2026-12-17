@@ -129,11 +129,11 @@ class C3ShellComposeTest {
     private fun item(id: String) = "bottomnav_item_$id"
 
     @Test
-    fun `the island reads Infra, Network, Services, Home, Containers, Stores, Ops left to right, with no Configs`() {
+    fun `the island reads Infra, Network, Services, Home, Topology, Stores, Ops left to right, with no Configs`() {
         show()
-        val ids = listOf("infra", "network", "projects", "home", "containers", "stores", "ops")
+        val ids = listOf("infra", "network", "projects", "home", "topology", "stores", "ops")
         assertEquals(ids, Declarations.nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"), Declarations.tabs.map { it.label })
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"), Declarations.tabs.map { it.label })
         val lefts = ids.map { compose.onNodeWithTag(item(it)).fetchSemanticsNode().boundsInRoot.left }
         assertEquals("island order", lefts.sorted(), lefts)
         assertEquals(7, lefts.toSet().size)
@@ -143,8 +143,8 @@ class C3ShellComposeTest {
     @Test
     fun `tapping an island item opens that tab`() {
         show()
-        tap(item("containers"))
-        assertEquals(listOf(C3Nav.Target("containers")), opened)
+        tap(item("topology"))
+        assertEquals(listOf(C3Nav.Target("topology")), opened)
     }
 
     @Test
@@ -175,11 +175,11 @@ class C3ShellComposeTest {
 
     @Test
     fun `a tree page opens its section and page, and closes the dropdown`() {
-        show("containers")
+        show("topology")
         tap(TopBarTags.TITLE)
-        val page = Declarations.nav.section("containers")!!.pages.first()
+        val page = Declarations.nav.section("topology")!!.pages.first()
         tapIn(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.entry(page.id))
-        assertEquals(C3Nav.Target("containers", page.id), opened.last())
+        assertEquals(C3Nav.Target("topology", page.id), opened.last())
         assertFalse("the dropdown closes after a tap", exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN))
     }
 

@@ -310,8 +310,8 @@ fun KitQsRoundButtonRow(modifier: Modifier = Modifier, content: @Composable RowS
         content = content)
 }
 
-/** One column of [KitQsMultiColumnCard]: a title over its lines, tagged [tag] when given. */
-class KitQsColumn(val title: String, val lines: List<String>, val tag: String = "")
+/** One column of [KitQsMultiColumnCard]: an optional round icon, a title over its lines, tagged [tag] when given. */
+class KitQsColumn(val title: String, val lines: List<String>, val tag: String = "", val icon: Painter? = null, val active: Boolean = false)
 
 /** A dense rounded card split into columns by hairlines (Calls | Messages | Mobile data). */
 @Composable
@@ -323,6 +323,8 @@ fun KitQsMultiColumnCard(columns: List<KitQsColumn>, modifier: Modifier = Modifi
             if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(p.hairline))
             Column(Modifier.weight(1f).padding(horizontal = 6.dp).then(if (c.tag.isNotEmpty()) Modifier.testTag(c.tag) else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally) {
+                // #2169 the split info card: a round icon over the title, so each column reads as its own small tile
+                if (c.icon != null) KitQsDisc(c.icon, c.active, KitQs.mediumDisc, Modifier.padding(bottom = 4.dp))
                 Text(c.title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 2,
                     textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                 for (l in c.lines) Text(l, color = p.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 2,
