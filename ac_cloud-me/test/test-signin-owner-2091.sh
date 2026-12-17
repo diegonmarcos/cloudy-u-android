@@ -38,7 +38,9 @@ def check(n, T):
         if 'login_poll_ms' not in held.get('ac_cloud-me/build.json', ''): f.append('the owner is not required to bind engines.gh')
         if 'SignInOwner.forward(this' not in ' '.join(v for k, v in held.items() if k.startswith('ac_cloud-account/')): f.append('the door is not required to forward')
         if 'OWNER_PACKAGE' not in held.get(PR + 'SignInOwner.kt', ''): f.append('the owner check is not required')
-        if p.get('owner_only_libs_allowed'): f.append('an app other than the owner still hosts libs:account by allowance: %s' % p['owner_only_libs_allowed'])
+        # #2159 the SuperApp is the one declared DOOR HOST (it links libs:account for the doors only); any other allowance is a second host
+        extra = [a for a in (p.get('owner_only_libs_allowed') or []) if a.get('path') != 'aa_cloud-superapp/']
+        if extra: f.append('an app other than the owner and the SuperApp door host still hosts libs:account by allowance: %s' % extra)
         eng = (T['bj'].get('engines') or {}).get('gh') or {}
         if not eng.get('login_poll_ms'): f.append('the owner binds no gh engine')
     elif n == 'O3':

@@ -12,7 +12,7 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$APP/test/test_c3_nav_2171.py"
 
 copy() {  # copy <dest>: the files the checks read
-    mkdir -p "$1/data" "$1/test/fixtures" "$1/app/src/main/java/com/diegonmarcos"
+    mkdir -p "$1/data" "$1/test/fixtures" "$1/app/src/main/java/com/diegonmarcos"; cp "$APP/data/gen_topology_psvc.py" "$1/data/"
     cp "$APP/build.json" "$1/"; cp "$APP/data/container_projects.json" "$1/data/"
     cp "$APP/test/fixtures/containers-projects-2171-before.json" "$1/test/fixtures/"
     cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudc3" "$1/app/src/main/java/com/diegonmarcos/"
@@ -46,6 +46,8 @@ mutant "a Topology map is in two rows" "$BJ"'g=S("topology")["groups"];g[0]["pag
 mutant "a Topology map page is in no row" "$BJ"'S("topology")["groups"][1]["pages"].remove("topo_rt_caddy");'"$SV"
 mutant "a Topology map page is renamed in the row" "$BJ"'g=S("topology")["groups"][0]["pages"];g[1],g[2]=g[2],g[1];'"$SV"
 mutant "the Topology host maps lose a host" "$BJ"'g=S("topology")["groups"][4];x=g["pages"].pop();S("topology")["pages"]=[q for q in S("topology")["pages"] if q["id"]!=x];'"$SV"
+mutant "a project service graph is missing from Topology" "$BJ"'g=S("topology")["groups"][6]["pages"];x=g.pop();S("topology")["pages"]=[q for q in S("topology")["pages"] if q["id"]!=x];'"$SV"
+mutant "a NEW project service graph is not in Topology" "$BJ"'s=S("projects");[q for q in s["pages"] if q["id"]=="prj-cg"][0]["pages"][0]["pages"].append({"id":"x_svc_new_containers_graphic","label":"G","icon":"ic_p_c3_stack","kind":"svc_graphic"});'"$SV"
 mutant "TopologyPages stops drawing the Ops maps" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "OpsMapFragment" in t;open(p,"w").write(t.replace("OpsMapFragment","NoMapHere"))'
 mutant "TopologyPages stops drawing the mail maps" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "MailStackFragment" in t;open(p,"w").write(t.replace("MailStackFragment","NoMailHere"))'
 mutant "TopologyPages stops calling the VPN topo leaf" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "networkTopoLeaf" in t;open(p,"w").write(t.replace("networkTopoLeaf","noLeaf"))'
