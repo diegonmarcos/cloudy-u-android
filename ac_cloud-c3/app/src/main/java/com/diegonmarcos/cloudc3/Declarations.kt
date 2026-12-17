@@ -80,13 +80,45 @@ object Declarations {
     val iconDefault: String get() = BuildConfig.UI_ICON_DEFAULT
     val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(decode(BuildConfig.UI_EXTERNAL_APPS_B64)) }
     val infraPages: List<NavPage> get() = pages("infra")
-    val containersPages: List<NavPage> get() = pages("containers")
     val storesPages: List<NavPage> get() = pages("stores")
     val configsPages: List<NavPage> get() = pages("configs")
     val opsPages: List<NavPage> get() = pages("ops")
     val networkPages: List<NavPage> get() = pages("network")
     /** #2047 the Projects tab (was Services): the tree data/gen_projects_nav.py generates from Cloud Me > Proj. */
     val projectsPages: List<NavPage> get() = pages("projects")
+    /** #2171 the Topology tab: one row per category of maps (build.json ui.sections[topology].groups). */
+    val topologyPages: List<NavPage> get() = pages("topology")
+
+    /** #2171 what each Topology page is (its declared `_doc`), for the All pages: page id -> text. */
+    val topologyDocs: Map<String, String> by lazy {
+        val secs = (uiSectionsJson as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+        val pages = (secs.firstOrNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "topology" }?.get("pages") as? kotlinx.serialization.json.JsonArray).orEmpty()
+        pages.mapNotNull { it as? kotlinx.serialization.json.JsonObject }.mapNotNull { o ->
+            val id = (o["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+            val doc = (o["_doc"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
+            id to doc
+        }.toMap()
+    }
+
+    /** #2171 the ids of the Docs row of Projects (the generated Cloud Me > Proj pages); every other top page of Projects is an Apps page. */
+    val projectsDocsIds: Set<String> get() = nav.section("projects")?.groups?.firstOrNull { it.id == "docs" }?.pages?.map { it.id }.orEmpty().toSet()
+    val projectsDocsPages: List<NavPage> get() = projectsPages.filter { it.id in projectsDocsIds }
+
+    /**
+     * #2171 the Apps pages in the layout of the former Containers tab (what ContainersNav reads): All, every project (hoisted out of its category
+     * page, whose own `_all` view is the category scope), then every host page.
+     */
+    val containersPages: List<NavPage> get() = projectsPages.filter { it.id !in projectsDocsIds }.flatMap { p ->
+        if (p.id.startsWith("cat-")) p.pages.filterNot { it.id.endsWith("_all") } else listOf(p)
+    }
+
+    /** The category pages of the Apps by Proj row: page id -> category label (All excluded). */
+    val appsCategoryLabels: Map<String, String> get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages.orEmpty()
+        .filter { it.id.startsWith("cat-") }.associate { it.id to it.label }
+
+    /** The All page of Apps by Proj (the first page of that row) and its label. */
+    val appsAllId: String get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.id.orEmpty()
+    val appsAllLabel: String get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.label.orEmpty()
 
     /** The Stores pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
      *  view's page (Routes) moved with Ops > Network to Network > VPN > Topo: Topo's pages are searched too. */

@@ -54,6 +54,27 @@ abstract class PagedFragment : KitComposeFragment() {
     /** The tab's declared section, when it declares page groups (`nav_mode: horizontal_two_rows` + `groups`, #1437). */
     open fun section(): NavSection? = null
 
+    /**
+     * #2171 a tab whose selected page draws a body of its own under the grouped rows (Projects > Apps by Proj / Apps by Host: the project row,
+     * Topology | Table, Filters and the body of the former Containers tab). The rows themselves stay the shared [NavBarTopSecondRows].
+     */
+    protected open fun ownBody(): Boolean = false
+
+    @Composable
+    protected open fun OwnBody(modifier: Modifier) {}
+
+    /** Pages marked selected in the grouped rows besides the selected page (rows that filter independently: Apps by Proj AND Apps by Host). */
+    protected open fun groupSelectedIds(): Set<String> = emptySet()
+
+    /** A pick in the grouped rows a tab answers itself (true = handled); the default selects the page. */
+    protected open fun onGroupPick(page: NavPage): Boolean = false
+
+    /** Called with every id [select] resolves (opened by id, a pick or a restore), so a tab with its own body can read its state from it. */
+    protected open fun onSelected(id: String?) {}
+
+    /** The nested and deeper page ids under the selected top page, for a tab that draws its own body. */
+    protected val selectedDeepId: String? get() = selectedDeep
+
     /** A row drawn above the tab strip (null = none): the Containers page-wide Filters. */
     @Composable
     open fun AboveStrip() {}
@@ -84,6 +105,7 @@ abstract class PagedFragment : KitComposeFragment() {
 
     private fun select(id: String?) {
         val at = locate(id) ?: return
+        onSelected(id)
         selected = at.first
         selectedSub = at.second
         selectedDeep = at.third
@@ -123,9 +145,10 @@ abstract class PagedFragment : KitComposeFragment() {
                 // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
                 NavBarTopSecondRows(
                     section = grouped,
-                    selectedId = selected,
-                    onSelect = { select(it.id) },
+                    selectedId = if (ownBody()) null else selected,
+                    onSelect = { if (!onGroupPick(it)) select(it.id) },
                     underTopChrome = false,
+                    selectedIds = groupSelectedIds(),
                 )
             } else if (declared.size > 1) {
                 NavBarTopSecondRow(
@@ -136,6 +159,7 @@ abstract class PagedFragment : KitComposeFragment() {
                 )
             }
             val id = selected
+            if (ownBody()) { OwnBody(Modifier.weight(1f)); return@Column }
             // A page that declares pages of its own (Containers: a project, then Topology | Table) draws a second strip.
             val subs = declared.firstOrNull { it.id == id }?.pages.orEmpty()
             if (subs.size > 1) {

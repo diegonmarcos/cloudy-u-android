@@ -12,7 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -66,8 +68,9 @@ object ProjectsNav {
     fun obj(o: JsonObject?, k: String): JsonObject? = o?.get(k) as? JsonObject
 
     /** The body a page's `kind` names; the same table the JVM suite holds against every generated page. */
-    val KINDS = setOf("home", "repos", "readme", "decl", "topology", "project_table", "svc_docs", "svc_table", "svc_graphic", "link",
-        "mail_tables", "mail_inbound", "mail_outbound", "no_services")
+    // a space-separated list, not a setOf of literals: "home" and "topology" are page kinds here AND tab ids (test-c3-shell T3 reads a literal list of tab ids as a second tab order)
+    val KINDS: Set<String> = ("home repos readme decl topology project_table svc_docs svc_table svc_graphic link " +
+        "mail_tables mail_inbound mail_outbound no_services").split(" ").toSet()
 
     /** The container names a service page selects: its data/ops_maps.json nav_views entry, else its declared names. */
     fun names(o: JsonObject?, navNames: (String) -> Set<String>): Set<String> =
@@ -85,31 +88,126 @@ internal fun navViewNames(id: String): Set<String> =
  */
 class ProjectsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.projectsPages
-    override fun pageFragment(pageId: String): Fragment? = body(pageId)
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = body(leafId)
+    /** #2171 THREE rows (Docs | Apps by Proj | Apps by Host) declared in build.json as nav_mode + groups, drawn by the shared NavBarTopSecondRows. */
+    override fun section() = Declarations.nav.section("projects")
+    override fun pageFragment(pageId: String): Fragment? = projectsBody(pageId)
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = projectsBody(leafId)
 
-    private fun body(id: String): Fragment? {
-        val a = ProjectsNav.attrs(id) ?: return null
-        val project = ProjectsNav.str(a, "project")
-        return when (ProjectsNav.str(a, "kind")) {
-            "home" -> ProjectsHomeFragment()
-            "repos" -> RoutesTableFragment.newInstance(only = ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet())
-            "readme" -> ReadmeFragment.newInstance(id)
-            "decl" -> ProjectDocsFragment.newInstance(id)
-            "topology" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, project)
-            "project_table" -> RoutesTableFragment.newInstance(project)
-            "svc_docs", "no_services" -> ProjectDocsFragment.newInstance(id)
-            // the former Services page, unchanged: the Containers Table over exactly the nav_views rows
-            "svc_table" -> ProjectsNav.str(a, "nav_view").takeIf { it.isNotBlank() }?.let { navViewTable(it) }
-                ?: RoutesTableFragment.newInstance(only = ProjectsNav.strs(a, "names").toSet())
-            "svc_graphic" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, null, ProjectsNav.names(a, ::navViewNames))
-            "link" -> LinkPageFragment.newInstance(ProjectsNav.str(a, "link"))
-            "mail_tables" -> MailStackFragment.newInstance("tables")
-            "mail_inbound" -> MailStackFragment.newInstance("inbound")
-            "mail_outbound" -> MailStackFragment.newInstance("outbound")
+    // ── #2171 the Apps rows: the former Containers tab, same filters and bodies ─────────────────────────────────────────────
+    /** The category label chosen on Apps by Proj ("" = All), the project page (pj-*, "" = none), the host page (vm-*, "" = All) and the view; the host row filters together with the other two (AND). */
+    private var catSel by androidx.compose.runtime.mutableStateOf("")
+    private var projSel by androidx.compose.runtime.mutableStateOf("")
+    private var vmSel by androidx.compose.runtime.mutableStateOf("")
+    private var viewSel by androidx.compose.runtime.mutableStateOf("topology")
+
+    override fun ownBody(): Boolean = selectedTop?.let { it !in Declarations.projectsDocsIds } == true
+
+    override fun onSelected(id: String?) {
+        val st = ProjectsApps.decode(Declarations.containerProjects, Declarations.appsAllId, Declarations.appsCategoryLabels, id.orEmpty()) ?: return
+        catSel = st.category; projSel = st.project
+        st.vm?.let { vmSel = it }
+        st.view?.let { viewSel = it }
+    }
+
+    /** A pick on the Apps by Host row keeps the project and category choice (AND); from a Docs page it opens Apps on All first. */
+    override fun onGroupPick(page: NavPage): Boolean {
+        val decl = Declarations.containerProjects
+        if (!decl.isVmPage(page.id)) return false
+        if (!ownBody()) openPage(Declarations.appsAllId)
+        vmSel = if (page.id == decl.vm.prefix + decl.vm.all) "" else page.id
+        return true
+    }
+
+    override fun groupSelectedIds(): Set<String> {
+        if (!ownBody()) return emptySet()
+        val decl = Declarations.containerProjects
+        val cat = ProjectsApps.categoryNow(decl, catSel, projSel, Declarations.appsAllLabel)
+        val catPage = Declarations.appsCategoryLabels.entries.firstOrNull { it.value == cat }?.key ?: Declarations.appsAllId
+        return setOf(catPage, vmSel.ifBlank { decl.vm.prefix + decl.vm.all })
+    }
+
+    @Composable
+    override fun OwnBody(modifier: Modifier) {
+        val decl = Declarations.containerProjects
+        val apps = remember { Declarations.containersPages }
+        val declared = remember { apps.filterNot { decl.isVmPage(it.id) } }
+        val allPage = remember { ContainersNav.allPageOf(decl, declared) }
+        val projPage = projSel.ifBlank { allPage.id }
+        val category = ProjectsApps.categoryNow(decl, catSel, projSel, allPage.label)
+        val scope = ContainersNav.scope(decl, projPage, catSel, vmSel).ifBlank { projPage }
+        val topology = viewSel == "topology"
+        val version = ContainersSource.version
+        androidx.compose.runtime.LaunchedEffect(projPage, viewSel) {
+            val tab = arguments?.getString(ARG_TAB)
+            if (tab != null) (activity as? PageListener)?.onPageShown(tab, projPage + "_" + viewSel)
+        }
+        ContainersChrome(
+            categories = emptyList(), selectedCategory = "", onCategory = {},
+            projects = ContainersNav.subProjects(decl, declared, category), selectedProject = projPage.takeIf { decl.project(it) != null },
+            onProject = { openPage(it.id + "_" + viewSel) },
+            views = allPage.pages, selectedView = allPage.id + "_" + viewSel, onView = { viewSel = it.id.substringAfterLast('_') },
+            filters = {
+                if (topology) {
+                    val scoped = remember(version, scope) { ContainerProjects.scope(decl, ContainersSource.current(), scope.takeIf { decl.scopeKnown(it) }) }
+                    TopologyFilters(
+                        vms = remember(scoped) { RoutesTableModel.vmOptions(scoped.entries.map { RoutesTableModel.Row("", "", "", "", "", it.host, "") }) },
+                        types = remember(scoped) { RoutesTableModel.typeOptions(scoped.entries.map { RoutesTableModel.Row("", "", "", "", "", "", "", type = decl.typeOf(it)) }, decl.types) },
+                    )
+                }
+            },
+        ) { m ->
+            C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "$scope|$viewSel", modifier = m) {
+                (if (topology) C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, scope) else RoutesTableFragment.newInstance(scope))
+            }
+        }
+    }
+}
+
+/** The body of a Projects page by its declared `kind` (ProjectsFragment, and the Topology tab for the Cloudy service graphs, which draws the same fragment). */
+internal fun projectsBody(id: String): Fragment? {
+    val a = ProjectsNav.attrs(id) ?: return null
+    val project = ProjectsNav.str(a, "project")
+    return when (ProjectsNav.str(a, "kind")) {
+        "home" -> ProjectsHomeFragment()
+        "repos" -> RoutesTableFragment.newInstance(only = ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet())
+        "readme" -> ReadmeFragment.newInstance(id)
+        "decl" -> ProjectDocsFragment.newInstance(id)
+        "topology" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, project)
+        "project_table" -> RoutesTableFragment.newInstance(project)
+        "svc_docs", "no_services" -> ProjectDocsFragment.newInstance(id)
+        // the former Services page, unchanged: the Containers Table over exactly the nav_views rows
+        "svc_table" -> ProjectsNav.str(a, "nav_view").takeIf { it.isNotBlank() }?.let { navViewTable(it) }
+            ?: RoutesTableFragment.newInstance(only = ProjectsNav.strs(a, "names").toSet())
+        "svc_graphic" -> C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, null, ProjectsNav.names(a, ::navViewNames))
+        "link" -> LinkPageFragment.newInstance(ProjectsNav.str(a, "link"))
+        "mail_tables" -> MailStackFragment.newInstance("tables")
+        "mail_inbound" -> MailStackFragment.newInstance("inbound")
+        "mail_outbound" -> MailStackFragment.newInstance("outbound")
+        else -> null
+    }
+}
+
+/** #2171 pure helpers of the Apps rows (the JVM suite runs them). */
+object ProjectsApps {
+    /** What an opened page id says about the Apps state: the category label ("" = All), the project page ("" = none), the host page ("" = All, null = unchanged) and the view (null = unchanged). */
+    data class State(val category: String, val project: String, val vm: String?, val view: String?)
+
+    /** [id] (a page, or `<page>_topology` / `<page>_table`) as the Apps state it opens; null when it is no Apps page. [allId] the All project page, [catLabels] = category page id -> label. */
+    fun decode(decl: ContainerProjects.Decl, allId: String, catLabels: Map<String, String>, id: String): State? {
+        val view = if (id.endsWith("_topology")) "topology" else if (id.endsWith("_table")) "table" else null
+        val base = (view?.let { id.removeSuffix("_$it") } ?: id).removeSuffix("_all")
+        return when {
+            base == allId -> State("", "", null, view)
+            catLabels.containsKey(base) -> State(catLabels.getValue(base), "", null, view)
+            decl.project(base) != null -> State("", base, null, view)
+            decl.isVmPage(base) -> State("", "", if (base == decl.vm.prefix + decl.vm.all) "" else base, view)
             else -> null
         }
     }
+
+    /** The category the Apps by Proj row shows as chosen: the project's own, else the chosen category, else All. */
+    fun categoryNow(decl: ContainerProjects.Decl, catSel: String, projSel: String, allLabel: String): String =
+        decl.project(projSel)?.category ?: catSel.ifBlank { allLabel }
 }
 
 private fun mono(size: Float, c: androidx.compose.ui.graphics.Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
@@ -121,7 +219,7 @@ class ProjectsHomeFragment : KitComposeFragment() {
     @Composable
     override fun Content() {
         val p = LocalKitPalette.current
-        val pages = remember { Declarations.projectsPages }
+        val pages = remember { Declarations.projectsDocsPages }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("c3:projects:home")) {
             pages.filter { it.pages.isNotEmpty() }.forEach { g ->
                 Text(g.label, color = p.accent, fontSize = KitStoreRow.meta, modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap))

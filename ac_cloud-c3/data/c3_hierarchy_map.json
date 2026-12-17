@@ -6,7 +6,8 @@
   }
  },
  "generated_sections": [
-  "projects"
+  "projects",
+  "topology"
  ],
  "catalog_pages": [
   "network/vpn/net/security",

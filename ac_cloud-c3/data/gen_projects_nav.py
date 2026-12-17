@@ -148,7 +148,9 @@ def build(app=APP, me=None):
             return g
         return leaf(path, p)
 
-    return [node([], p) for p in src]
+    # #2171 the Apps pages (the former Containers tab: All, one page per category, one per project, one per host) are declared once in
+    # ui.projects_nav.apps_pages and appended after the Docs pages; the section's `groups` name them (Docs | Apps by Proj | Apps by Host)
+    return [node([], p) for p in src] + [dict(a) for a in tpl.get("apps_pages") or []]
 
 
 def emit(nodes, ind):
@@ -167,8 +169,19 @@ def emit(nodes, ind):
     return out
 
 
+def docs_group(text, i, pages):
+    """#2171 the Docs row of the section's `groups` is the generated docs pages (every top page that is not one of the Apps pages), so it can never drift."""
+    tpl_ids = {a["id"] for a in json.loads(text)["ui"]["projects_nav"].get("apps_pages") or []}
+    ids = [p["id"] for p in pages if p["id"] not in tpl_ids]
+    m = re.search(r'(\{"id": "docs", "label": "Docs", "icon": "[^"]*", "pages": )\[[^\]]*\]', text[:i])
+    if not m:
+        return text
+    return text[:m.start()] + m.group(1) + json.dumps(ids) + text[m.end():]
+
+
 def render(text, pages):
-    """Replace the generated `pages` of the projects section (the array after BEGIN) in build.json's text."""
+    """Replace the generated `pages` of the projects section (the array after BEGIN) in build.json's text, and the Docs row of its `groups`."""
+    text = docs_group(text, text.index(BEGIN), pages)
     i = text.index(BEGIN)
     j = text.index('"pages": [', i)
     line_start = text.rfind("\n", 0, j) + 1

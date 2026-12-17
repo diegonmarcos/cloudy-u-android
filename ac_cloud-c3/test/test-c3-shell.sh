@@ -88,7 +88,7 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Projects", "Home", "Containers", "Stores", "Obsv"]  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
+want = ["Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"]  # #2171 Topology took the slot of Containers  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
 bad = []
 if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
@@ -273,7 +273,7 @@ bad = []
 
 # (a) each paged tab's DECLARED pages must each resolve to a real fragment, and every
 #     dispatched page id must be declared. Read out of each pageFragment() when-block.
-for tab, cls in (("infra", "InfraFragment"), ("containers", "ContainersFragment"), ("stores", "StoresFragment"),
+for tab, cls in (("infra", "InfraFragment"), ("stores", "StoresFragment"),
                  ("ops", "OpsFragment"), ("configs", "ConfigsFragment")):
     sec = next((s for s in (ui.get("sections") or []) if s.get("id") == tab), {})
     declared = [p["id"] for p in (sec.get("pages") or [])]
@@ -337,7 +337,7 @@ for dirpath, _d, files in os.walk(srcdir):
                            % (os.path.relpath(p, srcdir), b))
 
 # (c) no escape-hatch flag in the declaration: `implemented`, `stub`, `wip`, `placeholder`
-for tab in ("infra", "containers", "stores", "ops", "configs"):
+for tab in ("infra", "topology", "stores", "ops", "configs"):
     sec = next((s for s in (ui.get("sections") or []) if s.get("id") == tab), {})
     for p in (sec.get("pages") or []):
         for k in p:
@@ -553,10 +553,18 @@ def pids(i): return [p["id"] for p in (secs.get(i) or {}).get("pages") or []]
 _cp = [p["id"] for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data", "container_projects.json"), encoding="utf-8"))["projects"]]
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data")); import gen_vm_hosts
 _cp = _cp + gen_vm_hosts.page_ids("vm-", os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data"))   # #1971 + the derived VM pages
-if pids("containers") != ["all"] + _cp: bad.append("Containers pages are %s, not All + the container_projects.json projects %s" % (pids("containers"), _cp))
-for _p in (secs.get("containers") or {}).get("pages") or []:
+# #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row; a category page holds its projects)
+_ps = secs.get("projects") or {}
+_docs = set(next((g for g in _ps.get("groups") or [] if g["id"] == "docs"), {}).get("pages") or [])
+_apps = []
+for _p in _ps.get("pages") or []:
+    if _p["id"] in _docs: continue
+    if _p["id"].startswith("cat-"): _apps += [q for q in _p.get("pages") or [] if not q["id"].endswith("_all")]
+    else: _apps.append(_p)
+if [p["id"] for p in _apps] != ["all"] + _cp: bad.append("Apps pages are %s, not All + the container_projects.json projects %s" % ([p["id"] for p in _apps], _cp))
+for _p in _apps:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
-        bad.append("Containers project %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
+        bad.append("Apps page %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
 if pids("ops") != ["ops_health", "obs", "analytics", "alerts"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
 # #2167 Network is two rows on the shared navbar (VPN: Health | Topo | Tiers | Peers | Keys, Routing: Public | Private | DNS | Caddy); Topo (#2047) nests Hub | Mesh WG WS CF1 | Routes | Security. The full shape guard is test-c3-network-2167.sh.
 _net = secs.get("network") or {}
@@ -594,7 +602,7 @@ if any(p.get("kind") == "tile_row" and p.get("title") == "More" for p in topo + 
     bad.append("the More table is back on the Topology / Infra page (owner item 10: removed)")
 if "stack_infra" in c3: bad.append("stack_infra is back: the Infra section is five fleet pages now (data/fleet_slice.json), not the Stack card")
 if any(p.get("anchor") == "stack" for p in topo): bad.append("the Stack card is back on Containers > Topology (it is gone: Infra reads the fleet declarations)")
-if '"table" -> RoutesTableFragment.newInstance(parentId)' not in tabs: bad.append("ContainersFragment resolves no RoutesTableFragment for the table page")
+if "RoutesTableFragment.newInstance(scope)" not in open(sys.argv[3].replace("TabFragments.kt", "ProjectsPages.kt"), encoding="utf-8").read(): bad.append("ProjectsFragment (Apps) resolves no RoutesTableFragment for the table view")
 _rt = open(sys.argv[3].replace("TabFragments.kt", "RoutesTable.kt"), encoding="utf-8").read()
 _rm = open(sys.argv[3].replace("TabFragments.kt", "RoutesTableModel.kt"), encoding="utf-8").read()
 if "SearchBox(" not in _rt or "fun matches(" not in _rm or "state.query" not in _rm:
@@ -704,7 +712,7 @@ PY
 m_parallel()    { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
-s=s.replace("object C3BottomNav {",'object C3BottomNav {\n    val order = listOf("infra", "stores", "home", "containers", "ops")\n')
+s=s.replace("object C3BottomNav {",'object C3BottomNav {\n    val order = listOf("infra", "stores", "home", "topology", "ops")\n')
 assert s!=b
 open(p,"w").write(s)
 PY
@@ -786,12 +794,12 @@ assert s!=b
 open(p,"w").write(s)
 PY
 }
-m_default_topology() { jqset "$1$A/build.json" 'd["ui"]["default_section"]="containers"'; }
+m_default_topology() { jqset "$1$A/build.json" 'd["ui"]["default_section"]="topology"'; }
 m_alias_dead()   { jqset "$1$A/build.json" 'd["ui"]["aliases"]["sections"]["apps"]="nowhere"'; }
 m_alias_gone()   { jqset "$1$A/build.json" 'del d["ui"]["aliases"]["pages"]["public"]'; }
 m_more_back()    { jqset "$1$A/build.json" 'd["ui"]["carried_c3"]["stack_topology"].append(collections.OrderedDict([("kind","tile_row"),("title","More"),("tiles",[])]))'; }
 m_addr_back()    { jqset "$1$A/build.json" 'd["ui"]["carried_c3"]["stack_topology"].append(collections.OrderedDict([("kind","c3_public"),("title","Public")]))'; }
-m_table_dropped() { jqset "$1$A/build.json" 'for p in sec("containers")["pages"]: p["pages"]=[q for q in p["pages"] if not q["id"].endswith("_table")]'; }
+m_table_dropped() { jqset "$1$A/build.json" 'p=[x for x in sec("projects")["pages"] if x["id"]=="all"][0]; p["pages"]=[q for q in p["pages"] if not q["id"].endswith("_table")]'; }
 m_route_field()  { jqset "$1$A/data/routes.json" 'del d[0]["vm_addr"]'; }
 m_route_authless() { jqset "$1$A/data/routes.json" 'd[0]["auth_type"]="anything"'; }
 m_decl_gone()    { jqset "$1$A/data/declarations.json" 'd.pop(next(iter(d)))'; }

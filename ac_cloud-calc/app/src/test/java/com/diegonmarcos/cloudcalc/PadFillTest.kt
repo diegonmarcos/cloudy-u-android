@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getBoundsInRoot
@@ -62,14 +63,21 @@ class PadFillTest {
             "4", "5", "6", "-", "e", "1", "2", "3", "+", "√", "0", ".", "∞", "="),
     )
 
+    // The rule allows ONE setContent per test: the content is set once and driven by this state (mode, container height).
+    private val shown = mutableStateOf<Pair<Declarations.Mode, Dp>?>(null)
+    private var started = false
+
     private fun keyHeight(mode: Declarations.Mode, container: Dp): Dp {
-        val h = mutableStateOf(container)
-        compose.setContent {
-            CalcTheme {
-                val pal = PadPalette.of(androidx.compose.ui.platform.LocalContext.current, dark = true)
-                Box(Modifier.fillMaxWidth().height(h.value)) { PadGrid(mode.keys, pal) { } }
+        if (!started) {
+            started = true
+            compose.setContent {
+                CalcTheme {
+                    val pal = PadPalette.of(androidx.compose.ui.platform.LocalContext.current, dark = true)
+                    shown.value?.let { (m, h) -> key(m.id, h) { Box(Modifier.fillMaxWidth().height(h)) { PadGrid(m.keys, pal) { } } } }
+                }
             }
         }
+        shown.value = mode to container
         compose.waitForIdle()
         return compose.onAllNodesWithTag(CalcTags.key(mode.keys.last().last().label)).onLast().getBoundsInRoot().height
     }
