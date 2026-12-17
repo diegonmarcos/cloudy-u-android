@@ -169,7 +169,7 @@ def fleetPackage = { String fid ->
     row.package.toString()
 }
 def mailPackage    = fleetPackage('mail')
-def accountPackage = fleetPackage('account')
+def accountPackage = fleetPackage('aa_cloud-superapp')   // #2159 Cloud Account is retired: the SuperApp serves the Account door (com.diegonmarcos.superapp.ACCOUNT_OPEN)
 def drivePackage   = fleetPackage('drive')
 def calEngineAction  = calEngineDecl.action.toString().replace('{package}', calEnginePackage)
 def calEngineMinContract = calEngineDecl.min_contract as int
