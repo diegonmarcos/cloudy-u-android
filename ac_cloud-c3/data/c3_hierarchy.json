@@ -2778,86 +2778,8 @@
      "label": "Health",
      "children": [
       {
-       "id": "checks",
-       "label": "Checks",
-       "children": [
-        {
-         "id": "summary",
-         "label": "Summary",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "table",
-         "label": "All checks",
-         "api": [
-          "/tests/checks"
-         ],
-         "mcp": []
-        },
-        {
-         "id": "lights",
-         "label": "Lights",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "containers",
-         "label": "Containers",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "vms",
-         "label": "VMs",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "mesh",
-         "label": "Mesh",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "more",
-         "label": "More layers",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "profile",
-         "label": "Profile",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "cause",
-         "label": "Cause",
-         "api": [],
-         "mcp": []
-        }
-       ]
-      },
-      {
-       "id": "uptime",
-       "label": "Uptime",
-       "api": [
-        "/up/:",
-        "/health/:",
-        "/v2/*",
-        "/slo",
-        "/slo/:",
-        "/profiling/*"
-       ],
-       "mcp": [
-        "obs.health.*",
-        "obs.debug.profile_*"
-       ]
-      },
-      {
-       "id": "health",
-       "label": "Probes",
+       "id": "summary",
+       "label": "Summary",
        "api": [
         "/health",
         "/health/status",
@@ -2868,9 +2790,7 @@
         "/health/tier2/:",
         "/health/tier3",
         "/health/tier3/:",
-        "/stream/health",
-        "/tests/probe/run",
-        "/tests/probe/targets"
+        "/stream/health"
        ],
        "mcp": [
         "obs.health.cloud*",
@@ -2878,59 +2798,47 @@
        ]
       },
       {
-       "id": "tests",
-       "label": "Tests",
-       "children": [
-        {
-         "id": "declared",
-         "label": "Declared",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "engines",
-         "label": "Engines",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "full",
-         "label": "C3 full",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "vms",
-         "label": "VMs",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "services",
-         "label": "Services",
-         "api": [],
-         "mcp": []
-        },
-        {
-         "id": "suites",
-         "label": "Suites",
-         "api": [
-          "/tests/*"
-         ],
-         "mcp": [
-          "obs.debug.test"
-         ]
-        }
-       ]
-      },
-      {
-       "id": "metrics",
-       "label": "Metrics",
+       "id": "infra",
+       "label": "Infra",
        "api": [
+        "/up/:",
+        "/health/:",
+        "/v2/*",
+        "/slo",
+        "/slo/:",
+        "/profiling/*",
         "/metrics/*"
        ],
        "mcp": [
+        "obs.health.*",
+        "obs.debug.profile_*",
         "obs.debug.metrics"
+       ]
+      },
+      {
+       "id": "services",
+       "label": "Services",
+       "api": [
+        "/tests/checks",
+        "/tests/probe/run",
+        "/tests/probe/targets"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "containers",
+       "label": "Containers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "engines",
+       "label": "Engines",
+       "api": [
+        "/tests/*"
+       ],
+       "mcp": [
+        "obs.debug.test"
        ]
       }
      ]

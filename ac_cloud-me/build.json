@@ -796,6 +796,8 @@
         "me-profile/connect-signin-providers": "me-profile/connect",
         "me-profile/connect-signin-hub": "me-profile/connect",
         "me-profile/connect-drive": "me-profile/profile-repos",
+        "me-profile/connect-source": "me-profile/connect",
+        "declarative/connect-source": "me-profile/connect",
         "me-profile/sync-now": "me-profile/sync",
         "me-profile/sync-health": "me-profile/sync-health-connections"
       }
@@ -2625,13 +2627,13 @@
             "caption": "Connect settings and the build line"
           },
           {
-            "id": "connect-source",
-            "label": "Vault source",
-            "icon": "storage",
+            "id": "connect-provider",
+            "label": "Provider",
+            "icon": "hub",
             "tab": "connect",
-            "file": "connect/connect-source",
-            "group": "Vault source",
-            "caption": "the source selector (forge or Cloud Drive folder), the Active source card, mounts, Fetch now"
+            "file": "connect/connect-provider",
+            "group": "Provider",
+            "caption": "one provider's status with its real reason, its IDs, its actions and the repos it found"
           },
           {
             "id": "connect-drive-setup",
@@ -2695,6 +2697,24 @@
             "file": "connect/connect-keys",
             "group": "Keys",
             "caption": "fetch the private-repo keys, hand them to Cloud Drive, clone what is missing"
+          },
+          {
+            "id": "sync-app",
+            "label": "App diff",
+            "icon": "compare_arrows",
+            "tab": "sync",
+            "file": "sync/sync-app",
+            "group": "Apps",
+            "caption": "one app's secrets and configs field by field (paths and states, never values), with Sync and Dry run"
+          },
+          {
+            "id": "sync-report",
+            "label": "Report",
+            "icon": "history",
+            "tab": "sync",
+            "file": "sync/sync-report",
+            "group": "Report",
+            "caption": "the dry runs and runs of this phone: what each moved or would move per app and lane"
           },
           {
             "id": "sync-drift",

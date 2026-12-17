@@ -107,7 +107,7 @@ def check(n, T):
                 b = b[0]
                 if b.get('id') == 'profile_tab' and r.get('account_page') == 'signin_hub':
                     # #2153 Sign-in providers is the Connect tab's ONE provider list (ProviderListRows); a row opens libs:account's AuthProvidersPage for that provider
-                    if b.get('tab') != 'connect' or 'ProviderListRows(' not in T['tabs_src'] or 'AuthProvidersPage(' not in T['pages_src']: f.append('%s: the Connect tab does not draw the provider list' % a)
+                    if b.get('tab') != 'connect' or 'rememberScan(' not in T['tabs_src'] or 'AuthProvidersPage(' not in T['pages_src']: f.append('%s: the Connect tab does not draw the provider list' % a)
                 elif b.get('id') != 'account_page' or b.get('page') != r.get('account_page'): f.append('%s: %s does not render account_page %s' % (a, r['me'], r.get('account_page')))
                 if '"%s" ->' % r.get('account_page') not in T['pages_src']: f.append('%s: AccountPages.kt has no branch for %s' % (a, r.get('account_page')))
                 if r.get('tab') and 'AccountTab("%s"' % r['tab'] not in T['pages_src']: f.append('%s: no sub-page %s in %s' % (a, r['tab'], r.get('account_page')))
@@ -134,8 +134,8 @@ def check(n, T):
         prof = [s for s in bj['ui']['sections'] if s['id'] == 'me-profile'][0]
         if any(p.get('pages') for p in prof['pages']): f.append('a Profile tab holds a strip of its own')
         det = {d['id']: d['tab'] for d in prof.get('details', [])}
-        for i, tab in (('connect-signin-way', 'connect'), ('connect-signin-settings', 'connect'), ('connect-source', 'connect'), ('connect-signin-provider', 'connect'), ('connect-drive-setup', 'profile-repos'), ('connect-git', 'profile-repos'), ('connect-rclone', 'profile-repos'), ('connect-fuse', 'profile-repos'), ('connect-fsync', 'profile-repos'),
-                       ('connect-repos', 'profile-repos'), ('connect-keys', 'profile-repos'), ('sync-drift', 'sync'), ('sync-push', 'sync'), ('sync-import-configs', 'sync'), ('sync-health-connections', 'sync'), ('sync-health-apps', 'sync'), ('sync-health-endpoints', 'sync'), ('sync-activity', 'sync'), ('sync-fleetdata', 'sync')):
+        for i, tab in (('connect-signin-way', 'connect'), ('connect-signin-settings', 'connect'), ('connect-signin-provider', 'connect'), ('connect-drive-setup', 'profile-repos'), ('connect-git', 'profile-repos'), ('connect-rclone', 'profile-repos'), ('connect-fuse', 'profile-repos'), ('connect-fsync', 'profile-repos'),
+                       ('connect-provider', 'connect'), ('sync-app', 'sync'), ('sync-report', 'sync'), ('connect-repos', 'profile-repos'), ('connect-keys', 'profile-repos'), ('sync-drift', 'sync'), ('sync-push', 'sync'), ('sync-import-configs', 'sync'), ('sync-health-connections', 'sync'), ('sync-health-apps', 'sync'), ('sync-health-endpoints', 'sync'), ('sync-activity', 'sync'), ('sync-fleetdata', 'sync')):
             if det.get(i) != tab: f.append('detail %s is not opened from the %s tab' % (i, tab))
         top = [p['id'] for s in bj['ui']['sections'] if s['id'] == 'me-profile' for p in s['pages']]
         if top != ['connect', 'profile-repos', 'sync']: f.append('Profile does not hold exactly Connect, Repos, Sync: %s' % top)
@@ -154,17 +154,16 @@ def check(n, T):
         pv = b[0].get('providers')
         if not pv: f.append('the Connect tab declares no provider list'); return f
         ids = [l['id'] for l in pv]
-        # #2153 the list opens with the two drives (the credentials come from the folder), then the owner's order of the providers of Providers.kt
-        if ids[:2] != ['cloud-drive', 'external-drive']: f.append('the list does not open with Cloud Drive and the External drive: %s' % ids[:3])
-        want = ['cloudflare', 'cloud-authelia', 'github', 'gitea', 'google', 'openrouter', 'mail', 'other']
-        if ids[2:] != want: f.append('provider order %s is not %s' % (ids[2:], want))
-        if sorted(i for i, _ in decl) != sorted(want): f.append('Providers.kt declares %s, the list %s' % ([i for i, _ in decl], want))
-        nm = {l['id']: l.get('name') for l in pv}
-        for i, lab in decl:
-            if nm.get(i) != lab: f.append('provider %s is named %r, Providers.kt says %r' % (i, nm.get(i), lab))
+        # #2153 round 2: only real identity providers, the two drives first (scanned over IPC); Mail, OpenRouter and Other are credentials and live in Sync
+        want = ['cloud-drive', 'external-drive', 'cloudflare', 'cloud-authelia', 'github', 'gitea', 'google']
+        if ids != want: f.append('provider list %s is not %s' % (ids, want))
+        sy = (blocks('me-profile/sync') or [{}])[0].get('credentials', [])
+        if [c['id'] for c in sy] != ['openrouter', 'mail', 'other']: f.append('Sync does not carry the credentials Mail, OpenRouter, Other: %s' % [c['id'] for c in sy])
+        known = dict(decl)
+        for l in pv + sy:
+            if l['id'] in known and l.get('name', l['label']) != known[l['id']] and not l['label'].startswith(known[l['id']]): f.append('provider %s is named %r, Providers.kt says %r' % (l['id'], l.get('name'), known[l['id']]))
         tag = {l['id']: l.get('tag') for l in pv}
-        if tag.get('cloudflare') != 'primary' or tag.get('cloud-authelia') != 'fallback' or tag.get('external-drive') != 'pendrive': f.append('primary / fallback / pendrive tags are not declared')
-        if ids[2] != 'cloudflare': f.append('Cloudflare One is not the first provider')
+        if tag.get('cloudflare') != 'primary' or tag.get('cloud-authelia') != 'fallback' or not tag.get('external-drive'): f.append('primary / fallback / external-drive tags are not declared')
     elif n == 'N':
         left = sorted(a for a, r in rows.items() if r['mode'] == 'open_account')
         if left: f.append('%d page(s) still open Cloud Account: %s' % (len(left), left))
@@ -224,7 +223,7 @@ mut('a Sign-in detail is dropped', 'C1', lambda t: [s['details'].pop(0) for s in
 mut('a native page renders another account page', 'P3', lambda t: t['files']['data/ui/declarative/devices/devices-mesh.json'][0].__setitem__('page', 'tokens'))
 mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"mesh" ->', '"mesh-x" ->')))
 mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))
-mut('the Connect tab stops drawing the provider list', 'P3', lambda t: t.__setitem__('tabs_src', t['tabs_src'].replace('ProviderListRows(', 'x(')))
+mut('the Connect tab stops drawing the provider list', 'P3', lambda t: t.__setitem__('tabs_src', t['tabs_src'].replace('rememberScan(', 'x(')))
 mut('a moved page is a link again', 'P3', lambda t: t['bj']['ui']['account_parity']['vault/tokens'].__setitem__('mode', 'open_account'))
 mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/id/acct-cards.json'][0].__setitem__('page', 'ids'))
 mut('hint_extras dropped', 'P3', lambda t: [e.pop('hint_extras', None) for e in t['bj']['ui']['external_apps']])

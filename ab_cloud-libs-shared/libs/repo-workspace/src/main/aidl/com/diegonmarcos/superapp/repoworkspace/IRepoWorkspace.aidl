@@ -89,4 +89,10 @@ interface IRepoWorkspace {
 
     /** Start Drive's own clone job for [name], a held repository not yet on disk, with the handed keys. A DoorReply; the outcome is read through status. */
     String cloneRepo(in String name);
+
+    // ---- v5 (#2153): where a repository came from. Cloud Me lists the repos Drive found on each volume and says whose they are, so the answer is
+    // the git remote of the repository [path] (a listed one): host, owner, name. Never a credential: a URL's user info is dropped. ----
+
+    /** The `origin` remote (else the first) of the repository [path], as a DoorReply: ok + `host<TAB>owner<TAB>name`, or no + reason (no remote, unknown path). */
+    String remoteOf(in String path);
 }

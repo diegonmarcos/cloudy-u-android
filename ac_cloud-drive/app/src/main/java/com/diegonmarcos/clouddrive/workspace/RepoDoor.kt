@@ -39,6 +39,16 @@ object RepoDoor {
         return runCatching { f.parentFile?.mkdirs(); f.writeText(content!!, Charsets.UTF_8); DoorReply.ok() }.getOrElse { DoorReply.no("could not write") }
     }
 
+    /** #2153 v5 remoteOf: the git remote of the listed repository [path], read from its own `.git/config` (a name triple, never the URL or its user info). */
+    fun remote(rows: List<RepoWorkspace.RepoInfo>, path: String?): DoorReply {
+        val p = path.orEmpty().trimEnd('/')
+        RepoChanges.reviewRefusal(rows, p).let { if (it.isNotEmpty()) return DoorReply.no(it) }
+        val cfg = File(p, ".git/config")
+        if (!cfg.isFile) return DoorReply.no("no git config")
+        val text = runCatching { cfg.readText(Charsets.UTF_8) }.getOrElse { return DoorReply.no("unreadable") }
+        return RepoWorkspace.parseRemote(text)?.let { DoorReply.ok(it.encode()) } ?: DoorReply.no("no remote")
+    }
+
     /** "" = the commit job may start on [path] (listed, registered, message ok); else the reason. */
     fun commitRefusal(rows: List<RepoWorkspace.RepoInfo>, registered: Set<String>, path: String?, message: String?): String =
         RepoChanges.handOffRefusal(rows, registered, path).ifEmpty { RepoWorkspace.commitRefusal(message) }

@@ -151,15 +151,29 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
             .map { Entry(it.optString("name"), it.optString("path"), it.optString("sha")) })
     }
 
-    /** #2153 one repository of the signed-in owner on this forge: its name, default branch and the time it last changed (ISO, "" when the forge says none). */
-    data class OwnRepo(val name: String, val branch: String, val updated: String)
+    /** #2153 one repository of the signed-in owner on this forge: its name, owner, default branch, visibility and the time it last changed (ISO, "" when the forge says none). */
+    data class OwnRepo(val name: String, val branch: String, val updated: String, val owner: String = "", val isPrivate: Boolean = false)
 
-    /** Pure: the owner's repos out of a `/user/repos` answer (GitHub and Gitea share the shape: name, default_branch, updated_at); not an array = empty. */
-    fun parseOwnRepos(body: String): List<OwnRepo> {
-        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull {
-            val n = it.optString("name"); if (n.isBlank()) null else OwnRepo(n, it.optString("default_branch"), it.optString("updated_at"))
-        }.sortedBy { it.name }
+    companion object {
+        /** Pure: the owner's repos out of a `/user/repos` answer (GitHub and Gitea share the shape: name, default_branch, updated_at, private, owner.login); not an array = empty. */
+        fun parseOwnRepos(body: String): List<OwnRepo> {
+            val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull {
+                val n = it.optString("name"); if (n.isBlank()) null
+                else OwnRepo(n, it.optString("default_branch"), it.optString("updated_at"), it.optJSONObject("owner")?.optString("login").orEmpty(), it.optBoolean("private", false))
+            }.sortedBy { it.name }
+        }
+
+        /** Pure: the login a `/user` answer names ("" when it names none). */
+        fun parseLogin(body: String): String = runCatching { JSONObject(body).optString("login") }.getOrDefault("")
+    }
+
+    /** #2153 who the credential is: the login `/user` answers with. A failed call says why (never the token). Blocking. */
+    fun whoAmI(): Result<String> {
+        if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
+        val (status, body) = exchange("GET", forge.api.trimEnd('/') + "/user", null) ?: return Result.Failed(0, "network error")
+        if (status != 200) return Result.Failed(status, reason(status, body))
+        return parseLogin(body).takeIf { it.isNotBlank() }?.let { Result.Ok(it) } ?: Result.Failed(status, "the forge named no login")
     }
 
     /** #2153 the repositories the credential reaches as its owner (one page of up to 100): the Repos tab's forge rows. Blocking. */

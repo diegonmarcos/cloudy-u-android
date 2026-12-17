@@ -14,6 +14,39 @@
       "psk",
       "credential"
     ],
-    "body": "Pushes the declared values into each app and pulls newer config values back, over the fleet IPC, then reads everything back. The fleet token is filed for Cloud C3 Webserver."
+    "body": "Pushes the declared values into each app and pulls newer config values back, over the fleet IPC, then reads everything back. The fleet token is filed for Cloud C3 Webserver.",
+    "credentials": [
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "icon": "vpn_key",
+        "target": "page:me-profile/connect-signin-way",
+        "live": false,
+        "caption": "API key; enter it in Sign in",
+        "name": "OpenRouter",
+        "detail": "connect-signin-way"
+      },
+      {
+        "id": "mail",
+        "label": "Mail",
+        "icon": "vpn_key",
+        "target": "page:me-profile/connect-signin-way",
+        "live": false,
+        "caption": "mail account credentials; enter them in Sign in",
+        "name": "Mail",
+        "detail": "connect-signin-way"
+      },
+      {
+        "id": "other",
+        "label": "Other",
+        "icon": "vpn_key",
+        "target": "page:me-profile/connect-signin-way",
+        "live": false,
+        "caption": "offline file · app credentials",
+        "name": "Other",
+        "detail": "connect-signin-way"
+      }
+    ],
+    "credentials_note": "Mail, OpenRouter and Other moved here from Connect (round 2 of #2153): they are credentials that reach the apps through the Secrets lane, not identity providers"
   }
 ]

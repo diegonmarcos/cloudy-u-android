@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudc3
 
-import com.diegonmarcos.cloudc3.pages.HEALTH_VIEWS
-import com.diegonmarcos.cloudc3.pages.XrayModel
+import com.diegonmarcos.cloudc3.pages.HealthBoard
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -14,8 +13,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #2152 nav shape of Obsv > Health (and the Alerts reader: three declared channel pages, channel and post as declared detail views behind Back): every level of it (Checks > Summary | All checks | Lights | ..., Tests > Declared | Engines | ...) is a DECLARED page drawn by the shared top nav
- * (libs:bottomnav through PagedFragment); the Health, X-ray, Probes and Alerts sources hold no tab row of their own. Each rule is proven red by a planted mutation of the real text.
+ * #2155 nav shape of Obsv > Health: its five sub-pages (Summary | Infra | Services | Containers | Engines) are DECLARED pages drawn by the shared top nav
+ * (libs:bottomnav through PagedFragment), in that order and nothing nested under them; the Health and Alerts sources hold no tab row and no row of
+ * page chips of their own (the header's counts are a state FILTER, not navigation). #2152 the Alerts reader: three declared channel pages, channel and
+ * post as declared detail views behind Back. Each rule is proven red by a planted mutation of the real text.
  */
 class ObsvNavShapeTest {
     private fun appDir(): File {
@@ -24,12 +25,12 @@ class ObsvNavShapeTest {
         return dir
     }
     private val pagesDir get() = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-    private val sources get() = listOf("HealthScreens.kt", "HealthFragments.kt", "HealthReport.kt", "XrayScreens.kt", "ProbesScreens.kt", "Alerts.kt", "AlertsScreens.kt", "EnginesScreens.kt").map { File(pagesDir, it) }
+    private val sources get() = listOf("HealthPages.kt", "HealthBoard.kt", "HealthStore.kt", "Alerts.kt", "AlertsScreens.kt").map { File(pagesDir, it) }
 
     private val forbidden = listOf(
         "TabRow" to Regex("""\b(Scrollable|Primary|Secondary)?TabRow\b"""), "TabLayout" to Regex("""\bTabLayout\b"""), "ViewerSwitch" to Regex("""\bViewerSwitch\("""),
         "local Tab composable" to Regex("""fun\s+\w*Tab\w*\s*\(.*onClick"""),
-        "view chips" to Regex("""(VIEWS|HOST_TABS|TABS|HEALTH_TABS|XRAY_TABS|views|tabs)\.forEach\s*\{[^}]*Chip\("""),
+        "view chips" to Regex("""(VIEWS|HOST_TABS|TABS|HEALTH_TABS|XRAY_TABS|PAGES|AREAS|views|tabs|pages)\.forEach\s*\{[^}]*(Chip|Pill)\("""),
         "tab state" to Regex("""var\s+tab\s+by\s+remember"""),
     )
     private fun blank(src: String) = src.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
@@ -48,15 +49,29 @@ class ObsvNavShapeTest {
     private fun ids(o: JsonObject) = kids(o).map { it["id"]!!.jsonPrimitive.content }
 
     @Test
-    fun `every view of Checks and Tests is a declared nested page, dispatched`() {
-        val health = kids(ops()).first { it["id"]!!.jsonPrimitive.content == "ops_health" }
-        val checks = kids(health).first { it["id"]!!.jsonPrimitive.content == "ops_health_checks" }
-        val tests = kids(health).first { it["id"]!!.jsonPrimitive.content == "ops_health_tests" }
-        assertEquals(HEALTH_VIEWS.map { "ops_health_checks_$it" }, ids(checks))
-        assertEquals(XrayModel.TABS.map { "ops_health_tests_${it.first}" }, ids(tests))
+    fun `Health is exactly Summary, Infra, Services, Containers, Engines - declared in that order, nothing nested, each dispatched`() {
+        val health = kids(ops()).first { it["id"]!!.jsonPrimitive.content == HealthBoard.PARENT }
+        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"), ids(health))
+        assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, ids(health))
+        assertEquals(listOf("Summary", "Infra", "Services", "Containers", "Engines"), kids(health).map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(HealthBoard.PAGES.map { HealthBoard.label(it) }, kids(health).map { it["label"]!!.jsonPrimitive.content })
+        assertTrue("no page nests under a Health sub-page", kids(health).all { kids(it).isEmpty() })
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
-        assertTrue("Checks views are dispatched by parent", dispatch.contains("\"ops_health_checks\"") && dispatch.contains("HEALTH_VIEWS"))
-        for (v in XrayModel.TABS.map { it.first }) assertTrue("Tests view $v is dispatched", dispatch.contains("\"$v\""))
+        for (v in HealthBoard.PAGES) assertTrue("Health > $v is dispatched to the Health page", Regex("\"$v\" -> .*HealthPageFragment\\.newInstance\\(HealthBoard\\.${v.uppercase()}\\)").containsMatchIn(dispatch))
+    }
+
+    @Test
+    fun `the old Health page ids resolve to one of the five`() {
+        val aliases = Json.parseToJsonElement(File(appDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject["aliases"]!!.jsonObject["pages"]!!.jsonObject
+        val now = HealthBoard.PAGES.map { "ops/" + HealthBoard.pageId(it) }
+        val old = listOf("health", "ops_health_checks", "ops_health_checks_summary", "ops_health_checks_table", "ops_health_checks_lights", "ops_health_checks_containers", "ops_health_checks_vms",
+            "ops_health_checks_mesh", "ops_health_checks_more", "ops_health_checks_profile", "ops_health_checks_cause", "ops_health_uptime", "ops_health_health", "ops_health_tests",
+            "ops_health_tests_declared", "ops_health_tests_engines", "ops_health_tests_full", "ops_health_tests_vms", "ops_health_tests_services", "ops_health_tests_suites", "ops_health_metrics",
+            "obs_metrics", "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api")
+        for (id in old) assertTrue("$id resolves to a Health sub-page, got ${aliases[id]}", aliases[id]?.jsonPrimitive?.content in now)
+        assertEquals("ops/ops_health_summary", aliases["health"]!!.jsonPrimitive.content)
+        assertEquals("ops/ops_health_engines", aliases["ops_health_tests"]!!.jsonPrimitive.content)
+        assertEquals("ops/ops_health_infra", aliases["ops_health_uptime"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -69,7 +84,8 @@ class ObsvNavShapeTest {
         assertEquals(emptyList<String>(), offenders(src))
         assertTrue("no chip or segmented row", !Regex("""\b(Chip|FilterChip|AssistChip|InputChip|SuggestionChip|SegmentedButton|SingleChoiceSegmentedButtonRow)\(""").containsMatchIn(src))
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
-        for (v in listOf("apps", "websites", "infra")) assertTrue("Channels $v is dispatched", dispatch.contains("\"$v\" -> alertsPage(leafId)"))
+        // #2155 Health > Infra shares the view name with Channels Infra: that arm picks by parent and still ends in alertsPage(leafId)
+        for (v in listOf("apps", "websites", "infra")) assertTrue("Channels $v is dispatched", Regex("\"$v\" -> (if \\(parentId == HealthBoard\\.PARENT\\) \\S+ else )?alertsPage\\(leafId\\)\n").containsMatchIn(dispatch))
     }
 
     @Test
@@ -82,12 +98,13 @@ class ObsvNavShapeTest {
 
     @Test
     fun `mutation - a tab row, a view switch, a local Tab, a state-held tab or a row of view chips planted in a Health source is caught`() {
-        val real = File(pagesDir, "HealthScreens.kt").readText()
+        val real = File(pagesDir, "HealthPages.kt").readText()
         assertEquals(emptyList<String>(), offenders(real))
         assertEquals(listOf("TabRow"), offenders(real + "\nval x = { TabRow(selectedTabIndex = 0) {} }"))
         assertEquals(listOf("TabLayout"), offenders(real + "\nval t = TabLayout(ctx)"))
         assertEquals(listOf("ViewerSwitch"), offenders(real + "\nval v = { ViewerSwitch(\"p\", listOf(\"a\"), \"a\") {} }"))
         assertEquals(listOf("view chips"), offenders(real + "\nval c = { HEALTH_TABS.forEach { (id, l) -> HChip(id, l, true) {} } }"))
+        assertEquals(listOf("view chips"), offenders(real + "\nval c = { HealthBoard.PAGES.forEach { p -> StatePill(p, true, p) { open(p) } } }"))
         assertEquals(listOf("tab state"), offenders(real + "\nval s = { var tab by remember { mutableStateOf(\"a\") } }"))
     }
 }

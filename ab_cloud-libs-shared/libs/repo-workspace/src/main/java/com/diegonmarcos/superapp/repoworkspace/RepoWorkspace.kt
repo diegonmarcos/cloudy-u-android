@@ -26,13 +26,16 @@ object RepoWorkspace {
 
     /** The first contract version that has changedFiles / diff / requestCommit / requestPush. */
     const val VERSION_REVIEW = 2
-    const val VERSION = 4
+    const val VERSION = 5
 
     /** #2091 P2 the first contract version that has the door verbs readFile / writeFile / commit / push. */
     const val VERSION_DOOR = 3
 
     /** #2091 P3 the first contract version that has handKeys / heldRepos / cloneRepo. */
     const val VERSION_KEYS = 4
+
+    /** #2153 the first contract version that has remoteOf. */
+    const val VERSION_REMOTE = 5
 
     /** The most a keys hand-over may hold (an SSH private key, a token and a deploy key fit well below this). */
     const val KEYS_MAX_BYTES = 16 * 1024
@@ -55,6 +58,35 @@ object RepoWorkspace {
     const val VOLUME_EMULATED = "emulated"
     const val VOLUME_EXTERNAL = "external"
     val VOLUMES = listOf(VOLUME_STORE, VOLUME_EMULATED, VOLUME_EXTERNAL)
+
+    /** #2153 where a repository came from: the forge host, the owner and the repository name of its git remote. Names only, never a credential. */
+    data class Remote(val host: String, val owner: String, val name: String) {
+        fun encode(): String = listOf(host, owner, name).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
+        companion object {
+            fun decode(text: String?): Remote? = text.orEmpty().split('\t').takeIf { it.size == 3 && it[1].isNotBlank() }?.let { Remote(it[0], it[1], it[2]) }
+        }
+    }
+
+    /**
+     * Pure: the `origin` remote (else the first remote) a `.git/config` text names, as host / owner / name; null when it names none or the URL has no owner.
+     * Handles https (user info and port dropped), ssh:// and scp-style `git@host:owner/repo.git`.
+     */
+    fun parseRemote(config: String): Remote? {
+        var remote = ""
+        val urls = LinkedHashMap<String, String>()
+        for (raw in config.lineSequence()) {
+            val l = raw.trim()
+            if (l.startsWith("[")) { remote = Regex("""\[remote\s+"([^"]+)"\]""").matchEntire(l)?.groupValues?.get(1).orEmpty(); continue }
+            if (remote.isNotEmpty() && l.startsWith("url") && '=' in l) urls.putIfAbsent(remote, l.substringAfter('=').trim())
+        }
+        val url = (urls["origin"] ?: urls.values.firstOrNull()).orEmpty()
+        if (url.isBlank()) return null
+        val hostAndPath = if ("://" in url) url.substringAfter("://") else url.substringAfter('@', url).replaceFirst(':', '/')
+        val host = hostAndPath.substringBefore('/').substringAfter('@').substringBefore(':')
+        val parts = hostAndPath.substringAfter('/', "").removeSuffix("/").removeSuffix(".git").split('/').filter { it.isNotBlank() }
+        if (parts.size < 2 || host.isBlank()) return null
+        return Remote(host, parts[parts.size - 2], parts.last())
+    }
 
     /** A plain repository name: no path separator, not "." / "..", no control character, bounded. */
     fun validName(name: String?): Boolean {

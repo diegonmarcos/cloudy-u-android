@@ -66,14 +66,48 @@ object AuthProvidersTags {
 class AuthProviderLog(private val read: (String) -> String, private val write: (String, String) -> Unit) {
     constructor(ctx: Context) : this({ k -> ConfigsPrefs(ctx).text(k) }, { k, v -> ConfigsPrefs(ctx).putText(k, v) })
     private fun key(family: String) = "auth_identity.$family"
-    fun get(family: String): String = runCatching { read(key(family)) }.getOrDefault("")
+    private fun split(raw: String): List<String> = raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** The FIRST identity recorded for [family] ("" when none); a provider may hold several, see [ids]. */
+    fun get(family: String): String = ids(family).firstOrNull().orEmpty()
+
+    /** #2153 every identity recorded for [family] (one provider can prove more than one: Google several mails, Authelia several users, GitHub several logins), in recorded order. */
+    fun ids(family: String): List<String> = runCatching { split(read(key(family))) }.getOrDefault(emptyList())
+
+    /** The first identity per family that has one (the pre-#2153 shape). */
     fun all(families: Collection<String>): Map<String, String> = families.associateWith { get(it) }.filterValues { it.isNotBlank() }
+
+    /** #2153 every identity per family, one entry per family that has any, joined by newlines (what [ProfileIdentity.card] reads). */
+    fun allRaw(families: Collection<String>): Map<String, String> = families.associateWith { ids(it).joinToString("\n") }.filterValues { it.isNotBlank() }
+
     /** #2153 when [family]'s identity was recorded (ISO instant, "" when unknown): the "proved at" of the Connect identity card. */
     fun at(family: String): String = runCatching { read("auth_identity.at.$family") }.getOrDefault("")
+
+    /** #2153 what the identity rests on (a sentence of names and counts: "listed 82 repos"), "" when none. */
+    fun evidence(family: String): String = runCatching { read("auth_identity.ev.$family") }.getOrDefault("")
+
+    /** Adds [identity] to [family] (kept once); another sign-in of the same provider adds another ID, it never replaces the first. */
     fun record(family: String, identity: String, now: String = java.time.Instant.now().toString()) {
-        if (identity.isNotBlank()) runCatching { write(key(family), identity); write("auth_identity.at.$family", now) }
+        val id = identity.trim()
+        if (id.isBlank()) return
+        runCatching {
+            val have = ids(family)
+            write(key(family), (if (id in have) have else have + id).joinToString("\n")); write("auth_identity.at.$family", now)
+        }
     }
-    fun forget(family: String) { runCatching { write(key(family), ""); write("auth_identity.at.$family", "") } }
+
+    /** #2153 the identities [family] proved in its LAST call (authoritative: a login the provider no longer answers with is dropped); an empty list forgets the family. */
+    fun replace(family: String, identities: List<String>, evidence: String = "", now: String = java.time.Instant.now().toString()) {
+        val ids = identities.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (ids.isEmpty()) { forget(family); return }
+        runCatching {
+            val changed = ids != ids(family)
+            write(key(family), ids.joinToString("\n")); write("auth_identity.ev.$family", evidence)
+            if (changed || at(family).isBlank()) write("auth_identity.at.$family", now)
+        }
+    }
+
+    fun forget(family: String) { runCatching { write(key(family), ""); write("auth_identity.at.$family", ""); write("auth_identity.ev.$family", "") } }
 }
 
 private tailrec fun Context.activityOrNull(): Activity? = when (this) {

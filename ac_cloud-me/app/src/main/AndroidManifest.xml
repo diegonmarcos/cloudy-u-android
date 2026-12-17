@@ -166,6 +166,12 @@
             android:authorities="${applicationId}.trackersapi"
             android:exported="false" />
 
+        <!-- #2153 profile.connect.state / connect.run / sync.state / sync.run on the fleet IPC door (the contract is PROFILE-IPC.md next to ProfileIpc.kt). -->
+        <provider
+            android:name=".ProfileIpcProvider"
+            android:authorities="${applicationId}.profileapi"
+            android:exported="false" />
+
         <!-- #2091 P3 the credential stores (App credentials, provider tokens, fleet keys, grants) are Cloud Me's: this is Cloud Account's read-through door to them.
              Fleet signature permission (declared by libs:text-tools' manifest), re-checked in call(), and it answers only Cloud Account. -->
         <provider

@@ -29,20 +29,21 @@ object SyncRun {
     private fun repoPath(client: RepoWorkspaceClient, name: String): String? = client.listRepos().firstOrNull { it.name == name }?.path
 
     /** Reads the declared file through the door and lands it as S (and files the fleet mesh token it carries). Returns the one line saying what happened. BLOCKS. */
-    fun fetchServer(ctx: Context, client: RepoWorkspaceClient): String = fetchServerLine(ctx, client).also { line ->
-        // #2080 R3 a read that failed needs the owner: queue its code (the drain sends it)
-        SyncAlerts.fetchCode(line)?.let { SyncAlerts.report(ctx, it) }
+    fun fetchServer(ctx: Context, client: RepoWorkspaceClient, file: Boolean = true): String = fetchServerLine(ctx, client, file).also { line ->
+        // #2080 R3 a read that failed needs the owner: queue its code (the drain sends it); a dry run reports nothing
+        if (file) SyncAlerts.fetchCode(line)?.let { SyncAlerts.report(ctx, it) }
     }
 
-    private fun fetchServerLine(ctx: Context, client: RepoWorkspaceClient): String {
+    /** [file] false (a dry run): the repo file is read and its copy S refreshed, but the fleet token is NOT filed. */
+    private fun fetchServerLine(ctx: Context, client: RepoWorkspaceClient, file: Boolean): String {
         val (repo, rel) = source()
         val path = repoPath(client, repo) ?: return "✗ Cloud Drive holds no repository $repo: clone it in Connect > Repos"
         val r = client.readFile(path, rel)
         if (!r.ok) return "✗ the door refused $repo/$rel: ${r.text.take(120)}"
         val body = runCatching { JSONObject(r.text) }.getOrNull() ?: return "✗ $repo/$rel is not a JSON document"
         val bundle = body.optJSONObject("bundle") ?: body
-        val token = FleetTokenImport.land(ctx, bundle)
-        SyncAlerts.tokenCode(token)?.let { SyncAlerts.report(ctx, it) }
+        val token = if (file) FleetTokenImport.land(ctx, bundle) else FleetTokenImport.Outcome.UNCHANGED
+        if (file) SyncAlerts.tokenCode(token)?.let { SyncAlerts.report(ctx, it) }
         AccountModel.landBundle(ctx, body, "Cloud Drive")?.let { return "✗ $repo/$rel has an unknown schema version $it: nothing landed" }
         return "✓ $repo/$rel read through Cloud Drive (fleet token: ${token.name.lowercase().replace('_', ' ')})"
     }
@@ -56,13 +57,12 @@ object SyncRun {
     }
 
     /** Fetch S, read every app (R), classify. BLOCKS (binder reads): IO only. */
-    fun refresh(ctx: Context, client: RepoWorkspaceClient, markers: List<String>): Pair<String, Snapshot> {
-        val fetched = fetchServer(ctx, client)
-        if (fetched.startsWith("✗")) { SyncAlerts.drain(ctx); return fetched to snapshot(ctx, markers) }
+    fun refresh(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, dry: Boolean = false): Pair<String, Snapshot> {
+        val fetched = fetchServer(ctx, client, file = !dry)
+        if (fetched.startsWith("✗")) { if (!dry) SyncAlerts.drain(ctx); return fetched to snapshot(ctx, markers) }
         AccountModel.get(ctx).refreshRuntime()
         val snap = snapshot(ctx, markers)
-        SyncAlerts.reportAll(ctx, SyncAlerts.rowCodes(snap.rows))
-        SyncAlerts.drain(ctx)
+        if (!dry) { SyncAlerts.reportAll(ctx, SyncAlerts.rowCodes(snap.rows)); SyncAlerts.drain(ctx) }
         return fetched to snap
     }
 
@@ -74,16 +74,20 @@ object SyncRun {
         fun allows(row: SyncEngine.Row) = (lanes == null || row.lane in lanes) && (app == null || row.app == app)
     }
 
+    /** What a run did: its lines, the rows it saw before moving anything, and the plan it carried out (narrowed by the scope). */
+    data class Outcome(val lines: List<String>, val rows: List<SyncEngine.Row>, val apps: List<AccountDrift.App>, val plan: SyncEngine.Plan?)
+
     /** SYNC NOW: refresh, then move the plan, then read back and remember what is in sync. Lines only. BLOCKS. */
-    fun run(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope = Scope()): List<String> {
+    fun run(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope = Scope()): List<String> = execute(ctx, client, markers, scope).lines
+
+    fun execute(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope = Scope()): Outcome {
         val lines = ArrayList<String>()
         val (fetched, snap) = refresh(ctx, client, markers)
         lines += fetched
-        if (fetched.startsWith("✗")) return lines
+        if (fetched.startsWith("✗")) return Outcome(lines, snap.rows, snap.apps, null)
         var writeBackRefused = false
         val model = AccountModel.get(ctx)
-        val allowed = snap.rows.filter { scope.allows(it) }.map { it.path }.toSet()
-        val plan = snap.plan.let { it.copy(push = if (scope.push) it.push.filter { p -> p in allowed } else emptyList(), pull = if (scope.pull) it.pull.filter { p -> p in allowed } else emptyList()) }
+        val plan = SyncReports.narrow(snap.plan, snap.rows, scope)
         lines += "plan: " + SyncEngine.line(plan)
         if (plan.push.isNotEmpty()) lines += model.pushServerToRuntime(plan.push).lines().map { "push: $it" }
         if (plan.pull.isNotEmpty()) {
@@ -98,8 +102,24 @@ object SyncRun {
         SyncBaseline.save(ctx, SyncEngine.rebase(SyncBaseline.load(ctx), repo, plan.push.filter { it in settled }, plan.pull.filter { it in settled }))
         SyncAlerts.reportAll(ctx, SyncAlerts.afterSyncCodes(after.rows, writeBackRefused))
         SyncAlerts.drain(ctx)
+        // #2153 the last sync of each (app, lane) in scope that ends with nothing left to move
+        SyncLast.remember(ctx, after.rows.filter { scope.allows(it) }.groupBy { it.app to it.lane }.filter { (_, r) -> r.all { it.state == SyncEngine.State.IN_SYNC } }.keys)
         lines += "after: " + SyncEngine.line(after.plan) + " (" + after.rows.count { it.state == SyncEngine.State.IN_SYNC } + " in sync)"
-        return lines
+        return Outcome(lines, snap.rows, snap.apps, plan)
+    }
+
+    /** #2153 DRY RUN: reads the repo file and every app (the fleet token is not filed) and says, per app and lane, exactly which fields a run would push and pull. Writes nothing to an app or the repo. BLOCKS. */
+    fun dryRun(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope = Scope()): SyncReports.Report {
+        val (fetched, snap) = refresh(ctx, client, markers, dry = true)
+        val plan = SyncReports.narrow(snap.plan, snap.rows, scope)
+        val lines = listOf(fetched, "dry run: nothing is written; " + SyncEngine.line(plan))
+        return SyncReports.save(ctx, SyncReports.build("dryRun", SyncReports.scopeText(scope), lines, snap.rows, snap.apps, plan, !fetched.startsWith("✗")))
+    }
+
+    /** #2153 a real run with its report (the lines it printed and, per app and lane, what it moved). */
+    fun runWithReport(ctx: Context, client: RepoWorkspaceClient, markers: List<String>, scope: Scope, mode: String): SyncReports.Report {
+        val o = execute(ctx, client, markers, scope)
+        return SyncReports.save(ctx, SyncReports.build(mode, SyncReports.scopeText(scope), o.lines, o.rows, o.apps, o.plan ?: SyncEngine.Plan(emptyList(), emptyList(), emptyList()), o.plan != null && o.lines.none { it.contains("✗") }))
     }
 
     /** The declared copy L, committed back to the repo file through the door (write, commit, push). */

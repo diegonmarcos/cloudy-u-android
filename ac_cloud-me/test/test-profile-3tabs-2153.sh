@@ -21,7 +21,7 @@ def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 fx = js(ME + 'test/data/profile-before-3tabs-2153.json')
 T = {'bj': js(ME + 'build.json'), 'files': {}, 'tabs': rd(C + 'ProfileTabs.kt'), 'pages': rd(C + 'AccountPages.kt'), 'repos': rd(C + 'ConnectReposScreen.kt'), 'keys': rd(C + 'ConnectKeysScreen.kt'), 'sync': rd(C + 'SyncScreens.kt'),
-     'ui': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSourceUi.kt'), 'vs': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSource.kt'), 'links': [], 'gradle': rd(ME + 'app/build.gradle'), 'sections': rd(C + 'Sections.kt'), 'pl': rd(LIB + 'ProviderList.kt'), 'rows': rd(LIB + 'ProfileRows.kt'), 'idn': rd(LIB + 'ProfileIdentity.kt'), 'cw': rd(LIB + 'ConnectWays.kt'), 'run': rd(C + 'SyncRun.kt'), 'sec': rd(C + 'SectionScreen.kt'),
+     'ui': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSourceUi.kt'), 'vs': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSource.kt'), 'links': [], 'gradle': rd(ME + 'app/build.gradle'), 'scan': rd(C + 'ProfileScan.kt'), 'sections': rd(C + 'Sections.kt'), 'pl': rd(LIB + 'ProviderList.kt'), 'rows': rd(LIB + 'ProfileRows.kt'), 'idn': rd(LIB + 'ProfileIdentity.kt'), 'cw': rd(LIB + 'ConnectWays.kt'), 'run': rd(C + 'SyncRun.kt'), 'sec': rd(C + 'SectionScreen.kt'),
      'idtest': rd(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') if os.path.exists(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') else ''}
 for dp, _, fs in os.walk(ME + 'data/ui/me-profile'):
     for f in fs:
@@ -32,6 +32,9 @@ for base in ('ac_cloud-account/app/src', 'ac_cloud-account/build.json', 'ac_clou
         for m in re.finditer(r'page:me-profile/([\w-]+)', rd(f)): T['links'].append((os.path.relpath(f, root), m.group(1)))
 for f in ('ac_cloud-me/build.json',):
     for m in re.finditer(r'"me": "me-profile/([\w-]+)"', rd(root + '/' + f)): T['links'].append((f, m.group(1)))
+# round 2 (owner order 2026-12-17): the Vault source selector is gone (all logins exist to find the repos; Cloud Drive is scanned over IPC); Mail, OpenRouter and Other left Connect for Sync > credentials
+REMOVED_PAGES = {'connect-source': 'redundant Vault source selector'}
+MOVED_PROVIDERS = {'openrouter', 'mail', 'other'}
 def prof(bj): return next(s for s in bj['ui']['sections'] if s['id'] == 'me-profile')
 def flat(ps):
     for p in ps:
@@ -55,6 +58,9 @@ def check(n, T):
                 if not d.get(k): f.append('detail %s has no %s' % (d['id'], k))
     elif n == 'T2':
         for i in old_ids:
+            if i in REMOVED_PAGES:
+                if i in det or i in tabs: f.append('removed page %s is still declared' % i)
+                continue
             tgt = i if (i in tabs or i in det) else ren.get('me-profile/' + i)
             tgt = tgt.split('/')[-1] if tgt else None
             if tgt not in tabs and tgt not in det: f.append('old page %s is unreachable (resolves to %r)' % (i, tgt))
@@ -65,23 +71,29 @@ def check(n, T):
             for blk in b:
                 if blk.get('id') == 'account_page': got[blk['page']] = k
         # every account_page key the old Profile drew: the old key itself, or the keys its second strip split into
-        want = {'signin': 1, 'signin_settings': 1, 'vault_source': 1, 'drive': 1, 'drift': 1, 'drift_files': 1, 'drift_working': 1, 'drift_diff': 1, 'push': 1, 'import_configs': 1,
+        want = {'signin': 1, 'signin_settings': 1, 'drive': 1, 'drift': 1, 'drift_files': 1, 'drift_working': 1, 'drift_diff': 1, 'push': 1, 'import_configs': 1,
                 'health_connections': 1, 'health_apps': 1, 'health_endpoints': 1, 'activity': 1, 'fleet_data': 1, 'signin_hub': 1}
         for k in want:
             if k not in got: f.append('account page %s is on no Profile page file' % k)
             elif '"%s" ->' % k not in T['pages']: f.append('AccountPages has no branch for %s' % k)
-        if '"signin_hub" ->' not in T['pages'] or 'AuthProvidersPage(' not in T['pages'] or 'ProviderListRows(' not in T['tabs']: f.append('the Sign-in providers list is not the Connect list with a per-provider sign-in view')
+        if '"signin_hub" ->' not in T['pages'] or 'AuthProvidersPage(' not in T['pages'] or 'ProfileScan.Provider' not in T['tabs'] and 'rememberScan(' not in T['tabs']: f.append('the Sign-in providers list is not the Connect list with a per-provider sign-in view')
         old = fx['files']
         c = fl.get('connect.json', [{}])[0]; op = old['connect/connect-signin/connect-signin-providers.json']
         newp = {p['id']: p for p in c.get('providers', [])}
         if [p['id'] for p in c.get('providers', [])][:2] != ['cloud-drive', 'external-drive']: f.append('the two drives are not the first providers')
         for l in op[1]['links']:
             q = newp.get(l['id'])
+            if l['id'] in MOVED_PROVIDERS:
+                m = {x['id']: x for x in fl.get('sync.json', [{}])[0].get('credentials', [])}.get(l['id'])
+                if not m or m.get('label') != l['label'] or m.get('icon') != l['icon']: f.append('provider %s did not move to Sync > credentials with its label and icon' % l['id'])
+                continue
             if not q: f.append('provider %s is gone' % l['id']); continue
             for k in ('label', 'icon'):
                 if q.get(k) != l[k]: f.append('provider %s %s changed' % (l['id'], k))
             if q.get('target') != l['target'].replace('connect-signin-hub', 'connect'): f.append('provider %s target changed' % l['id'])
+        if set(newp) != {'cloud-drive', 'external-drive', 'cloudflare', 'cloud-authelia', 'github', 'gitea', 'google'}: f.append('the Connect list is not the real identity providers: %s' % sorted(newp))
         if "The sign-in, its sessions and its settings run in Cloud Me (the sign-in owner); Cloud Account links here and answers the other apps' grants from Cloud Me." not in c.get('body', ''): f.append('the Sign-in note text is gone from the Connect tab')
+        if 'connect/connect-source.json' in fl: f.append('the Vault source page file is still there')
         if c.get('provider_source') != op[1]['provider_source']: f.append('provider_source changed')
         o = old['connect/connect-repos.json'][0]; nw = fl.get('profile-repos.json', [{}])[0]
         for k in ('repo_prefix', 'skip_prefix', 'commit_message', 'section', 'page'):
@@ -89,7 +101,7 @@ def check(n, T):
         o = old['sync/sync-now.json'][0]; nw = fl.get('sync.json', [{}])[0]
         for k in ('secret_markers', 'body'):
             if nw.get(k) != o.get(k): f.append('sync.json %s changed' % k)
-        for rel in ('connect/connect-repos.json', 'connect/connect-keys.json', 'sync/sync-drift.json', 'connect/connect-source.json', 'connect/connect-signin/connect-signin-way.json', 'connect/connect-signin/connect-signin-settings.json',
+        for rel in ('connect/connect-repos.json', 'connect/connect-keys.json', 'sync/sync-drift.json', 'connect/connect-signin/connect-signin-way.json', 'connect/connect-signin/connect-signin-settings.json',
                     'connect/connect-drive/connect-drive-setup.json', 'connect/connect-drive/connect-git.json', 'connect/connect-drive/connect-rclone.json', 'connect/connect-drive/connect-fuse.json', 'connect/connect-drive/connect-fsync.json', 'sync/sync-activity.json'):
             if fl.get(rel) != old[rel]: f.append('page file %s differs from the previous version' % rel)
         # the old Sync > Health (Connections, Apps, Endpoints), Drift (Files, Working, Diff), Sync now (Push, Import configs), Activity (Fleet Data) were second strips: each is a view now
@@ -99,11 +111,11 @@ def check(n, T):
         t = T['tabs'] + T['sync'] + T['repos'] + T['keys']
         for tag in ('me:sync-now:run', 'me:sync:token', 'me:sync-drift:refresh', 'me:connect-keys:fetch', 'me:connect-keys:clone-missing', 'me:connect-keys:clone:', 'me:connect-repos:commit:', 'me:connect-repos:push:', 'me:connect-repos:refresh:', 'me:connect-repos:message'):
             if tag not in t: f.append('the action %s is gone' % tag)
-        for k in ('Secrets → apps', 'Configs ⇄ apps', 'SyncRun.run(', 'Fleet token → Cloud C3 Webserver', 'extapp:cloud-c3-webserver', 'SyncEngine.perApp', 'DetailGroups(details, "sync"'):
+        for k in ('SyncRun.Scope(', 'Fleet token → Cloud C3 Webserver', 'extapp:cloud-c3-webserver', 'SyncReports.overview(', 'DetailGroups(details, "sync"', '"Secrets"', '"Configs"', 'Credentials to sync'):
             if k not in T['tabs']: f.append('the Sync tab lost %s' % k)
-        for k in ('ProviderListRows(', 'IdentityCard(', 'DetailGroups(details, "connect"'):
+        for k in ('rememberScan(', 'IdentityCard(', 'DetailGroups(details, "connect"', 'IDs by provider'):
             if k not in T['tabs']: f.append('the Connect tab lost %s' % k)
-        for k in ('mergeRepos(', 'rememberDriveScan(', 'DetailGroups(details, "repos"', '"connect-repos"'):
+        for k in ('ProfileScan.Visibility', 'DetailGroups(details, "repos"', '"connect-repos"'):
             if k not in T['tabs']: f.append('the Repos tab lost %s' % k)
         if '"connect_repos" ->' not in T['sec'] or 'ConnectReposScreen(' not in T['sec']: f.append('the Repo state (commit, push) view is not hosted')
         if 'ProfileDetailView(' not in T['tabs'] or 'Back to' not in T['tabs']: f.append('a detail view has no Back row')
@@ -121,28 +133,34 @@ def check(n, T):
         for src, i in T['links']:
             if i not in ok: f.append('%s links page:me-profile/%s, which is not a tab or a detail view' % (src, i))
     elif n == 'T7':
-        kinds = [s['kind'] for s in bj['ui']['account']['vault']['sources']]
+        kinds = [x['kind'] for x in bj['ui']['account']['vault']['sources']]
         for k in ('git_clone', 'drive_mount', 'external_drive'):
             if k not in kinds: f.append('source %s is not declared' % k)
-        if '"external-drive" -> FolderProviderRow(e, VaultSource.EXTERNAL_DRIVE' not in T['pl'] or '"cloud-drive" -> FolderProviderRow(e, VaultSource.DRIVE_MOUNT' not in T['pl']: f.append('Connect does not list both drives')
-        if 'drive not connected' not in T['pl'] or 'fun reachable()' not in T['vs']: f.append('an unplugged drive is not reported as not connected')
+        sc = T['scan']
+        if 'client.listRepos()' not in sc or 'client.remoteOf(' not in sc: f.append('the drives are not scanned over Cloud Drive\'s IPC door')
+        if 'fun driveProviderOf(' not in sc or 'VOLUME_STORE' not in sc: f.append('volumes are not split into Cloud Drive and External drive')
+        if 'removable + shared storage' not in sc: f.append('the External drive is not labelled as removable + emulated shared storage')
+        if 'Cloud Drive is not installed' not in sc or 'not answering' not in sc: f.append('an absent Cloud Drive is not reported')
+        for nm in ('tabs', 'idn'):
+            if re.search(r'OpenDocumentTree|rememberLauncherForActivityResult|Pick folder|Pick the Cloud Drive', T[nm]): f.append('%s still asks the user to pick a folder' % nm)
+        if re.search(r'VaultSourcePage|connect-source', T['tabs'] + T['pages']): f.append('the Vault source view is still reachable')
     elif n == 'T8':
-        idn = T['idn']; cw = T['cw']
-        for k in ('Proved by', 'Evidence', 'Also known as', 'No source has proved who you are', 'Pick the Cloud Drive folder', 'Read Cloud Drive'):
+        idn = T['idn']; cw = T['cw']; sc = T['scan']
+        for k in ('Proved by', 'Evidence', 'Also known as', 'Nothing has identified you yet'):
             if k not in idn: f.append('the identity card lost "%s"' % k)
-        if 'ProfileIdentity.recordDrive(' not in cw or 'if (o.ok)' not in cw: f.append('a successful drive read does not record who it proved')
-        if 'fun ownerOf(' not in T['vs'] or '.git' not in T['vs'] or 'fun remoteOwner(' not in T['vs']: f.append('the repo owner is not read from the folder\'s own .git remote')
-        if 'if (reachable[family] != true) return@mapNotNull null' not in idn: f.append('an unplugged drive can still prove an identity')
+        if 'ProfileIdentity.recordOwners(' not in sc or 'log.replace(f.id' not in sc: f.append('the scan does not record who the repos came from (drive owners, forge login)')
+        if 'fun remoteOwner(' not in T['vs']: f.append('the repo owner is not read from the folder\'s git remote')
+        if 'if (reachable[family] != true) return@flatMap emptyList<Proof>()' not in idn: f.append('an unplugged drive can still prove an identity')
         if re.search(r'token|secret|password', re.sub(r'(?s)/\*.*?\*/|//[^\n]*', '', re.search(r'data class DriveProof.*?fun decode', idn, re.S).group(0)), re.I): f.append('the drive proof carries something that is not a name')
-        if 'IdentityCard(tick = tick' not in T['tabs'] or T['tabs'].index('IdentityCard(tick = tick') > T['tabs'].index('ProviderListRows(entries'): f.append('the identity card is not on top of the provider list')
-        if not T['idtest'] or 'fun a_drive_read_proves_the_owner' not in T['idtest'] or 'fun an_unplugged_pendrive_proves_nothing' not in T['idtest']: f.append('the identity unit tests are missing')
+        if 'IdentityCard(card' not in T['tabs'] or T['tabs'].index('IdentityCard(card') > T['tabs'].index('IDs by provider'): f.append('the identity card is not on top of the provider list')
+        if not T['idtest'] or 'fun a_drive_read_proves_the_owner' not in T['idtest'] or 'fun an_unplugged_pendrive_proves_nothing' not in T['idtest'] or 'fun repos_found_over_ipc_identify_the_owner' not in T['idtest']: f.append('the identity unit tests are missing')
     elif n == 'T9':
         t = T['tabs']
-        for k in ('YouLine(tick = tick)', '"Refresh repos"', '"Source: $filter"', 'action = "Pull"' if False else '"Pull"', '"Clone"'):
+        for k in ('YouLine(tick = tick', '"Refresh repos"', '"Source: $filter"', '"Pull"', '"Clone"', 'ProfileScan.Visibility.values()'):
             if k not in t: f.append('the Repos tab lost %s' % k)
-        for k in ('"Sync all"', '"Push changes back"', 'Can be synced to this phone', 'SyncRun.Scope('):
+        for k in ('"Sync all"', '"Dry run"', '"Push changes back"', '"Pull only"', 'Apps · secrets and configs', 'SyncRun.Scope(', 'open("sync-report")', 'open("sync-app:"'):
             if k not in t: f.append('the Sync tab lost %s' % k)
-        if t.count('YouLine(tick = tick)') < 2: f.append('Repos and Sync do not both open with the You line')
+        if t.count('YouLine(tick = tick') < 2: f.append('Repos and Sync do not both open with the You line')
         if 'Connect proves who you are → Repos lists your repos → Sync puts them on this phone' not in t: f.append('the flow hint is gone')
         if 'data class Scope(' not in T['run']: f.append('SyncRun has no per-row scope')
         for k in ('fun ProfileRow(', 'onOpen', 'action'):
@@ -183,25 +201,31 @@ mut('Push is not a view', 'T3', lambda t: t['files'].__setitem__('sync/sync-push
 mut('the Sync now action is gone', 'T4', rep('tabs', 'me:sync-now:run', 'x'))
 mut('the Deliver action is gone', 'T4', rep('tabs', 'extapp:cloud-c3-webserver', 'x'))
 mut('Clone missing is gone', 'T4', rep('keys', 'me:connect-keys:clone-missing', 'x'))
-mut('Connect loses the list', 'T4', rep('tabs', 'ProviderListRows(', 'x('))
+mut('Connect loses the list', 'T4', rep('tabs', 'rememberScan(', 'x('))
 mut('a detail has no Back', 'T4', rep('tabs', 'Back to', 'Go'))
 mut('a chip row is added', 'T5', lambda t: t.__setitem__('tabs', t['tabs'] + '\nFlowRow {}'))
 mut('Drift is a strip again', 'T5', rep('pages', '"drift" -> SyncDriftEngine(decl)', '"drift" -> Tabbed(listOf(AccountTab("a", "A") { SyncDriftEngine(decl) }))'))
 mut('a link names a removed id', 'T6', lambda t: t['links'].append(('ac_cloud-drive/build.json', 'connect-signin-hub')))
 mut('the external drive source is gone', 'T7', lambda t: t['bj']['ui']['account']['vault'].__setitem__('sources', t['bj']['ui']['account']['vault']['sources'][:2]))
-mut('the unplugged state is gone', 'T7', rep('pl', 'drive not connected', 'ok'))
+mut('the drives are scanned by a picker again', 'T7', lambda t: t.__setitem__('tabs', t['tabs'] + ' OpenDocumentTree'))
+mut('the IPC scan is gone', 'T7', rep('scan', 'client.remoteOf(', 'x('))
+mut('an absent Cloud Drive is not reported', 'T7', rep('scan', 'Cloud Drive is not installed', 'ok'))
+mut('the vault source returns', 'T7', lambda t: t.__setitem__('tabs', t['tabs'] + ' connect-source'))
 mut('the identity card loses Proved by', 'T8', rep('idn', '"Proved by"', '"By"'))
-mut('a drive read stops recording the proof', 'T8', rep('cw', 'ProfileIdentity.recordDrive(', 'x('))
-mut('an unplugged drive can prove', 'T8', rep('idn', 'if (reachable[family] != true) return@mapNotNull null', ''))
+mut('the scan stops recording the owners', 'T8', rep('scan', 'ProfileIdentity.recordOwners(', 'x('))
+mut('an unplugged drive can prove', 'T8', rep('idn', 'if (reachable[family] != true) return@flatMap emptyList<Proof>()', ''))
 mut('the owner is not read from .git', 'T8', rep('vs', 'fun remoteOwner(', 'fun remoteOwnerX('))
-mut('the identity card sinks below the list', 'T8', lambda t: t.__setitem__('tabs', t['tabs'].replace('IdentityCard(tick = tick', 'ZZ(tick = tick', 1) + 'IdentityCard(tick = tick'))
+mut('the identity card sinks below the list', 'T8', lambda t: t.__setitem__('tabs', t['tabs'].replace('IdentityCard(card', 'ZZ(card', 1) + 'IdentityCard(card'))
 mut('the identity tests are lost', 'T8', lambda t: t.__setitem__('idtest', ''))
-mut('the You line is gone from Repos', 'T9', rep('tabs', 'YouLine(tick = tick)', 'x(tick = tick)'))
+mut('the You line is gone from Repos', 'T9', rep('tabs', 'YouLine(tick = tick', 'x(tick = tick'))
 mut('Sync all is gone', 'T9', rep('tabs', '"Sync all"', '"Go"'))
 mut('Push changes back is gone', 'T9', rep('tabs', '"Push changes back"', '"Back"'))
 mut('the flow hint is gone', 'T9', rep('tabs', 'Sync puts them on this phone', 'x'))
 mut('the details are baked again', 'T10', rep('gradle', "bare.remove('details')", "bare.remove('x')"))
 mut('details are read from the blob again', 'T10', rep('sections', 'details.json', 'x.json'))
+mut('Dry run is gone', 'T9', rep('tabs', '"Dry run"', '"Look"'))
+mut('Pull only is gone', 'T9', rep('tabs', '"Pull only"', '"Down"'))
+mut('the report row is gone', 'T9', rep('tabs', 'open("sync-report")', 'x()'))
 mut('Pull is gone', 'T9', rep('tabs', '"Pull"', '"x"'))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)

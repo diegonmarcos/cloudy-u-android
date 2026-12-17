@@ -27,19 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.fleetconfigs.ConfigsRow
 import com.diegonmarcos.superapp.profile.AppCredentialsStore
-import com.diegonmarcos.superapp.profile.DeviceVault
 import com.diegonmarcos.superapp.profile.FleetTokenImport
-import com.diegonmarcos.superapp.profile.ForgeClient
 import com.diegonmarcos.superapp.profile.IdentityCard
+import com.diegonmarcos.superapp.profile.ProfileIdentity
+import com.diegonmarcos.superapp.profile.rememberLiveProviders
 import com.diegonmarcos.superapp.profile.ProfileGroup
 import com.diegonmarcos.superapp.profile.ProfileRow
-import com.diegonmarcos.superapp.profile.ProviderEntry
-import com.diegonmarcos.superapp.profile.ProviderListRows
 import com.diegonmarcos.superapp.profile.SyncEngine
-import com.diegonmarcos.superapp.profile.VaultSource
 import com.diegonmarcos.superapp.profile.YouLine
-import com.diegonmarcos.superapp.profile.rememberDriveScan
-import com.diegonmarcos.superapp.repoworkspace.RepoWorkspace
+import com.diegonmarcos.cloudaccount.hub.Providers
+import com.diegonmarcos.superapp.profile.AccountDrift
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspaceClient
 import com.diegonmarcos.superapp.settings.AccountVault
 import com.diegonmarcos.superapp.themebg.ThemeBackground
@@ -138,22 +135,53 @@ private fun DetailGroups(details: List<Sections.Detail>, tab: String, lines: Map
 
 // ── 1 Connect ─────────────────────────────────────────────────────────────────
 
+/** The last scan of this process, then a fresh one whenever [tick] changes (Cloud Drive over IPC, the forges, the sign-in probes): null until the first answer. */
+@Composable
+private fun rememberScan(tick: Int): ProfileScan.Result? {
+    val ctx = LocalContext.current
+    var r by remember { mutableStateOf(ProfileScan.lastResult()) }
+    LaunchedEffect(tick) { r = withContext(Dispatchers.IO) { runCatching { ProfileScan.refresh(ctx) }.getOrNull() } ?: r }
+    return r
+}
+
+internal fun statusDot(s: ProfileScan.Status): KitState = when (s) { ProfileScan.Status.CONNECTED -> KitState.OK; ProfileScan.Status.NOT_CONNECTED -> KitState.IDLE; ProfileScan.Status.ERROR -> KitState.BAD }
+
+/** One line per provider with its IDs: "GitHub · me" (the summary at the top of Connect). */
+internal fun idsSummary(providers: List<ProfileScan.Provider>): List<Pair<String, String>> =
+    providers.map { it.label to it.ids.joinToString(", ").ifBlank { "no ID" } }
+
 /**
- * Connect: the identity card on top (who am I: the primary identity, which source proved it and when, the evidence, the other identities proved on this phone),
- * then ONE list of providers (the old Providers and Sign-in providers merged; Cloud Drive and the External drive first), then the details (Sign in ways, Settings, Vault source).
+ * Connect: the identity card on top (who this phone is, derived from whatever produced the repos or a sign-in; nothing is picked), the IDs grouped by provider, then ONE list of
+ * real identity providers: status (connected, not connected, or the real error), its IDs, the action that performs the connect, and a chevron to its detail.
  */
 @Composable
 private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (String) -> Unit, modifier: Modifier) {
+    val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
-    val entries = remember(decl) {
-        decl.optJSONArray("providers")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty().map {
-            ProviderEntry(it.optString("id"), it.optString("name").ifBlank { it.optString("label") }, it.optString("tag"), it.optBoolean("live", false), it.optString("caption"), it.optString("detail"))
-        }
-    }
+    val scan = rememberScan(tick)
+    var card by remember { mutableStateOf<ProfileIdentity.Card?>(null) }
+    LaunchedEffect(scan) { card = withContext(Dispatchers.IO) { runCatching { ProfileIdentity.load(ctx) }.getOrNull() } }
+    val p = LocalKitPalette.current
     Column(modifier.testTag("me:connect").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
-        IdentityCard(tick = tick, onChanged = { tick++ })
-        ProfileGroup("Providers · pick one to identify you", "me:connect:providers") {
-            ProviderListRows(entries, onOpen = open, onChanged = { tick++ }, tick = tick)
+        IdentityCard(card, onFix = { tick++ }, fixLabel = "Scan")
+        ProfileGroup("IDs by provider", "me:connect:ids") {
+            if (scan == null) Text("scanning", color = p.textSecondary, fontSize = 13.sp)
+            else idsSummary(scan.providers).forEach { (name, ids) ->
+                Text("$name · $ids", color = if (ids == "no ID") p.textSecondary else p.textPrimary, fontSize = 13.sp, modifier = Modifier.testTag("me:connect:ids:$name"))
+            }
+        }
+        ProfileGroup("Providers · connect one or more", "me:connect:providers") {
+            if (scan == null) Text("scanning Cloud Drive over IPC and asking each provider", color = p.textSecondary, fontSize = 13.sp)
+            scan?.providers?.forEach { pr ->
+                val line = pr.reason + (if (pr.ids.isEmpty()) "" else " · IDs: " + pr.ids.joinToString(", "))
+                val action = pr.actions.firstOrNull()
+                ProfileRow(pr.label, line, statusDot(pr.status), "me:connect:provider:" + pr.id, label = pr.tag, action = action, onAction = {
+                    when (action) {
+                        "Sign in", "Add account" -> open(pr.detail + if (pr.kind == "identity") ":" + pr.family else "")
+                        else -> tick++
+                    }
+                }, onOpen = { open(if (pr.kind == "repo") "connect-provider:" + pr.id else pr.detail + if (pr.kind == "identity") ":" + pr.family else "") })
+            }
         }
         DetailGroups(details, "connect", open = open)
     }
@@ -161,63 +189,29 @@ private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (
 
 // ── 2 Repos ───────────────────────────────────────────────────────────────────
 
-/** One row of the Repos list: the repo by name, where it was seen, and what is known of it. */
-internal data class ProfileRepoRow(
-    val name: String, val sources: List<String>, val branch: String, val commit: String, val state: String,
-    val onPhone: Boolean, val inDoor: Boolean, val keysHeld: Boolean,
-)
-
-/** The filters of the Repos list, cycled by one button (a filter, not a navigation): everything, what is on this phone, then each source. */
+/** The filters of the Repos list, cycled by one button (a filter, not a navigation): everything, what is on this phone, then each provider that found repos. */
 internal val REPO_FILTERS = listOf("All", "On this phone", "Cloud Drive", "External drive", "GitHub", "Gitea")
 
-internal fun repoMatches(r: ProfileRepoRow, filter: String): Boolean = when (filter) {
+internal fun repoMatches(r: ProfileScan.RepoEntry, filter: String): Boolean = when (filter) {
     "All" -> true
     "On this phone" -> r.onPhone
-    else -> filter in r.sources
+    else -> r.sources.any { it.providerLabel == filter }
 }
 
-/** The label of a forge id in the Repos list and its filter. */
-internal fun forgeLabel(id: String): String = when (id) { "github" -> "GitHub"; "gitea" -> "Gitea"; else -> id.replaceFirstChar { it.uppercase() } }
-
-/**
- * Pure: the repos the credentials reach, merged by name. [door] is what Cloud Drive (the app) holds on this phone, [held] its keyed clones, [scans] the
- * repos found in a picked folder per source label ("Cloud Drive", "External drive"), [forges] the owner's repos per forge label ("GitHub", "Gitea").
- * Repos on this phone come first, then the rest, each group by name.
- */
-internal fun mergeRepos(
-    door: List<RepoWorkspace.RepoInfo>, held: List<RepoWorkspace.HeldRepo>,
-    scans: Map<String, List<VaultSource.RepoFound>>, forges: Map<String, List<ForgeClient.OwnRepo>>,
-): List<ProfileRepoRow> {
-    val names = LinkedHashSet<String>()
-    door.forEach { names += it.name }; held.forEach { names += it.name }
-    scans.values.forEach { l -> l.forEach { names += it.name } }; forges.values.forEach { l -> l.forEach { names += it.name } }
-    return names.map { n ->
-        val d = door.firstOrNull { it.name == n }
-        val h = held.firstOrNull { it.name == n }
-        val sources = ArrayList<String>()
-        scans.forEach { (label, l) -> if (l.any { it.name == n }) sources += label }
-        if (d != null && "Cloud Drive" !in sources) sources += "Cloud Drive"
-        forges.forEach { (label, l) -> if (l.any { it.name == n }) sources += label }
-        val scanned = scans.values.firstNotNullOfOrNull { l -> l.firstOrNull { it.name == n } }
-        val own = forges.values.firstNotNullOfOrNull { l -> l.firstOrNull { it.name == n } }
-        ProfileRepoRow(n, sources, d?.branch.orEmpty().ifBlank { own?.branch.orEmpty() }, scanned?.commit.orEmpty(), d?.state.orEmpty(),
-            onPhone = d != null || scanned != null || (h?.cloned == true), inDoor = d != null, keysHeld = h?.keys == true)
-    }.sortedWith(compareBy({ !it.onPhone }, { it.name }))
-}
-
-internal fun repoDot(r: ProfileRepoRow): KitState = when {
+internal fun repoDot(r: ProfileScan.RepoEntry): KitState = when {
     !r.onPhone -> KitState.IDLE
     r.state.isBlank() || r.state.lowercase().let { "clean" in it || "up to date" in it || it == "ok" } -> KitState.OK
     else -> KitState.WARN
 }
 
-internal fun repoLine(r: ProfileRepoRow): String =
-    (r.sources.joinToString(" + ").ifBlank { "Cloud Drive" }) + " · " + r.branch.ifBlank { "-" } + (if (r.commit.isBlank()) "" else " @ " + r.commit.take(7)) + " · " +
+/** "GitHub · me + Cloud Drive · me@github.com · main · clean": which provider found it, the ID in it, then branch and state. */
+internal fun repoLine(r: ProfileScan.RepoEntry): String =
+    r.sources.joinToString(" + ") { it.providerLabel + " · " + it.accountId }.ifBlank { "Cloud Drive" } + " · " + r.branch.ifBlank { "-" } + " · " +
         (if (r.onPhone) r.state.ifBlank { "on this phone" } else if (r.keysHeld) "not on this phone · keys held" else "not on this phone")
 
 /**
- * Repos: the "You" line, then the owner's repos: from the Cloud Drive and External drive scans, from what Cloud Drive holds and from the forges the stored
- * credentials reach, each with its source, branch, commit, state and Pull / Clone; Repo keys, the repo state (commit, push) and Drive connections are detail rows.
+ * Repos: the "You" line, then every repo the providers found, split into Public, Private and Local only (a drive-found repo takes its visibility from its forge remote), each row
+ * naming the provider that found it and the ID in that provider, with Pull / Clone; the repo state, Repo keys and Drive connections are detail rows.
  */
 @Composable
 private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (String) -> Unit, modifier: Modifier) {
@@ -225,93 +219,67 @@ private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (St
     val scope = rememberCoroutineScope()
     val client = remember { RepoWorkspaceClient(ctx) }
     val p = LocalKitPalette.current
-    val prefix = decl.optString("repo_prefix")
-    val skip = decl.optString("skip_prefix")
     val limit = decl.optInt("limit", 60)
     var tick by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(REPO_FILTERS[0]) }
     var note by remember { mutableStateOf("") }
-    var door by remember { mutableStateOf<List<RepoWorkspace.RepoInfo>>(emptyList()) }
-    var held by remember { mutableStateOf<List<RepoWorkspace.HeldRepo>>(emptyList()) }
-    var forges by remember { mutableStateOf<Map<String, List<ForgeClient.OwnRepo>>>(emptyMap()) }
-    var forgeNotes by remember { mutableStateOf<List<String>>(emptyList()) }
-    val drive = rememberDriveScan(tick, VaultSource.DRIVE_MOUNT)
-    val ext = rememberDriveScan(tick, VaultSource.EXTERNAL_DRIVE)
-    LaunchedEffect(tick) {
-        withContext(Dispatchers.IO) {
-            door = runCatching { client.listRepos().filter { it.name.startsWith(prefix) && (skip.isEmpty() || !it.name.startsWith(skip)) } }.getOrDefault(emptyList())
-            held = runCatching { client.heldRepos() }.getOrDefault(emptyList())
-            val got = LinkedHashMap<String, List<ForgeClient.OwnRepo>>()
-            val notes = ArrayList<String>()
-            val vault = DeviceVault(ctx)
-            for (f in vault.decl.forges) {
-                val label = forgeLabel(f.id)
-                when (val r = vault.client(f.id)?.ownRepos()) {
-                    is ForgeClient.Result.Ok -> got[label] = r.value
-                    is ForgeClient.Result.Failed -> notes += "$label: ${r.reason}"
-                    null -> notes += "$label: no client"
-                }
-            }
-            forges = got; forgeNotes = notes
-        }
-    }
-    val rows = remember(door, held, drive, ext, forges) {
-        val scans = LinkedHashMap<String, List<VaultSource.RepoFound>>()
-        drive?.let { scans["Cloud Drive"] = it }
-        ext?.let { scans["External drive"] = it }
-        mergeRepos(door, held, scans, forges)
-    }
+    val scan = rememberScan(tick)
+    val rows = scan?.repos.orEmpty()
     val shown = rows.filter { repoMatches(it, filter) }
     Column(modifier.testTag("me:repos").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
-        YouLine(tick = tick)
+        YouLine(tick = tick + (if (scan == null) 0 else 1))
         KitActionBar(listOf(
             KitAction("Refresh repos", "me:repos:refresh") { tick++ },
             KitAction("Source: $filter", "me:repos:filter") { filter = REPO_FILTERS[(REPO_FILTERS.indexOf(filter) + 1) % REPO_FILTERS.size] },
         ), Modifier.padding(vertical = 8.dp))
         if (note.isNotBlank()) Text(note, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:repos:note"))
-        ProfileGroup("Your repos · ${shown.size} of ${rows.size} · ${rows.count { it.onPhone }} on this phone", "me:repos:list") {
-            if (shown.isEmpty()) Text(
-                if (rows.isEmpty()) "no repo found yet: scan Cloud Drive or the External drive in Connect, or sign in to a forge" else "no repo matches the source filter",
-                color = p.textSecondary, fontSize = 13.sp, modifier = Modifier.testTag("me:repos:empty"))
-            shown.take(limit).forEach { r ->
-                val action = if (r.inDoor) "Pull" else if (!r.onPhone) "Clone" else null
-                ProfileRow(r.name, repoLine(r), repoDot(r), "me:repos:row:" + r.name, action = action, onAction = {
-                    scope.launch {
-                        // Clone with keys held = Cloud Drive's own clone job; Pull, and a Clone without keys, open Cloud Drive's Git flow (Sync > Git) prefilled with the name
-                        val reply = withContext(Dispatchers.IO) {
-                            if (!r.inDoor && r.keysHeld) client.cloneRepo(r.name).let { if (it.ok) "" else it.text } else client.requestClone(ctx, r.name)
+        Text(if (scan == null) "scanning" else "${shown.size} of ${rows.size} repos · ${rows.count { it.onPhone }} on this phone · found by " +
+            scan.providers.filter { it.status == ProfileScan.Status.CONNECTED && it.kind != "identity" }.joinToString(", ") { it.label + " (" + it.ids.joinToString(", ") + ")" }.ifBlank { "no provider yet" },
+            color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp).testTag("me:repos:summary"))
+        if (scan != null && rows.isEmpty()) Text("no repo found yet: Cloud Drive found none on its store, removable drives or shared storage, and no forge is connected (see Connect)", color = p.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(8.dp).testTag("me:repos:empty"))
+        var budget = limit
+        for (v in ProfileScan.Visibility.values()) {
+            val part = shown.filter { it.visibility == v }
+            if (part.isEmpty()) continue
+            val take = part.take(budget.coerceAtLeast(0)); budget -= take.size
+            ProfileGroup(v.label + " · " + part.size, "me:repos:" + v.wire) {
+                take.forEach { r ->
+                    val action = if (r.inDoor) "Pull" else if (!r.onPhone) "Clone" else null
+                    ProfileRow(r.name, repoLine(r), repoDot(r), "me:repos:row:" + r.name, action = action, onAction = {
+                        scope.launch {
+                            // Clone with keys held = Cloud Drive's own clone job; Pull, and a Clone without keys, open Cloud Drive's Git flow (Sync > Git) prefilled with the name
+                            val reply = withContext(Dispatchers.IO) {
+                                if (!r.inDoor && r.keysHeld) client.cloneRepo(r.name).let { if (it.ok) "" else it.text } else client.requestClone(ctx, r.name)
+                            }
+                            note = (if (r.inDoor) "Pull ${r.name}" else "Clone ${r.name}") + ": " + (if (reply.isBlank()) "handed to Cloud Drive" else reply)
+                            tick++
                         }
-                        note = (if (r.inDoor) "Pull ${r.name}" else "Clone ${r.name}") + ": " + (if (reply.isBlank()) "handed to Cloud Drive" else reply)
-                        tick++
-                    }
-                }, onOpen = { open("connect-repos") })
+                    }, onOpen = { open("connect-repos") })
+                }
+                if (take.size < part.size) Text("and ${part.size - take.size} more: use the source filter", color = p.textSecondary, fontSize = 12.sp)
             }
-            if (shown.size > limit) Text("and ${shown.size - limit} more: use the source filter", color = p.textSecondary, fontSize = 12.sp)
-            forgeNotes.forEach { Text(it, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:repos:forge-note")) }
         }
+        scan?.forgeNotes?.forEach { Text(it, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:repos:forge-note")) }
         DetailGroups(details, "repos", open = open)
     }
 }
 
 // ── 3 Sync ────────────────────────────────────────────────────────────────────
 
-private fun laneCell(rows: List<SyncEngine.Row>, lane: SyncEngine.Lane): SyncEngine.Cell? {
-    val r = rows.filter { it.lane == lane }
-    if (r.isEmpty()) return null
-    return SyncEngine.Cell(r.count { it.state == SyncEngine.State.IN_SYNC }, r.count { it.state == SyncEngine.State.DRIFTED },
-        r.count { it.state == SyncEngine.State.MISSING }, r.count { it.state == SyncEngine.State.NEWER_ON_DEVICE })
-}
-
 internal fun cellDot(c: SyncEngine.Cell?): KitState = when {
-    c == null -> KitState.IDLE
+    c == null || c.total == 0 -> KitState.IDLE
     c.drifted + c.missing + c.newer > 0 -> KitState.WARN
     else -> KitState.OK
 }
 
+internal fun laneLineText(l: SyncReports.LaneLine): String =
+    if (l.count == 0) "nothing observed yet" else "${l.count} fields · ${l.cell.inSync} in sync, ${l.cell.drifted} drift, ${l.cell.missing} missing, ${l.cell.newer} newer on device" +
+        " · last sync " + (if (l.lastSync.isBlank()) "never" else l.lastSync.take(16).replace('T', ' '))
+
 /**
- * Sync: the "You" line, "Sync all" and "Push changes back", then what can be synced to this phone (the fleet token to Cloud C3 Webserver, the secrets lane, the
- * configs lane, each app's target), each with its state and a Sync button. The run is [SyncRun.run] (unchanged), narrowed by [SyncRun.Scope] per row; Drift,
- * Health, Activity, Push and Import configs are detail rows.
+ * Sync: the "You" line, then Sync all, Dry run, Push changes back (a newer device value to the repo) and Pull only (the repo to the apps, nothing written to the repo); the
+ * credentials to sync (the fleet token to Cloud C3 Webserver, Mail, OpenRouter, Other); and EVERY app with its Secrets line and its Configs line (count, state, last sync), each with
+ * its own Sync, and a chevron to the app's diff. Dry run and real runs leave a report (a detail row); Drift, Health, Activity, Push and Import configs are detail rows too.
  */
 @Composable
 private fun SyncTab(decl: JSONObject, details: List<Sections.Detail>, open: (String) -> Unit, modifier: Modifier) {
@@ -322,42 +290,63 @@ private fun SyncTab(decl: JSONObject, details: List<Sections.Detail>, open: (Str
     val markers = remember(decl) { syncMarkers(decl) }
     val p = LocalKitPalette.current
     var snap by remember { mutableStateOf<SyncRun.Snapshot?>(null) }
-    var lines by remember { mutableStateOf<List<String>>(emptyList()) }
+    var report by remember { mutableStateOf(SyncReports.last(ctx)) }
     var busy by remember { mutableStateOf("") }
     var tick by remember { mutableIntStateOf(0) }
     // what is held already (no fetch): the state of the last read
-    LaunchedEffect(tick) { snap = withContext(Dispatchers.IO) { runCatching { SyncRun.snapshot(ctx, markers) }.getOrNull() } }
+    LaunchedEffect(tick) { snap = withContext(Dispatchers.IO) { runCatching { SyncRun.snapshot(ctx, markers) }.getOrNull() }; report = SyncReports.last(ctx) }
     val token = remember(tick) { runCatching { AppCredentialsStore.get(AccountVault(ctx), FleetTokenImport.CREDENTIAL).isNotBlank() }.getOrDefault(false) }
-    fun go(label: String, call: () -> List<String>) {
+    val stored = remember(tick) { runCatching { Providers.secrets(AccountVault(ctx).connections()) }.getOrDefault(emptyMap()).entries.associate { it.key.id to it.value.size } }
+    fun go(label: String, call: () -> Unit) {
         if (busy.isNotEmpty()) return
-        scope.launch { busy = label; lines = withContext(Dispatchers.IO) { runCatching(call).getOrElse { listOf("✗ " + it.javaClass.simpleName) } }; busy = ""; tick++ }
+        scope.launch { busy = label; withContext(Dispatchers.IO) { runCatching(call) }; busy = ""; tick++ }
+    }
+    fun scoped(label: String, mode: String, sc: SyncRun.Scope) = go(label) {
+        if (mode == "dryRun") SyncRun.dryRun(ctx, client, markers, sc) else SyncRun.runWithReport(ctx, client, markers, sc, mode)
     }
     val s = snap
-    val sec = s?.let { laneCell(it.rows, SyncEngine.Lane.SECRETS) }
-    val cfg = s?.let { laneCell(it.rows, SyncEngine.Lane.CONFIGS) }
+    val lines = remember(s, tick) { s?.let { SyncReports.overview(it.rows, it.apps) { app, lane -> SyncLast.get(ctx, app, lane) } }.orEmpty() }
+    val idle = busy.isEmpty()
     Column(modifier.testTag("me:sync").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp)) {
         YouLine(tick = tick)
         KitActionBar(listOf(
-            KitAction(if (busy == "all") "Syncing" else "Sync all", "me:sync-now:run", busy.isEmpty()) { go("all") { SyncRun.run(ctx, client, markers) } },
-            KitAction(if (busy == "back") "Pushing" else "Push changes back", "me:sync:push-back", busy.isEmpty()) { go("back") { SyncRun.run(ctx, client, markers, SyncRun.Scope(push = false)) } },
+            KitAction(if (busy == "all") "Syncing" else "Sync all", "me:sync-now:run", idle) { scoped("all", "sync", SyncRun.Scope()) },
+            KitAction(if (busy == "dry") "Reading" else "Dry run", "me:sync:dry-run", idle) { scoped("dry", "dryRun", SyncRun.Scope()) },
+            KitAction(if (busy == "back") "Pushing" else "Push changes back", "me:sync:push-back", idle) { scoped("back", "push", SyncRun.Scope(push = false)) },
+            KitAction(if (busy == "pull") "Pulling" else "Pull only", "me:sync:pull-only", idle) { scoped("pull", "pull", SyncRun.Scope(pull = false)) },
         ), Modifier.padding(vertical = 8.dp))
         if (s != null) Text("Plan: " + s.line, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:sync:plan"))
-        lines.forEach { Text(it, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:sync:line")) }
-        ProfileGroup("Can be synced to this phone", "me:sync:targets") {
+        report?.let { r ->
+            ProfileGroup("Report", "me:sync:report") {
+                ProfileRow((if (r.mode == "dryRun") "Dry run" else "Sync · " + r.mode) + " · " + r.at.take(16).replace('T', ' '),
+                    SyncReports.appLines(r).take(3).joinToString("; ").ifBlank { r.lines.lastOrNull().orEmpty() }, if (r.ok) KitState.OK else KitState.BAD, "me:sync:report-row", onOpen = { open("sync-report") })
+            }
+        }
+        ProfileGroup("Credentials to sync", "me:sync:credentials") {
             ProfileRow("Fleet token → Cloud C3 Webserver",
                 if (token) "filed in Cloud Me's credential store (fleet.mesh_token); Cloud C3 Webserver takes it from the store" else "not filed yet: Sync reads it from the repo file and files it",
-                if (token) KitState.OK else KitState.WARN, "me:sync:token", action = "Sync", actionEnabled = busy.isEmpty(),
-                onAction = { go("token") { listOf(SyncRun.fetchServer(ctx, client)) } }, onOpen = { target("extapp:cloud-c3-webserver") })
-            ProfileRow("Secrets → apps", (sec?.toString() ?: "nothing read yet") + " · repo to the apps only; a newer device secret is held back", cellDot(sec), "me:sync:lane:secrets",
-                action = "Sync", actionEnabled = busy.isEmpty(),
-                onAction = { go("secrets") { SyncRun.run(ctx, client, markers, SyncRun.Scope(lanes = setOf(SyncEngine.Lane.SECRETS), pull = false)) } }, onOpen = { open("sync-drift") })
-            ProfileRow("Configs ⇄ apps", (cfg?.toString() ?: "nothing read yet") + " · both ways; a newer device value goes back through Cloud Drive", cellDot(cfg), "me:sync:lane:configs",
-                action = "Sync", actionEnabled = busy.isEmpty(),
-                onAction = { go("configs") { SyncRun.run(ctx, client, markers, SyncRun.Scope(lanes = setOf(SyncEngine.Lane.CONFIGS))) } }, onOpen = { open("sync-drift") })
-            if (s != null) SyncEngine.perApp(s.rows, s.apps).forEach { a ->
-                ProfileRow(a.label, "secrets: ${a.secrets} · configs: ${a.configs}", if (cellDot(a.secrets) == KitState.WARN || cellDot(a.configs) == KitState.WARN) KitState.WARN else KitState.OK,
-                    "me:sync:app:" + a.app, action = "Sync", actionEnabled = busy.isEmpty(),
-                    onAction = { go(a.app) { SyncRun.run(ctx, client, markers, SyncRun.Scope(app = a.app)) } }, onOpen = { open("sync-drift") })
+                if (token) KitState.OK else KitState.WARN, "me:sync:token", action = "Sync", actionEnabled = idle,
+                onAction = { go("token") { SyncRun.fetchServer(ctx, client) } }, onOpen = { target("extapp:cloud-c3-webserver") })
+            // Mail, OpenRouter and Other are credentials, not identity providers: they travel to the apps through the Secrets lane
+            for ((id, name, caption) in listOf(Triple("mail", "Mail", "mail account credentials"), Triple("openrouter", "OpenRouter", "API key"), Triple("other", "Other", "offline file · app credentials"))) {
+                val n = stored[id] ?: 0
+                val owner = s?.apps?.let { AccountDrift.ownerOf(id, it) }.orEmpty()
+                ProfileRow(name, (if (n > 0) "$n credential" + (if (n == 1) "" else "s") + " in the vault" else "nothing stored yet") + " · $caption" + (if (owner.isNotBlank()) " · reaches $owner through the Secrets lane" else ""),
+                    if (n > 0) KitState.OK else KitState.IDLE, "me:sync:credential:$id",
+                    action = if (owner.isNotBlank() && n > 0) "Sync" else "Open", actionEnabled = idle,
+                    onAction = { if (owner.isNotBlank() && n > 0) scoped(id, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.SECRETS), app = owner, pull = false)) else open("connect-signin-way") },
+                    onOpen = { open("connect-signin-way") })
+            }
+        }
+        ProfileGroup("Apps · secrets and configs · ${lines.size}", "me:sync:apps") {
+            if (s == null) Text("nothing read yet", color = p.textSecondary, fontSize = 13.sp)
+            lines.forEach { a ->
+                val worst = if (cellDot(a.secrets.cell) == KitState.WARN || cellDot(a.configs.cell) == KitState.WARN) KitState.WARN else if (a.secrets.count + a.configs.count == 0) KitState.IDLE else KitState.OK
+                ProfileRow(a.label, "secrets ${a.secrets.state.replace('_', ' ')} · configs ${a.configs.state.replace('_', ' ')}", worst, "me:sync:app:" + a.app, onOpen = { open("sync-app:" + a.app) })
+                ProfileRow("Secrets", laneLineText(a.secrets), cellDot(a.secrets.cell), "me:sync:app:${a.app}:secrets", Modifier.padding(start = 20.dp), action = "Sync", actionEnabled = idle,
+                    onAction = { scoped(a.app, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.SECRETS), app = a.app, pull = false)) }, onOpen = { open("sync-app:" + a.app) })
+                ProfileRow("Configs", laneLineText(a.configs), cellDot(a.configs.cell), "me:sync:app:${a.app}:configs", Modifier.padding(start = 20.dp), action = "Sync", actionEnabled = idle,
+                    onAction = { scoped(a.app, "sync", SyncRun.Scope(lanes = setOf(SyncEngine.Lane.CONFIGS), app = a.app)) }, onOpen = { open("sync-app:" + a.app) })
             }
         }
         val differ = s?.rows?.count { it.state != SyncEngine.State.IN_SYNC } ?: 0

@@ -58,7 +58,7 @@ class C3NavTest {
     fun `declared sections and pages resolve to themselves, unknown ids to nothing`() {
         assertEquals("the old Observ tab is merged into Ops", Target("ops"), C3Nav.resolve(nav, aliases, "observ"))
         assertEquals(Target("stores"), C3Nav.resolve(nav, aliases, "stores"))
-        assertEquals("#1942 Health is Ops > Health > Health", Target("ops", "ops_health_health"), C3Nav.resolve(nav, aliases, "health"))
+        assertEquals("#2155 Health opens Obsv > Health > Summary", Target("ops", "ops_health_summary"), C3Nav.resolve(nav, aliases, "health"))
         assertEquals(Target("stores", "stores_dagu"), C3Nav.resolve(nav, aliases, "dagu"))
         assertEquals(Target("network", "net_wgmesh"), C3Nav.resolve(nav, aliases, "mesh"))
         assertEquals(Target("ops", "alerts_infra"), C3Nav.resolve(nav, aliases, "observability"))
