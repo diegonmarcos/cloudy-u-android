@@ -281,10 +281,13 @@ class AppTopBarTest {
         tap(AppProfileTags.OPEN_ACCOUNT)
         val started = shadowOf(compose.activity).nextStartedActivity
         assertNotNull("Account started an activity", started)
-        assertEquals("com.diegonmarcos.cloudaccount.OPEN", started.action)
-        assertEquals("com.diegonmarcos.cloudaccount", started.`package`)
+        // #2159 P2 the SuperApp's door is asked first (it opens Setup > Apps > Account); Cloud Account's OPEN intent is the fallback (the next test)
+        assertEquals("com.diegonmarcos.superapp.ACCOUNT_OPEN", started.action)
+        assertEquals("com.diegonmarcos.superapp", started.`package`)
         assertTrue("launched as a new task", started.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertEquals(AccountLaunch.intent().action, started.action)
+        assertEquals(AccountLaunch.newIntent().action, started.action)
+        assertEquals("com.diegonmarcos.cloudaccount.OPEN", AccountLaunch.intent().action)
+        assertEquals("com.diegonmarcos.cloudaccount", AccountLaunch.intent().`package`)
     }
 
     @Test
@@ -295,6 +298,19 @@ class AppTopBarTest {
             }
         }
         assertFalse(AccountLaunch.open(refusing))
+    }
+
+    @Test
+    fun `Cloud Account's OPEN intent is the fallback when the SuperApp's door will not start (#2159)`() {
+        val started = mutableListOf<Intent>()
+        val noDoor = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
+            override fun startActivity(intent: Intent) {
+                if (intent.action == AccountLaunch.NEW_ACTION_OPEN) throw android.content.ActivityNotFoundException("no SuperApp door")
+                started += intent
+            }
+        }
+        assertTrue(AccountLaunch.open(noDoor))
+        assertEquals(listOf(AccountLaunch.ACTION_OPEN), started.map { it.action })
     }
 
     // ── accessibility ─────────────────────────────────────────────────────────────────────
