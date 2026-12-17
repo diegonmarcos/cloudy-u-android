@@ -26,10 +26,12 @@ pub mod diag;
 pub mod door;
 pub mod dns;
 pub mod engines;
+pub mod exposure;
 pub mod ipc;
 pub mod jump;
 pub mod meshlogs;
 pub mod meshmcp;
+pub mod peers;
 pub mod power;
 pub mod repos;
 pub mod roots;
@@ -266,7 +268,9 @@ fn start_admin(cfg: &Config, stop: Arc<AtomicBool>) -> Result<(), String> {
     println!("c3-webserver {} on http://127.0.0.1:{}/ root={} pid={}", env!("CARGO_PKG_VERSION"), cfg.drive_port, cfg.root, std::process::id());
     let binary = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     let dctx = Ctx { root: std::path::PathBuf::from(&cfg.root), port: cfg.drive_port, started: Instant::now(), binary };
-    http::listen_with(drive, drive_handler(dctx, fleet_webserver::handler(&web)), loopback(), Some(stop));
+    let handler = drive_handler(dctx, fleet_webserver::handler(&web));
+    exposure::set_drive(handler.clone());   // #2156 the Server / Pages extra listeners wrap this one
+    http::listen_with(drive, handler, loopback(), Some(stop));
     Ok(())
 }
 
@@ -285,6 +289,7 @@ fn start_content(cfg: Config, stop: Arc<AtomicBool>) -> Result<(), String> {
         Ok(()) => {}
         Err(e) => eprintln!("c3-webserver: mesh listener not started: {}", e),
     }
+    exposure::start(stop.clone());   // #2156 the Server and Pages mesh / web listeners, per the owner's Exposure Mode
     if let Err(e) = dns::start(stop.clone()) {
         eprintln!("c3-webserver: private DNS not started: {}", e);
     }

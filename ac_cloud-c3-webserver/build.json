@@ -62,6 +62,8 @@
       "adb_shell"
     ],
     "default_section": "home",
+    "service_pages": ["pages_status", "pages_exposure", "api_status", "api_exposure", "sshd_status", "sshd_exposure", "adb_home", "adb_exposure", "server_status", "server_exposure"],
+    "_doc_service_pages": "#2156 the pages each SERVICE owns (Status = the table the Summary held for it, Exposure = how it is reachable and its mode changer), drawn by the shared nav inside the service's own section (Pages, API, SSHd, ADB Shell; the Server's are under Configs). They exist only in the native app (the web shell keeps its tabs), so the guards that hold the native pages equal to the web shell's skip exactly these ids.",
     "configs_ui": [
       "nav_ui"
     ],
@@ -87,6 +89,18 @@
             "id": "browser",
             "label": "Pages",
             "icon": "language",
+            "pages": []
+          },
+          {
+            "id": "pages_status",
+            "label": "Status",
+            "icon": "info",
+            "pages": []
+          },
+          {
+            "id": "pages_exposure",
+            "label": "Exposure",
+            "icon": "public",
             "pages": []
           }
         ]
@@ -131,6 +145,18 @@
             "label": "Auth",
             "icon": "verified_user",
             "pages": []
+          },
+          {
+            "id": "api_status",
+            "label": "Status",
+            "icon": "info",
+            "pages": []
+          },
+          {
+            "id": "api_exposure",
+            "label": "Exposure",
+            "icon": "public",
+            "pages": []
           }
         ]
       },
@@ -154,6 +180,18 @@
             "id": "sshd-auth",
             "label": "Auth",
             "icon": "verified_user",
+            "pages": []
+          },
+          {
+            "id": "sshd_status",
+            "label": "Status",
+            "icon": "info",
+            "pages": []
+          },
+          {
+            "id": "sshd_exposure",
+            "label": "Exposure",
+            "icon": "public",
             "pages": []
           }
         ]
@@ -192,6 +230,18 @@
             "label": "All",
             "icon": "apps",
             "pages": []
+          },
+          {
+            "id": "adb_home",
+            "label": "Home status",
+            "icon": "info",
+            "pages": []
+          },
+          {
+            "id": "adb_exposure",
+            "label": "Exposure",
+            "icon": "public",
+            "pages": []
           }
         ]
       },
@@ -210,6 +260,18 @@
             "id": "device",
             "label": "Device",
             "icon": "smartphone",
+            "pages": []
+          },
+          {
+            "id": "server_status",
+            "label": "Server status",
+            "icon": "info",
+            "pages": []
+          },
+          {
+            "id": "server_exposure",
+            "label": "Server exposure",
+            "icon": "public",
             "pages": []
           },
           {
@@ -314,6 +376,12 @@
     },
     "sshd": {
       "port": 8025
+    },
+    "exposure_server": {
+      "port": 8005
+    },
+    "exposure_pages": {
+      "port": 8006
     },
     "serve_root": "/storage/emulated/0"
   },

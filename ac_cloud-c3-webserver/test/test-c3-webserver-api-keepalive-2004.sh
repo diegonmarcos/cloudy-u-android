@@ -25,7 +25,7 @@ def check(s):
         bad.append("K2 the supervisor loop does not release a dead listener before it plans the binds")
     if "held.retain(|(a, f)| {\n                if dead.contains(a)" not in loop:
         bad.append("K2 the dead listener is not dropped from the held set (it would never be bound again)")
-    for needle in ('mm.is_mesh(ip) && crate::auth::ip_permitted("api", ip)', "TcpListener::bind((addr, m.port))", "authorize(req.header(\"authorization\"), token.as_deref())"):
+    for needle in ("crate::exposure::peer_ok(addr, ip)", "TcpListener::bind((addr, m.port))", "authorize(req.header(\"authorization\"), token.as_deref())"):
         if needle not in s["mesh"]:
             bad.append("K3 auth/bind changed: %s" % needle)
     return bad
@@ -37,7 +37,7 @@ muts = {
   "M1 default keep_alive off": mutate("build", '"keep_alive": true', '"keep_alive": false'),
   "M2 api flag default off": mutate("power", 'api: v["svc"]["api"].as_bool().unwrap_or(true)', 'api: v["svc"]["api"].as_bool().unwrap_or(false)'),
   "M3 no re-arm": mutate("mesh", "if dead.contains(a) {", "if false {"),
-  "M4 bind opened to everyone": mutate("mesh", "mm.is_mesh(ip) && crate::auth::ip_permitted", "crate::auth::ip_permitted"),
+  "M4 bind opened to everyone": mutate("mesh", "crate::exposure::peer_ok(addr, ip)", "true"),
 }
 for name, s in muts.items():
     if not check(s):

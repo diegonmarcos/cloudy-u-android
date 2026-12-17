@@ -234,6 +234,12 @@
    "via": "in-process handler, no IPC leg"
   },
   {
+   "path": "/__app__/api/exposure",
+   "surface": "app",
+   "ipc": null,
+   "via": "in-process handler, no IPC leg"
+  },
+  {
    "path": "/__app__/api/sub/pages-drive",
    "surface": "app",
    "ipc": null,

@@ -323,6 +323,10 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
             }
             // #2001 the mesh peers are the API's connected users (the peer was left by the filter below, on this thread)
             let peer = crate::auth::take_peer();
+            // #2156 Exposure Mode: a bearer mode (mesh_auth / web_auth) asks for the fleet token on every path of this listener
+            if let Some(deny) = crate::exposure::guard("api", req) {
+                return deny;
+            }
             let token = current_token();
             if let Some(ip) = peer {
                 if authorize(req.header("authorization"), token.as_deref()).is_none() {
@@ -347,7 +351,7 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
                 set_bound(vec![]);
                 return;
             }
-            let want = m.live_binds();
+            let want = crate::exposure::api_want(&m);   // #2156 the addresses of the configured Exposure Mode (local binds none)
             // #2004 watchdog: a held socket that stopped answering is released so the plan below binds it again (while enabled).
             let held_now: Vec<Ipv4Addr> = held.iter().map(|(a, _)| *a).collect();
             let dead = dead_binds(&held_now, |a| !want.contains(&a) || listener_alive(a, m.port));
@@ -375,13 +379,13 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
                 if let Ok(l) = TcpListener::bind((addr, m.port)) {
                     println!("c3-webserver mesh logs on http://{}:{}{}", addr, m.port, m.route);
                     let flag = Arc::new(AtomicBool::new(false));
-                    let (mm, f2) = (m.clone(), flag.clone());
-                    http::listen_with(l, handler.clone(), Arc::new(move |ip| { crate::auth::set_peer(ip); mm.is_mesh(ip) && crate::auth::ip_permitted("api", ip) }), Some(f2));
+                    let f2 = flag.clone();
+                    http::listen_with(l, handler.clone(), Arc::new(move |ip| { crate::auth::set_peer(ip); crate::exposure::peer_ok(addr, ip) }), Some(f2));
                     held.push((addr, flag));
                 }
             }
             set_bound(held.iter().map(|(a, _)| *a).collect());
-            std::thread::sleep(Duration::from_secs(3));
+            crate::exposure::nap(Duration::from_secs(3));
         }
     });
     Ok(())
