@@ -89,7 +89,7 @@ class VpnTest {
         val r = VpnProbes.run("pinned", mesh, null, cfg, bad)
         assertEquals(false, r.ok); assertTrue(r.detail.contains("refused"))
         assertEquals(null, VpnProbes.run("doh", mesh, null, cfg, bad).ok)
-        assertEquals("35.226.147.64", VpnProbes.hubIp(mesh))
+        assertEquals("#2166 the wstunnel hub is oci-analytics", "129.151.228.66", VpnProbes.hubIp(mesh))
         assertNotNull(VpnProbes.run("udp", mesh, null, cfg, bad)); assertEquals(null, VpnProbes.run("udp", mesh, null, cfg, bad).ok)
     }
 

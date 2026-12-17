@@ -329,6 +329,7 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
     Head(if (pd.declared) "Declared by the mesh SoT ${pd.sotFile} (${pd.schema}, sha ${pd.sotSha.take(12)}): ${pd.peers.size} peers, hub ${pd.peers.count { it.cls == "hub" }}, VMs ${pd.peers.count { it.cls == "vm" }}, devices ${pd.peers.count { it.cls == "device" && it.status != "retired" }}, retired ${pd.peers.count { it.status == "retired" }}"
         else "Mesh peer SoT not read: data/mesh_peers.json is missing or unreadable; peers are grouped by their declared role")
     if (pd.rule.isNotBlank()) Line(pd.rule)
+    pd.peers.filter { it.status == "standby" }.forEach { Line("Standby, not a peer: ${it.id} (declared in the mesh SoT, no tunnel is expected)", modifier = Modifier.testTag("vpn_peers_standby")) }
     val recon = c.recon
     if (recon == null) Line("Reconciler: not read: ${c.reconWhy.ifBlank { "not read yet" }}", modifier = Modifier.testTag("vpn_peers_recon"))
     else VpnPeers.reconLines(recon).forEach { Line("Reconciler $it", color = if (it.contains("Not read")) KitStoreRow.UPDATE else p.textSecondary, modifier = Modifier.testTag("vpn_peers_recon")) }

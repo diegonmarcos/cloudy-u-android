@@ -1714,7 +1714,7 @@
         },
         {
           "id": "http-to-smtp-proxy-api",
-          "source": "services.http-to-smtp-proxy-api"
+          "source": "services.cloudy-mail-http-to-smtp-api"
         }
       ],
       "services": [
