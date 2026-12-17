@@ -54,7 +54,7 @@ def registry(s):
     """#1682 (c): the shell routes' app_class -> the owner, the old SuperApp path kept through also_apps, /ipc/adb-owner -> the Webserver."""
     d = json.loads(s)
     reg = d["ipc_registry"]
-    reg["app_aliases"]["adb-owner"] = "ac_cloud-c3-webserver"
+    reg["app_aliases"]["adb-owner"] = "c3-webserver"  # the fleet manifest id, never the repo dir name
     for e in reg["entries"]:
         if e["ipc"]["endpoint"] == "shellbroker":
             e["app_class"] = "package:" + NEW
