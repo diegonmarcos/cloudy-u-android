@@ -16,8 +16,13 @@ import com.diegonmarcos.superapp.core.KeepAliveStatus
  * tool) while that is not so ends it at once with no restart (START_NOT_STICKY). It never schedules a wake, loops or polls: it
  * holds the process and one notification with a Stop action (Server OFF, ports released). Follows the #1487 KeepAlivePolicy.
  * The notification is the fleet's keep-alive badge (FleetNotify.keepAliveNotification): it shows the live state (which of
- * the app port and the sshd door answer, whether the mesh tunnel is up), probed once when the servers have started and
- * again at each start request, never on a timer.
+ * the app port and the sshd door answer, whether the mesh tunnel is up) and the five service dots ([CardProbe]).
+ * #2156 WHY THE CARD STAYED AT "starting ... not read yet" FOR HOURS: the card was refreshed by ONE pass, queued behind nativeStart()
+ * on the start thread (nativeStart also runs the SSH door supervisor, which talks to another app and can block) and then behind a
+ * blocking ADB echo with no timeout; if either never returned, nothing was ever posted, and when a pass did run it was never repeated
+ * (no cadence), so an early "down" also stayed. Now a PUMP thread of its own, independent of nativeStart, probes each service with its
+ * own timeout and posts after every round, fast at first and then on [CardProbe.nextDelayMs]; a start request or a door read of
+ * different dots wakes it at once.
  */
 class KeepAliveService : Service() {
     private external fun nativeStart(): Boolean
@@ -28,6 +33,29 @@ class KeepAliveService : Service() {
 
     /** #1965 when the servers were started (the card's Uptime), 0 before. */
     @Volatile private var startedAt = 0L
+
+    /** #2156 the card pump: one thread per service life, woken by [wake]. */
+    private var pump: Thread? = null
+    private val pumpLock = Object()
+    @Volatile private var woken = false
+
+    private fun wake() = synchronized(pumpLock) { woken = true; pumpLock.notifyAll() }
+
+    private fun startPump() = synchronized(pumpLock) {
+        if (pump?.isAlive == true) return@synchronized
+        pump = Thread({
+            var round = 0
+            while (alive) {
+                val allUp = runCatching { refreshStatus() }.getOrDefault(false)
+                val wait = CardProbe.nextDelayMs(round++, allUp)
+                synchronized(pumpLock) {
+                    val until = System.currentTimeMillis() + wait
+                    while (alive && !woken && System.currentTimeMillis() < until) runCatching { pumpLock.wait((until - System.currentTimeMillis()).coerceAtLeast(1)) }
+                    woken = false
+                }
+            }
+        }, "c3-card-pump").apply { isDaemon = true; start() }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -84,14 +112,15 @@ class KeepAliveService : Service() {
             cardKind = BackgroundCards.WEBSERVER, cardFields = fields)
     }
 
-    /** One-shot probe of the two doors and the tunnel, then one notification update. Waits for the app port a few seconds at most. */
-    private fun refreshStatus() {
-        for (i in 0 until 5) { if (KeepAliveStatus.portUp(PORT_APP)) break; Thread.sleep(1000) }
+    /**
+     * One probe round of the two doors, the tunnel and the five services, then one notification update. Returns whether every service
+     * is up (the pump's cadence). Never waits for the app port: a port that does not answer yet is a red dot in this round.
+     */
+    private fun refreshStatus(): Boolean {
         val ports = linkedMapOf(PORT_APP to KeepAliveStatus.portUp(PORT_APP), PORT_SSHD to KeepAliveStatus.portUp(PORT_SSHD))
         val portsLine = KeepAliveStatus.portsLine("Ports", ports)
         val meshLine = KeepAliveStatus.meshLine(KeepAliveStatus.meshUp())
         val lines = listOf("Server and Keep alive are ON", portsLine, meshLine)
-        // #2125 one line per service with its real status (the Home Summary rows), read once the servers answer
         val services = ServiceStatus.read(this)
         lastServices = services
         if (alive) {
@@ -99,10 +128,12 @@ class KeepAliveService : Service() {
             FleetNotify.post(this, NOTIFICATION_ID, n)
             lastCard = com.diegonmarcos.superapp.core.BackgroundApps.fromNotification(n, NOTIFICATION_ID) ?: lastCard
         }
+        return CardProbe.allUp(services)
     }
 
     override fun onDestroy() {
         alive = false
+        wake()
         running = false
         instance = null
         runCatching { FleetNotify.retractCard(this, NOTIFICATION_ID) }   // #1965 the Background Apps card goes with the service
@@ -125,14 +156,16 @@ class KeepAliveService : Service() {
             stopSelf()
         }
         override fun startServers() {
-            // Off the main thread: loading the library and binding must not hold the 5 s foreground deadline.
             if (startedAt == 0L) startedAt = System.currentTimeMillis()
+            // #2156 the card pump does not wait for nativeStart (which can block on the SSH door): it probes what really answers
+            startPump()
+            wake()
             Thread {
                 runCatching {
                     System.loadLibrary("cloud_c3_webserver_lib")
                     nativeStart()
                 }
-                runCatching { refreshStatus() }
+                wake()
             }.start()
         }
     }
@@ -155,11 +188,11 @@ class KeepAliveService : Service() {
             private set
         @Volatile private var instance: KeepAliveService? = null
 
-        /** #2125 the fleet door read different service lines than the card shows: probe and post the card again (off the main thread, no timer). */
+        /** #2125 the fleet door read different service lines than the card shows: wake the pump so the card is posted again. */
         fun refresh(fresh: Map<String, String>) {
             val svc = instance ?: return
             if (fresh.isEmpty() || fresh == lastServices) return
-            Thread { runCatching { svc.refreshStatus() } }.start()
+            svc.wake()
         }
 
         /** #2101 the newest card this service published (its keep-alive's "Background Apps" card): what the door answers. */

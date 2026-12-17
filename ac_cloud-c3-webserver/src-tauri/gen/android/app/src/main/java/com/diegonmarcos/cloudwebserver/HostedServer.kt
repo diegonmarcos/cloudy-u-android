@@ -104,7 +104,7 @@ object HostedServer {
         val running = serverOn
         val since = if (startedAt > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(startedAt)) else ""
         val fields = if (!running) BackgroundApps.freeFields(listOf("Hosted by Cloud SuperApp", "Server or Keep alive is OFF: nothing served")) +
-            BackgroundCards.Webserver.SERVICES.map { BackgroundApps.Field(it, services[it] ?: "stopped (parent off)") }
+            listOf(BackgroundApps.Field(BackgroundCards.Webserver.STATUS, BackgroundCards.statusDots(BackgroundCards.Webserver.SERVICES.associateWith { services[it] ?: "down: stopped (parent off)" })))
         else BackgroundCards.webserverFields(up, "http://127.0.0.1:$PORT_APP", ports, mesh, clients, if (startedAt > 0) now - startedAt else 0L, since, services) +
             BackgroundApps.freeFields(listOf("Hosted by Cloud SuperApp (Keep alive OFF: no keep-alive service)"))
         return BackgroundStatus.Card(

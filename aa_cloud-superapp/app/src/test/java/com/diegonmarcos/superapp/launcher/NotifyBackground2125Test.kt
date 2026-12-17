@@ -46,30 +46,32 @@ class NotifyBackground2125Test {
     private val pkg = "com.diegonmarcos.cloudwebserver"
     private val decl = NotifyBackground.Decl("cloud-c3-webserver", "Cloud C3 Webserver", "cloud-c3-webserver", NotifyBackground.SOURCE_SHADE,
         NotifyBackground.RUN_POSTED, NotifyBackground.IDLE_NOT_RUNNING, listOf(pkg))
-    private val services = mapOf("Server" to "up · pid 1", "Pages" to "up · 3 of 3 serving", "Api" to "down · not answering",
-        "Sshd" to "up · 1 of 1 doors up", "Adb-shell" to "disabled")
+    private val services = mapOf("Server" to "up", "Pages" to "up", "Api" to "down: not answering",
+        "Sshd" to "up", "Adb-shell" to "down: no echo round trip")
 
-    @Test fun `B2 the Notify card has one row per service with its status`() {
+    @Test fun `B2 the Notify card has one Status row of coloured dots, one per service`() {
         val fields = BackgroundCards.webserverFields(true, "http://127.0.0.1:8002", "Ports 8002 up", "mesh up", 0, 1_000, "10:00", services)
         val st = BackgroundStatus.Card("Cloud C3 WebServer", pkg, 8002, true, "serving", "Cloud C3 WebServer",
             fields.map { BackgroundStatus.Field(it.key, it.value) }, listOf(BackgroundStatus.Action("open", "open", "Open")), 1L)
         val card = NotifyBackground.fromStatus(decl, pkg, st, { "App not running" }, { _, _ -> emptyList() })
         assertTrue(card.running)
         val rows = listOf(card.text) + card.lines
-        for ((k, v) in services) assertTrue("$k row: $rows", rows.contains("$k: $v"))
-        assertEquals("the lines keep the declared order", BackgroundCards.Webserver.SERVICES,
-            rows.mapNotNull { r -> r.substringBefore(":").takeIf { it in BackgroundCards.Webserver.SERVICES } })
+        val status = rows.first { it.startsWith("Status:") }
+        assertEquals("three green, two red", 3, status.split(BackgroundCards.Webserver.DOT_UP).size - 1)
+        assertEquals(2, status.split(BackgroundCards.Webserver.DOT_DOWN).size - 1)
+        for (n in BackgroundCards.Webserver.NAMES.values) assertTrue("$n on the dots row: $status", status.contains(n))
+        assertEquals("no text line per service any more", 0, rows.count { r -> r.substringBefore(":") in BackgroundCards.Webserver.SERVICES })
     }
 
-    @Test fun `B3 the Android card carries every declared Webserver field, services included`() {
+    @Test fun `B3 the Android card carries every declared Webserver field`() {
         val card = BackgroundApps.Card(pkg, 8002, BackgroundCards.WEBSERVER, "Cloud C3 WebServer", "Cloud C3 WebServer",
             BackgroundCards.webserverFields(true, "u", "p", "m", null, 0, "", services), emptyList())
         assertEquals(emptyList<String>(), BackgroundCards.missingFields(card))
-        // a service not read yet still has its line (never a dropped field)
+        // a service not read yet is a grey dot (the Status field is never dropped)
         val bare = BackgroundApps.Card(pkg, 8002, BackgroundCards.WEBSERVER, "Cloud C3 WebServer", "Cloud C3 WebServer",
             BackgroundCards.webserverFields(null, "u", "p", "m", null, 0), emptyList())
         assertEquals(emptyList<String>(), BackgroundCards.missingFields(bare))
-        assertFalse(bare.fields.first { it.key == "Sshd" }.value.isBlank())
+        assertTrue(bare.fields.first { it.key == "Status" }.value.contains(BackgroundCards.Webserver.DOT_UNKNOWN))
     }
 }
 

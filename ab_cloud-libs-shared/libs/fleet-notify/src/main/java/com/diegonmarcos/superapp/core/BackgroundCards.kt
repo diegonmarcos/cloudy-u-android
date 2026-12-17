@@ -55,7 +55,9 @@ object BackgroundCards {
         const val MESH = "Mesh"
         const val CLIENTS = "Clients"
         const val UPTIME = "Uptime"
-        // #2125 one line per service with its real status (the Home Summary rows: process, port and probe answers, never a proxy)
+        /** #2156 ONE compact line of coloured dots, one per service ([SERVICES]): green = up, red = not up, grey only while the first probe has not answered. */
+        const val STATUS = "Status"
+        // #2125 the services, each read by its own real probe (the service map [webserverFields] takes is keyed by these)
         const val SERVER = "Server"
         const val PAGES = "Pages"
         const val API = "Api"
@@ -63,6 +65,20 @@ object BackgroundCards {
         const val ADB_SHELL = "Adb-shell"
         /** The service lines, in the order the card draws them. */
         val SERVICES = listOf(SERVER, PAGES, API, SSHD, ADB_SHELL)
+        /** The name each service wears on the dots line. */
+        val NAMES = mapOf(SERVER to "Server", PAGES to "Pages", API to "API", SSHD to "SSHd", ADB_SHELL to "ADB Shell")
+        const val DOT_UP = "\uD83D\uDFE2"      // green circle
+        const val DOT_DOWN = "\uD83D\uDD34"    // red circle
+        const val DOT_UNKNOWN = "\u26AA"        // white circle: the first probe has not finished
+    }
+
+    /**
+     * #2156 the dots line: one coloured dot and the name per service, in the declared order. A service whose word [services] starts with
+     * "up" is green; any other word is red; a service with no word yet (the first probe has not finished) is grey, never a made-up state.
+     */
+    fun statusDots(services: Map<String, String>): String = Webserver.SERVICES.joinToString("  ") { k ->
+        val w = services[k]
+        (if (w == null) Webserver.DOT_UNKNOWN else if (w.startsWith("up")) Webserver.DOT_UP else Webserver.DOT_DOWN) + " " + Webserver.NAMES.getValue(k)
     }
 
     val DECLARED: Map<String, Spec> = listOf(
@@ -71,7 +87,7 @@ object BackgroundCards {
         Spec(STORE, "Cloud Store", listOf(Store.PROGRESS, Store.APP, Store.SPEED, Store.STATE), listOf(STOP, OPEN)),
         // Route / Next turn / Distance / ETA while the Navigation tab runs a route; Tracking always.
         Spec(NAV, "Cloud Nav", listOf(Nav.ROUTE, Nav.NEXT_TURN, Nav.DISTANCE, Nav.ETA, Nav.TRACKING), listOf(OPEN)),
-        Spec(WEBSERVER, "Cloud C3 WebServer", listOf(Webserver.STATE, Webserver.URL, Webserver.PORTS, Webserver.MESH, Webserver.CLIENTS, Webserver.UPTIME) + Webserver.SERVICES, listOf(STOP, OPEN)),
+        Spec(WEBSERVER, "Cloud C3 WebServer", listOf(Webserver.STATUS, Webserver.STATE, Webserver.URL, Webserver.PORTS, Webserver.MESH, Webserver.CLIENTS, Webserver.UPTIME), listOf(STOP, OPEN)),
         Spec(OTHER, "", emptyList(), listOf(STOP)),
     ).associateBy { it.kind }
 
@@ -93,19 +109,20 @@ object BackgroundCards {
     /**
      * The WebServer's fields: [up] the server answered on [port] ([url] what to open), [ports] / [mesh] the existing status lines,
      * [clients] connected clients (null = not readable on this Android: said so, never a made-up 0), [uptimeMs] since start
-     * ([since] the start time, local). [services] (#2125): the real status of each service by its [Webserver.SERVICES] key; a service
-     * not read yet says so, so the card always carries one line per service.
+     * ([since] the start time, local). [services] (#2125, #2156): the real status word of each service by its [Webserver.SERVICES] key,
+     * drawn as the one [Webserver.STATUS] dots line (first field, so it is the collapsed card's text); a service not read yet is grey.
      */
     fun webserverFields(up: Boolean?, url: String, ports: String, mesh: String, clients: Int?, uptimeMs: Long, since: String = "",
                         services: Map<String, String> = emptyMap()): List<BackgroundApps.Field> = listOf(
+        BackgroundApps.Field(Webserver.STATUS, statusDots(services)),
         BackgroundApps.Field(Webserver.STATE, when (up) { true -> "serving"; false -> "starting, port not answering yet"; null -> "starting" }),
         BackgroundApps.Field(Webserver.URL, url),
         BackgroundApps.Field(Webserver.PORTS, ports),
         BackgroundApps.Field(Webserver.MESH, mesh),
         BackgroundApps.Field(Webserver.CLIENTS, clients?.toString() ?: "not readable on this Android"),
-        // The card refreshes on events, never on a timer: the start time makes the figure readable later too.
+        // The start time makes the figure readable between two refreshes (the service posts the card again on a cadence, #2156).
         BackgroundApps.Field(Webserver.UPTIME, uptime(uptimeMs) + if (since.isNotEmpty()) " · since $since" else ""),
-    ) + Webserver.SERVICES.map { BackgroundApps.Field(it, services[it] ?: "not read yet") }
+    )
 
     /**
      * Established TCP connections to local [port], from /proc/net/tcp{,6} text ([tables]); null when no table was readable

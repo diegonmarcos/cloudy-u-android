@@ -189,12 +189,14 @@ class HostedServerTest {
         assertTrue(starting.running)
         assertEquals("starting", starting.state)
         assertTrue(starting.fields.first { it.key == BackgroundCards.Webserver.STATE }.value.startsWith("starting"))
-        // #2125 one line per service, each with its own text
-        val svcLines = mapOf("Server" to "up · pid 1", "Pages" to "up · 3 of 3 serving", "Api" to "up · health ok", "Sshd" to "down · 0 of 1 doors up", "Adb-shell" to "disabled")
+        // #2156 one compact dots line (the Status field), green for up, red for anything else, grey only when a service was not read yet
+        val svcLines = mapOf("Server" to "up", "Pages" to "up", "Api" to "up", "Sshd" to "down: no banner", "Adb-shell" to "down: no echo round trip")
         val withSvc = HostedServer.card("p", now, hosted = true, serverOn = true, up = true, ports = "", mesh = "", clients = null, startedAt = now, services = svcLines)!!
-        for ((k, v) in svcLines) assertEquals(k, v, withSvc.fields.first { it.key == k }.value)
-        assertEquals("no service line is dropped", BackgroundCards.Webserver.SERVICES, withSvc.fields.map { it.key }.filter { it in BackgroundCards.Webserver.SERVICES })
-        assertEquals("a service not read says so, never a made-up status", "not read yet", serving.fields.first { it.key == "Sshd" }.value)
+        val dots = withSvc.fields.first { it.key == BackgroundCards.Webserver.STATUS }.value
+        assertEquals(3, dots.split(BackgroundCards.Webserver.DOT_UP).size - 1)
+        assertEquals(2, dots.split(BackgroundCards.Webserver.DOT_DOWN).size - 1)
+        assertEquals("one line, not five", 0, withSvc.fields.count { it.key in BackgroundCards.Webserver.SERVICES })
+        assertEquals("a service not read yet is grey, never a made-up status", 5, serving.fields.first { it.key == BackgroundCards.Webserver.STATUS }.value.split(BackgroundCards.Webserver.DOT_UNKNOWN).size - 1)
         val off = HostedServer.card("p", now, hosted = true, serverOn = false, up = false, ports = "", mesh = "", clients = null, startedAt = 0)!!
         assertFalse(off.running)
         assertEquals("stopped", off.state)
