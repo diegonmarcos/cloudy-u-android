@@ -23,7 +23,8 @@ object SignInOwner {
     fun isOwner(ctx: Context): Boolean = ctx.packageName == SignInContract.OWNER_PACKAGE
 
     /** Cloud Account: the door of the wire (its provider answers, its OPEN intent forwards to the owner). */
-    fun isDoor(ctx: Context): Boolean = ctx.packageName == SignInContract.ACCOUNT_PACKAGE
+    /** #2159 either host of the doors: Cloud Account (old names) or the SuperApp (new names). */
+    fun isDoor(ctx: Context): Boolean = ctx.packageName in com.diegonmarcos.superapp.fleetendpoints.AccountDoors.PACKAGES
 
     /** The hosts whose process runs a flow another app asked over the wire: the owner, and the door that relays the mail OAuth grants. */
     fun runsFlows(ctx: Context): Boolean = isOwner(ctx) || isDoor(ctx)
@@ -74,10 +75,8 @@ object SignInOwner {
     fun status(ctx: Context, provider: String): SignInContract.Status {
         if (isOwner(ctx)) return local(ctx, provider)
         if (isDoor(ctx)) return answer(ctx, provider)
-        if (!AccountData.accountInstalled(ctx)) return SignInContract.missing(provider)
-        val r: Bundle? = runCatching {
-            ctx.contentResolver.call(Uri.parse("content://${SignInContract.AUTHORITY}"), SignInContract.METHOD, provider, null)
-        }.getOrNull()
+        if (!com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.installed(ctx)) return SignInContract.missing(provider)
+        val r: Bundle? = com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, SignInContract.METHOD, provider)
         r ?: return SignInContract.Status(provider, SignInContract.State.UNKNOWN, "Cloud Account did not answer: update it or open it once")
         return SignInContract.parse(provider, r.getBoolean(SignInContract.KEY_OK), r.getString(SignInContract.KEY_JSON), r.getString(SignInContract.KEY_ERROR))
     }

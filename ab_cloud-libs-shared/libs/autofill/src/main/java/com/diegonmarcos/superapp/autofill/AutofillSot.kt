@@ -29,6 +29,13 @@ import android.net.Uri
 object AutofillSot {
     const val PKG = "com.diegonmarcos.cloudaccount"
     const val AUTHORITY = "$PKG.autofill"
+    /** #2159 the SuperApp serves the same provider under its own name; a client asks [NEW_AUTHORITY] first, [AUTHORITY] (Cloud Account) is the fallback. */
+    const val NEW_PKG = "com.diegonmarcos.superapp"
+    const val NEW_AUTHORITY = "$NEW_PKG.autofill"
+    val AUTHORITIES: List<String> = listOf(NEW_AUTHORITY, AUTHORITY)
+    /** Whole-store export for the one-time move of the rows to the new door (read permission; same shape as the store's own file). */
+    const val METHOD_EXPORT = "sot_export"
+    const val KEY_EXPORT_JSON = "sot_json"
     const val PERMISSION_READ = "com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_READ"
     const val PERMISSION_WRITE = "com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_WRITE"
 
@@ -45,6 +52,7 @@ object AutofillSot {
 
     fun uri(path: String): Uri = Uri.parse("content://$AUTHORITY/$path")
     fun uri(path: String, id: Long): Uri = Uri.parse("content://$AUTHORITY/$path/$id")
+    fun uri(authority: String, path: String): Uri = Uri.parse("content://$authority/$path")
 
     // ── columns ──────────────────────────────────────────────────────────
     const val ID = "_id"

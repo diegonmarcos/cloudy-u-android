@@ -13,7 +13,7 @@
     },
     "aa_cloud-superapp": {
       "first_test": "Has 91 shell testers. tests.unit.enabled=false, so its step named 'JVM unit tests (fatal on failure)' executes nothing and goes green \u2014 its own task, not this one.",
-      "shell_testers": 259,
+      "shell_testers": 260,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -71,7 +71,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 63,
+      "unit_test_sources": 64,
       "workflow": "ship-cloud-account.yml"
     },
     "ac_cloud-account/web": {
@@ -107,7 +107,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 78,
+      "unit_test_sources": 80,
       "workflow": "ship-cloud-c3.yml"
     },
     "ac_cloud-c3-webserver": {

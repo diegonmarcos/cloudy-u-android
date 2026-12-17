@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Tester (#1693, replaces the #778 / Cloud Account redesign checks of the same name, which moved to
 # ac_cloud-account/test/test-account-four-tabs.sh with libs:account): the SuperApp holds NO Account page.
-#   N1 libs:account is linked nowhere in this app: not in build.json::modules or any module list, not in
-#      app/build.gradle, and no source here names its classes (profile.*, settings.ConfigsPrefs/AccountVault,
-#      AccountHost / AccountData / AccountModel / VaultCockpit / ProfilePrefs / ProfileSync / AccountDebugApi).
+#   N1 (#2159) libs:account is linked in this app for the ACCOUNT DOORS only (the accountdata / autofill providers, MAIL_OAUTH_CODE,
+#      ACCOUNT_OPEN): declared in build.json::modules and linked in app/build.gradle, but no source outside superapp/accountdoor/
+#      names its classes (profile.*, settings.ConfigsPrefs/AccountVault, AccountHost / AccountData / AccountModel / VaultCockpit /
+#      ProfilePrefs / ProfileSync / AccountDebugApi), and no Account page (the Import page) is back.
 #   N2 the Account entry is ONE link: AccountHandoff opens Cloud Account when installed, otherwise offers its
 #      install and says so (never a crash, never an embedded page).
 #   N3 what the app needs from Cloud Account it reads over Cloud Account's provider (AccountClient), and the
@@ -22,24 +23,27 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
 FORBID='superapp\.profile\.|superapp\.settings\.(ConfigsPrefs|AccountVault|MailSignatures)|\b(AccountHost|AccountData|AccountModel|VaultCockpit|ProfilePrefs|ProfileSync|AccountDebugApi|ConnectWays|AccountConnectPage)\b'
 n1() {   # $1 = build.json, $2 = app/build.gradle, $3 = source dir
-    jq -e '(.modules | has("libs:account") | not) and ([.. | strings | select(. == "libs:account")] | length == 0)' "$1" >/dev/null \
-        || { echo "build.json still declares libs:account"; return 1; }
-    grep -qF "project(':libs:account')" <<<"$(grep -vE '^\s*//' "$2")" && { echo "app/build.gradle still links libs:account"; return 1; }
+    jq -e '.modules | has("libs:account")' "$1" >/dev/null \
+        || { echo "build.json no longer declares libs:account: the account doors lost their host library"; return 1; }
+    grep -qF "project(':libs:account')" <<<"$(grep -vE '^\s*//' "$2")" || { echo "app/build.gradle no longer links libs:account: the account doors lost their host library"; return 1; }
     local hit f; hit=""
-    while IFS= read -r f; do grep -qE "$FORBID" <<<"$(grep -vE '^\s*(//|\*|/\*)' "$f")" && { hit=$f; break; }; done < <(grep -rlE "$FORBID" --include='*.kt' "$3")
-    [ -n "$hit" ] && { echo "$hit names a libs:account class"; return 1; }
+    while IFS= read -r f; do
+        case "$f" in */accountdoor/*) continue;; esac
+        grep -qE "$FORBID" <<<"$(grep -vE '^\s*(//|\*|/\*)' "$f")" && { hit=$f; break; }
+    done < <(grep -rlE "$FORBID" --include='*.kt' "$3")
+    [ -n "$hit" ] && { echo "$hit names a libs:account class outside accountdoor/"; return 1; }
     [ -e "$3/settings/ImportConfigsFragment.kt" ] && { echo "the Import page is back in the SuperApp"; return 1; }
     return 0
 }
-echo "== N1: no libs:account in the SuperApp =="
-msg=$(n1 "$BJ" "$GR" "$SRC") && ok "N1: libs:account is neither declared, linked nor named here" || bad "N1: $msg"
+echo "== N1: libs:account is the door host only =="
+msg=$(n1 "$BJ" "$GR" "$SRC") && ok "N1: libs:account is declared and linked for the doors, and named only under accountdoor/" || bad "N1: $msg"
 echo "-- N1-mutation --"
-jq '.modules["libs:account"] = {"dir": "../ab_cloud-libs-shared/libs/account"}' "$BJ" > "$TMP/bj.json"
-n1 "$TMP/bj.json" "$GR" "$SRC" >/dev/null && bad "N1-mutation: libs:account declared again was NOT caught" || ok "N1-mutation: libs:account declared again -> RED"
-{ cat "$GR"; echo "dependencies { implementation project(':libs:account') }"; } > "$TMP/b.gradle"
-n1 "$BJ" "$TMP/b.gradle" "$SRC" >/dev/null && bad "N1-mutation: libs:account linked again was NOT caught" || ok "N1-mutation: libs:account linked again -> RED"
+jq 'del(.modules["libs:account"])' "$BJ" > "$TMP/bj.json"
+n1 "$TMP/bj.json" "$GR" "$SRC" >/dev/null && bad "N1-mutation: libs:account dropped from the modules was NOT caught" || ok "N1-mutation: libs:account dropped -> RED"
+grep -vF "project(':libs:account')" "$GR" > "$TMP/b.gradle"
+n1 "$BJ" "$TMP/b.gradle" "$SRC" >/dev/null && bad "N1-mutation: libs:account unlinked was NOT caught" || ok "N1-mutation: libs:account unlinked -> RED"
 mkdir -p "$TMP/src/x"; cp -r "$SRC/." "$TMP/src/"; echo 'val m = com.diegonmarcos.superapp.profile.AccountModel.get(ctx)' > "$TMP/src/x/Back.kt"
-n1 "$BJ" "$GR" "$TMP/src" >/dev/null && bad "N1-mutation: a libs:account class named again was NOT caught" || ok "N1-mutation: a libs:account class named again -> RED"
+n1 "$BJ" "$GR" "$TMP/src" >/dev/null && bad "N1-mutation: a libs:account class named outside accountdoor/ was NOT caught" || ok "N1-mutation: a libs:account class named outside accountdoor/ -> RED"
 
 n2() {   # $1 = AccountHandoff.kt
     local c; c=$(grep -vE '^\s*(//|\*)' "$1")

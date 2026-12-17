@@ -57,7 +57,12 @@ object HealthBoard {
     data class Row(
         val id: String, val page: String, val tone: Tone, val title: String, val reason: String, val metric: String = "", val group: String = "",
         val facts: List<Fact> = emptyList(), val since: Long = 0L, val url: String = "", val action: String = "",
-    )
+        /** The state in a word of its own when [tone]'s word would mislead (an idle device is "Idle", a retired peer "Retired"); "" = the tone's word. */
+        val word: String = "",
+    ) {
+        /** What the dot, the detail and the report call this row's state. */
+        val stateWord: String get() = word.ifBlank { tone.word }
+    }
 
     /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
     data class Read(val body: String?, val at: Long, val error: String? = null)
@@ -66,7 +71,11 @@ object HealthBoard {
     data class Stamp(val asOf: Long, val errors: List<String>, val pending: Boolean)
 
     /** What a page is built from. [reads] by source path ([sources]); [vms] the mesh VMs; [entries] the declared containers. */
-    data class In(val vms: List<FleetModel.Vm>, val entries: List<ContainersModel.Entry>, val reads: Map<String, Read>, val now: Long)
+    data class In(
+        val vms: List<FleetModel.Vm>, val entries: List<ContainersModel.Entry>, val reads: Map<String, Read>, val now: Long,
+        /** The mesh peer SoT (data/mesh_peers.json): who is declared, under which hub. Empty = the mesh rows name peers by address only. */
+        val peers: VpnPeers.Decl = VpnPeers.Decl(),
+    )
 
     /** A built page: [rows] in display order (grouped by [Row.group]), [counts] of the fleet behind it, [headline] the verdict or the page name. */
     data class Board(val page: String, val rows: List<Row>, val counts: Map<Tone, Int>, val stamp: Stamp, val headline: String, val tone: Tone, val probe: String = "")
@@ -294,17 +303,17 @@ object HealthBoard {
         return vmRows + meshRows(i)
     }
 
-    /** One row per VM that reported its WireGuard peers. A stale link to another VM degrades the row; a sleeping phone or laptop does not. */
+    /** One row per VM that reported its WireGuard peers, then every declared peer BY NAME under its hub ([peerRows]). A stale link to another VM degrades the row; a sleeping phone or laptop does not. */
     fun meshRows(i: In): List<Row> {
         val read = i.reads[WIREGUARD]
-        val wg = read?.body?.let { NetLive.parseWireguard(it) } ?: return listOf(Row("mesh", INFRA, Tone.UNKNOWN, "WireGuard peers", "not read: ${why(read)}", group = MESH))
-        val vmIps = i.vms.mapNotNull { it.wgIp }.toSet()
-        return wg.map { v ->
+        val wg = read?.body?.let { NetLive.parseWireguard(it) }
+        val head = if (wg == null) listOf(Row("mesh", INFRA, Tone.UNKNOWN, "WireGuard peers", "not read: ${why(read)}", group = MESH)) else wg.map { v ->
             val peers = v.peers.map { p ->
                 val ip = p.allowedIps.firstOrNull().orEmpty()
                 Triple(p, ip, NetLive.handshakeAgeS(p.latestHandshake))
             }
             fun fresh(age: Long?) = age != null && age <= HANDSHAKE_FRESH_S
+            val vmIps = i.vms.mapNotNull { it.wgIp }.toSet()
             val freshN = peers.count { fresh(it.third) }
             val staleVms = peers.filter { !fresh(it.third) && it.second.substringBefore('/') in vmIps }
             val tone = when {
@@ -322,8 +331,117 @@ object HealthBoard {
             val newest = peers.mapNotNull { it.third }.minOrNull()
             Row("mesh:${v.vm}", INFRA, tone, v.vm, reason, newest?.let { span(it) }.orEmpty(), MESH,
                 listOf(Fact("Peers", "${peers.size} ($freshN fresh, handshake within ${HANDSHAKE_FRESH_S / 60} min)")) + peers.map { (p, ip, age) ->
-                    Fact(ip.ifBlank { "peer" }, listOf(age?.let { "handshake ${span(it)} ago" } ?: "no handshake", p.endpoint.ifBlank { "no endpoint" }, p.transfer).filter { it.isNotBlank() }.joinToString(" · "))
+                    Fact(peerLabel(i.peers, ip, p), listOf(age?.let { "handshake ${span(it)} ago" } ?: "no handshake", p.endpoint.ifBlank { "no endpoint" }, p.transfer).filter { it.isNotBlank() }.joinToString(" · "))
                 })
+        }
+        return head + peerRows(i, wg, read)
+    }
+
+    // ── the mesh peers by name, under their hub ─────────────────────────────
+
+    /** The name a live peer goes by: the SoT's id for its address, else "undeclared <key prefix>" (SoT present) or the address (no SoT). */
+    fun peerLabel(d: VpnPeers.Decl, allowedIp: String, p: NetLive.WgPeer): String {
+        val ip = allowedIp.substringBefore('/')
+        val named = d.peers.firstOrNull { x -> ip.isNotBlank() && x.meshes.values.any { it.ip4 == ip } }
+        return when {
+            named != null -> named.id
+            d.declared -> "undeclared " + keyPrefix(p.publicKeyFp).ifBlank { ip.ifBlank { "peer" } }
+            else -> allowedIp.ifBlank { "peer" }
+        }
+    }
+
+    /** The first characters of a key fingerprint ("QGsfr" of "QGsfr…Tuz8="): all an undeclared peer is named by. */
+    fun keyPrefix(fp: String): String = fp.substringBefore('\u2026').take(5)
+
+    private fun inSubnet(p: NetLive.WgPeer, m: VpnPeers.MeshDecl): Boolean =
+        p.allowedIps.any { a -> a.contains('/') && a.substringAfter('/') != "0" && (VpnFramework.inCidr(a.substringBefore('/'), m.subnet) || (m.subnetV6.isNotBlank() && VpnFramework.inCidr(a.substringBefore('/'), m.subnetV6))) }
+
+    /** The live peer that is [f] of a declared peer on [m]: by its address in the mesh, else by its key fingerprint among the peers of that mesh. */
+    fun liveOf(live: NetLive.WgVm, m: VpnPeers.MeshDecl, f: VpnPeers.MeshFacts): NetLive.WgPeer? =
+        live.peers.firstOrNull { pr -> f.ip4.isNotBlank() && pr.allowedIps.any { it.substringBefore('/') == f.ip4 } }
+            ?: live.peers.firstOrNull { pr -> fpSame(f.fingerprint, pr.publicKeyFp) && inSubnet(pr, m) }
+
+    /** Two fingerprints name the same key: the same first five characters and the same last four (the SoT mirror keeps one more trailing character than the hub's short form). */
+    fun fpSame(a: String, b: String): Boolean = a.isNotBlank() && b.isNotBlank() && a.substringBefore('\u2026') == b.substringBefore('\u2026') && a.takeLast(4) == b.takeLast(4)
+
+    /** The word of a handshake: fresh (within [HANDSHAKE_FRESH_S]), stale (older), never (none). */
+    fun handshakeState(age: Long?): String = when { age == null -> "never"; age <= HANDSHAKE_FRESH_S -> "fresh"; else -> "stale" }
+
+    /**
+     * Every peer the mesh SoT declares, BY NAME, under the hub of its mesh ("<hub> · <mesh>"; retired ones under "<hub> · retired"): the state fresh | stale |
+     * never, the handshake age, the endpoint and rx/tx the hub reads. A peer the hub holds that nobody declared is named by its key prefix. A VM that is
+     * stale is degraded, one that never shook hands is down; a sleeping device is "Idle", never a fault; a retired peer is never shown as live (it says
+     * "Retired", and is a fault only if the hub still holds it); a hub that was not read leaves every peer "Not read". No list of peers is kept here.
+     */
+    fun peerRows(i: In, wg: List<NetLive.WgVm>?, read: Read?): List<Row> {
+        val d = i.peers
+        if (!d.declared || d.meshes.isEmpty()) return emptyList()
+        return d.meshes.flatMap { m ->
+            val vm = i.vms.firstOrNull { it.id == m.hubVm || it.alias == m.hub }
+            val live = wg?.firstOrNull { v -> v.vm == m.hub || v.vm == m.hubVm || (vm != null && isVm(v.vm, vm)) }
+            val group = "${m.hub} \u00B7 ${m.id}"
+            val retiredGroup = "${m.hub} \u00B7 retired"
+            val hubWhy = when { wg == null -> why(read); live == null -> "the hub ${m.hub} is not in the answer"; else -> "" }
+            val declared = d.peers.filter { it.meshes.containsKey(m.id) && it.id != m.hub }
+            val seen = HashSet<NetLive.WgPeer>()
+            val rows = declared.map { p ->
+                val f = p.meshes.getValue(m.id)
+                val retired = p.status == "retired"
+                val pr = if (live != null) liveOf(live, m, f) else null
+                if (pr != null) seen += pr
+                val age = pr?.let { NetLive.handshakeAgeS(it.latestHandshake) }
+                val state = handshakeState(age)
+                val vmClass = p.cls == "vm" || p.cls == "hub"
+                val aka = p.aliases.joinToString(", ")
+                val base = buildList {
+                    add(Fact("Peer", p.id))
+                    if (aka.isNotBlank()) add(Fact("Also known as", aka))
+                    add(Fact("Class", p.cls)); add(Fact("Status", p.status)); add(Fact("Mesh", m.id)); add(Fact("Hub", m.hub))
+                    add(Fact("Declared address", f.ip4.ifBlank { "none" })); add(Fact("Declared key", f.fingerprint.ifBlank { "none" }))
+                    if (f.endpoint.isNotBlank()) add(Fact("Declared endpoint", f.endpoint))
+                    if (p.legacyCi) add(Fact("CI identity", "pending retirement" + (p.retireStep?.let { " (step $it)" } ?: "")))
+                    if (p.note.isNotBlank()) add(Fact("Note", p.note))
+                }
+                val liveFacts = if (pr == null) emptyList<Fact>() else listOf(
+                    Fact("Handshake state", state), Fact("Handshake age", age?.let { "${span(it)} ago" } ?: "never"), Fact("Endpoint", pr.endpoint.ifBlank { "none" }),
+                    Fact("Received / sent", pr.transfer.ifBlank { "none" }), Fact("Allowed IPs", pr.allowedIps.joinToString(", ").ifBlank { "none" }), Fact("Live key", pr.publicKeyFp.ifBlank { "not shown" }),
+                )
+                val rid = "peer:${m.id}:${p.id}"
+                val title = p.id
+                val akaText = if (aka.isBlank()) "" else "aka $aka"
+                fun reasonOf(vararg parts: String) = (listOf(akaText) + parts.toList()).filter { it.isNotBlank() }.joinToString(" · ")
+                when {
+                    retired && pr != null -> Row(rid, INFRA, Tone.WARN, title, reasonOf("retired but the hub still holds it", "handshake ${age?.let { span(it) + " ago" } ?: "never"}"), age?.let { span(it) }.orEmpty(), retiredGroup, base + liveFacts, word = "Retired, still live")
+                    retired -> Row(rid, INFRA, Tone.UNKNOWN, title, reasonOf("retired: not a live peer, kept in the SoT"), "", retiredGroup, base, word = "Retired")
+                    p.status == "standby" -> Row(rid, INFRA, Tone.UNKNOWN, title, reasonOf("standby: no tunnel is expected"), "", group, base, word = "Standby")
+                    live == null -> Row(rid, INFRA, Tone.UNKNOWN, title, reasonOf("not read: $hubWhy"), "", group, base)
+                    pr == null -> Row(rid, INFRA, if (vmClass) Tone.DOWN else Tone.WARN, title, reasonOf("declared, not on the hub"), "", group, base, word = "Absent")
+                    else -> {
+                        val tone = when {
+                            state == "fresh" -> Tone.UP
+                            vmClass -> if (state == "stale") Tone.WARN else Tone.DOWN
+                            else -> Tone.UNKNOWN
+                        }
+                        Row(rid, INFRA, tone, title, reasonOf(state, age?.let { "handshake ${span(it)} ago" } ?: "no handshake", pr.endpoint.ifBlank { "no endpoint" }, pr.transfer), age?.let { span(it) } ?: "never", group, base + liveFacts,
+                            word = if (tone == Tone.UNKNOWN) "Idle" else "")
+                    }
+                }
+            }
+            // what the hub holds in this mesh that no declared peer is: a retired one still live was named above; the rest is undeclared, named by its key prefix
+            val extra = live?.peers.orEmpty().filter { it !in seen && inSubnet(it, m) }.map { pr ->
+                val age = NetLive.handshakeAgeS(pr.latestHandshake)
+                val ip = pr.allowedIps.firstOrNull { it.contains('.') || it.contains(':') }.orEmpty().substringBefore('/')
+                val prefix = keyPrefix(pr.publicKeyFp)
+                Row("peer:${m.id}:undeclared:${prefix.ifBlank { ip }}", INFRA, Tone.WARN, "undeclared " + prefix.ifBlank { ip.ifBlank { "peer" } },
+                    listOf("undeclared: the hub holds a peer the SoT does not declare", "key ${prefix.ifBlank { "not shown" }}", handshakeState(age), pr.endpoint.ifBlank { "no endpoint" }, pr.transfer).filter { it.isNotBlank() }.joinToString(" · "),
+                    age?.let { span(it) } ?: "never", group,
+                    listOf(
+                        Fact("Peer", "undeclared"), Fact("Key prefix", prefix.ifBlank { "not shown" }), Fact("Live key", pr.publicKeyFp.ifBlank { "not shown" }), Fact("Mesh", m.id), Fact("Hub", m.hub),
+                        Fact("Handshake state", handshakeState(age)), Fact("Handshake age", age?.let { "${span(it)} ago" } ?: "never"), Fact("Endpoint", pr.endpoint.ifBlank { "none" }),
+                        Fact("Received / sent", pr.transfer.ifBlank { "none" }), Fact("Allowed IPs", pr.allowedIps.joinToString(", ").ifBlank { "none" }),
+                    ), word = "Undeclared")
+            }
+            rows + extra
         }
     }
 

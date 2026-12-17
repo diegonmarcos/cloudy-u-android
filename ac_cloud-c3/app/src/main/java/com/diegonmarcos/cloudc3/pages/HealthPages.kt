@@ -71,6 +71,7 @@ object HealthPageTags {
     const val DETAIL_ACTION = "health_detail_action"
     const val DETAIL_OPEN = "health_detail_open"
     const val DETAIL_CLOSE = "health_detail_close"
+    /** Summary's Export .md and Copy are [ReportTags] of kind [HealthReport.KIND]. */
     fun filter(tone: HealthBoard.Tone?) = "health_filter_${tone?.id ?: "all"}"
     fun row(id: String) = "health_row_$id"
     fun dot(id: String) = "health_dot_$id"
@@ -99,12 +100,12 @@ private fun ink(t: HealthBoard.Tone): Color {
 
 /** The status dot: filled in the state's colour, a hollow ring when the state was not read; the state's word is its description. */
 @Composable
-private fun StateDot(t: HealthBoard.Tone, tag: String? = null) {
+private fun StateDot(t: HealthBoard.Tone, tag: String? = null, word: String = t.word) {
     val c = ink(t)
     Box(
         Modifier.padding(end = KitStoreRow.gap).size(DOT).clip(CircleShape)
             .then(if (t == HealthBoard.Tone.UNKNOWN) Modifier.border(1.5.dp, c, CircleShape) else Modifier.background(c))
-            .semantics { contentDescription = t.word }
+            .semantics { contentDescription = word }
             .then(if (tag == null) Modifier else Modifier.testTag(tag)),
     )
 }
@@ -129,7 +130,7 @@ private fun Caption(text: String, color: Color = LocalKitPalette.current.textSec
 
 /** The ONE header of every Health page: verdict or page name, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun HealthHeader(ui: HealthPageUi, filter: HealthBoard.Tone?, onFilter: ((HealthBoard.Tone?) -> Unit)?, onRefresh: () -> Unit) {
+private fun HealthHeader(ui: HealthPageUi, filter: HealthBoard.Tone?, onFilter: ((HealthBoard.Tone?) -> Unit)?, onRefresh: () -> Unit, report: ReportController?) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -149,6 +150,8 @@ private fun HealthHeader(ui: HealthPageUi, filter: HealthBoard.Tone?, onFilter: 
             if (b.stamp.errors.size > MAX_ERRORS) Caption("and ${b.stamp.errors.size - MAX_ERRORS} more sources failed", p.warn)
         }
         if (ui.note.isNotBlank()) Caption(ui.note, p.warn, HealthPageTags.NOTE)
+        // Summary only: the report of ALL five pages (Export .md, Copy)
+        if (b.page == HealthBoard.SUMMARY && report != null) ReportBar(report, Modifier.padding(top = KitStoreRow.tight))
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.gap)) {
             if (onFilter != null) StatePill("All ${b.counts.values.sum()}", filter == null, HealthPageTags.filter(null)) { onFilter(null) }
             HealthBoard.Tone.values().forEach { t ->
@@ -177,7 +180,7 @@ fun HealthRow(r: HealthBoard.Row, onClick: () -> Unit) {
     val loud = r.tone == HealthBoard.Tone.DOWN || r.tone == HealthBoard.Tone.WARN
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(HealthPageTags.row(r.id))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV), verticalAlignment = Alignment.CenterVertically) {
-            StateDot(r.tone, HealthPageTags.dot(r.id))
+            StateDot(r.tone, HealthPageTags.dot(r.id), r.stateWord)
             Column(Modifier.weight(1f)) {
                 Text(r.title, color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(r.reason, color = if (loud) ink(r.tone) else p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -196,11 +199,11 @@ fun HealthDetail(r: HealthBoard.Row, onAction: () -> Unit, onOpenUrl: (String) -
     val shape = RoundedCornerShape(KitStoreRow.gap)
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp).testTag(HealthPageTags.DETAIL)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StateDot(r.tone)
+            StateDot(r.tone, null, r.stateWord)
             Text(r.title, color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Close", color = p.accent, fontSize = KitStoreRow.body, modifier = Modifier.clickable(onClick = onClose).padding(KitStoreRow.tight).testTag(HealthPageTags.DETAIL_CLOSE))
         }
-        Caption(listOf(r.tone.word, HealthBoard.label(r.page), r.group, r.metric).filter { it.isNotBlank() }.distinct().joinToString(" · "), ink(r.tone))
+        Caption(listOf(r.stateWord, HealthBoard.label(r.page), r.group, r.metric).filter { it.isNotBlank() }.distinct().joinToString(" · "), ink(r.tone))
         Text(r.reason, color = p.textPrimary, fontSize = KitStoreRow.body, modifier = Modifier.padding(top = KitStoreRow.tight, bottom = KitStoreRow.gap))
         r.facts.forEach { f ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag(HealthPageTags.fact(f.key))) {
@@ -240,6 +243,7 @@ fun HealthPageScreen(
     focus: String? = null,
     onFocusTaken: () -> Unit = {},
     detailHost: HealthDetailHost = { onDismiss, content -> HealthSheet(onDismiss, content) },
+    report: ReportController? = null,
 ) {
     val b = ui.board
     val summary = b.page == HealthBoard.SUMMARY
@@ -251,7 +255,7 @@ fun HealthPageScreen(
     val shown = remember(b.rows, filter, summary) { HealthBoard.grouped(HealthBoard.filter(b.rows, if (summary) null else filter)) }
     val onFilter: ((HealthBoard.Tone?) -> Unit)? = if (summary) null else ({ t: HealthBoard.Tone? -> filter = t })
     Column(Modifier.fillMaxSize().testTag(HealthPageTags.ROOT)) {
-        HealthHeader(ui, filter, onFilter, onRefresh)
+        HealthHeader(ui, filter, onFilter, onRefresh, report)
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(HealthPageTags.LIST)) {
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows) }
@@ -322,7 +326,14 @@ class HealthPageFragment : KitComposeFragment() {
         val reads = HealthStore.reads
         val version = ContainersSource.version
         val now = remember(reads) { System.currentTimeMillis() }
-        val board = remember(page, reads, version) { HealthBoard.build(page, HealthBoard.In(vms, ContainersSource.current().entries, reads, now)) }
+        val board = remember(page, reads, version) { HealthBoard.build(page, HealthBoard.In(vms, ContainersSource.current().entries, reads, now, Declarations.meshPeers)) }
+        // the report of all five pages: loads what is not loaded (or keeps the cached copy, marked with its as-of), then reads exactly what the pages read
+        val report = rememberReport(HealthReport.KIND) {
+            val all = HealthBoard.sources(HealthBoard.SUMMARY, vms.map { it.id }).map { it.second }
+            HealthStore.prime(ctx, all)
+            HealthStore.refresh(ctx, all, force = false)
+            HealthReport.build(HealthBoard.In(vms, ContainersSource.current().entries, HealthStore.reads, System.currentTimeMillis(), Declarations.meshPeers))
+        }
         HealthPageScreen(
             HealthPageUi(board, now, HealthStore.busy, if (page == HealthBoard.ENGINES) HealthStore.note else ""),
             onRefresh = { scope.launch { HealthStore.refresh(ctx, paths, force = true) } },
@@ -331,6 +342,7 @@ class HealthPageFragment : KitComposeFragment() {
             onOpenUrl = { url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) },
             focus = HealthStore.focus,
             onFocusTaken = { HealthStore.focus = null },
+            report = report,
         )
     }
 
