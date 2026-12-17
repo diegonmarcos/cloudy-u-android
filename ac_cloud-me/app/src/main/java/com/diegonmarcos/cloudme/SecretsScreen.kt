@@ -56,12 +56,12 @@ fun SecretsScreen(secretType: String, modifier: Modifier = Modifier) {
         is BuroState.SignedOut -> MeNote("Sign in with GitHub", BuroData.PENDING, modifier)
         is BuroState.NoAccess -> MeNote("No access", s.reason, modifier)
         is BuroState.Error -> MeNote("Could not load secrets", s.message, modifier)
-        is BuroState.Ready -> SecretsTable(type, s.json, s.fromCache, modifier)
+        is BuroState.Ready -> SecretsTable(type, s.json, s.fromCache, s.note, modifier)
     }
 }
 
 @Composable
-private fun SecretsTable(type: SecretType, exportJson: String, fromCache: Boolean, modifier: Modifier) {
+private fun SecretsTable(type: SecretType, exportJson: String, fromCache: Boolean, note: String, modifier: Modifier) {
     val folders = remember(exportJson) { VaultwardenMapping.folders(exportJson) }
     var byFolder by remember { mutableStateOf(false) }
     var folder by remember { mutableStateOf(folders.firstOrNull()) }
@@ -73,6 +73,7 @@ private fun SecretsTable(type: SecretType, exportJson: String, fromCache: Boolea
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(type.label, color = colorResource(R.color.me_text), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (fromCache) Text("Last known good (offline copy)", color = colorResource(R.color.me_text_dim), fontSize = 12.sp)
+        if (note.isNotBlank()) Text(note, color = colorResource(R.color.me_text_dim), fontSize = 12.sp, modifier = Modifier.testTag("me:secrets:source"))   // #2172 the repo on this phone, or why the online copy shows
 
         // scope control: All | By Folders
         Row(Modifier.padding(top = 10.dp)) {

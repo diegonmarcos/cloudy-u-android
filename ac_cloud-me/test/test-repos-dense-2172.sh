@@ -19,7 +19,9 @@ def rd(p): return open(p, encoding='utf-8').read()
 def js(p): return json.load(open(p, encoding='utf-8'))
 T = {'bj': js(ME + 'build.json'), 'tabs': rd(C + 'ProfileTabs.kt'), 'dense': rd(C + 'ProfileDense.kt'), 'repos': rd(C + 'CloudMeRepos.kt'), 'folders': rd(C + 'RepoFolders.kt'), 'screen': rd(C + 'RepoFoldersScreen.kt'),
      'sec': rd(C + 'SectionScreen.kt'), 'gradle': rd(ME + 'app/build.gradle'), 'door': rd(root + '/ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoDoor.kt'),
-     'jvm': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/ReposView2172Test.kt'), 'files': {}}
+     'jvm': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/ReposView2172Test.kt'), 'files': {},
+     'src': rd(C + 'BuroRepoSource.kt'), 'loader': rd(C + 'BuroPackLoader.kt'), 'app': rd(C + 'App.kt'), 'sscr': rd(C + 'SecretsScreen.kt'), 'bscr': rd(C + 'BuroScreens.kt'), 'data': rd(C + 'BuroData.kt'),
+     'jvm2': rd(ME + 'app/src/test/java/com/diegonmarcos/cloudme/BuroRepoSource2172Test.kt')}
 for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME + 'data/ui')] = js(dp + '/' + f)
@@ -132,6 +134,18 @@ def check(n, T):
             if p not in [x['id'] for x in flat(sec(bj, s)['pages'])]: f.append('%s does not declare page %s' % (s, p))
         if 'ACTION' in T['screen'] and 'writeFile' in T['screen']: f.append('the viewer writes')
         if re.search(r'writeFile|\.commit\(|\.push\(|handKeys', T['screen']): f.append('the viewer is not read-only')
+    elif n == 'R10':
+        nc = lambda x: re.sub(r'/\*.*?\*/|//[^\n]*', '', x, flags=re.S)
+        if re.search(r'cloud-me[-_](?:pvt|pub)', nc(T['loader'])): f.append('BuroPackLoader still names a repo literally')
+        if 'ROLE_OF' not in T['loader'] or 'CloudMeRepos.role(d, r)?.repo' not in T['loader']: f.append('the pack to repo mapping is not role plus the declaration')
+        if 'BuroRepoFirst(BuroRepoSource(), BuroPackLoader(' not in T['app']: f.append('App does not install the repo-first source')
+        sr = T['src']
+        for k in ('buro-pack/packs.json', 'dr.read(path, file', 'fromRepo = true', 'class BuroRepoFirst', 'Clone it in Profile > Repos > Cloud Me', 'showing the online copy', 'Repo not on this phone'):
+            if k not in sr: f.append('BuroRepoSource lost %r' % k)
+        if re.search(r'writeFile|\.commit\(|\.push\(|handKeys', sr): f.append('the repo source is not read-only')
+        if 'note' not in T['data'] or 's.note' not in T['sscr'] or 's.note' not in T['bscr']: f.append('a page does not show where its data came from')
+        for k in ('read the same datasets from the repo tree as from the signed pack', 'falls back to the online copy and says so', 'the repo name comes from the declaration'):
+            if k not in T['jvm2']: f.append('the JVM test "%s" is missing' % k)
     elif n == 'R9':
         import base64
         secs = []
@@ -146,7 +160,7 @@ def check(n, T):
     return f
 TITLES = {'R1': 'the empty-Private cause is gone: no shared row cap, Private first', 'R2': 'Private open, Public folded, rows virtualised', 'R3': 'no Details card, every detail view reachable from a toolbar menu',
           'R4': 'one-line rows, small actions, no cards or pills', 'R5': 'Profile = Connect | Repos | Sync and Configs = Android | Desktop | Infra as bar pages; Repos = All | Cloud Me', 'R6': 'the five repos are declared once, the code names none',
-          'R7': 'viewers derive folders from the fetched tree, mark sections without a folder, read only', 'R8': 'the JVM tests exist', 'R9': 'the baked sections blob stays under the javac constant cap'}
+          'R7': 'viewers derive folders from the fetched tree, mark sections without a folder, read only', 'R8': 'the JVM tests exist', 'R9': 'the baked sections blob stays under the javac constant cap', 'R10': 'the private sections read the cloned repo first, the online copy only as a said fallback, names from the declaration'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, T); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r[:6])))); fails += bool(r)
@@ -191,6 +205,11 @@ mut('the door cannot list', 'R7', rep('door', 'fun list(', 'fun lst('))
 mut('the viewer writes', 'R7', rep('screen', 'client.readFile(row.path, ""', 'client.writeFile(row.path, ""'))
 mut('a viewer page is gone', 'R7', lambda t: t['files'].pop('id/vault-repo.json'))
 mut('prose is put into the sections', 'R9', lambda t: sec(t['bj'], 'me-sync').__setitem__('_doc', 'x' * 6000))
+mut('the loader names a repo again', 'R10', rep('loader', 'fun roleOf', 'val x = "cloud-me-pvt-vault"; fun roleOf'))
+mut('the repo-first source is not installed', 'R10', rep('app', 'BuroRepoFirst(BuroRepoSource(), ', '('))
+mut('the fallback does not say where to clone', 'R10', rep('src', 'Clone it in Profile > Repos > Cloud Me', 'x'))
+mut('the repo source stops reading packs.json', 'R10', rep('src', 'buro-pack/packs.json', 'x.json'))
+mut('Secrets stops showing its source', 'R10', rep('sscr', 's.note', '""'))
 mut('the JVM test is dropped', 'R8', rep('jvm', 'no group is cut', 'x'))
 print('== RESULT: %d failed ==' % fails); sys.exit(1 if fails else 0)
 PY

@@ -91,6 +91,8 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
 
     /** Exchange: [from] [amount] to [to], handed to the Exchange page once it is shown (a History tap). */
     var exchangeJump by mutableStateOf<Triple<String, String, String>?>(null)
+    /** TEMPORARY trace (#2160 diagnosis of the History reopen): what ExchangeMode saw. */
+    @Volatile var dbg: String = ""
 
     fun openExchange(modeId: String, from: String, amount: String, to: String) {
         val m = Declarations.mode(modeId) ?: return

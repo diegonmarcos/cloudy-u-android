@@ -42,7 +42,7 @@ fun IdddScreen(view: String, modifier: Modifier = Modifier) {
         is BuroState.SignedOut -> MeNote("Sign in with GitHub", BuroData.PENDING, modifier)
         is BuroState.NoAccess -> MeNote("No access", s.reason, modifier)
         is BuroState.Error -> MeNote("Could not load", s.message, modifier)
-        is BuroState.Ready -> MeNote(title, "Loaded from me-iddd (${if (s.fromCache) "offline copy" else "live"}). " +
+        is BuroState.Ready -> MeNote(title, "Loaded from me-iddd (${if (s.fromRepo) "the repo on this phone" else if (s.fromCache) "offline copy" else "live"}). " + (if (s.note.isBlank()) "" else s.note + " ") +
             "Values that identify a card or field are shown; full numbers open a per-row popup.", modifier)
     }
 }
