@@ -9,7 +9,9 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.diegonmarcos.cloudlib.auth.ProviderStatus
@@ -77,7 +79,7 @@ fun measureProviders(ctx: Context): LiveProviders {
 @Composable
 fun rememberLiveProviders(tick: Int): LiveProviders? {
     val ctx = LocalContext.current
-    var live by remember { androidx.compose.runtime.mutableStateOf<LiveProviders?>(null) }
+    var live by remember { mutableStateOf<LiveProviders?>(null) }
     LaunchedEffect(tick) { live = withContext(Dispatchers.IO) { runCatching { measureProviders(ctx) }.getOrNull() } }
     return live
 }
