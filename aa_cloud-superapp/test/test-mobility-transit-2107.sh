@@ -8,7 +8,7 @@
 #      equal Transit.Mode; the Overpass query holds each declared OSM filter
 #   T3 the panel kind is dispatched to TransitCard.Body with the pull epoch and is pull-refreshable
 #   T4 the sources: Overpass keyless; the departures from the fleet MOTIS (#2107 decision 2026-12-14), whose public base and mesh name equal
-#      ac_cloud-account/build.json::fleet_endpoints motis-api and Transit/TransitStore, read through the shared fleet transport
+#      aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints motis-api and Transit/TransitStore, read through the shared fleet transport
 #      (FleetHttp.routed), with its feeds' attribution link; Transitous kept declared with an EMPTY endpoint and named in no code
 #   T5 the BackgroundNet job mobility-transit and the store mobility-transit (shared_prefs/mobility_transit.xml) are declared and used
 #   T6 every string the cards use is in values/ and values-es/
@@ -20,7 +20,7 @@ ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 D=app/src/main/java/com/diegonmarcos/superapp
 FILES="boards/mobility/Transit.kt boards/mobility/TransitStore.kt boards/mobility/TransitCard.kt launcher/AggregatorPanels.kt launcher/AggregatorModel.kt"
-ACCT="$APP/../ac_cloud-account/build.json"
+ACCT="$APP/../aa_cloud-superapp/data/fleet-endpoints.json"
 check() { python3 - "$1" "${2:-$ACCT}" <<'PY'
 import json, os, re, sys
 app = sys.argv[1]; D = "app/src/main/java/com/diegonmarcos/superapp"

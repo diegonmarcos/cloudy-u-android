@@ -51,7 +51,7 @@
   ],
   "min_reason_chars": 30,
   "repo_prefix": "https://github.com/diegonmarcos/cloudy-u-android/tree/main/",
-  "endpoints": "ac_cloud-account/build.json",
+  "endpoints": "aa_cloud-superapp/data/fleet-endpoints.json",
   "webserver": "ac_cloud-c3-webserver/build.json",
   "licences": "licenses/curated.json",
   "scaffold_call": "NavBarTopFirstRowScaffold(",
