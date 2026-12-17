@@ -4,7 +4,7 @@
  "sot": {
   "file": "mesh.json",
   "schema": "wg-mesh-decl/v2",
-  "sha256": "d00fcb705285efae19e96480b29975acc6eda475d4a6f970dc33a1afa82f1ec1"
+  "sha256": "2318b48e98d967fb448b96e0acc8d60f90a460a89e6ed52fc6cb414b8e0dc1a4"
  },
  "rule": "Only a peer declared in mesh.json (a reviewed commit) can be a peer. A token, an API or a CI secret never creates one.",
  "classes": [
