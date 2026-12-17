@@ -175,8 +175,8 @@
           "why": "Opens a person's chat in one tap."
         },
         {
-          "app": "ac_cloud-account",
-          "why": "Signs in to the fleet and holds the tokens and secrets this app reads."
+          "app": "aa_cloud-superapp",
+          "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."
         }
       ],
       "credits": "Upstream: Mattermost Mobile (github.com/mattermost/mattermost-mobile), Apache-2.0, by Mattermost Inc. The fleet build adds the fleet's sign-in, update, crash and configs libraries; upstream authors keep their copyright."

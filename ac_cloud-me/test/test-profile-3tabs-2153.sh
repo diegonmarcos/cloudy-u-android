@@ -22,11 +22,11 @@ def rd(p): return open(p, encoding='utf-8').read()
 fx = js(ME + 'test/data/profile-before-3tabs-2153.json')
 T = {'bj': js(ME + 'build.json'), 'files': {}, 'tabs': rd(C + 'ProfileTabs.kt'), 'pages': rd(C + 'AccountPages.kt'), 'repos': rd(C + 'ConnectReposScreen.kt'), 'keys': rd(C + 'ConnectKeysScreen.kt'), 'sync': rd(C + 'SyncScreens.kt'),
      'ui': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSourceUi.kt'), 'vs': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/VaultSource.kt'), 'links': [], 'gradle': rd(ME + 'app/build.gradle'), 'scan': rd(C + 'ProfileScan.kt'), 'sections': rd(C + 'Sections.kt'), 'pl': rd(LIB + 'ProviderList.kt'), 'rows': rd(LIB + 'ProfileRows.kt'), 'idn': rd(LIB + 'ProfileIdentity.kt'), 'cw': rd(LIB + 'ConnectWays.kt'), 'run': rd(C + 'SyncRun.kt'), 'sec': rd(C + 'SectionScreen.kt'),
-     'idtest': rd(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') if os.path.exists(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') else ''}
+     'idtest': rd(root + '/ac_cloud-me/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') if os.path.exists(root + '/ac_cloud-me/app/src/test/java/com/diegonmarcos/superapp/profile/ProfileIdentityTest.kt') else ''}
 for dp, _, fs in os.walk(ME + 'data/ui/me-profile'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME + 'data/ui/me-profile')] = js(dp + '/' + f)
-for base in ('ac_cloud-account/app/src', 'ac_cloud-account/build.json', 'ac_cloud-drive/app/src/main', 'ac_cloud-drive/build.json', 'aa_cloud-superapp/build.json', 'ac_cloud-me/app/src/main', 'ab_cloud-libs-shared/libs/fleet-endpoints/src/main', '1_cicd/src/data/nav-shape.json'):
+for base in ('z_archive/ac_cloud-account/app/src', 'z_archive/ac_cloud-account/build.json', 'ac_cloud-drive/app/src/main', 'ac_cloud-drive/build.json', 'aa_cloud-superapp/build.json', 'ac_cloud-me/app/src/main', 'ab_cloud-libs-shared/libs/fleet-endpoints/src/main', '1_cicd/src/data/nav-shape.json'):
     p = os.path.join(root, base); fl = [p] if os.path.isfile(p) else [os.path.join(d, f) for d, _, fs in os.walk(p) for f in fs if f.endswith(('.kt', '.json'))]
     for f in fl:
         for m in re.finditer(r'page:me-profile/([\w-]+)', rd(f)): T['links'].append((os.path.relpath(f, root), m.group(1)))

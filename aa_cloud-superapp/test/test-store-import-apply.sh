@@ -85,7 +85,7 @@ phone = rd(os.path.join(lib, "appstore/src/main/java/com/diegonmarcos/superapp/a
 (ok if re.search(r"override fun onResume\(\) \{[^}]*StoreImport\.takePending\(\)\?\.let \{ importText\(it\) \}", phone, re.S) else bad)("the Phone page consumes it on resume through importText")
 (ok if re.search(r"private fun importFrom\(uri: Uri\)[\s\S]*?importText\(it\)", phone) and "AppInventory.plan(wanted" in phone.split("private fun importText")[1] else bad)("a picked file takes the SAME importText → AppInventory.plan → StoreImport.show path")
 store = rd(os.path.join(root, "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/MainActivity.kt"))
-acct = rd(os.path.join(root, "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/App.kt"))
+acct = rd(os.path.join(root, "z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/App.kt"))
 hand = rd(os.path.join(app, "app/src/main/java/com/diegonmarcos/superapp/apps/CloudStoreHandoff.kt"))
 (ok if "getStringExtra(StoreImport.EXTRA_IMPORT)?.let { StoreImport.pending = it }" in store else bad)("Cloud Store reads StoreImport.EXTRA_IMPORT off its OPEN Intent into StoreImport.pending")
 (ok if "putExtra(StoreImport.EXTRA_IMPORT, StoreImport.takePending())" in acct else bad)("Cloud Account's open() carries the hand-off on the OPEN Intent")

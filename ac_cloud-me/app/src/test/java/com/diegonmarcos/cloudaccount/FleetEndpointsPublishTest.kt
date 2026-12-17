@@ -140,7 +140,7 @@ class FleetEndpointsPublishTest {
     }
 
     @Test fun theVaultIsDeclaredMtlsSoItIsNeverRoutedOntoAMeshNameAndNeverGetsTheBearer() {
-        val services = FleetEndpointsContract.parseDecl(java.io.File("../build.json").readText().let { org.json.JSONObject(it).getJSONObject("fleet_endpoints").toString() })
+        val services = FleetEndpointsContract.parseDecl(java.io.File("../../aa_cloud-superapp/data/fleet-endpoints.json").readText().let { org.json.JSONObject(it).getJSONObject("fleet_endpoints").toString() })
         val vault = services.single { it.kind == "vault" }
         assertEquals(FleetEndpointsContract.AUTH_MTLS, vault.auth)
         assertEquals("https://vault.diegonmarcos.com", vault.publicUrl())

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2091 phase 4): Cloud Me is the sign-in owner, Cloud Account is the door, no session is lost on the way.
 #   O1 owner     SignInOwner.isOwner is Cloud Me's package (the one SignInContract.OWNER_PACKAGE names, the applicationId of ac_cloud-me), isDoor is Cloud Account's; the flows other apps ask (mail OAuth) run in the owner or the door only
-#   O2 policy    1_cicd's sign-in-owner-guard names ac_cloud-me as owner and ac_cloud-account as the declared door, requires the owner to hold the engine binding, the forward and the owner check, and allows no other libs:account host
+#   O2 policy    1_cicd's sign-in-owner-guard names ac_cloud-me as owner and aa_cloud-superapp (#2159, it replaced Cloud Account) as the declared door host, requires the owner to hold the engine binding, the forward and the owner check, and allows no other libs:account host
 #   O3 door      Cloud Account's provider answers the sign-in state and the session from Cloud Me first and from its own copy second; its OPEN intent forwards to Cloud Me; Cloud Me's vaultstore answers both and only to Cloud Account
 #   O4 sessions  the migration runs after the stores in Cloud Me's App, is gated like the store export (Cloud Me only, the revocable grant, a salt), verifies against a manifest, keeps the portal's own expiry, logs and reports no value
 #   O5 pages     the three Cloud Account sign-in pages, Drive and Fleet Data are Cloud Me pages (the parity rows say native_page) and Cloud Account links to Cloud Me
@@ -16,7 +16,7 @@ L = 'ab_cloud-libs-shared/libs/'; PR = L + 'account/src/main/java/com/diegonmarc
 T = {'owner': rd(PR + 'SignInOwner.kt'), 'contract': rd(L + 'fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/SignInContract.kt'),
      'gradle': rd('ac_cloud-me/app/build.gradle'), 'policy': json.loads(rd('1_cicd/src/data/sign-in-owner-guard.json')), 'data': rd(PR + 'AccountData.kt'),
      'vault': rd(PR + 'VaultMigration.kt'), 'mig': rd(PR + 'SignInMigration.kt'), 'lease': rd(PR + 'SessionLease.kt'), 'app': rd('ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/App.kt'),
-     'main': rd('ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'bj': json.loads(rd('ac_cloud-me/build.json')),
+     'main': rd('z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'bj': json.loads(rd('ac_cloud-me/build.json')),
      'mail1': rd(PR + 'MailOAuthSessions.kt'), 'mail2': rd(PR + 'MailOAuthCodeSessions.kt'), 'mail3': rd(PR + 'MailOAuthCodeActivity.kt')}
 def check(n, T):
     f = []
@@ -32,11 +32,11 @@ def check(n, T):
     elif n == 'O2':
         p = T['policy']
         if p.get('owner') != 'ac_cloud-me': f.append('the policy owner is %s' % p.get('owner'))
-        if 'ac_cloud-account' not in (p.get('owner_delegates') or {}): f.append('Cloud Account is not the declared door')
+        if 'aa_cloud-superapp' not in (p.get('owner_delegates') or {}): f.append('the SuperApp is not the declared door host (#2159)')
         held = {h['file']: ' '.join(h['needles']) for h in p.get('owner_must_hold', [])}
         if 'project(\':libs:account\')' not in held.get('ac_cloud-me/app/build.gradle', ''): f.append('the owner is not required to host libs:account')
         if 'login_poll_ms' not in held.get('ac_cloud-me/build.json', ''): f.append('the owner is not required to bind engines.gh')
-        if 'SignInOwner.forward(this' not in ' '.join(v for k, v in held.items() if k.startswith('ac_cloud-account/')): f.append('the door is not required to forward')
+        if 'class AccountDoorProvider : AccountData.Provider()' not in ' '.join(v for k, v in held.items() if k.startswith('aa_cloud-superapp/')): f.append('the door host is not required to be the shared provider')
         if 'OWNER_PACKAGE' not in held.get(PR + 'SignInOwner.kt', ''): f.append('the owner check is not required')
         # #2159 the SuperApp is the one declared DOOR HOST (it links libs:account for the doors only); any other allowance is a second host
         extra = [a for a in (p.get('owner_only_libs_allowed') or []) if a.get('path') != 'aa_cloud-superapp/']

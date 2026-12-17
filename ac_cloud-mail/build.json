@@ -1034,8 +1034,8 @@
           "why": "The full task and calendar app."
         },
         {
-          "app": "ac_cloud-account",
-          "why": "Signs in to the fleet and holds the tokens and secrets this app reads."
+          "app": "aa_cloud-superapp",
+          "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."
         }
       ],
       "credits": "Upstream: Sterna Mail, GPL-3.0, by its open-source contributors. The fleet build adds the news, tasks, chat, video and contacts tabs and the fleet's sign-in, update, crash and configs libraries."

@@ -8,7 +8,6 @@
   ],
   "never": [
     "ac_cloud-me/",
-    "ac_cloud-account/",
     "ab_cloud-libs-shared/libs/account-ui/"
   ],
   "legacy": {}

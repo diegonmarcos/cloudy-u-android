@@ -14,12 +14,6 @@
       "asset": "Cloud-Store"
     },
     {
-      "app": "ac_cloud-account",
-      "ship": "ship-cloud-account.yml",
-      "artifact": "Cloud-Account-",
-      "asset": "Cloud-Account"
-    },
-    {
       "app": "ac_cloud-shopping",
       "ship": "ship-cloud-shopping.yml",
       "artifact": "Cloud-Shopping-",

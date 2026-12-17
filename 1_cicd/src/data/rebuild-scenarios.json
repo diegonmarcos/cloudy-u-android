@@ -482,19 +482,6 @@
       }
     },
     {
-      "id": "ac_cloud-account/web (#876: the page ships alone)",
-      "files": [
-        "ac_cloud-account/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudaccount/web/Main.kt"
-      ],
-      "expect": {
-        "apps": 1,
-        "libs": 0,
-        "rootfs": 0,
-        "ship": 1,
-        "refresh": 0
-      }
-    },
-    {
       "id": "ac_cloud-browser/web (#876: the page ships alone)",
       "files": [
         "ac_cloud-browser/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudbrowser/web/Main.kt"

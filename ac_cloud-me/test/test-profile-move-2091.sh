@@ -20,7 +20,7 @@ for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME + 'data/ui')] = js(dp + '/' + f)
 # the sources that name a Cloud Me page: no old Profile target may be left in them
-for base in ('ac_cloud-account/app/src', 'ac_cloud-account/build.json', 'ac_cloud-drive/app/src/main', 'ac_cloud-drive/build.json', 'aa_cloud-superapp/build.json', 'ac_cloud-me/app/src/main', 'ac_cloud-me/build.json',
+for base in ('z_archive/ac_cloud-account/app/src', 'z_archive/ac_cloud-account/build.json', 'ac_cloud-drive/app/src/main', 'ac_cloud-drive/build.json', 'aa_cloud-superapp/build.json', 'ac_cloud-me/app/src/main', 'ac_cloud-me/build.json',
              'ab_cloud-libs-shared/libs/fleet-endpoints/src', '1_cicd/src/data/nav-shape.json'):
     p = os.path.join(root, base); fl = [p] if os.path.isfile(p) else [os.path.join(d, f) for d, _, fs in os.walk(p) for f in fs if f.endswith(('.kt', '.json'))]
     for f in fl:

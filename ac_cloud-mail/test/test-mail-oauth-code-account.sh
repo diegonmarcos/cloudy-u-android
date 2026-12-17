@@ -20,9 +20,9 @@ BR="$APP/app/src/main/kotlin/app/sterna/fleet/CloudAccountOAuthBroker.kt"
 OC="$APP/core/jmap/src/main/kotlin/app/sterna/core/jmap/OAuthClient.kt"
 MR="$APP/core/data/src/main/kotlin/app/sterna/core/data/mail/MailRepository.kt"
 AD="$PROF/AccountData.kt"; SES="$PROF/MailOAuthCodeSessions.kt"; ACT="$PROF/MailOAuthCodeActivity.kt"
-MF="$ROOT/ac_cloud-account/app/src/main/AndroidManifest.xml"
+MF="$ROOT/aa_cloud-superapp/app/src/main/AndroidManifest.xml"   # #2159 the SuperApp serves the MAIL_OAUTH_CODE door now
 FILES=("$SIGN" "$RED" "$CS" "$BR" "$OC" "$MR" "$AD" "$SES" "$ACT" "$MF")
-TESTS=("$ROOT/ac_cloud-account/app/src/test/java/com/diegonmarcos/cloudaccount/MailOAuthCodeSessionsTest.kt" "$ROOT/ac_cloud-account/app/src/test/java/com/diegonmarcos/cloudaccount/MailOAuthProviderTest.kt"
+TESTS=("$ROOT/ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudaccount/MailOAuthCodeSessionsTest.kt" "$ROOT/ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudaccount/MailOAuthProviderTest.kt"
        "$LIBS/fleet-endpoints/src/test/kotlin/com/diegonmarcos/superapp/fleetendpoints/MailOAuthContractTest.kt" "$APP/app/src/test/kotlin/app/sterna/ui/connect/OAuthRedirectTest.kt"
        "$APP/app/src/test/kotlin/app/sterna/ui/connect/OAuthCodeWiringTest.kt" "$APP/app/src/test/kotlin/app/sterna/fleet/CloudAccountOAuthBrokerTest.kt")
 for f in "${FILES[@]}" "${TESTS[@]}"; do [ -f "$f" ] || { echo "FAIL: $f missing - this tester is unrun, not passing"; exit 1; }; done

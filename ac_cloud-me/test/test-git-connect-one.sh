@@ -55,7 +55,6 @@ mutate() {  # mutate <label> <relative new file> <content>
 }
 echo "-- mutations --"
 mutate "Cloud Me builds its own GitHub credential" "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Own.kt" 'val a = GitAuth.Https("x", "y")'
-mutate "Cloud Account clones with the engine" "ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/Own.kt" 'GitEngine.clone(ctx, u, d)'
 mutate "a new app builds a JGit credentials provider" "ac_cloud-notes/app/src/main/java/x/Own.kt" 'UsernamePasswordCredentialsProvider("u", "t")'
 mutate "Cloud Me imports JGit" "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Own.kt" 'import org.eclipse.jgit.api.Git'
 mutate "Cloud Drive builds its own GitHub credential" "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/Own.kt" 'val a = GitAuth.Https("o", "t")'

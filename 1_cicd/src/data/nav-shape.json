@@ -456,7 +456,6 @@
   },
   "_doc_external_page_targets": "#2091 a `page:<section>/<page>` literal in an app's source that opens a page of ANOTHER fleet app (Cloud Account and Cloud Drive link to Cloud Me > Profile > Connect through Cloud Me's `shortcut_action` grammar). N4 accepts it only when it is listed here for that app with the target app, and checks the target app's build.json ui.sections declares that section and page. Never a way to name a page that exists nowhere.",
   "external_page_targets": {
-    "ac_cloud-account": {"page:me-profile/connect": "ac_cloud-me", "page:me-profile/sync": "ac_cloud-me"},
     "aa_cloud-superapp": {"page:me-profile/connect": "ac_cloud-me", "page:me-profile/sync": "ac_cloud-me", "page:me-profile/sync-import-configs": "ac_cloud-me"},
     "ac_cloud-drive": {"page:me-profile/connect-drive-setup": "ac_cloud-me", "page:me-profile/connect-git": "ac_cloud-me", "page:me-profile/connect-fsync": "ac_cloud-me", "page:me-profile/connect-rclone": "ac_cloud-me"}
   }

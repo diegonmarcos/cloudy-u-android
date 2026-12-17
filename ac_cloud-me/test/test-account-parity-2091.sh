@@ -2,7 +2,7 @@
 # Tester (#2091 P3, P7 parity, step 4): layout v5.1. Every one of Cloud Account's 43 pages (the pre-reduction tree, pinned in test/data/account-ui-before-step4-2091.json) lands in Cloud Me (or stays in Cloud Account as About), nothing of
 # Cloud Account, Cloud Me or Cloud Drive's Configs is removed, and the Connect tree, providers and links are what the design declares.
 #   P1 coverage  every Account leaf page of the pre-reduction tree (the fixture) has exactly one ui.account_parity row, no row names an unknown page, and that page list equals the pre-2091 baseline
-#   A  reduced   (#2091 step 4) ac_cloud-account/build.json::ui is the link (connect/cloud-me) plus Configs General | Perms | About: no other page is declared there any more; test-account-fields-2091.sh proves each of them is Cloud Me's
+#   A  reduced   (#2091 step 4) z_archive/ac_cloud-account/build.json::ui is the link (connect/cloud-me) plus Configs General | Perms | About: no other page is declared there any more; test-account-fields-2091.sh proves each of them is Cloud Me's
 #   P2 target    the row's Cloud Me page is declared and its file exists (native_existing: declared; account_about: Account still declares configs/about)
 #   P3 carried   native = a single account_ui fragment on a real account-ui leaf (config/repos: connect_repos); native_page = a single account_page fragment whose key and sub-page exist in AccountPages.kt; open_account = a tile extapp:cloud-account/<section>/<page> (link_grid, or the fragment's `links`)
 #   P4 kept      every pre-2091 Cloud Me section and page id, and every Cloud Drive Configs page, is still declared
@@ -20,13 +20,13 @@ root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 T = {
- 'bj': js(ME + 'build.json'), 'acct': {'ui': js(ME + 'test/data/account-ui-before-step4-2091.json')['ui']}, 'acct_now': js(root + '/ac_cloud-account/build.json'), 'drive': js(root + '/ac_cloud-drive/build.json'),
+ 'bj': js(ME + 'build.json'), 'acct': {'ui': js(ME + 'test/data/account-ui-before-step4-2091.json')['ui']}, 'acct_now': js(root + '/z_archive/ac_cloud-account/build.json'), 'drive': js(root + '/ac_cloud-drive/build.json'),
  'ui': js(root + '/ab_cloud-libs-shared/libs/account-ui/account-ui.json'),
  'prov': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt'),
  'sec': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'),
  'pages_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt') + rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt'),
  'tabs_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt'),
- 'acct_main': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'),
+ 'acct_main': rd(root + '/z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'),
  'base_acct': js(ME + 'test/data/account-pages-before-2091.json')['pages'], 'base_me': js(ME + 'test/data/me-pages-before-2091.json')['sections'],
  'base_drive': js(ME + 'test/data/drive-configs-before-2091.json')['configs_pages'], 'files': {},
 }

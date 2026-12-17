@@ -3697,7 +3697,6 @@
             "title": "Setup",
             "_doc_store_apps": "#1704 Store-only members: c3 apps that have no tile on this row (the Cloud tab of the Store files every app by this declaration, never in an Others group). Same group, same category, no tile drawn. Parity: test-store-cloud-categories.sh.",
             "store_apps": [
-              "account",
               "c3-webserver",
               "morpheus",
               "watchtower",
@@ -9132,7 +9131,9 @@
         "id": "sys_account",
         "order": "820",
         "label": "_Account",
-        "match_keywords": []
+        "match_keywords": [
+          "pkg:com.diegonmarcos.cloudaccount"
+        ]
       },
       {
         "id": "sys_dev",
@@ -11872,15 +11873,6 @@
         "forks": {}
       },
       {
-        "_doc": "#867 Cloud Account (ac_cloud-account, com.diegonmarcos.cloudaccount): the Account page split out of this app. The Configs Account entry launches it through extapp:cloud-account; when it is absent, install_apk_url is offered, so the first install needs no store. install_apk_url mirrors ac_cloud-account/build.json::release.gh_release.asset_name (arm64 rolling-latest; x86_64 is Cloud-Account-x86_64.apk). folder=sys_settings is the taxonomy half of the same record.",
-        "id": "cloud-account",
-        "folder": "sys_account",
-        "hub_package": "com.diegonmarcos.cloudaccount",
-        "install_package": "com.diegonmarcos.cloudaccount",
-        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Account.apk",
-        "forks": {}
-      },
-      {
         "_doc": "Cloud Drive (ac_cloud-drive, com.diegonmarcos.clouddrive) — the phone's storage surface as its own icon. It was ui.sections[drive], four tabs deep inside this app; task 302/304 lifted it out, and its Files tab is now a full native local file manager over shared storage rather than a list of remote back ends. Nothing in the SuperApp renders Drive any more: the Data Apps tile and the left handle's `down` sector both launch this package.",
         "id": "cloud-drive",
         "folder": "prod_storage",
@@ -12394,10 +12386,10 @@
         "id": "autofill-sot",
         "label": "Autofill SOT",
         "kind": "provider",
-        "authority": "com.diegonmarcos.cloudaccount.autofill",
+        "authority": "com.diegonmarcos.superapp.autofill",
         "permission": "com.diegonmarcos.cloud.permission.AUTOFILL_PROFILE_READ",
         "serves": [
-          "com.diegonmarcos.cloudaccount"
+          "com.diegonmarcos.superapp"
         ],
         "note": "The non-secret autofill Source of Truth (a0_docs/eng-specs/autofill-3-tier.md): profiles, per-site form rules and snippets Cloud Account owns. Cloud Browser fills contact/address forms from it and Cloud Keyboard offers its candidates; both hold the signature-level AUTOFILL_PROFILE_READ, and only the browser holds AUTOFILL_PROFILE_WRITE (a user-confirmed new address). Never secrets: those are Cloud Vault's, through the Android Autofill framework."
       },

@@ -21,11 +21,6 @@ class AdbOwnerSitesTest {
         assertTrue("panel buttons kept", panel.contains("\"Re-check\"") && panel.contains("Open ADB Shell"))
     }
 
-    @Test fun cloudAccountMountsNoAdbPageItself() {
-        val own = File("src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt").readText()
-        assertTrue("the page is Cloud Me's", !own.contains("openOwnerAdbPage") && !own.contains("ShellBrokerPanel("))
-    }
-
     @Test fun everyOldAdbIdLandsOnTheOneOwnerOpeningPage() {
         assertEquals("connect" to "adb-shell", HubNav.ADB_PAGE)
         assertEquals(HubNav.ADB_PAGE.let { it.first to it.second }, HubNav.resolve("setup", "adb-shell").let { it.first to it.second })

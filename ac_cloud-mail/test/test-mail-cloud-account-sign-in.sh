@@ -18,7 +18,7 @@ RES="$APP/app/src/main/res"
 AD="$LIBS/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt"
 PUB="$LIBS/account/src/main/java/com/diegonmarcos/superapp/profile/MailAccountsPublisher.kt"
 VAULT="$LIBS/account/src/main/java/com/diegonmarcos/superapp/settings/AccountVault.kt"
-TESTS=("$APP/app/src/test/kotlin/app/sterna/fleet/MailAccountSyncTest.kt" "$ROOT/ac_cloud-account/app/src/test/java/com/diegonmarcos/cloudaccount/MailAccountsPublishTest.kt" "$LIBS/fleet-endpoints/src/test/kotlin/com/diegonmarcos/superapp/fleetendpoints/MailAccountsContractTest.kt")
+TESTS=("$APP/app/src/test/kotlin/app/sterna/fleet/MailAccountSyncTest.kt" "$ROOT/ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudaccount/MailAccountsPublishTest.kt" "$LIBS/fleet-endpoints/src/test/kotlin/com/diegonmarcos/superapp/fleetendpoints/MailAccountsContractTest.kt")
 for f in "$CS" "$VM" "$SY" "$AD" "$PUB" "$VAULT" "${TESTS[@]}"; do [ -f "$f" ] || { echo "FAIL: $f missing - this tester is unrun, not passing"; exit 1; }; done
 PASS=0; FAIL=0; ok() { PASS=$((PASS+1)); echo "  ok: $1"; }; bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT

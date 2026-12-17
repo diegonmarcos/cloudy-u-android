@@ -16,7 +16,6 @@
   "lib_root": "ab_cloud-libs-shared/libs",
   "register_roots": [
     "ab_cloud-libs-shared/libs",
-    "ac_cloud-account",
     "aa_cloud-superapp"
   ],
   "extensions": [

@@ -16,6 +16,14 @@
       "replacement_label": "Hardtech-BioMed",
       "replacement_package": "com.diegonmarcos.hardtechbiomed",
       "reason": "Rebranded as Hardtech-BioMed; the simulation pages moved into Hardtech-CAD under Sim2Real. No update is published any more."
+    },
+    {
+      "package": "com.diegonmarcos.cloudaccount",
+      "label": "Cloud Account",
+      "retired": "2026-12-17",
+      "replacement_label": "Cloud SuperApp > Setup > Apps > Account",
+      "replacement_package": "com.diegonmarcos.superapp",
+      "reason": "The Account page is a page of the Cloud SuperApp now (Connect and Sync, read from Cloud Me), and the SuperApp serves every door the fleet used (accountdata, autofill, Cloud Mail's sign-in browser trip, the Account link). No update is published any more."
     }
   ]
 }

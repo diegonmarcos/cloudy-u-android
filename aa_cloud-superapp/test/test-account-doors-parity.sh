@@ -9,7 +9,7 @@
 #   D5 MUTATION: dropping each SuperApp door turns D2 red
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"; ROOT="$(cd "$APP/.." && pwd)"
-OLD="$ROOT/ac_cloud-account/app/src/main/AndroidManifest.xml"; NEW="$APP/app/src/main/AndroidManifest.xml"
+OLD="$ROOT/z_archive/ac_cloud-account/app/src/main/AndroidManifest.xml"; NEW="$APP/app/src/main/AndroidManifest.xml"
 DOORS="$ROOT/ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AccountDoors.kt"
 PROV="$APP/app/src/main/java/com/diegonmarcos/superapp/accountdoor/AccountDoorProvider.kt"
 DATA="$ROOT/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt"

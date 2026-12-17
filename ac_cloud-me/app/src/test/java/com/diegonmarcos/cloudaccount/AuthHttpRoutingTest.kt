@@ -78,7 +78,7 @@ class AuthHttpRoutingTest {
     }
 
     @Test fun theDeclaredPublicApiRoutesOnlyItsPublicPathsAndIsStillMeshOnlyWhereDeclaredSo() {
-        val services = FleetEndpointsContract.parseDecl(java.io.File("../build.json").readText().let { org.json.JSONObject(it).getJSONObject("fleet_endpoints").toString() })
+        val services = FleetEndpointsContract.parseDecl(java.io.File("../../aa_cloud-superapp/data/fleet-endpoints.json").readText().let { org.json.JSONObject(it).getJSONObject("fleet_endpoints").toString() })
         val api = services.single { it.id == "c3-public-api" }
         // #2103 the public fallback is the c3-pvt tier (the per-container host answered 403 off the mesh); /c3bot is the C3 Bot feed's
         assertEquals("https://c3-pvt.diegonmarcos.com/c3-public-api", api.publicUrl()); assertEquals("http://c3-public-api.mesh.diegonmarcos.com:8087", api.meshUrl())

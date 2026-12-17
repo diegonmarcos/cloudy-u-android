@@ -20,8 +20,8 @@ T = {'bj': bj, 'scan': rd(C + 'ProfileScan.kt'), 'idn': rd(L + 'superapp/profile
      'pages': rd(C + 'AccountPages.kt'), 'par': rd(M + 'test/test-account-parity-2091.sh'),
      'vs': rd(L + 'superapp/profile/VaultSource.kt'), 'ui': rd(L + 'superapp/profile/VaultSourceUi.kt'), 'cw': rd(L + 'superapp/profile/ConnectWays.kt'),
      'tabs': rd(C + 'ProfileTabs.kt'), 'pl': rd(L + 'superapp/profile/ProviderList.kt'), 'sa': rd(C + 'SyncAlerts.kt'), 'sr': rd(C + 'SyncRun.kt'), 'main': rd(C + 'MainActivity.kt'), 'tr': rd(L + 'cloudaccount/alerts/AlertTransport.kt'),
-     'codes': json.load(open(root + '/ac_cloud-account/build.json'))['ui']['fleet_alert']['codes'],
-     't1': os.path.exists(root + '/ac_cloud-account/app/src/test/java/com/diegonmarcos/superapp/profile/VaultSourceTest.kt'),
+     'codes': json.load(open(root + '/z_archive/ac_cloud-account/build.json'))['ui']['fleet_alert']['codes'],
+     't1': os.path.exists(root + '/ac_cloud-me/app/src/test/java/com/diegonmarcos/superapp/profile/VaultSourceTest.kt'),
      't2': os.path.exists(M + 'app/src/test/java/com/diegonmarcos/cloudme/SyncAlerts2080Test.kt')}
 def find(sections, sid):
     for s in sections:

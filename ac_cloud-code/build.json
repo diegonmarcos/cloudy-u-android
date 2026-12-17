@@ -350,8 +350,8 @@
           "why": "Git status of the fleet's repositories."
         },
         {
-          "app": "ac_cloud-account",
-          "why": "Signs in to the fleet and holds the tokens and secrets this app reads."
+          "app": "aa_cloud-superapp",
+          "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."
         }
       ],
       "credits": "Upstream: Acode (github.com/Acode-Foundation/Acode), MIT licence, by Ajit Kumar and the Acode Foundation. Cloud Code vendors it as owned code and adds the backlog, repository, AI, agent, browser and terminal tabs."

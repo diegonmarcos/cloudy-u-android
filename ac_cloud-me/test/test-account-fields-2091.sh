@@ -19,8 +19,8 @@ root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def js(p): return json.load(open(p, encoding='utf-8'))
 def rd(p): return open(p, encoding='utf-8').read()
 SRC = ME + 'app/src/main/java/com/diegonmarcos/cloudme/'
-T = {'fx': js(ME + 'test/data/account-ui-before-step4-2091.json'), 'bj': js(ME + 'build.json'), 'acct': js(root + '/ac_cloud-account/build.json'),
-     'main': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'row': rd(root + '/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt'),
+T = {'fx': js(ME + 'test/data/account-ui-before-step4-2091.json'), 'bj': js(ME + 'build.json'), 'acct': js(root + '/z_archive/ac_cloud-account/build.json'),
+     'main': rd(root + '/z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'), 'row': rd(root + '/z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/ConnectLinkRow.kt'),
      'src': ''.join(rd(SRC + f) for f in sorted(os.listdir(SRC)) if f.endswith('.kt')), 'files': {}}
 for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:

@@ -8,7 +8,7 @@
     "pinned": "Non-GUI, but bound to the consuming process by an OS boundary no IPC fixes; the reason is required.",
     "logic": "Non-GUI logic still compiled into its apps: the migration backlog. Each one is a candidate engine."
   },
-  "backlog_baseline": 31,
+  "backlog_baseline": 29,
   "_doc_backlog_baseline": "#2091 30 -> 31: Cloud Me hosts libs:account (owner order: the credential stores, the sync engine and the Devices pages move from Cloud Account into Cloud Me), whose sign-in code is libs:auth, so the (cloud-me, auth) edge joins the backlog. Cloud Me starts no sign-in with it (Cloud Account stays the sign-in owner); the edge leaves when libs:auth becomes an engine reached over IPC, together with the Cloud Account, Cloud Drive and SuperApp edges.",
   "libs": {
     "ai":                      { "class": "gui",      "why": "#823 the fleet's AI chat (renamed from search-page) in Compose: the page, the consent card, the assistant panel, the gateway and OpenRouter backends and the shared ai.json contract, hosted and themed by cloud-search, cloud-browser, cloud-drive and cloud-tools-small-llms. It stores nothing of its own (sessions go in the host's AiSessionStore), reads no OpenRouter key (the app hands an AiTokenSource) and ships no APK." },

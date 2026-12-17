@@ -3,7 +3,6 @@
   "exempt": {
     "aa_cloud-superapp": "SuperApp Settings > Profile is its own section page (AccountHandoff); another agent owns that app's files this session, so the credential Profile is a follow-up part of #2140.",
     "ac_cloud-me": "Cloud Me renders Profile as its own app page; it hosts the credential inventory and the vault exposure there (#2140 P5).",
-    "ac_cloud-account": "Cloud Account is the credential holder: its Connect and Sync pages show the inventory and drift (#2140 P4).",
     "ac_cloud-vault": "Bitwarden fork with its own account switcher; no shared top bar."
   },
   "launcher_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
