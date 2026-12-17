@@ -42,6 +42,7 @@ class BuroPackLoader(
 ) : BuroSource {
 
     override fun load(ctx: Context, pack: String): BuroState {
+        CloudMeRepos.load(ctx)
         val repo = BuroPacks.repoOf(pack) ?: return BuroState.Error("unknown Buro pack $pack")
         if (verifyKeySpkiB64.isBlank()) return BuroState.Error("this build pins no pack verify key (build.json buro.pack_verify_key)")
         val dir = File(ctx.filesDir, "buro-packs/$pack")
@@ -85,8 +86,7 @@ class BuroPackLoader(
         if (schema < 1 || schema > supported) return BuroState.Error("$pack has schema $schema, this build reads up to $supported: update Cloud Me")
         val datasets = runCatching { BuroPacks.readDatasets(ctx, sqlite, schema) }.getOrElse { return BuroState.Error("$pack is not a readable pack: ${it.message}") }
         if (datasets.isEmpty()) return BuroState.Error("$pack holds no dataset")
-        val json = if (datasets.size == 1) datasets.values.first() else JSONObject().also { o -> datasets.forEach { (k, v) -> o.put(k, org.json.JSONTokener(v).nextValue()) } }.toString()
-        return BuroState.Ready(json, fromCache, datasets)
+        return BuroState.Ready(BuroPacks.combine(datasets), fromCache, datasets)
     }
 
     private fun readCache(ctx: Context, dir: File, pack: String): BuroBundle? = runCatching {
@@ -123,15 +123,21 @@ object BuroPacks {
     /** The highest pack schemaVersion this build reads (the bake tooling writes `schemaVersion` in packs.json). */
     const val SUPPORTED_SCHEMA = 1
 
-    private val REPO_OF = mapOf(
-        "me-configs" to "cloud-me-pvt-configs",
-        "me-secrets" to "cloud-me-pvt-vault",
-        "me-iddd" to "cloud-me-pvt-vault",
-        "me-financial" to "cloud-me-pvt-data",
-        "me-portfolio" to "cloud-me-pvt-data",
-        "me-events" to "cloud-me-pvt-data",
+    /** #2172 each pack belongs to one Cloud Me ROLE; the repo NAME is read from build.json ui.cloud_me_repos (CloudMeRepos), never typed here. Buro's packs are still baked in the data repo today. */
+    private val ROLE_OF = mapOf(
+        "me-configs" to "configs",
+        "me-secrets" to "vault",
+        "me-iddd" to "vault",
+        "me-financial" to "data",
+        "me-portfolio" to "data",
+        "me-events" to "data",
     )
-    fun repoOf(pack: String): String? = REPO_OF[pack]
+    fun roleOf(pack: String): String? = ROLE_OF[pack]
+    fun repoOf(pack: String): String? = ROLE_OF[pack]?.let { r -> CloudMeRepos.installed?.let { d -> CloudMeRepos.role(d, r)?.repo } }
+
+    /** The `json` of a pack's datasets as the app reads it: the one dataset's text, or an object of datasets. */
+    fun combine(datasets: Map<String, String>): String =
+        if (datasets.size == 1) datasets.values.first() else JSONObject().also { o -> datasets.forEach { (k, v) -> o.put(k, org.json.JSONTokener(v).nextValue()) } }.toString()
 
     fun sha256B64(b: ByteArray): String = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(b), Base64.NO_WRAP)
 

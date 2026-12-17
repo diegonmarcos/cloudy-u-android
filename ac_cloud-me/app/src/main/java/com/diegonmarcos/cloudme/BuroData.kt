@@ -23,8 +23,8 @@ sealed interface BuroState {
     object Loading : BuroState
     /** Signed in, but the login cannot read the owner's private packs. */
     data class NoAccess(val reason: String) : BuroState
-    /** The pack is here. [json] is the decrypted (for secrets) dataset text. [fromCache] = last-known-good. */
-    data class Ready(val json: String, val fromCache: Boolean, val datasets: Map<String, String> = emptyMap()) : BuroState
+    /** The pack is here. [note] says where it came from when that is not the plain online copy (#2172: [fromRepo] = read from the cloned repo through Cloud Drive's door; else the online copy with the reason the repo was not used). [json] is the decrypted (for secrets) dataset text. [fromCache] = last-known-good. */
+    data class Ready(val json: String, val fromCache: Boolean, val datasets: Map<String, String> = emptyMap(), val note: String = "", val fromRepo: Boolean = false) : BuroState
     data class Error(val message: String) : BuroState
 }
 

@@ -41,7 +41,11 @@ class BuroPackLoader1561Test {
     private fun spki(k: KeyPair) = Base64.encodeToString(k.public.encoded, Base64.NO_WRAP)
     private val configsJson = """{"version":3,"hosts":[{"id":"a","name":"alpha"}]}"""
 
-    @Before fun clean() { File(ctx.filesDir, "buro-packs").deleteRecursively() }
+    @Before fun clean() {
+        File(ctx.filesDir, "buro-packs").deleteRecursively()
+        // #2172 the repo names are read from build.json ui.cloud_me_repos (the app reads the asset)
+        CloudMeRepos.install(CloudMeRepos.parse(JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui").getJSONObject("cloud_me_repos").toString()))
+    }
 
     private fun sqlite(datasets: Map<String, String>, schema: Int = 1): ByteArray {
         val f = File.createTempFile("pk-", ".sqlite", ctx.cacheDir); f.delete()
