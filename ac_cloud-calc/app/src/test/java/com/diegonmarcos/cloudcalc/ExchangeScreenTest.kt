@@ -228,7 +228,10 @@ class ExchangeScreenTest {
         assertEquals(0, compose.onAllNodesWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyKind(0)).fetchSemanticsNodes().size)
         compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyFilter("all")).performClick()
         compose.onNodeWithTag(com.diegonmarcos.cloudcalc.ui.CalcTags.historyExpr(0)).performClick()
-        compose.waitUntil(5_000) { prefs.getString("exchange_source", null) == "EUR" }
+        try { compose.waitUntil(5_000) { prefs.getString("exchange_source", null) == "EUR" } }
+        catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            org.junit.Assert.fail("the History tap did not reopen Exchange: tab=${calc.tab} (want ${mode.tab}) mode=${calc.modeByTab[mode.tab]} jump=${calc.exchangeJump} source=${prefs.getString("exchange_source", null)} amount=${prefs.getString("exchange_amount", null)}")
+        }
         assertEquals(mode.tab, calc.tab)
         assertEquals("5", prefs.getString("exchange_amount", null))
         assertTrue(prefs.getString("exchange_targets", "")!!.startsWith("[\"GBP\""))

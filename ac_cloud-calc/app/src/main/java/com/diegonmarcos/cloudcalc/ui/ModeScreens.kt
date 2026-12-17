@@ -193,11 +193,13 @@ private fun ExpressionMode(mode: Declarations.Mode) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(CalcMetrics.gutter)) {
-    // The display keeps its natural height but never more than what leaves every key row its minimum, so it shrinks first; the keypad takes all the rest (test C14: it never moves).
+    // The display has ONE height for the mode, a share of the screen never more than what leaves every key row its minimum; its content scrolls inside it. A result appearing or
+    // growing can therefore never push the keypad, which takes all the rest (test C14: it never moves).
     val displayMax = (maxHeight - CalcMetrics.padKeyMin * mode.keys.size).coerceAtLeast(0.dp)
+    val displayHeight = (maxHeight * 0.3f).coerceIn(CalcMetrics.displayMinHeight.coerceAtMost(displayMax), displayMax)
     Column(Modifier.fillMaxSize()) {
         // DISPLAY BEGIN: every view that depends on the text or its result lives in this one box.
-        Column(Modifier.fillMaxWidth().heightIn(min = CalcMetrics.displayMinHeight.coerceAtMost(displayMax), max = displayMax).verticalScroll(rememberScrollState()).testTag(CalcTags.DISPLAY)) {
+        Column(Modifier.fillMaxWidth().height(displayHeight).verticalScroll(rememberScrollState()).testTag(CalcTags.DISPLAY)) {
             ChoiceRow(mode.angleChoices, options) { c -> overrides = overrides + (c.key to c.value) }
             ChoiceRow(mode.baseChoices, options) { c -> overrides = overrides + (c.key to c.value) }
             ExpressionField(field, { field = it }, palette)
