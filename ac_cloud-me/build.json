@@ -324,7 +324,8 @@
         {"perm": "android.permission.INTERNET", "icon": "public", "label": "Internet", "why": "Everything the app reads from the cloud."},
         {"perm": "android.permission.ACCESS_NETWORK_STATE", "icon": "router", "label": "Network state", "why": "Waits for a network before syncing."},
         {"perm": "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION", "icon": "update", "label": "Silent self-update", "why": "Makes the updater's install silent on Android 12+."},
-        {"perm": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "icon": "bolt", "label": "Battery exemption request", "why": "Opens the one-tap battery exemption dialog."}
+        {"perm": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "icon": "bolt", "label": "Battery exemption request", "why": "Opens the one-tap battery exemption dialog."},
+        {"perm": "com.diegonmarcos.cloud.permission.VAULT_ADD_IDENTITY", "icon": "bolt", "label": "Add identity to Cloud Vault", "why": "The Account pages hand an identity to Cloud Vault."}
       ],
       "health": {
         "icon": "monitor_heart",
