@@ -7,6 +7,7 @@ import com.diegonmarcos.clocktools.ui.WorldClockScreen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -169,6 +170,7 @@ private fun ExpressionMode(mode: Declarations.Mode) {
     var suggestions by remember(mode.id) { mutableStateOf(listOf<Logic.Item>()) }
     val options = Logic.options(mode.options, overrides)
     val palette = PadPalette.of(androidx.compose.ui.platform.LocalContext.current, dark = true)
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(state.pending) {
         val p = state.pending
@@ -190,9 +192,12 @@ private fun ExpressionMode(mode: Declarations.Mode) {
         suggestions = if (word.length >= 2) Logic.items(io { api.complete(word, 8) }) else emptyList()
     }
 
-    Column(Modifier.fillMaxSize().padding(CalcMetrics.gutter)) {
-        // DISPLAY BEGIN: every view that depends on the text or its result lives in this one box, which takes the height the keypad leaves, so the keypad is anchored to the bottom and never moves (test C14).
-        Column(Modifier.fillMaxWidth().weight(1f).heightIn(min = CalcMetrics.displayMinHeight).verticalScroll(rememberScrollState()).testTag(CalcTags.DISPLAY)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(CalcMetrics.gutter)) {
+    // The display keeps its natural height but never more than what leaves every key row its minimum, so it shrinks first; the keypad takes all the rest (test C14: it never moves).
+    val displayMax = (maxHeight - CalcMetrics.padKeyMin * mode.keys.size).coerceAtLeast(0.dp)
+    Column(Modifier.fillMaxSize()) {
+        // DISPLAY BEGIN: every view that depends on the text or its result lives in this one box.
+        Column(Modifier.fillMaxWidth().heightIn(min = CalcMetrics.displayMinHeight.coerceAtMost(displayMax), max = displayMax).verticalScroll(rememberScrollState()).testTag(CalcTags.DISPLAY)) {
             ChoiceRow(mode.angleChoices, options) { c -> overrides = overrides + (c.key to c.value) }
             ChoiceRow(mode.baseChoices, options) { c -> overrides = overrides + (c.key to c.value) }
             ExpressionField(field, { field = it }, palette)
@@ -212,22 +217,26 @@ private fun ExpressionMode(mode: Declarations.Mode) {
             }
         }
         // DISPLAY END
-        mode.keys.forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small / 2), horizontalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-                row.forEach { k ->
-                    val press: () -> Unit = {
-                        val r = result
-                        if (k.action != Declarations.Action.EVALUATE) {
-                            setEdit(Editor.press(current(), k))
-                        } else if (r != null && r.ok) {
-                            state.remember(Logic.Entry(mode.id, text, r.text), historyMax())
-                            setEdit(Editor.replaceAll(r.text))
-                        }
+        PadGrid(mode.keys, palette, Modifier.weight(1f)) { k ->
+            if (k.action != Declarations.Action.EVALUATE) {
+                setEdit(Editor.press(current(), k))
+            } else if (text.isNotBlank()) {
+                // A second = on an expression that already is the saved result adds nothing.
+                val last = state.history.firstOrNull()
+                if (last != null && last.mode == mode.id && last.result == text) return@PadGrid
+                val asked = text
+                val known = result
+                scope.launch {
+                    // = pressed before the debounced answer arrived: ask the engine now, so no calculation goes unsaved.
+                    val r = known ?: Logic.result(io { api.eval(Logic.normalize(asked), options) })
+                    if (r.ok) {
+                        state.remember(Logic.Entry(mode.id, asked, r.text), historyMax())
+                        if (field.text == asked) setEdit(Editor.replaceAll(r.text))
                     }
-                    PadKey(k, palette, press, Modifier.weight(1f))
                 }
             }
         }
+    }
     }
 }
 
@@ -652,6 +661,7 @@ private fun HistoryMode(mode: Declarations.Mode) {
     val api = LocalCalcApi.current
     val state = LocalCalcState.current
     var variables by remember(mode.id) { mutableStateOf(listOf<Logic.Item>()) }
+    var filter by rememberSaveable { mutableStateOf("all") }
     LaunchedEffect(mode.id) { variables = Logic.items(io { api.items("variable", "Temporary", 100) }) }
     LazyColumn(Modifier.fillMaxSize().testTag(CalcTags.HISTORY_LIST), contentPadding = PaddingValues(CalcMetrics.gutter)) {
         item {
@@ -660,10 +670,34 @@ private fun HistoryMode(mode: Declarations.Mode) {
                 TextButton(onClick = { state.clearHistory() }, modifier = Modifier.testTag(CalcTags.HISTORY_CLEAR)) { Text(stringResource(R.string.clear)) }
             }
         }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CalcMetrics.gap)) {
+                items(listOf("all" to R.string.history_filter_all, "calc" to R.string.history_filter_calc, "exchange" to R.string.history_filter_exchange)) { (id, label) ->
+                    FilterChip(selected = filter == id, onClick = { filter = id }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag(CalcTags.historyFilter(id)))
+                }
+            }
+        }
         if (state.history.isEmpty()) item { Text(stringResource(R.string.history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        itemsIndexed(state.history.toList()) { i, e ->
+        // Newest first; the filter only hides rows (i stays the entry's place in the whole list, so delete and the tags keep pointing at it).
+        val shown = state.history.toList().withIndex().filter { (_, e) ->
+            val ex = e.kind == Logic.KIND_EXCHANGE
+            filter == "all" || (filter == "exchange") == ex
+        }
+        items(shown, key = { it.index }) { (i, e) ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(vertical = CalcMetrics.gap)) {
+                    if (e.kind == Logic.KIND_EXCHANGE) {
+                        val m = runCatching { org.json.JSONObject(e.meta) }.getOrNull()
+                        Text(stringResource(R.string.history_exchange_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.testTag(CalcTags.historyKind(i)))
+                        Text(e.expr, Modifier.fillMaxWidth().clickable { if (m != null) state.openExchange(e.mode, m.optString("from"), m.optString("amount"), m.optString("to")) }.testTag(CalcTags.historyExpr(i)),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("= " + e.result, Modifier.fillMaxWidth().testTag(CalcTags.historyResult(i)), style = MaterialTheme.typography.titleMedium)
+                        if (m != null) Text("1 ${m.optString("from")} = ${if (m.isNull("rate")) "?" else "%.6g".format(m.optDouble("rate"))} ${m.optString("to")} · ${m.optString("source")}" +
+                            (m.optLong("asof").takeIf { it > 0 }?.let { " · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it)) } ?: ""),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (e.ts != 0L) Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(e.ts)),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
                     // Tap the expression to reuse it, the result to reuse that.
                     val isLatex = Latex.isLatexEntry(e, Latex.config)
                     Text(e.expr, Modifier.fillMaxWidth().clickable { if (isLatex) state.openLatexEditor(LatexModel.Draft(e.expr, null, "")) else state.send(e.mode, e.expr) }.testTag(CalcTags.historyExpr(i)),
@@ -674,6 +708,7 @@ private fun HistoryMode(mode: Declarations.Mode) {
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // #770 a follow-up question kept with its result: every option's probability.
                     if (e.decision.isNotEmpty()) Text(JevFlow.summary(e.decision), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    }
                 }
                 TextButton(onClick = { state.deleteHistory(i) }, modifier = Modifier.testTag(CalcTags.historyDelete(i))) { Text(stringResource(R.string.delete)) }
             }

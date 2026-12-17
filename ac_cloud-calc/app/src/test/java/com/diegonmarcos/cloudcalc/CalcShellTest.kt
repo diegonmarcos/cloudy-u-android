@@ -328,6 +328,37 @@ class CalcShellTest {
         assertEquals(0, compose.onAllNodesWithTag(CalcTags.ASK_TOGGLE).fetchSemanticsNodes().size)
     }
 
+    @Test fun `= saves the calculation even before the live answer shows, and a second = adds nothing`() {
+        launch()
+        val mode = Declarations.modes.first { it.kind == "expression" }
+        compose.runOnIdle { state.tab = mode.tab; state.modeByTab[mode.tab] = mode.id }
+        listOf("2", "+", "2", "=").forEach { compose.onNodeWithTag(CalcTags.key(it)).performClick() }
+        compose.waitUntil(5_000) { state.history.isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals(listOf("2+2"), state.history.map { it.expr })
+        assertEquals("4", state.history.first().result)
+        compose.onNodeWithTag(CalcTags.key("=")).performClick()
+        compose.waitForIdle()
+        assertEquals(1, state.history.size)
+    }
+
+    @Test fun `history persists on disk across a restart and the History page reads the same store`() {
+        val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("hist_roundtrip", android.content.Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val first = CalcState(prefs) { 5L }
+        first.remember(Logic.Entry("standard", "3500/6", "583.3333333"), 10)
+        val restarted = CalcState(prefs)
+        assertEquals(listOf("3500/6"), restarted.history.map { it.expr })
+        assertEquals("583.3333333", restarted.history.first().result)
+        assertEquals("standard", restarted.history.first().mode)
+        assertEquals(5L, restarted.history.first().ts)
+        val history = Declarations.modes.first { it.kind == "history" }
+        compose.setContent { CalcTheme { CalcShell(engine, restarted) } }
+        compose.runOnIdle { restarted.tab = history.tab; restarted.modeByTab[history.tab] = history.id }
+        compose.waitForIdle()
+        compose.onNodeWithTag(CalcTags.historyExpr(0)).assertTextContains("3500/6")
+    }
+
     @Test fun `history keeps each press with its time, reuses expression or result, deletes one, clears all`() {
         val mode = Declarations.modes.first { it.kind == "expression" }
         var t = 1_000L

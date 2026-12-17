@@ -70,8 +70,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.style.TextAlign
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Exchange
+import com.diegonmarcos.cloudcalc.Logic
 import com.diegonmarcos.cloudcalc.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.content.Context
@@ -105,6 +107,7 @@ object ExchangeTags {
 
 /** #2120 prefs: the location permission was asked once; the user picked the source by hand (the location no longer sets it). */
 private const val GEO_ASKED = "exchange_geo_asked"
+internal const val EXCHANGE_KEEP_MS = 1_500L
 private const val SOURCE_MANUAL = "exchange_source_manual"
 
 /** Which chip opened the picker. */
@@ -214,6 +217,36 @@ fun ExchangeMode(mode: Declarations.Mode, geoCurrency: (Context) -> String? = { 
     }
 
     val values = Exchange.values(state, table.perBase, Exchange.parseDecimal(text, locale))
+
+    // A History tap on an Exchange entry: the same amount and currencies come back.
+    val calc = runCatching { LocalCalcState.current }.getOrNull()
+    LaunchedEffect(calc?.exchangeJump) {
+        val j = calc?.exchangeJump ?: return@LaunchedEffect
+        calc.exchangeJump = null
+        val targets = (listOf(j.third) + state.targets).filter { it != j.first }.distinct().take(spec.maxTargets)
+        text = Exchange.sanitizeTyped(Exchange.editText(j.second, locale), locale, spec.amountDecimals)
+        edit(Exchange.State(j.first, j.second, targets, 0))
+    }
+    // A conversion is kept in History once the user has stopped changing it for a moment (not on every keystroke), once per distinct value.
+    var lastKept by remember { mutableStateOf(listOf(state.source, state.amount) + state.targets) }
+    LaunchedEffect(state.source, state.amount, state.targets, state.active, table.updatedMs) {
+        val key = listOf(state.source, state.amount) + state.targets
+        if (calc == null || key == lastKept || state.amount.isBlank()) return@LaunchedEffect
+        delay(EXCHANGE_KEEP_MS)
+        val vals = Exchange.values(state, table.perBase, Exchange.parseDecimal(text, locale))
+        val from = state.boxes[state.active]
+        val amount = Exchange.parseDecimal(text, locale)?.let { Exchange.canonical(it) } ?: return@LaunchedEffect
+        lastKept = key
+        state.boxes.forEachIndexed { i, code ->
+            val out = vals.getOrNull(i) ?: return@forEachIndexed
+            if (i == state.active) return@forEachIndexed
+            calc?.rememberOnce(
+                Logic.Entry(mode.id, "$amount $from to $code", Exchange.amountText(out, locale, spec.amountDecimals) + " " + code, kind = Logic.KIND_EXCHANGE,
+                    meta = Logic.exchangeMeta(from, amount, code, Exchange.rate(table.perBase, from, code), spec.sourceName, table.updatedMs)),
+                historyMax(),
+            )
+        }
+    }
     fun boxText(i: Int) = if (i == state.active) text else Exchange.amountText(values[i], locale, spec.amountDecimals)
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter)) {
