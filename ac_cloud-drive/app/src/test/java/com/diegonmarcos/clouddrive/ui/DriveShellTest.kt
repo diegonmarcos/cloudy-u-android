@@ -169,8 +169,8 @@ class DriveShellTest {
         compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.AppProfileTags.OPEN_ACCOUNT).performClick()
         compose.waitForIdle()
         val started = shadowOf(compose.activity).nextStartedActivity
-        assertEquals(AccountLaunch.ACTION_OPEN, started.action)
-        assertEquals(AccountLaunch.PKG, started.`package`)
+        assertEquals(AccountLaunch.NEW_ACTION_OPEN, started.action)
+        assertEquals(AccountLaunch.NEW_PKG, started.`package`)
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("content:configs").assertIsDisplayed()
