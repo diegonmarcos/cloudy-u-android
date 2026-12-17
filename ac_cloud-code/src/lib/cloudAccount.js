@@ -3,8 +3,9 @@
  * login); this is the entry that opens Cloud Account at the Code page. Nothing here signs in or holds a credential: a missing Cloud
  * Account is a toast naming the fix, never an exception.
  */
-export const CLOUD_ACCOUNT_PACKAGE = "com.diegonmarcos.cloudaccount";
-export const CLOUD_ACCOUNT_ACTIVITY = `${CLOUD_ACCOUNT_PACKAGE}.MainActivity`;
+// #2159 Cloud Account is retired: its Account page is the Cloud SuperApp's, opened through the SuperApp's ACCOUNT_OPEN door (an activity alias).
+export const CLOUD_ACCOUNT_PACKAGE = "com.diegonmarcos.superapp";
+export const CLOUD_ACCOUNT_ACTIVITY = `${CLOUD_ACCOUNT_PACKAGE}.AccountOpenActivity`;
 export const CLOUD_ACCOUNT_EXTRAS = { section: "connect", page: "hub", provider: "code" };
 
 /**

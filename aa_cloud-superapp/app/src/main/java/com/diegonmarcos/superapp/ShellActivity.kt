@@ -2211,7 +2211,8 @@ open class ShellActivity : AppCompatActivity(),
             return
         }
         // #2159 the OPEN door of the account (Cloud Browser's and Matrix's link): the Setup > Apps > Account page
-        if (intent?.action == com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_OPEN && intent.getStringExtra("shortcut_action") == null) {
+        // (by the action the clients send, or by the alias component Cloud Me's explicit extapp launch starts)
+        if ((intent?.action == com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_OPEN || intent?.component?.className?.endsWith(".AccountOpenActivity") == true) && intent.getStringExtra("shortcut_action") == null) {
             intent.action = android.content.Intent.ACTION_MAIN
             onTileClicked(com.diegonmarcos.superapp.accountpage.AccountPageModel.ACCOUNT_TARGET)
             return

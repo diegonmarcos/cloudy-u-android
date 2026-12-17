@@ -550,8 +550,10 @@
       },
       {
         "id": "cloud-account",
-        "package": "com.diegonmarcos.cloudaccount",
-        "_doc_hint": "#2091 `extapp:cloud-account/<section>/<page>` opens that Cloud Account page: the hint segments after the id are sent as the intent extras named here, in order (Cloud Account's MainActivity reads `section` and `page` and resolves old ids through HubNav).",
+        "package": "com.diegonmarcos.superapp",
+        "activity": "com.diegonmarcos.superapp.AccountOpenActivity",
+        "label": "Cloud SuperApp",
+        "_doc_hint": "#2159 Cloud Account is retired: `extapp:cloud-account` (the id the ID > Account tab names) opens the Account page of the Cloud SuperApp through its ACCOUNT_OPEN door (the activity alias com.diegonmarcos.superapp.AccountOpenActivity). The hint segments after the id are sent as the intent extras named here, in order; the page ignores them (Connect and Sync are its two tabs).",
         "hint_extras": ["section", "page"]
       },
       {

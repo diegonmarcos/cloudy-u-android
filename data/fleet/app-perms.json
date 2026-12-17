@@ -35,15 +35,6 @@
    "first_run": "libs:perms",
    "helpers": []
   },
-  "com.diegonmarcos.cloudaccount": {
-   "needs": [
-    "notifications",
-    "install_unknown",
-    "battery_opt"
-   ],
-   "first_run": "libs:perms",
-   "helpers": []
-  },
   "com.diegonmarcos.cloudagenda": {
    "needs": [
     "notifications",

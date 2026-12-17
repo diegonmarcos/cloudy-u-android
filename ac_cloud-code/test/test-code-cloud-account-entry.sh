@@ -9,11 +9,11 @@ for f in "$L" "$SB" "$CX" "$T"; do [ -f "$f" ] || { echo "FAIL: $f missing - unr
 PASS=0; FAIL=0; ok() { PASS=$((PASS+1)); echo "  ok: $1"; }; bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 check() {  # lib sidebar config.xml
-    grep -q 'CLOUD_ACCOUNT_PACKAGE = "com.diegonmarcos.cloudaccount"' "$1" && grep -q 'provider: "code"' "$1" || { echo "the lib does not target Cloud Account's Code page"; return 1; }
+    grep -q 'CLOUD_ACCOUNT_PACKAGE = "com.diegonmarcos.superapp"' "$1" && grep -q 'provider: "code"' "$1" || { echo "the lib does not target Cloud Account's Code page"; return 1; }
     grep -q 'system.launchApp(' "$1" && grep -q 'say("Cloud Account is not installed' "$1" || { echo "the lib does not launch Cloud Account or say it is missing"; return 1; }
     grep -Eq 'fetch\(|XMLHttpRequest|localStorage|password|token' "$1" && { echo "the lib reaches the network or holds a credential"; return 1; }
     grep -q 'await openCloudAccountSignIn(globalThis.system' "$2" && grep -q 'value: "cloud-account"' "$2" && grep -q 'value: "acode"' "$2" || { echo "the sidebar sign-in choice lacks the Cloud Account entry or lost the Acode login"; return 1; }
-    grep -q '<package android:name="com.diegonmarcos.cloudaccount" />' "$3" || { echo "Cloud Account is not visible to this app"; return 1; }
+    grep -q '<package android:name="com.diegonmarcos.superapp" />' "$3" || { echo "the SuperApp (the account door) is not visible to this app"; return 1; }
     return 0
 }
 msg=$(check "$L" "$SB" "$CX") && ok "the lib, the sidebar choice (Acode login kept) and the manifest query" || bad "$msg"
@@ -32,5 +32,5 @@ mut "the lib fetches" "$L" 'export function openCloudAccountSignIn' 'const x = (
 export function openCloudAccountSignIn'
 mut "the entry dropped" "$SB" 'value: "cloud-account"' 'value: "x"'
 mut "the Acode login dropped" "$SB" 'value: "acode"' 'value: "x"'
-mut "not visible" "$CX" '<package android:name="com.diegonmarcos.cloudaccount" />' ''
+mut "not visible" "$CX" '<package android:name="com.diegonmarcos.superapp" />' ''
 echo; echo "== RESULT: $PASS ok, $FAIL failed =="; [ "$FAIL" -eq 0 ]

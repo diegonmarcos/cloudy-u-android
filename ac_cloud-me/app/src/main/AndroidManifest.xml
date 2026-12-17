@@ -5,6 +5,15 @@
     <!-- Every <uses-permission> here is declared in build.json::ui.permissions (Configs > Perms) and every declared
          one is here: test/test-me-perms.sh diffs the two both ways. -->
     <!-- install: granted at install time. -->
+    <!-- #2159 Import (libs:account-ui AutofillImportBody) sends each ID document it finds to Cloud Vault's add-identity entry point. Cloud Account held this
+         fleet signature permission while it hosted the Import page; the page is Cloud Me's, so the permission is Cloud Me's. Defined here identically to Cloud Vault's
+         own definition, so it exists whichever app is installed first. -->
+    <permission
+        android:name="com.diegonmarcos.cloud.permission.VAULT_ADD_IDENTITY"
+        android:label="Add an ID document to Cloud Vault"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.diegonmarcos.cloud.permission.VAULT_ADD_IDENTITY" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />

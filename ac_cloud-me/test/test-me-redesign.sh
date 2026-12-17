@@ -353,16 +353,16 @@ elif acct[0].get("action") != "extapp:cloud-account":
 if any(p.get("label") == "Vault" or p["id"] == "vault" for p in pages(buro["pages"])):
     bad("account", "Buro still has a Vault tab")
 ea = {a["id"]: a["package"] for a in ui.get("external_apps", [])}
-if ea.get("cloud-account") != "com.diegonmarcos.cloudaccount":
-    bad("account", "ui.external_apps does not map cloud-account to com.diegonmarcos.cloudaccount")
+if ea.get("cloud-account") != "com.diegonmarcos.superapp":
+    bad("account", "ui.external_apps does not map cloud-account to the SuperApp (#2159: Cloud Account is retired, its page is the SuperApp's)")
 fleet = os.path.join(app, "../aa_cloud-superapp/data/constellation-fleet.json")
 if os.path.exists(fleet):
     pk = {a["id"]: a["package"] for a in json.load(open(fleet))["apps"]}
-    if pk.get("account") != ea.get("cloud-account"):
-        bad("account", "the fleet manifest's account package differs from ui.external_apps")
+    if "account" in pk:
+        bad("account", "the fleet manifest still lists Cloud Account (retired, #2159)")
 mf = open(os.path.join(MAIN, "AndroidManifest.xml")).read()
-if "com.diegonmarcos.cloudaccount" not in mf:
-    bad("account", "AndroidManifest <queries> does not list com.diegonmarcos.cloudaccount (the launch would be invisible on API 30+)")
+if "com.diegonmarcos.superapp" not in mf:
+    bad("account", "AndroidManifest <queries> does not list com.diegonmarcos.superapp (the launch would be invisible on API 30+)")
 af = os.path.join(app, "data/ui/id/account.json")
 if not os.path.exists(af) or "extapp:cloud-account" not in open(af).read():
     bad("account", "data/ui/id/account.json has no extapp:cloud-account tile")

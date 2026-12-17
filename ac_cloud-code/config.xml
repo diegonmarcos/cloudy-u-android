@@ -97,7 +97,7 @@
         <!-- #1693 Cloud Account is the fleet's one sign-in: visible by name so "Sign in via Cloud Account" can open it on API 30+ -->
         <config-file parent="/*" target="AndroidManifest.xml">
             <queries>
-                <package android:name="com.diegonmarcos.cloudaccount" />
+                <package android:name="com.diegonmarcos.superapp" />
             </queries>
         </config-file>
 
