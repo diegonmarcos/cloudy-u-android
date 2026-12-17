@@ -1,0 +1,324 @@
+package com.diegonmarcos.cloudc3
+
+import com.diegonmarcos.cloudc3.pages.ContainersModel
+import com.diegonmarcos.cloudc3.pages.EnginesModel
+import com.diegonmarcos.cloudc3.pages.HealthBoard
+import com.diegonmarcos.cloudc3.pages.HealthBoard.Read
+import com.diegonmarcos.cloudc3.pages.HealthBoard.Tone
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * #2155 Obsv > Health, the model: every sub-page (Infra, Services, Containers, Engines, and Summary over them) reads the REAL state of its own
+ * source. Each test feeds the answer text of a source and flips ONE field of it: the row's tone follows that field and nothing else, a source
+ * that was not read is "not read" (never up, never down), and a kept copy is shown with the real error of the failed refresh.
+ * The VMs and containers are this repository's own declaration (data/fleet_slice.json, data/containers_declared.json); live values are fake.
+ */
+class HealthBoardTest {
+    private val dir = FleetFixtures.moduleDir()
+    private val vms = FleetFixtures.slice().vms.filter { it.wgIp != null }
+    private val entries = ContainersModel.parse(File(dir, "data/containers_declared.json").readText())!!.entries
+    private val vm = vms.first { v -> entries.count { it.host == v.alias && it.role != "repo" } >= 2 }
+    private val other = vms.first { it.id != vm.id }
+    private val ctr = entries.filter { it.host == vm.alias && it.role != "repo" }.take(2).map { it.name }
+    private val now = 1_800_000_000_000L
+
+    private fun input(vararg reads: Pair<String, Read>) = HealthBoard.In(vms, entries, reads.toMap(), now)
+    private fun ok(body: String, ageMs: Long = 60_000) = Read(body, now - ageMs)
+    private fun row(rows: List<HealthBoard.Row>, id: String) = rows.first { it.id == id }
+
+    // ── the answers, as the c3 API gives them ───────────────────────────────
+
+    private fun snapshot(reachable: Boolean, memPct: Double = 40.0, error: String = "") =
+        """{"snapshot":{"timestamp":"2026-12-17T10:00:00Z","vms":[{"vm":"${vm.id}","reachable":$reachable,"latency_ms":34,"mem":{"usedMb":400,"totalMb":1000,"percent":$memPct},"error":"$error","containers":[{"name":"${ctr[0]}","state":"running","cpu":1.5,"mem":12.5}]}]},"age_s":20}"""
+
+    private fun wg(vararg peers: Pair<String, String>) = """[{"vm":"${vm.alias}","peers":[""" +
+        peers.joinToString(",") { (ip, hs) -> """{"endpoint":"198.51.100.7:51820","allowedIps":"$ip/32","latestHandshake":"$hs","transfer":"1 KiB received, 2 KiB sent"}""" } + "]}]"
+
+    private fun channel(id: String, section: String, status: String, reason: String? = null, since: Long? = null, tls: Long? = null) =
+        """{"id":"$id","section":"$section","kind":"app","name":"$id","label":"$id","group":"Apps","desc":"d","source":"s","status":"$status",""" +
+            """"status_reason":${reason?.let { "\"$it\"" } ?: "null"},"status_since":${since ?: "null"},"last_check":${now - 30_000},"latency_ms":120,"http":200,"tls_days":${tls ?: "null"},""" +
+            """"probes":["http (backend:news) http://news.mesh.example.org:3019/health"],"count_7d":0,"times":[]}"""
+
+    private fun channels(vararg rows: String) = """{"generated_at":"t","key_held":true,"last_probe_run":${now - 180_000},"last_report":null,"rows":[${rows.joinToString(",")}],"skipped":[]}"""
+
+    private fun deployed(vararg boxes: Pair<String, String>) = """[{"vm":"${vm.id}","containers":[""" +
+        boxes.joinToString(",") { (n, st) -> """{"name":"$n","status":"$st","image":"ghcr.io/example/$n:1"}""" } + "]}]"
+
+    private fun workflowRuns(status: String, conclusion: String) =
+        """{"workflow_runs":[{"id":7,"status":"$status","conclusion":"$conclusion","created_at":"2026-12-17T09:00:00Z","updated_at":"2026-12-17T09:01:30Z","event":"push"}]}"""
+
+    // ── Infra ───────────────────────────────────────────────────────────────
+
+    @Test fun `Infra - a VM row is the poller's own reading of that VM`() {
+        fun vmRow(body: String) = row(HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to ok(body))), "vm:${vm.id}")
+        val up = vmRow(snapshot(true))
+        assertEquals(Tone.UP, up.tone)
+        assertTrue(up.reason, up.reason.contains("34 ms") && up.reason.contains("memory 40%"))
+        val down = vmRow(snapshot(false, error = "ssh timeout"))
+        assertEquals(Tone.DOWN, down.tone)
+        assertEquals("unreachable: ssh timeout", down.reason)
+        assertEquals("memory at the limit degrades a reachable VM", Tone.WARN, vmRow(snapshot(true, memPct = 95.0)).tone)
+        assertEquals("a VM the snapshot does not list is not read, never up", Tone.UNKNOWN, row(HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to ok(snapshot(true)))), "vm:${other.id}").tone)
+    }
+
+    @Test fun `Infra - disk and uptime come from df and the uptime report`() {
+        val disk = """[{"vm":"${vm.id}","alias":"${vm.alias}","resources":{"diskTotal":"45G","diskUsed":"43G","diskPercent":"96%"}}]"""
+        val uptime = """{"windowHours":24,"vms":[{"vm":"${vm.id}","checks":10,"up":9,"down":1,"uptimePercent":90}]}"""
+        val r = row(HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to ok(snapshot(true)), HealthBoard.disk(vm.id) to ok(disk), HealthBoard.VM_UPTIME to ok(uptime))), "vm:${vm.id}")
+        assertEquals("a full disk degrades the VM", Tone.WARN, r.tone)
+        assertTrue(r.reason, r.reason.contains("disk 96%"))
+        assertEquals("90% 24h", r.metric)
+        assertTrue(r.facts.any { it.key == "Disk" && it.value == "43G / 45G (96%)" })
+        assertTrue(r.facts.any { it.key == "Uptime 24 h" && it.value.contains("9 up, 1 down of 10 checks") })
+        // without the two reads the row says so, it does not invent a number
+        val bare = row(HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to ok(snapshot(true)))), "vm:${vm.id}")
+        assertEquals("", bare.metric)
+        assertTrue(bare.facts.first { it.key == "Disk" }.value.startsWith("not read"))
+    }
+
+    @Test fun `Infra - with no snapshot every VM is not read, with the real error`() {
+        val rows = HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to Read(null, 0, "NETWORK: mesh unreachable")))
+        vms.forEach { v ->
+            val r = row(rows, "vm:${v.id}")
+            assertEquals(Tone.UNKNOWN, r.tone)
+            assertTrue(r.reason, r.reason.contains("NETWORK: mesh unreachable"))
+        }
+        val idle = """{"snapshot":null,"age_s":null,"reason":"the poller has not completed a tick since the API started"}"""
+        assertTrue(row(HealthBoard.infraRows(input(HealthBoard.SNAPSHOT to ok(idle))), "vm:${vm.id}").reason.contains("has not completed a tick"))
+    }
+
+    @Test fun `Infra - the mesh row is wg show - a stale VM link degrades it, a sleeping device does not`() {
+        val vmIp = other.wgIp!!
+        val device = "192.0.2.77"
+        fun mesh(vararg p: Pair<String, String>) = row(HealthBoard.meshRows(input(HealthBoard.WIREGUARD to ok(wg(*p)))), "mesh:${vm.alias}")
+        assertEquals(Tone.UP, mesh(vmIp to "30 seconds ago", device to "2 days ago").tone)
+        val stale = mesh(vmIp to "12 minutes ago", device to "10 seconds ago")
+        assertEquals(Tone.WARN, stale.tone)
+        assertEquals("stale link to $vmIp", stale.reason)
+        assertEquals(Tone.DOWN, mesh(vmIp to "never", device to "3 hours ago").tone)
+        assertEquals("no peers read is not read", Tone.UNKNOWN, mesh().tone)
+        val none = HealthBoard.meshRows(input(HealthBoard.WIREGUARD to Read(null, 0, "TIMEOUT: no answer")))
+        assertEquals(listOf(Tone.UNKNOWN), none.map { it.tone })
+        assertTrue(none.single().reason.contains("TIMEOUT: no answer"))
+    }
+
+    // ── Services ────────────────────────────────────────────────────────────
+
+    @Test fun `Services - a row is the prober's state of that app or website, with the failing dependency`() {
+        val why = "backend:news http://news.mesh.example.org:3019/health: connection refused"
+        val body = channels(
+            channel("app:up", "apps", "up"), channel("app:down", "apps", "down", why, since = now - 7_200_000), channel("web:new", "websites", "unknown"),
+            channel("web:cert", "websites", "up", tls = 3), channel("infra:topic", "infra", "down", "a message topic"),
+        )
+        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)))
+        assertEquals("only apps and websites are services", listOf("svc:app:up", "svc:app:down", "svc:web:new", "svc:web:cert"), rows.map { it.id })
+        assertEquals(Tone.UP, row(rows, "svc:app:up").tone)
+        assertEquals("HTTP 200 · 120 ms", row(rows, "svc:app:up").reason)
+        val down = row(rows, "svc:app:down")
+        assertEquals(Tone.DOWN, down.tone)
+        assertEquals("the reason is the failing dependency the prober recorded", why, down.reason)
+        assertEquals("2h", down.metric)
+        assertEquals(now - 7_200_000, down.since)
+        assertEquals(Tone.UNKNOWN, row(rows, "svc:web:new").tone)
+        assertEquals("not probed yet", row(rows, "svc:web:new").reason)
+        assertEquals("an expiring certificate degrades an up service", Tone.WARN, row(rows, "svc:web:cert").tone)
+        assertEquals(listOf("Apps", "Apps", "Websites", "Websites"), rows.map { it.group })
+        assertTrue(down.facts.any { it.key == "Check" && it.value.contains("backend:news") })
+        // flipping the one field flips the one row
+        val healed = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(channels(channel("app:down", "apps", "up")))))
+        assertEquals(Tone.UP, healed.single().tone)
+    }
+
+    @Test fun `Services - not read is one row that says why, and the probe line names the run and its source`() {
+        val none = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to Read(null, 0, "NETWORK: mesh unreachable")))
+        assertEquals(listOf(Tone.UNKNOWN), none.map { it.tone })
+        assertTrue(none.single().reason.contains("NETWORK: mesh unreachable"))
+        assertEquals("", HealthBoard.probeLine(input()))
+        val line = HealthBoard.probeLine(input(HealthBoard.CHANNELS to ok(channels(channel("a", "apps", "up"), channel("b", "apps", "down", "x"), channel("c", "websites", "up")))))
+        assertTrue(line, line.startsWith("Last probe run ") && line.contains("(3m ago) by the c3 API prober"))
+        assertTrue(line, line.endsWith("apps 1 up, 1 down · websites 1 up, 0 down"))
+    }
+
+    // ── Containers ──────────────────────────────────────────────────────────
+
+    private fun ctrRow(vararg reads: Pair<String, Read>, name: String = ctr[0]) = row(HealthBoard.containerRows(input(*reads)), "ctr:${vm.id}/$name")
+
+    @Test fun `Containers - a row is docker ps of its VM for that declared container`() {
+        val path = HealthBoard.deployed(vm.id)
+        assertEquals(Tone.UP, ctrRow(path to ok(deployed(ctr[0] to "Up 3 days (healthy)"))).tone)
+        assertEquals("Up 3 days (healthy)", ctrRow(path to ok(deployed(ctr[0] to "Up 3 days (healthy)"))).reason)
+        assertEquals(Tone.DOWN, ctrRow(path to ok(deployed(ctr[0] to "Up 2 hours (unhealthy)"))).tone)
+        assertEquals(Tone.DOWN, ctrRow(path to ok(deployed(ctr[0] to "Exited (1) 5 minutes ago"))).tone)
+        assertEquals(Tone.DOWN, ctrRow(path to ok(deployed(ctr[0] to "Restarting (1) 3 seconds ago"))).tone)
+        assertEquals(Tone.WARN, ctrRow(path to ok(deployed(ctr[0] to "Up 5 seconds (health: starting)"))).tone)
+        val missing = ctrRow(path to ok(deployed(ctr[0] to "Up 3 days")), name = ctr[1])
+        assertEquals(Tone.DOWN, missing.tone)
+        assertEquals("declared, not running", missing.reason)
+    }
+
+    @Test fun `Containers - an unreadable VM is not read, restarts degrade, an undeclared container is listed`() {
+        val path = HealthBoard.deployed(vm.id)
+        val blind = ctrRow(path to ok("""[{"vm":"${vm.id}","error":"ssh: connect timed out"}]"""))
+        assertEquals(Tone.UNKNOWN, blind.tone)
+        assertEquals("VM not read: ssh: connect timed out", blind.reason)
+        val failed = ctrRow(path to Read(null, 0, "NETWORK: mesh unreachable"))
+        assertEquals(Tone.UNKNOWN, failed.tone)
+        assertTrue(failed.reason, failed.reason.contains("NETWORK: mesh unreachable"))
+        assertEquals("a VM whose docker ps was not asked yet is not read", Tone.UNKNOWN, ctrRow().tone)
+        val flapping = """{"services":[{"vm":"${vm.id}","name":"${ctr[0]}","uptime_pct":97.5,"state":"running","restarts":4,"ooms":0,"observed_s":86400,"last_event":"t"}]}"""
+        val r = ctrRow(path to ok(deployed(ctr[0] to "Up 2 hours (healthy)")), HealthBoard.SVC_UPTIME to ok(flapping))
+        assertEquals(Tone.WARN, r.tone)
+        assertTrue(r.reason, r.reason.contains("4 restarts"))
+        assertTrue(r.facts.any { it.key == "Restarts 24 h" && it.value == "4" })
+        assertTrue(r.facts.any { it.key == "Health" && it.value == "healthy" })
+        val stats = ctrRow(path to ok(deployed(ctr[0] to "Up 2 hours")), HealthBoard.SNAPSHOT to ok(snapshot(true)))
+        assertEquals("mem 12.5%", stats.metric)
+        val extra = ctrRow(path to ok(deployed("zz-not-declared" to "Up 1 hour")), name = "zz-not-declared")
+        assertEquals(Tone.UP, extra.tone)
+        assertEquals("Up 1 hour · not declared", extra.reason)
+        assertEquals(vm.alias, extra.group)
+    }
+
+    // ── Engines ─────────────────────────────────────────────────────────────
+
+    @Test fun `Engines - a row is the engine's own report or its workflow's last run`() {
+        val mail = EnginesModel.ENGINES.first { it.id == "mail" }
+        val body = File(dir, "test/fixtures/cloud_mail_full.json").readText()
+        val r = row(HealthBoard.engineRows(input(HealthBoard.report(mail.family!!) to ok(body))), "engine:mail")
+        assertEquals("the real mail report fails 8 checks", Tone.DOWN, r.tone)
+        assertEquals("FAIL · pass 48 · warn 21 · fail 8", r.reason)
+        assertEquals("Run", r.action)
+        assertTrue(r.facts.any { it.key == "Phase path_checks" })
+        assertTrue("failing checks are listed with their evidence", r.facts.any { it.key.startsWith("FAIL ") || it.key.startsWith("WARN ") })
+        val gone = row(HealthBoard.engineRows(input(HealthBoard.report(mail.family!!) to Read(null, 0, "NOT_FOUND: no such route"))), "engine:mail")
+        assertEquals(Tone.UNKNOWN, gone.tone)
+        assertTrue(gone.reason, gone.reason.startsWith("no verdict: "))
+        val wf = EnginesModel.ENGINES.first { it.id == "leak-scan" }
+        fun leak(status: String, conclusion: String) = row(HealthBoard.engineRows(input(HealthBoard.github(wf.workflow!!) to ok(workflowRuns(status, conclusion)))), "engine:leak-scan")
+        assertEquals(Tone.UP, leak("completed", "success").tone)
+        assertEquals(Tone.DOWN, leak("completed", "failure").tone)
+        assertEquals("a run in flight has no verdict yet", Tone.UNKNOWN, leak("in_progress", "").tone)
+        assertTrue(leak("completed", "failure").facts.any { it.key == "Run" && it.value.contains("#7") })
+        val quota = row(HealthBoard.engineRows(input(HealthBoard.github(wf.workflow!!) to Read(null, 0, "RATE_LIMITED: GitHub was not read from this phone"))), "engine:leak-scan")
+        assertEquals(Tone.UNKNOWN, quota.tone)
+        assertTrue(quota.reason, quota.reason.contains("quota"))
+        val analytics = row(HealthBoard.engineRows(input()), "engine:analytics")
+        assertEquals("an engine with no report has no verdict and no action", Tone.UNKNOWN, analytics.tone)
+        assertEquals("", analytics.action)
+        assertEquals(EnginesModel.ENGINES.map { "engine:${it.id}" }, HealthBoard.engineRows(input()).map { it.id })
+    }
+
+    // ── no proxy, kept copies, the stamp ────────────────────────────────────
+
+    @Test fun `no page reads a state it was not given - with nothing read no row is up, degraded or down`() {
+        HealthBoard.AREAS.forEach { a ->
+            val rows = HealthBoard.areaRows(a, input())
+            assertTrue("$a lists rows", rows.isNotEmpty())
+            assertEquals("$a with no source read", emptyList<String>(), rows.filter { it.tone != Tone.UNKNOWN }.map { it.id })
+        }
+        val s = HealthBoard.build(HealthBoard.SUMMARY, input())
+        assertEquals(Tone.UNKNOWN, s.tone)
+        assertEquals("Not read", s.headline)
+        assertEquals(0, (s.counts[Tone.UP] ?: 0) + (s.counts[Tone.DOWN] ?: 0) + (s.counts[Tone.WARN] ?: 0))
+    }
+
+    @Test fun `a kept copy is shown with the real error of the failed refresh`() {
+        val i = input(HealthBoard.SNAPSHOT to Read(snapshot(true), now - 600_000, "NETWORK: mesh unreachable"))
+        assertEquals("the kept answer still draws the row", Tone.UP, row(HealthBoard.infraRows(i), "vm:${vm.id}").tone)
+        val st = HealthBoard.stamp(HealthBoard.INFRA, i)
+        assertEquals(now - 600_000, st.asOf)
+        assertEquals(listOf("VM poller: NETWORK: mesh unreachable"), st.errors)
+        assertTrue("the other sources are still being read", st.pending)
+        assertTrue(HealthBoard.stampText(st, now), HealthBoard.stampText(st, now).startsWith("as of ") && HealthBoard.stampText(st, now).contains("(10m ago)"))
+    }
+
+    @Test fun `the stamp is the oldest answer shown, reading while nothing answered, not read when everything failed`() {
+        assertEquals("reading...", HealthBoard.stampText(HealthBoard.stamp(HealthBoard.SERVICES, input()), now))
+        val failed = HealthBoard.stamp(HealthBoard.SERVICES, input(HealthBoard.CHANNELS to Read(null, 0, "403")))
+        assertEquals("not read", HealthBoard.stampText(failed, now))
+        assertEquals(listOf("prober: 403"), failed.errors)
+        val two = HealthBoard.stamp(HealthBoard.CONTAINERS, input(HealthBoard.SNAPSHOT to ok("{}", 30_000), HealthBoard.SVC_UPTIME to ok("{}", 900_000)))
+        assertEquals(now - 900_000, two.asOf)
+        assertEquals("just now", HealthBoard.ago(now, now - 5_000))
+        assertEquals("3h ago", HealthBoard.ago(now, now - 3 * 3_600_000L))
+        assertEquals("2 down · 1 up", HealthBoard.countsText(mapOf(Tone.DOWN to 2, Tone.WARN to 0, Tone.UNKNOWN to 0, Tone.UP to 1)))
+    }
+
+    // ── Summary ─────────────────────────────────────────────────────────────
+
+    @Test fun `Summary - the verdict and counts are the four areas, problems most fundamental first, each keeping its own page and id`() {
+        val i = input(
+            HealthBoard.SNAPSHOT to ok(snapshot(false, error = "ssh timeout")),
+            HealthBoard.CHANNELS to ok(channels(channel("app:down", "apps", "down", "backend: connection refused", since = now - 60_000), channel("app:up", "apps", "up"))),
+            // every declared container of the VM runs, one of them unhealthy
+            HealthBoard.deployed(vm.id) to ok(deployed(*entries.filter { it.host == vm.alias && it.role != "repo" }.map { it.name to (if (it.name == ctr[0]) "Up 2 hours (unhealthy)" else "Up 2 hours") }.toTypedArray())),
+        )
+        val s = HealthBoard.build(HealthBoard.SUMMARY, i)
+        assertEquals(Tone.DOWN, s.tone)
+        assertEquals("Down", s.headline)
+        assertEquals(HealthBoard.AREAS.map { HealthBoard.areaRowId(it) }, s.rows.take(4).map { it.id })
+        assertEquals(HealthBoard.AREAS, s.rows.take(4).map { it.page })
+        val all = HealthBoard.AREAS.flatMap { HealthBoard.areaRows(it, i) }
+        assertEquals("the header counts every row of the four areas", HealthBoard.counts(all), s.counts)
+        assertEquals(Tone.DOWN, s.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.INFRA) }.tone)
+        assertEquals("nothing was read for Engines", Tone.UNKNOWN, s.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.ENGINES) }.tone)
+        val problems = s.rows.drop(4)
+        assertEquals("the VM, its unhealthy container, the app", 3, problems.size)
+        assertTrue("only what is down or degraded now", problems.all { it.tone == Tone.DOWN || it.tone == Tone.WARN })
+        assertEquals("the VM comes before its containers and the service", "vm:${vm.id}", problems.first().id)
+        assertEquals(HealthBoard.INFRA, problems.first().page)
+        assertEquals("Infra · ${vm.alias}", problems.first().title)
+        val order = problems.filter { it.tone == Tone.DOWN }.map { HealthBoard.AREAS.indexOf(it.page) }
+        assertEquals(order.sorted(), order)
+        assertTrue(problems.any { it.id == "svc:app:down" && it.page == HealthBoard.SERVICES && it.since == now - 60_000 })
+        assertTrue(s.probe, s.probe.contains("apps 1 up, 1 down"))
+        // the one down VM heals: the verdict is whatever is still down, not a fixed word
+        val healed = HealthBoard.build(HealthBoard.SUMMARY, input(HealthBoard.SNAPSHOT to ok(snapshot(true))))
+        assertEquals(Tone.UP, healed.tone)
+        assertEquals("up, but not all of it was read: the headline does not claim more than was measured", "Up", healed.headline)
+        assertEquals("All up", HealthBoard.verdictWord(Tone.UP, 0))
+    }
+
+    // ── declaration ─────────────────────────────────────────────────────────
+
+    private val build: JsonObject by lazy { Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject }
+    private fun opsPages(): List<JsonObject> = build["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "ops" }["pages"]!!.jsonArray.map { it.jsonObject }
+
+    @Test fun `each page reads the routes build_json declares for it, Summary only the four areas'`() {
+        val health = opsPages().first { it["id"]!!.jsonPrimitive.content == HealthBoard.PARENT }["pages"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, health.map { it["id"]!!.jsonPrimitive.content })
+        HealthBoard.AREAS.forEach { a ->
+            val declared = health.first { it["id"]!!.jsonPrimitive.content == HealthBoard.pageId(a) }["sources"]!!.jsonArray.map { it.jsonPrimitive.content }
+            assertEquals("the sources of $a", declared, HealthBoard.declaredSources(a))
+        }
+        assertNull("Summary declares no source of its own", health.first()["sources"])
+        val ids = vms.map { it.id }
+        assertEquals(HealthBoard.AREAS.flatMap { HealthBoard.sources(it, ids) }.map { it.second }.toSet(), HealthBoard.sources(HealthBoard.SUMMARY, ids).map { it.second }.toSet())
+        assertEquals("Services reads the route the Alerts page declares (the states only: posts=0)", opsPages().first { it["id"]!!.jsonPrimitive.content == "alerts" }["source"]!!.jsonPrimitive.content + "?posts=0", HealthBoard.CHANNELS)
+    }
+
+    /** DATA parity of the deleted pages: every API route their hierarchy nodes owned is owned by one of the five pages, and the old nodes are gone. */
+    @Test fun `the routes of the deleted Health pages are still owned by the five`() {
+        val nodes = Json.parseToJsonElement(File(dir, "data/c3_hierarchy_map.json").readText()).jsonObject["nodes"]!!.jsonObject
+        val mine = nodes.filterKeys { it.startsWith("ops/${HealthBoard.PARENT}/") }
+        assertEquals(HealthBoard.PAGES.map { "ops/${HealthBoard.PARENT}/$it" }.toSet(), mine.keys)
+        val api = mine.values.flatMap { (it as JsonObject)["api"]!!.jsonArray.map { a -> (a as JsonPrimitive).content } }
+        listOf("/health", "/health/tier3/:", "/stream/health", "/up/:", "/v2/*", "/slo", "/profiling/*", "/metrics/*", "/tests/checks", "/tests/probe/run", "/tests/probe/targets", "/tests/*")
+            .forEach { assertTrue("$it is still owned", it in api) }
+        val mcp = mine.values.flatMap { (it as JsonObject)["mcp"]!!.jsonArray.map { a -> (a as JsonPrimitive).content } }
+        listOf("obs.health.cloud*", "obs.health.*", "obs.debug.metrics", "obs.debug.test").forEach { assertTrue("$it is still owned", it in mcp) }
+        assertFalse((Json.parseToJsonElement(File(dir, "data/c3_hierarchy_map.json").readText()).jsonObject["catalog_pages"] as JsonArray).any { (it as JsonPrimitive).content.startsWith("ops/${HealthBoard.PARENT}") })
+    }
+}

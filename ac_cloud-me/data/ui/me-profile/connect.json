@@ -3,7 +3,7 @@
     "kind": "fragment",
     "id": "profile_tab",
     "tab": "connect",
-    "body": "One list of providers: each row is a status dot, the name, its live status, one action and a chevron to its detail. Cloud Drive and the External drive come first: the credentials are read from the folder that holds the repos (no forge, no sign-in) and a successful read is what the identity card above proves you with. Then Cloudflare One Zero Trust SSO (primary), Cloud-Authelia (fallback) and the other providers. The sign-in, its sessions and its settings run in Cloud Me (the sign-in owner); Cloud Account links here and answers the other apps' grants from Cloud Me.",
+    "body": "The identity providers: who can authenticate this phone, one or more at once. A provider row shows its status (connected, not connected, or the real error), its IDs (a provider may give several) and the action that performs the connect. Cloud Drive and the External drive (removable storage and the emulated shared storage) are scanned automatically over the constellation IPC: no folder is picked. All logins exist so the repos can be found; they are listed in Repos. Mail, OpenRouter and Other are credentials to sync, not identity providers: they are in Sync. The sign-in, its sessions and its settings run in Cloud Me (the sign-in owner); Cloud Account links here and answers the other apps' grants from Cloud Me.",
     "provider_source": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt",
     "providers": [
       {
@@ -13,21 +13,21 @@
         "icon": "folder",
         "kind": "drive_mount",
         "live": false,
-        "detail": "connect-source",
-        "target": "page:me-profile/connect-source",
-        "caption": "the folder that holds the repos: scan it, and the credentials are read from it with no forge and no sign-in"
+        "detail": "connect-provider",
+        "target": "page:me-profile/connect-provider",
+        "caption": "found by asking Cloud Drive over the constellation IPC (no folder is picked): the repos on its store"
       },
       {
         "id": "external-drive",
         "name": "External drive",
         "label": "External drive",
-        "tag": "pendrive",
+        "tag": "removable + shared storage",
         "icon": "folder",
         "kind": "external_drive",
         "live": false,
-        "detail": "connect-source",
-        "target": "page:me-profile/connect-source",
-        "caption": "a USB pendrive or SD card on OTG that holds the repos, used the same way as Cloud Drive"
+        "detail": "connect-provider",
+        "target": "page:me-profile/connect-provider",
+        "caption": "found by asking Cloud Drive over IPC: the repos on removable storage (USB, OTG, SD card) and on the emulated shared storage"
       },
       {
         "id": "cloudflare",
@@ -76,39 +76,9 @@
         "live": true,
         "name": "Google",
         "detail": "connect-signin-provider"
-      },
-      {
-        "id": "openrouter",
-        "label": "OpenRouter",
-        "icon": "vpn_key",
-        "target": "page:me-profile/connect-signin-way",
-        "live": false,
-        "caption": "API key; enter it in Sign in",
-        "name": "OpenRouter",
-        "detail": "connect-signin-way"
-      },
-      {
-        "id": "mail",
-        "label": "Mail",
-        "icon": "vpn_key",
-        "target": "page:me-profile/connect-signin-way",
-        "live": false,
-        "caption": "mail account credentials; enter them in Sign in",
-        "name": "Mail",
-        "detail": "connect-signin-way"
-      },
-      {
-        "id": "other",
-        "label": "Other",
-        "icon": "vpn_key",
-        "target": "page:me-profile/connect-signin-way",
-        "live": false,
-        "caption": "offline file · app credentials",
-        "name": "Other",
-        "detail": "connect-signin-way"
       }
     ],
     "title": "Providers",
-    "order_note": "drives first, then the owner's order: Cloudflare One, Cloud-Authelia, GitHub, Gitea, Google, OpenRouter, Mail, Other (provider_source lists the catalog in its own order)"
+    "order_note": "drives first, then Cloudflare One, Cloud-Authelia, GitHub, Gitea, Google"
   }
 ]

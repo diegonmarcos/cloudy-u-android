@@ -194,6 +194,13 @@ class RepoWorkspaceClient(context: Context) {
     fun cloneRepo(name: String): RepoWorkspace.DoorReply =
         if (!RepoWorkspace.validName(name)) RepoWorkspace.DoorReply.no("not a repository name") else keysDoor { w -> w.cloneRepo(name) }
 
+    // ---- v5 (#2153): where a repository came from. ----
+
+    /** The git remote (host, owner, name) of the listed repository folder [path]; null when Drive is absent or older than v5, the path is unknown or the repository has no remote. */
+    fun remoteOf(path: String): RepoWorkspace.Remote? =
+        bound()?.takeIf { w -> (runCatching { w.version() }.getOrDefault(1)) >= RepoWorkspace.VERSION_REMOTE }
+            ?.let { w -> RepoWorkspace.DoorReply.decode(runCatching { w.remoteOf(path) }.getOrNull()).takeIf { it.ok }?.let { RepoWorkspace.Remote.decode(it.text) } }
+
     companion object {
         private const val TAG = "RepoWorkspaceClient"
         private const val REBIND_MS = 5_000L

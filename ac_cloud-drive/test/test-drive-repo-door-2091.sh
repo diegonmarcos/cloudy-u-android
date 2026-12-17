@@ -32,6 +32,7 @@ FLEET = {json.loads(l.rstrip(',\n')).get('id') for l in open(root + '/aa_cloud-s
 REG = json.load(open(APP + 'data/repos.sot.json'))
 V3 = ['readFile', 'writeFile', 'commit', 'push']
 V4 = ['handKeys', 'heldRepos', 'cloneRepo']
+V5 = ['remoteOf']   # #2153
 V2_LAST = 'requestPush'
 
 def methods(aidl): return re.findall(r'^\s*(?:String\[\]|String|int)\s+(\w+)\(', aidl, re.M)
@@ -41,10 +42,11 @@ def check(n, W, BJ, FLEET, REG):
     ui = BJ['ui']
     if n == 'D1':
         m = methods(W['aidl'])
-        if m[-3:] != V4: f.append('the last three binder methods are %s, want %s' % (m[-3:], V4))
-        if m[-7:-3] != V3: f.append('the four binder methods before them are %s, want %s' % (m[-7:-3], V3))
-        if V2_LAST not in m or m.index(V2_LAST) != len(m) - 8: f.append('the v3 methods do not directly follow %s' % V2_LAST)
-        for k, v in (('VERSION', '4'), ('VERSION_DOOR', '3'), ('VERSION_KEYS', '4')):
+        if m[-1:] != V5: f.append('the last binder method is %s, want %s' % (m[-1:], V5))
+        if m[-4:-1] != V4: f.append('the three binder methods before it are %s, want %s' % (m[-4:-1], V4))
+        if m[-8:-4] != V3: f.append('the four binder methods before them are %s, want %s' % (m[-8:-4], V3))
+        if V2_LAST not in m or m.index(V2_LAST) != len(m) - 9: f.append('the v3 methods do not directly follow %s' % V2_LAST)
+        for k, v in (('VERSION', '5'), ('VERSION_REMOTE', '5'), ('VERSION_DOOR', '3'), ('VERSION_KEYS', '4')):
             mm = re.search(r'const val %s = (\d+)' % k, W['rw'])
             if not mm or mm.group(1) != v: f.append('%s is not %s' % (k, v))
     elif n == 'D2':
@@ -57,7 +59,7 @@ def check(n, W, BJ, FLEET, REG):
         m = set(methods(W['aidl']))
         for v in d.get('verbs', []):
             if v not in m and v not in ('status',): f.append('verb %s is not a binder method' % v)
-        if set(d.get('verbs', [])) != {'status'} | set(V3) | set(V4): f.append('verbs are %s' % d.get('verbs'))
+        if set(d.get('verbs', [])) != {'status'} | set(V3) | set(V4) | set(V5): f.append('verbs are %s' % d.get('verbs'))
         if set(d.get('async', [])) != {'commit', 'push', 'cloneRepo'}: f.append('async verbs are %s' % d.get('async'))
     elif n == 'D3':
         s = W['svc']
@@ -110,7 +112,7 @@ def check(n, W, BJ, FLEET, REG):
         if not h.get('registry', '').endswith('repos.sot.json'): f.append('registry is %s' % h.get('registry'))
     return f
 
-TITLES = {'D1': 'binder v3 appends readFile writeFile commit push, v4 appends handKeys heldRepos cloneRepo; VERSION is 4', 'D2': 'declared limits and verbs equal the library', 'D3': 'service: confined read/write, commit/push only on a registered clone through Drive\'s job', 'D4': 'Configs Drive|Git|Fsync|Mounts keep their page and link to Cloud Me', 'D5': 'the cloud-me family is what Drive holds', 'D6': 'the Kotlin connect link equals build.json (not baked as base64)', 'D7': 'the keys door: held family equals build.json, clone and hand-over go through the rules, no key in any reply'}
+TITLES = {'D1': 'binder v3 appends readFile writeFile commit push, v4 appends handKeys heldRepos cloneRepo, v5 appends remoteOf; VERSION is 5', 'D2': 'declared limits and verbs equal the library', 'D3': 'service: confined read/write, commit/push only on a registered clone through Drive\'s job', 'D4': 'Configs Drive|Git|Fsync|Mounts keep their page and link to Cloud Me', 'D5': 'the cloud-me family is what Drive holds', 'D6': 'the Kotlin connect link equals build.json (not baked as base64)', 'D7': 'the keys door: held family equals build.json, clone and hand-over go through the rules, no key in any reply'}
 fails = 0
 for n, t in TITLES.items():
     r = check(n, W, BJ, FLEET, REG); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
@@ -120,7 +122,7 @@ def mut(name, n, fn):
     w, b, fl, rg = copy.deepcopy(W), copy.deepcopy(BJ), set(FLEET), copy.deepcopy(REG); fn(w, b, fl, rg)
     red = bool(check(n, w, b, fl, rg)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, n)); fails += not red
 mut('a v3 verb moved before requestPush', 'D1', lambda w, b, f, r: w.__setitem__('aidl', w['aidl'].replace('String readFile(', 'String readFile2(')))
-mut('VERSION stays 3', 'D1', lambda w, b, f, r: w.__setitem__('rw', w['rw'].replace('const val VERSION = 4', 'const val VERSION = 3')))
+mut('VERSION stays 4', 'D1', lambda w, b, f, r: w.__setitem__('rw', w['rw'].replace('const val VERSION = 5', 'const val VERSION = 4')))
 mut('a v4 verb moved before push', 'D1', lambda w, b, f, r: w.__setitem__('aidl', w['aidl'].replace('String handKeys(', 'String handKeys2(')))
 mut('the file limit drifts', 'D2', lambda w, b, f, r: b['ui']['repo_door'].__setitem__('file_max_bytes', 5))
 mut('.git no longer forbidden', 'D2', lambda w, b, f, r: w.__setitem__('rw', w['rw'].replace('".git"', '".gitx"')))

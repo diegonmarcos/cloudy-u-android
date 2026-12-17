@@ -347,33 +347,33 @@
     },
     {
      "tool": "obs.health.cloud",
-     "tree": "c3_ops ops_health.health.obs_health_cloud",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
-     "node": "ops/ops_health/health"
+     "tree": "c3_ops ops_health.summary.obs_health_cloud",
+     "route": "/ops/ops_health/summary <- /health /health/status /health/status/: /health/tier1 +6",
+     "node": "ops/ops_health/summary"
     },
     {
      "tool": "obs.health.cloud_up",
-     "tree": "c3_ops ops_health.health.obs_health_cloud_up",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
-     "node": "ops/ops_health/health"
+     "tree": "c3_ops ops_health.summary.obs_health_cloud_up",
+     "route": "/ops/ops_health/summary <- /health /health/status /health/status/: /health/tier1 +6",
+     "node": "ops/ops_health/summary"
     },
     {
      "tool": "obs.health.resources_all",
-     "tree": "c3_ops ops_health.health.obs_health_resources_all",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
-     "node": "ops/ops_health/health"
+     "tree": "c3_ops ops_health.summary.obs_health_resources_all",
+     "route": "/ops/ops_health/summary <- /health /health/status /health/status/: /health/tier1 +6",
+     "node": "ops/ops_health/summary"
     },
     {
      "tool": "obs.health.resources_vm",
-     "tree": "c3_ops ops_health.health.obs_health_resources_vm",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
-     "node": "ops/ops_health/health"
+     "tree": "c3_ops ops_health.summary.obs_health_resources_vm",
+     "route": "/ops/ops_health/summary <- /health /health/status /health/status/: /health/tier1 +6",
+     "node": "ops/ops_health/summary"
     },
     {
      "tool": "obs.health.resources_db",
-     "tree": "c3_ops ops_health.health.obs_health_resources_db",
-     "route": "/ops/ops_health/health <- /health /health/status /health/status/: /health/tier1 +8",
-     "node": "ops/ops_health/health"
+     "tree": "c3_ops ops_health.summary.obs_health_resources_db",
+     "route": "/ops/ops_health/summary <- /health /health/status /health/status/: /health/tier1 +6",
+     "node": "ops/ops_health/summary"
     },
     {
      "tool": "obs.health.mail",
@@ -452,9 +452,9 @@
     },
     {
      "tool": "obs.health.alive",
-     "tree": "c3_ops ops_health.uptime.obs_health_alive",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_alive",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.health.declared",
@@ -476,39 +476,39 @@
     },
     {
      "tool": "obs.health.status",
-     "tree": "c3_ops ops_health.uptime.obs_health_status",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_status",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.health.tier1",
-     "tree": "c3_ops ops_health.uptime.obs_health_tier1",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_tier1",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.health.tier2",
-     "tree": "c3_ops ops_health.uptime.obs_health_tier2",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_tier2",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.health.tier3",
-     "tree": "c3_ops ops_health.uptime.obs_health_tier3",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_tier3",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.health.endpoints",
-     "tree": "c3_ops ops_health.uptime.obs_health_endpoints",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_health_endpoints",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.debug.metrics",
-     "tree": "c3_ops ops_health.metrics.obs_debug_metrics",
-     "route": "/ops/ops_health/metrics <- /metrics/*",
-     "node": "ops/ops_health/metrics"
+     "tree": "c3_ops ops_health.infra.obs_debug_metrics",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.debug.profile_container",
@@ -518,9 +518,9 @@
     },
     {
      "tool": "obs.debug.profile_vm",
-     "tree": "c3_ops ops_health.uptime.obs_debug_profile_vm",
-     "route": "/ops/ops_health/uptime <- /up/: /health/: /v2/* /slo +2",
-     "node": "ops/ops_health/uptime"
+     "tree": "c3_ops ops_health.infra.obs_debug_profile_vm",
+     "route": "/ops/ops_health/infra <- /up/: /health/: /v2/* /slo +3",
+     "node": "ops/ops_health/infra"
     },
     {
      "tool": "obs.debug.profile_service",
@@ -554,9 +554,9 @@
     },
     {
      "tool": "obs.debug.test",
-     "tree": "c3_ops ops_health.tests.suites.obs_debug_test",
-     "route": "/ops/ops_health/tests/suites <- /tests/*",
-     "node": "ops/ops_health/tests/suites"
+     "tree": "c3_ops ops_health.engines.obs_debug_test",
+     "route": "/ops/ops_health/engines <- /tests/*",
+     "node": "ops/ops_health/engines"
     },
     {
      "tool": "obs.debug.vm_status",

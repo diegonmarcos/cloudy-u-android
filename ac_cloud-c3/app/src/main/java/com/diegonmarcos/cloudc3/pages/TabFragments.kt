@@ -172,7 +172,7 @@ class StoresFragment : PagedFragment() {
  * OPS, labelled Obsv since #2047 (id unchanged; its Network group is Network > VPN > Topo, its Obsv group is labelled Logs). (#1480, #1495: the catalog pages Security, Tests, Metrics, Alerts, Notify draw their API routes and MCP tools from data/c3_hierarchy.json via [OpsMapFragment]): Network Mail | Health Obsv (Orchestration moved to the Stores tab, #1942), one top page each, every one a nested strip of views (build.json,
  * ids `<page>_<view>`). Network and Mail are the maps of data/ops_maps.json ([OpsMapFragment], derived from mesh.json, infra_slice.json
  * and containers_declared.json); Orchestration is the CI/CD flow map, then the topology views and Agents ([TopologyViewFragment] over
- * ui.topology); Health is the report (HealthDebugFragment, UptimeFragment, ProbeRunsFragment, XrayFragment); Observability is the logs catcher [OpsLogsFragment].
+ * ui.topology); Health is Summary | Infra | Services | Containers | Engines ([HealthPageFragment], #2155); Observability is the logs catcher [OpsLogsFragment].
  */
 class OpsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.opsPages
@@ -182,32 +182,20 @@ class OpsFragment : PagedFragment() {
         else -> null
     }
 
-    /** A nested page `<page>_<view>`: the view is the rest of its id; the Ops pivot links open the topology views by that view id. */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? {
-        val view = leafId.removePrefix("${parentId}_")
-        // #2152 the third level: the views of Checks and of Tests are declared pages (ui.sections[ops] ops_health_checks_<view>, ops_health_tests_<view>), drawn by the shared nav
-        if (parentId == "ops_health_checks") return if (view in HEALTH_VIEWS) HealthDebugFragment.newInstance(view) else null
-        return opsLeaf(leafId, view)
-    }
-
-    private fun opsLeaf(leafId: String, view: String): Fragment? = when (view) {
-        // #2047 the Network group (Mesh WG WS CF1, Routes, Security) is Network > VPN > Topo now: NetworkFragment resolves it.
-        // #2047 Mail (Mail-Topo) moved to Projects > Unix > Cloudy > Services > Mail: ProjectsFragment resolves its three pages by kind.
-        // #2152 Health is a report: Checks | Uptime | Probes | Tests (the interactive Ping URL / Ping IP / Probe service / Probe API pages are removed; ui.aliases sends their old ids to Probes)
-        "checks" -> HealthDebugFragment.newInstance()
-        "uptime" -> UptimeFragment.newInstance()
-        "health" -> ProbeRunsFragment.newInstance()
-        "tests" -> XrayFragment.newInstance()
-        // #2152 Tests > Declared | Engines | C3 full | VMs | Services | Suites: declared pages (ops_health_tests_<view>), one view each
-        "declared", "engines", "full", "services", "vms" -> XrayFragment.newInstance(view)
-        "suites" -> XrayFragment.newInstance(view)
+    /**
+     * A nested page `<page>_<view>`: the view is the rest of its id. #2155 Health is Summary | Infra | Services | Containers | Engines, one
+     * [HealthPageFragment] each; Alerts keeps Channels Apps | Channels Websites | Channels Infra (the declared page's `section`); the old ids of
+     * both are ui.aliases. (#2047 Network is Network > VPN > Topo, Mail is under Projects; #2105 Analytics is one console, a top page.)
+     */
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+        "summary" -> HealthPageFragment.newInstance(HealthBoard.SUMMARY)
+        "infra" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.INFRA) else alertsPage(leafId)
+        "services" -> HealthPageFragment.newInstance(HealthBoard.SERVICES)
+        "containers" -> HealthPageFragment.newInstance(HealthBoard.CONTAINERS)
+        "engines" -> HealthPageFragment.newInstance(HealthBoard.ENGINES)
         "logs" -> OpsLogsFragment()
-        "metrics" -> OpsMapFragment.newInstance("hier_$leafId")
-        // #2152 Obsv > Alerts keeps ONLY Channels Apps | Channels Websites | Channels Infra: the section is the declared page's `section`
         "apps" -> alertsPage(leafId)
         "websites" -> alertsPage(leafId)
-        "infra" -> alertsPage(leafId)
-        // #2047 Obsv > Analytics > Matomo | Umami are gone as pages (#2105): one console, the sources are its selector; the old ids are ui.aliases
         else -> null
     }
 

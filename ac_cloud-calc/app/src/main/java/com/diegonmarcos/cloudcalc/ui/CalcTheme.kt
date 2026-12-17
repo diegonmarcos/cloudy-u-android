@@ -57,8 +57,12 @@ object CalcMetrics {
     val gap: Dp = 8.dp
     val gutter: Dp = 12.dp
     val keyHeight: Dp = 52.dp
-    /** The calculator pad's round key (its diameter, or the column width when narrower). */
-    val padKey: Dp = 56.dp
+    /** The calculator pad: the least a key row may be tall (the display shrinks first), the gap between keys, the key corner, the label bounds in sp. */
+    val padKeyMin: Dp = 40.dp
+    val padGap: Dp = 6.dp
+    val padCorner: Dp = 18.dp
+    val padLabelMin: Dp = 14.dp
+    val padLabelMax: Dp = 40.dp
     val padElevation: Dp = 3.dp
     /** The mode row's icons: small, so the row stays about two lines of text tall. */
     val modeIcon: Dp = 16.dp

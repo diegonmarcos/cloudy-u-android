@@ -86,6 +86,9 @@ class RepoWorkspaceService : Service() {
             DoorKeys.held(Declarations.repoSot.repos).map { RepoWorkspace.HeldRepo(it, it in onDisk, has).encode() }.toTypedArray()
         }.getOrDefault(emptyArray())
 
+        // ---- v5 (#2153): where a repository came from ----
+        override fun remoteOf(path: String?): String = runCatching { RepoDoor.remote(rows(), path) }.getOrElse { DoorReply.no("Cloud Drive could not read the remote") }.encode()
+
         override fun cloneRepo(name: String?): String = runCatching {
             val held = DoorKeys.held(Declarations.repoSot.repos); val kinds = keyStore.kinds()
             val refusal = DoorKeys.cloneRefusal(name, held, rows().map { it.name }.toSet(), kinds)

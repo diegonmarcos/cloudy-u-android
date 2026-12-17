@@ -82,6 +82,23 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
         save(Logic.remember(history.toList(), e.copy(ts = if (e.ts != 0L) e.ts else now()), max))
     }
 
+    /** Keep [e] unless the newest entry of the same mode, kind and expression already holds the same result. */
+    fun rememberOnce(e: Logic.Entry, max: Int) {
+        val last = history.firstOrNull { it.mode == e.mode && it.kind == e.kind && it.expr == e.expr }
+        if (last != null && last.result == e.result) return
+        remember(e, max)
+    }
+
+    /** Exchange: [from] [amount] to [to], handed to the Exchange page once it is shown (a History tap). */
+    var exchangeJump by mutableStateOf<Triple<String, String, String>?>(null)
+
+    fun openExchange(modeId: String, from: String, amount: String, to: String) {
+        val m = Declarations.mode(modeId) ?: return
+        modeByTab[m.tab] = m.id
+        tab = m.tab
+        exchangeJump = Triple(from, amount, to)
+    }
+
     /** Drop the entry at [index] (newest first); an index outside the list changes nothing. */
     fun deleteHistory(index: Int) {
         if (index !in history.indices) return
