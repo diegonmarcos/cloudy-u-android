@@ -15,6 +15,8 @@ internal object MusicBadgeLayout {
     const val SIDE_DP = 34
     /** Prev, Play/Pause and Next: about 1.35x the side buttons; the glyph box is also the touch target, so it grows with it. */
     const val TRANSPORT_DP = 46
+    /** The big play / pause chip in the middle of the control row. */
+    const val PLAY_DP = 58
     val transportRatio: Float get() = TRANSPORT_DP.toFloat() / SIDE_DP
 
     /** The strip of the other media apps is always shown (idle or playing); only its look depends on the play state. */

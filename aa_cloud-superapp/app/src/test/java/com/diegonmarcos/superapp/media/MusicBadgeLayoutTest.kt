@@ -52,14 +52,16 @@ class MusicBadgeLayoutTest : KitPageHarness() {
     }
 
     @Test
-    fun `prev play next are about 1_3x the side buttons and their touch targets match`() {
+    fun `prev and next are about 1_3x the side buttons, play is the large one, touch targets match`() {
         assertTrue(MusicBadgeLayout.transportRatio in 1.25f..1.36f)
         showKit { MusicControlsCard(ctx, null, null) {} }
         val side = compose.onNodeWithTag("music:shazam").fetchSemanticsNode().size.width
-        for (t in listOf("music:prev", "music:play", "music:next")) {
+        for (t in listOf("music:prev", "music:next")) {
             val w = compose.onNodeWithTag(t).fetchSemanticsNode().size.width
             assertTrue("$t $w vs $side", w.toFloat() / side in 1.25f..1.36f)
         }
+        assertTrue(compose.onNodeWithTag("music:play").fetchSemanticsNode().size.width > compose.onNodeWithTag("music:prev").fetchSemanticsNode().size.width)
+        assertEquals(side, compose.onNodeWithTag("music:shuffle").fetchSemanticsNode().size.width)
         assertEquals(side, compose.onNodeWithTag("music:heart").fetchSemanticsNode().size.width)
     }
 
@@ -79,8 +81,7 @@ class MusicBadgeLayoutTest : KitPageHarness() {
         for (t in listOf("music:card", "music:app-icon", "music:title", "music:progress", "music:shazam", "music:prev",
             "music:play", "music:next", "music:heart", "music:idle-apps")) compose.onNodeWithTag(t).assertExists()
         // Live-only fields (route, volume, elapsed/total, bluetooth name, Vol %) need a MediaController: checked in the source.
-        val src = listOf("src/main/java", "app/src/main/java").map { File(it, "com/diegonmarcos/superapp/media/MusicControlsPopup.kt") }
-            .first { it.exists() }.readText()
+        val src = popupSource()
         for (needle in listOf("music:route", "music:volume", "music:elapsed", "\"Vol \$pct%\"", "ic_route_bluetooth", "ic_route_headphones",
             "ic_route_speaker", "music:sessions", "music:access", "music:dimmed", "music:scrim", "music:art", "--:--", "MediaHub.Action.SEEK", "setRating"))
         // (#1810: the Slider widget was removed on the owner's order; the field it carried - position + seek - is the
@@ -102,17 +103,17 @@ class MusicBadgeLayoutTest : KitPageHarness() {
     }
 
     @Test
-    fun `earbuds row is a card overlay at the bottom left with a label even before the route resolves`() {
+    fun `device row is the top-left of the card with a label even before the route resolves`() {
         assertEquals("Audio output", MusicBadgeLayout.routeLabel(""))
         assertEquals("soundcore Liberty 4 Pro", MusicBadgeLayout.routeLabel("soundcore Liberty 4 Pro"))
         val src = popupSource()
-        assertTrue(src.contains("Modifier.align(Alignment.BottomStart)"))
+        assertTrue(src.contains("RouteRow(ctx, ui.routeIcon, ui.routeLabel"))
     }
 
     @Test
-    fun `progress-line waves are the Dynamic Island's own IslandWave`() {
+    fun `progress line is the wavy Canvas bar, animated only while playing`() {
         val src = popupSource()
-        assertTrue(src.contains("ui.IslandWave(") && src.contains("val wavesRunning = snap.playing") && src.contains("running = wavesRunning"))
+        assertTrue(src.contains("WavyLine(shown, ui.playing") && src.contains("rememberWavePhase(playing)"))
         assertTrue(!src.contains("ChannelWavesView("))
     }
 
@@ -121,7 +122,6 @@ class MusicBadgeLayoutTest : KitPageHarness() {
         val src = popupSource()
         assertTrue("no Slider (track/thumb rectangle) anywhere in the badge", !src.contains("Slider("))
         assertTrue(src.contains("detectTapGestures") && src.contains("detectHorizontalDragGestures"))
-        assertTrue(src.contains("MusicBadgeLayout.UNPLAYED_ALPHA") && src.contains("clipRect(right = size.width * shown)"))
         assertEquals(0f, MusicBadgeLayout.seekFraction(-5f, 100f), 0f)
         assertEquals(0.25f, MusicBadgeLayout.seekFraction(25f, 100f), 0f)
         assertEquals(1f, MusicBadgeLayout.seekFraction(500f, 100f), 0f)
@@ -129,6 +129,9 @@ class MusicBadgeLayoutTest : KitPageHarness() {
         assertTrue(MusicBadgeLayout.UNPLAYED_ALPHA in 0.1f..0.6f)
     }
 
-    private fun popupSource(): String = listOf("src/main/java", "app/src/main/java")
-        .map { File(it, "com/diegonmarcos/superapp/media/MusicControlsPopup.kt") }.first { it.exists() }.readText()
+    private fun popupSource(): String = listOf("src/main/java", "app/src/main/java").let { roots ->
+        listOf("MusicControlsPopup.kt", "MediaCard.kt").joinToString("\n") { f ->
+            roots.map { File(it, "com/diegonmarcos/superapp/media/$f") }.first { it.exists() }.readText()
+        }
+    }
 }

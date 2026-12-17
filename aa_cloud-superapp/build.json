@@ -3637,6 +3637,7 @@
             "title": "Setup",
             "_doc_store_apps": "#1704 Store-only members: c3 apps that have no tile on this row (the Cloud tab of the Store files every app by this declaration, never in an Others group). Same group, same category, no tile drawn. Parity: test-store-cloud-categories.sh.",
             "store_apps": [
+              "account",
               "c3-webserver",
               "morpheus",
               "watchtower",

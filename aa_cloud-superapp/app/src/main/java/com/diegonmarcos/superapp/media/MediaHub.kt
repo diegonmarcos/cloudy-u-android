@@ -136,7 +136,7 @@ object MediaHub {
 
     // ── transport ───────────────────────────────────────────────────────────────────────────────────────────────
 
-    enum class Action { PLAY_PAUSE, PLAY, PAUSE, NEXT, PREV, SEEK, OPEN }
+    enum class Action { PLAY_PAUSE, PLAY, PAUSE, NEXT, PREV, SEEK, OPEN, SHUFFLE_ON, SHUFFLE_OFF }
 
     /** How an action was delivered. */
     enum class Route { CONTROLLER, RESUME_LAST, MEDIA_KEY, LAUNCH, NONE }
@@ -149,7 +149,7 @@ object MediaHub {
     fun route(action: Action, hasController: Boolean, hasLast: Boolean): Route = when {
         hasController -> Route.CONTROLLER
         action == Action.OPEN -> if (hasLast) Route.LAUNCH else Route.NONE
-        action == Action.SEEK -> Route.NONE
+        action == Action.SEEK || action == Action.SHUFFLE_ON || action == Action.SHUFFLE_OFF -> Route.NONE
         (action == Action.PLAY || action == Action.PLAY_PAUSE) && hasLast -> Route.RESUME_LAST
         else -> Route.MEDIA_KEY
     }
@@ -174,17 +174,7 @@ object MediaHub {
         val r = route(action, c != null, last != null)
         val ok = runCatching {
             when (r) {
-                Route.CONTROLLER -> c!!.transportControls.let { t ->
-                    when (action) {
-                        Action.PLAY_PAUSE -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
-                        Action.PLAY -> t.play()
-                        Action.PAUSE -> t.pause()
-                        Action.NEXT -> t.skipToNext()
-                        Action.PREV -> t.skipToPrevious()
-                        Action.SEEK -> t.seekTo(seekMs.coerceAtLeast(0))
-                        Action.OPEN -> open(ctx, c.packageName)
-                    }
-                }
+                Route.CONTROLLER -> dispatch(action, c!!.playbackState?.state == PlaybackState.STATE_PLAYING, controllerTransport(ctx, c), seekMs) { open(ctx, c.packageName) }
                 Route.RESUME_LAST -> LastMediaSession.resume(ctx)
                 Route.LAUNCH -> open(ctx, last!!.pkg)
                 Route.MEDIA_KEY -> mediaKey(ctx, keyCode(action))
@@ -193,6 +183,78 @@ object MediaHub {
             true
         }.getOrDefault(false)
         return if (ok) r else Route.NONE
+    }
+
+    /** The transport calls the card makes, as an interface so a test can record them (the real one wraps a MediaController). */
+    internal interface Transport {
+        fun play(); fun pause(); fun next(); fun prev(); fun seekTo(ms: Long); fun shuffle(on: Boolean)
+    }
+
+    /** Pure: one [action] -> the right transport call. Play-pause follows [playing]; seek never goes below 0. */
+    internal fun dispatch(action: Action, playing: Boolean, t: Transport, seekMs: Long = 0L, open: () -> Unit = {}) {
+        when (action) {
+            Action.PLAY_PAUSE -> if (playing) t.pause() else t.play()
+            Action.PLAY -> t.play()
+            Action.PAUSE -> t.pause()
+            Action.NEXT -> t.next()
+            Action.PREV -> t.prev()
+            Action.SEEK -> t.seekTo(seekMs.coerceAtLeast(0))
+            Action.SHUFFLE_ON -> t.shuffle(true)
+            Action.SHUFFLE_OFF -> t.shuffle(false)
+            Action.OPEN -> open()
+        }
+    }
+
+    internal fun controllerTransport(ctx: Context, c: MediaController): Transport = object : Transport {
+        private val t get() = c.transportControls
+        override fun play() = t.play()
+        override fun pause() = t.pause()
+        override fun next() = t.skipToNext()
+        override fun prev() = t.skipToPrevious()
+        override fun seekTo(ms: Long) = t.seekTo(ms)
+        // setShuffleMode lives on the compat controls (the platform one only has it from API 33).
+        override fun shuffle(on: Boolean) = compat(ctx, c).transportControls.setShuffleMode(
+            if (on) android.support.v4.media.session.PlaybackStateCompat.SHUFFLE_MODE_ALL else android.support.v4.media.session.PlaybackStateCompat.SHUFFLE_MODE_NONE)
+    }
+
+    private fun compat(ctx: Context, c: MediaController) =
+        android.support.v4.media.session.MediaControllerCompat(ctx, android.support.v4.media.session.MediaSessionCompat.Token.fromToken(c.sessionToken))
+
+    /** The session's shuffle state when it publishes one (null = unknown). Binder read: call off the main thread. */
+    fun shuffleOn(ctx: Context, c: MediaController): Boolean? = runCatching { compat(ctx, c).shuffleMode }.getOrNull()?.let {
+        when (it) { 0 -> false; 1, 2 -> true; else -> null }
+    }
+
+    /** How the like button reaches the session: its heart / thumb rating, one of its custom actions, or not at all (dimmed). */
+    sealed class Like {
+        object Rating : Like()
+        data class Custom(val id: String) : Like()
+        object None : Like()
+        val supported: Boolean get() = this !is None
+    }
+
+    /** Pure: a custom action whose id names like / favourite / heart / thumb wins over the rating; else a heart or thumb rating. */
+    fun likeOf(ratingType: Int, customActionIds: List<String>): Like {
+        customActionIds.firstOrNull { id -> val k = id.lowercase(); !k.contains("unlike") && listOf("like", "favo", "heart", "thumb").any { it in k } }
+            ?.let { return Like.Custom(it) }
+        return if (ratingType == android.media.Rating.RATING_HEART || ratingType == android.media.Rating.RATING_THUMB_UP_DOWN) Like.Rating else Like.None
+    }
+
+    fun likeOf(c: MediaController): Like = runCatching {
+        likeOf(c.ratingType, c.playbackState?.customActions.orEmpty().map { it.action })
+    }.getOrDefault(Like.None)
+
+    /** Pure: the intents the output switch tries, in order: the media-output panel, the volume panel, bluetooth settings. */
+    internal fun outputSwitcherIntents(pkg: String): List<Intent> = listOf(
+        Intent("com.android.settings.panel.action.MEDIA_OUTPUT").putExtra("com.android.settings.panel.extra.PACKAGE_NAME", pkg),
+        Intent("android.settings.panel.action.VOLUME"),
+        Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
+    )
+
+    /** Opens the system output switcher (first intent that resolves). Never throws; true when one started. */
+    fun openOutputSwitcher(ctx: Context, pkg: String): Boolean {
+        for (i in outputSwitcherIntents(pkg)) if (runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return true
+        return false
     }
 
     private fun open(ctx: Context, pkg: String) {
