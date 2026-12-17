@@ -1,2 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- #2159 the account doors are served by the SuperApp (new names) and Cloud Account (old names): both must be visible (Android 11+ package visibility). -->
+    <queries>
+        <package android:name="com.diegonmarcos.superapp" />
+        <package android:name="com.diegonmarcos.cloudaccount" />
+    </queries>
+</manifest>

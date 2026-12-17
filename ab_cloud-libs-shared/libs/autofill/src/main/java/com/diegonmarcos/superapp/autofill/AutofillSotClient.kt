@@ -73,17 +73,20 @@ object AutofillRows {
 
 /** Reads (and, for a writer, proposes) SOT rows over Cloud Account's provider. */
 object AutofillSotClient {
-    fun installed(ctx: Context): Boolean = runCatching {
-        ctx.packageManager.getApplicationInfo(AutofillSot.PKG, 0).enabled
-    }.getOrDefault(false)
+    /** #2159 a host of the provider is installed: the SuperApp (new name) or Cloud Account (old name). */
+    fun installed(ctx: Context): Boolean = listOf(AutofillSot.NEW_PKG, AutofillSot.PKG).any { pkg ->
+        runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).enabled }.getOrDefault(false)
+    }
 
     fun canRead(ctx: Context): Boolean =
         ctx.checkSelfPermission(AutofillSot.PERMISSION_READ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun read(ctx: Context, path: String): List<Map<String, String>> {
         if (!installed(ctx)) return emptyList()
-        return runCatching { ctx.contentResolver.query(AutofillSot.uri(path), null, null, null, null)?.use(AutofillRows::rows) }
-            .getOrNull().orEmpty()
+        // #2159 new door first, old as the fallback: the first one that answers with rows
+        return AutofillSot.AUTHORITIES.firstNotNullOfOrNull { a ->
+            runCatching { ctx.contentResolver.query(AutofillSot.uri(a, path), null, null, null, null)?.use(AutofillRows::rows) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        }.orEmpty()
     }
 
     /** Every profile with its addresses and contacts. */
@@ -92,9 +95,9 @@ object AutofillSotClient {
     fun rules(ctx: Context): List<SiteRule> = read(ctx, AutofillSot.PATH_RULES).map(AutofillRows::rule)
     fun snippets(ctx: Context): List<Snippet> = read(ctx, AutofillSot.PATH_SNIPPETS).map(AutofillRows::snippet)
 
-    private fun insert(ctx: Context, path: String, m: Map<String, String>): Long? = runCatching {
-        ctx.contentResolver.insert(AutofillSot.uri(path), AutofillRows.values(m))?.let { ContentUris.parseId(it) }
-    }.getOrNull()
+    private fun insert(ctx: Context, path: String, m: Map<String, String>): Long? = AutofillSot.AUTHORITIES.firstNotNullOfOrNull { a ->
+        runCatching { ctx.contentResolver.insert(AutofillSot.uri(a, path), AutofillRows.values(m))?.let { ContentUris.parseId(it) } }.getOrNull()
+    }
 
     /**
      * Writes what the user has just confirmed (the browser's "save this address"): [address] under the

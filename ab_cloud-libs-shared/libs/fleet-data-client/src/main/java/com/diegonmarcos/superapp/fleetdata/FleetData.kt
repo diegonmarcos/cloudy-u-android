@@ -25,13 +25,14 @@ object FleetData {
         val app = ctx.applicationContext
         val reader = reader(app)
         val pkg = if (own) app.packageName else null
-        val uri = Uri.parse(FleetDataRouting.uri(dataset, pkg))
+        // #2159 both names of the account door are watched (the SuperApp's, then Cloud Account's); the store's dataset has one
+        val uris = FleetDataRouting.authoritiesFor(dataset).map { Uri.parse("content://$it/${FleetDataRouting.path(dataset, pkg)}") }
         return callbackFlow {
             val push = { launch(Dispatchers.IO) { trySend(reader.get(dataset, pkg, parse)) } }
             val obs = object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) { push() }
             }
-            runCatching { app.contentResolver.registerContentObserver(uri, false, obs) }
+            uris.forEach { u -> runCatching { app.contentResolver.registerContentObserver(u, false, obs) } }
             push()
             awaitClose { runCatching { app.contentResolver.unregisterContentObserver(obs) } }
         }.flowOn(Dispatchers.IO)

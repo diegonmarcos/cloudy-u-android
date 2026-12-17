@@ -3,6 +3,7 @@ package com.diegonmarcos.superapp.fleetendpoints.android
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import com.diegonmarcos.superapp.fleetendpoints.AccountDoors
 import com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract
 import com.diegonmarcos.superapp.fleetendpoints.SignInContract
 import org.json.JSONObject
@@ -26,13 +27,12 @@ object AccountClient {
     private const val KEY_PROFILE = "profile"
     const val KEY_MESH_JSON = "mesh_device_json"
 
-    fun installed(ctx: Context): Boolean = runCatching {
-        ctx.packageManager.getApplicationInfo(PKG, 0).enabled
-    }.getOrDefault(false)
+    /** #2159 a door host is installed: the SuperApp (new names) or Cloud Account (old names). */
+    fun installed(ctx: Context): Boolean = AccountDoor.installed(ctx)
 
     private fun call(ctx: Context, method: String, arg: String?): Bundle? {
         if (ctx.packageName == PKG || !installed(ctx)) return null
-        return runCatching { ctx.contentResolver.call(Uri.parse("content://$AUTHORITY"), method, arg, null) }.getOrNull()
+        return AccountDoor.call(ctx, method, arg)
     }
 
     /** A connection value Cloud Account granted this package (`fleet.bearer`, …), or "". Use it, never log or keep it. */
@@ -111,6 +111,7 @@ object AccountClient {
         if (!installed(ctx)) return SignInContract.missing(provider).line
         val extras = SignInContract.openIntentExtras(provider)
         fun fill(i: android.content.Intent) = i.also { for ((k, v) in extras) it.putExtra(k, v) }.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (AccountDoor.start(ctx, AccountDoors.NEW_ACTION_OPEN, SignInContract.ACTION_OPEN) { fill(it) }) return null
         return runCatching { ctx.startActivity(fill(android.content.Intent(SignInContract.ACTION_OPEN).setPackage(PKG))); null }.getOrElse {
             runCatching {
                 val launch = ctx.packageManager.getLaunchIntentForPackage(PKG) ?: return "Cloud Account cannot be opened (${it.javaClass.simpleName})"

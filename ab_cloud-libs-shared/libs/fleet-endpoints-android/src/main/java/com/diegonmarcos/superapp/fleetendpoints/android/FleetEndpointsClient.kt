@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.fleetendpoints.android
 
 import android.content.Context
-import android.net.Uri
 import com.diegonmarcos.superapp.fleetendpoints.FleetEndpointsContract
 
 /**
@@ -19,15 +18,11 @@ object FleetEndpointsClient {
         data class Refused(val why: String) : Outcome()
     }
 
-    fun accountInstalled(ctx: Context): Boolean = runCatching {
-        ctx.packageManager.getApplicationInfo(FleetEndpointsContract.ACCOUNT_PACKAGE, 0).enabled
-    }.getOrDefault(false)
+    fun accountInstalled(ctx: Context): Boolean = AccountDoor.installed(ctx)
 
     fun pull(ctx: Context): Outcome {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
-        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, FleetEndpointsContract.GRANT_ENDPOINTS) { runCatching {
-            ctx.contentResolver.call(Uri.parse("content://${FleetEndpointsContract.AUTHORITY}"), FleetEndpointsContract.METHOD, null, null)
-        }.getOrNull() } ?: return Outcome.Refused("no answer")
+        val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, FleetEndpointsContract.GRANT_ENDPOINTS) { AccountDoor.call(ctx, FleetEndpointsContract.METHOD, null) } ?: return Outcome.Refused("no answer")
         if (!reply.getBoolean(FleetEndpointsContract.KEY_OK)) return Outcome.Refused("not granted")
         val published = FleetEndpointsContract.parse(reply.getString(FleetEndpointsContract.KEY_JSON).orEmpty())
             ?: return Outcome.Refused("unreadable")

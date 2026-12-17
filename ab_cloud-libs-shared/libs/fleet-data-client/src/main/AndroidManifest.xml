@@ -4,6 +4,7 @@
     <uses-permission android:name="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
     <queries>
         <package android:name="com.diegonmarcos.cloudaccount" />
+        <package android:name="com.diegonmarcos.superapp" />
         <package android:name="com.diegonmarcos.cloudstore" />
     </queries>
 </manifest>

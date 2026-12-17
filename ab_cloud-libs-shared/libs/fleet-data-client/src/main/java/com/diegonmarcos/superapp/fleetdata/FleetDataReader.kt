@@ -25,7 +25,7 @@ class FleetDataReader(
         if (!FleetDataRouting.validDataset(dataset)) return null
         val path = FleetDataRouting.path(dataset, ownPackage)
         val key = path.replace("/", "__")
-        val fresh = runCatching { source.open(FleetDataRouting.authorityFor(dataset), path)?.use { readAll(it) } }.getOrNull()
+        val fresh = FleetDataRouting.authoritiesFor(dataset).firstNotNullOfOrNull { a -> runCatching { source.open(a, path)?.use { readAll(it) } }.getOrNull() }
         if (fresh != null) {
             val parsed = decode(fresh, parse)
             if (parsed != null) { runCatching { lkg.store(key, fresh) }; return parsed }

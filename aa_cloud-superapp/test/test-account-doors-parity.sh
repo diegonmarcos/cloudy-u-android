@@ -96,5 +96,32 @@ for needle in 'accountdoor.AccountDoorProvider' 'AutofillSotProvider' 'superapp.
   cmp -s "$NEW" "$T/m.xml" && { bad "D5: mutation '$needle' did not apply"; continue; }
   d2 "$T/m.xml" >/dev/null 2>&1 && bad "D5: dropping '$needle' was NOT caught" || ok "D5: dropping '$needle' -> RED"
 done
+
+echo "== D6 every client asks the NEW door first and the OLD one as the fallback =="
+LIBS="$ROOT/ab_cloud-libs-shared/libs"
+d6() {   # file, fixed string that must be there (new listed before old)
+  grep -qF -- "$2" "$1" || { echo "$(basename "$1") does not list the new door before the old one"; return 1; }
+}
+CHK=(
+  "$LIBS/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AccountDoors.kt|listOf(NEW_AUTHORITY, OLD_AUTHORITY)"
+  "$LIBS/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AccountDoors.kt|listOf(NEW_PACKAGE, OLD_PACKAGE)"
+  "$LIBS/perms/src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
+  "$LIBS/appstore/src/main/java/com/diegonmarcos/superapp/appstore/FleetBearer.kt|listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)"
+  "$LIBS/autofill/src/main/java/com/diegonmarcos/superapp/autofill/AutocompleteContract.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
+  "$LIBS/autofill/src/main/java/com/diegonmarcos/superapp/autofill/AutofillSot.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
+  "$LIBS/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/FleetDataRouting.kt|listOf(ACCOUNT_NEW, ACCOUNT)"
+  "$LIBS/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt|listOf(newIntent(), intent())"
+  "$LIBS/autofill/src/main/java/com/diegonmarcos/superapp/autofill/AutofillSotClient.kt|AutofillSot.AUTHORITIES"
+  "$LIBS/fleet-endpoints-android/src/main/java/com/diegonmarcos/superapp/fleetendpoints/android/AccountDoor.kt|AccountDoors.resolve(AccountDoors.AUTHORITIES"
+)
+for c in "${CHK[@]}"; do
+  f="${c%%|*}"; needle="${c#*|}"
+  [ -f "$f" ] || { bad "D6: $f is missing"; continue; }
+  msg=$(d6 "$f" "$needle") && ok "D6: $(basename "$f") asks new first" || bad "D6: $msg"
+done
+echo "-- D6 mutation: swapping the order is caught --"
+FB="$LIBS/perms/src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt"
+sed 's/listOf(NEW_AUTHORITY, AUTHORITY)/listOf(AUTHORITY, NEW_AUTHORITY)/' "$FB" > "$T/vg.kt"
+cmp -s "$FB" "$T/vg.kt" && bad "D6: mutation did not apply" || { d6 "$T/vg.kt" 'listOf(NEW_AUTHORITY, AUTHORITY)' >/dev/null 2>&1 && bad "D6: old-first order was NOT caught" || ok "D6: old-first order -> RED"; }
 echo "passed $PASS, failed $FAIL"
 [ "$FAIL" -eq 0 ]
