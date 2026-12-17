@@ -12,6 +12,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -63,6 +67,10 @@ class VpnConsole(
     val onAction: (VpnFramework.Action, String) -> Unit = { _, _ -> },
     /** A tap on a row bound to the tunnel app's mesh report: an explicit Run of that one read (the row id is passed). */
     val onReportRun: (String) -> Unit = {},
+    /** #2167 Peers: the declared peers of the mesh SoT mirror, and the reconciler report of the c3 API (or why there is none). */
+    val peerDecl: VpnPeers.Decl = VpnPeers.Decl(),
+    val recon: VpnPeers.Recon? = null,
+    val reconWhy: String = "",
 )
 
 @Composable
@@ -314,28 +322,59 @@ private fun Actions(c: VpnConsole, page: String, skip: Set<String> = emptySet())
 @Composable
 private fun Peers(c: VpnConsole, mesh: JsonObject) {
     val d = c.decl; val p = LocalKitPalette.current
+    val pd = c.peerDecl
+    var sheet by remember { mutableStateOf<VpnFramework.PeerRow?>(null) }
     val rows = VpnFramework.peers(d, mesh, c.readings, c.sel, c.prevTransfers)
+    // the header: what declares the peers (the mesh SoT, with its sha) and what the reconciler found live
+    Head(if (pd.declared) "Declared by the mesh SoT ${pd.sotFile} (${pd.schema}, sha ${pd.sotSha.take(12)}): ${pd.peers.size} peers, hub ${pd.peers.count { it.cls == "hub" }}, VMs ${pd.peers.count { it.cls == "vm" }}, devices ${pd.peers.count { it.cls == "device" && it.status != "retired" }}, retired ${pd.peers.count { it.status == "retired" }}"
+        else "Mesh peer SoT not read: data/mesh_peers.json is missing or unreadable; peers are grouped by their declared role")
+    if (pd.rule.isNotBlank()) Line(pd.rule)
+    val recon = c.recon
+    if (recon == null) Line("Reconciler: not read: ${c.reconWhy.ifBlank { "not read yet" }}", modifier = Modifier.testTag("vpn_peers_recon"))
+    else VpnPeers.reconLines(recon).forEach { Line("Reconciler $it", color = if (it.contains("Not read")) KitStoreRow.UPDATE else p.textSecondary, modifier = Modifier.testTag("vpn_peers_recon")) }
     d.selected(c.sel).forEach { m ->
         val mine = rows.filter { it.mesh == m.id }
         Head("Peers of ${m.id} (${mine.size}): ${m.cidr}, ${m.cidr6}, hub ${m.hubAlias} ${m.hub} / ${m.hub6}, port ${m.port}; verdict = handshake and counters only")
-        mine.forEach { x ->
+        VpnPeers.Group.values().forEach { g ->
+            val inG = mine.filter { VpnPeers.groupOf(it, pd) == g }
+            val only = VpnPeers.declaredOnly(mine, pd, g).filter { it.meshes.containsKey(m.id) }
+            if (inG.isEmpty() && only.isEmpty()) return@forEach
+            Text("${g.label} (${inG.size + only.size})", color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag("vpn_peer_group_${m.id}_${g.name}"))
+            inG.forEach { x ->
             val color = ink(d.state(x.state).ink)
-            Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.peer(m.id, x.name))) {
+            val badge = VpnPeers.badge(x, pd)
+            Column(Modifier.fillMaxWidth().clickable { sheet = x }.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.peer(m.id, x.name))) {
                 Row(Modifier.fillMaxWidth()) {
-                    Text(x.name + (if (x.thisPhone) "  (this phone)" else ""), color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(x.name + (if (x.thisPhone) "  (this phone)" else "") + (if (badge.isNotBlank()) "  [$badge]" else ""), color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Text(d.word(x.state), color = color, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold)
                 }
                 Text("v4 ${x.wgIp.ifBlank { "-" }} · ULA ${x.allowedIps.firstOrNull { ':' in it } ?: "not in the hub's allowed IPs"} · role ${x.role.ifBlank { "-" }} · key ${x.fingerprint.ifBlank { "-" }}",
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
                 Text("declared ${if (x.declared) "yes" else "NO"} · present ${when (x.present) { true -> "yes"; false -> "NO"; null -> "not read" }} · endpoint ${x.endpoint.ifBlank { "-" }} · arriving via ${x.via.ifBlank { "-" }}",
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
-                Text("handshake ${x.ageS?.let { "${it}s ago" } ?: "none"} · rx/tx ${x.transfer.ifBlank { "-" }} · moving ${when (x.moving) { true -> "yes"; false -> "no"; null -> "one sample" }} · keepalive ${x.keepalive.ifBlank { "-" }} · allowed ${x.allowedIps.joinToString(",").ifBlank { "-" }}",
+                Text("handshake ${x.ageS?.let { "${it}s ago" } ?: "none"} · rx/tx ${x.transfer.ifBlank { "-" }} · moving ${when (x.moving) { true -> "yes"; false -> "no"; null -> "one sample" }} · keepalive ${x.keepalive.ifBlank { "-" }}",
                     color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
                 Text(x.evidence, color = color, fontSize = KitStoreRow.caption)
+            }
+            }
+            only.forEach { o ->
+                val f = o.meshes[m.id]
+                Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag("vpn_peer_declared_${m.id}_${o.id}")) {
+                    Text(o.id + (if (o.legacyCi) "  [CI identity, retiring" + (o.retireStep?.let { " (step $it)" } ?: "") + "]" else ""), color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold)
+                    Text("${o.cls} · ${o.status} · v4 ${f?.ip4.orEmpty().ifBlank { "-" }} · key ${f?.fingerprint.orEmpty().ifBlank { "-" }} · declared in the mesh SoT, not in this console's peer list", color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
+                    if (o.note.isNotBlank()) Text(o.note, color = p.textSecondary, fontSize = KitStoreRow.caption)
+                }
             }
         }
     }
     Line("source: ${d.source("hub_wg").label} · ${VpnFramework.age(c.readings.wgAtMs, c.readings.nowMs)}")
+    sheet?.let { x ->
+        RSheet("vpn_peer_sheet", onDismiss = { sheet = null }) {
+            RHead(x.name + " (" + x.mesh + ")")
+            VpnPeers.sheet(x, pd).forEach { (k, v) -> RFact(k, v) }
+        }
+    }
 }
 
 @Composable

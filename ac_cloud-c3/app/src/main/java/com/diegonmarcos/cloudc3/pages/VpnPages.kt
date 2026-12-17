@@ -88,6 +88,9 @@ class VpnLiveState {
     var prevTransfers by mutableStateOf<Map<String, String>?>(null)
     var lastTransfers: Map<String, String>? = null
     var notice by mutableStateOf("")
+    /** #2167 the reconciler report of the c3 API (GET /security/wireguard/reconcile) and why there is none. */
+    var recon by mutableStateOf<VpnPeers.Recon?>(null)
+    var reconWhy by mutableStateOf("not read yet")
 
     fun readings() = VpnFramework.Readings(wg, wgWhy, wgAtMs, probes, probesAtMs, link, linkWhy, tunnel, tunnelWhy, nowMs, report = report, reportWhy = reportWhy)
 
@@ -291,6 +294,10 @@ class VpnFragment : KitComposeFragment() {
             is FleetLive.Result.Failed -> { st.wg = null; st.wgWhy = r.why }
         }
         st.wgAtMs = if (st.wg == null) 0L else now
+        when (val r = ApiFleetLive(ctx).get("/security/wireguard/reconcile")) {
+            is FleetLive.Result.Body -> VpnPeers.parseReconcile(r.text).let { st.recon = it; st.reconWhy = if (it == null) "unreadable answer" else "" }
+            is FleetLive.Result.Failed -> { st.recon = null; st.reconWhy = r.why }
+        }
         // the probes that are a pure function of the hub read are evaluated with it (no network of their own)
         val cfg = VpnModel.cfg(Declarations.opsMaps)
         val auto = VpnFramework.autoProbes(decl).map { VpnProbes.run(it, Declarations.meshJson, st.wg, cfg, VpnProbes.SystemIo) }
@@ -358,6 +365,7 @@ class VpnFragment : KitComposeFragment() {
         val console = VpnConsole(decl, st.readings(), st.sel, st.baseline, st.prevTransfers, st.notice, st.running,
             onSelect = { st.sel = it },
             onReportRun = { scope.launch { askReport(app, st, explicit = true) } },
+            peerDecl = Declarations.meshPeers, recon = st.recon, reconWhy = st.reconWhy,
             onAction = { a, arg ->
                 val b = a.backing
                 st.notice = when {

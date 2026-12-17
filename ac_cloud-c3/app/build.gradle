@@ -201,6 +201,10 @@ def vpnFrameworkB64Array = chunkedB64(vpnFrameworkFile)
 def routingDeclFile = file("../data/routing_decl.json")
 if (!routingDeclFile.exists()) throw new GradleException("missing data/routing_decl.json - run data/gen_routing_decl.py; Network > Routing > DNS and Caddy would list nothing")
 def routingDeclB64Array = chunkedB64(routingDeclFile)
+// #2167 the mesh peer SoT mirror (data/mesh_peers.json, schema wg-mesh-peers/v2) Network > VPN > Peers groups by.
+def meshPeersFile = file("../data/mesh_peers.json")
+if (!meshPeersFile.exists()) throw new GradleException("missing data/mesh_peers.json - run data/sync_mesh_peers.sh; Network > VPN > Peers could not group the peers")
+def meshPeersB64Array = chunkedB64(meshPeersFile)
 
 // Stack scan — baked into BuildConfig for the About page.
 def repoRoot = rootDir
@@ -311,6 +315,7 @@ android {
         buildConfigField "String", "MESH_JSON_B64",         "\"${meshJsonB64}\""
         buildConfigField "String[]", "VPN_FRAMEWORK_B64", vpnFrameworkB64Array
         buildConfigField "String[]", "ROUTING_DECL_B64", routingDeclB64Array
+        buildConfigField "String[]", "MESH_PEERS_B64", meshPeersB64Array
         buildConfigField "long",   "STACK_GRADLE_CONFIG_MS",  "0L"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
