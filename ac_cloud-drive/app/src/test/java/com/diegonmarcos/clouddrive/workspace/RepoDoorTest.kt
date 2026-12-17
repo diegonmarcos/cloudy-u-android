@@ -63,4 +63,29 @@ class RepoDoorTest {
         assertFalse(DoorReply.decode(null).ok)
         assertFalse(DoorReply.decode("maybe\tx").ok)
     }
+
+    @Test fun `remote reads the origin from the repository's own git config and never a credential (v5)`() {
+        val (dir, rows) = repo()
+        assertFalse(RepoDoor.remote(rows, dir.path).ok)   // no .git yet
+        File(dir, ".git").mkdirs()
+        File(dir, ".git/config").writeText("[core]\n\tbare = false\n[remote \"origin\"]\n\turl = https://x-access-token:ghp_NOTREAL@github.com/diegonmarcos/cloud-me-pvt-vault.git\n")
+        val r = RepoDoor.remote(rows, dir.path)
+        assertTrue(r.ok)
+        assertEquals("github.com\tdiegonmarcos\tcloud-me-pvt-vault", r.text)
+        assertFalse(r.text.contains("ghp_") || r.text.contains("token"))
+        assertEquals(RepoWorkspace.Remote("github.com", "diegonmarcos", "cloud-me-pvt-vault"), RepoWorkspace.Remote.decode(r.text))
+        assertFalse(RepoDoor.remote(rows, "/data/other").ok)   // not a listed repository
+        File(dir, ".git/config").writeText("[core]\n\tbare = false\n")
+        assertFalse(RepoDoor.remote(rows, dir.path).ok)        // no remote
+    }
+
+    @Test fun `parseRemote handles https ssh and scp urls and prefers origin`() {
+        val cfg = { u: String -> "[remote \"origin\"]\n\turl = $u\n" }
+        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoWorkspace.parseRemote(cfg("git@github.com:a/b.git")))
+        assertEquals(RepoWorkspace.Remote("github.com", "a", "b"), RepoWorkspace.parseRemote(cfg("ssh://git@github.com:22/a/b.git")))
+        assertEquals(RepoWorkspace.Remote("git.example.net", "diego", "vault"), RepoWorkspace.parseRemote(cfg("https://u:p@git.example.net:3000/diego/vault")))
+        assertEquals("o", RepoWorkspace.parseRemote("[remote \"x\"]\n\turl = git@h:z/y.git\n[remote \"origin\"]\n\turl = git@h:o/y.git\n")?.owner)
+        assertNull(RepoWorkspace.parseRemote(cfg("/mnt/usb/vault")))
+        assertNull(RepoWorkspace.parseRemote(""))
+    }
 }

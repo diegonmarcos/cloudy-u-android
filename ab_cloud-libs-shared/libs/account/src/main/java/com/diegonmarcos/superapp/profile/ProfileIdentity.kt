@@ -1,8 +1,6 @@
 package com.diegonmarcos.superapp.profile
 
 import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,8 +90,16 @@ object ProfileIdentity {
     fun recordDrive(log: AuthProviderLog, kind: String, who: String, head: VaultSource.SourceHead, now: String = java.time.Instant.now().toString()): Boolean {
         val proof = DriveProof(who.trim(), head.owner.trim(), head.commit)
         if (proof.who.isBlank() && proof.owner.isBlank()) return false
-        log.record(familyOf(kind), proof.encode(), now)
+        log.replace(familyOf(kind), listOf(proof.encode()), "", now)
         return true
+    }
+
+    /**
+     * #2153 the scan through Cloud Drive's IPC door found repos on [kind]'s volumes: the owners of their git remotes are who this phone belongs to. One proof per owner,
+     * authoritative (an owner no repo names any more is dropped); no owner at all forgets the family. Names only.
+     */
+    fun recordOwners(log: AuthProviderLog, kind: String, owners: List<String>, commit: String = "", now: String = java.time.Instant.now().toString()) {
+        log.replace(familyOf(kind), owners.filter { it.isNotBlank() }.distinct().map { DriveProof("", it, commit).encode() }, "", now)
     }
 
     /** [recordDrive] for a [VaultSource.Read]: only an Ok read proves anything. */
@@ -112,6 +118,8 @@ object ProfileIdentity {
         val provedAt: String,
         val evidence: String,
         val alsoKnownAs: List<String>,
+        /** #2153 every proof the card rests on, leading one first (the IPC route lists them all). */
+        val proofs: List<Proof> = emptyList(),
     ) {
         /** "Cloud Drive · today"-style one line for the Repos and Sync "You" row. */
         fun youLine(): String = if (!proved) "not identified yet" else you.ifBlank { "identified" } + " · via " + provedBy
@@ -119,35 +127,37 @@ object ProfileIdentity {
 
     /**
      * Pure: the card from the facts.
-     * [claimed] is the primary identity the registry holds (email, name), [identities] the AuthProviderLog identity per family, [times] its time per family,
-     * [reachable] whether each drive family's folder can be read right now (a drive family missing from it counts as not reachable).
+     * [claimed] is the primary identity the registry holds (email, name), [identities] the AuthProviderLog identities per family (one provider may hold several, joined
+     * by newlines; a drive family holds one [DriveProof] JSON per repo owner), [times] its time per family, [evidence] what a family's identity rests on,
+     * [reachable] whether each drive family still answers (a drive family missing from it counts as not reachable).
      */
-    fun card(claimed: Pair<String, String>, identities: Map<String, String>, times: Map<String, String>, reachable: Map<String, Boolean>): Card {
-        val proofs = identities.mapNotNull { (family, raw) ->
+    fun card(claimed: Pair<String, String>, identities: Map<String, String>, times: Map<String, String>, reachable: Map<String, Boolean>, evidence: Map<String, String> = emptyMap()): Card {
+        val proofs = identities.flatMap { (family, raw) ->
+            val lines = raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
             if (family in DRIVE_FAMILIES) {
-                if (reachable[family] != true) return@mapNotNull null
-                val d = DriveProof.decode(raw) ?: return@mapNotNull null
-                Proof(family, listOf(d.who, d.owner).filter { it.isNotBlank() }.distinct().joinToString(" · "), times[family].orEmpty(),
-                    listOfNotNull(d.owner.takeIf { it.isNotBlank() }?.let { "repo owner $it" }, d.commit.takeIf { it.isNotBlank() }?.let { "read at $it" }).joinToString(" · "))
-            } else Proof(family, raw, times[family].orEmpty(), "${label(family)} proved $raw")
+                if (reachable[family] != true) return@flatMap emptyList<Proof>()
+                lines.mapNotNull { DriveProof.decode(it) }.map { d ->
+                    Proof(family, d.who.ifBlank { d.owner }, times[family].orEmpty(),
+                        listOfNotNull(d.owner.takeIf { it.isNotBlank() }?.let { "repo owner $it" }, d.commit.takeIf { it.isNotBlank() }?.let { "read at $it" }).joinToString(" · "))
+                }
+            } else lines.map { id -> Proof(family, id, times[family].orEmpty(), evidence[family].orEmpty().ifBlank { "${label(family)} proved $id" }) }
         }.sortedWith(compareByDescending<Proof> { it.at }.thenBy { ORDER.indexOf(it.family).let { i -> if (i < 0) ORDER.size else i } })
         val (email, name) = claimed
-        val first = proofs.firstOrNull()
-            ?: return Card(false, email, name, "", "", "", emptyList())
-        val you = email.ifBlank { (identities[first.family]?.let { DriveProof.decode(it)?.who } ?: first.identity).ifBlank { first.identity } }
-        return Card(true, you, name, label(first.family), first.at, first.evidence,
-            proofs.drop(1).map { label(it.family) + " · " + it.identity })
+        val first = proofs.firstOrNull() ?: return Card(false, email, name, "", "", "", emptyList())
+        // the leading proof names who this phone is; the registry's claimed email only stands in when nothing proved anything
+        return Card(true, first.identity, name, label(first.family), first.at, first.evidence,
+            proofs.drop(1).map { label(it.family) + " · " + it.identity }, proofs)
     }
 
-    /** Blocking (IO): the card of this phone: the registry's primary identity, the log, and whether each drive folder is readable now. */
+    /** Blocking (IO): the card of this phone from the log (Connect's scan keeps it authoritative: a drive family is recorded only while its repos are found). */
     fun load(ctx: Context): Card {
         val log = AuthProviderLog(ctx)
-        val families = SignIn.providers.map { it.familyId }.distinct() + DRIVE_FAMILIES
-        val ids = log.all(families)
+        val families = SignIn.providers.map { it.familyId }.distinct() + listOf("github", "gitea") + DRIVE_FAMILIES
+        val ids = log.allRaw(families.distinct())
         val times = ids.keys.associateWith { log.at(it) }
-        val reach = DRIVE_FAMILIES.associateWith { f -> runCatching { VaultSource.picked(ctx, kindOf(f))?.first?.reachable() == true }.getOrDefault(false) }
+        val ev = ids.keys.associateWith { log.evidence(it) }
         val primary = UserRegistry.Current.registry
-        return card((primary?.primaryIdentity?.email.orEmpty()) to primary?.name.orEmpty(), ids, times, reach)
+        return card((primary?.primaryIdentity?.email.orEmpty()) to primary?.name.orEmpty(), ids, times, DRIVE_FAMILIES.associateWith { true }, ev)
     }
 }
 
@@ -168,35 +178,14 @@ fun YouLine(modifier: Modifier = Modifier, tick: Int = 0) {
 }
 
 /**
- * The identity card at the head of Connect. Not identified: it says so plainly and offers the one action that fixes it (read Cloud Drive when its
- * folder is readable, else pick the Cloud Drive folder). [tick] changes when a provider row below read something, so the card re-reads.
+ * The identity card at the head of Connect, display only: who this phone is, which source proved it and when, the evidence and the other IDs. The identity is DERIVED
+ * from whatever produced the repos (Cloud Drive's scan, a forge's listing) or from a sign-in; nothing is ever picked here. Nobody identified: it says so plainly
+ * and offers the one action that fixes it, [onFix] (a scan), when given.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun IdentityCard(modifier: Modifier = Modifier, tick: Int = 0, onChanged: () -> Unit = {}) {
-    val ctx = LocalContext.current
+fun IdentityCard(card: ProfileIdentity.Card?, modifier: Modifier = Modifier, onFix: (() -> Unit)? = null, fixLabel: String = "Scan") {
     val p = LocalKitPalette.current
-    val scope = rememberCoroutineScope()
-    var own by remember { mutableIntStateOf(0) }
-    var card by remember { mutableStateOf<ProfileIdentity.Card?>(null) }
-    var readable by remember { mutableStateOf(false) }
-    var said by remember { mutableStateOf("") }
-    LaunchedEffect(tick, own) {
-        withContext(Dispatchers.IO) {
-            card = runCatching { ProfileIdentity.load(ctx) }.getOrNull()
-            readable = runCatching { VaultSource.picked(ctx, VaultSource.DRIVE_MOUNT)?.first?.reachable() == true }.getOrDefault(false)
-        }
-    }
-    fun readDrive() {
-        said = "reading Cloud Drive"
-        scope.launch {
-            val o = withContext(Dispatchers.IO) { runCatching { ConnectWays.fetchDrive(ctx, VaultSource.DRIVE_MOUNT) }.getOrElse { ConnectWays.Outcome(false, "✗ " + it.javaClass.simpleName) } }
-            said = o.line.removePrefix("✓").removePrefix("✗").trim(); own++; onChanged()
-        }
-    }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) { VaultSource.pickTree(ctx, uri, VaultSource.DRIVE_MOUNT); readDrive() }
-    }
     val c = card
     KitCard(modifier.testTag("profile:identity")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,7 +194,7 @@ fun IdentityCard(modifier: Modifier = Modifier, tick: Int = 0, onChanged: () -> 
             }
             Column(Modifier.padding(start = 12.dp)) {
                 Text(c?.you?.takeIf { it.isNotBlank() } ?: "not identified", color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("profile:identity:you"))
-                Text(when { c == null -> "checking"; c.proved -> "● identified"; else -> "● nobody has proved who this phone belongs to" },
+                Text(when { c == null -> "checking"; c.proved -> "● identified via " + c.provedBy; else -> "● no provider has identified this phone yet" },
                     color = if (c?.proved == true) p.ok else p.warn, fontSize = 12.sp, modifier = Modifier.testTag("profile:identity:state"))
             }
         }
@@ -221,14 +210,10 @@ fun IdentityCard(modifier: Modifier = Modifier, tick: Int = 0, onChanged: () -> 
                 c.alsoKnownAs.forEach { KitChip(it, null, tag = "profile:identity:aka:$it") }
             }
         } else if (c != null) {
-            Text("No source has proved who you are. Pick the Cloud Drive folder that holds your repos (its owner and the credentials are read from it, no sign-in), or sign in with a provider below.",
+            Text("Nothing has identified you yet. The repos Cloud Drive finds, and each provider you connect below, say who you are.",
                 color = p.textSecondary, fontSize = 13.sp, modifier = Modifier.testTag("profile:identity:none"))
-            KitActionBar(listOf(
-                if (readable) KitAction("Read Cloud Drive", "profile:identity:fix") { readDrive() }
-                else KitAction("Pick the Cloud Drive folder", "profile:identity:fix") { picker.launch(null) },
-            ))
+            if (onFix != null) KitActionBar(listOf(KitAction(fixLabel, "profile:identity:fix") { onFix() }))
         }
-        if (said.isNotBlank()) Text(said, color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("profile:identity:said"))
     }
 }
 

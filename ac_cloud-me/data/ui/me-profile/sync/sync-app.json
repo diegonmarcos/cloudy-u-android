@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "fragment",
+    "id": "sync_app",
+    "secret_markers": [
+      "token",
+      "secret",
+      "password",
+      "passphrase",
+      "private_key",
+      "api_key",
+      "bearer",
+      "psk",
+      "credential"
+    ]
+  }
+]

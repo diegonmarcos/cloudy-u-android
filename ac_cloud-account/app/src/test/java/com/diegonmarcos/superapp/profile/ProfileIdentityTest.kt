@@ -120,4 +120,40 @@ class ProfileIdentityTest {
         assertEquals("a", VaultSource.remoteOwner("[remote \"other\"]\n\turl = git@h:b/x.git\n[remote \"origin\"]\n\turl = git@h:a/x.git\n"))
         assertNull(DriveProof.decode("not json"))
     }
+
+    @Test fun repos_found_over_ipc_identify_the_owner() {
+        // Cloud Drive's IPC scan found repos whose remotes belong to two owners: both are IDs of the Cloud Drive provider, nothing was picked
+        val (log, _) = memLog()
+        ProfileIdentity.recordOwners(log, VaultSource.DRIVE_MOUNT, listOf("diegonmarcos", "diegonmarcos", "acme"), sha, "2026-12-17T10:00:00Z")
+        log.replace("github", listOf("diegonmarcos"), "GitHub listed 82 repos for diegonmarcos", "2026-12-17T10:05:00Z")
+        val fams = listOf("github", "drive", "external-drive")
+        val card = ProfileIdentity.card("" to "", log.allRaw(fams), fams.associateWith { log.at(it) }, mapOf("drive" to true), fams.associateWith { log.evidence(it) })
+        assertTrue(card.proved)                                   // never "not identified" while repos are listed
+        assertEquals("diegonmarcos", card.you); assertEquals("GitHub", card.provedBy)
+        assertEquals("GitHub listed 82 repos for diegonmarcos", card.evidence)
+        assertEquals(listOf("Cloud Drive · diegonmarcos", "Cloud Drive · acme"), card.alsoKnownAs)
+        assertEquals("diegonmarcos · via GitHub", card.youLine())
+        // the scan is authoritative: the repos of an owner that vanished are dropped, and no owner at all forgets the drive
+        ProfileIdentity.recordOwners(log, VaultSource.DRIVE_MOUNT, listOf("acme"), sha, "2026-12-17T11:00:00Z")
+        assertEquals(listOf(DriveProof("", "acme", sha).encode()), log.ids("drive"))
+        ProfileIdentity.recordOwners(log, VaultSource.DRIVE_MOUNT, emptyList())
+        assertTrue(log.ids("drive").isEmpty())
+    }
+
+    @Test fun one_provider_holds_several_ids_and_a_sign_in_adds_another() {
+        val (log, _) = memLog()
+        log.record("google", "a@example.org", "2026-12-17T09:00:00Z"); log.record("google", "b@example.org", "2026-12-17T09:30:00Z"); log.record("google", "a@example.org")
+        assertEquals(listOf("a@example.org", "b@example.org"), log.ids("google"))
+        assertEquals("a@example.org", log.get("google"))
+        val card = ProfileIdentity.card("" to "", log.allRaw(listOf("google")), mapOf("google" to log.at("google")), emptyMap())
+        assertEquals(listOf("Google · b@example.org"), card.alsoKnownAs)
+        log.forget("google"); assertTrue(log.ids("google").isEmpty())
+    }
+
+    @Test fun forge_answers_parse_to_login_visibility_and_owner() {
+        assertEquals("me", ForgeClient.parseLogin("""{"login":"me","id":1}"""))
+        assertEquals("", ForgeClient.parseLogin("not json"))
+        val r = ForgeClient.parseOwnRepos("""[{"name":"b","default_branch":"main","private":true,"owner":{"login":"me"}},{"name":"a","private":false,"owner":{"login":"me"}}]""")
+        assertEquals(listOf("a", "b"), r.map { it.name }); assertEquals(listOf(false, true), r.map { it.isPrivate }); assertEquals("me", r[0].owner)
+    }
 }
