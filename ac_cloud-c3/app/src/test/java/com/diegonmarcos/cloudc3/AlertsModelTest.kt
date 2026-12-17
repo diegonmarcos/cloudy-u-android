@@ -77,13 +77,14 @@ class AlertsModelTest {
             assertTrue("strings.xml still has $w", !strings.contains("name=\"$w\""))
     }
 
-    @Test fun theBakedCatalogueListsEveryChannelWithNoTopic() {
+    @Test fun theBakedCatalogueListsEveryChannelAndHoldsNoKeyedTopic() {
         val cat = json.parseToJsonElement(File(dir, "data/alert_channels.json").readText()) as JsonObject
         val s = Alerts.parseBaked(cat, "HTTP 401")
         assertTrue(!s.live)
         assertEquals((cat["channels"] as JsonArray).size, s.channels.size)
         assertEquals("HTTP 401", s.why)
-        assertTrue("the baked copy holds no keyed topic (they live only inside the API)", s.channels.all { it.topic == null })
+        assertTrue("the baked copy holds no keyed topic (those live only inside the API)", s.channels.none { it.topic?.startsWith("al-") == true })
+        assertTrue("the infra channels keep their plain topics, so they stay readable with no API", Alerts.inSection(s, "infra").all { it.topic != null })
         assertTrue(Alerts.inSection(s, "apps").isNotEmpty() && Alerts.inSection(s, "websites").isNotEmpty() && Alerts.inSection(s, "infra").isNotEmpty())
     }
 

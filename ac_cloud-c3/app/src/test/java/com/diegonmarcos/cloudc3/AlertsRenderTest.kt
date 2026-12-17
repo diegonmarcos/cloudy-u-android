@@ -117,9 +117,8 @@ class AlertsRenderTest {
         for (s in listOf("cloud-c3", "ac_cloud-c3", "[cloud-c3] crash: java.lang.IllegalStateException (v1.2.3)", "30m", "as of ${AlertsReader.asOf(now)}", "2 unread")) assertTrue("missing $s", x.any { it.contains(s) })
         val t = tags()
         for (f in listOf("name", "group", "unread", "last_time", "last_title")) assertTrue("field $f", AlertsTags.field(f) in t)
-        val order = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true).fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.TestTag] }.filter { it.startsWith("alerts_row:") }
-        assertEquals(listOf("app:cloud-c3", "app:cloud-drive", "app:cloud-camera"), order)
+        val top = listOf("app:cloud-c3", "app:cloud-drive", "app:cloud-camera").map { compose.onNodeWithTag(AlertsTags.row(it)).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("latest activity first, no post last: $top", top[0] < top[1] && top[1] < top[2])
         shot("alerts-apps-list.png")
     }
 

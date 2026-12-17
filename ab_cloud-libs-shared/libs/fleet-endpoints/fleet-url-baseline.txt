@@ -59,6 +59,7 @@ ac_cloud-browser/build.json	ui.browser.addons.*.remote.endpoint	pending	Web scra
 ac_cloud-c3/build.json	ui.c3_ops.base_url	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.c3_ops.mesh_urls.*	pending	request endpoint read from build config (#2137 mesh legs, no bearer, then the public route); its consumer does the mesh-then-public order itself and is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.carried_c3.pages.*.dagu_default_server	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
+ac_cloud-c3/build.json	ui.ntfy.public_url	pending	public c3-pvt route to ntfy for the Alerts reader (fleet bearer); its consumer does the mesh-then-public order itself and is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.ntfy.web_base_url	link	web link to the ntfy page
 ac_cloud-chat/build.json	analytics.matomo.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-chat/build.json	analytics.umami.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
