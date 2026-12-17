@@ -12,8 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #2151 nav shape of Stores, after Cloud Store (Releases | Workflow | Drive): three declared top pages with nested sub-pages, drawn by the shared top nav (libs:bottomnav through
- * PagedFragment, selection highlighted by the lib's default); the Stores page sources hold no tab row of their own and the declaration has no groups. Each rule is proven red by a planted mutation of the real source text.
+ * #2168 nav shape of Stores: two rows (Workflows | Releases | Deployments, then the pages of the group) declared in build.json with nav_mode horizontal_two_rows and drawn by the shared nav
+ * (libs:ui-nav-bars through PagedFragment, as Cloud C3 Network); the Stores page sources hold no tab row or chip row of their own. Each rule is proven red by a planted mutation of the real source text.
  */
 class StoresNavShapeTest {
     private fun appDir(): File {
@@ -39,18 +39,23 @@ class StoresNavShapeTest {
     }
 
     @Test
-    fun `Stores is Releases, Workflow and Deployments with nested pages and no groups, every leaf dispatched`() {
+    fun `Stores is two rows Workflows, Releases, Deployments over ten flat pages, every page dispatched`() {
         val ui = Json.parseToJsonElement(File(appDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject
         val stores = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
-        assertTrue("no groups and no two-row mode: the nesting is the shared nav's", stores["groups"] == null && stores["nav_mode"] == null)
-        val top = stores["pages"]!!.jsonArray.map { it.jsonObject }
-        fun ids(o: JsonObject) = o["pages"]?.jsonArray?.map { it.jsonObject["id"]!!.jsonPrimitive.content }.orEmpty()
-        assertEquals(listOf("stores_releases", "stores_workflow", "stores_deployments"), top.map { it["id"]!!.jsonPrimitive.content })
-        assertEquals(listOf("Releases", "Workflow", "Deployments"), top.map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(listOf("stores_workflow_commits", "stores_workflow_queue", "stores_builds", "stores_workflow_apps"), ids(top[1]).take(4))
+        assertEquals("horizontal_two_rows", stores["nav_mode"]!!.jsonPrimitive.content)
+        val groups = stores["groups"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf("Workflows", "Releases", "Deployments"), groups.map { it["label"]!!.jsonPrimitive.content })
+        fun gp(o: JsonObject) = o["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers"), gp(groups[0]))
+        assertEquals(listOf("stores_releases", "stores_images", "stores_release_topology"), gp(groups[1]))
+        assertEquals(listOf("stores_deployments", "stores_deploy_history"), gp(groups[2]))
+        val flat = stores["pages"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(groups.flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Workflows", "Commits", "Queues", "Builds", "Containers", "Releases", "Images", "Topology", "Deployments", "History"), flat.map { it["label"]!!.jsonPrimitive.content })
+        assertTrue("no page nests pages: the groups are the rows", flat.all { it["pages"] == null })
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
-        for (leaf in top.flatMap { ids(it) }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))
-        assertFalse("StoresFragment declares no section() of groups", dispatch.contains("override fun section()"))
+        for (leaf in flat.map { it["id"]!!.jsonPrimitive.content }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))
+        assertTrue("StoresFragment draws the declared groups", dispatch.contains("override fun section()"))
     }
 
     @Test

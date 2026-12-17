@@ -125,6 +125,10 @@ class LauncherPresetsFragment : KitComposeFragment() {
 
     override fun palette() = LauncherPalette.kit(requireContext())
 
+    /** #2169 which of the Presets groups this page draws: All = the three groups (the former Preset page), the others one each. */
+    private val scope: String get() = arguments?.getString(ARG_SCOPE).orEmpty().ifBlank { SCOPE_ALL }
+    private fun inScope(kind: String): Boolean = kindInScope(scope, kind)
+
     /** #1506 The arm prompt Super Saving raises from its worker thread. */
     private val dialogs = com.diegonmarcos.superapp.bgpolicy.BgDialogs()
 
@@ -138,12 +142,16 @@ class LauncherPresetsFragment : KitComposeFragment() {
         val view = LocalView.current
         com.diegonmarcos.superapp.bgpolicy.BgDialogHost(dialogs)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            // #1720 the modes run through the ADB shell: its real state (a live round trip through the ADB owner) leads the page
-            AdbStatusLine(shell, Modifier.testTag(TAG_ADB), recheck = { checkShell() }) {
-                com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(requireContext())
+            // #1720 the modes run through the ADB shell: its real state (a live round trip through the ADB owner) leads the page.
+            // #2169 it shows wherever a shell-dependent item appears: a mode (All, Modes) or any tile that declares a shell command.
+            val shown = page.filter { (group, _) -> inScope(group.kind) }
+            if (showsAdbCard(scope, shown.map { (g, tiles) -> g.kind to tiles.any { it.cmd } })) {
+                AdbStatusLine(shell, Modifier.testTag(TAG_ADB), recheck = { checkShell() }) {
+                    com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(requireContext())
+                }
+                Spacer(Modifier.height(16.dp))
             }
-            Spacer(Modifier.height(16.dp))
-            page.forEachIndexed { i, (group, tiles) ->
+            shown.forEachIndexed { i, (group, tiles) ->
                 if (i > 0) Spacer(Modifier.height(24.dp))
                 KitSectionHeader(group.label, group.subtitle, Modifier.testTag(KitTags.header(group.id)))
                 // #2084 the One UI panel: each group's tiles (and the lines under them) sit in one big rounded box.
@@ -341,7 +349,29 @@ class LauncherPresetsFragment : KitComposeFragment() {
         }
 
     companion object {
-        fun newInstance() = LauncherPresetsFragment()
+        fun newInstance(scope: String = SCOPE_ALL) = LauncherPresetsFragment().apply {
+            arguments = Bundle().apply { putString(ARG_SCOPE, scope) }
+        }
+        private const val ARG_SCOPE = "scope"
+        /** #2169 Actions > Modes row: All (the three groups), Sandboxes, Themes, Modes. */
+        const val SCOPE_ALL = "all"
+        const val SCOPE_SANDBOXES = "sandboxes"
+        const val SCOPE_THEMES = "themes"
+        const val SCOPE_MODES = "modes"
+
+        /** Whether the group [kind] belongs on the page [scope] (pure; unit-tested). */
+        fun kindInScope(scope: String, kind: String): Boolean = when (scope) {
+            SCOPE_SANDBOXES -> kind == LauncherPresets.KIND_PROFILE
+            SCOPE_THEMES -> kind == LauncherPresets.KIND_THEME
+            SCOPE_MODES -> kind == LauncherPresets.KIND_MODE
+            else -> true
+        }
+
+        /** Whether the ADB shell status card is drawn: on All and Modes (the modes run through the shell), and on any page with a
+         *  tile that declares a shell command. [groups] = (kind, hasCommandTile) of the groups drawn. Pure; unit-tested. */
+        fun showsAdbCard(scope: String, groups: List<Pair<String, Boolean>>): Boolean =
+            scope == SCOPE_ALL || scope == SCOPE_MODES || groups.any { (kind, cmd) -> kind == LauncherPresets.KIND_MODE || cmd }
+
         const val TAG_ADB = "presets-adb-status"
         const val GATE_TITLE = "This mode needs the ADB shell"
         const val GATE_MESSAGE = "Most steps of a mode run through the ADB shell and it is not connected. Re-arm it on the ADB Shell page " +
@@ -387,7 +417,7 @@ private fun PresetCmdLine(v: PresetCmdCheck.Verdict, modifier: Modifier = Modifi
  * runs the round trip again; ADB Shell opens the ADB owner's ADB Shell page (Cloud Webserver).
  */
 @Composable
-private fun AdbStatusLine(st: ShellStatus?, modifier: Modifier = Modifier, recheck: () -> Unit, open: () -> Unit) {
+internal fun AdbStatusLine(st: ShellStatus?, modifier: Modifier = Modifier, recheck: () -> Unit, open: () -> Unit) {
     val p = LocalKitPalette.current
     val (state, text) = AdbStatusText.of(st)
     val ink = when (state) { AdbStatusText.UP -> p.ok; AdbStatusText.DOWN -> p.warn; else -> p.textSecondary }

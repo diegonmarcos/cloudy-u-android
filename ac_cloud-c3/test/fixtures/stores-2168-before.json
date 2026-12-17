@@ -1,0 +1,482 @@
+{
+ "_doc": "#2168 baseline of the Stores pages as main had them before the redesign (captured from main, never regenerated): every page id with its label and datasets, and every data field the pages showed with the new page that carries it and the source marker that proves it. The owner-ordered deletions are stores_workflow_apps, stores_home and stores_agents.",
+ "section_doc_len": 2243,
+ "top": [
+  "stores_releases",
+  "stores_workflow",
+  "stores_deployments"
+ ],
+ "pages": [
+  {
+   "id": "stores_releases",
+   "label": "Releases",
+   "icon": "ic_code",
+   "datasets": [],
+   "parent": ""
+  },
+  {
+   "id": "stores_releases_binaries",
+   "label": "Binaries",
+   "icon": "ic_code",
+   "datasets": [
+    "binaries"
+   ],
+   "parent": "stores_releases"
+  },
+  {
+   "id": "stores_gh_releases",
+   "label": "GH Releases",
+   "icon": "ic_code",
+   "datasets": [
+    "releases_table",
+    "release_topology"
+   ],
+   "parent": "stores_releases"
+  },
+  {
+   "id": "stores_ghcr",
+   "label": "GHCR",
+   "icon": "ic_p_c3_stack",
+   "datasets": [
+    "ghcr_packages"
+   ],
+   "parent": "stores_releases"
+  },
+  {
+   "id": "stores_workflow",
+   "label": "Workflow",
+   "icon": "ic_p_c3_workflows",
+   "datasets": [],
+   "parent": ""
+  },
+  {
+   "id": "stores_workflow_commits",
+   "label": "Commits",
+   "icon": "ic_code",
+   "datasets": [
+    "commits"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_workflow_queue",
+   "label": "Queue",
+   "icon": "ic_p_c3_workflows",
+   "datasets": [
+    "ship_queue"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_builds",
+   "label": "Builds",
+   "icon": "ic_p_c3_workflows",
+   "datasets": [
+    "ship_builds"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_workflow_apps",
+   "label": "Apps",
+   "icon": "ic_p_c3_stack",
+   "datasets": [
+    "ship_apps"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_home",
+   "label": "Home",
+   "icon": "ic_home",
+   "datasets": [
+    "pipeline_stages",
+    "flow_map"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_workflows",
+   "label": "Workflows",
+   "icon": "ic_p_c3_workflows",
+   "datasets": [
+    "gha_workflows"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_dagu",
+   "label": "Dagu",
+   "icon": "ic_robot",
+   "datasets": [
+    "dagu_dags"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_agents",
+   "label": "Agents",
+   "icon": "ic_robot",
+   "datasets": [
+    "agents"
+   ],
+   "parent": "stores_workflow"
+  },
+  {
+   "id": "stores_deployments",
+   "label": "Deployments",
+   "icon": "ic_p_c3_reports",
+   "datasets": [],
+   "parent": ""
+  },
+  {
+   "id": "stores_deployments_drift",
+   "label": "Drift",
+   "icon": "ic_p_c3_stack",
+   "datasets": [
+    "host_drift"
+   ],
+   "parent": "stores_deployments"
+  },
+  {
+   "id": "stores_installs",
+   "label": "Installs",
+   "icon": "ic_robot",
+   "datasets": [
+    "ship_installs"
+   ],
+   "parent": "stores_deployments"
+  },
+  {
+   "id": "stores_deploys",
+   "label": "Deploy history",
+   "icon": "ic_p_c3_reports",
+   "datasets": [
+    "deploy_history"
+   ],
+   "parent": "stores_deployments"
+  }
+ ],
+ "deleted_by_owner": [
+  "stores_workflow_apps",
+  "stores_home",
+  "stores_agents"
+ ],
+ "dataset_map": {
+  "binaries": [
+   "binaries_images",
+   "binaries_assets"
+  ],
+  "commits": [
+   "commits"
+  ],
+  "ship_queue": [
+   "ship_queue"
+  ],
+  "ship_builds": [
+   "ship_builds"
+  ],
+  "ship_apps": [
+   "ship_apps"
+  ],
+  "pipeline_stages": [
+   "pipeline_stages"
+  ],
+  "flow_map": [
+   "flow_map"
+  ],
+  "gha_workflows": [
+   "gha_workflows"
+  ],
+  "dagu_dags": [
+   "dagu_dags"
+  ],
+  "agents": [
+   "agents"
+  ],
+  "releases_table": [
+   "releases_table"
+  ],
+  "release_topology": [
+   "release_topology"
+  ],
+  "ghcr_packages": [
+   "ghcr_packages"
+  ],
+  "host_drift": [
+   "host_drift"
+  ],
+  "ship_installs": [
+   "ship_installs"
+  ],
+  "deploy_history": [
+   "deploy_history"
+  ]
+ },
+ "fields": [
+  {
+   "page": "stores_workflow_commits",
+   "field": "commit sha, title, author, repo, time",
+   "home": "stores_commits",
+   "marker": "Fact(\"Commit\""
+  },
+  {
+   "page": "stores_workflow_commits",
+   "field": "files with diff stats",
+   "home": "stores_commits",
+   "marker": "Section(\"Files\""
+  },
+  {
+   "page": "stores_workflow_commits",
+   "field": "Ship runs that built the commit",
+   "home": "stores_commits",
+   "marker": "Section(\"Ship runs\""
+  },
+  {
+   "page": "stores_workflow_queue",
+   "field": "position in the queue, waiting time",
+   "home": "stores_queues",
+   "marker": "Fact(\"Position\""
+  },
+  {
+   "page": "stores_workflow_queue",
+   "field": "runner and step progress",
+   "home": "stores_queues",
+   "marker": "Fact(\"Runner\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "queued time and build time apart",
+   "home": "stores_builds",
+   "marker": "Fact(\"Build time\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "slot wait",
+   "home": "stores_builds",
+   "marker": "Fact(\"Slot wait\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "failing step and error lines",
+   "home": "stores_builds",
+   "marker": "Section(\"Error lines\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "build job steps and step progress",
+   "home": "stores_builds",
+   "marker": "Section(\"Job steps\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "services waiting for a slot",
+   "home": "stores_builds",
+   "marker": "more service(s)"
+  },
+  {
+   "page": "stores_builds",
+   "field": "last successful build per service",
+   "home": "stores_containers",
+   "marker": "Fact(\"Last successful build\""
+  },
+  {
+   "page": "stores_builds",
+   "field": "runner queue and run time per VM job",
+   "home": "stores_builds",
+   "marker": "logCause"
+  },
+  {
+   "page": "stores_workflow_apps",
+   "field": "per-service building, queued, last result",
+   "home": "stores_containers",
+   "marker": "\"building\""
+  },
+  {
+   "page": "stores_workflow_apps",
+   "field": "per-service last failed build",
+   "home": "stores_containers",
+   "marker": "Fact(\"Last failed build\""
+  },
+  {
+   "page": "stores_workflow_apps",
+   "field": "APK app state, built and installed versions (Cloud Store report)",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Cloud Store\""
+  },
+  {
+   "page": "stores_workflow_apps",
+   "field": "APK download and install state and time",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Download / install\""
+  },
+  {
+   "page": "stores_home",
+   "field": "pipeline stages with live status",
+   "home": "stores_workflows",
+   "marker": "\"stage:"
+  },
+  {
+   "page": "stores_home",
+   "field": "lane matrix (pipelines x stages)",
+   "home": "stores_workflows",
+   "marker": "\"lane:"
+  },
+  {
+   "page": "stores_home",
+   "field": "CI/CD flow map (maps.flow)",
+   "home": "stores_workflows",
+   "marker": "extra = \"flow_map\""
+  },
+  {
+   "page": "stores_workflows",
+   "field": "GitHub Actions workflows with last run and recent runs",
+   "home": "stores_workflows",
+   "marker": "Section(\"Recent runs\""
+  },
+  {
+   "page": "stores_workflows",
+   "field": "workflow file, event, commit",
+   "home": "stores_workflows",
+   "marker": "Fact(\"Workflow file\""
+  },
+  {
+   "page": "stores_dagu",
+   "field": "DAG list, schedule, last run",
+   "home": "stores_workflows",
+   "marker": "Fact(\"Schedule\""
+  },
+  {
+   "page": "stores_dagu",
+   "field": "Run button (start a DAG)",
+   "home": "stores_workflows",
+   "marker": "\"Run now\""
+  },
+  {
+   "page": "stores_dagu",
+   "field": "Authelia bearer sign-in and server URL",
+   "home": "stores_workflows",
+   "marker": "\"Sign in to Dagu\""
+  },
+  {
+   "page": "stores_agents",
+   "field": "launchable C3 sibling apps (Open, installed or not)",
+   "home": "stores_workflows",
+   "marker": "\"agent:"
+  },
+  {
+   "page": "stores_releases_binaries",
+   "field": "image digest, last build run, source sha, hosts running it",
+   "home": "stores_images",
+   "marker": "Fact(\"Newest digest\""
+  },
+  {
+   "page": "stores_releases_binaries",
+   "field": "all tags of an image with digest, size, created",
+   "home": "stores_images",
+   "marker": "Section(\"Tags\""
+  },
+  {
+   "page": "stores_releases_binaries",
+   "field": "release assets with size, digest, date, phones that run them",
+   "home": "stores_releases",
+   "marker": "Section(\"Assets\""
+  },
+  {
+   "page": "stores_gh_releases",
+   "field": "per repo release table: tag, assets, size, updated",
+   "home": "stores_releases",
+   "marker": "Fact(\"Version\""
+  },
+  {
+   "page": "stores_gh_releases",
+   "field": "repos loaded lazily when opened",
+   "home": "stores_releases",
+   "marker": "act = \"load:"
+  },
+  {
+   "page": "stores_gh_releases",
+   "field": "release topology graph",
+   "home": "stores_release_topology",
+   "marker": "ReleaseTopologyFragment"
+  },
+  {
+   "page": "stores_ghcr",
+   "field": "package, tags, visibility",
+   "home": "stores_images",
+   "marker": "private or unreadable anonymously"
+  },
+  {
+   "page": "stores_deployments_drift",
+   "field": "running and latest digest per service",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Running\""
+  },
+  {
+   "page": "stores_deployments_drift",
+   "field": "outdated by commits and builds",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Builds behind\""
+  },
+  {
+   "page": "stores_deployments_drift",
+   "field": "host history",
+   "home": "stores_deployments",
+   "marker": "Section(\"Host history\""
+  },
+  {
+   "page": "stores_deployments_drift",
+   "field": "gate refusals",
+   "home": "stores_deployments",
+   "marker": "Section(\"Refusals\""
+  },
+  {
+   "page": "stores_deployments_drift",
+   "field": "gated actions: deploy latest, redeploy, roll back, stop, start, dry run",
+   "home": "stores_deployments",
+   "marker": "ActionRow("
+  },
+  {
+   "page": "stores_installs",
+   "field": "deployed sha against main, commits behind",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Deployed sha\""
+  },
+  {
+   "page": "stores_installs",
+   "field": "disk gate free GB",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Disk\""
+  },
+  {
+   "page": "stores_installs",
+   "field": "per service pull, recreate, healthy",
+   "home": "stores_deployments",
+   "marker": "Pull > recreate > healthy"
+  },
+  {
+   "page": "stores_installs",
+   "field": "deploy runs per VM",
+   "home": "stores_deployments",
+   "marker": "Section(\"Ship deploy runs\""
+  },
+  {
+   "page": "stores_installs",
+   "field": "deploy job queued and run time",
+   "home": "stores_deployments",
+   "marker": "Fact(\"Ship job\""
+  },
+  {
+   "page": "stores_deploys",
+   "field": "deploy log: time, service, step, result, duration, output",
+   "home": "stores_deploy_history",
+   "marker": "Section(\"Output\""
+  },
+  {
+   "page": "stores_deploys",
+   "field": "host deploy and install history",
+   "home": "stores_deploy_history",
+   "marker": "\"hosthist:"
+  }
+ ]
+}

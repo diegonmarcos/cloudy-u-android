@@ -1,0 +1,258 @@
+package com.diegonmarcos.cloudc3.pages
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.uikit.KitStoreRow
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+
+/** Test tags of the Stores pages (#2168): one screen draws all of them. */
+object StoresBoardTags {
+    const val ROOT = "stores_board"
+    const val HEADLINE = "stores_headline"
+    const val STAMP = "stores_stamp"
+    const val ERRORS = "stores_errors"
+    const val NOTE = "stores_note"
+    const val ACTION_NOTE = "stores_action_note"
+    const val REFRESH = "stores_refresh"
+    const val LIST = "stores_list"
+    const val EMPTY = "stores_empty"
+    const val MORE = "stores_more"
+    const val DETAIL = "stores_detail"
+    const val DETAIL_ACTION = "stores_detail_action"
+    const val DETAIL_OPEN = "stores_detail_open"
+    const val DETAIL_CLOSE = "stores_detail_close"
+    fun filter(state: String?) = "stores_filter_${state ?: "all"}"
+    fun row(id: String) = "stores_row_$id"
+    fun dot(id: String) = "stores_dot_$id"
+    fun group(name: String) = "stores_group_$name"
+    fun fact(key: String) = "stores_fact_$key"
+    fun line(n: Int) = "stores_line_$n"
+}
+
+/** Everything one Stores page draws: the built board, the clock its ages are told against, the refresh in flight and the last action's answer. */
+data class StoresUi(val board: StoresBoard.Board, val now: Long, val busy: Boolean = false, val note: String = "")
+
+/** Where a row's detail is drawn: the bottom sheet on the phone, inline in a render test. */
+typealias StoresDetailHost = @Composable (onDismiss: () -> Unit, content: @Composable () -> Unit) -> Unit
+
+private val DOT = 10.dp
+
+@Composable
+private fun ink(t: StoresBoard.Tone): Color {
+    val p = LocalKitPalette.current
+    return when (t) { StoresBoard.Tone.BAD -> p.bad; StoresBoard.Tone.WARN -> p.warn; StoresBoard.Tone.OK -> p.ok; StoresBoard.Tone.NONE -> p.textSecondary }
+}
+
+/** The status dot: filled in the state's colour, a hollow ring when the row has no verdict. */
+@Composable
+private fun StateDot(t: StoresBoard.Tone, word: String, tag: String? = null) {
+    val c = ink(t)
+    Box(
+        Modifier.padding(end = KitStoreRow.gap).size(DOT).clip(CircleShape)
+            .then(if (t == StoresBoard.Tone.NONE) Modifier.border(1.5.dp, c, CircleShape) else Modifier.background(c))
+            .semantics { contentDescription = word }
+            .then(if (tag == null) Modifier else Modifier.testTag(tag)),
+    )
+}
+
+/** A count that is also the state filter: lit when it is the chosen state. */
+@Composable
+private fun CountPill(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val p = LocalKitPalette.current
+    val shape = RoundedCornerShape(KitStoreRow.gap)
+    Text(
+        label, color = if (on) p.tileInk else p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 1,
+        modifier = Modifier.padding(end = KitStoreRow.tight).background(if (on) p.accent else p.surface, shape).border(1.dp, p.hairline, shape)
+            .clickable(onClick = onClick).padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight).testTag(tag),
+    )
+}
+
+@Composable
+private fun Caption(text: String, color: Color = LocalKitPalette.current.textSecondary, tag: String? = null) {
+    Text(text, color = color, fontSize = KitStoreRow.caption, modifier = Modifier.padding(top = 2.dp).then(if (tag == null) Modifier else Modifier.testTag(tag)))
+}
+
+private const val MAX_ERRORS = 3
+
+/** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
+@Composable
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit) {
+    val p = LocalKitPalette.current
+    val b = ui.board
+    val shape = RoundedCornerShape(KitStoreRow.gap)
+    Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(b.headline, color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, modifier = Modifier.weight(1f).testTag(StoresBoardTags.HEADLINE))
+            Text(if (ui.busy) "Refreshing..." else "Refresh", color = p.tileInk, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(if (ui.busy) p.textSecondary else p.accent, shape).clickable(enabled = !ui.busy, onClick = onRefresh)
+                    .padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.REFRESH))
+        }
+        Caption(StoresBoard.stampText(b.stamp, ui.now), tag = StoresBoardTags.STAMP)
+        if (b.note.isNotBlank()) Caption(b.note, p.warn, StoresBoardTags.NOTE)
+        if (b.stamp.errors.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.ERRORS)) {
+            b.stamp.errors.take(MAX_ERRORS).forEach { Caption("refresh failed, $it", p.warn) }
+            if (b.stamp.errors.size > MAX_ERRORS) Caption("and ${b.stamp.errors.size - MAX_ERRORS} more sources failed", p.warn)
+        }
+        if (ui.note.isNotBlank()) Caption(ui.note, p.warn, StoresBoardTags.ACTION_NOTE)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.gap)) {
+            CountPill("All ${b.states.sumOf { b.count(it.first) }}", filter == null, StoresBoardTags.filter(null)) { onFilter(null) }
+            b.states.forEach { (id, word) -> CountPill("$word ${b.count(id)}", filter == id, StoresBoardTags.filter(id)) { onFilter(if (filter == id) null else id) } }
+        }
+    }
+}
+
+@Composable
+private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>) {
+    val p = LocalKitPalette.current
+    val counts = states.mapNotNull { (id, word) -> rows.count { it.state == id }.takeIf { it > 0 }?.let { "$it ${word.lowercase()}" } }.joinToString("  ")
+    Row(Modifier.fillMaxWidth().background(p.surfaceSelected).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group)), verticalAlignment = Alignment.CenterVertically) {
+        Text(group, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(counts, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1)
+    }
+}
+
+/** The ONE row of every Stores page: status dot, title, one-line reason, right-aligned time or metric, chevron. */
+@Composable
+fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
+    val p = LocalKitPalette.current
+    val loud = r.tone == StoresBoard.Tone.BAD || r.tone == StoresBoard.Tone.WARN
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(StoresBoardTags.row(r.id))) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV), verticalAlignment = Alignment.CenterVertically) {
+            StateDot(r.tone, r.state, StoresBoardTags.dot(r.id))
+            Column(Modifier.weight(1f)) {
+                Text(r.title, color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.reason, color = if (loud) ink(r.tone) else p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (r.metric.isNotBlank()) Text(r.metric, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, modifier = Modifier.padding(start = KitStoreRow.gap))
+            Text("\u203A", color = p.textSecondary, fontSize = KitStoreRow.title, modifier = Modifier.padding(start = KitStoreRow.gap))
+        }
+        Box(Modifier.fillMaxWidth().padding(start = KitStoreRow.padH).height(1.dp).background(p.hairline))
+    }
+}
+
+/** The ONE detail of every row: state, the whole reason, every fact, every section (recent runs, history, files, assets), the row's action and link. */
+@Composable
+fun StoresDetailView(
+    r: StoresBoard.Row, onAction: () -> Unit, onLine: (String) -> Unit, onOpenUrl: (String) -> Unit, onClose: () -> Unit, extra: @Composable (StoresBoard.Row) -> Unit = {},
+) {
+    val p = LocalKitPalette.current
+    val shape = RoundedCornerShape(KitStoreRow.gap)
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp).testTag(StoresBoardTags.DETAIL)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StateDot(r.tone, r.state)
+            Text(r.title, color = p.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Close", color = p.accent, fontSize = KitStoreRow.body, modifier = Modifier.clickable(onClick = onClose).padding(KitStoreRow.tight).testTag(StoresBoardTags.DETAIL_CLOSE))
+        }
+        Caption(listOf(r.state, r.group, r.metric).filter { it.isNotBlank() }.distinct().joinToString(" \u00B7 "), ink(r.tone))
+        Text(r.reason, color = p.textPrimary, fontSize = KitStoreRow.body, modifier = Modifier.padding(top = KitStoreRow.tight, bottom = KitStoreRow.gap))
+        r.facts.forEach { f ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag(StoresBoardTags.fact(f.key))) {
+                Text(f.key, color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.width(120.dp).padding(end = KitStoreRow.gap))
+                Text(f.value, color = p.textPrimary, fontSize = KitStoreRow.caption, modifier = Modifier.weight(1f))
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(p.hairline))
+        }
+        r.sections.filter { it.lines.isNotEmpty() }.forEach { s ->
+            Text(s.title, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = KitStoreRow.padV, bottom = 2.dp))
+            s.lines.forEachIndexed { n, l ->
+                val tap: (() -> Unit)? = when { l.act.isNotBlank() -> ({ onLine(l.act) }); l.url.isNotBlank() -> ({ onOpenUrl(l.url) }); else -> null }
+                Text(l.text, color = if (tap != null) p.accent else ink(l.tone).takeIf { l.tone != StoresBoard.Tone.NONE } ?: p.textPrimary, fontSize = KitStoreRow.caption,
+                    modifier = Modifier.fillMaxWidth().then(if (tap != null) Modifier.clickable(onClick = tap) else Modifier).padding(vertical = 3.dp).testTag(StoresBoardTags.line(n)))
+            }
+        }
+        extra(r)
+        Row(Modifier.padding(top = KitStoreRow.padV, bottom = 24.dp)) {
+            if (r.action.isNotBlank()) Text(r.action, color = p.tileInk, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(end = KitStoreRow.gap).background(p.accent, shape).clickable(onClick = onAction).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.DETAIL_ACTION))
+            if (r.url.isNotBlank()) Text("Open", color = p.accent, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                modifier = Modifier.border(1.dp, p.accent, shape).clickable { onOpenUrl(r.url) }.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.DETAIL_OPEN))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StoresSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val p = LocalKitPalette.current
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.surface, contentColor = p.textPrimary) { content() }
+}
+
+/**
+ * One Stores page (#2168): the header (counts are the state filter), the rows by group, "Load more" when the board offers it, and the detail sheet of the tapped row.
+ * Navigation between pages is the shared navbar's (they are declared pages); this screen holds only the state filter and the open row.
+ */
+@Composable
+fun StoresBoardScreen(
+    ui: StoresUi,
+    onRefresh: () -> Unit,
+    onMore: () -> Unit = {},
+    onOpenRow: (StoresBoard.Row) -> Unit = {},
+    onAction: (StoresBoard.Row) -> Unit = {},
+    onLine: (String) -> Unit = {},
+    onOpenUrl: (String) -> Unit = {},
+    extra: @Composable (StoresBoard.Row) -> Unit = {},
+    detailHost: StoresDetailHost = { onDismiss, content -> StoresSheet(onDismiss, content) },
+) {
+    val b = ui.board
+    var filter by remember(b.page) { mutableStateOf<String?>(null) }
+    var open by remember(b.page) { mutableStateOf<String?>(null) }
+    val shown = remember(b.rows, filter) { StoresBoard.grouped(StoresBoard.filter(b.rows, filter)) }
+    Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
+        BoardHeader(ui, filter, { filter = it }, onRefresh)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
+            shown.forEach { (group, rows) ->
+                if (group.isNotBlank()) item { GroupHeader(group, rows, b.states) }
+                items(rows.size) { n ->
+                    val r = rows[n]
+                    StoresRowView(r) { open = r.id; onOpenRow(r) }
+                }
+            }
+            if (shown.isEmpty()) item {
+                Text(if (b.rows.isEmpty()) "Nothing to list yet." else "No row is in this state.", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.body,
+                    modifier = Modifier.padding(KitStoreRow.padH).testTag(StoresBoardTags.EMPTY))
+            }
+            if (b.more) item {
+                Text("Load more", color = LocalKitPalette.current.accent, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onMore).padding(KitStoreRow.padH).testTag(StoresBoardTags.MORE))
+            }
+        }
+    }
+    val row = open?.let { id -> b.rows.firstOrNull { it.id == id } }
+    if (row != null) detailHost({ open = null }) { StoresDetailView(row, { onAction(row) }, onLine, onOpenUrl, { open = null }, extra) }
+}

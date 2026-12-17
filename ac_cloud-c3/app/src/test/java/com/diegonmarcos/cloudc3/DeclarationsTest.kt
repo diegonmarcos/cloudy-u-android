@@ -129,13 +129,13 @@ class DeclarationsTest {
         // which is what keeps "no placeholder in a shipped tab" assertable.
         assertEquals("Infra = Providers | VMs | Storage | Electronics | Domains (2026-10-20); no Stack, Dbs or API page",
             listOf("providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public", "projects"), pageIds("infra"))
-        assertEquals("#1941 All, then one page per Cloud Me Proj project (Lib is Wiki, #1968), in the declared order", listOf("all") + Declarations.containerProjects.projects.map { it.id } + pageIds("containers").filter { it.startsWith(Declarations.containerProjects.vm.prefix) }, pageIds("containers"))
-        Declarations.containerProjects.vm.prefix.let { vp -> pageIds("containers").filter { it.startsWith(vp) }.let { vm -> assertEquals("#1971 the VM pages run from All to the unknown host", listOf("${vp}all", "${vp}unknown"), listOf(vm.first(), vm.last())) } }
+        assertEquals("#1941 All, then one page per Cloud Me Proj project (Lib is Wiki, #1968), in the declared order", listOf("all") + Declarations.containerProjects.projects.map { it.id } + Declarations.containersPages.map { it.id }.filter { it.startsWith(Declarations.containerProjects.vm.prefix) }, Declarations.containersPages.map { it.id })
+        Declarations.containerProjects.vm.prefix.let { vp -> Declarations.containersPages.map { it.id }.filter { it.startsWith(vp) }.let { vm -> assertEquals("#1971 the VM pages run from All to the unknown host", listOf("${vp}all", "${vp}unknown"), listOf(vm.first(), vm.last())) } }
         assertEquals("#1454 every project page keeps the Topology | Table switch",
-            pageIds("containers").map { listOf("${it}_topology", "${it}_table") },
-            nav().section("containers")!!.pages.map { p -> p.pages.map { it.id } })
-        assertEquals("#2151 Stores = Releases | Workflow | Deployments, each with its sub-pages (the factory floor is gone)",
-            listOf("stores_releases", "stores_workflow", "stores_deployments"), pageIds("stores"))
+            Declarations.containersPages.map { it.id }.map { listOf("${it}_topology", "${it}_table") },
+            Declarations.containersPages.map { p -> p.pages.map { it.id } })
+        assertEquals("#2168 Stores = Workflows | Releases | Deployments as two rows (groups), ten pages",
+            listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers", "stores_releases", "stores_images", "stores_release_topology", "stores_deployments", "stores_deploy_history"), pageIds("stores"))
         assertEquals("#1852 Configs is the app's own Build card and Plugins, then General | Perms | About", listOf("build", "plugins", "general", "perms", "about"), pageIds("configs"))
     }
 
@@ -205,9 +205,9 @@ class DeclarationsTest {
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })
         assertEquals(listOf("svc_dns"), cloudy.filter { it.separatorBefore }.map { it.id })
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
-        assertTrue("Agents is an Stores page", "stores_agents" in nav().section("stores")!!.allPages().map { it.id })
+        assertTrue("Agents moved onto the Stores Workflows page (#2168)", "stores_workflows" in nav().section("stores")!!.allPages().map { it.id })
         assertTrue("Services and Tools are gone from Ops", pageIds("ops").none { it == "services" || it == "tools" })
-        assertTrue("Agents left Containers", "agents" !in nav().section("containers")!!.allPages().map { it.id })
+        assertTrue("Agents left Containers", "agents" !in nav().section("projects")!!.allPages().map { it.id })
     }
 
     @Test

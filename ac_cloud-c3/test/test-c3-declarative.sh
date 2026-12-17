@@ -68,11 +68,20 @@ PY
 # d2 <app dir> : nav
 d2() { python3 - "$1" <<'PY'
 import json, sys
+def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
+    s = next(x for x in ui["sections"] if x["id"] == "projects")
+    docs = set(next(g for g in s["groups"] if g["id"] == "docs")["pages"])
+    out = []
+    for p in s["pages"]:
+        if p["id"] in docs: continue
+        if p["id"].startswith("cat-"): out += [q for q in p["pages"] if not q["id"].endswith("_all")]
+        else: out.append(p)
+    return out
 app = sys.argv[1]
 ui = json.load(open(app + "/build.json", encoding="utf-8"))["ui"]
 secs = {s["id"]: s for s in ui["sections"]}
 bad = []
-cont = secs["containers"].get("pages") or []
+cont = apps(ui)
 if len(cont) < 2: bad.append("Containers declares %d project pages" % len(cont))
 for p in cont:
     want = [p["id"] + "_topology", p["id"] + "_table"]
@@ -94,7 +103,7 @@ if [p["label"] for p in cont][0] != "All" or "Lib" in [p["label"] for p in cont]
     bad.append("the Containers strip lacks All, still has Lib or lacks Wiki (#1968): %s" % [p["label"] for p in cont])
 def ids(pages): return [p["id"] for p in pages] + [i for p in pages for i in ids(p.get("pages") or [])]
 orch = ids(secs["stores"]["pages"])
-if "stores_agents" not in orch: bad.append("Agents is not an Stores page (#1942)")
+if "stores_workflows" not in orch: bad.append("the Workflows page (Dagu merged in, Agents moved onto it) is not a Stores page (#2168)")
 if "agents" in ids(cont): bad.append("Agents is still under Containers")
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
@@ -104,9 +113,18 @@ PY
 # d3 <app dir> : strip == mapping
 d3() { python3 - "$1" <<'PY'
 import json, re, sys
+def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
+    s = next(x for x in ui["sections"] if x["id"] == "projects")
+    docs = set(next(g for g in s["groups"] if g["id"] == "docs")["pages"])
+    out = []
+    for p in s["pages"]:
+        if p["id"] in docs: continue
+        if p["id"].startswith("cat-"): out += [q for q in p["pages"] if not q["id"].endswith("_all")]
+        else: out.append(p)
+    return out
 app = sys.argv[1]
 ui = json.load(open(app + "/build.json", encoding="utf-8"))["ui"]
-strip = [p["id"] for p in next(s for s in ui["sections"] if s["id"] == "containers")["pages"]]
+strip = [p["id"] for p in apps(ui)]
 cp = json.load(open(app + "/data/container_projects.json", encoding="utf-8"))
 declared = [p["id"] for p in cp["projects"]]
 bad = []
@@ -262,7 +280,7 @@ d8() { python3 - "$1" <<'PY'
 import os, re, sys
 app = sys.argv[1]; K = app + "/app/src/main/java/com/diegonmarcos/cloudc3/"
 rd = lambda f: open(K + f, encoding="utf-8").read()
-rt, st, cp, tf = rd("pages/RoutesTable.kt"), rd("cloud/C3StackFragment.kt"), rd("pages/ContainersPage.kt"), rd("pages/TabFragments.kt")
+rt, st, cp, tf = rd("pages/RoutesTable.kt"), rd("cloud/C3StackFragment.kt"), rd("pages/ContainersPage.kt"), rd("pages/ProjectsPages.kt")
 bad = []
 allsrc = ""
 for dp, _d, files in os.walk(K):
@@ -279,7 +297,7 @@ for lab in ("Status", "VM", "Type"):
 order = [cp.find(x) for x in ("ContainersTags.ROW_CATEGORY)", "ContainersTags.ROW_PROJECT)", "ContainersTags.ROW_VIEW)", "ContainersTags.ROW_FILTERS)")]
 if -1 in order or order != sorted(order): bad.append("the Containers rows are not category, project, Topology | Table, Filters in that order")
 if "ContainerFilter.types" not in st: bad.append("Topology (C3StackFragment) does not read the Topology filters")
-if "ContainersChrome(" not in tf: bad.append("ContainersFragment does not draw the four rows")
+if "ContainersChrome(" not in tf: bad.append("ProjectsFragment (Apps) does not draw the project, view and Filters rows through ContainersChrome")
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -419,10 +437,10 @@ append() { printf '%s\n' "$2" >> "$1"; }
 m_kt_project()   { append "$1/$KT/pages/TabFragments.kt" 'val projectsTyped = listOf("Hardtech_CAD", "Capital_PM")'; }
 m_kt_platform()  { append "$1/$KT/pages/InfraPages.kt" 'val platformsTyped = listOf("Google Firebase")'; }
 m_kt_prefix()    { append "$1/$KT/pages/ContainerProjects.kt" 'val folderTyped = "user-fin_"'; }
-m_no_switch()    { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"][2]["pages"].pop()'; }
-m_agents_back()  { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"agents","label":"Agents","icon":"ic_robot"})'; }
-m_no_agents()    { pyjson "$1/build.json" 'o=next(s for s in d["ui"]["sections"] if s["id"]=="stores"); [q.__setitem__("pages",[x for x in q.get("pages",[]) if x["id"]!="stores_agents"]) for q in o["pages"]]'; }
-m_extra_page()   { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"ghost","label":"Ghost","icon":"ic_p_c3_stack","pages":[{"id":"ghost_topology","label":"Topology","icon":"ic_p_c3_stack"},{"id":"ghost_table","label":"Table","icon":"ic_link_tile"}]})'; }
+m_no_switch()    { pyjson "$1/build.json" 'next(p for p in next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"] if p["id"]=="all")["pages"].pop()'; }
+m_agents_back()  { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"].append({"id":"agents","label":"Agents","icon":"ic_robot"})'; }
+m_no_agents()    { pyjson "$1/build.json" 'o=next(s for s in d["ui"]["sections"] if s["id"]=="stores"); o["pages"]=[x for x in o["pages"] if x["id"]!="stores_workflows"]'; }
+m_extra_page()   { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"].append({"id":"ghost","label":"Ghost","icon":"ic_p_c3_stack","pages":[{"id":"ghost_topology","label":"Topology","icon":"ic_p_c3_stack"},{"id":"ghost_table","label":"Table","icon":"ic_link_tile"}]})'; }
 m_platform_gone(){ pyjson "$1/data/fleet_slice.json" 'd["hosting"]=d["hosting"][1:]'; }
 m_lists_ctrs()   { append "$1/$KT/pages/InfraPages.kt" 'val x = slice.serverless'; }
 m_email_json()   { pyjson "$1/build.json" 'd["description"]=d.get("description","")+" mail someone"+"@"+"gmail.com"'; }

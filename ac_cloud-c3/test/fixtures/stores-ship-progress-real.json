@@ -1,0 +1,1719 @@
+{
+ "repo": "diegonmarcos/cloudy-t-infra",
+ "workflow": "ship.yml",
+ "fetchedAt": 1797507000,
+ "mainSha": "387654d3778ce9fa7764b73e8bf7c18c1b9cc8b8",
+ "runs": [
+  {
+   "id": 50043951544,
+   "number": 5389,
+   "title": "containers-push",
+   "status": "queued",
+   "conclusion": "",
+   "event": "repository_dispatch",
+   "sha": "387654d3778ce9fa7764b73e8bf7c18c1b9cc8b8",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50043951544",
+   "createdAt": "2026-12-17T11:37:56Z",
+   "startedAt": "2026-12-17T11:37:56Z",
+   "updatedAt": "2026-12-17T11:37:56Z",
+   "vms": {},
+   "jobs": []
+  },
+  {
+   "id": 50037928390,
+   "number": 5388,
+   "title": "Ship",
+   "status": "pending",
+   "conclusion": "",
+   "event": "workflow_run",
+   "sha": "2ca1ad68a04c47b9f5164a71b1e81d7787af2407",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390",
+   "createdAt": "2026-12-17T11:03:49Z",
+   "startedAt": "2026-12-17T11:03:49Z",
+   "updatedAt": "2026-12-17T11:20:08Z",
+   "vms": {
+    "gcp-proxy": "failed",
+    "oci-analytics": "queued",
+    "oci-apps": "deploying"
+   },
+   "jobs": [
+    {
+     "id": 154252973231,
+     "kind": "build",
+     "vm": "oci-analytics",
+     "name": "Build \u2192 oci-analytics",
+     "state": "success",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154252973231",
+     "createdAt": 1797505495,
+     "startedAt": 1797505497,
+     "completedAt": 1797505919,
+     "queuedS": 2,
+     "runS": 422,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797505498,
+       "completedAt": 1797505500
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505500,
+       "completedAt": 1797505503
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505503,
+       "completedAt": 1797505519
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797505519,
+       "completedAt": 1797505523
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "skipped",
+       "startedAt": 1797505523,
+       "completedAt": 1797505523
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797505523,
+       "completedAt": 1797505533
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797505533,
+       "completedAt": 1797505538
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797505538,
+       "completedAt": 1797505542
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797505542,
+       "completedAt": 1797505542
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797505542,
+       "completedAt": 1797505542
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797505542,
+       "completedAt": 1797505542
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797505542,
+       "completedAt": 1797505915
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797505915,
+       "completedAt": 1797505916
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "skipped",
+       "startedAt": 1797505916,
+       "completedAt": 1797505916
+      },
+      {
+       "n": 26,
+       "name": "Post Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797505916,
+       "completedAt": 1797505916
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505916,
+       "completedAt": 1797505917
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505917,
+       "completedAt": 1797505917
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797505917,
+       "completedAt": 1797505917
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154252973309,
+     "kind": "build",
+     "vm": "oci-apps",
+     "name": "Build \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154252973309",
+     "createdAt": 1797505495,
+     "startedAt": 1797505500,
+     "completedAt": 1797506408,
+     "queuedS": 5,
+     "runS": 908,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797505500,
+       "completedAt": 1797505502
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505502,
+       "completedAt": 1797505504
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505504,
+       "completedAt": 1797505517
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797505517,
+       "completedAt": 1797505519
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797505519,
+       "completedAt": 1797505525
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797505525,
+       "completedAt": 1797505534
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797505534,
+       "completedAt": 1797505537
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797505537,
+       "completedAt": 1797505539
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797505539,
+       "completedAt": 1797505539
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797505539,
+       "completedAt": 1797505540
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797505540,
+       "completedAt": 1797505540
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797505540,
+       "completedAt": 1797506404
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797506404,
+       "completedAt": 1797506404
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "failure",
+       "startedAt": 1797506404,
+       "completedAt": 1797506404
+      },
+      {
+       "n": 25,
+       "name": "Post Restore Rust cargo cache",
+       "state": "skipped",
+       "startedAt": 1797506404,
+       "completedAt": 1797506404
+      },
+      {
+       "n": 26,
+       "name": "Post Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797506404,
+       "completedAt": 1797506405
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506405,
+       "completedAt": 1797506405
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506405,
+       "completedAt": 1797506406
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797506406,
+       "completedAt": 1797506406
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154252973314,
+     "kind": "build",
+     "vm": "gcp-proxy",
+     "name": "Build \u2192 gcp-proxy",
+     "state": "success",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154252973314",
+     "createdAt": 1797505495,
+     "startedAt": 1797505502,
+     "completedAt": 1797505680,
+     "queuedS": 7,
+     "runS": 178,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797505503,
+       "completedAt": 1797505504
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505504,
+       "completedAt": 1797505507
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505507,
+       "completedAt": 1797505521
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797505521,
+       "completedAt": 1797505523
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "skipped",
+       "startedAt": 1797505523,
+       "completedAt": 1797505523
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797505523,
+       "completedAt": 1797505536
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797505536,
+       "completedAt": 1797505539
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797505539,
+       "completedAt": 1797505543
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797505543,
+       "completedAt": 1797505543
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797505543,
+       "completedAt": 1797505543
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797505543,
+       "completedAt": 1797505543
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797505543,
+       "completedAt": 1797505675
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797505675,
+       "completedAt": 1797505676
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "skipped",
+       "startedAt": 1797505676,
+       "completedAt": 1797505676
+      },
+      {
+       "n": 26,
+       "name": "Post Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797505676,
+       "completedAt": 1797505677
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505677,
+       "completedAt": 1797505678
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505678,
+       "completedAt": 1797505678
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797505678,
+       "completedAt": 1797505678
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154262368450,
+     "kind": "deploy",
+     "vm": "oci-apps",
+     "name": "Deploy \u2192 oci-apps",
+     "state": "running",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154262368450",
+     "createdAt": 1797506408,
+     "startedAt": 1797506879,
+     "completedAt": null,
+     "queuedS": 471,
+     "runS": 121,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797506880,
+       "completedAt": 1797506881
+      },
+      {
+       "n": 2,
+       "name": "Fetch build trace",
+       "state": "success",
+       "startedAt": 1797506881,
+       "completedAt": 1797506883
+      },
+      {
+       "n": 3,
+       "name": "Select services that built",
+       "state": "success",
+       "startedAt": 1797506883,
+       "completedAt": 1797506883
+      },
+      {
+       "n": 4,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506883,
+       "completedAt": 1797506886
+      },
+      {
+       "n": 5,
+       "name": "Newest wins (drop services a newer Ship run deploys)",
+       "state": "success",
+       "startedAt": 1797506886,
+       "completedAt": 1797506888
+      },
+      {
+       "n": 6,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506888,
+       "completedAt": 1797506902
+      },
+      {
+       "n": 7,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797506902,
+       "completedAt": 1797506905
+      },
+      {
+       "n": 8,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797506905,
+       "completedAt": 1797506917
+      },
+      {
+       "n": 9,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797506917,
+       "completedAt": 1797506922
+      },
+      {
+       "n": 10,
+       "name": "Mesh transport (config.json native.ci_transport)",
+       "state": "success",
+       "startedAt": 1797506922,
+       "completedAt": 1797506975
+      },
+      {
+       "n": 11,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797506975,
+       "completedAt": 1797506975
+      },
+      {
+       "n": 12,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797506975,
+       "completedAt": 1797506975
+      },
+      {
+       "n": 13,
+       "name": "Ship via cloud-builder",
+       "state": "running",
+       "startedAt": 1797506975,
+       "completedAt": null
+      },
+      {
+       "n": 14,
+       "name": "Upload trace",
+       "state": "queued",
+       "startedAt": null,
+       "completedAt": null
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "queued",
+       "startedAt": null,
+       "completedAt": null
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "queued",
+       "startedAt": null,
+       "completedAt": null
+      }
+     ],
+     "stepNow": "step 13/16 - Ship via cloud-builder",
+     "log": null
+    },
+    {
+     "id": 154262369303,
+     "kind": "deploy",
+     "vm": "gcp-proxy",
+     "name": "Deploy \u2192 gcp-proxy",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154262369303",
+     "createdAt": 1797506408,
+     "startedAt": 1797506714,
+     "completedAt": 1797506876,
+     "queuedS": 306,
+     "runS": 162,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797506715,
+       "completedAt": 1797506718
+      },
+      {
+       "n": 2,
+       "name": "Fetch build trace",
+       "state": "success",
+       "startedAt": 1797506718,
+       "completedAt": 1797506721
+      },
+      {
+       "n": 3,
+       "name": "Select services that built",
+       "state": "success",
+       "startedAt": 1797506721,
+       "completedAt": 1797506721
+      },
+      {
+       "n": 4,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506721,
+       "completedAt": 1797506724
+      },
+      {
+       "n": 5,
+       "name": "Newest wins (drop services a newer Ship run deploys)",
+       "state": "success",
+       "startedAt": 1797506724,
+       "completedAt": 1797506728
+      },
+      {
+       "n": 6,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506728,
+       "completedAt": 1797506739
+      },
+      {
+       "n": 7,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797506739,
+       "completedAt": 1797506740
+      },
+      {
+       "n": 8,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797506740,
+       "completedAt": 1797506751
+      },
+      {
+       "n": 9,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797506751,
+       "completedAt": 1797506754
+      },
+      {
+       "n": 10,
+       "name": "Mesh transport (config.json native.ci_transport)",
+       "state": "success",
+       "startedAt": 1797506754,
+       "completedAt": 1797506769
+      },
+      {
+       "n": 11,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797506769,
+       "completedAt": 1797506769
+      },
+      {
+       "n": 12,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797506769,
+       "completedAt": 1797506769
+      },
+      {
+       "n": 13,
+       "name": "Ship via cloud-builder",
+       "state": "failure",
+       "startedAt": 1797506769,
+       "completedAt": 1797506873
+      },
+      {
+       "n": 14,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797506873,
+       "completedAt": 1797506874
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506874,
+       "completedAt": 1797506874
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506874,
+       "completedAt": 1797506874
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797506874,
+       "completedAt": 1797506874
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154262369555,
+     "kind": "deploy",
+     "vm": "oci-analytics",
+     "name": "Deploy \u2192 oci-analytics",
+     "state": "queued",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037928390/job/154262369555",
+     "createdAt": 1797506408,
+     "startedAt": 1797506408,
+     "completedAt": null,
+     "queuedS": 0,
+     "runS": 0,
+     "steps": [],
+     "stepNow": "",
+     "log": null
+    }
+   ]
+  },
+  {
+   "id": 50037246283,
+   "number": 5387,
+   "title": "containers-push",
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "repository_dispatch",
+   "sha": "e5f9b90cf54eb5b697d095ebf752bd3559f8cd26",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50037246283",
+   "createdAt": "2026-12-17T11:00:08Z",
+   "startedAt": "2026-12-17T11:00:08Z",
+   "updatedAt": "2026-12-17T11:01:10Z",
+   "vms": {},
+   "jobs": []
+  },
+  {
+   "id": 50035456405,
+   "number": 5386,
+   "title": "Ship",
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_run",
+   "sha": "e5f9b90cf54eb5b697d095ebf752bd3559f8cd26",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50035456405",
+   "createdAt": "2026-12-17T10:49:49Z",
+   "startedAt": "2026-12-17T10:49:49Z",
+   "updatedAt": "2026-12-17T10:51:00Z",
+   "vms": {},
+   "jobs": []
+  },
+  {
+   "id": 50034997093,
+   "number": 5385,
+   "title": "Ship",
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "workflow_run",
+   "sha": "e5f9b90cf54eb5b697d095ebf752bd3559f8cd26",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034997093",
+   "createdAt": "2026-12-17T10:47:09Z",
+   "startedAt": "2026-12-17T10:47:09Z",
+   "updatedAt": "2026-12-17T11:19:06Z",
+   "vms": {
+    "oci-apps": "failed"
+   },
+   "jobs": [
+    {
+     "id": 154242815758,
+     "kind": "build",
+     "vm": "oci-apps",
+     "name": "Build \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034997093/job/154242815758",
+     "createdAt": 1797504492,
+     "startedAt": 1797504497,
+     "completedAt": 1797505626,
+     "queuedS": 5,
+     "runS": 1129,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797504498,
+       "completedAt": 1797504499
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797504499,
+       "completedAt": 1797504501
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797504501,
+       "completedAt": 1797504514
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797504514,
+       "completedAt": 1797504517
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797504517,
+       "completedAt": 1797504524
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797504524,
+       "completedAt": 1797504536
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797504536,
+       "completedAt": 1797504539
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797504539,
+       "completedAt": 1797504542
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797504542,
+       "completedAt": 1797504542
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797504542,
+       "completedAt": 1797504542
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797504542,
+       "completedAt": 1797504542
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797504542,
+       "completedAt": 1797505621
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797505621,
+       "completedAt": 1797505622
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "failure",
+       "startedAt": 1797505622,
+       "completedAt": 1797505622
+      },
+      {
+       "n": 25,
+       "name": "Post Restore Rust cargo cache",
+       "state": "skipped",
+       "startedAt": 1797505622,
+       "completedAt": 1797505622
+      },
+      {
+       "n": 26,
+       "name": "Post Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797505622,
+       "completedAt": 1797505623
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505623,
+       "completedAt": 1797505623
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505623,
+       "completedAt": 1797505623
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797505623,
+       "completedAt": 1797505623
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154254370933,
+     "kind": "deploy",
+     "vm": "oci-apps",
+     "name": "Deploy \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034997093/job/154254370933",
+     "createdAt": 1797505626,
+     "startedAt": 1797505814,
+     "completedAt": 1797506335,
+     "queuedS": 188,
+     "runS": 521,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797505815,
+       "completedAt": 1797505816
+      },
+      {
+       "n": 2,
+       "name": "Fetch build trace",
+       "state": "success",
+       "startedAt": 1797505816,
+       "completedAt": 1797505817
+      },
+      {
+       "n": 3,
+       "name": "Select services that built",
+       "state": "success",
+       "startedAt": 1797505817,
+       "completedAt": 1797505817
+      },
+      {
+       "n": 4,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505817,
+       "completedAt": 1797505819
+      },
+      {
+       "n": 5,
+       "name": "Newest wins (drop services a newer Ship run deploys)",
+       "state": "success",
+       "startedAt": 1797505819,
+       "completedAt": 1797505822
+      },
+      {
+       "n": 6,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505822,
+       "completedAt": 1797505835
+      },
+      {
+       "n": 7,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797505835,
+       "completedAt": 1797505837
+      },
+      {
+       "n": 8,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797505837,
+       "completedAt": 1797505848
+      },
+      {
+       "n": 9,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797505848,
+       "completedAt": 1797505851
+      },
+      {
+       "n": 10,
+       "name": "Mesh transport (config.json native.ci_transport)",
+       "state": "success",
+       "startedAt": 1797505851,
+       "completedAt": 1797505902
+      },
+      {
+       "n": 11,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797505902,
+       "completedAt": 1797505902
+      },
+      {
+       "n": 12,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797505902,
+       "completedAt": 1797505902
+      },
+      {
+       "n": 13,
+       "name": "Ship via cloud-builder",
+       "state": "failure",
+       "startedAt": 1797505902,
+       "completedAt": 1797506332
+      },
+      {
+       "n": 14,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797506332,
+       "completedAt": 1797506333
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506333,
+       "completedAt": 1797506333
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506333,
+       "completedAt": 1797506334
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797506334,
+       "completedAt": 1797506334
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    }
+   ]
+  },
+  {
+   "id": 50034563335,
+   "number": 5384,
+   "title": "containers-push",
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "repository_dispatch",
+   "sha": "19079ccd524fe037b9a3c14a218243b994384808",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034563335",
+   "createdAt": "2026-12-17T10:44:42Z",
+   "startedAt": "2026-12-17T10:44:42Z",
+   "updatedAt": "2026-12-17T11:24:10Z",
+   "vms": {
+    "oci-apps": "failed"
+   },
+   "jobs": [
+    {
+     "id": 154241226131,
+     "kind": "build",
+     "vm": "oci-apps",
+     "name": "Build \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034563335/job/154241226131",
+     "createdAt": 1797504334,
+     "startedAt": 1797504339,
+     "completedAt": 1797505648,
+     "queuedS": 5,
+     "runS": 1309,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797504340,
+       "completedAt": 1797504341
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797504341,
+       "completedAt": 1797504344
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797504344,
+       "completedAt": 1797504356
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797504356,
+       "completedAt": 1797504360
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797504360,
+       "completedAt": 1797504369
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797504369,
+       "completedAt": 1797504379
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797504379,
+       "completedAt": 1797504384
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797504384,
+       "completedAt": 1797504387
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797504387,
+       "completedAt": 1797504387
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797504387,
+       "completedAt": 1797504388
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797504388,
+       "completedAt": 1797504388
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797504388,
+       "completedAt": 1797505642
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797505642,
+       "completedAt": 1797505644
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "failure",
+       "startedAt": 1797505644,
+       "completedAt": 1797505644
+      },
+      {
+       "n": 25,
+       "name": "Post Restore Rust cargo cache",
+       "state": "skipped",
+       "startedAt": 1797505644,
+       "completedAt": 1797505644
+      },
+      {
+       "n": 26,
+       "name": "Post Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797505644,
+       "completedAt": 1797505645
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797505645,
+       "completedAt": 1797505645
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797505645,
+       "completedAt": 1797505645
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797505645,
+       "completedAt": 1797505645
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154254615295,
+     "kind": "deploy",
+     "vm": "oci-apps",
+     "name": "Deploy \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50034563335/job/154254615295",
+     "createdAt": 1797505649,
+     "startedAt": 1797506338,
+     "completedAt": 1797506638,
+     "queuedS": 689,
+     "runS": 300,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797506338,
+       "completedAt": 1797506340
+      },
+      {
+       "n": 2,
+       "name": "Fetch build trace",
+       "state": "success",
+       "startedAt": 1797506340,
+       "completedAt": 1797506340
+      },
+      {
+       "n": 3,
+       "name": "Select services that built",
+       "state": "success",
+       "startedAt": 1797506340,
+       "completedAt": 1797506341
+      },
+      {
+       "n": 4,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506341,
+       "completedAt": 1797506343
+      },
+      {
+       "n": 5,
+       "name": "Newest wins (drop services a newer Ship run deploys)",
+       "state": "success",
+       "startedAt": 1797506343,
+       "completedAt": 1797506346
+      },
+      {
+       "n": 6,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506346,
+       "completedAt": 1797506359
+      },
+      {
+       "n": 7,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797506359,
+       "completedAt": 1797506363
+      },
+      {
+       "n": 8,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797506363,
+       "completedAt": 1797506373
+      },
+      {
+       "n": 9,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797506373,
+       "completedAt": 1797506377
+      },
+      {
+       "n": 10,
+       "name": "Mesh transport (config.json native.ci_transport)",
+       "state": "success",
+       "startedAt": 1797506377,
+       "completedAt": 1797506428
+      },
+      {
+       "n": 11,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797506428,
+       "completedAt": 1797506428
+      },
+      {
+       "n": 12,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797506428,
+       "completedAt": 1797506428
+      },
+      {
+       "n": 13,
+       "name": "Ship via cloud-builder",
+       "state": "failure",
+       "startedAt": 1797506428,
+       "completedAt": 1797506634
+      },
+      {
+       "n": 14,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797506634,
+       "completedAt": 1797506635
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797506635,
+       "completedAt": 1797506636
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797506636,
+       "completedAt": 1797506636
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797506636,
+       "completedAt": 1797506636
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    }
+   ]
+  },
+  {
+   "id": 50033629676,
+   "number": 5383,
+   "title": "Ship",
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_run",
+   "sha": "19079ccd524fe037b9a3c14a218243b994384808",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50033629676",
+   "createdAt": "2026-12-17T10:39:24Z",
+   "startedAt": "2026-12-17T10:39:24Z",
+   "updatedAt": "2026-12-17T10:40:39Z",
+   "vms": {},
+   "jobs": []
+  },
+  {
+   "id": 50022531901,
+   "number": 5382,
+   "title": "Ship",
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "workflow_dispatch",
+   "sha": "e7b9ebdf6ec1652d309f398ab3141288de64af03",
+   "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50022531901",
+   "createdAt": "2026-12-17T09:38:04Z",
+   "startedAt": "2026-12-17T09:38:04Z",
+   "updatedAt": "2026-12-17T09:55:38Z",
+   "vms": {
+    "oci-apps": "failed"
+   },
+   "jobs": [
+    {
+     "id": 154201019244,
+     "kind": "build",
+     "vm": "oci-apps",
+     "name": "Build \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50022531901/job/154201019244",
+     "createdAt": 1797500450,
+     "startedAt": 1797500455,
+     "completedAt": 1797500937,
+     "queuedS": 5,
+     "runS": 482,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797500455,
+       "completedAt": 1797500457
+      },
+      {
+       "n": 2,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797500457,
+       "completedAt": 1797500459
+      },
+      {
+       "n": 3,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797500459,
+       "completedAt": 1797500472
+      },
+      {
+       "n": 4,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797500472,
+       "completedAt": 1797500474
+      },
+      {
+       "n": 5,
+       "name": "Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797500474,
+       "completedAt": 1797500484
+      },
+      {
+       "n": 6,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797500484,
+       "completedAt": 1797500494
+      },
+      {
+       "n": 7,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797500494,
+       "completedAt": 1797500498
+      },
+      {
+       "n": 8,
+       "name": "Restore Rust cargo cache",
+       "state": "success",
+       "startedAt": 1797500498,
+       "completedAt": 1797500500
+      },
+      {
+       "n": 9,
+       "name": "Prepare cloud-builder + cache mounts",
+       "state": "success",
+       "startedAt": 1797500500,
+       "completedAt": 1797500500
+      },
+      {
+       "n": 10,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797500500,
+       "completedAt": 1797500500
+      },
+      {
+       "n": 11,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797500500,
+       "completedAt": 1797500501
+      },
+      {
+       "n": 12,
+       "name": "Ship via cloud-builder",
+       "state": "success",
+       "startedAt": 1797500501,
+       "completedAt": 1797500933
+      },
+      {
+       "n": 13,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797500933,
+       "completedAt": 1797500934
+      },
+      {
+       "n": 14,
+       "name": "Fail build job if any service failed",
+       "state": "failure",
+       "startedAt": 1797500934,
+       "completedAt": 1797500934
+      },
+      {
+       "n": 25,
+       "name": "Post Restore Rust cargo cache",
+       "state": "skipped",
+       "startedAt": 1797500934,
+       "completedAt": 1797500934
+      },
+      {
+       "n": 26,
+       "name": "Post Set up QEMU (arm runner only \u2014 for the one multi-arch service's amd64 leg)",
+       "state": "success",
+       "startedAt": 1797500934,
+       "completedAt": 1797500935
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797500935,
+       "completedAt": 1797500935
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797500935,
+       "completedAt": 1797500935
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797500935,
+       "completedAt": 1797500935
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    },
+    {
+     "id": 154206061558,
+     "kind": "deploy",
+     "vm": "oci-apps",
+     "name": "Deploy \u2192 oci-apps",
+     "state": "failure",
+     "url": "https://github.com/diegonmarcos/cloudy-t-infra/actions/runs/50022531901/job/154206061558",
+     "createdAt": 1797500937,
+     "startedAt": 1797500940,
+     "completedAt": 1797501324,
+     "queuedS": 3,
+     "runS": 384,
+     "steps": [
+      {
+       "n": 1,
+       "name": "Set up job",
+       "state": "success",
+       "startedAt": 1797500940,
+       "completedAt": 1797500941
+      },
+      {
+       "n": 2,
+       "name": "Fetch build trace",
+       "state": "success",
+       "startedAt": 1797500942,
+       "completedAt": 1797500942
+      },
+      {
+       "n": 3,
+       "name": "Select services that built",
+       "state": "success",
+       "startedAt": 1797500942,
+       "completedAt": 1797500942
+      },
+      {
+       "n": 4,
+       "name": "Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797500942,
+       "completedAt": 1797500945
+      },
+      {
+       "n": 5,
+       "name": "Newest wins (drop services a newer Ship run deploys)",
+       "state": "success",
+       "startedAt": 1797500945,
+       "completedAt": 1797500947
+      },
+      {
+       "n": 6,
+       "name": "Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797500947,
+       "completedAt": 1797500963
+      },
+      {
+       "n": 7,
+       "name": "Init submodules (cloud-data + unix)",
+       "state": "success",
+       "startedAt": 1797500963,
+       "completedAt": 1797500966
+      },
+      {
+       "n": 8,
+       "name": "Regenerate dist/ from build.json sources",
+       "state": "success",
+       "startedAt": 1797500966,
+       "completedAt": 1797500978
+      },
+      {
+       "n": 9,
+       "name": "Fetch vault",
+       "state": "success",
+       "startedAt": 1797500978,
+       "completedAt": 1797500982
+      },
+      {
+       "n": 10,
+       "name": "Mesh transport (config.json native.ci_transport)",
+       "state": "success",
+       "startedAt": 1797500982,
+       "completedAt": 1797501033
+      },
+      {
+       "n": 11,
+       "name": "Resolve builder image",
+       "state": "success",
+       "startedAt": 1797501033,
+       "completedAt": 1797501033
+      },
+      {
+       "n": 12,
+       "name": "Resolve SSH credentials",
+       "state": "success",
+       "startedAt": 1797501033,
+       "completedAt": 1797501033
+      },
+      {
+       "n": 13,
+       "name": "Ship via cloud-builder",
+       "state": "failure",
+       "startedAt": 1797501033,
+       "completedAt": 1797501321
+      },
+      {
+       "n": 14,
+       "name": "Upload trace",
+       "state": "success",
+       "startedAt": 1797501321,
+       "completedAt": 1797501322
+      },
+      {
+       "n": 27,
+       "name": "Post Checkout cloud-u-containers into a_solutions",
+       "state": "success",
+       "startedAt": 1797501322,
+       "completedAt": 1797501322
+      },
+      {
+       "n": 28,
+       "name": "Post Run actions/checkout@v4",
+       "state": "success",
+       "startedAt": 1797501322,
+       "completedAt": 1797501322
+      },
+      {
+       "n": 29,
+       "name": "Complete job",
+       "state": "success",
+       "startedAt": 1797501322,
+       "completedAt": 1797501322
+      }
+     ],
+     "stepNow": "",
+     "log": null
+    }
+   ]
+  }
+ ],
+ "vms": {},
+ "lastBuilds": {}
+}

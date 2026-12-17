@@ -607,11 +607,11 @@
   "modes": [
    {
     "id": "projects",
-    "label": "Projects"
+    "label": "Apps by Proj"
    },
    {
     "id": "vm",
-    "label": "VM"
+    "label": "Apps by Host"
    }
   ],
   "repos_band": "repos",

@@ -171,6 +171,14 @@ for directory, data in sorted(build_files.items()):
     src_dir = os.path.relpath(os.path.dirname(os.path.normpath(os.path.join(root, directory, src))), root)
     project_tabs.setdefault(directory, set()).update(
         (to + pid[len(frm):], label) for pid, label in project_tabs.get(src_dir, ()) if pid.startswith(frm))
+# #2171 Cloud C3 gathers the project CATEGORIES (Unix | CG | Capital | Hardtech | Wiki | Projects | 42, the `category` of its own
+# data/container_projects.json) as the Apps by Proj row (page `cat-<category>`) and as Topology's Apps by Proj maps (page `topo_proj_<category>`):
+# a category is a project area, not an application. Exact as above: the id AND the category's label, declared by the same app.
+for directory in build_files:
+    cp_path = os.path.join(root, directory, "data", "container_projects.json")
+    if os.path.isfile(cp_path):
+        for cat in {p["category"] for p in json.load(open(cp_path)).get("projects", []) if p.get("category")}:
+            project_tabs.setdefault(directory, set()).update({("cat-" + cat.lower(), cat), ("topo_proj_" + cat.lower(), cat)})
 for directory, data in sorted(build_files.items()):
     for path, node in walk(data):
         for key in ("label", "title", "name", "--with-app-name"):

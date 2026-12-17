@@ -30,8 +30,15 @@ class ContainersTwoRowsFilterTest {
     private val hosts = ContainerHosts.derive(slice, catalog, decl0.vm.hostOrder)
     private val decl = decl0.copy(hostIds = hosts.map { it.id })
     private val vm = decl.vm.prefix
-    private val pages = Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray
-        .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "containers" }["pages"]!!.jsonArray.map { it.jsonObject }
+    /** #2171 the former Containers pages: the Apps pages of the Projects section (not in the Docs row; a category page holds its projects, its `_all` view dropped). */
+    private fun applyApps(sections: kotlinx.serialization.json.JsonArray): List<JsonObject> {
+        val s = sections.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }
+        val docs = s["groups"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "docs" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+        return s["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content !in docs }.flatMap { p ->
+            if (p["id"]!!.jsonPrimitive.content.startsWith("cat-")) p["pages"]!!.jsonArray.map { it.jsonObject }.filterNot { it["id"]!!.jsonPrimitive.content.endsWith("_all") } else listOf(p)
+        }
+    }
+    private val pages = applyApps(Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray)
     private val navPages = pages.map { p -> NavPage(p["id"]!!.jsonPrimitive.content, p["label"]!!.jsonPrimitive.content, "ic_p_c3_stack") }
     private val declared = navPages.filterNot { decl.isVmPage(it.id) }
     private val allId = ContainersNav.allPageOf(decl, declared).id
