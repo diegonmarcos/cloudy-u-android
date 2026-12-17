@@ -73,10 +73,28 @@ for sv in S.values():
         per_vm[sv["vm"]] = per_vm.get(sv["vm"], 0) + len(sv.get("container_names") or [])
 
 def mesh(m):
+    """One mesh of the slice. #2167 the hub of wg0 is a FLOATING address carried by a VM (oci-analytics is the VM at 10.0.0.4 AND the hub at
+    native.wireguard.hub_address 10.0.0.1): the hub peer is drawn at the hub address, its own member address kept as member_ip. A STANDBY member
+    (gcp-proxy) is declared but is not a peer: it is named under `standby` and never listed as one."""
     peers = m.get("peers") or []
     clients = [dict(v, name=v.get("name") or k) for k, v in (m.get("clients") or {}).items()]
-    return {"subnet": m.get("subnet"), "port": m.get("port"), "hub": m.get("hub"),
-            "peers": [{"name": p["name"], "wg_ip": p.get("wg_ip"), "role": p.get("role")} for p in peers + clients]}
+    hub_addr = m.get("hub_address")
+    out = []
+    for p in peers + clients:
+        if p.get("role") == "standby":
+            continue
+        e = {"name": p["name"], "wg_ip": p.get("wg_ip"), "role": p.get("role")}
+        if p.get("role") == "hub" and hub_addr and hub_addr != p.get("wg_ip"):
+            e["wg_ip"] = hub_addr
+            e["member_ip"] = p.get("wg_ip")
+        out.append(e)
+    r = {"subnet": m.get("subnet"), "port": m.get("port"), "hub": m.get("hub"), "peers": out}
+    if hub_addr:
+        r["hub_address"] = hub_addr
+    sb = [{"name": p["name"], "wg_ip": p.get("wg_ip")} for p in peers if p.get("role") == "standby"]
+    if sb:
+        r["standby"] = sb
+    return r
 
 cc = S["caddy"].get("caddy_config") or {}
 sn = cc.get("security_snippets") or {}

@@ -283,6 +283,14 @@ object NetGraph {
                 a.node = a.node.copy(lane = t ?: lanesOf(rule, emptyList()).firstOrNull()?.id.orEmpty())
             }
         }
+        // the declared root of the depends (the primary resolver's address) is a node even when no row resolves to it: the hub carries that address (#2167)
+        rule.arr("depends").forEach { d ->
+            val on = d.str("on").replace("{infra.dns.primary}", res.dnsPrimary)
+            if (on !in nodes && on.startsWith("address:") && res.dnsPrimary.isNotBlank() && sections.any { s -> s.title.startsWith(d.str("from_section")) }) {
+                val owner = res.aliasOf(res.dnsPrimary)
+                nodes[on] = Acc(GNode(on, "address", res.dnsPrimary, owner, "address", owner, rule.strs("columns").lastIndex.coerceAtLeast(0), "", emptyList(), listOf("vm:$owner"), "depends"))
+            }
+        }
         val list = nodes.values.map { it.node }
         if (rule.str("cluster_by") == "lane_column") {
             list.groupBy { it.lane to it.column }.forEach { (k, ms) ->
@@ -379,8 +387,12 @@ object NetGraph {
     /** What every builder reads: the Ops map sources, the fleet slice (the resolver), the topology inputs (Routes) and mesh.json. */
     data class Inputs(val ops: OpsMaps.Sources, val slice: FleetModel.Slice, val topology: TopologyModel.Inputs, val mesh: JsonObject)
 
-    fun resolver(slice: FleetModel.Slice, infra: TopologyModel.Infra): Resolver = Resolver(
-        slice.vms.associate { it.id to it.alias }, slice.vms.mapNotNull { v -> v.wgIp?.let { it to v.alias } }.toMap(), infra.dnsPrimary)
+    fun resolver(slice: FleetModel.Slice, infra: TopologyModel.Infra): Resolver {
+        val byId = slice.vms.associate { it.id to it.alias }
+        // a mesh's hub address is a floating address the hub VM carries (#2167): it names the hub VM, whatever address the VM has as a member
+        val hubAddr = infra.subnets.filter { it.hubAddress.isNotBlank() }.mapNotNull { s -> byId[s.hub]?.let { s.hubAddress to it } }.toMap()
+        return Resolver(byId, slice.vms.mapNotNull { v -> v.wgIp?.let { it to v.alias } }.toMap() + hubAddr, infra.dnsPrimary)
+    }
 
     /** The table and the graph of [page], or null when the page declares no graph. The graph reads UNCAPPED sections. */
     fun page(v: Viewers, page: String, i: Inputs): Pair<Table, Graph>? {
@@ -430,6 +442,7 @@ object NetGraph {
                 "row" -> if (n.rows.isEmpty()) add("row node ${n.id} stands for no row")
                 "target", "overflow" -> if (n.id !in endpoints) add("target ${n.id} is no table edge's end")
                 "root" -> if (g.edges.none { it.from == n.id || it.to == n.id }) add("root ${n.id} has no declared edge")
+                "depends" -> if (g.depends.none { it.to == n.id }) add("node ${n.id} is declared by a depends rule that no edge uses")
                 else -> add("node ${n.id} drawn but not declared (${n.declared})")
             }
         }

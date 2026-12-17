@@ -64,8 +64,8 @@ def build():
             "resolver": m["resolver"], "name": m.get("name", ""), "hub_vm": w.get("hub", ""), "hub_alias": hub, "port": w.get("port"),
             "endpoints": endpoints.get(m["id"], []),
             # a STANDBY member (gcp-proxy since the hub move, #2124 / #2166) is declared but is not a peer: it is never drawn as one, only named here
-            "peers": [{"name": p["name"], "wg_ip": p.get("wg_ip") or "", "role": p.get("role") or ""} for p in w["peers"] if p.get("role") != "standby"],
-            "standby": [{"name": p["name"], "wg_ip": p.get("wg_ip") or ""} for p in w["peers"] if p.get("role") == "standby"],
+            "peers": [{"name": p["name"], "wg_ip": p.get("member_ip") or p.get("wg_ip") or "", "role": p.get("role") or ""} for p in w["peers"]],
+            "standby": [{"name": p["name"], "wg_ip": p.get("wg_ip") or ""} for p in w.get("standby", [])],
         })
         if decl["mesh_zone"] and m.get("name") and not m["name"].endswith("." + decl["mesh_zone"]):
             raise SystemExit(f"mesh {m['id']}: {m['name']} is outside the declared zone {decl['mesh_zone']}")

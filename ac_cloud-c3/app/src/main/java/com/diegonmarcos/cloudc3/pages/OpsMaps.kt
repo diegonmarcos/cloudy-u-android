@@ -60,7 +60,7 @@ object OpsMaps {
     private fun derived(from: String, title: String, sec: JsonObject, s: Sources, cap: Int? = null): List<Section> = when (from) {
         "infra_wireguard" -> s.infra.subnets.map { n ->
             Section("$title: ${n.name} ${n.cidr}", n.peers.map { p ->
-                Row(p.name, listOf(p.ip, p.role).filter { it.isNotBlank() }.joinToString(" "), "",
+                Row(p.name, (listOf(p.ip, p.role) + (if (p.memberIp.isNotBlank()) listOf("(member ${p.memberIp})") else emptyList())).filter { it.isNotBlank() }.joinToString(" "), "",
                     if (p.name == n.hub || p.role == "hub") emptyList() else listOf(Edge(n.hub, n.name)))
             })
         }

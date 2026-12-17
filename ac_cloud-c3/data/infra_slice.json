@@ -1153,18 +1153,14 @@
     },
     {
      "name": "oci-analytics",
-     "wg_ip": "10.0.0.4",
-     "role": "hub"
+     "wg_ip": "10.0.0.1",
+     "role": "hub",
+     "member_ip": "10.0.0.4"
     },
     {
      "name": "oci-apps",
      "wg_ip": "10.0.0.6",
      "role": "spoke"
-    },
-    {
-     "name": "gcp-proxy",
-     "wg_ip": "10.0.0.1",
-     "role": "standby"
     },
     {
      "name": "desktop-nixos",
@@ -1196,6 +1192,13 @@
      "wg_ip": "10.0.0.202",
      "role": "client"
     }
+   ],
+   "hub_address": "10.0.0.1",
+   "standby": [
+    {
+     "name": "gcp-proxy",
+     "wg_ip": "10.0.0.1"
+    }
    ]
   },
   "wg_public": {
@@ -1207,11 +1210,6 @@
      "name": "oci-analytics",
      "wg_ip": "10.1.0.1",
      "role": "hub"
-    },
-    {
-     "name": "gcp-proxy",
-     "wg_ip": "10.1.0.2",
-     "role": "standby"
     },
     {
      "name": "oci-mail",
@@ -1267,6 +1265,12 @@
      "name": "ci-deploy-oci-mail",
      "wg_ip": "10.1.0.16",
      "role": "client"
+    }
+   ],
+   "standby": [
+    {
+     "name": "gcp-proxy",
+     "wg_ip": "10.1.0.2"
     }
    ]
   }

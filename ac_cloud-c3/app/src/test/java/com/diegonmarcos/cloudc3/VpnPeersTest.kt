@@ -41,7 +41,7 @@ class VpnPeersTest {
     @Test
     fun `every declared peer of the SoT is reachable in some group of the page, none lost`() {
         val rows = VpnFramework.peers(fw, mesh, VpnFramework.Readings())
-        decl.peers.forEach { p ->
+        decl.peers.filter { it.status != "standby" }.forEach { p ->   // a standby member (gcp-proxy) is not a peer: the page names it, never lists it
             val live = rows.any { VpnPeers.declPeer(it, decl)?.id == p.id }
             val only = Group.values().any { g -> VpnPeers.declaredOnly(rows, decl, g).any { it.id == p.id } }
             assertTrue("${p.id} is on no group", live || only)

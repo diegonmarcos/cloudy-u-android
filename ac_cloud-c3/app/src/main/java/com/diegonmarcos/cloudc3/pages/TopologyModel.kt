@@ -109,8 +109,9 @@ object TopologyModel {
     // ── the infra slice (data/infra_slice.json) ─────────────────────────────
 
     data class Route(val host: String, val service: String, val vm: String, val auth: String, val wgOnly: Boolean)
-    data class Peer(val name: String, val ip: String, val role: String)
-    data class Subnet(val name: String, val cidr: String, val hub: String, val peers: List<Peer>)
+    /** [memberIp]: the hub of a mesh is a floating address (#2167): [ip] is the hub address, [memberIp] the address of the VM that carries it. */
+    data class Peer(val name: String, val ip: String, val role: String, val memberIp: String = "")
+    data class Subnet(val name: String, val cidr: String, val hub: String, val peers: List<Peer>, val hubAddress: String = "")
     data class Rule(val port: Int?, val proto: String, val source: String, val desc: String)
     data class DnsEntry(val name: String, val value: String, val service: String)
     data class Infra(
@@ -126,7 +127,7 @@ object TopologyModel {
         val subnets = wg?.entries.orEmpty().mapNotNull { (name, v) ->
             val o = v as? JsonObject ?: return@mapNotNull null
             Subnet(name, o.str("subnet").orEmpty(), o.str("hub").orEmpty(),
-                o.arr("peers").map { p -> Peer(p.str("name").orEmpty(), p.str("wg_ip").orEmpty(), p.str("role").orEmpty()) })
+                o.arr("peers").map { p -> Peer(p.str("name").orEmpty(), p.str("wg_ip").orEmpty(), p.str("role").orEmpty(), p.str("member_ip").orEmpty()) }, o.str("hub_address").orEmpty())
         }
         val fw = root.obj("firewalls")?.obj("vms")?.entries.orEmpty().associate { (vm, v) ->
             vm to (v as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { r ->
@@ -304,6 +305,21 @@ object TopologyModel {
 
     // ── d) Network & Security ───────────────────────────────────────────────
 
+    /**
+     * Ids that are unique in a list: a base id used once stays as it is; one used more than once becomes `base#tag` (the route's service, the record's service),
+     * and `base#tag#n` when even that repeats. Every row keeps its own node.
+     */
+    fun uniqueIds(base: List<String>, tag: List<String>): List<String> {
+        val count = base.groupingBy { it }.eachCount()
+        val used = HashSet<String>()
+        return base.mapIndexed { n, b ->
+            var id = if (count.getValue(b) == 1) b else "$b#${tag[n]}"
+            var k = 1
+            while (!used.add(id)) { k++; id = "$b#${tag[n]}#$k" }
+            id
+        }
+    }
+
     /** WireGuard subnet -> VM peer -> Caddy routes (-> container IP:port) and firewall rules; then the mesh DNS. */
     private fun network(i: Inputs): List<Node> {
         val placed = mutableSetOf<String>()
@@ -314,13 +330,15 @@ object TopologyModel {
                 if (vm == null || !placed.add(vm.alias)) {
                     Node("net/${s.name}/${p.name}", p.name, "peer", head, Health.NONE, setOf(Keys.vm(p.name)), Keys.vm(p.name))
                 } else {
-                    val routes = i.infra.routes.filter { it.vm == vm.id }.map { r ->
+                    val vmRoutes = i.infra.routes.filter { it.vm == vm.id }
+                    val routeIds = uniqueIds(vmRoutes.map { it.host }, vmRoutes.map { it.service })
+                    val routes = vmRoutes.mapIndexed { ri, r ->
                         val served = i.catalog.entries.filter { it.service == r.service && it.host == vm.alias }
                         // the route points at the container that is public; a mesh-only service at its app container
                         val boxes = served.filter { it.publicUrl.isNotBlank() }.ifEmpty { served.filter { it.role == "app" } }.ifEmpty { served }
-                        Node("net/${s.name}/${p.name}/route/${r.host}", r.host, "route", listOf(r.service, r.auth, if (r.wgOnly) "wg only" else "public").filter { it.isNotBlank() }.joinToString(" - "),
+                        Node("net/${s.name}/${p.name}/route/${routeIds[ri]}", r.host, "route", listOf(r.service, r.auth, if (r.wgOnly) "wg only" else "public").filter { it.isNotBlank() }.joinToString(" - "),
                             Health.NONE, setOf(Keys.service(r.service), Keys.vm(vm.alias)), Keys.service(r.service),
-                            boxes.map { e -> Node("net/${s.name}/${p.name}/route/${r.host}/${e.name}", e.name, "container", "${p.ip}:${e.port ?: "?"}", Health.NONE,
+                            boxes.map { e -> Node("net/${s.name}/${p.name}/route/${routeIds[ri]}/${e.name}", e.name, "container", "${p.ip}:${e.port ?: "?"}", Health.NONE,
                                 setOf(Keys.container(e.name), Keys.service(e.service), Keys.vm(vm.alias)), Keys.container(e.name)) })
                     }
                     val rules = i.infra.firewall[vm.alias].orEmpty().mapIndexed { n, r ->
@@ -335,9 +353,11 @@ object TopologyModel {
             }
             Node("net/${s.name}", "${s.name} ${s.cidr}", "subnet", "hub ${s.hub} - ${peers.size} peers", Health.NONE, emptySet(), null, peers)
         }
+        // two declarations of one name (a service whose containers both declare it) are TWO rows with two ids: nothing is merged away
+        val dnsIds = uniqueIds(i.infra.dns.map { it.name }, i.infra.dns.map { it.service })
         val dns = if (i.infra.dns.isEmpty()) emptyList() else listOf(
             Node("net/dns", "DNS (mesh namespace, primary ${i.infra.dnsPrimary})", "subnet", "${i.infra.dns.size} records", Health.NONE, emptySet(), null,
-                i.infra.dns.map { Node("net/dns/${it.name}", it.name, "route", "${it.value} - ${it.service}", Health.NONE, setOf(Keys.service(it.service)), Keys.service(it.service)) }),
+                dnsIds.let { ids -> i.infra.dns.mapIndexed { di, it -> Node("net/dns/${ids[di]}", it.name, "route", "${it.value} - ${it.service}", Health.NONE, setOf(Keys.service(it.service)), Keys.service(it.service)) } }),
         )
         return subnets + dns
     }
