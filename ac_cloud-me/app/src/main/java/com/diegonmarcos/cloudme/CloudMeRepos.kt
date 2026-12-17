@@ -32,6 +32,12 @@ object CloudMeRepos {
 
     @Volatile private var cached: Decl? = null
 
+    /** The declaration read so far (null until [load] or [install] ran): the pure rules that have no Context (BuroPacks.repoOf) read it. */
+    val installed: Decl? get() = cached
+
+    /** Hands the declaration to the process (the app reads the asset through [load]; a JVM test installs build.json's). */
+    fun install(d: Decl) { cached = d }
+
     /** The declaration of the running app (the asset), read once. */
     fun load(ctx: Context): Decl = cached ?: runCatching { parse(ctx.assets.open("cloud-me-repos.json").bufferedReader().use { it.readText() }) }.getOrDefault(Decl(emptyList(), emptyList())).also { cached = it }
 

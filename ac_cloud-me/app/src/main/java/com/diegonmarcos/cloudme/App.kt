@@ -37,10 +37,10 @@ class App : Application() {
                 runCatching { AppCredentialsStore.get(AccountVault(ctx), id) }.getOrNull()?.takeIf { it.isNotBlank() }
         }
         // #1561 the live Buro loader: signed private release packs, read with the sign-in this app already holds, verified against the key pinned in build.json
-        BuroData.source = BuroPackLoader(
+        BuroData.source = BuroRepoFirst(BuroRepoSource(), BuroPackLoader(
             verifyKeySpkiB64 = BuildConfig.BURO_PACK_VERIFY_KEY,
             token = { c -> runCatching { AccountUiHost.current.ghToken(c) ?: AccountUiHost.current.appCredential(c, "git.github_token") }.getOrNull() },
-        )
+        ))   // #2172 the cloned repo first (Cloud Drive's door), the online pack only when the repo is not on this phone
         // #2091 Fleet Data: tiers 1-2 come only from the authenticated route (the fleet's c3-infra-api, mesh first, with the fleet bearer of THIS app's vault), as Cloud Account's did
         FleetDataHost.register(FleetDataRouting.ACCOUNT, FleetApiSource(
             apiBase = {
