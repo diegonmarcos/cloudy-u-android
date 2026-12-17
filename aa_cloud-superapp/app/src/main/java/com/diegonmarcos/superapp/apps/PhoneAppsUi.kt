@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +66,9 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 
 /** A folder the user opened: its label and the apps inside. */
-internal class OpenFolder(val label: String, val apps: List<PhoneApp>, /** #2018 a sentence drawn above the apps (why a smart folder could not read its source); blank = none. */ val note: String = "")
+internal class OpenFolder(val label: String, val apps: List<PhoneApp>, /** #2018 a sentence drawn above the apps (why a smart folder could not read its source); blank = none. */ val note: String = "",
+    /** #2148 Phone > WebApps (same sheet): a tap on an app calls this (opens its web version) instead of launching the installed app; null = launch. */ val onApp: ((PhoneApp) -> Unit)? = null,
+    /** #2148 packages drawn dimmed (no web version). */ val dimmed: Set<String> = emptySet())
 internal const val TAG_FOLDER_NOTE = "phone:folder-note"
 
 internal fun folderTag(id: String) = "phone:folder:$id"
@@ -179,17 +182,18 @@ internal class AllApps(val sections: List<AllAppsSection>, val grouped: Map<Stri
  * Tools A ., Tools B >), each under its own subhead, plus a trailing "Other" bucket. Shared between the
  * Phone tab, the merged Suite→Phone page and Cloud ▸ Apps. [only] is the mirror of [exclude] (#563).
  */
-internal fun allApps(ctx: Context, exclude: Set<String> = emptySet(), only: Set<String>? = null): AllApps {
+internal fun allApps(ctx: Context, exclude: Set<String> = emptySet(), only: Set<String>? = null, source: List<PhoneApp>? = null): AllApps {
     val folders = PhoneAppsFragment.cachedFolders()
-    val apps = PhoneAppsFragment.snapshot(ctx).filter { it.packageName !in exclude && (only == null || it.packageName in only) }
+    // #2148 [source]: Phone > WebApps lists the web versions of the phone apps (installed or not) through this SAME function; the warm cache is never written from it.
+    val apps = (source ?: PhoneAppsFragment.snapshot(ctx)).filter { it.packageName !in exclude && (only == null || it.packageName in only) }
     // #1553 The Folders page is the source of truth: a Phone-scope assignment the user made there wins over the baked
     // keyword classification. No override set ⇒ the grouping is unchanged, so the default grid is exactly as before.
     // #1860 home shortcuts (pins) are filed like apps (same keywords, same overrides) on the Phone surfaces; Cloud's constellation view (only) has none.
-    val pinApps = if (only == null) com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.list(ctx) else emptyList()
+    val pinApps = if (only == null && source == null) com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.list(ctx) else emptyList()
     val me = android.os.Process.myUserHandle()
     val grouped = com.diegonmarcos.superapp.launcher.folders.FolderGridBridge.applyOverrides(
         com.diegonmarcos.superapp.launcher.pins.PinnedFolders.merge(
-            PhoneAppsFragment.groupedFor(apps, folders, unfiltered = exclude.isEmpty() && only == null), pinApps, folders,
+            PhoneAppsFragment.groupedFor(apps, folders, unfiltered = exclude.isEmpty() && only == null && source == null), pinApps, folders,
         ) { com.diegonmarcos.superapp.launcher.pins.PinnedFolders.toApp(it, com.diegonmarcos.superapp.launcher.pins.PinnedFolders.icon(ctx, it), me) },
         com.diegonmarcos.superapp.launcher.folders.FolderGridBridge.launcherOverrides(ctx),
         folders.map { it.id }.toSet(),
@@ -274,10 +278,10 @@ internal fun FolderSheetCard(label: String, content: @Composable () -> Unit) {
 @Composable
 internal fun ExpandedAppTile(
     tag: String, label: String, icon: Drawable?, installed: Boolean, cols: Int, iconDp: Dp,
-    desc: String?, modifier: Modifier = Modifier, starPkg: String? = null, onClick: () -> Unit, onLong: (() -> Unit)?,
+    desc: String?, modifier: Modifier = Modifier, starPkg: String? = null, dim: Boolean = false, onClick: () -> Unit, onLong: (() -> Unit)?,
 ) {
     val p = LocalKitPalette.current
-    Column(modifier
+    Column(modifier.then(if (dim) Modifier.alpha(0.45f) else Modifier)
         .combinedClickable(onClick = onClick, onLongClick = onLong)
         .padding(GridColumns.cellPadDp(cols).dp)
         .semantics { if (desc != null) contentDescription = desc }
@@ -319,9 +323,11 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
         for (row in open.apps.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
                 for (app in row) {
-                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.weight(1f), starPkg = app.packageName,
+                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.weight(1f), starPkg = if (open.onApp != null) null else app.packageName,
+                        dim = app.packageName in open.dimmed,
                         onClick = {
                             Haptics.tap(view)
+                            if (open.onApp != null) { open.onApp.invoke(app); onDismiss(); return@ExpandedAppTile }
                             // A launchable app fires normally. A LIBRARY has no launcher component and cannot be
                             // launched (#156); its tap opens that lib's entry in the in-app Constellation
                             // AppStore instead (#474).
@@ -332,13 +338,13 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
                             else openStore(ctx)
                             onDismiss()
                         },
-                        onLong = {
+                        onLong = if (open.onApp != null) null else ({
                             // Long-press → stock options menu; dismiss the folder so the menu sits on its own backdrop.
                             Haptics.tap(view)
                             // A pin's hold offers Remove from home (no package behind it for the stock options menu).
                             if (com.diegonmarcos.superapp.launcher.pins.PinnedFolders.isAppKey(app.packageName)) pinMenu = app
                             else { onDismiss(); AppLongPressMenu.show(ctx, app.packageName) }
-                        })
+                        }))
                 }
                 for (k in row.size until cols) Spacer(Modifier.weight(1f))
             }

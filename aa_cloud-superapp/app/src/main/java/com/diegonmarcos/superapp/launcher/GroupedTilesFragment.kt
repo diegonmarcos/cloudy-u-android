@@ -19,10 +19,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 import android.content.Context
 import android.os.Bundle
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,9 +89,8 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
     override fun Content() {
         val sectionId = arguments?.getString(ARG_SECTION_ID).orEmpty()
         val withSearch = arguments?.getBoolean(ARG_SEARCH) == true && sectionId == "cloud"
-        val pageId = arguments?.getString(ARG_PAGE_ID).orEmpty()
         val click = { id: String -> (activity as? TileGridFragment.TileClickListener)?.onTileClicked(id); Unit }
-        if (!withSearch) { GroupedTilesPage(sectionId, click, pageId); return }
+        if (!withSearch) { GroupedTilesPage(sectionId, click); return }
         // The bar sits directly under the page's tab icons, the results drop over the grid.
         val session = remember { SearchSession(this, SearchEntry.CLOUD_APPS_PAGE).also { search = it } }
         SearchFrame(session, "Search", Modifier.fillMaxSize()) { GroupedTilesPage(sectionId, click) }
@@ -111,7 +107,6 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
     companion object {
         private const val ARG_SECTION_ID = "section_id"
         private const val ARG_SEARCH = "search"
-        private const val ARG_PAGE_ID = "page_id"
 
         const val TAG_LIST = "groupedtiles:list"
         fun groupTag(title: String) = "groupedtiles:group:$title"
@@ -140,11 +135,10 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
         /** [search] puts the SuperApp's search at the top of the page — Cloud ▸ Apps asks for
          *  it; the Home sheet's Cloud tab does not (the sheet carries the same search above its
          *  Cloud | Phone body, for both tabs). */
-        fun newInstance(sectionId: String, search: Boolean = false, pageId: String = ""): GroupedTilesFragment = GroupedTilesFragment().apply {
+        fun newInstance(sectionId: String, search: Boolean = false): GroupedTilesFragment = GroupedTilesFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_SECTION_ID, sectionId)
                 putBoolean(ARG_SEARCH, search)
-                putString(ARG_PAGE_ID, pageId)
             }
         }
     }
@@ -154,17 +148,13 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
 private class BelowFold(val all: AllApps, val recent: List<Sections.AggTile>)
 
 @Composable
-internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId: String = "") {
+internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     val ctx = LocalContext.current
     val section = Sections.byId(sectionId)
-    // A page that declares its OWN groups (`tile_groups_<page>`, Cloud ▸ WebApps) is this same page over those groups: the same
-    // Quickmarks banner, strips and cells. It has no Actions, no All Apps / Smart Folders and no long-press app menu (the Apps page's own).
-    val own = remember(section, pageId) { pageId.takeIf { it.isNotBlank() }?.let { section?.tileGroupsByPage?.get(it) } }
-    val menu = sectionId == "cloud" && own == null
+    val menu = sectionId == "cloud"
     // #1736 a retired app (appstore-retired-apps.json) never appears in the Cloud list, whatever a declaration says.
     val retired = remember(ctx) { if (menu) runCatching { CloudAppMenu.retiredPackages(ctx) }.getOrDefault(emptySet()) else emptySet() }
-    val groups = remember(section, retired, own) {
-        if (own != null) return@remember own
+    val groups = remember(section, retired) {
         val ext = runCatching { Sections.externalApps() }.getOrDefault(emptyList())
         section?.tileGroups.orEmpty().map { it.copy(tiles = CloudAppMenu.dropRetired(it.tiles, ext, retired)) }
     }
@@ -175,7 +165,7 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
     // Quickmarks + Actions are what the user opens this page for and it is ~30 tiles; All Apps and Smart
     // Folders follow. Computing them off the main thread keeps the tab from freezing on the previous page.
     val below by produceState<BelowFold?>(null, sectionId, epoch) {
-        value = if (sectionId != "cloud" || own != null) null else withContext(Dispatchers.Default) {
+        value = if (sectionId != "cloud") null else withContext(Dispatchers.Default) {
             BelowFold(allApps(ctx, only = com.diegonmarcos.superapp.apps.PhonePageFleet.forContext(ctx)), GroupedTilesFragment.recentTiles(ctx))
         }
     }
@@ -187,14 +177,13 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit, pageId
             item(key = "g:$gi") {
                 Column {
                     GroupTitle(g.title, g.glyph)
-                    // Cloud ▸ WebApps (own groups) is this very strip: same TileStrip, TileCell, cell width, group titles and glyphs.
                     TileStrip(g.tiles, click, { folder = it }, menu = menu)
                 }
             }
         }
         // #1860 home shortcuts are no longer drawn here: they are filed into the Phone page's folders (pins/PinnedFolders).
         // ── Actions, after the declared groups ──
-        if (sectionId == "cloud" && own == null) {
+        if (sectionId == "cloud") {
             val actions = GroupedTilesFragment.starActions()
             if (actions.isNotEmpty()) item(key = "g:actions") {
                 Column { GroupTitle("Actions"); TileStrip(actions, click, { folder = it }) }
@@ -303,21 +292,10 @@ internal fun TileCell(tile: Sections.AggTile, click: (String) -> Unit, openFolde
             .padding(6.dp)
             .alpha(if (soon) 0.4f else 1f)
             .semantics { if (hint != null) contentDescription = hint; if (soon) disabled() }
-            .testTag(GroupedTilesFragment.tileTag(tile.target.ifBlank { tile.id })),
+            .testTag(GroupedTilesFragment.tileTag(tile.target)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (tile.iconAsset.isNotBlank()) {
-            // Phone ▸ WebApps: the app's OWN icon (an asset), its coloured pixels untouched; no asset = a letter tile, never a shared glyph.
-            val bmp = remember(tile.iconAsset) {
-                runCatching { ctx.assets.open(tile.iconAsset).use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
-            }
-            if (bmp != null) androidx.compose.foundation.Image(bmp, contentDescription = null,
-                modifier = Modifier.size(32.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).testTag(tileIconTag(tile.target.ifBlank { tile.id })))
-            else Box(Modifier.size(32.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.textSecondary.copy(alpha = 0.25f))
-                .testTag(tileIconTag(tile.target.ifBlank { tile.id })), contentAlignment = Alignment.Center) {
-                Text(tile.label.trim().take(1).uppercase(), color = p.textPrimary, fontSize = 16.sp)
-            }
-        } else if (iconRes != 0) {
+        if (iconRes != 0) {
             // A tile that declares tint:false keeps its glyph's own colours; the placeholder is always tinted.
             Icon(painterResource(iconRes), contentDescription = null,
                 tint = if (missing) p.textSecondary else if (tile.tint) p.textPrimary else androidx.compose.ui.graphics.Color.Unspecified,

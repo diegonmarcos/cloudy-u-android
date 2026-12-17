@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Phone ▸ tabs: Apps | WebApps | Configs (#1466). WebApps = the web version of the phone apps, declared as DATA (data/phone-webapps.json).
 #   T1 the Phone section lists apps, webapps, configs in that order
-#   T2 WebApps is the native page (facet, drawn from this file like Cloud ▸ Apps), no_subtabs, no site address, no url, no per-app list in build.json (#2148)
+#   T2 WebApps is the NATIVE page (owner order 2026-12-17, #2148): no facet, no url, no site address, no tile_groups_webapps, no per-app list in build.json, no_subtabs (no child pages)
 #   T3 data/phone-webapps.json holds exactly the packages of phone_app_groups, each once, in the same groups
 #   T4 every url is https or null (null = greyed, disabled tile); none carries credentials or a query secret
-#   T5 the page is routed by the generic page-groups branch (no phone-specific Kotlin) and the phone-webapps dataset serves this file (seed byte copy)
-#   T6 every app with a url has ITS OWN icon asset (assets/webapp-icons/<pkg>.png, source + licence in phone-webapp-icons.json), no two apps share an image, the apps with no icon are the declared letter tiles
+#   T5 the page is routed to SuitePhoneAppsFragment(web = true) (the Apps page: Quickmarks + All) and the phone-webapps dataset serves this file (seed byte copy)
+#   T6 EVERY app has a real icon source: its own asset (assets/webapp-icons/<pkg>.png, source + licence in phone-webapp-icons.json) or a declared installed_only system app; no two apps share an image; no letter tile
 #   M  mutants: a shared globe, a missing asset, a missing licence, the old site pane all turn it red
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,7 +22,7 @@ ph = secs["phone"]; vis = [p for p in ph["pages"] if not p.get("hidden")]
 print("ORDER", ",".join(p["id"] for p in vis))
 w = ([p for p in ph["pages"] if p["id"] == "webapps"] or [{}])[0]
 base = w.get("webapps_base", "").rstrip("/"); path = w.get("webapps_path", "")
-good = w.get("facet") is True and w.get("no_subtabs") is True and not any(k in w for k in ("sub_pages", "menu", "tabs", "hub_sections", "url", "webapps_base", "webapps_path", "webapps", "apps")) and ph.get("tile_groups_webapps") == [{"title": "Phone WebApps", "phone_webapps": True}]
+good = not w.get("facet") and w.get("no_subtabs") is True and not any(k in w for k in ("sub_pages", "menu", "tabs", "hub_sections", "url", "webapps_base", "webapps_path", "webapps", "apps")) and "tile_groups_webapps" not in ph
 base = path = ""
 print("DECL", "ok" if good else "BAD base=%r path=%r" % (base, path))
 def pk(p): return p if isinstance(p, str) else p["pkg"]
@@ -45,9 +45,9 @@ case "$(grep '^DECL' <<<"$out")" in "DECL ok") ok "T2 Phone WebApps is the nativ
 case "$(grep '^SAME' <<<"$out")" in "SAME ok") ok "T3 phone-webapps.json == phone_app_groups (packages and groups)";; *) bad "T3 $(grep '^SAME' <<<"$out")";; esac
 case "$(grep '^URLS' <<<"$out")" in "URLS ok"*) ok "T4 $(grep '^URLS' <<<"$out" | cut -d' ' -f2-)";; *) bad "T4 $(grep '^URLS' <<<"$out")";; esac
 SEC="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher"
-grep -qF 'if (g.optBoolean("phone_webapps", false)) return@flatMap phoneWebAppGroups()' "$SEC/Sections.kt" && grep -qF 'section.tileGroupsByPage[page.id].orEmpty().isNotEmpty() ->' "$SEC/LauncherNavController.kt" && ! grep -q 'PHONE_WEBAPPS_B64' "$APP/app/build.gradle" && grep -qF 'seed/phone-webapps.json' "$SEC/Sections.kt" \
+grep -qF 'SuitePhoneAppsFragment.newInstance(web = true)' "$SEC/SectionPages.kt" && grep -qF 'fun phoneWebAppUrls()' "$SEC/Sections.kt" && ! grep -q 'PHONE_WEBAPPS_B64' "$APP/app/build.gradle" && grep -qF 'seed/phone-webapps.json' "$SEC/Sections.kt" \
   && cmp -s "$D" "$APP/app/src/main/assets/seed/phone-webapps.json" && grep -q '"phone-webapps"' "$APP/../data/fleet/manifest.json" \
-  && ok "T5 routed by the page-groups branch, read as the phone-webapps dataset (seed byte-identical, no BuildConfig bake: runtime-data guard D3)" || bad "T5 the page-groups route, the seed copy or the dataset declaration is gone"
+  && ok "T5 routed to the Apps page in web mode, read as the phone-webapps dataset (seed byte-identical, no BuildConfig bake: runtime-data guard D3)" || bad "T5 the Apps-page route, the seed copy or the dataset declaration is gone"
 # mutation: dropping the page / an app / making a url insecure must go red
 M="$(mktemp -d)"; trap 'rm -rf "$M"' EXIT
 python3 - "$D" "$M/d.json" <<'PY'
@@ -71,13 +71,13 @@ python3 - "$1" "$2" "$3" <<'PY'
 import json, sys, os, hashlib
 d = json.load(open(sys.argv[1])); mf = json.load(open(sys.argv[2]))["icons"]; A = sys.argv[3]
 bad = []; seen = {}
-LETTER = {"com.google.android.contacts", "com.google.android.apps.walletnfcrel", "com.google.android.apps.docs.editors.docs", "com.google.android.apps.docs.editors.slides", "com.revolut.revolut"}  # declared: the favicon service has only a generic globe for them
+ONLY = set(json.load(open(sys.argv[2])).get("installed_only", {}))
 for g in d["groups"]:
     for a in g["apps"]:
-        if not a.get("url"): continue
+        if a["pkg"] in ONLY: continue
         e = mf.get(a["pkg"]); f = os.path.join(A, a["pkg"] + ".png")
         if not e:
-            if a["pkg"] not in LETTER: bad.append("no icon for " + a["pkg"])
+            bad.append("no icon for " + a["pkg"])
             continue
         if not os.path.exists(f) or os.path.getsize(f) < 200: bad.append("asset missing/empty " + a["pkg"]); continue
         if not e.get("source", "").startswith("https://") or not e.get("licence"): bad.append("no source/licence for " + a["pkg"])

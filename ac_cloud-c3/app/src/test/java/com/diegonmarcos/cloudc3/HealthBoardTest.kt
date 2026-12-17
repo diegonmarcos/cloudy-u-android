@@ -46,10 +46,10 @@ class HealthBoardTest {
     private fun wg(vararg peers: Pair<String, String>) = """[{"vm":"${vm.alias}","peers":[""" +
         peers.joinToString(",") { (ip, hs) -> """{"endpoint":"198.51.100.7:51820","allowedIps":"$ip/32","latestHandshake":"$hs","transfer":"1 KiB received, 2 KiB sent"}""" } + "]}]"
 
-    private fun channel(id: String, section: String, status: String, reason: String? = null, since: Long? = null, tls: Long? = null) =
+    private fun channel(id: String, section: String, status: String, reason: String? = null, since: Long? = null, tls: Long? = null, release: String? = null, crashes: Int? = null) =
         """{"id":"$id","section":"$section","kind":"app","name":"$id","label":"$id","group":"Apps","desc":"d","source":"s","status":"$status",""" +
-            """"status_reason":${reason?.let { "\"$it\"" } ?: "null"},"status_since":${since ?: "null"},"last_check":${now - 30_000},"latency_ms":120,"http":200,"tls_days":${tls ?: "null"},""" +
-            """"probes":["http (backend:news) http://news.mesh.example.org:3019/health"],"count_7d":0,"times":[]}"""
+            """"status_reason":${reason?.let { "\"$it\"" } ?: "null"},"status_since":${since ?: "null"},"last_check":${now - 30_000},"latency_ms":120,"http":200,"tls_days":${tls ?: "null"},"release_at":${release?.let { "\"$it\"" } ?: "null"},"crashes":${crashes ?: "null"},""" +
+            """"probes":["http (backend:news) http://news.mesh.example.org:3019/health","release https://github.com/example/app/releases/download/latest/App.apk","crash_rate $id"],"count_7d":0,"times":[]}"""
 
     private fun channels(vararg rows: String) = """{"generated_at":"t","key_held":true,"last_probe_run":${now - 180_000},"last_report":null,"rows":[${rows.joinToString(",")}],"skipped":[]}"""
 
@@ -125,7 +125,7 @@ class HealthBoardTest {
         val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)))
         assertEquals("only apps and websites are services", listOf("svc:app:up", "svc:app:down", "svc:web:new", "svc:web:cert"), rows.map { it.id })
         assertEquals(Tone.UP, row(rows, "svc:app:up").tone)
-        assertEquals("HTTP 200 · 120 ms", row(rows, "svc:app:up").reason)
+        assertEquals("all backends up", row(rows, "svc:app:up").reason)
         val down = row(rows, "svc:app:down")
         assertEquals(Tone.DOWN, down.tone)
         assertEquals("the reason is the failing dependency the prober recorded", why, down.reason)
@@ -135,10 +135,71 @@ class HealthBoardTest {
         assertEquals("not probed yet", row(rows, "svc:web:new").reason)
         assertEquals("an expiring certificate degrades an up service", Tone.WARN, row(rows, "svc:web:cert").tone)
         assertEquals(listOf("Apps", "Apps", "Websites", "Websites"), rows.map { it.group })
-        assertTrue(down.facts.any { it.key == "Check" && it.value.contains("backend:news") })
+        assertTrue(down.facts.any { it.key == "Backend news" && it.value == "http http://news.mesh.example.org:3019/health" })
         // flipping the one field flips the one row
         val healed = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(channels(channel("app:down", "apps", "up")))))
         assertEquals(Tone.UP, healed.single().tone)
+    }
+
+    @Test fun `Services - every app carries its backend, release and crash status - the fields the Alerts pages listed, none lost`() {
+        val why = "backend:news http://news.mesh.example.org:3019/health: connection refused"
+        val body = channels(
+            channel("app:ok", "apps", "up", release = "2026-12-14T10:00:00Z", crashes = 0),
+            channel("app:bad", "apps", "down", why, since = now - 3_600_000, release = "2026-12-01T10:00:00Z", crashes = 7),
+            channel("app:bare", "apps", "unknown"),
+        )
+        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)))
+        // parity: the per-app fields of the removed Alerts columns and detail (status, status_reason, status_since, last_check, latency_ms, http, tls_days, release_at, crashes, probes)
+        assertEquals(listOf("status", "status_reason", "status_since", "last_check", "latency_ms", "http", "tls_days", "release_at", "crashes", "probes"), HealthBoard.SERVICE_FIELDS.map { it.first })
+        rows.forEach { r -> HealthBoard.SERVICE_FIELDS.forEach { (field, fact) -> assertTrue("${r.id} lost $field ($fact)", r.facts.any { it.key == fact && it.value.isNotBlank() }) } }
+        val ok = row(rows, "svc:app:ok")
+        assertEquals(Tone.UP, ok.tone)
+        assertTrue(ok.reason, ok.reason.startsWith("all backends up · release ") && ok.reason.endsWith(" · 0 crashes"))
+        fun fact(r: HealthBoard.Row, k: String) = r.facts.first { it.key == k }.value
+        assertEquals("Up (prober: up)", fact(ok, "State"))
+        assertEquals("120 ms", fact(ok, "Latency"))
+        assertEquals("200", fact(ok, "HTTP"))
+        assertTrue(fact(ok, "Release"), fact(ok, "Release").startsWith("2026-12-14 ("))
+        assertEquals("0", fact(ok, "Crashes 24 h"))
+        assertEquals("3 declared, 1 backend", fact(ok, "Checks"))
+        assertEquals("http http://news.mesh.example.org:3019/health", fact(ok, "Backend news"))
+        assertTrue(fact(ok, "Check release").endsWith("/App.apk"))
+        assertEquals("app:ok", fact(ok, "Check crash_rate"))
+        assertTrue(ok.metric.isNotBlank())
+        val bad = row(rows, "svc:app:bad")
+        assertEquals(Tone.DOWN, bad.tone)
+        assertTrue("the failing backend with its URL and the reason leads the line", bad.reason.startsWith(why))
+        assertTrue(bad.reason, bad.reason.endsWith(" · 7 crashes") && bad.reason.contains(" · release "))
+        assertEquals(why, fact(bad, "Reason"))
+        assertEquals("7", fact(bad, "Crashes 24 h"))
+        assertEquals("1h", bad.metric)
+        val bare = row(rows, "svc:app:bare")
+        assertEquals(Tone.UNKNOWN, bare.tone)
+        assertEquals("a field the prober did not report says so, it is not dropped and not invented", HealthBoard.NOT_REPORTED, fact(bare, "Release"))
+        assertEquals(HealthBoard.NOT_REPORTED, fact(bare, "Crashes 24 h"))
+        assertEquals(HealthBoard.NOT_REPORTED, fact(bare, "In this state since"))
+    }
+
+    @Test fun `an app with a down backend is red on Services and on Summary, and the counts include it`() {
+        val why = "backend:news http://news.mesh.example.org:3019/health: connection refused"
+        val i = input(HealthBoard.CHANNELS to ok(channels(channel("app:bad", "apps", "down", why, since = now - 60_000), channel("app:ok", "apps", "up"))))
+        val services = HealthBoard.build(HealthBoard.SERVICES, i)
+        assertEquals(Tone.DOWN, services.tone)
+        assertEquals(1, services.counts[Tone.DOWN])
+        assertEquals(Tone.DOWN, services.rows.first { it.id == "svc:app:bad" }.tone)
+        val summary = HealthBoard.build(HealthBoard.SUMMARY, i)
+        assertEquals(Tone.DOWN, summary.tone)
+        assertEquals("Down", summary.headline)
+        assertEquals(1, summary.counts[Tone.DOWN])
+        assertEquals(Tone.DOWN, summary.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.SERVICES) }.tone)
+        val problem = summary.rows.first { it.id == "svc:app:bad" }
+        assertEquals(Tone.DOWN, problem.tone)
+        assertEquals(HealthBoard.SERVICES, problem.page)
+        assertTrue(problem.reason, problem.reason.startsWith(why))
+        // the backend answers again: nothing is red any more
+        val healed = input(HealthBoard.CHANNELS to ok(channels(channel("app:bad", "apps", "up"), channel("app:ok", "apps", "up"))))
+        assertEquals(0, HealthBoard.build(HealthBoard.SUMMARY, healed).counts[Tone.DOWN])
+        assertEquals(Tone.UP, HealthBoard.build(HealthBoard.SERVICES, healed).tone)
     }
 
     @Test fun `Services - not read is one row that says why, and the probe line names the run and its source`() {

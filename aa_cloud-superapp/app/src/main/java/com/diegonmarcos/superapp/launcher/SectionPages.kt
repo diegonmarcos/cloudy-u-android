@@ -69,6 +69,10 @@ object SectionPages {
         // it is an ordinary page here, unlike its `facet: true` sibling Configs.
         sectionId == "phone" && pageId == "apps" ->
             com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.newInstance()
+        // Phone ▸ WebApps (#2148): NATIVE by owner order 2026-12-17 — the Phone ▸ Apps page (Quickmarks + All, the same components) over
+        // the web versions of the phone apps, no child pages. (Cloud ▸ WebApps is the opposite: an EMBEDDED WEBPAGE, the `url` branch above.)
+        sectionId == "phone" && pageId == "webapps" ->
+            com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.newInstance(web = true)
         sectionId == "chat"  -> ChatPages.fragmentFor(pageId)
         sectionId == "c3"    && pageId == "health"      -> C3HealthFragment.newInstance()
         sectionId == "c3"    && pageId == "dagu"        -> OpsPages.fragmentForDagu()
