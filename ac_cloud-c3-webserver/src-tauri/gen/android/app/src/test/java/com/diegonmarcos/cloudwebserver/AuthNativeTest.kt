@@ -45,7 +45,8 @@ class AuthNativeTest {
 
     @Test fun `the native SSHd tab has a sub-nav, Doors first and Auth`() {
         val pages = nav().section("sshd")!!.pages
-        assertEquals(listOf("doors", "sshd-auth"), pages.map { it.id })   // N12: the id is unique in the app (API has its own auth)
+        // N12: the id is unique in the app (API has its own auth). #2156 added the per-service Status and Exposure pages after them.
+        assertEquals(listOf("doors", "sshd-auth", "sshd_status", "sshd_exposure"), pages.map { it.id })
         assertEquals("Auth", pages[1].label)
     }
 
