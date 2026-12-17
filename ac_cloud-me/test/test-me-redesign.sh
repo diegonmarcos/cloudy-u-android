@@ -293,7 +293,7 @@ icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/super
 want_groups = {
     # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
     "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "sec-fleet": ["acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"]},   # #2091 the Account vault pages
-    "buro": {"financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"]},
+    "buro": {"financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"], "repo": ["buro-repo"]},   # #2172 the Buro repo viewer
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
 for sid, want in want_groups.items():
@@ -389,12 +389,12 @@ want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
     # #2050 the Vault page: ID (IDs, DD, Autocomplete, Wallet, Account), Secrets, Money (Pay Cards), moved out of Buro
-    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account"],   # #2091 Account IDs, PayCards, Autofill added
+    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account", "Repo"],   # #2091 Account IDs, PayCards, Autofill added; #2172 Repo (the Vault repo viewer)
     "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import"],   # #2091
     "money": ["Pay Cards"],
     "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Memory"],   # #2098 Memory appended (declared page_order)
     "me-profile": ["Connect", "Repos", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
-    "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar"],
+    "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar", "Repo"],   # #2172 Repo (the Buro repo viewer)
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept
