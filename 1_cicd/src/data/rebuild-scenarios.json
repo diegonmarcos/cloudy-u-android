@@ -7,10 +7,10 @@
         "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt"
       ],
       "expect": {
-        "apps": 44,
+        "apps": 43,
         "libs": 0,
         "rootfs": 0,
-        "ship": 45,
+        "ship": 44,
         "refresh": 0
       }
     },
@@ -20,10 +20,10 @@
         "ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt"
       ],
       "expect": {
-        "apps": 44,
+        "apps": 43,
         "libs": 0,
         "rootfs": 0,
-        "ship": 45,
+        "ship": 44,
         "refresh": 0
       }
     },
@@ -33,10 +33,10 @@
         "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/LibDownloader.kt"
       ],
       "expect": {
-        "apps": 4,
+        "apps": 3,
         "libs": 0,
         "rootfs": 0,
-        "ship": 5,
+        "ship": 4,
         "refresh": 0
       }
     },
@@ -46,10 +46,10 @@
         "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/Updater.kt"
       ],
       "expect": {
-        "apps": 13,
+        "apps": 12,
         "libs": 0,
         "rootfs": 0,
-        "ship": 14,
+        "ship": 13,
         "refresh": 0
       }
     },
@@ -60,10 +60,10 @@
         "ab_cloud-libs-shared/libs/bottomnav/src/main/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
       ],
       "expect": {
-        "apps": 43,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 44,
+        "ship": 43,
         "refresh": 0
       }
     },
@@ -190,10 +190,10 @@
         "ab_cloud-libs-shared/libs/databackend/src/main/java/com/diegonmarcos/superapp/core/DataBackendClient.kt"
       ],
       "expect": {
-        "apps": 9,
+        "apps": 8,
         "libs": 0,
         "rootfs": 0,
-        "ship": 10,
+        "ship": 9,
         "refresh": 0
       }
     },
@@ -218,10 +218,10 @@
         "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
       ],
       "expect": {
-        "apps": 44,
+        "apps": 43,
         "libs": 0,
         "rootfs": 0,
-        "ship": 45,
+        "ship": 44,
         "refresh": 0
       }
     },
@@ -390,7 +390,7 @@
       "_doc": "A contract ships no APK of its own and the publish gate hashes an engine's own directory only (#870), so a client edit republishes nothing until an app compiles it; a wire change ships the engine through its CONTRACT bump in the engine's own manifest.",
       "_doc_1801": "#1801 15 -> 17 apps (ship 16 -> 18): the decisions engine became the fleet's AI-key owner, so every app that used to hold an AI key now compiles the contract to relay through it (the AI-key holders of waves 1-3: Account, Browser, Search, Calc, the keyboard and the rest). Measured on run 44738458317: account, browser, c3, calc, canvas, contacts, drive, keyboard, mail, me, nav, news, search, store, superapp, tasks, wallet.",
       "files": ["ab_cloud-libs-shared/libs/decisions-link/src/main/java/com/diegonmarcos/superapp/decisions/link/DecisionsLink.kt"],
-      "expect": { "apps": 17, "libs": 0, "rootfs": 0, "ship": 18, "refresh": 0 }
+      "expect": { "apps": 16, "libs": 0, "rootfs": 0, "ship": 17, "refresh": 0 }
     },
     {
       "id": "#871 engine lib: libs/ops-engine (the Dagu calls that left the SuperApp and C3)",
@@ -418,10 +418,10 @@
         "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt"
       ],
       "expect": {
-        "apps": 4,
+        "apps": 3,
         "libs": 0,
         "rootfs": 0,
-        "ship": 5,
+        "ship": 4,
         "refresh": 0
       }
     },
@@ -683,10 +683,10 @@
         "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt"
       ],
       "expect": {
-        "apps": 48,
+        "apps": 46,
         "libs": 0,
         "rootfs": 0,
-        "ship": 49,
+        "ship": 47,
         "refresh": 0
       }
     }

@@ -42,7 +42,7 @@ SHIZ = "libs:shizuku-adb-debug-tools"
 CLIENT = "libs:shell-client"
 ADB_TOKENS = re.compile(r"\b(EmbeddedAdbChannel|AdbShellServer|HostShell\w*|WdKeeper\w*|AdbPairingService|RishBridge)\b")
 HARD_CAP = 512 * 1024 * 1024
-STDIN_CALLERS = {"com.diegonmarcos.cloudstore", "com.diegonmarcos.cloudaccount", "com.diegonmarcos.clouddrive"}
+STDIN_CALLERS = {"com.diegonmarcos.cloudstore", "com.diegonmarcos.clouddrive"}
 
 GATE = re.compile(r"// ADB-OWNER-SIDE BEGIN[^\n]*\n\s*if \(adbOwnerSide\) \{.*?\n\s*\}\s*\n\s*// ADB-OWNER-SIDE END", re.S)
 def shipped(g): return GATE.sub("", g)
@@ -207,7 +207,7 @@ planted("libs:appstore linking the shizuku lib", lambda a, p, al, l, sh: sh["app
 planted("libs:account importing adbdebug", lambda a, p, al, l, sh: sh["account"].__setitem__("imports", True))
 planted("a stdin rule for an arbitrary shell", lambda a, p, al, l, sh: al["callers"]["com.diegonmarcos.cloudstore"].setdefault("stdin", []).append({"id": "x", "re": "^sh -c .*$", "maxBytes": 10}))
 planted("a stdin rule with no cap", lambda a, p, al, l, sh: al["callers"]["com.diegonmarcos.cloudstore"]["stdin"].append({"id": "x", "re": "^pm install -S [0-9]+$"}))
-planted("a stdin rule above the hard limit", lambda a, p, al, l, sh: al["callers"]["com.diegonmarcos.cloudaccount"]["stdin"][0].__setitem__("maxBytes", HARD_CAP + 1))
+planted("a stdin rule above the hard limit (Cloud Store)", lambda a, p, al, l, sh: al["callers"]["com.diegonmarcos.cloudstore"]["stdin"][0].__setitem__("maxBytes", HARD_CAP + 1))
 planted("the mesh door allowed to stream", lambda a, p, al, l, sh: al["callers"]["mesh"].__setitem__("stdin", [{"id": "x", "re": "^pm install -S [0-9]+$", "maxBytes": 10}]))
 planted("a terminal allowed to stream", lambda a, p, al, l, sh: al["callers"]["cld.termux"].__setitem__("stdin", [{"id": "x", "re": "^pm install -S [0-9]+$", "maxBytes": 10}]))
 planted("a second app exporting the broker (two owners)", lambda a, p, al, l, sh: a.__setitem__("ac_cloud-fake2", {"aid": "x.fake2", "shiz": False, "client": False, "toks": set(), "broker": True}))
