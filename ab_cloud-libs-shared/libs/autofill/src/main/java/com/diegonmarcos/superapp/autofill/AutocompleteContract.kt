@@ -6,6 +6,9 @@ import org.json.JSONObject
 /** #1103 Cloud Account to Cloud Keyboard: the Autocomplete rows over Account's `accountdata` provider (CONSTELLATION_DATA, grant `autocomplete.read`). */
 object AutocompleteContract {
     const val AUTHORITY = "com.diegonmarcos.cloudaccount.accountdata"
+    /** #2159 the SuperApp serves the same door under its own name; asked first, [AUTHORITY] (Cloud Account) is the fallback. */
+    const val NEW_AUTHORITY = "com.diegonmarcos.superapp.accountdata"
+    val AUTHORITIES: List<String> = listOf(NEW_AUTHORITY, AUTHORITY)
     const val METHOD = "autocomplete"
     const val GRANT = "autocomplete.read"
     const val KEY_OK = "ok"

@@ -13,6 +13,8 @@ import android.os.Bundle
 object VaultGrants {
     const val ACCOUNT_PKG = "com.diegonmarcos.cloudaccount"
     const val AUTHORITY = "$ACCOUNT_PKG.accountdata"
+    /** #2159 the SuperApp serves the same door under its own name; asked first, [AUTHORITY] (Cloud Account) is the fallback. */
+    const val NEW_AUTHORITY = "com.diegonmarcos.superapp.accountdata"
     const val METHOD_STATE = "grant_state"
     const val METHOD_REQUEST = "grant_self"
     const val KEY_OK = "ok"
@@ -25,8 +27,15 @@ object VaultGrants {
 
     fun rowId(grant: String) = ROW_PREFIX + grant
 
-    private fun call(ctx: Context, method: String, grant: String): Bundle? =
-        runCatching { ctx.contentResolver.call(Uri.parse("content://$AUTHORITY"), method, grant, null) }.getOrNull()
+    private fun call(ctx: Context, method: String, grant: String): Bundle? {
+        var first: Bundle? = null
+        for (a in listOf(NEW_AUTHORITY, AUTHORITY)) {
+            val r = runCatching { ctx.contentResolver.call(Uri.parse("content://$a"), method, grant, null) }.getOrNull() ?: continue
+            if (r.getBoolean(KEY_OK)) return r
+            if (first == null) first = r
+        }
+        return first
+    }
 
     /** Whether Cloud Account holds [grant] for this app; UNAVAILABLE when it is not installed or does not answer. */
     fun state(ctx: Context, grant: String): State {

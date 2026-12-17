@@ -24,8 +24,13 @@ public object AccountLaunch {
 
     public fun intent(): Intent = Intent(ACTION_OPEN).setPackage(PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** Opens Cloud Account. False when it is not installed or will not start. */
-    public fun open(ctx: Context): Boolean = runCatching { ctx.startActivity(intent()); true }.getOrDefault(false)
+    /** #2159 the SuperApp serves the same OPEN door under its own name (it opens Setup > Apps > Account); asked first, [ACTION_OPEN] (Cloud Account) is the fallback. */
+    public const val NEW_PKG: String = "com.diegonmarcos.superapp"
+    public const val NEW_ACTION_OPEN: String = "$NEW_PKG.ACCOUNT_OPEN"
+    public fun newIntent(): Intent = Intent(NEW_ACTION_OPEN).setPackage(NEW_PKG).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Opens the account page: the SuperApp's door first, Cloud Account's as the fallback. False when neither is installed or will start. */
+    public fun open(ctx: Context): Boolean = listOf(newIntent(), intent()).any { i -> runCatching { ctx.startActivity(i); true }.getOrDefault(false) }
 }
 
 /**

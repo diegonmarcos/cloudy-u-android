@@ -31,13 +31,18 @@ object FleetBearer {
     const val ACCOUNT_PKG = "com.diegonmarcos.cloudaccount"
     const val ACCOUNT_AUTHORITY = "$ACCOUNT_PKG.accountdata"
 
-    /** #874 Cloud Account's fleet bearer (its Connections `fleet.bearer`, behind a grant), or "" when it is not installed, refuses or holds none. */
+    /** #2159 the SuperApp serves the same door; it is asked first and [ACCOUNT_AUTHORITY] (Cloud Account) is the fallback. */
+    const val NEW_ACCOUNT_AUTHORITY = "$SUPERAPP_PKG.accountdata"
+
+    /** #874 the account door's fleet bearer (its Connections `fleet.bearer`, behind a grant), or "" when no door is installed, refuses or holds none. */
     fun fromAccount(ctx: Context): String {
         if (ctx.packageName == ACCOUNT_PKG) return ""
-        val ok = runCatching { ctx.packageManager.getApplicationInfo(ACCOUNT_PKG, 0).enabled }.getOrDefault(false)
-        if (!ok) return ""
-        val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching { ctx.contentResolver.call(Uri.parse("content://$ACCOUNT_AUTHORITY"), "secret", "fleet.bearer", null) }.getOrNull() }
-        return if (r?.getBoolean(KEY_OK) == true) r.getString("value").orEmpty().trim() else ""
+        for (authority in listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)) {
+            val r = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, "fleet.bearer") { runCatching { ctx.contentResolver.call(Uri.parse("content://$authority"), "secret", "fleet.bearer", null) }.getOrNull() }
+            val v = if (r?.getBoolean(KEY_OK) == true) r.getString("value").orEmpty().trim() else ""
+            if (v.isNotEmpty()) return v
+        }
+        return ""
     }
 
     /** SuperApp's token, or "" when it is not installed, refuses, holds none or fails. */
