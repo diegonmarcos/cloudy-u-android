@@ -141,12 +141,14 @@ private fun StateRow(view: String, label: String, state: VpnModel.State, detail:
 @Composable
 fun VpnScreen(
     view: String, mesh: JsonObject, cfg: VpnModel.Cfg, wg: List<NetLive.WgVm>?, wgWhy: String, probes: List<VpnModel.Probe>,
-    running: Boolean = false, onRun: () -> Unit = {}, onClear: () -> Unit = {}, console: VpnConsole? = null,
+    running: Boolean = false, onRun: () -> Unit = {}, onClear: () -> Unit = {}, console: VpnConsole? = null, report: ReportController? = null,
 ) {
     val blocks = console?.decl?.page(view)?.blocks.orEmpty()
     // #2167 a page that includes another (Health includes Probes) draws that page's sections after its own, in the same scroll
     val included = if (view == "health") listOf("vpn_probes") else console?.decl?.page(view)?.include.orEmpty()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(VpnTags.page(view))) {
+        // #2167 the report of every VPN page (Export .md, Copy), in the header of each one
+        if (report != null) ReportBar(report, Modifier.padding(horizontal = KitStoreRow.padH))
         VpnViewBody(view, mesh, cfg, wg, wgWhy, probes, running, onRun, onClear, console, blocks)
         included.forEach { inc ->
             val iv = inc.removePrefix("vpn_")
@@ -388,10 +390,15 @@ class VpnFragment : KitComposeFragment() {
                     else -> "${a.label}: not available from the app"
                 }
             })
+        // the report of all VPN pages: loads what has not been read yet (or keeps the cached readings, aged against now), then reads exactly what the pages read
+        val report = rememberReport(VpnReport.KIND) {
+            if (st.nowMs == 0L) refresh(app, st)
+            VpnReport.build(VpnReport.In(decl, st.readings().copy(nowMs = System.currentTimeMillis()), st.baseline, st.prevTransfers, mesh, cfg, Declarations.meshPeers, st.recon, st.reconWhy))
+        }
         VpnScreen(view, mesh, cfg, st.wg, st.wgWhy, st.probes, st.running,
             onRun = { runProbes(cfg.probes) },
             onClear = { st.probes = emptyList(); st.probesAtMs = 0L },
-            console = if (decl.rows.isEmpty()) null else console)
+            console = if (decl.rows.isEmpty()) null else console, report = report)
     }
 
     companion object {
