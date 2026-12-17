@@ -1165,7 +1165,7 @@ class AutoFetch(
         else -> null
     }
     /** [closedBy], and one log line per change of reason (not one per refused request). */
-    private fun refused(caller: String): String? {
+    @Synchronized private fun refused(caller: String): String? {   // #2172 two pages asked at once logged the stop twice (DataSaver2028Test flaked)
         val why = closedBy()
         if (why == null) said = null
         else if (said != why) { said = why; log("AUTO_FETCH_STOPPED reason=$why caller=$caller bytes_today=${ledger.spentToday()} fetches_today=${ledger.fetchesToday()}") }
