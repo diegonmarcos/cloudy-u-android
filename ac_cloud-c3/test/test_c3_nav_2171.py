@@ -22,6 +22,7 @@ TOPO_ROWS = [
     ("topo_proj", "Apps by Proj", ["topo_proj_all", "topo_proj_containers", "topo_proj_unix", "topo_proj_cg", "topo_proj_capital", "topo_proj_hardtech", "topo_proj_wiki", "topo_proj_projects", "topo_proj_42"]),
     ("topo_host", "Apps by Host", ["topo_host_all", "topo_host_oci-apps", "topo_host_oci-analytics", "topo_host_oci-mail", "topo_host_gcp-proxy", "topo_host_surface-8-pro", "topo_host_samsung-a37", "topo_host_samsung-s21plus", "topo_host_unknown"]),
     ("topo_svc", "Services", ["topo_svc_all", "topo_svc_drive", "topo_svc_mail", "topo_svc_chat", "topo_svc_analytics", "topo_svc_others", "topo_svc_dns", "topo_svc_c3", "topo_svc_network", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map"]),
+    ("topo_psvc", "Project services", ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]),
 ]
 
 # components that are maps because of what they draw, hosted by a component that IS a Topology page (name -> host named in TopologyPages.kt)
@@ -219,6 +220,17 @@ def check(app):
         if vm != have_hosts:
             bad.append("N5 Topology host maps %s differ from the Apps by Host pages %s" % (have_hosts, vm))
 
+    # N7 every service graph of every project is a Topology page (Cloudy's are the Services row, the rest the Project services row)
+    sys.path.insert(0, os.path.join(app, "data"))
+    import importlib
+    psvc = importlib.import_module("gen_topology_psvc")
+    want_g = {p["id"] for p, _ in psvc.graphics(ui)} | {p["id"] for p in flat(secs["projects"]["pages"]) if p.get("kind") == "svc_graphic" and p["id"].startswith("svc_")}
+    have_g = {i[len("topo_psvc_"):] for i in tpages if i.startswith("topo_psvc_") and not i.endswith("_all")} | {"svc_" + i[len("topo_svc_"):] + "_containers_graphic" for i in tpages if i.startswith("topo_svc_") and not i.endswith(("_all", "mail_in", "mail_out", "mail_map"))}
+    for miss in sorted(want_g - have_g):
+        bad.append("N7 the service graph %s is in no Topology row" % miss)
+    for extra in sorted(have_g - want_g):
+        bad.append("N7 Topology page for %s, which is no service graph of Projects" % extra)
+
     # N6 discovery guard
     try:
         tpk = strip_comments(source(app, "pages/TopologyPages.kt"))
@@ -228,7 +240,7 @@ def check(app):
     for pid in tpages:
         if pid.endswith("_all"):
             continue
-        if '"%s"' % pid not in tpk_code and not any(pid.startswith(pre) for pre in ("topo_proj_", "topo_host_", "topo_svc_")):
+        if '"%s"' % pid not in tpk_code and not any(pid.startswith(pre) for pre in ("topo_proj_", "topo_host_", "topo_svc_", "topo_psvc_")):
             bad.append("N6 Topology page %s resolves to no component in TopologyPages.kt" % pid)
     discovered = {}
     root = os.path.join(app, KT)

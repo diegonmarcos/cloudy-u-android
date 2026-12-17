@@ -100,7 +100,7 @@ class ProjectsTopologyNavTest {
     fun `Topology has one row per category, each starting with All, and every page in exactly one row`() {
         val s = nav.section("topology")!!
         assertEquals(SecondRowMode.ManyRows, s.rows)
-        assertEquals(listOf("Network", "Routing", "Infra", "Apps by Proj", "Apps by Host", "Services"), s.groups.map { it.label })
+        assertEquals(listOf("Network", "Routing", "Infra", "Apps by Proj", "Apps by Host", "Services", "Project services"), s.groups.map { it.label })
         s.groups.forEach { g ->
             assertEquals("${g.id} starts with All", "All", g.pages.first().label)
             assertEquals("${g.id} has one All", 1, g.pages.count { it.label == "All" })

@@ -37,7 +37,7 @@
       "file": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/SignInOwner.kt",
       "needles": [
         "fun isOwner(ctx: Context): Boolean = ctx.packageName == SignInContract.OWNER_PACKAGE",
-        "fun isDoor(ctx: Context): Boolean = ctx.packageName == SignInContract.ACCOUNT_PACKAGE",
+        "fun isDoor(ctx: Context): Boolean = ctx.packageName in com.diegonmarcos.superapp.fleetendpoints.AccountDoors.PACKAGES",
         "fun open(ctx: Context, provider: String)",
         "fun forward(ctx: Context, section: String?, page: String?)",
         "fun status(ctx: Context, provider: String)",
@@ -152,6 +152,12 @@
   },
   "exempt": [
     {
+      "path": "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardFragment.kt",
+      "rules": ["credential-prompt"],
+      "why": "#2168 Cloud C3's Dagu server setting: the server URL and the Authelia bearer the user types once into DaguPrefs (encrypted) to read Cloud C3's own mesh Dagu; a server config of this app, not a fleet account sign-in (no provider, no session, nothing Cloud Me owns).",
+      "until": "permanent"
+    },
+    {
       "path": "ac_cloud-vault/",
       "rules": [
         "credential-prompt",
@@ -211,5 +217,11 @@
     "libs:account"
   ],
   "_doc_owner_only_libs_allowed": "An app other than the owner and the door that a declared, reasoned allowance lets host an owner-only lib. EMPTY since #2091 phase 4: Cloud Me, which held the allowance while Cloud Account was the owner, IS the owner now, and the list only shrinks.",
-  "owner_only_libs_allowed": []
+  "owner_only_libs_allowed": [
+    {
+      "path": "aa_cloud-superapp/",
+      "libs": ["libs:account"],
+      "why": "#2159 the SuperApp is a DOOR HOST of the fleet wire (the accountdata and autofill providers, MAIL_OAUTH_CODE and ACCOUNT_OPEN under com.diegonmarcos.superapp.*, SignInOwner.isDoor): it links libs:account for the doors only and starts no sign-in of its own (the Account page reads Cloud Me over IPC)."
+    }
+  ]
 }
