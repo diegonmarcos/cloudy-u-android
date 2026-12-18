@@ -11,6 +11,7 @@ import android.support.v4.media.session.MediaSessionCompat
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.R
 import com.diegonmarcos.superapp.media.MediaSessionMirror
+import com.diegonmarcos.superapp.media.MediaHub.Action as A
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -117,7 +118,6 @@ class MediaShadeCardTest {
         val m = MediaSessionMirror(ctx, { null }, {}, { a, _, ms -> got += a to ms }).also { mirrors += it }
         m.callback.onPlay(); m.callback.onPause(); m.callback.onSkipToNext(); m.callback.onSkipToPrevious(); m.callback.onSeekTo(9_000L)
         m.callback.onCustomAction(MediaSessionMirror.ACTION_SHUFFLE, null)
-        val A = com.diegonmarcos.superapp.media.MediaHub.Action
         assertEquals(listOf(A.PLAY to 0L, A.PAUSE to 0L, A.NEXT to 0L, A.PREV to 0L, A.SEEK to 9_000L, A.SHUFFLE_ON to 0L), got)
     }
 }
