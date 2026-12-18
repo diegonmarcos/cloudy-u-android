@@ -67,7 +67,8 @@ class App : Application(), WorkManagerConfiguration.Provider {
             // #2126 P3 the Store card's bar: downloaded vs total of the running update batch, in the shade (the model Notify > Cards reads back)
             com.diegonmarcos.superapp.core.BackgroundApps.childHook = { c, card, b ->
                 if (card.kind == com.diegonmarcos.superapp.core.BackgroundCards.STORE) {
-                    val g = com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeOverall(card.fields.map { it.key to it.value })   // #2175 download, install, status
+                    val g = com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeOverall(card.fields.map { it.key to it.value },
+                        com.diegonmarcos.superapp.notificationcenter.CardGraphic.storeDownload(card.fields.firstOrNull { it.key == "Download" }?.value, decimal = true))   // #2175 download, install, status
                     com.diegonmarcos.superapp.notificationcenter.CardGraphicNotif.attach(c, b, g, listOf(card.app, card.title).filter { it.isNotBlank() }.distinct().joinToString(" · "),
                         com.diegonmarcos.superapp.core.NotifyCardModel.collapsed(com.diegonmarcos.superapp.core.BackgroundApps.lines(card)),
                         com.diegonmarcos.superapp.core.NotifyCardModel.bigText(com.diegonmarcos.superapp.core.BackgroundApps.lines(card)))

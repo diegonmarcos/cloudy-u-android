@@ -222,9 +222,9 @@ object CardGraphic {
      * (the "Install" tail "(done/total installed)"), (iii) the status indicator (the "Status" word: Up to date green, Updating amber,
      * Updates waiting grey). A graphic whose figure is missing is left out; the status bar is always there. One graphic = itself, several = a [Stack] tagged "store".
      */
-    fun storeOverall(fields: List<Pair<String, String>>): G? {
+    fun storeOverall(fields: List<Pair<String, String>>, download: Bar? = storeDownload(fields.firstOrNull { it.first == "Download" }?.second, decimal = true)): G? {
         fun v(k: String) = fields.firstOrNull { it.first == k }?.second
-        val dl = storeDownload(v("Download"), decimal = true)
+        val dl = download
         val inst = Regex("""\((\d+)/(\d+) installed\)""").find(v("Install") ?: "")?.let { m ->
             val done = m.groupValues[1].toIntOrNull() ?: return@let null; val total = m.groupValues[2].toIntOrNull() ?: return@let null
             if (total <= 0) return@let null
