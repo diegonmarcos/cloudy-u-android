@@ -19,6 +19,7 @@ import EphemeralStore from '@store/ephemeral_store';
 import {isErrorWithStatusCode} from '@utils/errors';
 import {dismissKeyboard} from '@utils/keyboard';
 import {emitNotificationError} from '@utils/notification';
+import {clearNotificationRetry, isConnectionFailure, queueNotificationRetry} from '@utils/notification/retry';
 import {setThemeDefaults, updateThemeIfNeeded} from '@utils/theme';
 
 import type MyChannelModel from '@typings/database/models/servers/my_channel';
@@ -44,6 +45,10 @@ export async function pushNotificationEntry(serverUrl: string, notification: Not
 
     const currentTeamId = await getCurrentTeamId(database);
     const currentServerUrl = await DatabaseManager.getActiveServerUrl();
+
+    // #2163: a failure with no server answer (UnknownHost, offline VPN) is queued, never a dialog
+    const retryKey = `${serverUrl}|${channelId}|${rootId}`;
+    let connectionFailed = false;
 
     let teamId = notification.team_id;
     if (!teamId) {
@@ -76,6 +81,8 @@ export async function pushNotificationEntry(serverUrl: string, notification: Not
         if (resp.error) {
             if (isErrorWithStatusCode(resp.error) && resp.error.status_code === 403) {
                 emitNotificationError('Team');
+            } else if (isConnectionFailure(resp.error)) {
+                connectionFailed = true;
             } else {
                 emitNotificationError('Connection');
             }
@@ -89,6 +96,8 @@ export async function pushNotificationEntry(serverUrl: string, notification: Not
         if (resp.error) {
             if (isErrorWithStatusCode(resp.error) && resp.error.status_code === 403) {
                 emitNotificationError('Channel');
+            } else if (isConnectionFailure(resp.error)) {
+                connectionFailed = true;
             } else {
                 emitNotificationError('Connection');
             }
@@ -96,6 +105,13 @@ export async function pushNotificationEntry(serverUrl: string, notification: Not
             myChannel = resp.memberships?.[0];
         }
     }
+
+    if (connectionFailed) {
+        queueNotificationRetry(retryKey, () => pushNotificationEntry(serverUrl, notification, groupLabel));
+        WebsocketManager.openAll(groupLabel);
+        return {error: 'connection', queued: true};
+    }
+    clearNotificationRetry(retryKey);
 
     const isCRTEnabled = await getIsCRTEnabled(database);
     const isThreadNotification = isCRTEnabled && Boolean(rootId);

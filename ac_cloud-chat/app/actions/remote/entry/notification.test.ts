@@ -1,7 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {ActionType} from '@constants';
+import {DeviceEventEmitter} from 'react-native';
+
+import * as channelActions from '@actions/remote/channel';
+import * as teamActions from '@actions/remote/team';
+import {ActionType, Events} from '@constants';
 import DatabaseManager from '@database/manager';
 import NetworkManager from '@managers/network_manager';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
@@ -9,6 +13,8 @@ import {prepareThreadsFromReceivedPosts} from '@queries/servers/thread';
 import NavigationStore from '@store/navigation_store';
 import {mockApiClient} from '@test/mock_api_client';
 import TestHelper from '@test/test_helper';
+
+import {pendingNotificationRetries} from '@utils/notification/retry';
 
 import {pushNotificationEntry} from './notification';
 
@@ -200,5 +206,35 @@ describe('Performance metrics are set correctly', () => {
         });
 
         expect(PerformanceMetricsManager.setLoadTarget).toHaveBeenCalledWith('CHANNEL');
+    });
+
+    // #2163 a push opened while the network is not up (UnknownHost) must not show "Message not found"
+    describe('offline push open', () => {
+        afterEach(() => {
+            jest.useRealTimers();
+            jest.restoreAllMocks();
+        });
+
+        it('queues the open and shows no dialog when the server cannot be reached', async () => {
+            jest.useFakeTimers();
+            const unreachable = new Error('Unable to resolve host "cloud-chat.mesh.diegonmarcos.com": No address associated with hostname');
+            jest.spyOn(teamActions, 'fetchMyTeam').mockResolvedValue({error: unreachable} as never);
+            jest.spyOn(channelActions, 'fetchMyChannel').mockResolvedValue({error: unreachable} as never);
+            const emit = jest.spyOn(DeviceEventEmitter, 'emit');
+
+            await pushNotificationEntry(serverUrl, {
+                channel_id: 'offlinechannel000000000001',
+                team_id: 'offlineteam0000000000000001',
+                isCRTEnabled: false,
+                post_id: '',
+                type: '',
+                version: '',
+            });
+            jest.advanceTimersByTime(2000);
+
+            const dialogs = emit.mock.calls.filter(([event]) => event === Events.NOTIFICATION_ERROR);
+            expect(dialogs).toEqual([]);
+            expect(pendingNotificationRetries()).toBe(1);
+        });
     });
 });
