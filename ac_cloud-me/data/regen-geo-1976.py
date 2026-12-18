@@ -44,6 +44,9 @@ def bucket(d):
     return "Up to 1 m" if d <= 30 else "Up to 3 m" if d <= 90 else "Up to 1 y" if d <= 365 else "More than 1 y"
 
 
+TIME_RANK = {"More than 1 y": 0, "Up to 1 y": 1, "Up to 3 m": 2, "Up to 1 m": 3}
+
+
 def derive(cfg, trips, geo_blocks):
     """Long stay rows and Places rows (pure: the same inputs give the same rows)."""
     by_city = {}
@@ -53,8 +56,10 @@ def derive(cfg, trips, geo_blocks):
     rows, seen = [], set()
     for c in cfg["long_stay_cities"]:
         k = (norm(c.get("match", c["city"])), norm(c["match_country"] if "match_country" in c else c["country"]))
-        seen.add(k); d = by_city.get(k)
-        rows.append({"cells": [c["city"], c["country"], span(d) if d else DASH]})
+        ks = [k] + [(norm(a), k[1]) for a in c.get("also", [])]   # "also": other MyTrips cities of the same country that count as this city (Pai in Chiang Mai)
+        seen.update(ks); d = sum(by_city.get(x, 0) for x in ks)
+        rows.append({"cells": [c["city"], c["country"], c["time"] if "time" in c else span(d) if d else DASH]})   # "time": the owner-declared bucket (needs "time_reason")
+    rows.sort(key=lambda r: TIME_RANK.get(r["cells"][2], 9))   # longest time first, stable: the declared order holds within a time
     extra = sorted(((d, k) for k, d in by_city.items() if d >= cfg["long_stay_min_days"] and k not in seen), key=lambda x: -x[0])
     names = {(norm(t["city"]), norm(t["country"])): (t["city"], t["country"]) for t in trips}
     for d, k in extra: rows.append({"cells": [names[k][0], names[k][1], span(d)]})

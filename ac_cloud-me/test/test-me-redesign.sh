@@ -154,10 +154,11 @@ EXPECT = {
   "⛳ Golf | ⛸️ Ice Lake Skying"],
  "international": [
   "B3) International Experience (Dec 2020 – Present)", "@projects",
+  # 2026-12 owner-ordered Long Stays text (country codes, Tiranë, Taghazout, Ahangama)
   # #1976 owner-named removals: the Brief (note and quote) and Languages blocks, so those sentences are not expected any more
-  "Born and raised in São Paulo, the 5th biggest city in the world",
-  "On long stays lived (studying and working remotely) in 5 European cities: Berlin and Barcelona; London, Valencia and Paris",
-  "Also took long stays in: Rio de Janeiro, Casablanca and Chiang Mai",
+  "Born and raised in São Paulo/BR, the 5th biggest city in the world.",
+  "On long stays lived (studying and working remotely) in 5 European cities: Berlin/DE and Barcelona/ES; London/UK, Valencia/ES and Paris/FR.",
+  "Also took long stays in: Tiranë/AL, Rio de Janeiro/BR, Chiang Mai/TH; Taghazout/MA and Ahangama/SL.",
   "On short stays traveled over 180+ cities, 110+ NomadMania Regions, 45+ countries across 5 continents",
   "Visited: World Heritage Sites (60+), New Seven Wonder+Pyramids (3/8) and The Seven Natural WW (1/7)",
   "Places {175 Cities (108 NM) | 43 Countries}",

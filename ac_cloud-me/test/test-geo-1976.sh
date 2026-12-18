@@ -53,6 +53,15 @@ if old[0].get("kind") != "ledger" or old[2].get("title") != "@brief" or old[6].g
 if any(b.get("kind") == "ledger" for b in new): E("F1", "the Places ledger view is still in Geo")
 if any(b.get("title") in ("@brief", "Languages") or b.get("kind") == "quote" for b in new): E("F1", "a removed Brief or Languages block is still in Geo")
 def same(a, b): return all(k in b and b[k] == v for k, v in a.items())
+# INTENDED (owner order 2026-12, Geo > Summary long stays): the frozen before-snapshots are NOT rewritten; these are the only differences from them that are allowed, each with its reason.
+# 1) the Long Stays bullets carry the owner's new text (country codes, Tiranë, Ahangama, Taghazout instead of Casablanca)
+LONG_STAYS_TEXT = ["Born and raised in São Paulo/BR, the 5th biggest city in the world.",
+  "On long stays lived (studying and working remotely) in 5 European cities: Berlin/DE and Barcelona/ES; London/UK, Valencia/ES and Paris/FR.",
+  "Also took long stays in: Tiranë/AL, Rio de Janeiro/BR, Chiang Mai/TH; Taghazout/MA and Ahangama/SL."]
+# 2) the long-stay cities table: Pai merged into Chiang Mai, Casablanca renamed Taghazout (merged with its row), Tiranë added, ranked by time (stable)
+LS_DROPPED = {"Pai", "Casablanca"}; LS_ADDED = [["Tiranë", "Albania"]]
+LS_RANK = {"More than 1 y": 0, "Up to 1 y": 1, "Up to 3 m": 2, "Up to 1 m": 3}
+def long_stays_ok(b): return b.get("kind") == "bullets" and [i.get("text") for i in b.get("items", [])] == LONG_STAYS_TEXT
 for i, o in enumerate(old):
     if i in removed: continue
     if o.get("kind") == "table":
@@ -69,6 +78,8 @@ for i, o in enumerate(old):
             if r1["cells"][2] != (m.group(2) if m.group(2) is not None else DASH): E("F3", "%s: NM %r is not the table's %r" % (lab, r1["cells"][2], m.group(2)))
             if r1["cells"][3] != r0["cells"][2]: E("F3", "%s: countries changed" % lab)
             if bool(r1.get("group")) != bool(r0.get("group")): E("F3", "%s: group flag changed" % lab)
+    elif o.get("title") == "Long Stays" and o.get("kind") == "bullets":
+        if not any(long_stays_ok(b) for b in new): E("F2", "the Long Stays bullets are not the owner-ordered text")
     elif not any(same(o, b) for b in new): E("F2", "block %d (%s %r) of the page before is not in Geo with every field" % (i, o.get("kind"), o.get("title")))
 mig = pers.get("migration", {})
 if mig.get("store") != "experiences_user" or mig.get("by_value") != {"\U0001f310 Travel": "geo"} or mig.get("default") != "endurance" or mig.get("rename") != {"geo": {"place": "country"}} or mig.get("legacy") != {"done": "_done", "todo": "_todo"}:
@@ -95,8 +106,13 @@ if iLt >= 0:
         r = rows.get(c["city"])
         if r is None: E("S3", "the long-stay city %s is not listed" % c["city"]); continue
         d = city.get((nm(c.get("match", c["city"])), nm(c["country"])))
-        want = DASH if d is None else ("Up to 1 m" if d <= 30 else "Up to 3 m" if d <= 90 else "Up to 1 y" if d <= 365 else "More than 1 y")
+        d = sum(city.get((nm(a), nm(c["country"])), 0) for a in [c.get("match", c["city"])] + c.get("also", [])) or None   # "also": MyTrips cities counted into this one (Pai into Chiang Mai)
+        if "time" in c and not c.get("time_reason"): E("S4", "%s: a declared time needs a time_reason" % c["city"])
+        want = c["time"] if "time" in c else DASH if d is None else ("Up to 1 m" if d <= 30 else "Up to 3 m" if d <= 90 else "Up to 1 y" if d <= 365 else "More than 1 y")
         if r[2] != want: E("S4", "%s: time %r, want the bucket %r (MyTrips days %r; a city without a trip shows a dash)" % (c["city"], r[2], want, d))
+    if [r["cells"][2] for r in L["rows"]] != sorted((r["cells"][2] for r in L["rows"]), key=lambda x: LS_RANK.get(x, 9)): E("S6", "the long-stay rows are not ranked by time, longest first")
+    if any(r["cells"][0] in LS_DROPPED for r in L["rows"]): E("S6", "a merged or renamed city is listed again: %r" % LS_DROPPED)
+    if sorted(r["cells"][0] for r in L["rows"]) != sorted(c["city"] for c in cfg["long_stay_cities"]): E("S6", "the long-stay rows are not the declared cities (an undeclared extra or a lost city)")
     for r in rows.values():
         if r[2] not in ("Up to 1 m", "Up to 3 m", "Up to 1 y", "More than 1 y", DASH): E("S5", "%s: time %r is not a bucket" % (r[0], r[2]))
 # P: Places columns and values
@@ -168,7 +184,11 @@ for b in before:
     if b.get("kind") == "web_asset" or b.get("title") in ("Visited countries by continent", "MyTrips"): continue
     if b.get("id") == "geo-long-stay-cities":
         n2 = next((x for x in new if x.get("id") == b["id"]), None)
-        if n2 is None or [r["cells"][:2] for r in n2["rows"]] != [r["cells"][:2] for r in b["rows"]] or n2["columns"] != b["columns"]: E("P6", "the Long Stay cities or columns changed")
+        want6 = [r["cells"][:2] for r in b["rows"] if r["cells"][0] not in LS_DROPPED] + LS_ADDED   # the before rows minus the merged ones plus the added (owner-ordered, see INTENDED)
+        if n2 is None or sorted(r["cells"][:2] for r in n2["rows"]) != sorted(want6) or n2["columns"] != b["columns"]: E("P6", "the Long Stay cities or columns changed beyond the owner-ordered changes")
+        if n2 is not None and not any(r["cells"][:2] == ["Taghazout", "Morocco"] for r in n2["rows"]): E("P6", "Taghazout is missing")
+    elif b.get("title") == "Long Stays" and b.get("kind") == "bullets":
+        if not any(long_stays_ok(x) for x in new): E("P6", "the Long Stays bullets are not the owner-ordered text")
     elif not any(same(b, x) for x in new): E("P6", "block %r of Geo before #1981 is not in Summary with every field" % (b.get("title") or b.get("kind")))
 # G: the generated outputs match their inputs
 r = subprocess.run([sys.executable, os.path.join(app, "data/regen-geo-1976.py"), "--check"], capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
@@ -211,7 +231,10 @@ mut "the migration of the records changed" "${BJ}P['migration']['default']='trip
 mut "Short Stay comes before Long Stay" "${GJ}a=[i for i,b in enumerate(g) if b.get('title')=='Long Stay'][0];b=[i for i,b in enumerate(g) if b.get('title')=='Short Stay'][0];g[a],g[b]=g[b],g[a];$WG"
 mut "the Long Stay cities table is gone" "${GJ}g=[b for b in g if b.get('id')!='geo-long-stay-cities'];$WG"
 mut "a Long Stay time is altered (Berlin)" "${GJ}[r['cells'].__setitem__(2,'1 days') for b in g if b.get('id')=='geo-long-stay-cities' for r in b['rows'] if r['cells'][0]=='Berlin'];$WG"
-mut "a city without a MyTrips trip gets an invented time (Casablanca)" "${GJ}[r['cells'].__setitem__(2,'90 days') for b in g if b.get('id')=='geo-long-stay-cities' for r in b['rows'] if r['cells'][0]=='Casablanca'];$WG"
+mut "a city without a MyTrips trip gets an undeclared time (Tiranë)" "${GJ}[r['cells'].__setitem__(2,'Up to 1 y') for b in g if b.get('id')=='geo-long-stay-cities' for r in b['rows'] if r['cells'][0]=='Tiranë'];$WG"
+mut "Pai is listed again beside Chiang Mai" "${GJ}[b['rows'].append({'cells':['Pai','Thailand','Up to 3 m']}) for b in g if b.get('id')=='geo-long-stay-cities'];$WG"
+mut "the long-stay rows are not ranked by time" "${GJ}[b['rows'].reverse() for b in g if b.get('id')=='geo-long-stay-cities'];$WG"
+mut "a Long Stays bullet is the old text (Casablanca)" "${GJ}[i.__setitem__('text','Also took long stays in: Rio de Janeiro, Casablanca and Chiang Mai') for b in g if b.get('title')=='Long Stays' for i in b['items'][2:]];$WG"
 mut "the NM column is dropped from Places" "${GJ}[b.__setitem__('columns',['Continent / Region','Cities','Countries','Days']) for b in g if b.get('id')=='geo-places'];$WG"
 mut "the Days column is dropped from Places" "${GJ}[b.__setitem__('columns',['Continent / Region','Cities','NM','Countries']) for b in g if b.get('id')=='geo-places'];$WG"
 mut "a region is not indented" "${GJ}[r['cells'].__setitem__(0,r['cells'][0].lstrip(' ')) for b in g if b.get('id')=='geo-places' for r in b['rows'] if not r.get('group')];$WG"

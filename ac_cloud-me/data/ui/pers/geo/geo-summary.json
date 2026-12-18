@@ -16,13 +16,13 @@
     "title": "Long Stays",
     "items": [
       {
-        "text": "Born and raised in São Paulo, the 5th biggest city in the world"
+        "text": "Born and raised in São Paulo/BR, the 5th biggest city in the world."
       },
       {
-        "text": "On long stays lived (studying and working remotely) in 5 European cities: Berlin and Barcelona; London, Valencia and Paris"
+        "text": "On long stays lived (studying and working remotely) in 5 European cities: Berlin/DE and Barcelona/ES; London/UK, Valencia/ES and Paris/FR."
       },
       {
-        "text": "Also took long stays in: Rio de Janeiro, Casablanca and Chiang Mai"
+        "text": "Also took long stays in: Tiranë/AL, Rio de Janeiro/BR, Chiang Mai/TH; Taghazout/MA and Ahangama/SL."
       }
     ]
   },
@@ -47,7 +47,7 @@
         "cells": [
           "Berlin",
           "Germany",
-          "Up to 1 y"
+          "More than 1 y"
         ]
       },
       {
@@ -73,13 +73,6 @@
       },
       {
         "cells": [
-          "Paris",
-          "France",
-          "Up to 1 m"
-        ]
-      },
-      {
-        "cells": [
           "Rio de Janeiro",
           "Brazil",
           "Up to 3 m"
@@ -87,16 +80,9 @@
       },
       {
         "cells": [
-          "Casablanca",
-          "Morocco",
-          "—"
-        ]
-      },
-      {
-        "cells": [
           "Chiang Mai",
           "Thailand",
-          "Up to 1 m"
+          "Up to 3 m"
         ]
       },
       {
@@ -108,9 +94,16 @@
       },
       {
         "cells": [
-          "Pai",
-          "Thailand",
+          "Tiranë",
+          "Albania",
           "Up to 3 m"
+        ]
+      },
+      {
+        "cells": [
+          "Paris",
+          "France",
+          "Up to 1 m"
         ]
       }
     ]
