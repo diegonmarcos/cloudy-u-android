@@ -191,6 +191,8 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         fun groupTag(title: String) = "suitephone:group:$title"
         fun strip(title: String) = "suitephone:strip:$title"
         fun tileTag(pkg: String) = "suitephone:tile:$pkg"
+        /** #2176 the detail row of a web tile: the host it opens, or "No web version" */
+        fun urlTag(pkg: String) = "suitephone:url:$pkg"
         fun linkTag(label: String) = "suitephone:link:$label"
         const val BROWSER_PACKAGE = "com.diegonmarcos.cloudbrowser"
         fun folderTileTag(label: String) = "suitephone:foldertile:$label"
@@ -383,7 +385,8 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
             ?: AppInfo(entry.pkg, entry.label, icon = null, installed = false)
     // #1889 the user's Quickmark adds and removes laid over the declared groups (the declarations are never edited)
     val quickVersion = Quickmarks.changes.intValue
-    val groups = remember(epoch, quickVersion, web) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps).let { if (web) PhonePageFleet.webOnly(it, webUrls.keys) else it } }   // #2148 web mode lists web apps only, never the user's APK adds
+    val fleetGroups = remember(epoch, quickVersion) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }   // #1936 the one predicate, both pages
+    val groups = remember(fleetGroups, web) { if (web) PhonePageFleet.webOnly(fleetGroups, webUrls.keys) else fleetGroups }   // #2148 web mode lists web apps only, never the user's APK adds
     var open by remember { mutableStateOf<SuiteOpen?>(null) }
     var phoneOpen by remember { mutableStateOf<OpenFolder?>(null) }
     // Below the fold: produced AFTER the first frame — All Apps is a lot of view construction, and Smart Folders
@@ -568,7 +571,7 @@ private fun AppTile(app: AppInfo) {
     val view = LocalView.current
     val p = LocalKitPalette.current
     val cell = cellWidth(ctx)
-    val desc = if (app.installed) app.label else stringResource(R.string.phone_app_not_installed_tile_hint, app.label)
+    val desc = if (app.web) WebAppIcons.detail(app) else if (app.installed) app.label else stringResource(R.string.phone_app_not_installed_tile_hint, app.label)
     // EXACTLY ONE CLICK TARGET IN THIS CELL: a tile in this launcher has already shipped firing twice per tap
     // (#195, 149 duplicate deliveries in a single trace) because two views in the same cell both dispatched.
     Column(
@@ -590,7 +593,8 @@ private fun AppTile(app: AppInfo) {
                 },
                 // Long-press → stock options menu (shortcuts + App info + Uninstall). A package that is not
                 // installed has no App-info screen and nothing to uninstall, so it has no long-press at all.
-                onLongClick = if (app.installed && !app.web) ({ AppLongPressMenu.show(ctx, app.pkg) }) else null,
+                // #2176 a web tile's long-press is its detail: the web address the tap opens (a grey tile says it has none)
+                onLongClick = if (app.web) ({ view.snack(WebAppIcons.detail(app)) }) else if (app.installed) ({ AppLongPressMenu.show(ctx, app.pkg) }) else null,
             )
             .then(if (app.web && app.url == null) Modifier.alpha(0.45f) else Modifier)
             .padding(6.dp)
@@ -608,7 +612,11 @@ private fun AppTile(app: AppInfo) {
             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         if (app.web && app.url == null) {
             Text("No web version", color = p.textSecondary, fontSize = 9.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag(SuitePhoneAppsFragment.urlTag(app.pkg)))
+        } else if (app.web) {
+            // #2176 the detail row: the site this tile opens
+            Text(WebAppIcons.host(app.url), color = p.textSecondary, fontSize = 9.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag(SuitePhoneAppsFragment.urlTag(app.pkg)))
         } else if (!app.installed) {
             Text(stringResource(R.string.phone_app_not_installed), color = p.accent, fontSize = 9.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -735,6 +743,12 @@ internal object WebAppIcons {
         ctx.assets.open("webapp-icons/$pkg.png").use { android.graphics.BitmapFactory.decodeStream(it) }
             ?.let { android.graphics.drawable.BitmapDrawable(ctx.resources, it) }
     }.getOrNull()
+
+    /** #2176 the host of a web address, the short form drawn under a tile ("web.whatsapp.com"); empty for none. */
+    fun host(url: String?): String = url?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }.orEmpty()
+
+    /** #2176 a web tile's detail: the label and the full address its tap opens, or that it has none (grey, inert). */
+    fun detail(app: AppInfo): String = if (app.url == null) "${app.label}: no web version" else "${app.label}: ${app.url}"
 
     fun open(ctx: Context, view: android.view.View, app: AppInfo) {
         val url = app.url

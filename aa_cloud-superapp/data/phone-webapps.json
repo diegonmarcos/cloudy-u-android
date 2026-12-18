@@ -78,7 +78,7 @@
         {
           "pkg": "com.google.android.apps.tachyon",
           "label": "Google Meet",
-          "url": null
+          "url": "https://meet.google.com"
         },
         {
           "pkg": "com.samsung.android.dialer",
@@ -118,12 +118,12 @@
         {
           "pkg": "com.github.android",
           "label": "GitHub",
-          "url": null
+          "url": "https://github.com"
         },
         {
           "pkg": "com.brave.browser",
           "label": "Brave",
-          "url": null
+          "url": "https://search.brave.com"
         },
         {
           "pkg": "com.google.android.apps.photos",
@@ -148,7 +148,7 @@
         {
           "pkg": "com.google.android.apps.tasks",
           "label": "Google Tasks",
-          "url": null
+          "url": "https://calendar.google.com/calendar/r/tasks"
         },
         {
           "pkg": "co.mangotechnologies.clickup",
@@ -183,7 +183,7 @@
         {
           "pkg": "com.google.android.apps.docs.editors.sheets",
           "label": "Google Sheets",
-          "url": null
+          "url": "https://docs.google.com/spreadsheets"
         },
         {
           "pkg": "com.google.android.apps.docs.editors.slides",
@@ -193,7 +193,7 @@
         {
           "pkg": "com.adobe.reader",
           "label": "Adobe Acrobat",
-          "url": null
+          "url": "https://acrobat.adobe.com"
         }
       ]
     },
@@ -223,7 +223,7 @@
         {
           "pkg": "com.garmin.android.apps.connectmobile",
           "label": "Garmin Connect",
-          "url": null
+          "url": "https://connect.garmin.com"
         },
         {
           "pkg": "com.instagram.android",
@@ -278,7 +278,7 @@
         {
           "pkg": "mobi.eup.easygerman",
           "label": "Todaii German",
-          "url": null
+          "url": "https://todaii.com"
         },
         {
           "pkg": "es.gob.interior.policia.midni",
@@ -333,12 +333,12 @@
         {
           "pkg": "de.dhl.paket",
           "label": "DHL Paket",
-          "url": null
+          "url": "https://www.dhl.de"
         },
         {
           "pkg": "com.ebay.kleinanzeigen",
           "label": "Kleinanzeigen",
-          "url": null
+          "url": "https://www.kleinanzeigen.de"
         },
         {
           "pkg": "com.urbansportsclub",
@@ -368,7 +368,7 @@
         {
           "pkg": "com.wggesucht.android",
           "label": "WG-Gesucht",
-          "url": null
+          "url": "https://www.wg-gesucht.de"
         },
         {
           "pkg": "com.indeed.android.jobsearch",
@@ -383,27 +383,27 @@
         {
           "pkg": "com.trafi.whitelabel.bvg",
           "label": "BVG Fahrinfo",
-          "url": null
+          "url": "https://www.bvg.de"
         },
         {
           "pkg": "com.thetrainline",
           "label": "Trainline",
-          "url": null
+          "url": "https://www.thetrainline.com"
         },
         {
           "pkg": "com.ryanair.cheapflights",
           "label": "Ryanair",
-          "url": null
+          "url": "https://www.ryanair.com"
         },
         {
           "pkg": "com.rome2rio.www.rome2rio",
           "label": "Rome2Rio",
-          "url": null
+          "url": "https://www.rome2rio.com"
         },
         {
           "pkg": "com.comuto",
           "label": "BlaBlaCar",
-          "url": null
+          "url": "https://www.blablacar.com"
         },
         {
           "pkg": "com.nomadmania.presentation",
@@ -413,7 +413,7 @@
         {
           "pkg": "com.booking",
           "label": "Booking.com",
-          "url": null
+          "url": "https://www.booking.com"
         }
       ]
     },
@@ -438,27 +438,27 @@
         {
           "pkg": "com.codekarussell.rausgegangen",
           "label": "Rausgegangen",
-          "url": null
+          "url": "https://rausgegangen.de"
         },
         {
           "pkg": "com.meetup",
           "label": "Meetup",
-          "url": null
+          "url": "https://www.meetup.com"
         },
         {
           "pkg": "com.spotify.music",
           "label": "Spotify",
-          "url": null
+          "url": "https://open.spotify.com"
         },
         {
           "pkg": "com.google.android.youtube",
           "label": "YouTube",
-          "url": null
+          "url": "https://www.youtube.com"
         },
         {
           "pkg": "com.shazam.android",
           "label": "Shazam",
-          "url": null
+          "url": "https://www.shazam.com"
         },
         {
           "pkg": "com.aspiro.tidal",
@@ -468,7 +468,7 @@
         {
           "pkg": "com.werewolfapps.online",
           "label": "Werewolf Online",
-          "url": null
+          "url": "https://werewolfonline.eu"
         }
       ]
     },
@@ -483,7 +483,7 @@
         {
           "pkg": "ai.perplexity.app.android",
           "label": "Perplexity",
-          "url": null
+          "url": "https://www.perplexity.ai"
         },
         {
           "pkg": "com.google.android.apps.bard",
@@ -518,7 +518,7 @@
         {
           "pkg": "com.samsung.android.oneconnect",
           "label": "SmartThings",
-          "url": null
+          "url": "https://my.smartthings.com"
         },
         {
           "pkg": "com.samsung.android.goodlock",
@@ -538,12 +538,12 @@
         {
           "pkg": "com.android.vending",
           "label": "Play Store",
-          "url": "https://play.google.com/store"
+          "url": null
         },
         {
           "pkg": "org.fdroid.fdroid",
           "label": "F-Droid",
-          "url": "https://f-droid.org"
+          "url": null
         },
         {
           "pkg": "moe.shizuku.privileged.api",

@@ -49,7 +49,7 @@ class PhoneWebAppsListTest {
 
     @Test fun pageSourceNarrowsToWebApps() {
         val src = File(dir, "src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt").readText()
-        assertTrue("web mode must narrow the groups to the dataset", src.contains("PhonePageFleet.webOnly(it, webUrls.keys)"))
+        assertTrue("web mode must narrow the groups to the dataset", src.contains("PhonePageFleet.webOnly(fleetGroups, webUrls.keys)"))
         assertTrue(File(dir, "src/main/java/com/diegonmarcos/superapp/apps/PhonePageFleet.kt").readText().contains("fun webOnly("))
     }
 }
