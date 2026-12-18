@@ -91,7 +91,7 @@ if not re.search(r'fun showsAdbCard\(scope: String.*SCOPE_ALL.*SCOPE_MODES', pf,
 live = code(read(K + "/settings/ActionsPanelLive.kt"))
 if 'AdbStatusLine(' not in live or 'ActionsPanel.showsAdbCard(items)' not in live: probs.append('R5 the panel pages do not draw the ADB card for shell-dependent items')
 # R6
-for needle in ['for (g in i.groups) for (r in g.rows)', 'out.putIfAbsent', 'for (t in i.toggles)', 'for (s in i.screensavers)', 'for (p in i.scale.presets)', 'add(PanelItem(SEC_BATTERY_HUNGER,', 'add(PanelItem(SEC_DISPLAY,', 'add(PanelItem(SEC_BACKGROUND,', 'add(PanelItem(ICONS_CLOUD,', 'add(PanelItem(ICONS_PHONE,', 'add(PanelItem(DEFAULT_LAUNCHER,', 'add(PanelItem(masterId(g.id),', 'add(PanelItem(BRIGHTNESS,', 'add(PanelItem(VOLUME,', 'add(PanelItem(MUTE,', 'add(PanelItem(SCALE,', 'add(PanelItem(SAVER_TIMEOUT,', 'add(PanelItem(INFO_SIM,', 'add(PanelItem(INFO_POWER,', 'add(PanelItem(INFO_VPN,']:
+for needle in ['for (g in i.groups) for (r in g.rows)', 'out.putIfAbsent', 'for (t in i.toggles)', 'for (s in i.screensavers)', 'for (p in i.scale.presets)', 'add(PanelItem(SEC_BATTERY_HUNGER,', 'add(PanelItem(SEC_DISPLAY,', 'add(PanelItem(ICONS_CLOUD,', 'add(PanelItem(ICONS_PHONE,', 'add(PanelItem(DEFAULT_LAUNCHER,', 'add(PanelItem(masterId(g.id),', 'add(PanelItem(BRIGHTNESS,', 'add(PanelItem(VOLUME,', 'add(PanelItem(MUTE,', 'add(PanelItem(SCALE,', 'add(PanelItem(SAVER_TIMEOUT,', 'add(PanelItem(INFO_SIM,', 'add(PanelItem(INFO_POWER,', 'add(PanelItem(INFO_VPN,']:
     if needle not in mdl: probs.append('R6 the model does not read %s' % needle)
 print('; '.join(probs) or 'OK')
 PY
@@ -145,7 +145,7 @@ mutate adb-card-panel-gone 'sub(K + "/settings/ActionsPanelLive.kt", "ActionsPan
 mutate controls-not-deduped 'sub(K + "/settings/ActionsPanel.kt", "out.putIfAbsent(item.id, item)", "out[item.id + out.size] = item")'
 mutate toggles-unread 'sub(K + "/settings/ActionsPanel.kt", "for (t in i.toggles) {", "for (t in emptyList<LauncherSettingsPrefs.Item>()) {")'
 mutate savers-unread 'sub(K + "/settings/ActionsPanel.kt", "for (s in i.screensavers)", "for (s in emptyList<LauncherSettingsPrefs.Item>())")'
-mutate section-dropped 'sub(K + "/settings/ActionsPanel.kt", "add(PanelItem(SEC_BACKGROUND,", "val unused = (PanelItem(SEC_BACKGROUND,")'
+mutate section-dropped 'sub(K + "/settings/ActionsPanel.kt", "add(PanelItem(SEC_DISPLAY,", "val unused = (PanelItem(SEC_DISPLAY,")'
 mutate stepper-dropped 'sub(K + "/settings/ActionsPanel.kt", "add(PanelItem(ICONS_PHONE,", "val unused2 = (PanelItem(ICONS_PHONE,")'
 
 echo "passed=$PASS failed=$FAIL"; [ "$FAIL" = 0 ]
