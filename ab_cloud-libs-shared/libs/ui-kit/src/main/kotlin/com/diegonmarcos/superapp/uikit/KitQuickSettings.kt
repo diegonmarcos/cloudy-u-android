@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,6 +67,11 @@ import kotlin.math.roundToInt
  *   KitQsMediumTile      a rounded medium tile with a round icon, laid two per row by KitQsTwoColumns (Smart View, Modes)
  *   KitQsRoundButton     a round icon-only button, laid in a row by KitQsRoundButtonRow
  *   KitQsContainer       the big rounded container alone, around a section that keeps its own rows
+ *   KitQsHeader          #2177 the panel's top line: time and date on the left, round edit / power / settings buttons on the right
+ *   KitQsExpandableGrid  #2177 the round-toggle block with its drag handle: two rows collapsed, the whole set expanded
+ *   KitQsMediaCard       #2177 the media player card: title, artist and the previous / play-pause / next round buttons
+ *   KitQsDropdown        #2177 a collapsed-by-default rounded group, one header line that opens the rows under it
+ *   KitQsCompactRow      #2177 one dense row of such a group: small disc, label, what was read, the state; tap toggles
  *
  * Colours come from LocalKitPalette only (accent, surface, surfaceSelected, textPrimary, textSecondary, hairline): the
  * kit holds no colour literal, so every theme recolours the panel from its own declaration. Sizes are the KitQs tokens.
@@ -83,6 +90,10 @@ object KitQs {
     val barIcon: Dp = 22.dp
     val sliderHeight: Dp = 56.dp
     val roundButton: Dp = 44.dp
+    /** #2177 the header's and the media card's small round buttons, the dropdown's dense row */
+    val headerButton: Dp = 36.dp
+    val compactDisc: Dp = 26.dp
+    val compactRow: Dp = 38.dp
     val PLATE_MARGIN: Dp = 8.dp
     val pad: Dp = 14.dp
     const val COLUMNS = 4
@@ -331,5 +342,181 @@ fun KitQsMultiColumnCard(columns: List<KitQsColumn>, modifier: Modifier = Modifi
                     textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+/** One round button of [KitQsHeader] / [KitQsMediaCard]: the caller's modifier carries its tag. */
+class KitQsAction(val icon: Painter?, val description: String, val modifier: Modifier = Modifier, val active: Boolean = false, val text: String? = null,
+    val onClick: () -> Unit)
+
+/** #2177 The top line of the One UI panel: [time] large over [date], the small round [actions] (edit, power, settings) at the right. */
+@Composable
+fun KitQsHeader(time: String, date: String, actions: List<KitQsAction>, modifier: Modifier = Modifier, timeModifier: Modifier = Modifier) {
+    val p = LocalKitPalette.current
+    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(time, color = p.textPrimary, style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = timeModifier)
+            Text(date, color = p.textSecondary, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        for (a in actions) {
+            Spacer(Modifier.width(8.dp))
+            KitQsRoundButton(a.icon, a.description, a.modifier, active = a.active, text = a.text, size = KitQs.headerButton, onClick = a.onClick)
+        }
+    }
+}
+
+/**
+ * #2177 The rounded block of round toggles with its drag handle: [columns] per row, [collapsedRows] rows while collapsed, every item once
+ * [expanded]. The handle at the bottom opens it on a tap or a downward drag and closes it on an upward drag; it only shows when there is
+ * more than the collapsed rows hold. [handleModifier] carries the handle's tag.
+ */
+@Composable
+fun <T> KitQsExpandableGrid(
+    items: List<T>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    handleModifier: Modifier = Modifier,
+    columns: Int = KitQs.COLUMNS,
+    collapsedRows: Int = 2,
+    cell: @Composable (T, Modifier) -> Unit,
+) {
+    val p = LocalKitPalette.current
+    val cap = columns.coerceAtLeast(1) * collapsedRows
+    val shown = if (expanded) items else items.take(cap)
+    val change by rememberUpdatedState(onExpandedChange)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(KitQs.radius)).background(p.surface).padding(horizontal = KitQs.pad, vertical = 10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (line in shown.chunked(columns.coerceAtLeast(1))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                for (item in line) cell(item, Modifier.weight(1f))
+                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (items.size > cap) Box(
+            handleModifier.fillMaxWidth().height(22.dp)
+                .pointerInput(expanded) { detectTapGestures { change(!expanded) } }
+                .pointerInput(expanded) {
+                    var total = 0f
+                    detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
+                        if (total > 12f) change(true) else if (total < -12f) change(false)
+                    }) { c, dy -> c.consume(); total += dy }
+                }
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = if (expanded) "Collapse the toggles" else "Expand the toggles"
+                    stateDescription = if (expanded) "Expanded" else "Collapsed"
+                },
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(p.textSecondary)) }
+    }
+}
+
+/** One transport button of [KitQsMediaCard]. */
+class KitQsMediaButton(val icon: Painter?, val description: String, val modifier: Modifier = Modifier, val text: String? = null,
+    val active: Boolean = false, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/** #2177 The media player card: [icon] disc, [title] over [subtitle], the [buttons] (previous, play-pause, next) at the right. */
+@Composable
+fun KitQsMediaCard(
+    title: String,
+    subtitle: String,
+    icon: Painter?,
+    active: Boolean,
+    buttons: List<KitQsMediaButton>,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val p = LocalKitPalette.current
+    val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(KitQs.radius)).background(p.surface).then(click).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        KitQsDisc(icon, active, KitQs.pillDisc, text = if (icon == null) title.take(1) else null)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, color = p.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
+        }
+        for (b in buttons) {
+            Spacer(Modifier.width(6.dp))
+            KitQsRoundButton(b.icon, b.description, b.modifier, active = b.active, text = b.text, size = KitQs.headerButton, enabled = b.enabled,
+                onClick = b.onClick)
+        }
+    }
+}
+
+/**
+ * #2177 A rounded group that is collapsed until its header line is tapped: [title] with [summary] (how many are on) and a chevron. The
+ * rows go in [content], composed only while [expanded] (a collapsed group costs one line). [headerModifier] carries the header's tag.
+ */
+@Composable
+fun KitQsDropdown(
+    title: String,
+    summary: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    headerModifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val p = LocalKitPalette.current
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(KitQs.radius)).background(p.surface)) {
+        Row(headerModifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = KitQs.pad, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = if (expanded) "Expanded" else "Collapsed"
+            }, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Text(summary, color = p.textSecondary, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            Text(if (expanded) "▴" else "▾", color = p.accent, style = MaterialTheme.typography.titleSmall)
+        }
+        if (expanded) Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), content = content)
+    }
+}
+
+/** #2177 A small heading between the rows of a [KitQsDropdown] (the topic of the rows under it). */
+@Composable
+fun KitQsGroupLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text.uppercase(), color = LocalKitPalette.current.accent, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+        modifier = modifier.fillMaxWidth().padding(start = 6.dp, top = 8.dp, bottom = 2.dp))
+}
+
+/**
+ * #2177 One dense row: a small disc, the [label] over what was read ([detail], one line), and the [status] word at the right. A tap
+ * calls [onClick], a long press [onLongClick]; [note] (a missing grant) replaces the detail in the warning colour when given.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun KitQsCompactRow(
+    label: String,
+    status: String,
+    detail: String,
+    icon: Painter?,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    discModifier: Modifier = Modifier,
+    statusModifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onLongClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val p = LocalKitPalette.current
+    val click = if (onClick != null || onLongClick != null) Modifier.combinedClickable(
+        enabled = enabled, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick, onClick = { onClick?.invoke() }) else Modifier
+    Row(modifier.fillMaxWidth().heightIn(min = KitQs.compactRow).clip(RoundedCornerShape(14.dp)).then(click).padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        KitQsDisc(icon, active, KitQs.compactDisc, discModifier, text = if (icon == null) label.take(1) else null)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = p.textPrimary, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotBlank()) Text(detail, color = p.textSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(status, color = if (active) p.accent else p.textSecondary, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+            modifier = statusModifier)
     }
 }

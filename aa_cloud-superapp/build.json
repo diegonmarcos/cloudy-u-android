@@ -2821,7 +2821,7 @@
         ]
       },
       {
-        "_doc": "#2169 Actions is a tabbed section drawn in TWO rows by the shared navbar lib, declared exactly like Notify (tabs + row_groups, SectionTabsFragment draws one strip per group): row Modes = All | Sandboxes | Themes | Modes (the former Preset page, split by its three groups; the ADB shell status card shows on All and Modes, where the shell-dependent modes are), row Actions = All | Battery | Security | UI | Network | Others (the former one-row strip, minus Preset). Actions > All is the quick-settings panel (settings/ActionsPanel*); the other Actions pages are the denser grids of their own items drawn by the same components. Every action sits on exactly one topic page and in All (guard: test-actions-two-rows-2169.sh, ActionsPanelTest). The old page id quick-actions is an alias of act-all; page:config/controls (Configs > Launcher > Quick Actions, and Boards > Quick Actions) opens this section.",
+        "_doc": "#2169 Actions is a tabbed section drawn in TWO rows by the shared navbar lib, declared exactly like Notify (tabs + row_groups, SectionTabsFragment draws one strip per group): #2177 row Actions comes FIRST = All | Battery | Security | UI | Network | Others (Actions > All is the default page that opens), row Modes SECOND = All | Sandboxes | Themes | Modes (the former Preset page, split by its three groups; the ADB shell status card shows on All and Modes, where the shell-dependent modes are). Actions > All is the Samsung One UI quick panel (settings/ActionsPanel*, ActionsPanelOneUi.kt, #2177); the other Actions pages are the denser grids of their own items drawn by the same components. Every action sits on exactly one topic page and in All (guard: test-actions-two-rows-2169.sh, ActionsPanelTest). The old page id quick-actions is an alias of act-all; page:config/controls (Configs > Launcher > Quick Actions, and Boards > Quick Actions) opens this section.",
         "id": "actions",
         "label": "Actions",
         "icon": "bolt",
@@ -2829,31 +2829,10 @@
         "tabs": true,
         "page_aliases": {"quick-actions": "act-all"},
         "row_groups": [
-          {"id": "modes", "label": "Modes", "pages": ["act-modes-all", "act-sandboxes", "act-themes", "act-modes"]},
-          {"id": "actions", "label": "Actions", "pages": ["act-all", "act-battery", "act-security", "act-ui", "act-network", "act-others"]}
+          {"id": "actions", "label": "Actions", "pages": ["act-all", "act-battery", "act-security", "act-ui", "act-network", "act-others"]},
+          {"id": "modes", "label": "Modes", "pages": ["act-modes-all", "act-sandboxes", "act-themes", "act-modes"]}
         ],
         "pages": [
-          {
-            "_doc": "Modes > All: the whole former Preset page, Sandboxes then Themes then Modes, with the ADB shell status card.",
-            "id": "act-modes-all",
-            "label": "All",
-            "icon": "ic_p_sol_personal"
-          },
-          {
-            "id": "act-sandboxes",
-            "label": "Sandboxes",
-            "icon": "ic_p_folder"
-          },
-          {
-            "id": "act-themes",
-            "label": "Themes",
-            "icon": "ic_sparkles"
-          },
-          {
-            "id": "act-modes",
-            "label": "Modes",
-            "icon": "ic_nav_powersave"
-          },
           {
             "_doc": "Actions > All: the Samsung One UI style quick panel (ActionsPanel); every action appears on it exactly once.",
             "id": "act-all",
@@ -2884,6 +2863,27 @@
             "id": "act-others",
             "label": "Others",
             "icon": "ic_apps"
+          },
+          {
+            "_doc": "Modes > All: the whole former Preset page, Sandboxes then Themes then Modes, with the ADB shell status card.",
+            "id": "act-modes-all",
+            "label": "All",
+            "icon": "ic_p_sol_personal"
+          },
+          {
+            "id": "act-sandboxes",
+            "label": "Sandboxes",
+            "icon": "ic_p_folder"
+          },
+          {
+            "id": "act-themes",
+            "label": "Themes",
+            "icon": "ic_sparkles"
+          },
+          {
+            "id": "act-modes",
+            "label": "Modes",
+            "icon": "ic_nav_powersave"
           }
         ]
       },

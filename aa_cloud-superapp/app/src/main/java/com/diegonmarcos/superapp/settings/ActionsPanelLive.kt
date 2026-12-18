@@ -65,6 +65,10 @@ internal class LivePanelSource(
         fun isDefaultLauncher(): Boolean
         fun openDefaultLauncher()
         fun say(message: String)
+        /** #2177 open a launcher target ("page:actions/act-modes-all"), as a tile of the launcher would */
+        fun openTarget(target: String)
+        /** #2177 lock the screen (the header's power button); false when the app cannot */
+        fun lockScreen(): Boolean
         /** bumped by the page whenever a store it owns changed (a flip, a section): reading it subscribes the tile */
         fun epoch(): Int
     }
@@ -81,6 +85,9 @@ internal class LivePanelSource(
     private val slowIo = Executors.newSingleThreadExecutor { r -> Thread(r, "actions-panel-slow") }
     private val ioDispatcher = io.asCoroutineDispatcher()
     private val slowDispatcher = slowIo.asCoroutineDispatcher()
+
+    /** #2177 the media card's reading, written by the page from MediaHub.state (the real session list) */
+    var mediaNow by mutableStateOf(PanelMedia.NONE)
 
     private val prefs by lazy { LauncherSettingsPrefs(app) }
     private val audio by lazy { app.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
@@ -153,7 +160,36 @@ internal class LivePanelSource(
             PanelOrigin.DEFAULT_LAUNCHER -> hooks.isDefaultLauncher().let {
                 PanelState(it, detail = if (it) "✓ SuperApp is the active default launcher." else "SuperApp is NOT the default launcher yet.")
             }
-            PanelOrigin.OPEN, PanelOrigin.SECTION, PanelOrigin.INFO -> PanelState()
+            PanelOrigin.QUICK -> when (item.id) {
+                ActionsPanel.QUICK_CAST -> PanelReads.cast(app).let { c -> PanelState(c?.first, c?.first?.let { if (it) "Casting" else "Off" }, c?.second.orEmpty()) }
+                else -> PanelReads.screenLock(app).let { PanelState(it, it?.let { on -> if (on) "Secured" else "None" }, "KeyguardManager.isDeviceSecure=${it ?: UNKNOWN}") }
+            }
+            PanelOrigin.OPEN -> when (item.id) {
+                ActionsPanel.OPEN_SMARTVIEW -> PanelReads.cast(app).let { c -> PanelState(c?.first, detail = if (c?.first == true) "Casting to ${c?.second.orEmpty()}" else "") }
+                ActionsPanel.OPEN_MODES -> PanelState(PresetState.mode(app) != null, detail = PresetState.mode(app)?.let { "Mode: $it" } ?: "No mode on")
+                else -> PanelState()
+            }
+            PanelOrigin.SECTION, PanelOrigin.INFO -> PanelState()
+        }
+    }
+
+    override fun media(): PanelMedia = mediaNow
+
+    override fun media(cmd: PanelMediaCmd) {
+        val action = when (cmd) {
+            PanelMediaCmd.PREV -> com.diegonmarcos.superapp.media.MediaHub.Action.PREV
+            PanelMediaCmd.PLAY_PAUSE -> com.diegonmarcos.superapp.media.MediaHub.Action.PLAY_PAUSE
+            PanelMediaCmd.NEXT -> com.diegonmarcos.superapp.media.MediaHub.Action.NEXT
+            PanelMediaCmd.OPEN -> com.diegonmarcos.superapp.media.MediaHub.Action.OPEN
+        }
+        scope.launch(ioDispatcher) { runCatching { com.diegonmarcos.superapp.media.MediaHub.send(app, action) } }
+    }
+
+    override fun header(button: PanelHeader) {
+        when (button) {
+            PanelHeader.EDIT -> hooks.openTarget("page:config/launcher-hub")
+            PanelHeader.POWER -> if (!hooks.lockScreen()) hooks.say("Lock screen: grant the screen-lock admin on Configs > Perms first.")
+            PanelHeader.SETTINGS -> openSystem("open:settings")
         }
     }
 
@@ -166,6 +202,9 @@ internal class LivePanelSource(
         return when (item.id) {
             ActionsPanel.INFO_SIM -> listOf(PanelReads.operator(app) ?: UNKNOWN, PanelReads.networkType(app) ?: UNKNOWN)
             ActionsPanel.INFO_POWER -> listOf(PanelReads.batteryLine(app) ?: UNKNOWN, PanelReads.powerSaver(app))
+            ActionsPanel.INFO_CALLS -> PanelReads.sim(app, PanelReads.SimRole.CALLS)
+            ActionsPanel.INFO_SMS -> PanelReads.sim(app, PanelReads.SimRole.SMS)
+            ActionsPanel.INFO_DATA -> PanelReads.sim(app, PanelReads.SimRole.DATA)
             ActionsPanel.INFO_VPN -> listOf("VPN " + (PanelReads.vpnActive(app)?.let { if (it) "active" else "off" } ?: UNKNOWN),
                 "Mesh " + (fresh(readings["mesh"])?.let { if (it) "up" else "down" } ?: UNKNOWN))
             else -> emptyList()
@@ -184,9 +223,10 @@ internal class LivePanelSource(
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                     if (audio.isStreamMute(AudioManager.STREAM_MUSIC)) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE, 0)
             }.onFailure { hooks.say("Mute: ${it.message ?: it.javaClass.simpleName}") }
+            PanelOrigin.QUICK -> if (item.id == ActionsPanel.QUICK_CAST) openSystem("open:smartview") else openSystem("open:security")
             PanelOrigin.SAVER -> prefs.screensaver = item.arg
             PanelOrigin.DEFAULT_LAUNCHER -> hooks.openDefaultLauncher()
-            PanelOrigin.OPEN -> openSystem(item.id)
+            PanelOrigin.OPEN -> if (item.id == ActionsPanel.OPEN_MODES) hooks.openTarget("page:actions/act-modes-all") else openSystem(item.id)
             else -> Unit
         }
         tick++
@@ -209,6 +249,7 @@ internal class LivePanelSource(
     override fun longPress(item: PanelItem) {
         val control = if (item.origin == PanelOrigin.CONTROL) controlOf(item.id) else null
         if (control != null) openOrSay(item, control)
+        else if (item.origin == PanelOrigin.QUICK || item.origin == PanelOrigin.OPEN) tap(item)
         else hooks.say("${item.label}: no settings screen behind it; tap switches it.")
     }
 
@@ -253,10 +294,17 @@ internal class LivePanelSource(
         val action = when (id) {
             "open:display" -> Settings.ACTION_DISPLAY_SETTINGS
             "open:sound" -> Settings.ACTION_SOUND_SETTINGS
+            "open:smartview" -> Settings.ACTION_CAST_SETTINGS
+            "open:security" -> Settings.ACTION_SECURITY_SETTINGS
+            "open:nearby" -> "com.google.android.gms.settings.ACTION_NEARBY"
             else -> Settings.ACTION_SETTINGS
         }
-        runCatching { app.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { hooks.say("Could not open the Android settings screen.") }
+        // Device control has no settings screen: it is the Home app's controls (a launch intent), else the Android settings
+        val tries = if (id == ActionsPanel.OPEN_DEVICES) listOf(
+            app.packageManager.getLaunchIntentForPackage("com.google.android.apps.chromecast.app"), Intent(Settings.ACTION_SETTINGS))
+        else listOf(Intent(action), Intent(Settings.ACTION_SETTINGS))
+        val started = tries.filterNotNull().any { i -> runCatching { app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+        if (!started) hooks.say("Could not open the Android settings screen.")
     }
 
     companion object {
@@ -294,6 +342,42 @@ internal object PanelReads {
         audio ?: (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as android.bluetooth.BluetoothManager)
             .getConnectedDevices(android.bluetooth.BluetoothProfile.GATT).firstOrNull()?.name?.takeIf { it.isNotBlank() }
     }.getOrNull()
+
+    /** #2177 Cast: whether the screen goes to a remote display (MediaRouter's selected live-video route is not the phone's own) and its name. */
+    fun cast(ctx: Context): Pair<Boolean, String>? = runCatching {
+        val mr = ctx.getSystemService(Context.MEDIA_ROUTER_SERVICE) as android.media.MediaRouter
+        val sel = mr.getSelectedRoute(android.media.MediaRouter.ROUTE_TYPE_LIVE_VIDEO)
+        val casting = sel != null && sel != mr.defaultRoute
+        casting to (if (casting) sel.name?.toString().orEmpty() else "")
+    }.getOrNull()
+
+    /** #2177 Screen lock: whether a PIN, pattern or password guards the device (KeyguardManager). */
+    fun screenLock(ctx: Context): Boolean? = runCatching {
+        (ctx.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager).isDeviceSecure
+    }.getOrNull()
+
+    enum class SimRole { CALLS, SMS, DATA }
+
+    /**
+     * #2177 The SIM row: the default SIM for [role] (carrier and slot), "Ask always" when Android asks each time. Unreadable (no phone-state
+     * grant, no telephony) is the dash, never a guess.
+     */
+    fun sim(ctx: Context, role: SimRole): List<String> = runCatching {
+        if (ctx.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            return@runCatching listOf(UNKNOWN, "Phone-state grant missing")
+        val sm = ctx.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as android.telephony.SubscriptionManager
+        val id = when (role) {
+            SimRole.CALLS -> android.telephony.SubscriptionManager.getDefaultVoiceSubscriptionId()
+            SimRole.SMS -> android.telephony.SubscriptionManager.getDefaultSmsSubscriptionId()
+            SimRole.DATA -> android.telephony.SubscriptionManager.getDefaultDataSubscriptionId()
+        }
+        val info = if (id == android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID) null else sm.getActiveSubscriptionInfo(id)
+        when {
+            info != null -> listOf(info.carrierName?.toString()?.takeIf { it.isNotBlank() } ?: UNKNOWN, "SIM ${info.simSlotIndex + 1}")
+            role == SimRole.DATA -> listOf("None", operator(ctx) ?: UNKNOWN)
+            else -> listOf("Ask always", operator(ctx) ?: UNKNOWN)
+        }
+    }.getOrDefault(listOf(UNKNOWN, UNKNOWN))
 
     fun operator(ctx: Context): String? = runCatching {
         (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).networkOperatorName?.takeIf { it.isNotBlank() }
@@ -373,13 +457,23 @@ internal fun ActionsPanelHost(frag: LauncherConfigFragment, topic: PanelTopic?) 
     LaunchedEffect(needsCard, recheck) {
         if (needsCard) shell = withContext(Dispatchers.IO) { runCatching { com.diegonmarcos.superapp.shellclient.ShellClient.status(ctx) }.getOrNull() }
     }
-    ActionsPanelContent(
+    // #2177 the media card follows the real session list (MediaHub), the transport goes to the same session
+    LaunchedEffect(source) {
+        com.diegonmarcos.superapp.media.MediaHub.state.collect { st ->
+            source.mediaNow = st.target?.let { PanelMedia(it.title, it.artist, it.playing) }
+                ?: PanelMedia("", "", false, st.reason ?: "No media session is active")
+        }
+    }
+    val adb: (@Composable () -> Unit)? = if (!needsCard) null else ({
+        AdbStatusLine(shell, Modifier.testTag(LauncherPresetsFragment.TAG_ADB), recheck = { recheck++ }) {
+            com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(frag.requireContext())
+        }
+    })
+    // Actions > All is the One UI quick panel (#2177); each topic page keeps the topic panel
+    if (topic == null) OneUiPanelContent(items, source, Modifier.padding(bottom = 16.dp), adbCard = adb, section = { frag.PanelSectionBody(it) })
+    else ActionsPanelContent(
         items, source, ActionsPanel.columnsFor(LocalConfiguration.current.screenWidthDp), Modifier.padding(bottom = 16.dp),
-        adbCard = if (!needsCard) null else ({
-            AdbStatusLine(shell, Modifier.testTag(LauncherPresetsFragment.TAG_ADB), recheck = { recheck++ }) {
-                com.diegonmarcos.superapp.system.AdbReadiness.openAdbShell(frag.requireContext())
-            }
-        }),
+        adbCard = adb,
         section = { frag.PanelSectionBody(it) },
     )
 }

@@ -126,7 +126,7 @@ secs = {s['id']: s for s in ui['sections']}
 probs = []
 if ui['bottom_nav'] != ['communication', 'actions', 'home', 'cloud', 'phone']: probs.append('bottom_nav %r' % ui['bottom_nav'])
 a = secs.get('actions')
-if not a or a.get('label') != 'Actions' or not a.get('tabs') or a.get('single_page') or [g['id'] for g in a.get('row_groups', [])] != ['modes', 'actions']: probs.append('actions section')
+if not a or a.get('label') != 'Actions' or not a.get('tabs') or a.get('single_page') or [g['id'] for g in a.get('row_groups', [])] != ['actions', 'modes']: probs.append('actions section')
 if 'boards' not in secs: probs.append('the Boards section was removed')
 print('; '.join(probs) or 'OK')
 PY

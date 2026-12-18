@@ -81,7 +81,23 @@ interface PanelSource {
     fun setLevel(item: PanelItem, value: Int)
     /** the two status lines of a status column */
     fun info(item: PanelItem): List<String>
+    /** #2177 what the media player card shows right now (the real session, or why there is none) */
+    fun media(): PanelMedia = PanelMedia.NONE
+    /** #2177 a press on the media card's transport */
+    fun media(cmd: PanelMediaCmd) {}
+    /** #2177 a press on the header's edit / power / settings button */
+    fun header(button: PanelHeader) {}
 }
+
+/** #2177 The media player card's reading: the session's title and artist, or [reason] when there is no session to drive. */
+data class PanelMedia(val title: String, val subtitle: String, val playing: Boolean, val reason: String = "") {
+    companion object { val NONE = PanelMedia("", "", false, "No media session is active") }
+}
+
+enum class PanelMediaCmd { PREV, PLAY_PAUSE, NEXT, OPEN }
+
+/** The three buttons at the right of the One UI panel's header. */
+enum class PanelHeader { EDIT, POWER, SETTINGS }
 
 /** The test tags of the panel: the legacy tag of an item where the old pages had one, so nothing that found a tile loses it. */
 object PanelTags {
@@ -123,13 +139,13 @@ fun secondLine(item: PanelItem, st: PanelState): String =
         .filter { it.isNotBlank() }.joinToString(" · ")
 
 @Composable
-private fun iconOf(name: String): Painter? {
+internal fun iconOf(name: String): Painter? {
     if (name.isBlank()) return null
     return painterResource(Sections.iconResFor(LocalContext.current, name))
 }
 
 /** A node's spoken sentence: its name, then its state. */
-private fun Modifier.said(label: String, status: String): Modifier =
+internal fun Modifier.said(label: String, status: String): Modifier =
     semantics(mergeDescendants = true) { contentDescription = "$label: $status"; stateDescription = status }
 
 /**
@@ -185,7 +201,7 @@ fun ActionsPanelContent(
 /** A wide pill: round disc (accent when on), title, then the live status; a stepper rides its right end. Tap toggles, long-press opens the detail. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PillTile(item: PanelItem, source: PanelSource, modifier: Modifier) {
+internal fun PillTile(item: PanelItem, source: PanelSource, modifier: Modifier) {
     val view = LocalView.current
     val st = source.state(item)
     val stepper = item.origin == PanelOrigin.STEPPER
@@ -211,7 +227,7 @@ private fun PillTile(item: PanelItem, source: PanelSource, modifier: Modifier) {
 
 /** The − readout + of a stepper pill (icons per row), the same tags the old page had. */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.Stepper(item: PanelItem, st: PanelState, source: PanelSource) {
+internal fun androidx.compose.foundation.layout.RowScope.Stepper(item: PanelItem, st: PanelState, source: PanelSource) {
     val view = LocalView.current
     val p = LocalKitPalette.current
     val cur = st.level
@@ -231,7 +247,7 @@ private fun androidx.compose.foundation.layout.RowScope.Stepper(item: PanelItem,
 /** One round icon toggle of the container, a tiny label under it and its status. Tap toggles, long-press opens the detail. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RoundCell(item: PanelItem, source: PanelSource, modifier: Modifier) {
+internal fun RoundCell(item: PanelItem, source: PanelSource, modifier: Modifier) {
     val view = LocalView.current
     val p = LocalKitPalette.current
     val st = source.state(item)
@@ -254,7 +270,7 @@ private fun RoundCell(item: PanelItem, source: PanelSource, modifier: Modifier) 
 
 /** A slider pill: the level fill, an icon and the label with the level; a round toggle on the right when [pair] is given. */
 @Composable
-private fun SliderPill(item: PanelItem, pair: PanelItem?, source: PanelSource) {
+internal fun SliderPill(item: PanelItem, pair: PanelItem?, source: PanelSource) {
     val view = LocalView.current
     val st = source.state(item)
     var drag by remember(item.id, st.level) { mutableStateOf<Int?>(st.level) }
@@ -284,7 +300,7 @@ private fun SliderPill(item: PanelItem, pair: PanelItem?, source: PanelSource) {
 
 /** A two-line pill tile of a launcher action: the title, then what it does or where it stands. */
 @Composable
-private fun LaunchTile(item: PanelItem, source: PanelSource, modifier: Modifier) {
+internal fun LaunchTile(item: PanelItem, source: PanelSource, modifier: Modifier) {
     val view = LocalView.current
     val st = source.state(item)
     val line = listOf(if (st.detail.isNotBlank()) st.detail else item.subtitle, if (st.on == true && st.detail.isBlank()) "Selected" else "")
@@ -297,7 +313,7 @@ private fun LaunchTile(item: PanelItem, source: PanelSource, modifier: Modifier)
 
 /** A round icon button of the bottom row (a Scale size, an Android settings screen), its tiny label under it. */
 @Composable
-private fun RoundButton(item: PanelItem, source: PanelSource) {
+internal fun RoundButton(item: PanelItem, source: PanelSource) {
     val view = LocalView.current
     val st = source.state(item)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {

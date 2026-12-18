@@ -39,12 +39,12 @@ if not a: print('no actions section'); sys.exit()
 if not a.get('tabs'): probs.append('R1 actions is not tabs')
 if a.get('single_page'): probs.append('R1 actions is still single_page')
 rows = a.get('row_groups', [])
-want = [('modes', 'Modes', ['act-modes-all', 'act-sandboxes', 'act-themes', 'act-modes']),
-        ('actions', 'Actions', ['act-all', 'act-battery', 'act-security', 'act-ui', 'act-network', 'act-others'])]
+want = [('actions', 'Actions', ['act-all', 'act-battery', 'act-security', 'act-ui', 'act-network', 'act-others']),
+        ('modes', 'Modes', ['act-modes-all', 'act-sandboxes', 'act-themes', 'act-modes'])]
 if [(g['id'], g['label'], g['pages']) for g in rows] != want: probs.append('R1 rows %r' % [(g['id'], g['label'], g['pages']) for g in rows])
 by = {p['id']: p for p in a['pages']}
 labels = [[by[i]['label'] for i in g['pages'] if i in by] for g in rows]
-if labels != [['All', 'Sandboxes', 'Themes', 'Modes'], ['All', 'Battery', 'Security', 'UI', 'Network', 'Others']]: probs.append('R1 labels %r' % labels)
+if labels != [['All', 'Battery', 'Security', 'UI', 'Network', 'Others'], ['All', 'Sandboxes', 'Themes', 'Modes']]: probs.append('R1 labels %r' % labels)
 named = [i for g in rows for i in g['pages']]
 if sorted(named) != sorted(by) or len(set(named)) != len(named): probs.append('R1 a page is in no row or in two')
 if a.get('page_aliases', {}).get('quick-actions') != 'act-all': probs.append('R1 quick-actions is not aliased to act-all')
@@ -122,8 +122,8 @@ echo "== planted defects =="
 mutate single-page-back 'bj(lambda b: act(b).update(single_page=True))'
 mutate tabs-off 'bj(lambda b: act(b).update(tabs=False))'
 mutate rows-swapped 'bj(lambda b: act(b).update(row_groups=list(reversed(act(b)["row_groups"]))))'
-mutate page-dropped-from-row 'bj(lambda b: act(b)["row_groups"][1]["pages"].remove("act-network"))'
-mutate order-changed 'bj(lambda b: act(b)["row_groups"][1]["pages"].reverse())'
+mutate page-dropped-from-row 'bj(lambda b: act(b)["row_groups"][0]["pages"].remove("act-network"))'
+mutate order-changed 'bj(lambda b: act(b)["row_groups"][0]["pages"].reverse())'
 mutate row-label-renamed 'bj(lambda b: act(b)["row_groups"][0].update(label="Presets"))'
 mutate page-label-renamed 'bj(lambda b: [p.update(label="Misc") for p in act(b)["pages"] if p["id"] == "act-others"])'
 mutate alias-dropped 'bj(lambda b: act(b)["page_aliases"].clear())'

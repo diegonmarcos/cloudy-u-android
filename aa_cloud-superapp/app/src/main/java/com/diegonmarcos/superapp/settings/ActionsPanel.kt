@@ -53,6 +53,8 @@ enum class PanelKind {
 /** What backs an item: how the live source reads and writes it. */
 enum class PanelOrigin {
     CONTROL, TOGGLE, MASTER, BRIGHTNESS, VOLUME, MUTE, SCALE, SAVER_TIMEOUT, STEPPER, SAVER, PRESET, DEFAULT_LAUNCHER, OPEN, SECTION, INFO,
+    /** #2177 a round toggle the One UI panel has and no control declares: Cast and Screen lock, read live from the platform */
+    QUICK,
 }
 
 /**
@@ -117,6 +119,18 @@ object ActionsPanel {
     const val INFO_SIM = "info:sim"
     const val INFO_POWER = "info:power"
     const val INFO_VPN = "info:vpn"
+    /** #2177 the SIM row of the One UI panel: the default SIM for Calls, Messages and Mobile data */
+    const val INFO_CALLS = "info:calls"
+    const val INFO_SMS = "info:sms"
+    const val INFO_DATA = "info:data"
+    /** #2177 the two round toggles One UI has that no control declares */
+    const val QUICK_CAST = "quick:cast"
+    const val QUICK_LOCK = "quick:lock"
+    /** #2177 the wide tiles: Smart View (cast the screen), Modes, Nearby devices, Device control */
+    const val OPEN_SMARTVIEW = "open:smartview"
+    const val OPEN_MODES = "open:modes"
+    const val OPEN_NEARBY = "open:nearby"
+    const val OPEN_DEVICES = "open:devices"
 
     /** The pills a control draws as: the declared `qs_pill` flag. */
     const val FLAG_PILL = "qs_pill"
@@ -182,6 +196,17 @@ object ActionsPanel {
         add(PanelItem("open:display", PanelKind.BUTTON, PanelTopic.OTHERS, PanelOrigin.OPEN, "Display", "Android display settings", "ic_ctl_brightness"))
         add(PanelItem("open:sound", PanelKind.BUTTON, PanelTopic.OTHERS, PanelOrigin.OPEN, "Sound", "Android sound settings", "ic_ctl_vibration"))
 
+        // ── #2177 the One UI panel's own items: Cast and Screen lock (round toggles), the four wide tiles ──
+        add(PanelItem(QUICK_CAST, PanelKind.ROUND, PanelTopic.NETWORK, PanelOrigin.QUICK, "Cast", "Screen casting to a display or TV.", "ic_qs_cast"))
+        add(PanelItem(QUICK_LOCK, PanelKind.ROUND, PanelTopic.SECURITY, PanelOrigin.QUICK, "Screen lock", "A PIN, pattern or password guards the phone.",
+            "ic_nav_lock"))
+        add(PanelItem(OPEN_SMARTVIEW, PanelKind.LAUNCH, PanelTopic.OTHERS, PanelOrigin.OPEN, "Smart View", "Mirror the screen to a TV or display.",
+            "ic_qs_cast"))
+        add(PanelItem(OPEN_MODES, PanelKind.LAUNCH, PanelTopic.OTHERS, PanelOrigin.OPEN, "Modes", "Sandbox, theme and mode presets.", "ic_nav_powersave"))
+        add(PanelItem(OPEN_NEARBY, PanelKind.LAUNCH, PanelTopic.OTHERS, PanelOrigin.OPEN, "Nearby devices", "Share and connect with devices close by.",
+            "ic_qs_nearby"))
+        add(PanelItem(OPEN_DEVICES, PanelKind.LAUNCH, PanelTopic.OTHERS, PanelOrigin.OPEN, "Device control", "Smart-home controls (Home).", "ic_devices"))
+
         // ── the sections that keep their own rows ──
         add(PanelItem(SEC_BATTERY_HUNGER, PanelKind.SECTION, PanelTopic.BATTERY, PanelOrigin.SECTION, "Battery Hunger",
             "Drainers since the last charge and the background policy.", "ic_battery", needsShell = true))
@@ -193,6 +218,9 @@ object ActionsPanel {
         add(PanelItem(INFO_SIM, PanelKind.INFO, null, PanelOrigin.INFO, "SIM and network", "", "ic_ctl_mobile_data"))
         add(PanelItem(INFO_POWER, PanelKind.INFO, null, PanelOrigin.INFO, "Battery and power", "", "ic_battery"))
         add(PanelItem(INFO_VPN, PanelKind.INFO, null, PanelOrigin.INFO, "VPN and mesh", "", "ic_wg"))
+        add(PanelItem(INFO_CALLS, PanelKind.INFO, null, PanelOrigin.INFO, "Calls", "", "ic_p_dialer"))
+        add(PanelItem(INFO_SMS, PanelKind.INFO, null, PanelOrigin.INFO, "Messages", "", "ic_chat"))
+        add(PanelItem(INFO_DATA, PanelKind.INFO, null, PanelOrigin.INFO, "Mobile data", "", "ic_ctl_mobile_data"))
         return out.values.toList()
     }
 

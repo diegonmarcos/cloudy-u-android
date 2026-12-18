@@ -70,13 +70,15 @@ class ActionsPanelTest : KitPageHarness() {
         val a = Sections.byId("actions")!!
         assertTrue("tabs", a.tabs)
         assertFalse("single page", a.singlePage)
-        assertEquals(listOf("modes", "actions"), a.rowGroups.map { it.id })
-        assertEquals(listOf("Modes", "Actions"), a.rowGroups.map { it.label })
-        assertEquals(listOf("act-modes-all", "act-sandboxes", "act-themes", "act-modes"), a.rowGroups[0].pageIds)
-        assertEquals(listOf("act-all", "act-battery", "act-security", "act-ui", "act-network", "act-others"), a.rowGroups[1].pageIds)
+        // #2177 the Actions row comes first and Actions > All is the page that opens; the Modes row is second
+        assertEquals(listOf("actions", "modes"), a.rowGroups.map { it.id })
+        assertEquals(listOf("Actions", "Modes"), a.rowGroups.map { it.label })
+        assertEquals(listOf("act-all", "act-battery", "act-security", "act-ui", "act-network", "act-others"), a.rowGroups[0].pageIds)
+        assertEquals(listOf("act-modes-all", "act-sandboxes", "act-themes", "act-modes"), a.rowGroups[1].pageIds)
+        assertEquals("the first page is the default page", "act-all", a.pages.first { it.action.isBlank() }.id)
         fun labels(i: Int) = a.rowGroups[i].pageIds.map { id -> a.pages.first { it.id == id }.label }
-        assertEquals(listOf("All", "Sandboxes", "Themes", "Modes"), labels(0))
-        assertEquals(listOf("All", "Battery", "Security", "UI", "Network", "Others"), labels(1))
+        assertEquals(listOf("All", "Battery", "Security", "UI", "Network", "Others"), labels(0))
+        assertEquals(listOf("All", "Sandboxes", "Themes", "Modes"), labels(1))
         // every page is in exactly one row, and the old id still resolves
         assertEquals(a.pages.map { it.id }.sorted(), a.rowGroups.flatMap { it.pageIds }.sorted())
         assertEquals("act-all", a.pageAliases["quick-actions"])
@@ -269,6 +271,9 @@ class ActionsPanelTest : KitPageHarness() {
 
     @Test fun `F1 Actions All renders every old control, switch, slider, stepper and the launcher action`() {
         show(LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_PANEL_ALL)); settle()
+        // #2177 the controls and switches are the rows of the dropdown, collapsed by default: open it, then every old tag must be there
+        assertEquals("the dropdown starts collapsed", 0, count("control:tile:torch") + count("toggle:stars_anim"))
+        compose.onNodeWithTag(OneUiPanel.DROPDOWN, useUnmergedTree = true).performScrollTo().performClick(); settle()
         val missing = mutableListOf<String>()
         for (id in frozen("panels-all", "controls")) if (!has("control:tile:$id")) missing += "control:tile:$id"
         for (id in frozen("panels-all", "toggles")) if (!has("toggle:$id") && !has("control:tile:$id")) missing += "toggle:$id"

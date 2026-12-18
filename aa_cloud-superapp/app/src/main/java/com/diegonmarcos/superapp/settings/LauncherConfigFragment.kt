@@ -386,6 +386,8 @@ class LauncherConfigFragment : KitComposeFragment() {
                 .onFailure { runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) } }
         }
         override fun say(message: String) { Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show() }
+        override fun openTarget(target: String) { (activity as? com.diegonmarcos.superapp.ShellActivity)?.dispatchTarget(target) }
+        override fun lockScreen(): Boolean = runCatching { com.diegonmarcos.superapp.system.ScreenLocker.lock(requireContext()) }.getOrDefault(false)
         override fun epoch(): Int = repaintEpoch
     }
 
