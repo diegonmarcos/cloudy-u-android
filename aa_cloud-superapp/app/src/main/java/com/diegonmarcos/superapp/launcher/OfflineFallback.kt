@@ -22,6 +22,13 @@ internal object OfflineFallback {
         WebViewClient.ERROR_PROXY_AUTHENTICATION,
     )
 
+    /** A single missed lookup (a resolver restart, a handshake gap) is not an error: retry the network with these delays first. */
+    val BACKOFF_MS = longArrayOf(1_000L, 3_000L, 8_000L)
+
+    /** Delay before network retry number [attempt] (0-based) for this failure, or null when the retries are spent / not a network error. */
+    fun retryDelayMs(code: Int, url: String, attempt: Int, cacheTried: String?): Long? =
+        if (isOfflineError(code) && cacheTried != url && attempt in BACKOFF_MS.indices) BACKOFF_MS[attempt] else null
+
     fun isOfflineError(code: Int): Boolean = code in CODES
 
     /**

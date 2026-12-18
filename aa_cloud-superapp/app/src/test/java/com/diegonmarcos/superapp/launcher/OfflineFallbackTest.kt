@@ -18,6 +18,16 @@ class OfflineFallbackTest {
         }
     }
 
+    @Test fun `a missed lookup retries the network with backoff before any fallback`() {
+        val c = WebViewClient.ERROR_HOST_LOOKUP
+        assertEquals(1_000L, OfflineFallback.retryDelayMs(c, url, 0, null))
+        assertEquals(3_000L, OfflineFallback.retryDelayMs(c, url, 1, null))
+        assertEquals(8_000L, OfflineFallback.retryDelayMs(c, url, 2, null))
+        assertEquals(null, OfflineFallback.retryDelayMs(c, url, 3, null))
+        assertEquals(null, OfflineFallback.retryDelayMs(c, url, 0, url))
+        assertEquals(null, OfflineFallback.retryDelayMs(WebViewClient.ERROR_BAD_URL, url, 0, null))
+    }
+
     @Test fun `a page that answered badly is not an offline case`() {
         assertFalse(OfflineFallback.isOfflineError(WebViewClient.ERROR_BAD_URL))
         assertFalse(OfflineFallback.isOfflineError(WebViewClient.ERROR_UNSUPPORTED_SCHEME))
@@ -33,6 +43,7 @@ class OfflineFallbackTest {
         val body = src.substringAfter("override fun onReceivedError(")
         val fallback = body.indexOf("OfflineFallback.shouldServeCache")
         val errorPage = body.indexOf("errorHtml(host")
+        assertTrue("backoff retry missing", body.indexOf("OfflineFallback.retryDelayMs") in 1 until fallback)
         assertTrue("fallback missing", fallback > 0)
         assertTrue("fallback must come before errorHtml", fallback < errorPage)
         assertTrue(src.contains("LOAD_CACHE_ELSE_NETWORK"))

@@ -104,6 +104,7 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
     /** #2148: the url whose cached copy was already tried after a network failure, and the time the offline copy was first served (0 = online). */
     private var cacheTried: String? = null
     internal var offlineSince = 0L
+    private var netRetry = 0
 
     /** How the last entry loaded the page: "load" (loadUrl, document revalidated) or "reload" (reload()). Read by tests. */
     internal var lastEntry: String = ""
@@ -122,6 +123,7 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
         lastLoadAt = android.os.SystemClock.elapsedRealtime()
         userNavigated = false
         cacheTried = null
+        netRetry = 0
         report("probe loadFresh target=$target w.url=${w.url} canGoBack=${w.canGoBack()} progress=${w.progress}")
         w.settings.cacheMode = WebSettings.LOAD_DEFAULT
         if (w.url == target) {
@@ -272,6 +274,17 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                                 if (!request.isForMainFrame) return
                                 refreshing = false
                                 val target = request.url.toString()
+                                OfflineFallback.retryDelayMs(error.errorCode, target, netRetry, cacheTried)?.let { delay ->
+                                    // One missed lookup must not be a hard error: retry the network with backoff before any fallback.
+                                    netRetry++
+                                    view.postDelayed({
+                                        if (web === view && cacheTried == null) {
+                                            view.settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                            view.loadUrl(target, REVALIDATE_DOCUMENT)
+                                        }
+                                    }, delay)
+                                    return
+                                }
                                 if (OfflineFallback.shouldServeCache(error.errorCode, target, cacheTried)) {
                                     // Network path failed (phone online elsewhere, DNS/tunnel not): serve the last good copy from the
                                     // WebView cache instead of the error page; onPageFinished adds the banner and schedules the retry.
