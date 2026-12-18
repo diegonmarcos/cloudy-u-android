@@ -45,6 +45,9 @@ internal object ListViewDefaults {
 internal enum class ListFilter {
     ALL, STARRED, UNREAD, ATTACHMENTS,
 
+    /** #2195 "Unread Mails": like UNREAD, and the read mails inside groups are hidden too. Exclusive with UNREAD ("Unread Groups"). */
+    UNREAD_MAILS,
+
     /** Rule "G0 _ Auth": Ga Code, Gb Link to auth, or either. Exclusive among themselves. */
     AUTH_CODES, AUTH_LINKS, AUTH_ANY,
 
@@ -53,6 +56,7 @@ internal enum class ListFilter {
 
     val isAuth get() = this == AUTH_CODES || this == AUTH_LINKS || this == AUTH_ANY
     val isAlertScope get() = this == ALERTS || this == NO_ALERTS
+    val isUnreadScope get() = this == UNREAD || this == UNREAD_MAILS
 }
 
 /**
@@ -78,6 +82,7 @@ internal data class ListView(
             ListFilter.AUTH_LINKS in filters -> AuthFilter.LINKS
             else -> AuthFilter.OFF
         },
+        unreadMails = ListFilter.UNREAD_MAILS in filters,
         bySender = group == GroupMode.SENDER,
         byDomain = group == GroupMode.DOMAIN,
         alerts = when {
@@ -104,6 +109,7 @@ internal data class ListView(
             filter in filters -> filters - filter
             filter.isAuth -> filters.filterNot { it.isAuth }.toSet() + filter
             filter.isAlertScope -> filters.filterNot { it.isAlertScope }.toSet() + filter
+            filter.isUnreadScope -> filters.filterNot { it.isUnreadScope }.toSet() + filter
             else -> filters + filter
         },
     )

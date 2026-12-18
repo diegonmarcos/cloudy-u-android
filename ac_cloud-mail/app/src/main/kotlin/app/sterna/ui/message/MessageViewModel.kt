@@ -839,6 +839,12 @@ class MessageViewModel(application: Application) : AndroidViewModel(application)
 
     fun cancelExport() = exporter.cancel()
 
+    /** "Copy as Markdown" / "Copy as HTML": [onText] gets the text to put on the clipboard. */
+    fun copyExportText(format: app.sterna.export.ExportFormat, ownerId: String, onText: (String) -> Unit) =
+        exporter.copyText(
+            viewModelScope, format, _messages.value.firstOrNull { it.id == ownerId }, credentials(), onText,
+        ) { _actionStatus.value = it }
+
     /** "Export...": see [MessageExporter]. [uri] null = hand the file to the share sheet. */
     fun exportMessage(format: app.sterna.export.ExportFormat, uri: Uri?, ownerId: String) =
         exporter.start(

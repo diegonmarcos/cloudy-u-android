@@ -72,6 +72,29 @@ class ListViewSqlTest {
             ps.executeQuery().use { rs -> buildList { while (rs.next()) add(Triple(rs.getString("id"), rs.getInt("threadCount"), rs.getInt("groupUnread"))) } }
         }
 
+    // -- #2195 Unread Groups vs Unread Mails, grouped by domain -------------------------------
+
+    @Test fun `unread groups keeps a domain group with ALL its mails, read ones included, and drops groups with no unread`() {
+        insert("m6", null, "Echo", "z@read.org", 1, 0, 0, 0, 500)
+        val rows = groupedRows(unread = true, shape = ListShape(byDomain = true))
+        assertEquals(1, rows.size)
+        assertEquals(5, rows[0].second) // x.io holds m1..m5, read ones too
+        assertEquals(2, rows[0].third)
+    }
+
+    @Test fun `unread mails hides read mails inside the group and groups without unread mail`() {
+        insert("m6", null, "Echo", "z@read.org", 1, 0, 0, 0, 500)
+        val rows = groupedRows(unread = true, shape = ListShape(byDomain = true, unreadMails = true))
+        assertEquals(listOf(Triple("m4", 2, 2)), rows) // only m2 and m4 count; read.org is gone
+    }
+
+    @Test fun `unread mails also narrows the flat list and leaves the default shape's sql text untouched`() {
+        assertEquals(listOf("m4", "m2"), flat(unread = true, shape = ListShape(unreadMails = true)))
+        assertTrue(!conversationSql(1, SortOrder.DATE_DESC, true).contains("AND seen = 0\n"))
+        assertTrue(ListShape(unreadMails = true).whereSql("emails").contains("emails.seen = 0"))
+        assertEquals("", ListShape.NONE.whereSql("emails"))
+    }
+
     // -- grouping ----------------------------------------------------------------------------
 
     @Test fun `no grouping lists every message`() {

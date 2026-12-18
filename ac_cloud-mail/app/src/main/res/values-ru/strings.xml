@@ -246,6 +246,12 @@
     <string name="menu_section_text_tools">Текстовые инструменты</string>
     <string name="menu_section_sender">Отправитель</string>
     <string name="menu_section_more">Ещё</string>
+    <string name="menu_section_export">Export</string>
+    <string name="export_menu_save_as">Save as %1$s</string>
+    <string name="export_menu_share_as">Share as %1$s</string>
+    <string name="message_copy_markdown">Copy as Markdown</string>
+    <string name="message_copy_html">Copy as HTML</string>
+    <string name="message_export_copied">Copied</string>
     <string name="export_remote_images_note">Внешние изображения не включены.</string>
     <string name="export_save">Сохранить…</string>
     <string name="export_share">Поделиться…</string>
@@ -1312,6 +1318,8 @@
     <string name="list_reset_defaults">Сбросить по умолчанию</string>
     <string name="list_filter_starred">Только избранные</string>
     <string name="list_filter_unread">Только непрочитанные</string>
+    <string name="list_filter_unread_groups">Unread Groups</string>
+    <string name="list_filter_unread_mails">Unread Mails</string>
     <string name="list_filter_attachments">Только с вложениями</string>
     <string name="list_filter_auth_codes">Авторизация с кодами · G0 _ Auth, Ga Code</string>
     <string name="list_filter_auth_links">Ссылки авторизации · G0 _ Auth, Gb Link to auth</string>

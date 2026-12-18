@@ -43,6 +43,10 @@ import app.sterna.export.exportFileName
 
 internal fun exportFormatTag(f: ExportFormat) = "export_format_${f.name}"
 internal const val EXPORT_MENU_TAG = "export_menu_item"
+internal fun exportMenuSaveTag(f: ExportFormat) = "export_menu_save_${f.name}"
+internal fun exportMenuShareTag(f: ExportFormat) = "export_menu_share_${f.name}"
+internal const val EXPORT_COPY_MARKDOWN_TAG = "export_menu_copy_markdown"
+internal const val EXPORT_COPY_HTML_TAG = "export_menu_copy_html"
 
 /** The reader overflow's "Export..." entry. */
 @Composable
@@ -56,7 +60,7 @@ internal fun ExportMenuItem(onClick: () -> Unit) {
 }
 
 @Composable
-private fun formatTitle(f: ExportFormat) = stringResource(
+internal fun exportFormatTitle(f: ExportFormat) = stringResource(
     when (f) {
         ExportFormat.MHTML -> R.string.export_fmt_mhtml
         ExportFormat.ATTACHMENTS_ZIP -> R.string.export_fmt_zip
@@ -105,7 +109,7 @@ internal fun ExportSheetContent(
             ) {
                 RadioButton(selected = f == selected, onClick = null, enabled = on)
                 Column(Modifier.padding(start = MailMetrics.s12)) {
-                    Text(formatTitle(f), style = MaterialTheme.typography.bodyLarge)
+                    Text(exportFormatTitle(f), style = MaterialTheme.typography.bodyLarge)
                     Text(formatHint(f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

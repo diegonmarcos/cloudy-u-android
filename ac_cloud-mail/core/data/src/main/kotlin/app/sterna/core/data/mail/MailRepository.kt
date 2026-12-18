@@ -786,6 +786,8 @@ internal fun conversationSql(
     val notSnoozed = notSnoozedSql("emails")
     val notSnoozedOuter = notSnoozedSql("e")
     val having = if (unreadOnly) " HAVING MIN(seen) = 0" else ""
+    // #2195 "Unread Mails": the group's count and unread figure cover its unread members only.
+    val countUnreadOnly = if (shape.unreadMails) " AND seen = 0" else ""
     val orderBy = when (sort) {
         SortOrder.DATE_DESC -> "e.sortKey DESC"
         SortOrder.DATE_ASC -> "e.sortKey ASC"
@@ -811,7 +813,7 @@ internal fun conversationSql(
             SELECT accountId AS cacc, ${key("emails")} AS ckey, COUNT(*) AS threadCount,
                 SUM(CASE WHEN seen = 0 THEN 1 ELSE 0 END) AS groupUnread
             FROM emails
-            WHERE (($scopeC)$sentAlternatives) AND $notSnoozed
+            WHERE (($scopeC)$sentAlternatives) AND $notSnoozed$countUnreadOnly
             GROUP BY cacc, ckey
         ) c ON c.ckey = g.tkey AND c.cacc = g.gacc
         JOIN (

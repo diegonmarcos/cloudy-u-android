@@ -661,7 +661,9 @@ class InboxViewModel(
                 snoozed = repo.observeActiveSnoozed(),
                 fallbackAccountId = { store.load()?.id },
                 read = { accountId, folders, threadKey -> repo.observeThreadEmails(accountId, folders, threadKey) },
-            ).collect { live -> drawThreadMembers(live) }
+            ).combine(unreadMailsOnly) { live, onlyUnread ->
+                if (onlyUnread) live.mapValues { (_, members) -> members.filter { !it.isSeen } } else live
+            }.collect { live -> drawThreadMembers(live) }
         }
     }
 
@@ -1053,8 +1055,13 @@ class InboxViewModel(
 
     /** The unread filter of the view on screen (one of the four filters). */
     private val unreadOnly: StateFlow<Boolean> =
-        listView.map { ListFilter.UNREAD in it.filters }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD in listView.value.filters)
+        listView.map { ListFilter.UNREAD in it.filters || ListFilter.UNREAD_MAILS in it.filters }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD in listView.value.filters || ListFilter.UNREAD_MAILS in listView.value.filters)
+
+    /** #2195 "Unread Mails": the unfolded members of a group hide their read mails too. */
+    private val unreadMailsOnly: StateFlow<Boolean> =
+        listView.map { ListFilter.UNREAD_MAILS in it.filters }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD_MAILS in listView.value.filters)
 
     /** Multi-select mode: which messages are selected (empty + inactive = off). Account-qualified
      *  keys, not bare ids: the unified inbox can show two accounts' same-id rows, and a bare-id

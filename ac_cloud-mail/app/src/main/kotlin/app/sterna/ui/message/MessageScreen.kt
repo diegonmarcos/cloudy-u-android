@@ -101,6 +101,7 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Event
@@ -1045,6 +1046,14 @@ private fun MessageActions(
         // A cancelled picker (null) does nothing — no toast.
         if (uri != null) viewModel.exportSource(uri, exportName, exportFor)
     }
+    // #2195 Export section: one "Save as <format>" row per format. The format the picker was opened for is
+    // remembered here, like `exportFor` for the message; the ViewModel refuses a result for another page.
+    var exportFormatPending by rememberSaveable { mutableStateOf(app.sterna.export.ExportFormat.MHTML.name) }
+    val exportFormatLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("*/*"),
+    ) { uri ->
+        if (uri != null) viewModel.exportMessage(app.sterna.export.ExportFormat.valueOf(exportFormatPending), uri, exportFor)
+    }
     // "Export...": the sheet (format, then the system document picker or the share sheet) is its own
     // composable; `exportFor` remembers WHICH message the menu entry was tapped for.
     var exportSheet by rememberSaveable { mutableStateOf(false) }
@@ -1300,6 +1309,66 @@ private fun MessageActions(
                 enabled = translation.exists,
                 onClick = { menuOpen = false; viewModel.toggleTranslated() },
             )
+            // #2195 Export section, directly below Text tools: everything that used to sit in More as "Export...",
+            // "Save as .eml" and "Print" (each still its own row), then one Save and one Share row per export format,
+            // then the two copy rows. ExportMenuSectionTest pins that no export path was dropped.
+            MenuSectionTitle(R.string.menu_section_export)
+            ExportMenuItem { menuOpen = false; exportFor = active.emailId; exportSheet = true }
+            // Save the message as the server holds it (.eml); an encrypted message stays encrypted.
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.message_export_eml)) },
+                leadingIcon = { Icon(Icons.Filled.SaveAlt, contentDescription = null) },
+                onClick = { menuOpen = false; exportFor = active.emailId; exportLauncher.launch(exportName) },
+            )
+            // Print. The gesture itself is the page's: it has the body, the reading mode and
+            // the remote-image decision, this menu has none of them. Absent until the body is here.
+            if (printable) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.message_print)) },
+                    leadingIcon = { Icon(Icons.Filled.Print, contentDescription = null) },
+                    onClick = { menuOpen = false; viewModel.print() },
+                )
+            }
+            EXPORT_FORMATS.forEach { f ->
+                val formatOn = exportFormatEnabled(f, loaded.email)
+                DropdownMenuItem(
+                    modifier = Modifier.testTag(exportMenuSaveTag(f)),
+                    text = { Text(stringResource(R.string.export_menu_save_as, exportFormatTitle(f))) },
+                    leadingIcon = { Icon(Icons.Filled.SaveAlt, contentDescription = null) },
+                    enabled = formatOn,
+                    onClick = {
+                        menuOpen = false
+                        exportFor = active.emailId
+                        exportFormatPending = f.name
+                        exportFormatLauncher.launch(app.sterna.export.exportFileName(loaded.email.receivedAt, loaded.email.subject, f.ext))
+                    },
+                )
+                DropdownMenuItem(
+                    modifier = Modifier.testTag(exportMenuShareTag(f)),
+                    text = { Text(stringResource(R.string.export_menu_share_as, exportFormatTitle(f))) },
+                    leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                    enabled = formatOn,
+                    onClick = { menuOpen = false; viewModel.exportMessage(f, null, active.emailId) },
+                )
+            }
+            DropdownMenuItem(
+                modifier = Modifier.testTag(EXPORT_COPY_MARKDOWN_TAG),
+                text = { Text(stringResource(R.string.message_copy_markdown)) },
+                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    viewModel.copyExportText(app.sterna.export.ExportFormat.MARKDOWN, active.emailId) { clipboard.setText(AnnotatedString(it)) }
+                },
+            )
+            DropdownMenuItem(
+                modifier = Modifier.testTag(EXPORT_COPY_HTML_TAG),
+                text = { Text(stringResource(R.string.message_copy_html)) },
+                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    viewModel.copyExportText(app.sterna.export.ExportFormat.HTML, active.emailId) { clipboard.setText(AnnotatedString(it)) }
+                },
+            )
             val unsubscribeOffered = offeredUnsubscribeAction(unsubscribe, unsubscribeState)
             if (senderEmail != null || !showRemote || unsubscribeOffered != null || !isOutgoingFolder(folderRole)) {
                 MenuSectionTitle(R.string.menu_section_sender)
@@ -1397,22 +1466,6 @@ private fun MessageActions(
                 leadingIcon = { Icon(Icons.Filled.Code, contentDescription = null) },
                 onClick = { menuOpen = false; viewModel.viewHeaders() },
             )
-            ExportMenuItem { menuOpen = false; exportFor = active.emailId; exportSheet = true }
-            // Save the message as the server holds it (.eml); an encrypted message stays encrypted.
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.message_export_eml)) },
-                leadingIcon = { Icon(Icons.Filled.SaveAlt, contentDescription = null) },
-                onClick = { menuOpen = false; exportFor = active.emailId; exportLauncher.launch(exportName) },
-            )
-            // Print, last. The gesture itself is the page's: it has the body, the reading mode and
-            // the remote-image decision, this menu has none of them. Absent until the body is here.
-            if (printable) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.message_print)) },
-                    leadingIcon = { Icon(Icons.Filled.Print, contentDescription = null) },
-                    onClick = { menuOpen = false; viewModel.print() },
-                )
-            }
         }
     }
     // The label surface (part five). Fed the SERVER's membership set, never the cached row's single

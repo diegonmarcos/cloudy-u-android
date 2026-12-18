@@ -50,7 +50,7 @@ class ListViewControlsTest {
             listOf(
                 "GROUP_SUBJECT", "GROUP_SENDER", "GROUP_DOMAIN", "GROUP_NONE",
                 "RANK_NEWEST", "RANK_SENDER", "RANK_SUBJECT",
-                "FILTER_ALL", "FILTER_STARRED", "FILTER_UNREAD", "FILTER_ATTACHMENTS",
+                "FILTER_ALL", "FILTER_STARRED", "FILTER_UNREAD", "FILTER_UNREAD_MAILS", "FILTER_ATTACHMENTS",
                 "FILTER_AUTH_CODES", "FILTER_AUTH_LINKS", "FILTER_AUTH_ANY",
                 "FILTER_ALERTS", "FILTER_NO_ALERTS", "RESET_DEFAULTS",
             ),
@@ -76,7 +76,7 @@ class ListViewControlsTest {
         val actions = ListViewActions({ ran += "g:$it" }, { ran += "r:$it" }, { ran += "f:$it" })
         ListViewFunction.entries.forEach { it.run(actions) }
         // Reset is not a filter: with no onReset wired it adds nothing here.
-        assertEquals(16, ran.size)
+        assertEquals(17, ran.size)
         assertEquals("g:SUBJECT", ran.first())
         assertEquals("f:NO_ALERTS", ran.last())
         var reset = 0

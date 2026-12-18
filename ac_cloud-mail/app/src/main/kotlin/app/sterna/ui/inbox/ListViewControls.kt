@@ -86,7 +86,8 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
     RANK_SUBJECT(ListViewGroup.RANK, R.string.list_rank_subject),
     FILTER_ALL(ListViewGroup.FILTER, R.string.list_filter_all),
     FILTER_STARRED(ListViewGroup.FILTER, R.string.list_filter_starred),
-    FILTER_UNREAD(ListViewGroup.FILTER, R.string.list_filter_unread),
+    FILTER_UNREAD(ListViewGroup.FILTER, R.string.list_filter_unread_groups),
+    FILTER_UNREAD_MAILS(ListViewGroup.FILTER, R.string.list_filter_unread_mails),
     FILTER_ATTACHMENTS(ListViewGroup.FILTER, R.string.list_filter_attachments),
     FILTER_AUTH_CODES(ListViewGroup.FILTER, R.string.list_filter_auth_codes),
     FILTER_AUTH_LINKS(ListViewGroup.FILTER, R.string.list_filter_auth_links),
@@ -126,6 +127,7 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
         FILTER_ALL -> ui.filters.isEmpty()
         FILTER_STARRED -> ListFilter.STARRED in ui.filters
         FILTER_UNREAD -> ListFilter.UNREAD in ui.filters
+        FILTER_UNREAD_MAILS -> ListFilter.UNREAD_MAILS in ui.filters
         FILTER_ATTACHMENTS -> ListFilter.ATTACHMENTS in ui.filters
         FILTER_AUTH_CODES -> ListFilter.AUTH_CODES in ui.filters
         FILTER_AUTH_LINKS -> ListFilter.AUTH_LINKS in ui.filters
@@ -146,6 +148,7 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
         FILTER_ALL -> actions.onFilter(ListFilter.ALL)
         FILTER_STARRED -> actions.onFilter(ListFilter.STARRED)
         FILTER_UNREAD -> actions.onFilter(ListFilter.UNREAD)
+        FILTER_UNREAD_MAILS -> actions.onFilter(ListFilter.UNREAD_MAILS)
         FILTER_ATTACHMENTS -> actions.onFilter(ListFilter.ATTACHMENTS)
         FILTER_AUTH_CODES -> actions.onFilter(ListFilter.AUTH_CODES)
         FILTER_AUTH_LINKS -> actions.onFilter(ListFilter.AUTH_LINKS)

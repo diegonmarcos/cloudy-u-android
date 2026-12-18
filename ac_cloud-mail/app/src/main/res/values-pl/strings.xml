@@ -246,6 +246,12 @@
     <string name="menu_section_text_tools">Narzędzia tekstowe</string>
     <string name="menu_section_sender">Nadawca</string>
     <string name="menu_section_more">Więcej</string>
+    <string name="menu_section_export">Export</string>
+    <string name="export_menu_save_as">Save as %1$s</string>
+    <string name="export_menu_share_as">Share as %1$s</string>
+    <string name="message_copy_markdown">Copy as Markdown</string>
+    <string name="message_copy_html">Copy as HTML</string>
+    <string name="message_export_copied">Copied</string>
     <string name="export_remote_images_note">Obrazy zdalne nie są dołączone.</string>
     <string name="export_save">Zapisz…</string>
     <string name="export_share">Udostępnij…</string>
@@ -1309,6 +1315,8 @@
     <string name="list_reset_defaults">Przywróć domyślne</string>
     <string name="list_filter_starred">Tylko oznaczone gwiazdką</string>
     <string name="list_filter_unread">Tylko nieprzeczytane</string>
+    <string name="list_filter_unread_groups">Unread Groups</string>
+    <string name="list_filter_unread_mails">Unread Mails</string>
     <string name="list_filter_attachments">Tylko z załącznikami</string>
     <string name="list_filter_auth_codes">Auth z kodami · G0 _ Auth, Ga Code</string>
     <string name="list_filter_auth_links">Linki auth · G0 _ Auth, Gb Link to auth</string>

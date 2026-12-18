@@ -246,6 +246,12 @@
     <string name="menu_section_text_tools">Teksthulpmiddelen</string>
     <string name="menu_section_sender">Afzender</string>
     <string name="menu_section_more">Meer</string>
+    <string name="menu_section_export">Export</string>
+    <string name="export_menu_save_as">Save as %1$s</string>
+    <string name="export_menu_share_as">Share as %1$s</string>
+    <string name="message_copy_markdown">Copy as Markdown</string>
+    <string name="message_copy_html">Copy as HTML</string>
+    <string name="message_export_copied">Copied</string>
     <string name="export_remote_images_note">Externe afbeeldingen zijn niet inbegrepen.</string>
     <string name="export_save">Opslaan…</string>
     <string name="export_share">Delen…</string>
@@ -1290,6 +1296,8 @@
     <string name="list_reset_defaults">Standaardwaarden herstellen</string>
     <string name="list_filter_starred">Alleen met ster</string>
     <string name="list_filter_unread">Alleen ongelezen</string>
+    <string name="list_filter_unread_groups">Unread Groups</string>
+    <string name="list_filter_unread_mails">Unread Mails</string>
     <string name="list_filter_attachments">Alleen met bijlagen</string>
     <string name="list_filter_auth_codes">Auth met codes · G0 _ Auth, Ga Code</string>
     <string name="list_filter_auth_links">Auth-links · G0 _ Auth, Gb Link to auth</string>

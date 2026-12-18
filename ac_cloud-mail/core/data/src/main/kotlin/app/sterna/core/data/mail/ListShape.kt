@@ -26,12 +26,15 @@ data class ListShape(
     /** One side of the Alerts split ([InboxSplit]); [alertRules] must be set for it to narrow. */
     val alerts: AlertScope = AlertScope.ALL,
     val alertRules: InboxSplitRules? = null,
+    /** #2195 "Unread Mails": read mails are hidden inside every group as well (the group, its count and its members). */
+    val unreadMails: Boolean = false,
 ) {
     /** Grouped by who sent it (an address or a domain), so the Sent folders add nothing to a group. */
     val bySenderOrDomain: Boolean get() = bySender || byDomain
 
     /** The extra WHERE terms for rows of [table] (each begins with " AND "), constants only. */
     fun whereSql(table: String): String = buildString {
+        if (unreadMails) append(" AND $table.seen = 0")
         if (starred) append(" AND $table.flagged = 1")
         if (attachments) append(" AND $table.hasAttachment = 1")
         if (auth != AuthFilter.OFF) append(" AND $table.authClass IN (${auth.classes.joinToString { it.value.toString() }})")

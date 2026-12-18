@@ -139,6 +139,49 @@ internal class MessageExporter(private val app: Application, private val repo: M
         }
     }
 
+    /**
+     * "Copy as Markdown" / "Copy as HTML" (#2195): the SAME builders the file export uses, handed to [onText]
+     * instead of a document. Only the two text formats exist here; nothing is written to disk.
+     */
+    fun copyText(
+        scope: CoroutineScope,
+        format: ExportFormat,
+        msg: ThreadMessage?,
+        credentials: AccountCredentials?,
+        onText: (String) -> Unit,
+        say: (String) -> Unit,
+    ) {
+        require(format == ExportFormat.MARKDOWN || format == ExportFormat.HTML) { "text export only" }
+        scope.launch {
+            try {
+                if (msg == null) { say(app.getString(R.string.status_action_failed)); return@launch }
+                val creds = credentials ?: error(app.getString(R.string.status_no_saved_account))
+                val email = msg.body ?: msg.header
+                val subject = (email.subject ?: msg.header.subject)?.takeIf { it.isNotBlank() }
+                    ?: app.getString(R.string.message_no_subject)
+                val selfContained = msg.copy(inlineImages = repo.selfContainedInlineImages(msg.inlineImages))
+                val exportMsg = exportMessageOf(selfContained, email, subject, app.getString(R.string.message_no_content), repo, creds)
+                val labels = ExportLabels(
+                    from = app.getString(R.string.participants_from),
+                    to = app.getString(R.string.participants_to),
+                    cc = app.getString(R.string.participants_cc),
+                    date = app.getString(R.string.compose_forward_date),
+                    attachments = app.getString(R.string.export_md_attachments),
+                )
+                val text = withContext(Dispatchers.IO) {
+                    if (format == ExportFormat.MARKDOWN) buildMarkdown(exportMsg, labels)
+                    else buildSelfContainedHtml(exportMsg, labels, selfContained.inlineImages)
+                }
+                onText(text)
+                say(app.getString(R.string.message_export_copied))
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                say(readFailureStringRes(t)?.let { app.getString(it) } ?: app.getString(R.string.message_export_failed, t.message ?: "error"))
+            }
+        }
+    }
+
     /** The document's name as its provider reports it (it may have been renamed in the picker), else [fallback]. */
     private suspend fun displayNameOf(uri: Uri, fallback: String): String = withContext(Dispatchers.IO) {
         runCatching {
