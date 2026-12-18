@@ -53,19 +53,22 @@ jobs:
           node ./scripts/generate-assets.js
           cp node_modules/@mattermost/compass-icons/font/compass-icons.ttf assets/fonts/
       - name: The push-open tests pass
-        run: npx jest --runInBand app/utils/notification/retry.test.ts app/actions/remote/entry/notification.test.ts
+        timeout-minutes: 15
+        run: npx jest --runInBand --verbose --forceExit app/utils/notification/retry.test.ts app/actions/remote/entry/notification.test.ts
       - name: The offline push-open test fails on the code before the fix
+        timeout-minutes: 15
         run: |
           set -u
           git fetch --depth=1 origin 481c8cf9308ea2f753b938ee1ad32f7df0c378a8
           git show 481c8cf9308ea2f753b938ee1ad32f7df0c378a8:ac_cloud-chat/app/actions/remote/entry/notification.ts > app/actions/remote/entry/notification.ts
-          if npx jest --runInBand app/actions/remote/entry/notification.test.ts -t 'offline push open'; then
+          if npx jest --runInBand --forceExit app/actions/remote/entry/notification.test.ts -t 'offline push open'; then
             echo "::error::the offline push-open test passed on the old code, so it proves nothing"
             exit 1
           fi
           echo "red on the old code, as required"
           git checkout -- app/actions/remote/entry/notification.ts
       - name: The whole jest suite
+        timeout-minutes: 45
         env:
           NODE_OPTIONS: --max_old_space_size=6000
         run: npx jest --runInBand --silent --forceExit
