@@ -60,7 +60,10 @@ class GhActionsProxy2140Test {
         assertNotNull(GhActions.proxyRoute("commits", "ac_cloud-store", 1, 30))   // no path filter
         assertNotNull(GhActions.proxyRoute("commits", null, 2, 30))                // no page parameter
         assertNotNull(GhActions.proxyRoute("commits", null, 1, 51))                // its ceiling is 50 rows
-        assertTrue(GhActions.proxyRoute("runs")!!.contains("no run id"))            // the runs rows are too reduced for the Actions and Builds views
+        assertNull(GhActions.proxyRoute("runs", null, 1, 100))                      // the runs rows now carry id, sha and times: two proxy pages of 50
+        assertNotNull(GhActions.proxyRoute("runs", null, 1, 75))                    // a page size the proxy cannot tile
+        assertNull(GhActions.proxyRoute("jobs")); assertNull(GhActions.proxyRoute("logs")); assertNull(GhActions.proxyRoute("contents"))
+        assertNotNull(GhActions.proxyRoute("commit-detail"))                        // no such route
     }
 
     @Test fun `a proxy answer is read into the same commits GitHub's own answer would give`() {

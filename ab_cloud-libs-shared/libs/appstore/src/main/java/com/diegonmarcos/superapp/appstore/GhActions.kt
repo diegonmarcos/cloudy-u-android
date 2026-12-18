@@ -362,6 +362,8 @@ object GhActions {
         val rd = current.get()
         val prev = RemoteCache.get(url)
         if (rd?.cacheOnly == true) { prev ?: throw NotCached(url); rd.saw(prev.fetchedAt); return prev.body }
+        // #2140 P6 the fleet git-proxy first (before the quota gate: a closed GitHub door is no reason not to ask it), GitHub on any miss
+        viaProxy(url)?.let { body -> val now = clock(); RemoteCache.put(url, null, body, now); rd?.saw(now); return body }
         // #2141 a quota refusal closes only the host that refused (the API's is no reason to refuse raw.githubusercontent.com)
         blocked?.let { b ->
             if (b.host != URL(url).host) return@let
@@ -398,6 +400,7 @@ object GhActions {
 
     /** The error lines of one job's log, streamed; throws when GitHub will not serve the log to this reader (it needs a token). */
     fun jobLogErrors(jobId: Long, max: Int = 12): List<String> {
+        logErrorsViaProxy(jobId, max)?.let { return it }
         val c = URL("$API/actions/jobs/$jobId/logs").openConnection() as HttpURLConnection
         try {
             c.instanceFollowRedirects = true; c.connectTimeout = 10_000; c.readTimeout = 30_000
@@ -471,16 +474,18 @@ object GhActions {
     @Volatile var proxyBearer: () -> String = { FeedViewer.fleetBearer() }
 
     /**
-     * Why the proxy cannot carry a read. Routes it HAS: the first page of the commit list with no path filter. Routes it has NOT: commit detail, the
-     * tree, file contents, jobs, logs, annotations, a filtered or paged commit list, and every runs read of this reader: the proxy's runs rows
-     * carry only {name, display_title, status, conclusion, created_at, html_url, path} (no run id, number, event, sha or start / update times) and
-     * it filters by neither status, workflow nor branch and has no page parameter, while the Actions and Builds views are built on exactly those.
-     * A read answered by GitHub says so here instead of pretending to be proxied.
+     * Why the proxy cannot carry a read (null = it can). Routes it HAS: the first page of the commit list with no path filter; the runs list with
+     * its status / workflow / branch / page filters (page sizes up to 100 are two proxy pages of 50); the jobs of a run; the contents of a path
+     * (the Files tree and a file's preview); a job's log. Routes it has NOT: commit detail and check-run annotations. A read answered by GitHub
+     * says so here instead of pretending to be proxied.
      */
     fun proxyRoute(kind: String, path: String? = null, page: Int = 1, perPage: Int = 30): String? = when {
-        kind != "commits" -> "the git-proxy's $kind rows carry no run id, number, event, sha or times and it has no status, workflow or page filter"
+        kind == "runs" -> if (perPage in 1..PROXY_MAX_PER_PAGE || perPage % PROXY_MAX_PER_PAGE == 0 && perPage > 0) null
+            else "the git-proxy serves runs in pages of at most $PROXY_MAX_PER_PAGE rows"
+        kind == "jobs" || kind == "logs" || kind == "contents" -> null
+        kind != "commits" -> "the git-proxy has no $kind route"
         !path.isNullOrEmpty() -> "the git-proxy does not filter commits by path"
-        page != 1 -> "the git-proxy has no page parameter"
+        page != 1 -> "the git-proxy has no page parameter for commits"
         perPage !in 1..PROXY_MAX_PER_PAGE -> "the git-proxy serves at most $PROXY_MAX_PER_PAGE rows"
         else -> null
     }
@@ -499,27 +504,133 @@ object GhActions {
 
     /** Which leg answered the last commit list, and why the proxy was passed over; "" before any read. Never carries the bearer. */
     @Volatile var lastCommitsLeg: String = ""
-    fun routeLine(): String = lastCommitsLeg
+    private val legs = ConcurrentHashMap<String, String>()
+    private fun leg(kind: String, text: String) { legs[kind] = text; if (kind == "commits") lastCommitsLeg = text }
+    /** Which leg answered the last read of [kind] (commits, runs, jobs, contents, logs): "fleet git-proxy" or "GitHub (why)"; "" before any read. */
+    fun routeLine(kind: String = "commits"): String = if (kind == "commits") lastCommitsLeg else legs[kind].orEmpty()
+
+    /** The proxy's repo root and the fleet bearer, or null (with the leg line of [kind] saying why GitHub is asked directly). The bearer is read here and nowhere else. */
+    private fun proxyEndpoint(kind: String): Pair<String, String>? {
+        val bearer = runCatching { proxyBearer() }.getOrDefault("").trim()
+        if (bearer.isEmpty()) { leg(kind, "GitHub (not signed in to the fleet, so the git-proxy was not asked)"); return null }
+        val base = runCatching { proxyBase() }.getOrDefault("").trim().trimEnd('/')
+        if (base.isEmpty() || !base.endsWith("/$REPO")) { leg(kind, "GitHub (the feed declaration names no git-proxy for this repo)"); return null }
+        return base to bearer
+    }
+
+    private fun proxyGet(url: String, bearer: String): String =
+        SourceResolver.getBody(url, mapOf("Authorization" to "Bearer $bearer")) ?: throw SourceResolver.HttpStatus(404, url, "HTTP 404 from $url")
 
     internal fun commitsViaProxy(perPage: Int): String? {
-        val bearer = runCatching { proxyBearer() }.getOrDefault("").trim()
-        if (bearer.isEmpty()) { lastCommitsLeg = "GitHub (not signed in to the fleet, so the git-proxy was not asked)"; return null }
-        val base = runCatching { proxyBase() }.getOrDefault("").trim().trimEnd('/')
-        if (base.isEmpty() || !base.endsWith("/$REPO")) { lastCommitsLeg = "GitHub (the feed declaration names no git-proxy for this repo)"; return null }
+        val (base, bearer) = proxyEndpoint("commits") ?: return null
         val url = "$base/commits?per_page=$perPage"
         val rd = current.get()
         if (rd?.cacheOnly == true) return null   // the cache holds the answer under GitHub's url (written below), so a cache-only read goes to [get]
         return try {
-            val raw = SourceResolver.getBody(url, mapOf("Authorization" to "Bearer $bearer")) ?: throw SourceResolver.HttpStatus(404, url, "HTTP 404 from $url")
-            val body = proxyCommitsAsGithub(raw)
+            val body = proxyCommitsAsGithub(proxyGet(url, bearer))
             val now = clock()
             RemoteCache.put(githubCommitsUrl(perPage, 1, null), null, body, now); rd?.saw(now)
-            lastCommitsLeg = "fleet git-proxy"
+            leg("commits", "fleet git-proxy")
             body
         } catch (e: Exception) {
-            lastCommitsLeg = "GitHub (fleet git-proxy failed: ${FeedViewer.explain(e).take(160)})"
+            leg("commits", "GitHub (fleet git-proxy failed: ${FeedViewer.explain(e).take(160)})")
             null
         }
+    }
+
+    /** One GitHub API read, mapped onto the proxy: the kind, the proxy urls (relative to the repo root) and how to turn the answers into GitHub's own body. */
+    internal class ProxyPlan(val kind: String, val paths: List<String>, val toGithub: (List<String>) -> String)
+
+    private fun qs(url: String): Map<String, String> = url.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate {
+        java.net.URLDecoder.decode(it.substringBefore('='), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter('=', ""), "UTF-8")
+    }
+    private fun q(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+
+    /** GitHub's runs list from the proxy's page(s): the proxy's `started_at` is GitHub's `run_started_at`. */
+    internal fun proxyRunsAsGithub(bodies: List<String>): String {
+        val out = JSONArray()
+        for (b in bodies) {
+            val a = JSONObject(b).optJSONArray("runs") ?: throw IOException("the git-proxy answered without its runs list")
+            for (i in 0 until a.length()) {
+                val r = a.optJSONObject(i) ?: continue
+                if (r.has("started_at")) r.put("run_started_at", r.get("started_at"))
+                out.put(r)
+            }
+        }
+        return JSONObject().put("total_count", out.length()).put("workflow_runs", out).toString()
+    }
+
+    /** GitHub's contents body from the proxy's: a directory is GitHub's array of entries, a file the object itself (parseTree / parseFile read the same keys). */
+    internal fun proxyContentsAsGithub(body: String): String {
+        val o = JSONObject(body)
+        if (o.optString("type") != "dir") return body
+        return (o.optJSONArray("entries") ?: JSONArray()).toString()
+    }
+
+    /** The proxy route for a GitHub API url this reader builds, or a [String] reason when it has none. */
+    internal fun proxyPlan(url: String): Any {
+        val root = "$API/"
+        if (!url.startsWith(root)) return "not a read of $REPO"
+        val rest = url.removePrefix(root); val path = rest.substringBefore('?'); val p = qs(rest)
+        val runsOf = Regex("^actions/(?:workflows/([^/]+)/)?runs$").matchEntire(path)
+        val jobsOf = Regex("^actions/runs/([0-9]+)/jobs$").matchEntire(path)
+        return when {
+            runsOf != null -> {
+                val per = p["per_page"]?.toIntOrNull() ?: 30; val page = p["page"]?.toIntOrNull() ?: 1
+                proxyRoute("runs", null, page, per)?.let { return it }
+                val step = minOf(per, PROXY_MAX_PER_PAGE); val k = per / step
+                val f = buildString {
+                    runsOf.groupValues[1].takeIf { it.isNotEmpty() }?.let { append("&workflow=").append(q(java.net.URLDecoder.decode(it, "UTF-8"))) }
+                    p["branch"]?.let { append("&branch=").append(q(it)) }
+                    p["status"]?.let { append("&status=").append(q(it)) }
+                }
+                ProxyPlan("runs", (0 until k).map { i -> "runs?per_page=$step&page=${(page - 1) * k + i + 1}$f" }, ::proxyRunsAsGithub)
+            }
+            jobsOf != null -> ProxyPlan("jobs", listOf("runs/${jobsOf.groupValues[1]}/jobs")) { it.single() }
+            path.startsWith("contents") -> {
+                val sub = path.removePrefix("contents").trimStart('/').split('/').filter { it.isNotEmpty() }.joinToString("/") { java.net.URLDecoder.decode(it, "UTF-8") }
+                ProxyPlan("contents", listOf("contents?path=${q(sub)}" + (p["ref"]?.let { "&ref=${q(it)}" } ?: "")), { proxyContentsAsGithub(it.single()) })
+            }
+            else -> "the git-proxy has no route for ${path.substringBefore('/')}"
+        }
+    }
+
+    /** The GitHub-shaped answer to [url] from the git-proxy, or null (the leg line of its kind says why GitHub is asked instead). Never throws: the proxy is an optimisation. */
+    private fun viaProxy(url: String): String? {
+        val plan = proxyPlan(url)
+        if (plan !is ProxyPlan) {
+            val kind = Regex("^actions/(?:workflows/[^/]+/)?runs$").let { if (it.matches(url.removePrefix("$API/").substringBefore('?'))) "runs" else "other" }
+            if (kind != "other") leg(kind, "GitHub ($plan)")
+            return null
+        }
+        val (base, bearer) = proxyEndpoint(plan.kind) ?: return null
+        return try {
+            val body = plan.toGithub(plan.paths.map { proxyGet("$base/$it", bearer) })
+            leg(plan.kind, "fleet git-proxy")
+            body
+        } catch (e: Exception) {
+            leg(plan.kind, "GitHub (fleet git-proxy failed: ${FeedViewer.explain(e).take(160)})")
+            null
+        }
+    }
+
+    /** The error lines of one job's log from the git-proxy's log route (the tail it keeps, scrubbed of secrets), or null when the proxy cannot serve it. */
+    private fun logErrorsViaProxy(jobId: Long, max: Int): List<String>? {
+        val (base, bearer) = proxyEndpoint("logs") ?: return null
+        val url = "$base/jobs/$jobId/logs"
+        val c = URL(url).openConnection() as HttpURLConnection
+        return try {
+            c.instanceFollowRedirects = true; c.connectTimeout = 10_000; c.readTimeout = 30_000
+            c.setRequestProperty("Authorization", "Bearer $bearer")
+            val code = c.responseCode
+            if (code !in 200..299) throw SourceResolver.HttpStatus(code, url, "HTTP $code from $url")
+            val lines = c.inputStream.bufferedReader().useLines { errorLines(it, max) }
+            leg("logs", "fleet git-proxy")
+            lines
+        } catch (e: Exception) {
+            leg("logs", "GitHub (fleet git-proxy failed: ${FeedViewer.explain(e).take(160)})")
+            null
+        } finally { c.disconnect() }
     }
 
     private fun githubCommitsUrl(perPage: Int, page: Int, path: String?) =
