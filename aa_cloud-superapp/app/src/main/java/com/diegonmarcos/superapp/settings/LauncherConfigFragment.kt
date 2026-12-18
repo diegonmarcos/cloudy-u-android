@@ -377,6 +377,7 @@ class LauncherConfigFragment : KitComposeFragment() {
         override fun flipToggle(item: LauncherSettingsPrefs.Item, on: Boolean) {
             this@LauncherConfigFragment.flipToggle(item, on, LauncherSettingsPrefs(requireContext()))
         }
+        override fun backgroundChanged() { onToggleChanged(); repaintFromStore() }
         override fun flipMaster(groupId: String, on: Boolean) { this@LauncherConfigFragment.flipMaster(groupId, on) }
         override fun applyBrightness(value: Int) { applySystemBrightness(requireContext(), value) }
         override fun applyScale() { SystemDisplay.applyScale(requireContext()) }
@@ -391,14 +392,12 @@ class LauncherConfigFragment : KitComposeFragment() {
         override fun epoch(): Int = repaintEpoch
     }
 
-    /** #2169 the body of a panel SECTION item: the three that keep their own rows (Battery Hunger, the Display controls, the Background). */
+    /** #2169 the body of a panel SECTION item: the two that keep their own rows (Battery Hunger, the Display controls); the Background is dropdown rows in Actions > All since the #2177 follow-up, and Configs > Launcher > UI > Background still draws [BackgroundSection]. */
     @Composable
     internal fun PanelSectionBody(item: PanelItem) {
-        val settingsPrefs = remember { LauncherSettingsPrefs(requireContext()) }
         when (item.id) {
             ActionsPanel.SEC_BATTERY_HUNGER -> com.diegonmarcos.superapp.bgpolicy.BatteryHungerPanel(requireActivity())
             ActionsPanel.SEC_DISPLAY -> DisplayControlsSection()
-            ActionsPanel.SEC_BACKGROUND -> BackgroundSection(settingsPrefs, repaintEpoch)
         }
     }
 

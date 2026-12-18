@@ -12,8 +12,8 @@ import com.diegonmarcos.superapp.configs.DeviceControls
  *   - the device controls of build.json::ui.control_panel (DeviceControls.groups), one item per id; the home group's tab names the page
  *   - the launcher switches of ui.launcher_settings.toggles, their group's tab names the page; a switch that is ALSO a control (all_anim,
  *     haptics, edge_menus read the very same store) is the control, so it is drawn once
- *   - the sliders, the icons-per-row steppers, the screensavers, the battery master, the default-launcher action, the three sections that
- *     keep their own rows (Battery Hunger, the Display controls, the animated Background)
+ *   - the sliders, the icons-per-row steppers, the screensavers, the battery master, the default-launcher action, the two sections that
+ *     keep their own rows (Battery Hunger, the Display controls; the animated Background is dropdown rows)
  *   - the volume slider, its mute button and the three Android settings buttons: new on this page (read live through AudioManager)
  *   - three status columns (SIM / network, battery / power, VPN / mesh): read-only, on All only, not actions
  */
@@ -55,6 +55,8 @@ enum class PanelOrigin {
     CONTROL, TOGGLE, MASTER, BRIGHTNESS, VOLUME, MUTE, SCALE, SAVER_TIMEOUT, STEPPER, SAVER, PRESET, DEFAULT_LAUNCHER, OPEN, SECTION, INFO,
     /** #2177 a round toggle the One UI panel has and no control declares: Cast and Screen lock, read live from the platform */
     QUICK,
+    /** #2177 follow-up: one setting of the animated Background (switch, cadence, shape pick, cycle member); [PanelItem.id] says which */
+    BACKGROUND,
 }
 
 /**
@@ -89,6 +91,8 @@ object ActionsPanel {
         val scale: LauncherSettingsPrefs.Slider,
         val brightness: LauncherSettingsPrefs.Slider,
         val saverTimeout: LauncherSettingsPrefs.Slider,
+        /** the animated Background declaration: its settings are dropdown rows (null in a test that declares none) */
+        val background: LauncherSettingsPrefs.Background? = null,
         /** does this control need the ADB shell channel (a broker round trip, a shell write) */
         val shellDependent: (String) -> Boolean,
     ) {
@@ -97,6 +101,7 @@ object ActionsPanel {
                 DeviceControls.groups, DeviceControls.homeTab,
                 LauncherSettingsPrefs.Config.toggles, LauncherSettingsPrefs.Config.groups, LauncherSettingsPrefs.Config.screensavers,
                 LauncherSettingsPrefs.Config.scale, LauncherSettingsPrefs.Config.brightness, LauncherSettingsPrefs.Config.screensaverTimeout,
+                background = LauncherSettingsPrefs.Config.background,
             ) { id -> id in SHELL_CONTROLS || DeviceControls.homeTab[id] == "security" }
         }
     }
@@ -115,7 +120,13 @@ object ActionsPanel {
     const val DEFAULT_LAUNCHER = "launcher:default"
     const val SEC_BATTERY_HUNGER = "battery_hunger"
     const val SEC_DISPLAY = "display_controls"
-    const val SEC_BACKGROUND = "background"
+    /** #2177 follow-up: the animated Background settings, one dropdown row each (the section that drew them as a table is gone) */
+    const val BG_ENABLED = "bg:enabled"
+    const val BG_AUTO_ROTATE = "bg:auto_rotate"
+    const val BG_CYCLE = "bg:cycle"
+    const val BG_MINUTES = "bg:minutes"
+    fun bgPickId(shape: String) = "bg:shape:$shape"
+    fun bgMemberId(shape: String) = "bg:member:$shape"
     const val INFO_SIM = "info:sim"
     const val INFO_POWER = "info:power"
     const val INFO_VPN = "info:vpn"
@@ -212,7 +223,18 @@ object ActionsPanel {
             "Drainers since the last charge and the background policy.", "ic_battery", needsShell = true))
         add(PanelItem(SEC_DISPLAY, PanelKind.SECTION, PanelTopic.UI, PanelOrigin.SECTION, "Display controls", "Scale, font size and zoom size.",
             "ic_ctl_brightness", needsShell = true))
-        add(PanelItem(SEC_BACKGROUND, PanelKind.SECTION, PanelTopic.UI, PanelOrigin.SECTION, "Background", "The animated launcher backdrop.", "ic_home"))
+        // ── the animated Background: every switch, the cadence and each shape as a row (the dropdown), not a section ──
+        i.background?.let { b ->
+            add(PanelItem(BG_ENABLED, PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, b.enableLabel, b.enableSubtitle, "ic_home"))
+            add(PanelItem(BG_AUTO_ROTATE, PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, b.autoRotateLabel, b.autoRotateSubtitle, "ic_home"))
+            add(PanelItem(BG_CYCLE, PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, b.cycleEnableLabel, b.cycleEnableSubtitle, "ic_home"))
+            add(PanelItem(BG_MINUTES, PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, b.cycleMinutes.label, b.cycleMinutes.subtitle, "ic_home",
+                min = b.cycleMinutes.min, max = b.cycleMinutes.max))
+            for (sh in b.shapes) add(PanelItem(bgPickId(sh.id), PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, "Background shape: ${sh.label}",
+                (if (sh.dim == 4) "4D" else "3D") + (if (sh.composition.isNotBlank()) " · ${sh.composition}" else ""), "ic_home"))
+            for (sh in b.shapes) add(PanelItem(bgMemberId(sh.id), PanelKind.ROUND, PanelTopic.UI, PanelOrigin.BACKGROUND, "In the auto-cycle: ${sh.label}",
+                "Ticked shapes take part in the auto-cycle rotation.", "ic_home"))
+        }
 
         // ── the status card: not actions, on All only ──
         add(PanelItem(INFO_SIM, PanelKind.INFO, null, PanelOrigin.INFO, "SIM and network", "", "ic_ctl_mobile_data"))

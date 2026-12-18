@@ -142,7 +142,7 @@ class OneUiPanelTest : KitPageHarness() {
         for (pr in frozen("slider_presets")) assertTrue(pr, plan.shortcuts.any { it.origin == PanelOrigin.PRESET && it.label == pr })
         assertEquals(setOf(ActionsPanel.ICONS_CLOUD, ActionsPanel.ICONS_PHONE), plan.steppers.map { it.id }.toSet())
         assertTrue(plan.launch.any { it.id == ActionsPanel.DEFAULT_LAUNCHER })
-        assertEquals(setOf(ActionsPanel.SEC_BATTERY_HUNGER, ActionsPanel.SEC_DISPLAY, ActionsPanel.SEC_BACKGROUND), plan.sections.map { it.id }.toSet())
+        assertEquals(setOf(ActionsPanel.SEC_BATTERY_HUNGER, ActionsPanel.SEC_DISPLAY), plan.sections.map { it.id }.toSet())
         assertEquals(setOf(ActionsPanel.INFO_SIM, ActionsPanel.INFO_POWER, ActionsPanel.INFO_VPN), plan.status.map { it.id }.toSet())
         // the four cards of the old page are still pill items: Wi-Fi and Bluetooth on top, Mobile data and the WireGuard mesh below
         assertEquals(setOf("mobile_data", "mesh"), plan.morePills.filter { it.origin == PanelOrigin.CONTROL }.map { it.id }.toSet())
@@ -153,6 +153,48 @@ class OneUiPanelTest : KitPageHarness() {
             "Developer options")) assertTrue("$label is not a dropdown row", plan.settings.any { it.label == label })
         // every topic page still draws exactly its own items
         for (i in ActionsPanel.actions(all)) assertEquals(1, PanelTopic.entries.count { t -> ActionsPanel.onPage(all, t).any { it.id == i.id } })
+    }
+
+    // ───────────────────────────── B: the removed Background section ─────────────────────────────
+
+    /** Every setting the removed Background section showed, read from the declaration (not from the items under test). */
+    private fun removedBackgroundSettings(): List<String> {
+        val b = LauncherSettingsPrefs.Config.background
+        val starsLabel = LauncherSettingsPrefs.Config.toggles.first { it.id == b.starsToggle }.label
+        return listOf(b.enableLabel, b.autoRotateLabel, starsLabel, b.cycleEnableLabel, b.cycleMinutes.label) +
+            b.shapes.map { "Background shape: ${it.label}" } + b.shapes.map { "In the auto-cycle: ${it.label}" }
+    }
+
+    @Test fun `B1 Actions All has no Background section or table`() {
+        assertTrue(plan.sections.none { it.label.equals("Background", ignoreCase = true) })
+        assertEquals(setOf(ActionsPanel.SEC_BATTERY_HUNGER, ActionsPanel.SEC_DISPLAY), plan.sections.map { it.id }.toSet())
+        assertTrue(all.none { it.kind == PanelKind.SECTION && it.id == "background" })
+        draw(); settle()
+        assertEquals(0, count("qp:section:background"))
+        assertEquals(1, count(PanelTags.section(all.first { it.id == ActionsPanel.SEC_BATTERY_HUNGER })))   // Battery Hunger stays
+        assertEquals(1, count(PanelTags.section(all.first { it.id == ActionsPanel.SEC_DISPLAY })))          // Display stays
+    }
+
+    @Test fun `B2 every setting the Background section showed is a row of the Background settings dropdown`() {
+        val labels = plan.settings.map { it.label }
+        val missing = removedBackgroundSettings().filter { it !in labels }
+        assertTrue("the dropdown lacks the Background settings: $missing", missing.isEmpty())
+        assertTrue(LauncherSettingsPrefs.Config.background.shapes.size >= 2)
+        // drawn, not only modelled: open the dropdown and find one row per setting
+        draw(); settle()
+        compose.onNodeWithTag(OneUiPanel.DROPDOWN, useUnmergedTree = true).performScrollTo().performClick(); settle()
+        for (l in removedBackgroundSettings()) {
+            val row = plan.settings.first { it.label == l }
+            assertEquals("$l is drawn once in the open dropdown", 1, count(PanelTags.tile(row)))
+        }
+    }
+
+    @Test fun `B3 a Background row reads and writes through the source like any dropdown row`() {
+        val src = Fake(emptyMap())
+        draw(src); settle()
+        compose.onNodeWithTag(OneUiPanel.DROPDOWN, useUnmergedTree = true).performScrollTo().performClick(); settle()
+        compose.onNodeWithTag(PanelTags.tile(all.first { it.id == ActionsPanel.BG_ENABLED }), useUnmergedTree = true).performScrollTo().performClick()
+        assertEquals(listOf(ActionsPanel.BG_ENABLED), src.taps)
     }
 
     // ───────────────────────────── D: the dropdown ─────────────────────────────

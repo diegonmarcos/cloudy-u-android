@@ -69,6 +69,8 @@ internal class LivePanelSource(
         fun openTarget(target: String)
         /** #2177 lock the screen (the header's power button); false when the app cannot */
         fun lockScreen(): Boolean
+        /** the animated Background changed: repaint the launcher chrome and the home pane (what the Background section did after each write) */
+        fun backgroundChanged() {}
         /** bumped by the page whenever a store it owns changed (a flip, a section): reading it subscribes the tile */
         fun epoch(): Int
     }
@@ -169,6 +171,7 @@ internal class LivePanelSource(
                 ActionsPanel.OPEN_MODES -> PanelState(PresetState.mode(app) != null, detail = PresetState.mode(app)?.let { "Mode: $it" } ?: "No mode on")
                 else -> PanelState()
             }
+            PanelOrigin.BACKGROUND -> backgroundState(item)
             PanelOrigin.SECTION, PanelOrigin.INFO -> PanelState()
         }
     }
@@ -191,6 +194,34 @@ internal class LivePanelSource(
             PanelHeader.POWER -> if (!hooks.lockScreen()) hooks.say("Lock screen: grant the screen-lock admin on Configs > Perms first.")
             PanelHeader.SETTINGS -> openSystem("open:settings")
         }
+    }
+
+    /** #2177 follow-up: the animated Background's settings, read from the same prefs the section drew them from. */
+    private fun backgroundState(item: PanelItem): PanelState {
+        val shape = item.id.substringAfter(':').substringAfter(':')
+        return when {
+            item.id == ActionsPanel.BG_ENABLED -> PanelState(prefs.backgroundEnabled)
+            item.id == ActionsPanel.BG_AUTO_ROTATE -> PanelState(prefs.backgroundAutoRotate)
+            item.id == ActionsPanel.BG_CYCLE -> PanelState(prefs.backgroundCycleEnabled)
+            item.id == ActionsPanel.BG_MINUTES -> PanelState(prefs.backgroundCycleEnabled, "${prefs.backgroundCycleMinutes} min",
+                "Tap for the next cadence", level = prefs.backgroundCycleMinutes)
+            item.id.startsWith("bg:shape:") -> PanelState(prefs.backgroundShape == shape)
+            item.id.startsWith("bg:member:") -> PanelState(prefs.cycleShapeEnabled(shape))
+            else -> PanelState()
+        }
+    }
+
+    private fun tapBackground(item: PanelItem) {
+        val shape = item.id.substringAfter(':').substringAfter(':')
+        when {
+            item.id == ActionsPanel.BG_ENABLED -> prefs.backgroundEnabled = !prefs.backgroundEnabled
+            item.id == ActionsPanel.BG_AUTO_ROTATE -> prefs.backgroundAutoRotate = !prefs.backgroundAutoRotate
+            item.id == ActionsPanel.BG_CYCLE -> prefs.backgroundCycleEnabled = !prefs.backgroundCycleEnabled
+            item.id == ActionsPanel.BG_MINUTES -> prefs.backgroundCycleMinutes = nextMinutes(prefs.backgroundCycleMinutes, item.min, item.max)
+            item.id.startsWith("bg:shape:") -> prefs.backgroundShape = shape
+            item.id.startsWith("bg:member:") -> prefs.setCycleShapeEnabled(shape, !prefs.cycleShapeEnabled(shape))
+        }
+        hooks.backgroundChanged()
     }
 
     private fun toggleOn(id: String): Boolean? = runCatching {
@@ -225,6 +256,7 @@ internal class LivePanelSource(
             }.onFailure { hooks.say("Mute: ${it.message ?: it.javaClass.simpleName}") }
             PanelOrigin.QUICK -> if (item.id == ActionsPanel.QUICK_CAST) openSystem("open:smartview") else openSystem("open:security")
             PanelOrigin.SAVER -> prefs.screensaver = item.arg
+            PanelOrigin.BACKGROUND -> tapBackground(item)
             PanelOrigin.DEFAULT_LAUNCHER -> hooks.openDefaultLauncher()
             PanelOrigin.OPEN -> if (item.id == ActionsPanel.OPEN_MODES) hooks.openTarget("page:actions/act-modes-all") else openSystem(item.id)
             else -> Unit
@@ -317,6 +349,10 @@ internal class LivePanelSource(
 internal object PanelReads {
 
     /** The line under the status word of the pills (Wi-Fi + SSID, Bluetooth + device, data + operator); the probe's own detail otherwise. */
+    /** The next cadence of the auto-cycle: the next step of 1, 5, 10, 15, 30, 60 inside [min]..[max], wrapping to [min]. */
+    fun nextMinutes(current: Int, min: Int, max: Int): Int =
+        listOf(1, 5, 10, 15, 30, 60).filter { it in min..max }.firstOrNull { it > current } ?: min
+
     fun detailOf(ctx: Context, id: String, on: Boolean?, probeDetail: String): String = when (id) {
         "wifi" -> if (on == true) (wifiSsid(ctx) ?: UNKNOWN) else ""
         "bluetooth" -> if (on == true) (bluetoothDevice(ctx) ?: UNKNOWN) else ""

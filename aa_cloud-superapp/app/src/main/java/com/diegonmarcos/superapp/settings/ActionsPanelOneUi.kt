@@ -50,8 +50,8 @@ import java.time.format.DateTimeFormatter
  * brightness and volume sliders with their dark-mode and mute buttons, the media player card, the SIM row (Calls | Messages | Mobile data),
  * the wide tiles (Smart View, Modes, Nearby devices, Device control) and the bottom row of small round shortcuts. Everything the page drew
  * before #2177 follows that, unchanged and in the same components: the ADB shell card, the Mobile data / WireGuard mesh / battery master
- * cards, the Cloud apps / Phone apps steppers, the other sliders, the launcher actions, the status card, the Battery Hunger / Display /
- * Background sections, and every control and switch as one dense row of the collapsed-by-default "Background settings" dropdown.
+ * cards, the Cloud apps / Phone apps steppers, the other sliders, the launcher actions, the status card, the Battery Hunger / Display
+ * sections (the animated Background is no section: its settings are rows of the dropdown), and every control and switch as one dense row of the collapsed-by-default "Background settings" dropdown.
  * Each topic page keeps [ActionsPanelContent]. Every state is the [PanelSource]'s: the same live reads as the topic pages.
  */
 object OneUiPanel {

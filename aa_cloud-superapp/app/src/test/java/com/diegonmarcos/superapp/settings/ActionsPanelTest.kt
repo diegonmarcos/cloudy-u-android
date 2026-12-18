@@ -198,6 +198,7 @@ class ActionsPanelTest : KitPageHarness() {
         assertEquals("info card", 1, count(PanelTags.INFO))
         assertEquals("bottom row", 1, count(PanelTags.block("buttons")))
         for (s in layout.sections) assertEquals("section ${s.id}", 1, count(PanelTags.section(s)))
+        assertEquals("the sections that keep their own rows (the Background is dropdown rows now)", setOf(ActionsPanel.SEC_BATTERY_HUNGER, ActionsPanel.SEC_DISPLAY), layout.sections.map { it.id }.toSet())
         assertTrue(layout.sliders.size >= 4 && layout.launch.isNotEmpty() && layout.pills.size >= 4)
         compose.onNodeWithTag("control:tile:wifi", useUnmergedTree = true).assertExists()
         assertEquals("the ADB card is drawn", 1, compose.onAllNodes(hasText("adb-card")).fetchSemanticsNodes().size)
