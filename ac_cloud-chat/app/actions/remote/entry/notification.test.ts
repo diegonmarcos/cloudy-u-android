@@ -14,7 +14,7 @@ import NavigationStore from '@store/navigation_store';
 import {mockApiClient} from '@test/mock_api_client';
 import TestHelper from '@test/test_helper';
 
-import {pendingNotificationRetries} from '@utils/notification/retry';
+import {clearNotificationRetry, pendingNotificationRetries} from '@utils/notification/retry';
 
 import {pushNotificationEntry} from './notification';
 
@@ -211,12 +211,12 @@ describe('Performance metrics are set correctly', () => {
     // #2163 a push opened while the network is not up (UnknownHost) must not show "Message not found"
     describe('offline push open', () => {
         afterEach(() => {
-            jest.useRealTimers();
+            // the queue entry owns a 10 minute give-up timer; end it so the test leaves nothing behind
+            clearNotificationRetry('http://www.someserverurl.com|offlinechannel000000000001|undefined');
             jest.restoreAllMocks();
         });
 
         it('queues the open and shows no dialog when the server cannot be reached', async () => {
-            jest.useFakeTimers();
             const unreachable = new Error('Unable to resolve host "cloud-chat.mesh.diegonmarcos.com": No address associated with hostname');
             jest.spyOn(teamActions, 'fetchMyTeam').mockResolvedValue({error: unreachable} as never);
             jest.spyOn(channelActions, 'fetchMyChannel').mockResolvedValue({error: unreachable} as never);
@@ -230,7 +230,6 @@ describe('Performance metrics are set correctly', () => {
                 type: '',
                 version: '',
             });
-            jest.advanceTimersByTime(2000);
 
             const dialogs = emit.mock.calls.filter(([event]) => event === Events.NOTIFICATION_ERROR);
             expect(dialogs).toEqual([]);
