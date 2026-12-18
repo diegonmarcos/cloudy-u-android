@@ -3,8 +3,8 @@
     "name": "alerts-api",
     "service": "alerts-api",
     "vm": "oci-E2-f_1",
-    "private_dns": "alerts-api.mesh.diegonmarcos.com:5050",
-    "port": 5050,
+    "private_dns": "alerts-api.mesh.diegonmarcos.com:5000",
+    "port": 5000,
     "protocol": "tcp",
     "category": "tools",
     "db_engine": null
@@ -180,6 +180,86 @@
     "db_engine": null
   },
   {
+    "name": "oci-apps-arm64-unix",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-unix",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-arm64-data",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-data",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-arm64-cgc",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-cgc",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-1",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-2",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-2",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-3",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-3",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-vault-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-vault-1",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-data-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-data-1",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
     "name": "cloudflare-worker",
     "service": "cloudflare-worker",
     "vm": "local",
@@ -267,6 +347,36 @@
     "port": 53,
     "protocol": "udp",
     "category": "cloud",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim",
+    "service": "mesh-v6-shim",
+    "vm": "oci-A1-f_0",
+    "private_dns": "mesh-v6-shim",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim-analytics",
+    "service": "mesh-v6-shim-analytics",
+    "vm": "oci-E2-f_1",
+    "private_dns": "mesh-v6-shim-analytics",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim-mail",
+    "service": "mesh-v6-shim-mail",
+    "vm": "oci-E2-f_0",
+    "private_dns": "mesh-v6-shim-mail",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
     "db_engine": null
   },
   {
