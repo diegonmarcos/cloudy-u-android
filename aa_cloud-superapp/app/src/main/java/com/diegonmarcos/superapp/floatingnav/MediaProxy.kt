@@ -68,7 +68,8 @@ class MediaProxy(private val ctx: Context) {
         }
     }
 
-    private fun track(list: List<MediaController>) {
+    private fun track(all: List<MediaController>) {
+        val list = all.filter { it.packageName != ctx.packageName } // #2164 P6 own mirror session excluded
         val gone = watched.keys.filter { k -> list.none { it.sessionToken == k.sessionToken } }
         gone.forEach { k -> watched.remove(k)?.let { runCatching { k.unregisterCallback(it) } } }
         for (c in list) {
@@ -113,7 +114,7 @@ class MediaProxy(private val ctx: Context) {
         return runCatching {
             val msm = ctx.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
             val comp = ComponentName(ctx, PhoneNotificationListenerService::class.java)
-            val list = msm.getActiveSessions(comp)
+            val list = msm.getActiveSessions(comp).filter { it.packageName != ctx.packageName } // #2164 P6 never mirror our own mirror session
             // #1648: only Tidal / Spotify may drive the held card (never Telegram, a browser or any other app).
             LastMediaSession.pickHeld(list, { it.packageName }, { it.playbackState?.state == PlaybackState.STATE_PLAYING })
         }.getOrNull()

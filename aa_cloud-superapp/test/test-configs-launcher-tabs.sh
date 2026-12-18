@@ -255,7 +255,8 @@ grep -qF 'pageId == "presets" -> LauncherPresetsFragment.newInstance()' "$PAGES"
 # #2159 the identity page is the Account page of this app: `profile` declares tabs (Connect | Sync), each routed to AccountPageFragment.
 grep -qF 'pageId == "profile-connect" -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)' "$PAGES" \
   && grep -qF 'pageId == "profile-sync"    -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)' "$PAGES" \
-  && ok "the identity page routes its Connect and Sync tabs to AccountPageFragment" \
+  && grep -qF 'pageId == "profile-credentials" -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)' "$PAGES" \
+  && ok "the identity page routes its Connect, Sync and Profile tabs to AccountPageFragment" \
   || bad "profile lost its route — the split stole the owner's identity page"
 
 echo

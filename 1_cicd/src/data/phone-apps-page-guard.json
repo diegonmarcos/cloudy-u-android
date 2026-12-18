@@ -7,7 +7,7 @@
       "label": "Quickmarks — the curated groups (#260)",
       "_doc": "The defect verbatim, as it stood until a43547a9c: `for (rowChunk in tiles.chunked(columns))` adding one horizontal LinearLayout PER CHUNK to a vertical parent. A group of thirteen apps therefore drew three stacked rows BY CONSTRUCTION — the second line was not overflow, it was a second View, so no amount of tile sizing could ever have stopped it. The owner's words were 'all apps line here are sideways scrollable no second lines!!!'. In Compose the page is one LazyColumn whose group rows are TileStrip (a LazyRow): chunking into rows would have to be written out, and this rule reads it as the defect.",
       "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
-      "entry": "private fun SuitePhonePage(epoch: Int, refresh: () -> Unit)",
+      "entry": "private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit)",
       "must_call": [
         "TileStrip(",
         "PhoneAppsFragment.loadSmartFolders("
@@ -62,7 +62,7 @@
       "label": "Smart Folders — the section starts collapsed and expands itself (#261)",
       "_doc": "The owner asked for a lazy load: collapsed at birth, the page interactive without it, the fetch in the background, the section expanding when the result lands. `expanded` false at birth is the part a well-meaning edit removes first — 'why is this section hidden?' — and removing it puts the whole page back to waiting on the fetch.",
       "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
-      "entry": "private fun SuitePhonePage(epoch: Int, refresh: () -> Unit)",
+      "entry": "private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit)",
       "must_call": [
         "var expanded by remember { mutableStateOf(false) }",
         "produceState<SmartState>(SmartState.Loading",

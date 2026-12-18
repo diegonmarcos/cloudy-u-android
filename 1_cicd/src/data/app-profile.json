@@ -1,10 +1,22 @@
 {
-  "_doc": "#2140 every app's Settings > Profile is the ONE shared credential Profile (libs:bottomnav AppProfileView, shown by rememberAccountLauncher). exempt = apps whose Profile is a page of their own, with the reason; an exempt app that already routes through the shared launcher is reported stale.",
+  "_doc": "#2140 every app's Settings > Profile is the ONE shared credential Profile (libs:bottomnav AppProfileView, shown by rememberAccountLauncher). exempt = apps whose Profile is a page of their own, with the reason; an exempt app that already routes through the shared launcher is reported stale. hosted = apps whose Profile is a page of their own that draws the SAME AppProfileView (embedded): the guard checks the declaration, the route and the call (AP3).",
   "exempt": {
-    "aa_cloud-superapp": "SuperApp Settings > Profile is its own section page (AccountHandoff); another agent owns that app's files this session, so the credential Profile is a follow-up part of #2140.",
     "ac_cloud-me": "Cloud Me renders Profile as its own app page; it hosts the credential inventory and the vault exposure there (#2140 P5).",
     "ac_cloud-vault": "Bitwarden fork with its own account switcher; no shared top bar."
   },
   "launcher_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
-  "view_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt"
+  "view_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt",
+  "hosted": {
+    "aa_cloud-superapp": {
+      "build_json": "aa_cloud-superapp/build.json",
+      "section": "config",
+      "parent": "profile",
+      "page": "profile-credentials",
+      "router": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt",
+      "fragment": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/accountpage/AccountPageFragment.kt",
+      "call": "AppProfileView(",
+      "import": "com.diegonmarcos.superapp.bottomnav.AppProfileView",
+      "embedded": "embedded = true"
+    }
+  }
 }

@@ -20,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * AUTH. The repo is public, so these reads are the anonymous GitHub API (the same public leg [FeedViewer] falls back to), made
  * conditional with ETags: an unchanged answer is a 304 and does not spend the anonymous quota, which is what lets the Actions view
- * refresh on its own. No token is added or hardcoded here; the fleet git-proxy serves only commits and runs lists (no jobs, tree,
- * contents or logs), so it cannot carry these reads yet. A quota refusal is reported as such by [FeedViewer.explain], never as empty.
+ * refresh on its own. No token is added or hardcoded here. #2140 P6 the fleet git-proxy is tried FIRST for the one list it can carry whole (the first
+ * page of the commit list, see [proxyRoute]); everything else, and any proxy failure, is GitHub, and [routeLine] says which leg answered. A quota refusal is reported as such by [FeedViewer.explain], never as empty.
  * #2140 WITH A CREDENTIAL: the host hands in the scoped GitHub read token Cloud Account filed for it ([githubToken], read per request, never
  * logged, sent only over https to api.github.com): the reads then spend the authenticated quota and the job logs are served. Without
  * one nothing changes (anonymous, 60 requests an hour, logs refused). [quotaLine] says which, from GitHub's own rate-limit headers.
@@ -455,8 +455,75 @@ object GhActions {
         return ShipRuns(latest, parseRuns(get(shipOkUrl(file))).firstOrNull())
     }
 
-    fun commits(path: String?, page: Int, perPage: Int = 30): List<Commit> =
-        parseCommits(get("$API/commits?per_page=$perPage&page=$page" + if (path.isNullOrEmpty()) "" else "&path=" + java.net.URLEncoder.encode(path, "UTF-8")))
+    // ── #2140 P6 the fleet git-proxy: the leg tried FIRST for the lists it has routes for ─────────────────────────────────────────
+
+    /** The fleet git-proxy's repo root (git-proxy-api: GET /git/repos/{owner}/{repo}/commits and /runs, per_page 1..50, the fleet bearer). A test points it at a fake. */
+    @Volatile var proxyBase: String = "https://api.diegonmarcos.com/git/repos/$REPO"
+    /** The proxy's own page-size ceiling (runtime.feeds.max_per_page): a bigger page cannot be served by it. */
+    const val PROXY_MAX_PER_PAGE = 50
+    /** The fleet bearer, from the host (the same one the feeds send, [FeedViewer.fleetBearer]); read per request, sent ONLY to [proxyBase], never to GitHub. */
+    @Volatile var proxyBearer: () -> String = { FeedViewer.fleetBearer() }
+
+    /**
+     * Why the proxy cannot carry a read. Routes it HAS: the first page of the commit list with no path filter. Routes it has NOT: commit detail, the
+     * tree, file contents, jobs, logs, annotations, a filtered or paged commit list, and every runs read of this reader: the proxy's runs rows
+     * carry only {name, display_title, status, conclusion, created_at, html_url, path} (no run id, number, event, sha or start / update times) and
+     * it filters by neither status, workflow nor branch and has no page parameter, while the Actions and Builds views are built on exactly those.
+     * A read answered by GitHub says so here instead of pretending to be proxied.
+     */
+    fun proxyRoute(kind: String, path: String? = null, page: Int = 1, perPage: Int = 30): String? = when {
+        kind != "commits" -> "the git-proxy's $kind rows carry no run id, number, event, sha or times and it has no status, workflow or page filter"
+        !path.isNullOrEmpty() -> "the git-proxy does not filter commits by path"
+        page != 1 -> "the git-proxy has no page parameter"
+        perPage !in 1..PROXY_MAX_PER_PAGE -> "the git-proxy serves at most $PROXY_MAX_PER_PAGE rows"
+        else -> null
+    }
+
+    /** The proxy's commits answer ({repo, commits:[{sha,message,author,date,html_url}]}) in GitHub's own list shape, so one parser ([parseCommits]) and one cache entry serve both legs. */
+    fun proxyCommitsAsGithub(body: String): String {
+        val a = JSONObject(body).optJSONArray("commits") ?: throw IOException("the git-proxy answered without its commits list")
+        val out = JSONArray()
+        for (i in 0 until a.length()) {
+            val c = a.optJSONObject(i) ?: continue
+            out.put(JSONObject().put("sha", c.str("sha")).put("html_url", c.str("html_url"))
+                .put("commit", JSONObject().put("message", c.str("message")).put("author", JSONObject().put("name", c.str("author")).put("date", c.str("date")))))
+        }
+        return out.toString()
+    }
+
+    /** Which leg answered the last commit list, and why the proxy was passed over; "" before any read. Never carries the bearer. */
+    @Volatile var lastCommitsLeg: String = ""
+    fun routeLine(): String = lastCommitsLeg
+
+    internal fun commitsViaProxy(perPage: Int): String? {
+        val bearer = runCatching { proxyBearer() }.getOrDefault("").trim()
+        if (bearer.isEmpty()) { lastCommitsLeg = "GitHub (not signed in to the fleet, so the git-proxy was not asked)"; return null }
+        val url = "$proxyBase/commits?per_page=$perPage"
+        val rd = current.get()
+        if (rd?.cacheOnly == true) return null   // the cache holds the answer under GitHub's url (written below), so a cache-only read goes to [get]
+        return try {
+            val raw = SourceResolver.getBody(url, mapOf("Authorization" to "Bearer $bearer")) ?: throw SourceResolver.HttpStatus(404, url, "HTTP 404 from $url")
+            val body = proxyCommitsAsGithub(raw)
+            val now = clock()
+            RemoteCache.put(githubCommitsUrl(perPage, 1, null), null, body, now); rd?.saw(now)
+            lastCommitsLeg = "fleet git-proxy"
+            body
+        } catch (e: Exception) {
+            lastCommitsLeg = "GitHub (fleet git-proxy failed: ${FeedViewer.explain(e).take(160)})"
+            null
+        }
+    }
+
+    private fun githubCommitsUrl(perPage: Int, page: Int, path: String?) =
+        "$API/commits?per_page=$perPage&page=$page" + if (path.isNullOrEmpty()) "" else "&path=" + java.net.URLEncoder.encode(path, "UTF-8")
+
+    /** The commit list: the fleet git-proxy first where it has the route ([proxyRoute]), GitHub otherwise and on any proxy failure (the proxy is an optimisation, never a dependency). */
+    fun commits(path: String?, page: Int, perPage: Int = 30): List<Commit> {
+        val why = proxyRoute("commits", path, page, perPage)
+        if (why != null) { lastCommitsLeg = "GitHub ($why)"; return parseCommits(get(githubCommitsUrl(perPage, page, path))) }
+        commitsViaProxy(perPage)?.let { return parseCommits(it) }
+        return parseCommits(get(githubCommitsUrl(perPage, page, path)))
+    }
 
     fun commitDetail(sha: String): CommitDetail = parseCommitDetail(get("$API/commits/$sha"))
 

@@ -18,26 +18,30 @@ import com.diegonmarcos.superapp.R
  * shuffle as custom actions. Transport, seek, rating and the custom actions are forwarded to the source through
  * [MediaHub.send]. Binding the source token directly would merge our entry into the player's own card, hence a mirror.
  */
-class MediaSessionMirror(private val ctx: Context, private val source: () -> MediaController?, private val onChange: () -> Unit = {}) {
+class MediaSessionMirror(private val ctx: Context, private val source: () -> MediaController?, private val onChange: () -> Unit = {},
+                          private val send: (MediaHub.Action, MediaController?, Long) -> Unit = { a, c, ms -> MediaHub.send(ctx, a, c, ms) }) {
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile var liked = false; private set
     @Volatile var shuffle = false; private set
     @Volatile private var likeKind: MediaHub.Like = MediaHub.Like.None
 
-    val session: MediaSession = MediaSession(ctx, "Cloud SA - Media").apply {
-        setRatingType(Rating.RATING_HEART)
-        setCallback(object : MediaSession.Callback() {
-            override fun onPlay() { MediaHub.send(ctx, MediaHub.Action.PLAY, source()) }
-            override fun onPause() { MediaHub.send(ctx, MediaHub.Action.PAUSE, source()) }
-            override fun onSkipToNext() { MediaHub.send(ctx, MediaHub.Action.NEXT, source()) }
-            override fun onSkipToPrevious() { MediaHub.send(ctx, MediaHub.Action.PREV, source()) }
-            override fun onSeekTo(pos: Long) { MediaHub.send(ctx, MediaHub.Action.SEEK, source(), pos); onChange() }
+    /** Everything that reaches the session (card buttons, headset keys, Bluetooth) is forwarded to the source through [send] (MediaHub.send). */
+    internal val callback = object : MediaSession.Callback() {
+            override fun onPlay() { send(MediaHub.Action.PLAY, source(), 0L) }
+            override fun onPause() { send(MediaHub.Action.PAUSE, source(), 0L) }
+            override fun onSkipToNext() { send(MediaHub.Action.NEXT, source(), 0L) }
+            override fun onSkipToPrevious() { send(MediaHub.Action.PREV, source(), 0L) }
+            override fun onSeekTo(pos: Long) { send(MediaHub.Action.SEEK, source(), pos); onChange() }
             override fun onSetRating(rating: Rating) { setLiked(rating.hasHeart() || rating.isThumbUp) }
             override fun onCustomAction(action: String, extras: Bundle?) {
                 when (action) { ACTION_LIKE -> toggleLike(); ACTION_SHUFFLE -> toggleShuffle() }
             }
-        })
+    }
+
+    val session: MediaSession = MediaSession(ctx, "Cloud SA - Media").apply {
+        setRatingType(Rating.RATING_HEART)
+        setCallback(callback)
     }
 
     /** Heart: the source's custom like action when it has one, else its heart rating; the look toggles locally. */
@@ -57,7 +61,7 @@ class MediaSessionMirror(private val ctx: Context, private val source: () -> Med
 
     fun toggleShuffle() {
         shuffle = !shuffle
-        MediaHub.send(ctx, if (shuffle) MediaHub.Action.SHUFFLE_ON else MediaHub.Action.SHUFFLE_OFF, source())
+        send(if (shuffle) MediaHub.Action.SHUFFLE_ON else MediaHub.Action.SHUFFLE_OFF, source(), 0L)
         onChange()
     }
 

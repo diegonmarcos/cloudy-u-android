@@ -168,9 +168,11 @@ class FleetDataProviderTest {
         assertEquals("HTTP 404", r.failed["keyboard-layouts"]); assertEquals(3, r.updated.size)
     }
 
-    @Test fun theApiSourceNeedsABearerAndUsesTheTierRoute() {
+    @Test fun theApiSourceSendsABearerWhenHeldAndUsesTheTierRoute() {
         val none = FleetApiSource({ "https://api/c3" }, { null })
-        assertNull(none.manifest())
+        assertEquals("https://api/c3/fleet-data/manifest", none.manifest()!!.url)
+        assertTrue(none.manifest()!!.headers.isEmpty())
+        assertNull(FleetApiSource({ null }, { "tok" }).manifest())
         val src = FleetApiSource({ "https://api/c3/" }, { "tok" })
         assertEquals("https://api/c3/fleet-data/manifest", src.manifest()!!.url)
         assertEquals("Bearer tok", src.manifest()!!.headers["Authorization"])

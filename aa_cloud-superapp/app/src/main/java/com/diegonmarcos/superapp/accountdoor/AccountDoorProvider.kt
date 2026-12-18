@@ -23,8 +23,9 @@ class AccountDoorProvider : AccountData.Provider() {
         val ctx = context ?: return true
         FleetDataHost.register(FleetDataRouting.ACCOUNT_NEW, FleetApiSource(
             apiBase = {
-                FleetEndpointsContract.parseDecl(AccountHost.fleetEndpointsDecl()).firstOrNull { it.id == "c3-infra-api" }
-                    ?.publicUrl()?.takeIf { it.isNotBlank() }
+                // #2156 mesh first, no auth on the private mesh: the declared mesh URL, then the public one, then the well-known mesh name.
+                val svc = FleetEndpointsContract.parseDecl(AccountHost.fleetEndpointsDecl()).firstOrNull { it.id == "c3-infra-api" }
+                svc?.meshUrl()?.takeIf { it.isNotBlank() } ?: svc?.publicUrl()?.takeIf { it.isNotBlank() } ?: "http://c3-infra-api.mesh.diegonmarcos.com:8081"
             },
             bearer = { AccountVault(ctx).connection("fleet.bearer")?.toString() },
         ))

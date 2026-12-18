@@ -23,15 +23,16 @@ class PublicRepoSource(private val base: String = RAW) : RemoteSource {
 
 /**
  * Tiers 1-2 (personal, fleet/infra) come ONLY from the authenticated cloudy-c3-api route `GET /fleet-data/<tier>/<dataset>` (backed by the
- * private cloud-me-pvt-configs repo), with the fleet bearer and ETag; the manifest is `GET /fleet-data/manifest`. Cloud Account supplies
+ * private cloud-me-pvt-configs repo), with the fleet bearer when the vault has one (the private mesh needs none) and ETag; the manifest is `GET /fleet-data/manifest`. Cloud Account supplies
  * [apiBase] (its fleet endpoint, mesh first) and [bearer] (its vault).
  */
 class FleetApiSource(private val apiBase: () -> String?, private val bearer: () -> String?) : RemoteSource {
     override val tiers = setOf(1, 2)
     private fun req(path: String): Req? {
         val b = apiBase()?.trimEnd('/') ?: return null
-        val t = bearer()?.takeIf { it.isNotBlank() } ?: return null
-        return Req("$b/fleet-data/$path", mapOf("Authorization" to "Bearer $t"))
+        // The private mesh needs no auth (owner rule, #2154): a missing bearer is NOT a reason to skip the pull (it left the shell allowlist deny-all, #2156).
+        val t = bearer()?.takeIf { it.isNotBlank() }
+        return Req("$b/fleet-data/$path", if (t == null) emptyMap() else mapOf("Authorization" to "Bearer $t"))
     }
     override fun manifest() = req("manifest")
     override fun dataset(dataset: String, pkg: String?, entry: ManifestEntry?): Req? =

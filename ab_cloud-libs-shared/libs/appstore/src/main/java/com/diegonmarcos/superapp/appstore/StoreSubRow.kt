@@ -280,6 +280,7 @@ internal object StoreSubRow {
             Tx("${rows.size} commits · newest first${dir?.let { " · $it" } ?: ""}", Ink.DIM, StoreDensity.T_CAPTION, modifier = Modifier.weight(1f))
             SubLink("refresh", "store-subrow:commits:refresh") { tick++ }
         }
+        GhActions.routeLine().takeIf { it.isNotEmpty() }?.let { Tx("via $it", Ink.DIM, StoreDensity.T_CAPTION, lines = 2) }   // #2140 P6 which leg answered: the fleet git-proxy or GitHub (and why)
         Stale(feed, "store-subrow:commits")
         if (feed.busy && rows.isEmpty()) SubNotice("loading…")
         if (!feed.busy && feed.error == null && rows.isEmpty()) SubNotice("No commits for this folder.")
