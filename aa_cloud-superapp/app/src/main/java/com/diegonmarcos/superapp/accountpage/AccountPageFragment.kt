@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.superapp.bottomnav.AppProfileView
 import com.diegonmarcos.superapp.ui.LauncherPalette
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitAction
@@ -36,10 +37,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Cloud Account as a Cloud SuperApp page: Setup > Apps > Account (page:config/profile). Two declared pages under it, drawn by the shared
- * strip (build.json: `profile` declares `tabs` [profile-connect, profile-sync]; no tab or chip row of its own here):
+ * Cloud Account as a Cloud SuperApp page: Setup > Apps > Account (page:config/profile). Three declared pages under it, drawn by the shared
+ * strip (build.json: `profile` declares `tabs` [profile-connect, profile-sync, profile-credentials]; no tab or chip row of its own here):
  *  - Connect: the identities and providers of Cloud Me > Profile > Connect, read over IPC (profile.connect.state), actions through profile.connect.run;
  *  - Sync: the per-app secrets and configs state of Cloud Me > Profile > Sync (profile.sync.state), Sync All / Dry run / Push / Pull through profile.sync.run.
+ *  - Profile (#2140): the shared in-app credential Profile (AppProfileView, embedded), the same page every other app shows.
  * Cloud Me owns the data. Each view paints its cache at once with an "as of" stamp, then refreshes; a failure shows Cloud Me's real reason.
  */
 class AccountPageFragment : KitComposeFragment() {
@@ -50,6 +52,8 @@ class AccountPageFragment : KitComposeFragment() {
         val client = remember { AccountPageData.client(requireContext()) }
         when (requireArguments().getString(ARG_PAGE)) {
             AccountPageModel.PAGE_SYNC -> SyncView(client)
+            // #2140 P3 the one shared Profile of every app (libs:bottomnav), drawn as a page of this strip: nothing to close, the account pages are its siblings.
+            AccountPageModel.PAGE_PROFILE -> AppProfileView(onClose = {}, onOpenAccount = {}, embedded = true)
             else -> ConnectView(client)
         }
     }

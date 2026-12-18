@@ -10,9 +10,11 @@ import com.diegonmarcos.superapp.uikit.KitState
  * shown when Cloud Me is absent. test-account-page-parity.sh pins every one of them against the old app's own declaration.
  */
 object AccountPageModel {
-    /** The two declared pages of the profile page (build.json: profile.tabs), one per old Account section. */
+    /** The declared pages of the profile page (build.json: profile.tabs): one per old Account section, then the credential Profile (#2140). */
     const val PAGE_CONNECT = "profile-connect"
     const val PAGE_SYNC = "profile-sync"
+    /** #2140 P3 the third page: the SAME credential Profile every app shows (libs:bottomnav AppProfileView), for this app: the user, the credentials shared with it, when synced, valid / expired / missing. */
+    const val PAGE_PROFILE = "profile-credentials"
 
     const val CONNECT_CAPTION = "Open Cloud Me > Profile > Connect"
     const val SYNC_CAPTION = "Open Cloud Me > Profile > Sync"

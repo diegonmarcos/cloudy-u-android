@@ -6902,7 +6902,8 @@
               "store-cloud",
               "store-phone",
               "profile-connect",
-              "profile-sync"
+              "profile-sync",
+              "profile-credentials"
             ]
           },
           {
@@ -7273,7 +7274,8 @@
             "icon": "ic_person",
             "tabs": [
               "profile-connect",
-              "profile-sync"
+              "profile-sync",
+              "profile-credentials"
             ],
             "_doc_2159": "#2159 Cloud Account is a page of this app now: the Setup > Apps Account tile (where the Cloud Account APK icon was) opens page:config/profile, a strip over Connect | Sync (the two declared pages below, drawn by the shared strip, AccountPageFragment). Both read Cloud Me > Profile over IPC (profile.connect.state/run, profile.sync.state/run). The old Cloud Account app's pages map: connect and sync -> these two; configs General | Perms | About -> this app's own Configs (Perms, About). Its doors (accountdata, autofill, MAIL_OAUTH_CODE, OPEN) stay in the Cloud Account APK until they are moved (ticket #2159 part P3).",
             "_doc_867": "#867 Account is its own app (ac_cloud-account, com.diegonmarcos.cloudaccount). This entry opens it: its action extapp:cloud-account is the tile's target. Not is_action, so the tile keeps its place under Setup > Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-account].install_apk_url is offered. The page itself stays, hidden, for page: routes; AccountHandoff shows Open Cloud Account on it once the app is installed and the page itself (libs:account) until then.",
@@ -7682,6 +7684,15 @@
             "id": "profile-sync",
             "label": "Sync",
             "icon": "ic_refresh",
+            "hidden": true,
+            "group": "Apps",
+            "subgroup": ""
+          },
+          {
+            "_doc": "#2140 P3 Account tab 3: the in-app credential Profile every app shows (libs:bottomnav AppProfileView, embedded): the connected user, the credentials Cloud Account shares with this app (fingerprint only), when synced, valid / expired / missing; AccountPageFragment.",
+            "id": "profile-credentials",
+            "label": "Profile",
+            "icon": "ic_person",
             "hidden": true,
             "group": "Apps",
             "subgroup": ""

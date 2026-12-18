@@ -5,8 +5,9 @@
 #      an old page nobody mapped is red, a mapped home that is not declared here is red.
 #   B  field parity: the old app's two links to Cloud Me (ConnectLinkRow.kt: package, activity, extra, target, caption, missing line) are
 #      kept word for word by AccountPageModel / AccountIpc / AccountPageData.
-#   C  nav shape: `profile` declares exactly tabs [profile-connect, profile-sync] (the shared strip draws them); both tab pages are declared
-#      hidden pages of the same group with the labels Connect and Sync, both are routed to AccountPageFragment, and the fragment draws no
+#   C  nav shape: `profile` declares exactly tabs [profile-connect, profile-sync, profile-credentials] (the shared strip draws them); the tab pages are declared
+#      hidden pages of the same group with the labels Connect, Sync and Profile, all are routed to AccountPageFragment, the third (#2140) draws the shared
+#      libs:bottomnav AppProfileView embedded and no credential Profile of its own, and the fragment draws no
 #      tab row, segmented row or chip row of its own.
 #   D  Setup > Apps entry: the Account tile (profile, group Apps) opens the page (no extapp: action, tabs instead), the Configs > Profile tile
 #      redirects to it, and the Cloud > Apps Configs row tiles Account and Profile target page:config/profile; no tile launches the APK.
@@ -75,8 +76,8 @@ def check(rule, bj, src):
         if 'Install Cloud Me' not in src['AccountPageFragment']: f.append('no install action when Cloud Me is absent')
     if rule == 'C':
         p = pg.get('profile')
-        if not p or p.get('tabs') != ['profile-connect', 'profile-sync']: f.append('profile tabs = %r' % (p or {}).get('tabs'))
-        for pid, label in (('profile-connect', 'Connect'), ('profile-sync', 'Sync')):
+        if not p or p.get('tabs') != ['profile-connect', 'profile-sync', 'profile-credentials']: f.append('profile tabs = %r' % (p or {}).get('tabs'))
+        for pid, label in (('profile-connect', 'Connect'), ('profile-sync', 'Sync'), ('profile-credentials', 'Profile')):
             q = pg.get(pid)
             if not q: f.append('%s not declared' % pid); continue
             if q.get('label') != label: f.append('%s label %r' % (pid, q.get('label')))
@@ -84,7 +85,10 @@ def check(rule, bj, src):
             if 'pageId == "%s"' % pid not in src['SectionPages'] or 'AccountPageFragment.newInstance(pageId)' not in src['SectionPages']: f.append('%s is not routed to AccountPageFragment' % pid)
         for bad in ('TabRow', 'ScrollableTabRow', 'KitSegmented', 'KitChip', 'FilterChip', 'PageTabs', 'NavBarTop', 'SegmentedButton'):
             if re.search(r'\b%s\b' % bad, src['AccountPageFragment']): f.append('the fragment draws its own %s' % bad)
-        if src['AccountPageModel'].count('const val PAGE_') != 2: f.append('the page model declares other than two pages')
+        if src['AccountPageModel'].count('const val PAGE_') != 3: f.append('the page model declares other than three pages')
+        if 'AccountPageModel.PAGE_PROFILE -> AppProfileView(' not in src['AccountPageFragment'] or 'embedded = true' not in src['AccountPageFragment']: f.append('the Profile tab does not draw the shared AppProfileView embedded')
+        if 'import com.diegonmarcos.superapp.bottomnav.AppProfileView' not in src['AccountPageFragment']: f.append('the Profile tab does not use libs:bottomnav AppProfileView')
+        if re.search(r'AppProfileContract|AccountClient\.appProfile|CredCard', src['AccountPageFragment']): f.append('the fragment draws a credential Profile of its own beside the shared one')
     if rule == 'D':
         p = pg.get('profile', {})
         if p.get('group') != 'Apps' or p.get('hidden') or p.get('label') != 'Account': f.append('the Account tile is not a visible Account tile of Setup > Apps')
@@ -132,7 +136,7 @@ def say(ok, msg):
     print(('  PASS: ' if ok else '  FAIL: ') + msg); failed += 0 if ok else 1
 
 for rule, title in (('A', 'every old page has a declared home here'), ('B', 'the old links to Cloud Me are kept word for word'),
-                    ('C', 'nav shape: Connect | Sync declared under profile, no in-page tab row'), ('D', 'Setup > Apps entry opens the page, no tile launches the APK'),
+                    ('C', 'nav shape: Connect | Sync | Profile declared under profile, no in-page tab row, Profile is the shared view'), ('D', 'Setup > Apps entry opens the page, no tile launches the APK'),
                     ('E', 'the IPC contract names')):
     f = check(rule, BJ, SRC); say(not f, '%s %s%s' % (rule, title, '' if not f else ' -> ' + '; '.join(f)))
 
@@ -144,6 +148,12 @@ MUT = [
     ('B', 'link extra changed', mut_src('AccountPageModel', 'shortcut_action', 'action')),
     ('B', 'install action dropped', mut_src('AccountPageFragment', 'Install Cloud Me', 'Get it')),
     ('C', 'tab order swapped', mut_bj(lambda b: prof(b).__setitem__('tabs', ['profile-sync', 'profile-connect']))),
+    ('C', 'the Profile tab dropped', mut_bj(lambda b: prof(b).__setitem__('tabs', ['profile-connect', 'profile-sync']))),
+    ('C', 'the Profile tab is renamed', mut_bj(lambda b: pages(b)['profile-credentials'].__setitem__('label', 'Credentials'))),
+    ('C', 'the Profile route is lost', mut_src('SectionPages', 'pageId == "profile-credentials"', 'pageId == "profile-credentialsx"')),
+    ('C', 'the Profile tab no longer draws the shared view', mut_src('AccountPageFragment', 'AccountPageModel.PAGE_PROFILE -> AppProfileView(', 'AccountPageModel.PAGE_PROFILE -> Text(')),
+    ('C', 'the Profile tab is not embedded', mut_src('AccountPageFragment', 'embedded = true', 'embedded = false')),
+    ('C', 'the fragment grows a credential Profile of its own', mut_src('AccountPageFragment', 'GroupTitle("Cloud Me")', 'AccountClient.appProfile(ctx); GroupTitle("Cloud Me")')),
     ('C', 'a tab page becomes visible', mut_bj(lambda b: pages(b)['profile-sync'].pop('hidden'))),
     ('C', 'the sync route is lost', mut_src('SectionPages', 'pageId == "profile-sync"', 'pageId == "profile-syncx"')),
     ('C', 'the fragment draws a tab row', mut_src('AccountPageFragment', 'GroupTitle("Cloud Me")', 'TabRow(); GroupTitle("Cloud Me")')),

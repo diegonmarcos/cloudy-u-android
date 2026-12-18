@@ -2,7 +2,7 @@
 # app-profile-guard.test -- #2140: prove cloud-android-app-profile-guard.py is GREEN on a synthetic fleet whose apps draw Profile through
 # the shared launcher, and RED, NAMING the rule, on each planted defect: the launcher no longer shows the shared dialog (AP0), the view loses
 # a field or reads a credential value (AP0), an app passes an empty handler or opens Cloud Account straight from Profile (AP1), an exempt
-# app that already complies (AP1 stale), an app that links libs:bottomnav without the two modules (AP2). python3 + coreutils only.
+# app that already complies (AP1 stale), an app that links libs:bottomnav without the two modules (AP2), the SuperApp's hosted Profile page loses its tab, route, shared call or embedding or grows a view of its own (AP3). python3 + coreutils only.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 GUARD="$ROOT/1_cicd/src/scripts/cloud-android-app-profile-guard.py"
@@ -15,6 +15,9 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$WORK/t"
 LAUNCH=ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
 VIEW=ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+SA_BJ=aa_cloud-superapp/build.json
+SA_ROUTER=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt
+SA_FRAG=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/accountpage/AccountPageFragment.kt
 APPK=ac_cloud-fix/app/src/main/java/x/Main.kt
 
 out="$(cd "$ROOT" && python3 -I "$GUARD" . 2>&1)"; rc=$?
@@ -24,6 +27,7 @@ fresh() {
     rm -rf "$T"; mkdir -p "$T/1_cicd/src/data" "$T/$(dirname "$LAUNCH")" "$T/$(dirname "$APPK")"
     cp "$ROOT/1_cicd/src/data/app-profile.json" "$T/1_cicd/src/data/app-profile.json"
     cp "$ROOT/$LAUNCH" "$T/$LAUNCH"; cp "$ROOT/$VIEW" "$T/$VIEW"
+    for f in "$SA_BJ" "$SA_ROUTER" "$SA_FRAG"; do mkdir -p "$T/$(dirname "$f")"; cp "$ROOT/$f" "$T/$f"; done
     printf 'fun x() { Scaffold(onAccount = rememberAccountLauncher(), onConfigs = {}) }\n' > "$T/$APPK"
     printf '{"modules": {"libs:bottomnav": {"dir": "../b"}, "libs:fleet-endpoints": {"dir": "../f"}, "libs:fleet-endpoints-android": {"dir": "../g"}}}\n' > "$T/ac_cloud-fix/build.json"
 }
@@ -45,5 +49,11 @@ d = json.load(open(sys.argv[1])); d["exempt"]["ac_cloud-fix"] = "stale"; json.du
 PY
 expect_red "an exempt app that already complies" AP1
 fresh; sed -i 's/"libs:fleet-endpoints-android"/"libs:other"/' "$T/ac_cloud-fix/build.json"; expect_red "an app without the Account client module" AP2
+
+fresh; sed -i 's/"profile-credentials"$//; s/"profile-sync",$/"profile-sync"/' "$T/$SA_BJ"; expect_red "the SuperApp Account strip lost the Profile tab" AP3
+fresh; sed -i 's/pageId == "profile-credentials"/pageId == "gone"/' "$T/$SA_ROUTER"; expect_red "the SuperApp Profile tab is not routed" AP3
+fresh; sed -i 's/PAGE_PROFILE -> AppProfileView(/PAGE_PROFILE -> Text(/' "$T/$SA_FRAG"; expect_red "the SuperApp Profile page no longer draws the shared view" AP3
+fresh; sed -i 's/embedded = true/embedded = false/' "$T/$SA_FRAG"; expect_red "the SuperApp Profile page is not embedded" AP3
+fresh; printf 'val x = AccountClient.appProfile(ctx)\n' >> "$T/$SA_FRAG"; expect_red "the SuperApp Profile page reads a Profile of its own" AP3
 
 if [ "$FAILURES" -eq 0 ]; then echo "app-profile guard test: all green, every mutation proven red"; else echo "$FAILURES failure(s)"; exit 1; fi

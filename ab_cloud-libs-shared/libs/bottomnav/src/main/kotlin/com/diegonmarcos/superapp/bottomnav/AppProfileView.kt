@@ -2,13 +2,16 @@ package com.diegonmarcos.superapp.bottomnav
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,7 +82,7 @@ public object AppProfileFormat {
 
 /**
  * The Profile page of an app, read from Cloud Account over the provider the app already uses ([AccountClient.appProfile]). No secret value
- * is requested or shown: only metadata and fingerprints. [source] is a seam for tests.
+ * is requested or shown: only metadata and fingerprints. [source] is a seam for tests; [embedded] draws it as a page (no Close, no Cloud Account link).
  */
 @Composable
 public fun AppProfileView(
@@ -87,6 +90,7 @@ public fun AppProfileView(
     onOpenAccount: () -> Unit,
     source: (android.content.Context) -> AccountClient.ProfileResult = { AccountClient.appProfile(it) },
     now: () -> Long = { System.currentTimeMillis() },
+    embedded: Boolean = false,
 ) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
@@ -113,11 +117,14 @@ public fun AppProfileView(
             }
             if (syncLine.isNotBlank()) Text(syncLine, Modifier.testTag(AppProfileTags.SYNC_LINE), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ result = null; tick++ }, Modifier.testTag(AppProfileTags.REFRESH)) { Text("Refresh") }
+                val btn = if (embedded) Modifier.height(32.dp) else Modifier   // a page of the SuperApp draws the dense 32dp button every Configs page holds
+                val pad = if (embedded) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.ContentPadding
+                Button({ result = null; tick++ }, btn.testTag(AppProfileTags.REFRESH), contentPadding = pad) { Text("Refresh") }
                 OutlinedButton({ scope.launch { syncLine = "syncing…"; syncLine = withContext(Dispatchers.IO) { AppProfileSync.run(ctx, p?.let { AppProfileSync.declared(it) }.orEmpty()) }.entries.joinToString("; ") { (k, v) -> "$k: $v" }.ifBlank { "nothing declared" }; result = null; tick++ } },
-                    Modifier.testTag(AppProfileTags.SYNC_NOW)) { Text("Sync now") }
-                OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
-                OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
+                    btn.testTag(AppProfileTags.SYNC_NOW), contentPadding = pad) { Text("Sync now") }
+                // [embedded] = the view is a page of the app (the SuperApp's Account strip), not a dialog over it: nothing to close, and the account page is where it already is.
+                if (!embedded) OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
+                if (!embedded) OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
             }
         }
     }

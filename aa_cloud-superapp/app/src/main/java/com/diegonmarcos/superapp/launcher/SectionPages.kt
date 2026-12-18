@@ -94,6 +94,7 @@ object SectionPages {
         // declared pages, Cloud Me > Profile > Connect and > Sync read over IPC.
         sectionId == "config" && pageId == "profile-connect" -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)
         sectionId == "config" && pageId == "profile-sync"    -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)
+        sectionId == "config" && pageId == "profile-credentials" -> com.diegonmarcos.superapp.accountpage.AccountPageFragment.newInstance(pageId)   // #2140 P3 the shared credential Profile
         // Launcher's three tabs. The `launcher` id names the strip
         // (build.json::ui.sections[config].pages[launcher].tabs), so each screen
         // needed an id of its own — nothing any of them stores moved with the

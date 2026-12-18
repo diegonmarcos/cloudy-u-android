@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -94,5 +95,26 @@ class AppProfileViewTest {
         compose.onNodeWithTag(AppProfileTags.REFRESH).performClick(); compose.waitForIdle()
         compose.waitUntil(5000) { calls.get() >= 2 }
         assertEquals(2, calls.get())
+    }
+
+    @Test fun `the dialog form draws Close and Cloud Account, the embedded page form draws neither (SuperApp Account strip, 2140 P3)`() {
+        val r = AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "", emptyList(), emptyList(), emptyList(), 0), "")
+        compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { r }, now = { now }) } }
+        loaded()
+        compose.onNodeWithTag(AppProfileTags.CLOSE).assertIsDisplayed()
+        compose.onNodeWithTag(AppProfileTags.OPEN_ACCOUNT).assertIsDisplayed()
+    }
+
+    @Test fun `embedded keeps the user, the credentials, refresh and sync now`() {
+        val c = cred("git.github_store_token", AppProfileContract.State.MISSING, "").copy(note = AppProfileContract.MISSING_SCOPED)
+        val r = AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "ada@x", emptyList(), emptyList(), listOf(c), 0), "")
+        compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { r }, now = { now }, embedded = true) } }
+        loaded()
+        compose.onNodeWithTag(AppProfileTags.USER).assertIsDisplayed()
+        compose.onNodeWithText("GitHub read token · MISSING").assertIsDisplayed()
+        compose.onNodeWithTag(AppProfileTags.REFRESH).assertIsDisplayed()
+        compose.onNodeWithTag(AppProfileTags.SYNC_NOW).assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithTag(AppProfileTags.CLOSE).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag(AppProfileTags.OPEN_ACCOUNT).fetchSemanticsNodes().isEmpty())
     }
 }

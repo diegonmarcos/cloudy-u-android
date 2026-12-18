@@ -6,6 +6,8 @@ AP0 the shared launcher (libs:bottomnav AccountLaunch.kt) shows AppProfileDialog
 AP1 every `onAccount =` in an app's main sources is rememberAccountLauncher(...) or a pass-through of the app's own `onAccount`; an app
     listed in app-profile.json "exempt" is skipped (stale when it already complies). No app opens Cloud Account straight from Profile
     (AccountLaunch.open outside the lib) and none passes an empty handler.
+AP3 an app listed in app-profile.json "hosted" (the SuperApp: Setup > Apps > Account) declares the Profile page under its parent page's tabs, routes it
+    to its fragment, and that fragment imports and calls the shared AppProfileView embedded and draws no credential Profile of its own.
 AP2 every app whose build.json declares libs:bottomnav declares libs:fleet-endpoints and libs:fleet-endpoints-android too (the view's modules).
 usage: cloud-android-app-profile-guard.py [ROOT]"""
 import json, os, re, sys
@@ -74,6 +76,26 @@ for app in apps:
         for mod in ("libs:fleet-endpoints", "libs:fleet-endpoints-android"):
             if not re.search(r'"%s"\s*:\s*\{' % re.escape(mod), bj):
                 fail("AP2", f"{app}/build.json links libs:bottomnav but does not declare {mod}")
+
+# AP3 ------------------------------------------------------------------------------------------------
+for app, h in data.get("hosted", {}).items():
+    try:
+        pages = {pg["id"]: pg for sec in json.loads(read(h["build_json"]) or "{}")["ui"]["sections"] if sec["id"] == h["section"] for pg in sec["pages"]}
+    except (KeyError, ValueError):
+        pages = {}
+    parent, page = pages.get(h["parent"], {}), pages.get(h["page"])
+    if h["page"] not in (parent.get("tabs") or []):
+        fail("AP3", f"{app}: {h['parent']} no longer declares the tab {h['page']}")
+    if not page or not page.get("hidden"):
+        fail("AP3", f"{app}: the page {h['page']} is not declared as a hidden tab page")
+    router = read(h["router"]) or ""
+    if 'pageId == "%s"' % h["page"] not in router:
+        fail("AP3", f"{app}: {h['page']} is not routed")
+    frag = read(h["fragment"]) or ""
+    if h["import"] not in frag or h["call"] not in frag or h["embedded"] not in frag:
+        fail("AP3", f"{app}: the Profile page does not draw the shared AppProfileView embedded")
+    if re.search(r"AppProfileContract|AccountClient\.appProfile|CredCard", frag):
+        fail("AP3", f"{app}: the Profile page draws a credential Profile of its own beside the shared one")
 
 if fails:
     print("\n".join(fails)); sys.exit(1)
