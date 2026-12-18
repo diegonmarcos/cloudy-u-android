@@ -1,0 +1,62 @@
+name: "Test -> Cloud Chat jest suite (unit tests of ac_cloud-chat, with the push-open mutation)"
+
+# #2163 The Cloud Chat app is a vendored React Native tree (ac_cloud-chat) and Ship Cloud Chat builds the
+# APK without running its jest suite, so a unit test written there ran nowhere. This workflow runs it.
+#
+# Three steps, in the order of what they prove:
+#   1. the new push-open tests pass on this tree;
+#   2. the same offline-push test goes RED when notification.ts is put back to the revision before the fix
+#      (481c8cf9308ea2f753b938ee1ad32f7df0c378a8, the parent of d5a5edbb): a test only ever seen passing proves nothing;
+#   3. the whole jest suite of the app (a red pre-existing test fails here, by name, and is never skipped).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-chat/**"
+      - "1_cicd/src/cicd/test-chat-jest.yml"
+  pull_request:
+    paths:
+      - "ac_cloud-chat/**"
+      - "1_cicd/src/cicd/test-chat-jest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-chat-jest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ac_cloud-chat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ac_cloud-chat/.nvmrc
+          cache: npm
+          cache-dependency-path: ac_cloud-chat/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: The push-open tests pass
+        run: npx jest --runInBand app/utils/notification/retry.test.ts app/actions/remote/entry/notification.test.ts
+      - name: The offline push-open test fails on the code before the fix
+        run: |
+          set -u
+          git fetch --depth=1 origin 481c8cf9308ea2f753b938ee1ad32f7df0c378a8
+          git show 481c8cf9308ea2f753b938ee1ad32f7df0c378a8:ac_cloud-chat/app/actions/remote/entry/notification.ts > app/actions/remote/entry/notification.ts
+          if npx jest --runInBand app/actions/remote/entry/notification.test.ts -t 'offline push open'; then
+            echo "::error::the offline push-open test passed on the old code, so it proves nothing"
+            exit 1
+          fi
+          echo "red on the old code, as required"
+          git checkout -- app/actions/remote/entry/notification.ts
+      - name: The whole jest suite
+        env:
+          NODE_OPTIONS: --max_old_space_size=6000
+        run: npx jest --runInBand --silent --forceExit
