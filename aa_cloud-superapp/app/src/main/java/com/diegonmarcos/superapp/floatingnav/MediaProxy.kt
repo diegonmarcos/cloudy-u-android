@@ -13,7 +13,9 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.support.v4.media.session.MediaSessionCompat
 import androidx.core.app.NotificationCompat
+import com.diegonmarcos.superapp.media.MediaSessionMirror
 import com.diegonmarcos.superapp.core.NotifyCardModel
 import com.diegonmarcos.superapp.notificationcenter.BadgeCustomization
 import com.diegonmarcos.superapp.notificationcenter.BadgeModel
@@ -44,6 +46,10 @@ class MediaProxy(private val ctx: Context) {
     private var sessionsListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
     private val watched = HashMap<MediaController, MediaController.Callback>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var mirrorOrNull: MediaSessionMirror? = null
+    /** #2164 P6 the SuperApp-owned session the shade card is bound to; its callbacks drive the source through MediaHub. */
+    private val mirror: MediaSessionMirror
+        get() = mirrorOrNull ?: MediaSessionMirror(ctx, { activeController() }, { lastKey = null; refresh() }).also { mirrorOrNull = it }
 
     /**
      * Event-drive [refresh] instead of polling it: the session list changing (a player starts or ends) and each live
@@ -132,6 +138,8 @@ class MediaProxy(private val ctx: Context) {
                 else c.transportControls.play()
             "media:next" -> c.transportControls.skipToNext()
             "media:prev" -> c.transportControls.skipToPrevious()
+            "media:like" -> mirror.toggleLike() // #2164 P6 heart on the player card
+            "media:shuffle" -> mirror.toggleShuffle() // #2164 P6 shuffle on the player card
         }
         lastKey = null // force a re-render on the next refresh
         mainHandler.postDelayed({ refresh() }, 500) // the session callbacks usually do it; this covers a silent transport
@@ -215,6 +223,7 @@ class MediaProxy(private val ctx: Context) {
         watch() // idempotent: a later grant or a switch back on picks the session events up again
         val c = activeController()
         if (c == null) {
+            mirrorOrNull?.sync(null) // #2164 P6 nothing to mirror: the card's session goes inactive
             // A persistent badge holds its place with an idle state rather
             // than vanishing — vanishing is indistinguishable from broken,
             // which is exactly how this one got reported as missing.
@@ -228,40 +237,17 @@ class MediaProxy(private val ctx: Context) {
         val artist = md?.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: ""
         val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
-        val key = "$title|$artist|$playing"
+        mirror.sync(c) // #2164 P6: the card's session follows the source on every refresh (position / seek state need no re-post)
+        val key = "$title|$artist|$playing|${mirror.liked}|${mirror.shuffle}|${md?.getLong(MediaMetadata.METADATA_KEY_DURATION)}"
         if (key == lastKey && NotifyGate.inShade(nm(), null, NOTIF_MEDIA)) return // no change → don't re-post (avoid flicker)
         lastKey = key
         val art = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
 
-        val b = NotificationCompat.Builder(ctx, MEDIA_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_notify)
-            .setColor(0xFF0A0A0A.toInt())
-            .setContentTitle(title)
-            .let { NotifyCardModel.collapsedOnly(it, listOf(artist)) } // #2088 the text row is the Notify card model's (MediaStyle keeps the style)
-            .setSubText("Cloud SA - Media")
-            .setOnlyAlertOnce(true)
-            // #515: declared, not derived from `playing`. See [persistent].
-            .setOngoing(persistent() || playing)
-            .apply { if (persistent() || playing) setDeleteIntent(pi(REPOST)) }
-            .let { NotifyGroups.attach(ctx, it, BADGE_ID, summary = false) } // #777 group G3; #1923 the summary follows the child
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        if (art != null) b.setLargeIcon(art)
-        BadgeModel.add(b, listOf(
-            BadgeModel.Action("prev", android.R.drawable.ic_media_previous, "Prev", pi("media:prev")),
-            BadgeModel.Action(if (playing) "pause" else "play",
-                if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (playing) "Pause" else "Play", pi("media:playpause")),
-            BadgeModel.Action("next", android.R.drawable.ic_media_next, "Next", pi("media:next")),
-        ))
-        // NOTE: deliberately NOT calling setMediaSession(token). Linking our
-        // notification to the playing app's session token makes Android MERGE
-        // it into that app's existing media card (so our distinct "NC Media"
-        // entry never appears). Without it, this is a standalone media-styled
-        // notification in the list, which is what we want here.
-        b.setStyle(
-            androidx.media.app.NotificationCompat.MediaStyle().setShowActionsInCompactView(0, 1, 2),
-        )
+        val b = MediaShadeCard.build(ctx, MEDIA_CHANNEL_ID,
+            MediaShadeCard.Model(title, artist, art, playing, mirror.liked, mirror.shuffle, persistent() || playing), // #515: declared, not derived from `playing`. See [persistent].
+            MediaSessionCompat.Token.fromToken(mirror.session.sessionToken), ::pi) { NotifyGroups.attach(ctx, it, BADGE_ID, summary = false) } // #777 group G3; #1923 the summary follows the child
+        // #2164 P6: bound to the SuperApp's OWN session (never the source's token, which would merge into the player's card).
         postChild(b)
     }
 
@@ -311,6 +297,7 @@ class MediaProxy(private val ctx: Context) {
 
     fun cancel() {
         unwatch()
+        mirrorOrNull?.release(); mirrorOrNull = null
         runCatching { NotifyGate.invalidate(null, NOTIF_MEDIA); nm().cancel(NOTIF_MEDIA) }; lastKey = null
         NotifyGroups.release(ctx, BADGE_ID)
     }
