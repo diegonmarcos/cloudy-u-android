@@ -25,6 +25,8 @@ internal fun TagPageRows(spec: TagPageSpec, viewModel: InboxViewModel) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     var active by rememberSaveable(spec.section) { mutableStateOf(spec.rootId) }
     var read by rememberSaveable(spec.section) { mutableStateOf(TagReadScope.ALL.name) }
+    // The page the reader tapped last, in whichever row: the strip reports it, so the first row's title path ends on it (#1982 independent rows).
+    var last by rememberSaveable(spec.section) { mutableStateOf(spec.rootId) }
     val state = TagPageState(active, TagReadScope.valueOf(read))
     val ids = remember(state.active, ui.mailboxes) {
         state.tagPick(spec)?.let { resolveTagIds(it, ui.mailboxes) }.orEmpty()
@@ -34,10 +36,11 @@ internal fun TagPageRows(spec: TagPageSpec, viewModel: InboxViewModel) {
     val dark = LocalSternaDarkTheme.current
     NavBarTopSecondRows(
         section = section,
-        selectedId = state.active,
+        selectedId = last,
         onSelect = { page ->
             val next = state.picked(spec, page.id)
             active = next.active
+            last = page.id
             read = next.read.name
         },
         dark = dark,
