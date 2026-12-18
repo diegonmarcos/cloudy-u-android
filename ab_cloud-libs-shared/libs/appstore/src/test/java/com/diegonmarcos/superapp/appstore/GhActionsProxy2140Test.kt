@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.appstore
 
-import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.net.InetSocketAddress
+import java.net.ServerSocket
 
 /**
  * #2140 P6 the commit list goes through the fleet git-proxy first, with the fleet bearer sent only there; every read the proxy has no route for
@@ -19,7 +18,7 @@ import java.net.InetSocketAddress
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(sdk = [34])
 class GhActionsProxy2140Test {
-    private var server: HttpServer? = null
+    private var server: ServerSocket? = null
     private val seenAuth = mutableListOf<String?>()
     private val seenPath = mutableListOf<String>()
     private var status = 200
@@ -30,20 +29,30 @@ class GhActionsProxy2140Test {
         {"sha":"82c6277119aaaa","message":"Cloud SuperApp #2164 P6: test import fix\n\nbody line","author":"Ada","date":"2026-12-18T09:00:00Z","html_url":"https://github.com/x/y/commit/82c6277119aaaa"},
         {"sha":"e8bc929f40bbbb","message":"second","author":"Bob","date":"2026-12-17T09:00:00Z","html_url":"https://github.com/x/y/commit/e8bc929f40bbbb"}]}"""
 
+    /** A plain-socket HTTP/1.1 server: the Android unit-test classpath has no com.sun.net.httpserver (GhActionsCacheTest does the same). One request per connection. */
     @Before fun up() {
-        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        s.createContext("/") { ex ->
-            seenAuth += ex.requestHeaders.getFirst("Authorization"); seenPath += ex.requestURI.toString()
-            val out = (if (status == 200) body else """{"error":"missing_authorization","code":"$status"}""").toByteArray()
-            ex.sendResponseHeaders(status, out.size.toLong()); ex.responseBody.use { it.write(out) }
-        }
-        s.start(); server = s
-        val base = "http://127.0.0.1:${s.address.port}/git/repos/${GhActions.REPO}"
+        val s = ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+        Thread {
+            while (!s.isClosed) try {
+                s.accept().use { c ->
+                    val r = c.getInputStream().bufferedReader()
+                    val first = r.readLine() ?: return@use
+                    var auth: String? = null
+                    while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break; if (l.startsWith("Authorization:", ignoreCase = true)) auth = l.substringAfter(':').trim() }
+                    synchronized(seenAuth) { seenAuth += auth; seenPath += first.split(' ')[1] }
+                    val out = (if (status == 200) body else """{"error":"missing_authorization","code":"$status"}""").toByteArray()
+                    val o = c.getOutputStream()
+                    o.write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${out.size}\r\nConnection: close\r\n\r\n".toByteArray()); o.write(out); o.flush()
+                }
+            } catch (ignored: java.io.IOException) { /* closed while accepting */ }
+        }.also { it.isDaemon = true; it.start() }
+        server = s
+        val base = "http://127.0.0.1:${s.localPort}/git/repos/${GhActions.REPO}"
         GhActions.proxyBase = { base }
         GhActions.proxyBearer = { "fleet-bearer-SECRET-123" }
     }
 
-    @After fun down() { server?.stop(0); GhActions.proxyBase = savedBase; GhActions.proxyBearer = savedBearer }
+    @After fun down() { server?.close(); GhActions.proxyBase = savedBase; GhActions.proxyBearer = savedBearer }
 
     @Test fun `the first unfiltered commit page is the one list the proxy carries`() {
         assertNull(GhActions.proxyRoute("commits", null, 1, 30))
@@ -112,7 +121,7 @@ class GhActionsProxy2140Test {
     }
 
     @Test fun `an unreachable proxy is a fallback, not an empty list`() {
-        server?.stop(0); server = null
+        server?.close(); server = null
         assertNull(GhActions.commitsViaProxy(30))
         assertTrue(GhActions.routeLine().contains("Unreachable"))
     }
