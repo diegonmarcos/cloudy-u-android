@@ -362,7 +362,8 @@ object GhActions {
         val rd = current.get()
         val prev = RemoteCache.get(url)
         if (rd?.cacheOnly == true) { prev ?: throw NotCached(url); rd.saw(prev.fetchedAt); return prev.body }
-        blocked?.let { b ->
+        val apiHost = URL(url).host == "api.github.com"   // #2141 a quota refusal of the API is no reason to refuse raw.githubusercontent.com
+        if (apiHost) blocked?.let { b ->
             if (clock() < b.until && b.authed == hasToken()) throw b.error
             blocked = null
         }
@@ -390,7 +391,7 @@ object GhActions {
         val quota = code == 429 || code == 403 && (c.getHeaderField("Retry-After") != null || c.getHeaderField("X-RateLimit-Remaining") == "0")
         val e = SourceResolver.HttpStatus(code, url, if (why == null) "HTTP $code from $url" else "HTTP $code from $url — $why", quota,
             c.getHeaderField("X-RateLimit-Reset")?.toLongOrNull())
-        if (quota && e.resetEpoch != null && e.resetEpoch > clock()) blocked = Blocked(e.resetEpoch, lastAuthed, e)
+        if (quota && e.resetEpoch != null && e.resetEpoch > clock() && URL(url).host == "api.github.com") blocked = Blocked(e.resetEpoch, lastAuthed, e)
         return e
     }
 

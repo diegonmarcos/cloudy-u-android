@@ -110,6 +110,20 @@ object ApkDetailSheet {
             else withContext(Dispatchers.IO) { runCatching { GhActions.aboutBuild(wf) } }
                 .fold({ ship = it }, { shipError = FeedViewer.explain(it) })
         }
+        // #2141 the app's own build log (time, conclusion, duration, version, jobs): stale-while-revalidate, a year file at a time, "Load more" at the bottom.
+        var histYears by remember(app.id) { mutableStateOf(1) }
+        var histShown by remember(app.id) { mutableStateOf(BuildHistory.PAGE) }
+        var hist by remember(app.id) { mutableStateOf(StoreStale.Shown<BuildHistory.Log>()) }
+        LaunchedEffect(app.id, histYears) {
+            hist = hist.copy(busy = true)
+            val read = { BuildHistory.read(app.repoUrl, histYears) }
+            if (hist.value == null || histYears > (hist.value?.loadedYears ?: 0)) {
+                val c = withContext(Dispatchers.IO) { runCatching { GhActions.reading(true, read) } }.getOrNull()
+                hist = StoreStale.cached(hist, c)
+            }
+            val live = withContext(Dispatchers.IO) { runCatching { GhActions.reading(false, read) } }
+            hist = StoreStale.live(hist, live, FeedViewer::explain)
+        }
         var verify by remember(app.id) { mutableStateOf<Verify?>(null) }
         /**
          * Fetch the real candidate through the SAME verified pipeline [Fleet.install] uses
@@ -149,6 +163,29 @@ object ApkDetailSheet {
                     Kv("Build time", ok?.let { "${GhActions.duration(it.buildSeconds)} (${it.buildJobs} build job${if (it.buildJobs == 1) "" else "s"}, started to completed, summed)" } ?: "—")
                     Kv("Queued time", ok?.let { "${GhActions.duration(it.queuedSeconds)} (created to started, waiting for a runner, summed)" } ?: "—")
                     Kv("Last successful build", ok?.let { "${GhActions.dateTime(it.completedAt)} · run #${it.runNumber}" } ?: "—")
+                }
+
+                // #2141 Build history: every completed Ship run of this app, newest first, from the public build-history log.
+                Card {
+                    BlockTitle("Build history")
+                    val h = hist
+                    val now = GhActions.clock()
+                    Kv("Read", StoreStale.line(h, now))
+                    StoreStale.banner(h, now)?.let { Kv("Problem", it) }
+                    val log = h.value
+                    if (log != null) {
+                        if (log.app == null) Kv("History", "no build log for this app")
+                        else if (log.entries.isEmpty()) Kv("History", "no completed build recorded yet")
+                        for (e in log.entries.take(histShown)) {
+                            Kv(BuildHistory.whenText(e), BuildHistory.summaryText(e))
+                            for (j in e.jobs) Kv("    ${j.name}", BuildHistory.jobText(j))
+                        }
+                        if (histShown < log.entries.size || log.moreYears)
+                            Action("Load more", "${minOf(histShown, log.entries.size)} of ${log.total}", "$TAG:history:more") {
+                                if (histShown >= log.entries.size && log.moreYears) histYears++
+                                histShown = BuildHistory.nextShown(histShown)
+                            }
+                    }
                 }
 
                 // Direct install + App settings, in the order and wording appstore-fleet-actions.json
