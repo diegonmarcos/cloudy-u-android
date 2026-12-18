@@ -324,6 +324,9 @@
       "storage_read",
       "storage_write"
     ],
+    "grants": [
+      "cred.*"
+    ],
     "helpers": [],
     "first_run": "libs:perms"
   }

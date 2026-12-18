@@ -504,7 +504,14 @@
     "storage_write"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
   },
   "com.diegonmarcos.comms.dialer": {
    "needs": [
