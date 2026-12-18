@@ -101,6 +101,10 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
     /** The page that failed, so a pull or a re-entry reloads IT and not the error page that replaced it. */
     private var failed: String? = null
 
+    /** #2148: the url whose cached copy was already tried after a network failure, and the time the offline copy was first served (0 = online). */
+    private var cacheTried: String? = null
+    internal var offlineSince = 0L
+
     /** How the last entry loaded the page: "load" (loadUrl, document revalidated) or "reload" (reload()). Read by tests. */
     internal var lastEntry: String = ""
 
@@ -117,6 +121,7 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
     private fun loadFresh(w: WebView, target: String) {
         lastLoadAt = android.os.SystemClock.elapsedRealtime()
         userNavigated = false
+        cacheTried = null
         report("probe loadFresh target=$target w.url=${w.url} canGoBack=${w.canGoBack()} progress=${w.progress}")
         w.settings.cacheMode = WebSettings.LOAD_DEFAULT
         if (w.url == target) {
@@ -204,6 +209,16 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 backToPreviousPage.isEnabled = view?.canGoBack() == true
                                 refreshing = false
+                                if (offlineSince > 0 && view != null && url?.startsWith("http") == true) {
+                                    if (view.settings.cacheMode == WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                                        // The cached copy is on screen: say so, and retry the network in the background.
+                                        val t = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(offlineSince))
+                                        view.evaluateJavascript(OfflineFallback.bannerScript(t), null)
+                                        view.postDelayed({
+                                            if (offlineSince > 0 && web === view) loadFresh(view, declaredUrl.ifBlank { url })
+                                        }, OfflineFallback.RETRY_MS)
+                                    } else offlineSince = 0L // a live load finished: back online, banner gone with the reloaded page
+                                }
                             }
 
                             /** Also fires for in-page (history.pushState / hash) navigation, which onPageFinished does not. */
@@ -256,6 +271,18 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                                 report("error ${error.errorCode} ${error.description} main=${request.isForMainFrame} ${request.url}")
                                 if (!request.isForMainFrame) return
                                 refreshing = false
+                                val target = request.url.toString()
+                                if (OfflineFallback.shouldServeCache(error.errorCode, target, cacheTried)) {
+                                    // Network path failed (phone online elsewhere, DNS/tunnel not): serve the last good copy from the
+                                    // WebView cache instead of the error page; onPageFinished adds the banner and schedules the retry.
+                                    cacheTried = target
+                                    if (offlineSince == 0L) offlineSince = System.currentTimeMillis()
+                                    view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
+                                    view.post { view.loadUrl(target) }
+                                    return
+                                }
+                                offlineSince = 0L
+                                view.settings.cacheMode = WebSettings.LOAD_DEFAULT
                                 failed = request.url.toString()
                                 val host = runCatching { java.net.URI(url).host }.getOrNull() ?: url
                                 view.loadDataWithBaseURL(null, errorHtml(host, error.description?.toString()),
