@@ -105,6 +105,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - id: d
         env:
           BEFORE: ${{ github.event.before }}
@@ -119,6 +123,7 @@ jobs:
     if: needs.chat_changed.outputs.changed == 'true'
     name: "Cloud Chat jest suite (before the build)"
     uses: ./.github/workflows/test-chat-jest.yml
+    secrets: inherit
 
   build_and_publish:
     needs: [chat_changed, chat_jest]

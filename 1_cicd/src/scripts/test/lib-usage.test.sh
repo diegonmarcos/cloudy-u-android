@@ -131,7 +131,7 @@ expect() {
     local label="$1" want="$2" pat="${3:-.}" got
     git add -A && git commit -q -m "$label"
     got="$(verdict)"
-    if [ "${got%%:*}" = "$want" ] && printf '%s' "$got" | grep -q -- "$pat"; then ok "$label -> $want"; else fail "$label: wanted $want /$pat/, got: $got"; fi
+    if [ "${got%%:*}" = "$want" ] && grep -q -- "$pat" <<<"$got"; then ok "$label -> $want"; else fail "$label: wanted $want /$pat/, got: $got"; fi
     git reset -q --hard "$BASE"
 }
 
