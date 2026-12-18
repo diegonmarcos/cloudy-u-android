@@ -94,7 +94,35 @@ env:
   FORK: chat
 
 jobs:
+  # #2181 / #2163 The jest suite of ac_cloud-chat runs BEFORE the build (same job as test-chat-jest.yml, called here).
+  # It only depends on ac_cloud-chat, so a push that moved nothing there (a shared-lib edit) skips it and builds as before.
+  chat_changed:
+    name: "Did ac_cloud-chat change (decides whether its jest suite runs first)"
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.d.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: d
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=true
+          if [ "${{ github.event_name }}" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- ac_cloud-chat; then changed=false; fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+  chat_jest:
+    needs: chat_changed
+    if: needs.chat_changed.outputs.changed == 'true'
+    name: "Cloud Chat jest suite (before the build)"
+    uses: ./.github/workflows/test-chat-jest.yml
+
   build_and_publish:
+    needs: [chat_changed, chat_jest]
+    if: ${{ !cancelled() && (needs.chat_jest.result == 'success' || needs.chat_jest.result == 'skipped') }}
     name: "Materialize + build + publish (chat · ${{ matrix.combo.abi }})"
     strategy:
       fail-fast: false

@@ -3,6 +3,10 @@ name: "Test -> Cloud Chat jest suite (unit tests of ac_cloud-chat, with the push
 # #2163 The Cloud Chat app is a vendored React Native tree (ac_cloud-chat) and Ship Cloud Chat builds the
 # APK without running its jest suite, so a unit test written there ran nowhere. This workflow runs it.
 #
+# Runs on its own for every change under ac_cloud-chat AND as the first job of ship-cloud-chat.yml (workflow_call), whose
+# build job needs it: an APK of Cloud Chat is never built from a tree whose jest suite is red. Node comes from
+# ac_cloud-chat/.nvmrc (the app's declared version), the commands are the app's own package.json jest scripts' jest.
+#
 # Three steps, in the order of what they prove:
 #   1. the new push-open tests pass on this tree;
 #   2. the same offline-push test goes RED when notification.ts is put back to the revision before the fix
@@ -19,12 +23,15 @@ on:
       - "ac_cloud-chat/**"
       - "1_cicd/src/cicd/test-chat-jest.yml"
   workflow_dispatch:
+  # #2181 Ship Cloud Chat calls this same job before it builds (a red suite stops the build).
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: test-chat-jest-${{ github.ref }}
+  # github.workflow is the CALLER's name when Ship Cloud Chat calls this: the two runs on one ref must not cancel each other.
+  group: test-chat-jest-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
