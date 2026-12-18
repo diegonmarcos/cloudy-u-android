@@ -181,8 +181,8 @@ elif kind == "label_unbounded":
 elif kind == "rename_entry":
     # The guard's window run past the code it means to check. It must SAY it has lost the region rather than report
     # a clean sweep of nothing.
-    text = text.replace("private fun SuitePhonePage(epoch: Int, refresh: () -> Unit)",
-                        "private fun SuitePhonePageForSuite(epoch: Int, refresh: () -> Unit)", 1)
+    text = text.replace("private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit)",
+                        "private fun SuitePhonePageForSuite(epoch: Int, web: Boolean, refresh: () -> Unit)", 1)
 
 elif kind == "prose_mentions_chunked":
     # NOT A DEFECT. A comment that names the forbidden construct while explaining it. A grep goes red here; the
