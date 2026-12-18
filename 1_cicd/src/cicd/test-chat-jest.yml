@@ -74,8 +74,9 @@ jobs:
           fi
           echo "red on the old code, as required"
           git checkout -- app/actions/remote/entry/notification.ts
+      # The app's own `test:ci` script (package.json): jest with the app's worker pool and a 12 GB old-space cap. The first
+      # version ran `jest --runInBand` under a 6 GB cap and the single process died with "heap out of memory" after 409
+      # suites (run 50283925954); a red test is reported by name, an OOM is not a verdict.
       - name: The whole jest suite
-        timeout-minutes: 45
-        env:
-          NODE_OPTIONS: --max_old_space_size=6000
-        run: npx jest --runInBand --silent --forceExit
+        timeout-minutes: 60
+        run: npm run test:ci -- --silent
