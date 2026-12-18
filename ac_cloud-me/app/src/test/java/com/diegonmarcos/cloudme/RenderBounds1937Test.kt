@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.cloudlib.projhome.ProjBanners
+import com.diegonmarcos.cloudlib.projhome.drawBannerCropped
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas

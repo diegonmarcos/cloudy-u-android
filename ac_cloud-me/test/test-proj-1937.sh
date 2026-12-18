@@ -29,7 +29,8 @@ for g in ("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projec
     if not a.startswith("banners/") or not os.path.isfile(f): print("B1\t%s banner has no bundled asset (%r)" % (g, a)); continue
     h = open(f, "rb").read(12)
     if os.path.getsize(f) < 10000 or not (h[:4] == b"GIF8" or (h[:4] == b"RIFF" and h[8:12] == b"WEBP")): print("B1\t%s banner asset %s is not a real image" % (g, a))
-home = T("app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt")
+LIBHOME = "../ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"   # #2182 the page lives in libs:proj-home
+home = T(LIBHOME)
 for need in ("fun bytes(entry", "entry.asset", "ctx.assets.open(it)", "ProjTileIcons.plainLabel", "if (drawable == null)", "Text(title"):
     if need not in home: print("B1\tProjHome.kt lacks %s (asset first, panel when nothing loads)" % need)
 if home.index("entry.asset") > home.index("fetch(entry.url)") if ("entry.asset" in home and "fetch(entry.url)" in home) else True: print("B1\tthe network is not the fallback of the bundled asset")
@@ -47,7 +48,7 @@ for l in leaves:
     art = hashlib.sha1(re.sub(r"\s+", " ", re.sub(r"<!--.*?-->", "", open(f, encoding="utf-8").read(), flags=re.S)).encode()).hexdigest()
     if art in seen_art: print("I1\t%s and %s have the same artwork" % (l["id"], seen_art[art]))
     seen_art[art] = l["id"]
-for need in ("ProjTileIcons.declared[leaf.id]", "painterResource(res)"):
+for need in ("tileIcons[leaf.id]", "painterResource(res)"):
     if need not in home: print("I1\tProjHome.kt does not draw the declared tile icon (%s)" % need)
 if "getIdentifier(leaf.icon" in home or "ic_world" in home: print("I1\tProjHome.kt falls back to the shared icon")
 for p in flat(proj["pages"]):
@@ -73,21 +74,22 @@ out=$(check "$APP"); if [ -z "$out" ]; then ok "B1 I1 V1 L1 banners, icons, stri
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/m"; mkdir -p "$T/m/app/src/main/java/com/diegonmarcos/cloudme" "$T/m/app/src/main/res" "$T/m/data"; cp "$APP/build.json" "$T/m/"; cp -r "$APP/data/web" "$T/m/data/web"
   cp "$APP/app/src/main/java/com/diegonmarcos/cloudme/"{ProjHome,WebPage}.kt "$T/m/app/src/main/java/com/diegonmarcos/cloudme/"; cp -r "$APP/app/src/main/res/drawable" "$T/m/app/src/main/res/drawable"
-  ln -sfn "$APP/../ab_cloud-libs-shared" "$T/ab_cloud-libs-shared"
+  rm -rf "$T/ab_cloud-libs-shared"; mkdir -p "$T/ab_cloud-libs-shared/libs"; for d in "$APP/../ab_cloud-libs-shared/libs/"*; do ln -sfn "$d" "$T/ab_cloud-libs-shared/libs/$(basename "$d")"; done
+  rm "$T/ab_cloud-libs-shared/libs/proj-home"; cp -r "$APP/../ab_cloud-libs-shared/libs/proj-home" "$T/ab_cloud-libs-shared/libs/proj-home"   # #2182 the mutants edit a copy of the shared page
   python3 -c "$2" "$T/m"; r=$(check "$T/m"); if echo "$r" | grep -q "^$3"; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p));S={s["id"]:s for s in d["ui"]["sections"]};PJ=[x for x in S["lnktree"]["pages"] if x["id"].startswith("pj-")];'
 WR='json.dump(d,open(p,"w"))'
 mut "a banner asset is deleted" 'import os,sys;os.remove(sys.argv[1]+"/data/web/banners/cloud.gif")' B1
 mut "a banner asset is an HTML error page" 'import sys;open(sys.argv[1]+"/data/web/banners/circus.gif","w").write("<html>"+"x"*20000)' B1
 mut "the table drops a bundled asset" 'import json,sys;p=sys.argv[1]+"/data/web/me-proj-emoji.json";d=json.load(open(p));d["banners"]["pj-cg"].pop("asset");json.dump(d,open(p,"w"))' B1
-mut "ProjHome draws nothing when the banner fails" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("if (drawable == null)","if (false)");open(p,"w").write(s)' B1
+mut "ProjHome draws nothing when the banner fails" 'import sys;p=sys.argv[1]+"/../ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt";s=open(p).read().replace("if (drawable == null)","if (false)");open(p,"w").write(s)' B1
 mut "a project falls back to the globe" "${BJ}PJ[2]['pages'][0]['tile_icon']='ic_world';$WR" I1
 mut "two projects share an icon" "${BJ}PJ[2]['pages'][1]['tile_icon']=PJ[2]['pages'][0]['tile_icon'];$WR" I1
 mut "two projects have the same artwork" 'import shutil,sys;d=sys.argv[1]+"/app/src/main/res/drawable/";shutil.copy(d+"ic_pj_cg_omniverse.xml",d+"ic_pj_cg_zirkusverse.xml")' I1
 mut "a project icon is not bundled" 'import os,sys;os.remove(sys.argv[1]+"/app/src/main/res/drawable/ic_pj_capital_cb.xml")' I1
 mut "a project declares no icon" "${BJ}PJ[3]['pages'][0].pop('tile_icon');$WR" I1
-mut "ProjHome falls back to the declared page icon" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("ProjTileIcons.declared[leaf.id]","leaf.icon");open(p,"w").write(s)' I1
-mut "the tile label keeps its emoji" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt";s=open(p).read().replace("ProjTileIcons.plainLabel","String");open(p,"w").write(s)' B1
+mut "ProjHome falls back to the declared page icon" 'import sys;p=sys.argv[1]+"/../ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt";s=open(p).read().replace("tileIcons[leaf.id]","leaf.icon");open(p,"w").write(s)' I1
+mut "the tile label keeps its emoji" 'import sys;p=sys.argv[1]+"/../ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt";s=open(p).read().replace("ProjTileIcons.plainLabel","String");open(p,"w").write(s)' B1
 mut "a top chip draws its glyph again" "${BJ}PJ[3].pop('emoji_only');$WR" V1
 mut "a sub chip draws its glyph again" "${BJ}PJ[2]['pages'][0].pop('emoji_only');$WR" V1
 mut "the separator after Home is gone" "${BJ}PJ[1].pop('separator_before');$WR" V1

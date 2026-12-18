@@ -45,7 +45,7 @@ class ProjEmojiTest {
             assertTrue("$g $u", u.startsWith("https://linktree.diegonmarcos.com/public/images/banners/") && (u.endsWith(".gif") || u.endsWith(".webp")))
         }
         assertEquals("https://linktree.diegonmarcos.com/public/images/banners/cloud.gif", b.getJSONObject("pj-unix").getString("url"))
-        val home = BuroLlcTestData.text("app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt")
+        val home = BuroLlcTestData.text("ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt") + BuroLlcTestData.text("app/src/main/java/com/diegonmarcos/cloudme/ProjHome.kt")
         assertTrue(home.contains("me-proj-emoji.json") && home.contains("ProjHomeTags.banner(g.id)") && home.contains("AnimatedImageDrawable"))
     }
 

@@ -470,6 +470,7 @@ dependencies {
     implementation project(':libs:health')   // Health section (Health Connect)
     implementation project(':libs:perms')    // Configs > Perms: the shared catalogue, status reader and settings intents
     implementation project(':libs:fin')      // Buro → Accounting
+    implementation project(':libs:proj-home')   // #2182 the Projects Home page (ProjHomeScreen), shared with Cloud C3's Projects > Docs > Home
     implementation project(':libs:ui-kit')   // CloudKitTheme: libs:fin's dashboard is Compose under it
     // libs:cal is NOT linked: Agenda binds Cloud-Lib-Cal.apk (CalEngineClient, build.json::engines.cal).
     implementation project(':libs:bottomnav') // #531 the fleet's one bottom nav (Compose island)

@@ -73,6 +73,7 @@
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:ui-kit",
+        "libs:proj-home",
         "libs:autofill",
         "libs:account-ui",
         "libs:fleet-endpoints-android",
@@ -168,6 +169,11 @@
       "dir": "../ab_cloud-libs-shared/libs/ui-icons",
       "type": "library",
       "_doc": "#1160 the nav icon catalog (name to ImageVector, tinted or brand): every nav glyph of every app, shared BY REFERENCE; libs:bottomnav depends on it."
+    },
+    "libs:proj-home": {
+      "type": "library",
+      "_doc": "#2182 the Projects Home page (ProjHomeScreen, banners, ic_pj_* tile icons) Lnktree > Projects > Home draws, shared BY REFERENCE with Cloud C3's Projects > Docs > Home so the two cannot drift.",
+      "dir": "../ab_cloud-libs-shared/libs/proj-home"
     },
     "libs:ui-kit": {
       "type": "library",
