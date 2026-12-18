@@ -24,18 +24,18 @@ class CloudLastApps2173Test {
     private val app = File(System.getProperty("user.dir"))
 
     @Test fun `L1 newest first with the time`() {
-        val rows = CloudLastApps.rows(listOf("a.one" to 100L, "a.two" to 300L, "a.three" to 200L, "a.one" to 400L), fleet, ::label)
+        val rows = CloudLastApps.rows(listOf("a.one" to 100L, "a.two" to 300L, "a.three" to 200L, "a.one" to 400L), fleet, label = ::label)
         assertEquals(listOf("a.one", "a.two", "a.three"), rows.map { it.pkg })
         assertEquals(listOf(400L, 300L, 200L), rows.map { it.openedAt })
     }
 
     @Test fun `L2 the list holds 28 when there are more`() {
         val opened = (1..60).map { "p.app$it" to it * 1000L }
-        val rows = CloudLastApps.rows(opened, fleet, ::label)
+        val rows = CloudLastApps.rows(opened, fleet, label = ::label)
         assertEquals(28, rows.size)
         assertEquals("p.app60", rows.first().pkg)
         assertEquals("p.app33", rows.last().pkg)
-        assertEquals(5, CloudLastApps.rows(opened.take(5), fleet, ::label).size)
+        assertEquals(5, CloudLastApps.rows(opened.take(5), fleet, label = ::label).size)
     }
 
     @Test fun `L3 Cloud and Phone rows both appear and a package that is not installed has no row`() {

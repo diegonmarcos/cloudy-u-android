@@ -1130,6 +1130,7 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
 | `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
 | `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
+| `web_services_ledger` | prefs | device | no | Cloud Me > Profile > Connect > Web Services (#2174): the ledger of the last scans, one JSON string under 'rows' (service, source, kind, state, created, expiry; METADATA ONLY, never a cookie, token or password value), kept so a sign-in that has since expired or gone still shows as expired. A cache of what this phone's browsers and accounts held, rebuilt by the next scan, so it never migrates. |
 
 | file | class | doc |
 |---|---|---|

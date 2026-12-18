@@ -96,6 +96,10 @@ object FeedViewer {
      */
     @Volatile var fleetBearer: () -> String = { "" }
 
+    /** #2140 P6 the git-proxy repo root the declaration names for [GhActions.REPO]: the commits feed's `proxy` url up to its `/commits` (null when the declaration has none). */
+    fun proxyRepoBase(ctx: Context): String? =
+        feeds(ctx).firstOrNull { it.id == "commits" }?.proxy?.substringBefore("/commits")?.takeIf { it.endsWith("/" + GhActions.REPO) }
+
     /** One row, already rendered down to strings by the templates. */
     class Entry(val ref: String, val title: String, val subtitle: String, val link: String, val state: String)
 

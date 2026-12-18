@@ -41,8 +41,10 @@ class IslandCardsFieldParity2173Test {
         } while (depth > 0)
         val inner = b.substring(1, b.length - 1)
         val out = ArrayList<String>(); var d = 0; val cur = StringBuilder()
+        var prev = ' '
         for (c in inner) {
-            if (c == '(' || c == '<') d++ else if (c == ')' || c == '>') d--
+            if (c == '(' || c == '<') d++ else if (c == ')' || (c == '>' && prev != '-')) d--
+            prev = c
             if (c == ',' && d == 0) { out += cur.toString(); cur.clear() } else cur.append(c)
         }
         out += cur.toString()

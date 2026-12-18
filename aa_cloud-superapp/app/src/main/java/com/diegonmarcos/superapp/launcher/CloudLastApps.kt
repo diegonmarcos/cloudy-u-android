@@ -46,7 +46,7 @@ internal object CloudLastApps {
     fun order(groupTitles: List<String>): List<String> = groupTitles + TITLE + ACTIONS
 
     /** [opened] (package, time) newest first, one row per package, at most [cap]. [label] null = not installed here: no row (it cannot be opened). */
-    fun rows(opened: List<Pair<String, Long>>, fleet: Set<String>, label: (String) -> String?, cap: Int = CAP): List<Row> =
+    fun rows(opened: List<Pair<String, Long>>, fleet: Set<String>, cap: Int = CAP, label: (String) -> String?): List<Row> =
         opened.groupBy({ it.first }, { it.second }).map { (pkg, ts) -> pkg to ts.max() }
             .sortedByDescending { it.second }
             .mapNotNull { (pkg, ts) -> label(pkg)?.let { Row(pkg, it, if (PhonePageFleet.isFleet(pkg, fleet)) Kind.CLOUD else Kind.PHONE, ts) } }
