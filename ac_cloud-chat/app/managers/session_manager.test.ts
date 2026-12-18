@@ -195,6 +195,32 @@ describe('SessionManager', () => {
             expect(IntuneManager.unenrollServer).toHaveBeenCalledWith(mockServerUrl, false);
         });
 
+        // #2163 a missing keychain entry, a failing step or an unreachable server never keeps the person off the login screen
+        it('should clear the session and return to the server screen with a missing keychain entry', async () => {
+            jest.mocked(removeServerCredentials).mockRejectedValueOnce(new Error('No entry found for service'));
+            jest.mocked(DatabaseManager.getActiveServerUrl).mockResolvedValueOnce(mockServerUrl);
+
+            DeviceEventEmitter.emit(Events.SERVER_LOGOUT, {serverUrl: mockServerUrl, removeServer: false});
+            await TestHelper.wait(50);
+
+            expect(DatabaseManager.deleteServerDatabase).toHaveBeenCalledWith(mockServerUrl);
+            expect(relaunchApp).toHaveBeenCalled();
+        });
+
+        it('should return to the server screen even when unenrolling and removing the server throw', async () => {
+            jest.mocked(IntuneManager.unenrollServer).mockRejectedValueOnce(new Error('unreachable'));
+            jest.mocked(SecurityManager.removeServer).mockImplementationOnce(() => {
+                throw new Error('boom');
+            });
+            jest.mocked(DatabaseManager.getActiveServerUrl).mockResolvedValueOnce(mockServerUrl);
+
+            DeviceEventEmitter.emit(Events.SERVER_LOGOUT, {serverUrl: mockServerUrl, removeServer: false});
+            await TestHelper.wait(50);
+
+            expect(removeServerCredentials).toHaveBeenCalledWith(mockServerUrl);
+            expect(relaunchApp).toHaveBeenCalled();
+        });
+
         it('should handle session expiration', async () => {
             DeviceEventEmitter.emit(Events.SESSION_EXPIRED, mockServerUrl);
 

@@ -14,6 +14,7 @@ import {DeepLink, Events, Launch, PushNotification} from '@constants';
 import {PostTypes} from '@constants/post';
 import DatabaseManager from '@database/manager';
 import {getActiveServerUrl, getServerCredentials, removeServerCredentials} from '@init/credentials';
+import {healAtLaunch} from '@init/self_heal_deps';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 import {getLastViewedChannelIdAndServer, getOnboardingViewed, getLastViewedThreadIdAndServer} from '@queries/app/global';
 import {getAllServers} from '@queries/app/servers';
@@ -124,6 +125,15 @@ export const launchApp = async (props: LaunchProps) => {
     }
 
     cleanupEphemeralPosts();
+
+    // #2163 the app heals its own session: a missing or refused session is restored from the account door login (stale cache wiped
+    // first), or reset to the login screen; the server is re-read because the heal may have just signed in on the fleet's server.
+    const healed = await healAtLaunch();
+    if (healed === 'signed_in') {
+        serverUrl = await getActiveServerUrl();
+    } else if (healed === 'reset_to_login') {
+        serverUrl = undefined;
+    }
 
     if (serverUrl) {
         const credentials = await getServerCredentials(serverUrl);

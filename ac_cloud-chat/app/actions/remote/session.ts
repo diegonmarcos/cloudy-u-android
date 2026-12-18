@@ -4,10 +4,11 @@
 import {defineMessages, type IntlShape} from 'react-intl';
 import {Alert, DeviceEventEmitter, type AlertButton} from 'react-native';
 
+import {storeGlobal} from '@actions/app/global';
 import {cancelSessionNotification, findSession} from '@actions/local/session';
 import {doPing} from '@actions/remote/general';
 import {Database, Events} from '@constants';
-import {SYSTEM_IDENTIFIERS} from '@constants/database';
+import {GLOBAL_IDENTIFIERS, SYSTEM_IDENTIFIERS} from '@constants/database';
 import DatabaseManager from '@database/manager';
 import IntuneManager from '@managers/intune_manager';
 import NetworkManager from '@managers/network_manager';
@@ -165,6 +166,7 @@ export const login = async (serverUrl: string, {ldapOnly = false, loginId, mfaTo
         await addPushProxyVerificationStateFromLogin(serverUrl);
         const {error} = await loginEntry({serverUrl});
         await DatabaseManager.setActiveServerDatabase(serverUrl);
+        await storeGlobal(GLOBAL_IDENTIFIERS.SIGNED_OUT_ON_PURPOSE, false); // #2163 signed in: the self-healing sign-in is allowed again
         return {error, failed: false};
     } catch (error) {
         return {error, failed: false};
@@ -234,6 +236,42 @@ export const logout = async (
     if (!skipEvents) {
         DeviceEventEmitter.emit(Events.SERVER_LOGOUT, {serverUrl, removeServer});
     }
+
+    return {data: true};
+};
+
+// Cloud fork: the logout the UI uses. It ALWAYS ends in the local cleanup (SERVER_LOGOUT -> terminateSession wipes the keychain entry,
+// the cached server data and the database, then relaunches on the server/login screen), whether or not the server answers: the server
+// call is best-effort and bounded, a missing client or keychain entry or an unreachable server never blocks or aborts it, and there is no
+// "Logout not complete" alert to dismiss first.
+export const LOGOUT_SERVER_TIMEOUT_MS = 4000;
+
+export const logoutAlways = async (serverUrl: string, {removeServer = false}: {removeServer?: boolean} = {}) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        const client = NetworkManager.getClient(serverUrl);
+        await Promise.race([
+            client.logout(),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('server logout timed out')), LOGOUT_SERVER_TIMEOUT_MS);
+            }),
+        ]);
+    } catch (error) {
+        logWarning('Server logout failed, clearing the local session anyway', serverUrl, getFullErrorMessage(error));
+    } finally {
+        if (timer) {
+            clearTimeout(timer);
+        }
+    }
+
+    try {
+        WebsocketManager.getClient(serverUrl)?.close(true);
+    } catch (error) {
+        logWarning('Could not close the websocket while logging out', serverUrl, getFullErrorMessage(error));
+    }
+    // the person logged out: the self-healing sign-in leaves them on the login screen until they sign in themselves
+    await storeGlobal(GLOBAL_IDENTIFIERS.SIGNED_OUT_ON_PURPOSE, true);
+    DeviceEventEmitter.emit(Events.SERVER_LOGOUT, {serverUrl, removeServer});
 
     return {data: true};
 };

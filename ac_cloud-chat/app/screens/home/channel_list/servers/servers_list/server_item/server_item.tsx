@@ -10,7 +10,7 @@ import {Navigation} from 'react-native-navigation';
 
 import {storeMultiServerTutorial} from '@actions/app/global';
 import {switchToServer, switchToServerAndLogin} from '@actions/app/server';
-import {logout} from '@actions/remote/session';
+import {logoutAlways} from '@actions/remote/session';
 import CompassIcon from '@components/compass_icon';
 import Loading from '@components/loading';
 import ServerIcon from '@components/server_icon';
@@ -176,7 +176,7 @@ const ServerItem = ({
 
     const logoutServer = useCallback(async () => {
         Navigation.updateProps(Screens.HOME, {extra: undefined});
-        await logout(server.url, intl);
+        await logoutAlways(server.url);
 
         if (isActive) {
             dismissBottomSheet();
@@ -186,11 +186,10 @@ const ServerItem = ({
     }, [intl, isActive, server.url]);
 
     const removeServer = useCallback(async () => {
-        const skipServerLogout = server.lastActiveAt === 0;
         await dismissBottomSheet();
         Navigation.updateProps(Screens.HOME, {extra: undefined});
-        await logout(server.url, intl, {skipServerLogout, removeServer: true});
-    }, [intl, server.lastActiveAt, server.url]);
+        await logoutAlways(server.url, {removeServer: true});
+    }, [server.url]);
 
     const startTutorial = () => {
         viewRef.current?.measureInWindow((x, y, w, h) => {

@@ -91,6 +91,7 @@ export const GLOBAL_IDENTIFIERS = {
     LAST_VIEWED_THREAD: 'lastViewedThread',
     PUSH_DISABLED_ACK: 'pushDisabledAck',
     CACHE_MIGRATION: 'cacheMigration',
+    SIGNED_OUT_ON_PURPOSE: 'signedOutOnPurpose', // #2163 the person logged out: the self-healing sign-in leaves them alone until they sign in
 };
 
 export enum OperationType {

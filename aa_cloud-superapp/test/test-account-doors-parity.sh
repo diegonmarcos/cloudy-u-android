@@ -135,5 +135,12 @@ echo "-- D6 mutation: swapping the order is caught --"
 FB="$LIBS/perms/src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt"
 sed 's/listOf(NEW_AUTHORITY, AUTHORITY)/listOf(AUTHORITY, NEW_AUTHORITY)/' "$FB" > "$T/vg.kt"
 cmp -s "$FB" "$T/vg.kt" && bad "D6: mutation did not apply" || { d6 "$T/vg.kt" 'listOf(NEW_AUTHORITY, AUTHORITY)' >/dev/null 2>&1 && bad "D6: old-first order was NOT caught" || ok "D6: old-first order -> RED"; }
+# #2163 Cloud Chat reads the Mattermost login through the shared door client (new door first) and the door grants it
+CHAT="$ROOT/ac_cloud-chat/android/app/src/main/java/com/mattermost/rnbeta/AccountLoginModule.kt"
+CATALOG="$ROOT/ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt"
+VAULT="$ROOT/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/settings/AccountVault.kt"
+grep -qF 'AccountClient.credential(' "$CHAT" 2>/dev/null && ok "D6: Cloud Chat's login read goes through AccountClient (AccountDoor, new door first)" || bad "D6: Cloud Chat does not read its login through AccountClient"
+grep -F 'Entry("mattermost.login"' "$CATALOG" | grep -qF 'PKG_CHAT' && grep -F 'Entry("mattermost.password"' "$CATALOG" | grep -qF 'PKG_CHAT' && ok "D6: the catalogue grants Cloud Chat the Mattermost login" || bad "D6: Cloud Chat is not granted the Mattermost login in the catalogue"
+grep -qE '[0-9]+ to mapOf\("com.diegonmarcos.comms.chat" to listOf\("cred.mattermost.login", "cred.mattermost.password"\)\)' "$VAULT" && ok "D6: a vault seed version grants Cloud Chat the Mattermost login" || bad "D6: no vault seed grants Cloud Chat the Mattermost login"
 echo "passed $PASS, failed $FAIL"
 [ "$FAIL" -eq 0 ]

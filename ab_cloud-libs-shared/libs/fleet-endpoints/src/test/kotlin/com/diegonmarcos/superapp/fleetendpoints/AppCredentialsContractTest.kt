@@ -60,4 +60,16 @@ class AppCredentialsContractTest {
     @Test fun `the page the sign-in link opens exists for the provider`() {
         assertEquals("signin", SignInContract.openIntentExtras(AppCredentialsContract.PROVIDER)["page"])
     }
+
+    // #2163 Cloud Chat signs itself in again from the Mattermost login, so the door must hand it that login: this fails on the catalogue
+    // before the fix (the two ids were granted to the SuperApp and Cloud SI only, so Chat's call was refused and it sat on a spinner).
+    @Test fun `Cloud Chat is granted the Mattermost login the door holds`() {
+        for (id in listOf("mattermost.login", "mattermost.password")) {
+            val e = AppCredentialsContract.entry(id)
+            assertNotNull(id, e)
+            assertTrue("$id is readable by Cloud Chat", AppCredentialsContract.PKG_CHAT in e!!.packages)
+            assertTrue(AppCredentialsContract.defaultGrants(AppCredentialsContract.PKG_CHAT).contains("cred.$id"))
+        }
+        assertEquals("com.diegonmarcos.comms.chat", AppCredentialsContract.PKG_CHAT)
+    }
 }

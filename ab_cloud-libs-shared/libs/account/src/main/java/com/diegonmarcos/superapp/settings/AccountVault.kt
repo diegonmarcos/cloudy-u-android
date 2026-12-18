@@ -289,12 +289,14 @@ class AccountVault(context: Context) {
             29 to mapOf("com.diegonmarcos.cloudstore" to listOf("cred.git.github_store_token")),
             // #2159 the SuperApp becomes the host of the account doors: it takes the whole export once (vault.migrate), signature-gated and revocable.
             30 to mapOf("com.diegonmarcos.superapp" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
+            // #2163 Cloud Chat reads the Mattermost login back to sign itself in again (no manual sign-in, no clear-data step).
+            31 to mapOf("com.diegonmarcos.comms.chat" to listOf("cred.mattermost.login", "cred.mattermost.password")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 30
+        const val SEED_VERSION = 31
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

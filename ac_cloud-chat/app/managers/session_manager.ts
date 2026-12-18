@@ -19,6 +19,7 @@ import {getThemeFromState} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {deleteFileCacheByDir} from '@utils/file';
 import {isMainActivity} from '@utils/helpers';
+import {logWarning} from '@utils/log';
 import {addNewServer} from '@utils/server';
 
 import type {LaunchType} from '@typings/launch';
@@ -114,9 +115,26 @@ export class SessionManagerSingleton {
             const activeServerDisplayName = await DatabaseManager.getActiveServerDisplayName();
 
             // We do not unenroll with Wipe as we already removed all the data during terminateSession
-            await IntuneManager.unenrollServer(serverUrl, false);
-            await terminateSession(serverUrl, removeServer);
-            SecurityManager.removeServer(serverUrl);
+            // Cloud fork: every cleanup step is isolated, so a missing keychain entry or a failing step can never keep the user
+            // on the home screen: the relaunch to the server/login screen below always runs.
+            try {
+                await IntuneManager.unenrollServer(serverUrl, false);
+            } catch (error) {
+                logWarning('onLogout: unenroll failed', serverUrl, error);
+            }
+            try {
+                const result = await terminateSession(serverUrl, removeServer);
+                if (result?.error) {
+                    logWarning('onLogout: terminateSession reported errors', serverUrl, result.error);
+                }
+            } catch (error) {
+                logWarning('onLogout: terminateSession threw', serverUrl, error);
+            }
+            try {
+                SecurityManager.removeServer(serverUrl);
+            } catch (error) {
+                logWarning('onLogout: removeServer failed', serverUrl, error);
+            }
 
             if (activeServerUrl === serverUrl) {
                 let displayName = '';

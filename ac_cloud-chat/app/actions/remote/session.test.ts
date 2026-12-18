@@ -19,6 +19,8 @@ import {
     fetchSessions,
     login,
     logout,
+    logoutAlways,
+    LOGOUT_SERVER_TIMEOUT_MS,
     nativeEntraLogin,
     scheduleSessionNotification,
     sendPasswordResetEmail,
@@ -655,5 +657,70 @@ describe('nativeEntraLogin', () => {
 
         expect(result.failed).toBe(true);
         expect(result.error).toEqual(error);
+    });
+});
+
+// #2163 Log out ALWAYS works: unreachable server, missing client or keychain entry, a server that never answers.
+describe('logoutAlways', () => {
+    const mockEmit = jest.spyOn(DeviceEventEmitter, 'emit').mockImplementation(() => true);
+    const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => true);
+
+    beforeEach(() => {
+        mockEmit.mockClear();
+        mockAlert.mockClear();
+        mockWebsocketClient.close.mockClear();
+        mockClient.logout = jest.fn();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('ends in the local cleanup when the server is unreachable, with no "Logout not complete" alert to dismiss', async () => {
+        mockClient.logout.mockImplementationOnce(() => {
+            throw new Error('UnknownHostException: Unable to resolve host');
+        });
+
+        const result = await logoutAlways(serverUrl);
+
+        expect(result.data).toBe(true);
+        expect(mockAlert).not.toHaveBeenCalled();
+        expect(mockEmit).toHaveBeenCalledWith(Events.SERVER_LOGOUT, {serverUrl, removeServer: false});
+        expect(mockWebsocketClient.close).toHaveBeenCalledWith(true);
+    });
+
+    it('ends in the local cleanup when there is no client for the server (missing credentials)', async () => {
+        const spy = jest.spyOn(NetworkManager, 'getClient').mockImplementationOnce(() => {
+            throw new Error('client not found');
+        });
+
+        const result = await logoutAlways(serverUrl, {removeServer: true});
+        spy.mockRestore();
+
+        expect(result.data).toBe(true);
+        expect(mockEmit).toHaveBeenCalledWith(Events.SERVER_LOGOUT, {serverUrl, removeServer: true});
+    });
+
+    it('does not wait for a server that never answers', async () => {
+        jest.useFakeTimers();
+        mockClient.logout.mockImplementationOnce(() => new Promise(() => undefined));
+
+        const pending = logoutAlways(serverUrl);
+        await jest.advanceTimersByTimeAsync(LOGOUT_SERVER_TIMEOUT_MS + 10);
+        const result = await pending;
+
+        expect(result.data).toBe(true);
+        expect(mockEmit).toHaveBeenCalledWith(Events.SERVER_LOGOUT, {serverUrl, removeServer: false});
+    });
+
+    it('still logs out when the websocket cannot be closed', async () => {
+        mockWebsocketClient.close.mockImplementationOnce(() => {
+            throw new Error('ws');
+        });
+
+        const result = await logoutAlways(serverUrl);
+
+        expect(result.data).toBe(true);
+        expect(mockEmit).toHaveBeenCalledWith(Events.SERVER_LOGOUT, {serverUrl, removeServer: false});
     });
 });

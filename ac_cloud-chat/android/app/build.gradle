@@ -221,6 +221,10 @@ dependencies {
     implementation project(':libs:core')
     // #1630 fleet Configs: shared screen + the five-tab tail (Agents, Perms, Logcat, X-Ray App, About)
     implementation project(':libs:ui-nav-bars')
+    // #2163 the account door client (AccountClient.credential): the self-healing sign-in reads the Mattermost login from the SuperApp door, the old door second
+    implementation project(':libs:fleet-endpoints-android')
+    implementation project(':libs:fleet-endpoints')
+    implementation project(':libs:perms')
     implementation project(':libs:fleetconfigs-agents')
     implementation project(':libs:fleetconfigs-logcat')
     implementation project(':libs:fleetconfigs-xray')
