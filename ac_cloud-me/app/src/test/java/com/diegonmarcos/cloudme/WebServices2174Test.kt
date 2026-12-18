@@ -126,8 +126,8 @@ class WebServices2174Test {
 
     @Test fun `no row and no cookie holds a value field and the only statement names no value column`() {
         // the fields are exactly the metadata: a value field of any name added to either class turns this red
-        assertEquals(setOf("source", "domain", "kind", "firstSeen", "lastUsed", "expiry", "state", "note"), Row::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }.toSet())
-        assertEquals(setOf("host", "name", "created", "lastUsed", "expires", "persistent"), Cookie::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }.toSet())
+        assertEquals(setOf("source", "domain", "kind", "firstSeen", "lastUsed", "expiry", "state", "note"), Row::class.java.declaredFields.filterNot { it.isSynthetic || it.name.startsWith("\$") }.map { it.name }.toSet())
+        assertEquals(setOf("host", "name", "created", "lastUsed", "expires", "persistent"), Cookie::class.java.declaredFields.filterNot { it.isSynthetic || it.name.startsWith("\$") }.map { it.name }.toSet())
         assertFalse(WebServices.SQL.lowercase().contains("value")); assertFalse(WebServices.SQL.contains("*"))
         for (f in listOf("WebServices.kt", "WebServicesScan.kt", "WebServicesTable.kt")) {
             val src = main(f).lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("/**") || it.trim().startsWith("//") }.joinToString("\n")
