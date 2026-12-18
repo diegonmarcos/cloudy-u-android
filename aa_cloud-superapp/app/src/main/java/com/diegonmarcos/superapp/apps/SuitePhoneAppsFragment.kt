@@ -745,7 +745,7 @@ internal object WebAppIcons {
     }.getOrNull()
 
     /** #2176 the host of a web address, the short form drawn under a tile ("web.whatsapp.com"); empty for none. */
-    fun host(url: String?): String = url?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }.orEmpty()
+    fun host(url: String?): String = url?.let { runCatching { java.net.URI(it).host }.getOrNull() }.orEmpty()
 
     /** #2176 a web tile's detail: the label and the full address its tap opens, or that it has none (grey, inert). */
     fun detail(app: AppInfo): String = if (app.url == null) "${app.label}: no web version" else "${app.label}: ${app.url}"

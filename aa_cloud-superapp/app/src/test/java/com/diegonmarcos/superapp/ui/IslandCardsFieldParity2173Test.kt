@@ -85,7 +85,7 @@ class IslandCardsFieldParity2173Test {
         val (w, h) = g.getJSONArray("layout_size_dp").let { it.getInt(0) to it.getInt(1) }
         val block = layout.substringAfter("@+id/island_glowbar_card").substringBefore("/>")
         assertTrue(block.contains("layout_width=\"${w}dp\"") && block.contains("layout_height=\"${h}dp\""))
-        val bj = JSONObject(File(app, "build.json").readText())
+        val bj = JSONObject(File(app.parentFile, "build.json").readText())
         val ui = bj.getJSONObject("ui")
         assertTrue(ui.has("dynamic_island_action") && ui.has("_vocab_dynamic_island_action"))
         val row = bj.getJSONObject("home_status_bar").getJSONArray("toolbar_row")

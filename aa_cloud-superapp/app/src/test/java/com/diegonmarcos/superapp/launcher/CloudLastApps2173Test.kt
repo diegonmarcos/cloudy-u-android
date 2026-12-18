@@ -56,7 +56,7 @@ class CloudLastApps2173Test {
     }
 
     @Test fun `L5 nav order Projects before Last Apps before Actions`() {
-        val bj = JSONObject(File(app, "build.json").readText())
+        val bj = JSONObject(File(app.parentFile, "build.json").readText())
         val groups = bj.getJSONObject("ui").getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == "cloud" } }
             .getJSONArray("tile_groups").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("title") } }
         val order = CloudLastApps.order(groups)

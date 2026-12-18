@@ -53,7 +53,7 @@ class OneUiPanelTest : KitPageHarness() {
     }
 
     private fun count(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
-    private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+    private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
 
     private fun draw(src: PanelSource = Fake(emptyMap())) = showKit {
         Column(Modifier.verticalScroll(rememberScrollState())) {
