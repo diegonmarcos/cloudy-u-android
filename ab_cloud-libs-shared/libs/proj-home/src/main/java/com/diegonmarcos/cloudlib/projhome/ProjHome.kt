@@ -109,13 +109,19 @@ fun drawBannerCropped(canvas: android.graphics.Canvas, d: android.graphics.drawa
 /** Where a banner is read and decoded: IO in the app; a render test provides the composition's own context, so no state is produced off its thread (#1937 a Robolectric run hit 'recordModificationsOf and applyChanges concurrently'). */
 val LocalBannerLoadContext = androidx.compose.runtime.staticCompositionLocalOf<kotlin.coroutines.CoroutineContext> { kotlinx.coroutines.Dispatchers.IO }
 
+/** How a banner is fetched when it has no bundled asset (the network fallback of [ProjBanners.bytes]); a render test provides one that never touches the network. */
+val LocalBannerFetch = androidx.compose.runtime.staticCompositionLocalOf<(String) -> ByteArray?> {
+    { u -> (java.net.URL(u).openConnection() as java.net.URLConnection).apply { connectTimeout = 8000; readTimeout = 15000 }.getInputStream().use { it.readBytes() } }
+}
+
 @Composable
 private fun BannerImage(entry: ProjBanners.Entry, title: String, tag: String) {
     val ctx = LocalContext.current
     val loadCtx = LocalBannerLoadContext.current
+    val fetch = LocalBannerFetch.current
     val drawable = androidx.compose.runtime.produceState<android.graphics.drawable.Drawable?>(null, entry) {
         value = kotlinx.coroutines.withContext(loadCtx) {
-            ProjBanners.bytes(entry, { ctx.assets.open(it) }, { u -> java.net.URL(u).openStream().use { it.readBytes() } })?.let { ProjBanners.decode(it) }
+            ProjBanners.bytes(entry, { ctx.assets.open(it) }, fetch)?.let { ProjBanners.decode(it) }
         }
     }.value
     if (drawable == null) {

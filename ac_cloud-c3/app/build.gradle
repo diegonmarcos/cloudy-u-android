@@ -251,25 +251,9 @@ def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"
 // single constant at 65,535 bytes and a real folder tree of this repository blows past it.
 // The About page shows the language and framework tallies above instead.
 
-// #2182 Projects > Docs > Home is Cloud Me's Lnktree > Projects > Home page (libs:proj-home): its banners (me-proj-emoji.json + banners/) are Cloud Me's own data, copied
-// here from ac_cloud-me/data/web (never retyped, never a second copy in git) into a generated assets root that is bundled with the app.
-def meProjAssetsDir = layout.buildDirectory.dir('generated/me-proj-assets').get().asFile
-def meWebDir = file('../../ac_cloud-me/data/web')
-if (!new File(meWebDir, 'me-proj-emoji.json').exists()) throw new GradleException("missing ac_cloud-me/data/web/me-proj-emoji.json - Projects > Docs > Home would draw no banner")
-new File(meProjAssetsDir, 'banners').mkdirs()
-new File(meProjAssetsDir, 'me-proj-emoji.json').bytes = new File(meWebDir, 'me-proj-emoji.json').bytes
-new File(meWebDir, 'banners').eachFile { f -> if (f.isFile()) new File(meProjAssetsDir, "banners/${f.name}").bytes = f.bytes }
-
 android {
     namespace 'com.diegonmarcos.cloudc3'
     compileSdk 36
-
-    sourceSets {
-        main {
-            // #2182 Cloud Me's Projects banners (me-proj-emoji.json, banners/*), copied above from ac_cloud-me/data/web
-            assets.srcDirs += meProjAssetsDir
-        }
-    }
 
     defaultConfig {
         // Launcher label = build.json::name, the application's one name (#351).

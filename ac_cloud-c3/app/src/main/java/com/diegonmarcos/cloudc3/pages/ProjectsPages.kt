@@ -233,16 +233,26 @@ object ProjectsHome {
         ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
     }
 
+    /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
+    fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
+        val out = LinkedHashMap<String, ProjBanners.Entry>()
+        val secs = org.json.JSONArray(sectionsJson)
+        for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray("pages")?.let { ps ->
+            for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
+        }
+        return out
+    }
+
     /** page id -> declared tile_icon drawable, read from the same ui.sections the pages come from. */
     fun tileIcons(sectionsJson: String): Map<String, String> = ProjTileIcons.parse(org.json.JSONArray(sectionsJson), "projects")
 }
 
 @Composable
 fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val banners = remember { ProjBanners.entries(ctx) }
+    val sections = remember { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
+    val banners = remember { runCatching { ProjectsHome.banners(sections) }.getOrDefault(emptyMap()) }
     val groups = remember { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages), banners) }
-    val icons = remember { runCatching { ProjectsHome.tileIcons(Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64)) }.getOrDefault(emptyMap()) }
+    val icons = remember { runCatching { ProjectsHome.tileIcons(sections) }.getOrDefault(emptyMap()) }
     ProjHomeScreen(groups, icons, banners, onOpen)
 }
 

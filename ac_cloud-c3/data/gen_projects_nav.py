@@ -71,6 +71,10 @@ def build(app=APP, me=None):
     for c in cd:
         stacks.setdefault(project_of(cp, c), {}).setdefault(c.get("dir") or c["name"], []).append(c["name"])
     keep = tpl.get("keep_keys") or ["label", "icon", "separator_before", "emoji_only"]
+    # #2182 Projects > Docs > Home is Cloud Me's Projects Home (libs:proj-home): the Linktree banner of each main category is read from Cloud Me's own table
+    # (data/web/me-proj-emoji.json) and declared on that page as `banner_url` (fetched at run time; no asset is baked into the APK)
+    banners = (load(os.path.join(me, "data", "web", "me-proj-emoji.json")).get("banners") or {})
+    banner = lambda pid: {"banner_url": banners[pid]["url"]} if pid in banners and banners[pid].get("url") else {}
 
     def pages_of(spec, base, extra=None):
         out = []
@@ -114,6 +118,7 @@ def build(app=APP, me=None):
         n.update({k: p[k] for k in keep if k in p})
         if not path:   # a top page with no project under it: Home, Repos
             n["kind"] = (tpl.get("top_kinds") or {}).get(p["id"], "")
+            n.update(banner(p["id"]))
             return n
         proj = p["id"]
         pf = os.path.join(me, tpl["source"]["page_files"], *path, p["id"] + ".json")
@@ -144,6 +149,7 @@ def build(app=APP, me=None):
         if p.get("pages"):
             g = {"id": rid(p["id"])}
             g.update({k: p[k] for k in keep if k in p})
+            g.update(banner(p["id"]))
             g["pages"] = [leaf(path + [p["id"]], q) if not q.get("pages") else node(path + [p["id"]], q) for q in p["pages"]]
             return g
         return leaf(path, p)

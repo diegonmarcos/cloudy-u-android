@@ -196,7 +196,7 @@
       "type": "library"
     },
     "libs:proj-home": {
-      "_doc": "#2182 Projects > Docs > Home is Cloud Me's Lnktree > Projects > Home page (ProjHomeScreen, its banners and ic_pj_* tile icons), shared BY REFERENCE so the two cannot drift; the banner files are Cloud Me's data (ac_cloud-me/data/web), bundled as assets by app/build.gradle.",
+      "_doc": "#2182 Projects > Docs > Home is Cloud Me's Lnktree > Projects > Home page (ProjHomeScreen, its banners and ic_pj_* tile icons), shared BY REFERENCE so the two cannot drift; the banner files are Cloud Me's data (ac_cloud-me/data/web), the banners are fetched from their declared banner_url (data/gen_projects_nav.py copies it from Cloud Me's me-proj-emoji.json), nothing is baked into assets.",
       "dir": "../ab_cloud-libs-shared/libs/proj-home",
       "type": "library"
     },
@@ -907,8 +907,8 @@
         "pages_generated_by": "data/gen_projects_nav.py",
         "pages": [
           {"id": "prj-home", "label": "🏠 Home", "icon": "ic_link_tile", "emoji_only": true, "kind": "home"},
-          {"id": "prj-repos", "label": "📦 Repos", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "kind": "repos"},
-          {"id": "prj-unix", "label": "🐧 Unix", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "pages": [
+          {"id": "prj-repos", "label": "📦 Repos", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "kind": "repos", "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/repos.gif"},
+          {"id": "prj-unix", "label": "🐧 Unix", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/cloud.gif", "pages": [
             {"id": "prj-unix-superapp", "label": "📱 SuperApp", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_superapp", "project": "pj-unix-superapp", "pages": [
               {"id": "prj-unix-superapp_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-superapp", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-android", "repo": "https://github.com/diegonmarcos/cloudy-u-android", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-android"}},
               {"id": "prj-unix-superapp_docs", "label": "Docs", "icon": "info", "project": "pj-unix-superapp", "pages": [
@@ -1016,7 +1016,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-cg", "label": "🎮 CG", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-cg", "label": "🎮 CG", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/circus.gif", "pages": [
             {"id": "prj-cg-omniverse", "label": "🌌 Omniverse", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_cg_omniverse", "project": "pj-cg-omniverse", "pages": [
               {"id": "prj-cg-omniverse_readme", "label": "README", "icon": "ic_code", "project": "pj-cg-omniverse", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/galaxy/", "repo": "https://github.com/diegonmarcos/CG-galaxy", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/galaxy/"}},
               {"id": "prj-cg-omniverse_docs", "label": "Docs", "icon": "info", "project": "pj-cg-omniverse", "pages": [
@@ -1040,7 +1040,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-capital", "label": "💹 Capital", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-capital", "label": "💹 Capital", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/nexus.webp", "pages": [
             {"id": "prj-capital-cb", "label": "📈 CB", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_capital_cb", "project": "pj-capital-cb", "pages": [
               {"id": "prj-capital-cb_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-cb", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "repo": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank"}},
               {"id": "prj-capital-cb_docs", "label": "Docs", "icon": "info", "project": "pj-capital-cb", "pages": [
@@ -1095,7 +1095,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-hardtech", "label": "🔬 Hardtech", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-hardtech", "label": "🔬 Hardtech", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/structural.gif", "pages": [
             {"id": "prj-hardtech-biomed", "label": "💊 BioMed", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_hardtech_biomed", "project": "pj-hardtech-biomed", "pages": [
               {"id": "prj-hardtech-biomed_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-biomed", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-___", "repo": "https://github.com/diegonmarcos/HardTech-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-___"}},
               {"id": "prj-hardtech-biomed_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-biomed", "pages": [
@@ -1130,7 +1130,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-wiki", "label": "📖 Wiki", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-wiki", "label": "📖 Wiki", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/suite.gif", "pages": [
             {"id": "prj-wiki-modernsc", "label": "🔭 ModernSc", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_wiki_modernsc", "project": "pj-wiki-modernsc", "pages": [
               {"id": "prj-wiki-modernsc_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-modernsc", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science"}},
               {"id": "prj-wiki-modernsc_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-modernsc", "pages": [
@@ -1165,7 +1165,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-projects", "label": "🎨 Projects", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-projects", "label": "🎨 Projects", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/lab-tools.gif", "pages": [
             {"id": "prj-projects-endeavours", "label": "🚀 Endeavours", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_projects_endeavours", "project": "pj-projects-endeavours", "pages": [
               {"id": "prj-projects-endeavours_readme", "label": "README", "icon": "ic_code", "project": "pj-projects-endeavours", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/Warehouse/", "repo": "https://github.com/diegonmarcos/Projects-endeavours", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/Warehouse/"}},
               {"id": "prj-projects-endeavours_docs", "label": "Docs", "icon": "info", "project": "pj-projects-endeavours", "pages": [
@@ -1189,7 +1189,7 @@
               ]}
             ]}
           ]},
-          {"id": "prj-lecole42", "label": "🎓 42", "icon": "ic_link_tile", "emoji_only": true, "pages": [
+          {"id": "prj-lecole42", "label": "🎓 42", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/repos.gif", "pages": [
             {"id": "prj-lecole42-algo", "label": "🧮 Algo", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_algo", "project": "pj-lecole42-algo", "pages": [
               {"id": "prj-lecole42-algo_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-algo", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-Algo", "repo": "https://github.com/diegonmarcos/lecole-42_back-Algo", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-Algo"}},
               {"id": "prj-lecole42-algo_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-algo", "pages": [

@@ -11,6 +11,7 @@ import com.diegonmarcos.cloudc3.pages.HomeGridScreen
 import com.diegonmarcos.cloudc3.pages.HomeGridTags
 import com.diegonmarcos.cloudc3.pages.ProjectsHome
 import com.diegonmarcos.cloudc3.pages.ProjectsHomeScreen
+import com.diegonmarcos.cloudlib.projhome.LocalBannerFetch
 import com.diegonmarcos.cloudlib.projhome.LocalBannerLoadContext
 import com.diegonmarcos.cloudlib.projhome.ProjHomeTags
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
@@ -56,7 +57,7 @@ class Home2182ComposeTest {
     fun `Docs Home draws the shared Projects Home with a tile and an icon per Docs project`() {
         var opened = ""
         compose.setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext, LocalBannerFetch provides { _: String -> null }) {
                 CloudKitTheme(palette) { ProjectsHomeScreen { opened = it } }
             }
         }
@@ -64,8 +65,11 @@ class Home2182ComposeTest {
         compose.onNodeWithTag(ProjHomeTags.GRID).assertExists()
         val groups = ProjectsHome.groups(Declarations.projectsDocsPages).filter { it.leaves.isNotEmpty() }
         assertTrue(groups.size >= 7)
+        val banners = ProjectsHome.banners(com.diegonmarcos.cloudc3.Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64))
+        assertEquals(setOf("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42", "pj-repos"), banners.keys)
         for (g in groups) {
             compose.onNodeWithTag(ProjHomeTags.header(g.id)).assertExists()
+            if ("pj-" + g.id.removePrefix("prj-") in banners) compose.onNodeWithTag(ProjHomeTags.banner(g.id), useUnmergedTree = true).assertExists()
             for (leaf in g.leaves) {
                 compose.onNodeWithTag(ProjHomeTags.tile(leaf.id), useUnmergedTree = true).assertExists()
                 compose.onNodeWithTag(ProjHomeTags.icon(leaf.id), useUnmergedTree = true).assertExists()

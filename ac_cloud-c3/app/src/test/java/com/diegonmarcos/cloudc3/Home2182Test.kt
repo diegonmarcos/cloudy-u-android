@@ -90,6 +90,10 @@ class Home2182Test {
             }
         }
         assertTrue("$n project tiles", n >= 26)
+        // the banners are Cloud Me's own table, declared on the Docs pages by the generator
+        val table = Json.parseToJsonElement(File(dir, "../ac_cloud-me/data/web/me-proj-emoji.json").readText()).jsonObject["banners"]!!.jsonObject
+        assertEquals(table.keys, ProjectsHome.banners(ui["sections"]!!.toString()).keys)
+        for ((k, v) in ProjectsHome.banners(ui["sections"]!!.toString())) assertEquals(k, table.getValue(k).jsonObject["url"]!!.jsonPrimitive.content, v.url)
     }
 
     @Test
