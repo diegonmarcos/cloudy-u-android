@@ -246,6 +246,7 @@ export const logout = async (
 // "Logout not complete" alert to dismiss first.
 export const LOGOUT_SERVER_TIMEOUT_MS = 4000;
 
+// #2163 Never blocks on the network: the server call is bounded to LOGOUT_SERVER_TIMEOUT_MS, then the local cleanup always runs.
 export const logoutAlways = async (serverUrl: string, {removeServer = false}: {removeServer?: boolean} = {}) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
