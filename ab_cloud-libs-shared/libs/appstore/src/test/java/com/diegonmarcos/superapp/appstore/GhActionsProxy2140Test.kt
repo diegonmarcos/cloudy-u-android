@@ -16,6 +16,8 @@ import java.net.InetSocketAddress
  * (and every proxy failure) is GitHub's, and the screen says which leg answered. A fake proxy on loopback answers the recorded shape of
  * GET /git/repos/{owner}/{repo}/commits: {repo, commits:[{sha,message,author,date,html_url}], cached_at}.
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class GhActionsProxy2140Test {
     private var server: HttpServer? = null
     private val seenAuth = mutableListOf<String?>()
@@ -36,7 +38,8 @@ class GhActionsProxy2140Test {
             ex.sendResponseHeaders(status, out.size.toLong()); ex.responseBody.use { it.write(out) }
         }
         s.start(); server = s
-        GhActions.proxyBase = "http://127.0.0.1:${s.address.port}/git/repos/${GhActions.REPO}"
+        val base = "http://127.0.0.1:${s.address.port}/git/repos/${GhActions.REPO}"
+        GhActions.proxyBase = { base }
         GhActions.proxyBearer = { "fleet-bearer-SECRET-123" }
     }
 
@@ -82,6 +85,23 @@ class GhActionsProxy2140Test {
             assertTrue(GhActions.routeLine().contains(code.toString()))
             assertFalse(GhActions.routeLine().contains("SECRET"))
         }
+    }
+
+    @Test fun `the proxy comes from the feed declaration, for this repo only, and a declaration without one means GitHub`() {
+        val decl = { proxy: String -> """{"feeds":[{"id":"commits","label":"c","url":"https://x/commits","proxy":{"url":"$proxy/commits?per_page=50","items":"commits"}}]}""" }
+        FeedViewer.testDecl = decl("https://h.example/git/repos/${GhActions.REPO}")
+        try {
+            val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+            assertEquals("https://h.example/git/repos/${GhActions.REPO}", FeedViewer.proxyRepoBase(ctx))
+            FeedViewer.testDecl = decl("https://h.example/git/repos/someone/else")
+            assertNull(FeedViewer.proxyRepoBase(ctx))
+            FeedViewer.testDecl = """{"feeds":[{"id":"commits","label":"c","url":"https://x/commits","proxy":null}]}"""
+            assertNull(FeedViewer.proxyRepoBase(ctx))
+        } finally { FeedViewer.testDecl = null }
+        GhActions.proxyBase = { "" }
+        assertNull(GhActions.commitsViaProxy(30))
+        assertTrue(GhActions.routeLine().contains("names no git-proxy"))
+        assertTrue(seenPath.isEmpty())
     }
 
     @Test fun `no fleet sign-in means the proxy is not asked at all`() {

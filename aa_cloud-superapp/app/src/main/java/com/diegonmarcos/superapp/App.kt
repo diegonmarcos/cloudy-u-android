@@ -110,6 +110,8 @@ class App : Application(), WorkManagerConfiguration.Provider {
         com.diegonmarcos.superapp.appstore.FeedViewer.fleetBearer = {
             runCatching { com.diegonmarcos.superapp.ops.dagu.DaguPrefs(this).bearerToken }.getOrDefault("")
         }
+        // #2140 P6 the commit list of the Cloud pages reads the same git-proxy (the commits feed's declared `proxy`) with that bearer before GitHub.
+        com.diegonmarcos.superapp.appstore.GhActions.proxyBase = { com.diegonmarcos.superapp.appstore.FeedViewer.proxyRepoBase(this).orEmpty() }
         com.diegonmarcos.superapp.adbside.AdbSide.installBoot(this)
         // #1822 background re-check of the unverified-developers allowance (every 6 h, and on boot)
         com.diegonmarcos.superapp.system.DevVerifierNotifier.enqueuePeriodic(this)

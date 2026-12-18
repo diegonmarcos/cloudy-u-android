@@ -71,6 +71,8 @@ class App : Application() {
         // CONSTELLATION_DATA provider when SuperApp is installed, else the token typed
         // into this app's Settings tab. Read per request; never logged.
         FeedViewer.fleetBearer = { runCatching { FleetBearer.resolve(this) }.getOrDefault("") }
+        // #2140 P6 the commit list reads the same git-proxy (the commits feed's declared `proxy`) with that bearer before GitHub.
+        com.diegonmarcos.superapp.appstore.GhActions.proxyBase = { FeedViewer.proxyRepoBase(this).orEmpty() }
         // #1512 No shell channel of its own: Fleet.commit and the self-update install through the SuperApp's shell broker
         // (libs:shell-client, the stdin door), no prompt. Nothing to pair, re-arm or keep alive here, so Store has zero
         // background wakes for it.

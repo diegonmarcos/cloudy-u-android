@@ -457,8 +457,12 @@ object GhActions {
 
     // ── #2140 P6 the fleet git-proxy: the leg tried FIRST for the lists it has routes for ─────────────────────────────────────────
 
-    /** The fleet git-proxy's repo root (git-proxy-api: GET /git/repos/{owner}/{repo}/commits and /runs, per_page 1..50, the fleet bearer). A test points it at a fake. */
-    @Volatile var proxyBase: String = "https://api.diegonmarcos.com/git/repos/$REPO"
+    /**
+     * The fleet git-proxy's repo root (git-proxy-api: GET /git/repos/{owner}/{repo}/commits and /runs, per_page 1..50, the fleet bearer), from the host:
+     * [FeedViewer.proxyRepoBase], i.e. the `proxy` url the feed declaration already carries (no host is named in this file; the declaration is the one
+     * place the fleet's endpoints live). Blank = the declaration names no proxy for this repo. A test points it at a fake.
+     */
+    @Volatile var proxyBase: () -> String = { "" }
     /** The proxy's own page-size ceiling (runtime.feeds.max_per_page): a bigger page cannot be served by it. */
     const val PROXY_MAX_PER_PAGE = 50
     /** The fleet bearer, from the host (the same one the feeds send, [FeedViewer.fleetBearer]); read per request, sent ONLY to [proxyBase], never to GitHub. */
@@ -498,7 +502,9 @@ object GhActions {
     internal fun commitsViaProxy(perPage: Int): String? {
         val bearer = runCatching { proxyBearer() }.getOrDefault("").trim()
         if (bearer.isEmpty()) { lastCommitsLeg = "GitHub (not signed in to the fleet, so the git-proxy was not asked)"; return null }
-        val url = "$proxyBase/commits?per_page=$perPage"
+        val base = runCatching { proxyBase() }.getOrDefault("").trim().trimEnd('/')
+        if (base.isEmpty() || !base.endsWith("/$REPO")) { lastCommitsLeg = "GitHub (the feed declaration names no git-proxy for this repo)"; return null }
+        val url = "$base/commits?per_page=$perPage"
         val rd = current.get()
         if (rd?.cacheOnly == true) return null   // the cache holds the answer under GitHub's url (written below), so a cache-only read goes to [get]
         return try {
