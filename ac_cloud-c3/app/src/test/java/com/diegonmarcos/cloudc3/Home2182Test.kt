@@ -162,4 +162,31 @@ class Home2182Test {
         val all = nav.sections.filter { it.id != "home" }.flatMap { s -> s.allPages().map { it.id } }.toSet()
         assertEquals(all, reach)
     }
+
+    // parity after the one-row change: the grid's data (sections, groups, tiles, destinations) is the declaration's, none dropped
+    @Test
+    fun `the one-row Home keeps every previous group, icon and destination`() {
+        val g = grid()
+        for (s in nav.sections.filter { it.id != "home" }) {
+            val sec = g.first { it.id == s.id }
+            assertEquals("${s.id} group titles", s.rowGroups().map { it.label }, sec.groups.map { it.title })
+            for (rg in s.rowGroups()) {
+                val tiles = sec.groups.first { it.title == rg.label }.tiles
+                assertTrue("${s.id}/${rg.label} has its tiles", tiles.size >= rg.pages.size)
+                assertTrue("${s.id}/${rg.label} keeps every page", tiles.map { it.page }.containsAll(rg.pages.map { it.id }))
+                assertTrue("every tile keeps icon and name", tiles.all { it.label.isNotBlank() && (it.icon.isNotBlank() || it.emoji.isNotBlank()) })
+            }
+        }
+        val infra = g.first { it.id == "infra" }.groups.map { it.title }
+        assertTrue("Infra Cloud and Infra Bare stay", infra.containsAll(listOf("Infra Cloud", "Infra Bare")))
+        assertEquals(nav.sections.filter { it.id != "home" }.flatMap { it.allPages().map { p -> p.id } }.toSet(), HomeGrid.reachable(nav, g))
+    }
+
+    @Test
+    fun `the Home grid source draws each group as one horizontalScroll Row and never wraps`() {
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeGrid.kt").readText()
+        assertTrue(src.contains("horizontalScroll(rememberScrollState())"))
+        assertTrue(src.contains("HomeGridTags.row(s.id, g.title)"))
+        assertTrue("no FlowRow", !src.contains("FlowRow("))
+    }
 }

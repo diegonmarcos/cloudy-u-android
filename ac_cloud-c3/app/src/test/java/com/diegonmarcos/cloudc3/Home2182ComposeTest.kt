@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -107,5 +108,24 @@ class Home2182ComposeTest {
         val t = grid.first { it.id == "infra" }.groups.first().tiles.first()
         compose.onNodeWithTag(HomeGridTags.tile("infra", t.page), useUnmergedTree = true).performClick()
         assertEquals(t.page, opened)
+    }
+
+    @Test
+    fun `every group of the Home grid is one single horizontally scrolling row`() {
+        val grid = HomeGrid.live()
+        compose.setContent { CloudKitTheme(palette) { HomeGridScreen(grid) { } } }
+        compose.waitForIdle()
+        var wide = 0
+        for (s in grid) for (g in s.groups) {
+            val row = compose.onNodeWithTag(HomeGridTags.row(s.id, g.title), useUnmergedTree = true)
+            row.assert(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange))
+            val rb = row.fetchSemanticsNode().boundsInRoot
+            val tops = g.tiles.map { compose.onNodeWithTag(HomeGridTags.tile(s.id, it.page), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+            assertEquals("${s.id}/${g.title}: ${g.tiles.size} tiles on one line", 1, tops.map { it.top }.distinct().size)
+            assertTrue("${g.title}: tiles stay inside the row vertically", tops.all { it.top >= rb.top - 1f && it.bottom <= rb.bottom + 1f })
+            assertTrue("${g.title}: tiles run left to right", tops.zipWithNext().all { (a, b) -> b.left >= a.right - 0.5f })
+            if (tops.last().right > rb.right) wide++
+        }
+        assertTrue("groups wider than the screen scroll sideways: $wide", wide >= 1)
     }
 }

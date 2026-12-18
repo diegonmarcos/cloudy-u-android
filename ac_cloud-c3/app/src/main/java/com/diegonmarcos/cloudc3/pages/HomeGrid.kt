@@ -2,10 +2,9 @@ package com.diegonmarcos.cloudc3.pages
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,12 +78,13 @@ object HomeGridTags {
     const val LIST = "c3:homegrid:list"
     fun section(id: String) = "c3:homegrid:section:$id"
     fun group(section: String, title: String) = "c3:homegrid:group:$section:$title"
+    fun row(section: String, title: String) = "c3:homegrid:row:$section:$title"
     fun tile(section: String, page: String) = "c3:homegrid:tile:$section:$page"
     fun icon(section: String, page: String) = "c3:homegrid:icon:$section:$page"
     fun label(section: String, page: String) = "c3:homegrid:label:$section:$page"
 }
 
-/** Width of one tile: the icon and its name side by side (two to a phone row). */
+/** Width of one tile: the icon and its name side by side (a group is one sideways-scrolling row). */
 private val TILE_WIDTH = 156.dp
 
 /** The grid on its own page: scrolls by itself. */
@@ -94,7 +94,6 @@ fun HomeGridScreen(sections: List<HomeGrid.Section>, onOpen: (String) -> Unit) {
 }
 
 /** The grid as content of a page that scrolls (Home: the down-containers card above it). */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeGridContent(sections: List<HomeGrid.Section>, onOpen: (String) -> Unit) {
     val p = LocalKitPalette.current
@@ -105,7 +104,8 @@ fun HomeGridContent(sections: List<HomeGrid.Section>, onOpen: (String) -> Unit) 
             for (g in s.groups) {
                 Text(g.title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 4.dp).testTag(HomeGridTags.group(s.id, g.title)))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // one single sideways-scrolling line per group (as the SuperApp Phone/Apps tile rows: no wrapping, no second row)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(HomeGridTags.row(s.id, g.title)), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (t in g.tiles) {
                         Row(
                             Modifier.width(TILE_WIDTH).clickable { onOpen(t.page) }.padding(horizontal = 4.dp, vertical = 6.dp).testTag(HomeGridTags.tile(s.id, t.page)),
