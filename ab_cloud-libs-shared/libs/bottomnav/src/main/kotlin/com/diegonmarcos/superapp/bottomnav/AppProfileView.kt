@@ -2,8 +2,9 @@ package com.diegonmarcos.superapp.bottomnav
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,6 +85,7 @@ public object AppProfileFormat {
  * The Profile page of an app, read from Cloud Account over the provider the app already uses ([AccountClient.appProfile]). No secret value
  * is requested or shown: only metadata and fingerprints. [source] is a seam for tests; [embedded] draws it as a page (no Close, no Cloud Account link).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun AppProfileView(
     onClose: () -> Unit,
@@ -116,7 +118,8 @@ public fun AppProfileView(
                 }
             }
             if (syncLine.isNotBlank()) Text(syncLine, Modifier.testTag(AppProfileTags.SYNC_LINE), style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // a FlowRow: four buttons are wider than a phone (the dialog form drew Close off screen in a Row)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val btn = if (embedded) Modifier.height(32.dp) else Modifier   // a page of the SuperApp draws the dense 32dp button every Configs page holds
                 val pad = if (embedded) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.ContentPadding
                 Button({ result = null; tick++ }, btn.testTag(AppProfileTags.REFRESH), contentPadding = pad) { Text("Refresh") }
