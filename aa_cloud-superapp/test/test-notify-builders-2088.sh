@@ -22,6 +22,7 @@ FILES = {
     "clock": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ClockService.kt",
     "clockg": "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "media": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/floatingnav/MediaProxy.kt",
+    "shade": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/floatingnav/MediaShadeCard.kt",
     "mail": "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/Notifications.kt",
     "model": "ab_cloud-libs-shared/libs/fleet-notify/src/main/java/com/diegonmarcos/superapp/core/NotifyCardModel.kt",
     "replica": "aa_cloud-superapp/app/src/test/java/com/diegonmarcos/superapp/launcher/NotifyCardReplica2088Test.kt",
@@ -50,10 +51,11 @@ def b2(f):
     return bad
 
 def b3(f):
-    s = code(f["media"])
+    s = code(f["media"]); sh = code(f["shade"])  # #2164 P6: the playing card moved to MediaShadeCard, the idle one stays in MediaProxy
     return need("MediaProxy", s, ["import com.diegonmarcos.superapp.core.NotifyCardModel"]) + \
-        ([] if len(re.findall(r"NotifyCardModel\.collapsedOnly\(", s)) == 2 else ["MediaProxy: want 2 collapsedOnly (playing, idle)"]) + \
-        own("MediaProxy", s, [r"\.setContentText\("])
+        need("MediaShadeCard", sh, ["import com.diegonmarcos.superapp.core.NotifyCardModel"]) + \
+        ([] if len(re.findall(r"NotifyCardModel\.collapsedOnly\(", s)) + len(re.findall(r"NotifyCardModel\.collapsedOnly\(", sh)) == 2 else ["MediaProxy + MediaShadeCard: want 2 collapsedOnly (playing, idle)"]) + \
+        own("MediaProxy", s, [r"\.setContentText\("]) + own("MediaShadeCard", sh, [r"\.setContentText\("])
 
 def b4(f):
     s = code(f["mail"])
@@ -80,7 +82,7 @@ MUT = [
     ("clock interval its own text", "B2 clock", "clock", ".let { NotifyCardModel.style(it, listOf(i.label)) }", ".setContentText(i.label)"),
     ("clock ring layout every row", "B2 clock", "clock", "NotifyCardModel.customRows(rows).joinToString", "rows.joinToString"),
     ("clock lib unlinked", "B2 clock", "clockg", "implementation project(':libs:fleet-notify')", "// none"),
-    ("media own text row", "B3 media", "media", ".let { NotifyCardModel.collapsedOnly(it, listOf(artist)) }", ".setContentText(artist)"),
+    ("media own text row", "B3 media", "shade", ".let { NotifyCardModel.collapsedOnly(it, listOf(m.artist)) }", ".setContentText(m.artist)"),
     ("mail bypasses the model", "B4 mail", "mail", "if (bigText != null) NotifyCardModel.style(this, bigText.split(\"\\n\"), collapsedRow = text)", "if (text != null) setContentText(text)\n                if (bigText != null) setStyle(NotificationCompat.BigTextStyle().bigText(bigText))\n                if (false) NotifyCardModel.style(this, bigText.split(\"\\n\"), collapsedRow = text)"),
     ("mail summary six lines", "B4 mail", "mail", "NotifyCardModel.inbox(NotificationCompat.InboxStyle().setBigContentTitle(title), lines)", "NotificationCompat.InboxStyle().setBigContentTitle(title).also { st -> lines.take(6).forEach { st.addLine(it) } }; NotifyCardModel.inbox(NotificationCompat.InboxStyle(), lines)"),
     ("model style 14 rows", "B5 model", "model", "BigTextStyle().bigText(bigText(lines))", "BigTextStyle().bigText(lines.joinToString(\"\\n\"))"),
