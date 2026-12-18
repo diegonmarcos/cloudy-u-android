@@ -166,4 +166,11 @@ class TagPages2183Test {
         val nav = File(root, "app/src/main/kotlin/app/sterna/ui/BottomNav.kt").readText()
         assertTrue(nav.contains("internal fun offBarItem(id: String): BottomNavItem?"))
     }
+
+    @Test fun `the strip reports the page tapped last, in any row, so the title path follows the read row too`() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.json").isFile && File(it, "app").isDirectory }
+        val rows = File(root, "app/src/main/kotlin/app/sterna/ui/tags/TagPageRows.kt").readText()
+        assertTrue(rows.contains("selectedId = last,"))
+        assertTrue(rows.contains("last = page.id"))
+    }
 }
