@@ -58,6 +58,20 @@ internal object PhonePageFleet {
             )
         }
 
+    /**
+     * #2148 Phone > WebApps: the curated groups narrowed to the WEB apps, i.e. the packages the phone-webapps dataset declares ([webPkgs]).
+     * Quickmarks.apply lays the user's own adds (installed APKs the dataset has no line for) over the declared groups; on Phone > Apps they
+     * belong, on Phone > WebApps they would draw as APK tiles with no web version. Same order, folders left empty are dropped as in [groups].
+     */
+    fun webOnly(groups: List<SuitePhoneAppsFragment.Group>, webPkgs: Set<String>): List<SuitePhoneAppsFragment.Group> =
+        groups.map { g ->
+            g.copy(
+                entries = g.entries.filter { it.pkg in webPkgs },
+                folders = g.folders.map { f -> f.copy(entries = f.entries.filter { it.pkg in webPkgs }) }
+                    .filter { f -> f.entries.isNotEmpty() || f.opensFolder.isNotEmpty() || f.links.isNotEmpty() },
+            )
+        }.filter { g -> g.entries.isNotEmpty() || g.folders.isNotEmpty() || g.links.isNotEmpty() }
+
     /** The guard's verdict: the fleet packages found in a list a section rendered (empty = clean). */
     fun leaks(rendered: List<String>, fleet: Set<String>): List<String> = rendered.filter { isFleet(it, fleet) }
 

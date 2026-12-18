@@ -383,7 +383,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
             ?: AppInfo(entry.pkg, entry.label, icon = null, installed = false)
     // #1889 the user's Quickmark adds and removes laid over the declared groups (the declarations are never edited)
     val quickVersion = Quickmarks.changes.intValue
-    val groups = remember(epoch, quickVersion) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }
+    val groups = remember(epoch, quickVersion, web) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps).let { if (web) PhonePageFleet.webOnly(it, webUrls.keys) else it } }   // #2148 web mode lists web apps only, never the user's APK adds
     var open by remember { mutableStateOf<SuiteOpen?>(null) }
     var phoneOpen by remember { mutableStateOf<OpenFolder?>(null) }
     // Below the fold: produced AFTER the first frame — All Apps is a lot of view construction, and Smart Folders
