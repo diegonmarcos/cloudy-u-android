@@ -260,12 +260,12 @@ object StoreAuto {
             // up one at a time). A round that lands nothing ends the loop and
             // the leftovers fail with the real numbers instead of thrashing.
             var rounds = 0
+            sessionsOpened = 0
             while (true) {
                 val landedBefore = s.count(INSTALLED)
                 if (s.phase == REFRESH) refresh(ctx, s, apps)
-                var piped = false
-                if (s.phase == DOWNLOAD) { if (overlap) { pipeline(ctx, s, byId); piped = true } else download(ctx, s, byId) }
-                if (s.phase == INSTALL && !piped) install(ctx, s, byId)
+                if (s.phase == DOWNLOAD) download(ctx, s, byId)
+                if (s.phase == INSTALL) install(ctx, s, byId)
                 if (s.phase != CLEAR) break
                 val deferred = s.queue.filter { it.kind != HOST && it.status == QUEUED }
                 if (deferred.isNotEmpty() && s.count(INSTALLED) > landedBefore && rounds++ < s.queue.size) {
@@ -283,6 +283,7 @@ object StoreAuto {
         } finally {
             // #1551 Android stopped this pass (worker stop, dataSync timeout): it is persisted, so it resumes on its own.
             if (UpdateProgress.stoppedBySystem) runCatching { scheduleRetry(ctx, com.diegonmarcos.superapp.devtools.RetryBackoff.MIN_MS) }
+            runCatching { overlapJoin() }   // a stopped download phase leaves its install thread to end here
             live = null
             running.set(false)
             StoreJobs.board.releaseStaged()   // #2175 the planned run is over (what did not install is planned again on the next run)
@@ -377,19 +378,11 @@ object StoreAuto {
     }
 
     private fun download(ctx: Context, s: State, byId: Map<String, Fleet.App>) {
-        if (!downloadLoop(ctx, s, byId) {}) return
-        UpdateProgress.endBatch()
-        s.phase = INSTALL
-        save(ctx, s)
-    }
-
-    /** Download what is queued, in queue order. [tick] runs before each package (the overlapped phase rethrows its install thread's death there). False = stopped early (the phase is left). */
-    private fun downloadLoop(ctx: Context, s: State, byId: Map<String, Fleet.App>, tick: () -> Unit): Boolean {
         val t = now()
         val go = s.queue.filter { it.kind != HOST && (it.status == QUEUED || it.status == DOWNLOADING || (it.status == RETRY && t >= it.nextAt)) }
         for ((n, item) in go.withIndex()) {
-            tick()
-            if (UpdateProgress.cancelRequested) { stop(ctx, s, stopWhy("the rest resume")); return false }
+            if (UpdateProgress.cancelRequested) return stop(ctx, s, stopWhy("the rest resume"))
+            overlapTick(ctx, s, byId)
             val app = byId[item.id]
             if (app == null) { fail(item, DOWNLOAD, "no longer in the fleet"); save(ctx, s); continue }
             val r = remoteOf(item)
@@ -417,7 +410,7 @@ object StoreAuto {
                 // #812 Cancel mid-download: not a failure. Its .part stays for
                 // the Range resume, and it stays queued for the next trigger.
                 item.status = QUEUED
-                stop(ctx, s, stopWhy("${item.id} resumes from its partial")); return false
+                return stop(ctx, s, stopWhy("${item.id} resumes from its partial"))
             }
             if (StoreStages.actionableFor(ctx, app, r) != null) {
                 item.status = DOWNLOADED; item.failedAt = null; item.error = null
@@ -425,97 +418,101 @@ object StoreAuto {
             s.current = null
             save(ctx, s)
         }
-        return true
+        UpdateProgress.endBatch()
+        s.phase = INSTALL
+        save(ctx, s)
     }
 
-    /** One pass's install bookkeeping: the session budget spent, and the installs left waiting for the next pass. */
-    private class InstallPass(val budget: Int) { @Volatile var started = 0; @Volatile var waiting = 0 }
-
-    private fun install(ctx: Context, s: State, byId: Map<String, Fleet.App>) {
-        val go = s.queue.filter { it.kind != HOST && (it.status == DOWNLOADED || it.status == INSTALLING) }
-        val pass = InstallPass(installBudget(ctx))
+    /** [only] = the overlapped phase's one package (its install thread calls this per app); null = the whole pass, as before. */
+    private fun install(ctx: Context, s: State, byId: Map<String, Fleet.App>, only: Item? = null) {
+        if (only == null) overlapJoin()
+        val go = s.queue.filter { it.kind != HOST && (it.status == DOWNLOADED || it.status == INSTALLING) && (only == null || it === only) }
+        val budget = installBudget(ctx)
+        var started = sessionsOpened
+        var waiting = 0
         for ((n, item) in go.withIndex()) {
-            if (UpdateProgress.cancelRequested) return stop(ctx, s, stopWhy("the rest resume"))
-            installOne(ctx, s, byId, item, n, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }, pass)
+            if (UpdateProgress.cancelRequested) { if (only == null) stop(ctx, s, stopWhy("the rest resume")); return }
+            val app = byId[item.id]
+            if (app == null) { fail(item, INSTALL, "no longer in the fleet"); save(ctx, s); continue }
+            // Killed mid-install: the device is the only witness that counts.
+            if (item.status == INSTALLING) {
+                val now = code(ctx, app)
+                if (now != null && now != item.before) { landed(item); save(ctx, s); continue }
+            }
+            if (SharedUidMigration.blocks(ctx, app)) {
+                item.status = HELD; item.failedAt = INSTALL; item.error = MIGRATE
+                save(ctx, s); continue
+            }
+            val held = Fleet.heldAtInstall(ctx, app)
+            if (held != null) {
+                item.status = HELD; item.failedAt = INSTALL; item.error = "install did not finish: ${held.message}"
+                save(ctx, s); continue
+            }
+            // #2109 a silent install spends no session budget; a prompting one past the budget waits (DOWNLOADED) for the next pass
+            val silent = silentReady(ctx, app)
+            if (started >= budget && !silent) { waiting++; continue }
+            item.before = code(ctx, app)
+            item.status = INSTALLING
+            s.current = item.id
+            save(ctx, s)
+            checkpoint(INSTALL, item.id)
+            StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_VERIFYING,
+                item.version, n + 1, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }))
+            val st = try { StoreStages.install(ctx, app, remoteOf(item)) } catch (e: Exception) {
+                StoreStages.Stage("error", e.message ?: e.javaClass.simpleName, emptyList(), failedAt = StoreStages.INSTALL)
+            }
+            val after = code(ctx, app)
+            when {
+                after != null && after != item.before -> landed(item)
+                // #1551 a session that did not finish is retried from the cache (backoff), not failed.
+                st.failedAt == StoreStages.INSTALL && com.diegonmarcos.superapp.updater.install.InstallFailure.transient(st.text) ->
+                    retryLater(ctx, item, st.text, now())
+                st.failedAt != null -> fail(item, st.failedAt, st.text)
+                // The device already runs the published bytes: nothing to hand over.
+                st.id == "installed" -> landed(item)
+                else -> { item.status = PENDING; item.error = "handed to the installer — confirm it on screen" }
+            }
+            // #2109 every prompting session spends the budget, and so does one judged silent that still waits on a tap
+            if (!silent || item.status == PENDING) started++
+            s.current = null
+            save(ctx, s)
         }
-        finishInstall(ctx, s, pass)
-    }
-
-    private fun finishInstall(ctx: Context, s: State, pass: InstallPass) {
-        if (pass.waiting > 0) return stop(ctx, s, "${pass.waiting} install(s) wait for the next pass: no " +
-            "privileged install channel, and this pass may open ${pass.budget} install session(s)")
+        sessionsOpened = started
+        if (only != null) return
+        if (waiting > 0) return stop(ctx, s, "$waiting install(s) wait for the next pass: no " +
+            "privileged install channel, and this pass may open $budget install session(s)")
         UpdateProgress.endBatch()
         s.phase = CLEAR
         s.lastError = null
         save(ctx, s)
     }
 
-    /** One package's install: [n] of [total] in this pass, [next] the label of the one after it. */
-    private fun installOne(ctx: Context, s: State, byId: Map<String, Fleet.App>, item: Item, n: Int, total: Int, next: String?, pass: InstallPass) {
-        val app = byId[item.id]
-        if (app == null) { fail(item, INSTALL, "no longer in the fleet"); save(ctx, s); return }
-        // Killed mid-install: the device is the only witness that counts.
-        if (item.status == INSTALLING) {
-            val now = code(ctx, app)
-            if (now != null && now != item.before) { landed(item); save(ctx, s); return }
-        }
-        if (SharedUidMigration.blocks(ctx, app)) {
-            item.status = HELD; item.failedAt = INSTALL; item.error = MIGRATE
-            save(ctx, s); return
-        }
-        val held = Fleet.heldAtInstall(ctx, app)
-        if (held != null) {
-            item.status = HELD; item.failedAt = INSTALL; item.error = "install did not finish: ${held.message}"
-            save(ctx, s); return
-        }
-        // #2109 a silent install spends no session budget; a prompting one past the budget waits (DOWNLOADED) for the next pass
-        val silent = silentReady(ctx, app)
-        if (pass.started >= pass.budget && !silent) { pass.waiting++; return }
-        item.before = code(ctx, app)
-        item.status = INSTALLING
-        s.current = item.id
-        save(ctx, s)
-        checkpoint(INSTALL, item.id)
-        StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_VERIFYING,
-            item.version, n + 1, total, next))
-        val st = try { StoreStages.install(ctx, app, remoteOf(item)) } catch (e: Exception) {
-            StoreStages.Stage("error", e.message ?: e.javaClass.simpleName, emptyList(), failedAt = StoreStages.INSTALL)
-        }
-        val after = code(ctx, app)
-        when {
-            after != null && after != item.before -> landed(item)
-            // #1551 a session that did not finish is retried from the cache (backoff), not failed.
-            st.failedAt == StoreStages.INSTALL && com.diegonmarcos.superapp.updater.install.InstallFailure.transient(st.text) ->
-                retryLater(ctx, item, st.text, now())
-            st.failedAt != null -> fail(item, st.failedAt, st.text)
-            // The device already runs the published bytes: nothing to hand over.
-            st.id == "installed" -> landed(item)
-            else -> { item.status = PENDING; item.error = "handed to the installer — confirm it on screen" }
-        }
-        // #2109 every prompting session spends the budget, and so does one judged silent that still waits on a tap
-        if (!silent || item.status == PENDING) pass.started++
-        s.current = null
-        save(ctx, s)
-    }
+    /** Install sessions this pass has opened so far (the overlapped installs and the final pass share ONE budget). Reset when a pass starts. */
+    @Volatile private var sessionsOpened = 0
+    private const val POLL_MS = 40L
+
+    /** The overlapped phase's install thread and what it needs. */
+    private class Installer(val thread: Thread, val closing: AtomicBoolean, val failure: java.util.concurrent.atomic.AtomicReference<Throwable?>)
+    @Volatile private var installer: Installer? = null
 
     /**
-     * #2175 P3 The overlapped phase: this thread downloads, queue order, as [download] does; a second thread installs each app as
-     * soon as its download has landed in the cache ([DOWNLOADED]), one install at a time, in queue order, until the downloads are
-     * over and nothing is left to install. A failure of an app, in either stage, is its own item's (it is marked, the thread goes
-     * on); a Throwable (a test's simulated process death) stops both and is rethrown here. Ends like [download] then [install] did:
-     * phase [CLEAR] when everything settled, [INSTALL] (resumes there) when installs wait for the next pass, [DOWNLOAD] when stopped.
+     * #2175 P3 Called before each download of [download]: starts, once per pass, the install thread that installs each app as soon as its
+     * download has landed in the cache (status DOWNLOADED), one install at a time (PackageInstaller sessions and `pm install` must not
+     * overlap), in queue order, while this thread goes on downloading the next. An app failing either stage is its own item's: it is
+     * marked, nobody else stops. A Throwable of the install thread (a test's simulated process death) is rethrown here. [overlap] false = off.
      */
-    private fun pipeline(ctx: Context, s: State, byId: Map<String, Fleet.App>) {
+    private fun overlapTick(ctx: Context, s: State, byId: Map<String, Fleet.App>) {
+        installer?.failure?.get()?.let { throw it }
+        if (!overlap || installer != null) return
         planBoard(s, byId)
-        val pass = InstallPass(installBudget(ctx))
-        val downloading = AtomicBoolean(true)
+        val closing = AtomicBoolean(false)
         val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
         val tried = HashSet<String>()
-        val worker = Thread({
+        val t = Thread({
             try {
                 while (failure.get() == null) {
                     // read BEFORE the scan: the last download may land between the two
-                    val moreComing = downloading.get()
+                    val moreComing = !closing.get() && s.phase == DOWNLOAD
                     if (UpdateProgress.cancelRequested) break
                     val item = s.queue.firstOrNull { it.kind != HOST && it.id !in tried && (it.status == DOWNLOADED || it.status == INSTALLING) }
                     if (item == null) {
@@ -523,28 +520,23 @@ object StoreAuto {
                         Thread.sleep(POLL_MS); continue
                     }
                     tried += item.id
-                    val rest = s.queue.filter { it.kind != HOST && it.id !in tried && it.status != INSTALLED }
-                    installOne(ctx, s, byId, item, tried.size - 1, tried.size + rest.size, rest.firstOrNull()?.let { byId[it.id]?.label }, pass)
+                    install(ctx, s, byId, item)
                 }
-            } catch (t: Throwable) { failure.compareAndSet(null, t) }
+            } catch (e: Throwable) { failure.compareAndSet(null, e) }
         }, "store-auto-install")
-        worker.start()
-        val completed = try {
-            downloadLoop(ctx, s, byId) { failure.get()?.let { throw it } }
-        } finally {
-            downloading.set(false)
-            if (failure.get() != null) worker.interrupt()
-            worker.join()
-        }
-        failure.get()?.let { throw it }
-        if (!completed) return
-        UpdateProgress.endBatch()
-        s.phase = INSTALL
-        save(ctx, s)
-        if (UpdateProgress.cancelRequested) stop(ctx, s, stopWhy("the rest resume")) else finishInstall(ctx, s, pass)
+        installer = Installer(t, closing, failure)
+        t.start()
     }
 
-    private const val POLL_MS = 40L
+    /** Ends the install thread (it first installs what is already downloaded) and rethrows what killed it. Idempotent. */
+    private fun overlapJoin() {
+        val i = installer ?: return
+        installer = null
+        i.closing.set(true)
+        if (i.failure.get() != null) i.thread.interrupt()
+        i.thread.join()
+        i.failure.get()?.let { throw it }
+    }
 
     /** #2175 Every app of the chain's queue is on the board from the start, at its full size: the overall bars count them all. */
     private fun planBoard(s: State, byId: Map<String, Fleet.App>) {
@@ -739,7 +731,8 @@ object StoreAuto {
 
     /** commit(), not apply(): the next thing may be this process dying. */
     @SuppressLint("ApplySharedPref")
-    @Synchronized private fun save(ctx: Context, s: State) {
+    @Synchronized
+    private fun save(ctx: Context, s: State) {
         if (landedIds.isNotEmpty()) {
             val all = retries(ctx)
             val gone = synchronized(landedIds) { landedIds.toList().also { landedIds.clear() } }

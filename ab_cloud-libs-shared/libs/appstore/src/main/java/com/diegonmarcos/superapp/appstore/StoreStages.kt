@@ -605,7 +605,7 @@ object StoreStages {
             if (actionableFor(ctx, app) != null) Outcome(app, DOWNLOADED, s.text)
             else Outcome(app, FAILED, s.text, failedAt = s.failedAt ?: DOWNLOAD)
         }
-        if (!dryRun) { settlePlanned(out); finishBatch(out) }
+        if (!dryRun) finishBatch(out)
         return Batch("downloadAll", dryRun, online, out, need, startRoom)
     }
 
@@ -673,7 +673,7 @@ object StoreStages {
                 else -> Outcome(app, PENDING, "handed to the installer — confirm it on screen")
             }
         }
-        if (!dryRun) { settlePlanned(out); finishBatch(out) }
+        if (!dryRun) finishBatch(out)
         return Batch("updateAll", dryRun, online, out)
     }
 
@@ -713,6 +713,7 @@ object StoreStages {
      */
     internal fun finishBatch(out: List<Outcome>) {
         UpdateProgress.endBatch()
+        settlePlanned(out)   // #2175 a planned app the run did not do says so on its row
         StoreJobs.board.releaseStaged()   // #2175 the planned run is over
         val failed = out.filter { it.result == FAILED }
         val first = failed.firstOrNull() ?: return UpdateProgress.update(UpdateProgress.State.Idle)
