@@ -702,12 +702,19 @@ describe('logoutAlways', () => {
     });
 
     it('does not wait for a server that never answers', async () => {
-        jest.useFakeTimers();
+        // real timers (fake ones stall the database awaits): only the 4 s bound fires at once
+        const realSetTimeout = global.setTimeout;
+        const timerSpy = jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => {
+            return realSetTimeout(fn, ms === LOGOUT_SERVER_TIMEOUT_MS ? 0 : ms, ...args);
+        }) as unknown as typeof setTimeout);
         mockClient.logout.mockImplementationOnce(() => new Promise(() => undefined));
 
-        const pending = logoutAlways(serverUrl);
-        await jest.advanceTimersByTimeAsync(LOGOUT_SERVER_TIMEOUT_MS + 10);
-        const result = await pending;
+        let result;
+        try {
+            result = await logoutAlways(serverUrl);
+        } finally {
+            timerSpy.mockRestore();
+        }
 
         expect(result.data).toBe(true);
         expect(mockEmit).toHaveBeenCalledWith(Events.SERVER_LOGOUT, {serverUrl, removeServer: false});
