@@ -68,6 +68,6 @@ class ExportMenuSection2195Test {
         assertTrue("clipboard.setText(AnnotatedString(it))" in menu)
         val exporter = source("MessageExporter.kt")
         assertTrue("buildMarkdown(exportMsg, labels)" in exporter)
-        assertTrue("buildSelfContainedHtml(exportMsg, labels, selfContained.inlineImages)" in exporter)
+        assertTrue("buildSelfContainedHtml(exportMsg, labels, copyImages)" in exporter)
     }
 }

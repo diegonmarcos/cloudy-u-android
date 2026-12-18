@@ -1332,8 +1332,8 @@ private fun MessageActions(
             EXPORT_FORMATS.forEach { f ->
                 val formatOn = exportFormatEnabled(f, loaded.email)
                 DropdownMenuItem(
-                    modifier = Modifier.testTag(exportMenuSaveTag(f)),
                     text = { Text(stringResource(R.string.export_menu_save_as, exportFormatTitle(f))) },
+                    modifier = Modifier.testTag(exportMenuSaveTag(f)),
                     leadingIcon = { Icon(Icons.Filled.SaveAlt, contentDescription = null) },
                     enabled = formatOn,
                     onClick = {
@@ -1344,16 +1344,16 @@ private fun MessageActions(
                     },
                 )
                 DropdownMenuItem(
-                    modifier = Modifier.testTag(exportMenuShareTag(f)),
                     text = { Text(stringResource(R.string.export_menu_share_as, exportFormatTitle(f))) },
+                    modifier = Modifier.testTag(exportMenuShareTag(f)),
                     leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
                     enabled = formatOn,
                     onClick = { menuOpen = false; viewModel.exportMessage(f, null, active.emailId) },
                 )
             }
             DropdownMenuItem(
-                modifier = Modifier.testTag(EXPORT_COPY_MARKDOWN_TAG),
                 text = { Text(stringResource(R.string.message_copy_markdown)) },
+                modifier = Modifier.testTag(EXPORT_COPY_MARKDOWN_TAG),
                 leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
                 onClick = {
                     menuOpen = false
@@ -1361,8 +1361,8 @@ private fun MessageActions(
                 },
             )
             DropdownMenuItem(
-                modifier = Modifier.testTag(EXPORT_COPY_HTML_TAG),
                 text = { Text(stringResource(R.string.message_copy_html)) },
+                modifier = Modifier.testTag(EXPORT_COPY_HTML_TAG),
                 leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
                 onClick = {
                     menuOpen = false

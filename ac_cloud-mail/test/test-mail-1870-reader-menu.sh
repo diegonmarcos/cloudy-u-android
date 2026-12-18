@@ -37,9 +37,12 @@ EXPECTED = [
                              "reader_add_to_task", "reader_add_to_event"]),
     ("menu_section_text_tools", ["TextTool.RESUME", "message_copy_code", "TextTool.others",
                                  "message_show_original/message_show_translated"]),
+    # #2195 the Export section sits right below Text tools: what More held (Export..., .eml, Print) plus a Save and a Share row per format and two copy rows.
+    ("menu_section_export", ["message_export", "message_export_eml", "message_print", "export_menu_save_as", "export_menu_share_as",
+                             "message_copy_markdown", "message_copy_html"]),
     ("menu_section_sender", ["message_images_stop_sender/message_images_always_sender", "message_show_images",
                              "message_unsubscribe_open_page/message_unsubscribe", "message_not_spam/message_report_spam"]),
-    ("menu_section_more", ["message_view_headers", "message_export", "message_export_eml", "message_print"]),
+    ("menu_section_more", ["message_view_headers"]),
 ]
 # The menu before #1870, entry by entry (its READ-tool loop drew AI Resume and Translate: RESUME + others).
 PREVIOUS = sorted([
@@ -52,7 +55,8 @@ PREVIOUS = sorted([
     "message_print",
 ])
 # #2064 entries added after #1870 (Add to a Task / Add to Event, to Cloud Tasks): each exactly once, on top of PREVIOUS.
-ADDED = sorted(["reader_add_to_task", "reader_add_to_event"])
+# #2195 entries added: the per-format Save / Share rows and the two copy rows of the Export section.
+ADDED = sorted(["reader_add_to_task", "reader_add_to_event", "export_menu_save_as", "export_menu_share_as", "message_copy_markdown", "message_copy_html"])
 # guard line -> the entry it must sit right above (S4)
 GUARDS = [
     ("if (folders.isNotEmpty() && messageMailboxIds.isNotEmpty()) {", "message_labels"),
@@ -168,7 +172,7 @@ PY
 )
 check() { python3 -c "$CHECK" "$1" "$2"; }
 declare -A LABEL=(
-  [S1]="five sections in order, each a muted uppercase heading that cannot be tapped"
+  [S1]="six sections in order, each a muted uppercase heading that cannot be tapped"
   [S2]="every entry in its section, in the ticket's order"
   [S3]="parity: every entry of the menu before #1870, exactly once"
   [S4]="every entry keeps its condition and enabled logic"

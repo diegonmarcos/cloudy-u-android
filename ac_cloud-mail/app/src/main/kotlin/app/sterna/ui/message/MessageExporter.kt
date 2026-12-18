@@ -168,9 +168,10 @@ internal class MessageExporter(private val app: Application, private val repo: M
                     date = app.getString(R.string.compose_forward_date),
                     attachments = app.getString(R.string.export_md_attachments),
                 )
+                val copyImages = selfContained.inlineImages
                 val text = withContext(Dispatchers.IO) {
                     if (format == ExportFormat.MARKDOWN) buildMarkdown(exportMsg, labels)
-                    else buildSelfContainedHtml(exportMsg, labels, selfContained.inlineImages)
+                    else buildSelfContainedHtml(exportMsg, labels, copyImages)
                 }
                 onText(text)
                 say(app.getString(R.string.message_export_copied))
