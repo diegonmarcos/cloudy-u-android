@@ -1,0 +1,47 @@
+name: "lib usage replay — the last 5 days of main: rebuilds per app before and after (#2181), and no missed rebuild"
+
+# #2181 Replays every push of the last 5 days of main against every app's publish inputs twice: the OLD rule (an app
+# rebuilds whenever its identity moved since its last build) and the NEW rule (the identity moved AND cloud-android-lib-usage.py
+# decide says a library part the app uses, or a safe-fallback file, changed since the commit its last build came from).
+# Prints the rebuild count per app before and after. The missed-rebuild check re-judges every skip the new rule makes
+# with a second, looser oracle (a changed lib file's declared names must appear as an identifier nowhere in the app or its used
+# closure); a hit fails the run: nothing that changed for an app may be skipped.
+# Manual and daily; not on a push (it is slow and a push must not cancel it).
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days of main to replay"
+        required: false
+        default: "5"
+  schedule:
+    - cron: "37 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Replay, rebuilds per app before and after, missed-rebuild check
+        env:
+          DAYS: ${{ github.event.inputs.days }}
+        run: |
+          set -o pipefail
+          python3 1_cicd/src/scripts/cloud-android-lib-usage.py replay --root . --since "${DAYS:-5}" --json "$RUNNER_TEMP/lib-usage-replay.json" | tee "$RUNNER_TEMP/lib-usage-replay.txt"
+          { echo '### lib usage replay'; echo '```'; cat "$RUNNER_TEMP/lib-usage-replay.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lib-usage-replay
+          path: ${{ runner.temp }}/lib-usage-replay.*

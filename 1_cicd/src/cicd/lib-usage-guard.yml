@@ -6,8 +6,8 @@ name: "lib usage guard — an app is rebuilt only when a library part it uses ch
 #   1. the tester: door code body edit skips, a public API change / an unmapped file / a used file rebuilds, a merge is judged
 #      by its real diff against the last built commit, nothing unknown is skipped (test/lib-usage.test.sh)
 #   2. the drift guard: the committed map equals what the code produces
-#   3. the replay of the last 5 days of main: rebuilds per app before (old rule) and after (new rule), and the
-#      missed-rebuild check against the old rule's set -- nothing that changed for an app may be skipped
+# The replay of the last 5 days of main (rebuilds per app before and after, and the missed-rebuild check against the old
+# rule's set) is its own workflow, lib-usage-replay.yml: it is slow and must not be cancelled by the next push.
 # EVERY PUSH, NO PATH FILTER: the commit that makes the map stale can be any app's or lib's source.
 
 on:
@@ -74,12 +74,3 @@ jobs:
               commit -q -m "ci(generated): refresh the lib usage map from ${GITHUB_SHA::8} via run ${GITHUB_RUN_ID} [skip ci]"
           done
           [ "$pushed" = 1 ] || { echo "::error::could not push the refreshed map after 5 tries"; exit 1; }
-
-      # Slow (every app x every push of 5 days): run by hand (workflow_dispatch) and by the daily fleet checks, not on every push.
-      - name: Replay of the last 5 days of main - rebuilds per app before and after, no missed rebuild
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          set -o pipefail
-          git fetch --no-tags origin main >/dev/null 2>&1 || true
-          python3 1_cicd/src/scripts/cloud-android-lib-usage.py replay --root . --since 5 --json "$RUNNER_TEMP/lib-usage-replay.json" | tee "$RUNNER_TEMP/lib-usage-replay.txt"
-          { echo '### lib usage replay (last 5 days of main)'; echo '```'; cat "$RUNNER_TEMP/lib-usage-replay.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
