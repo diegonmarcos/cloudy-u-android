@@ -72,7 +72,7 @@ object NotifyBackground {
         val title = com.diegonmarcos.superapp.core.BackgroundApps.summaryLine(
             com.diegonmarcos.superapp.core.BackgroundApps.Card(pkg, st.id, "", st.app.ifBlank { d.label }, st.title, emptyList())).ifBlank { d.label }
         // #2126 P3 the Store's bar (downloaded vs total of the running batch): the same model the shade card carries
-        val g = if (d.id == "cloud-store") CardGraphic.storeDownload(st.fields.firstOrNull { it.key == "Download" }?.value) else null
+        val g = if (d.id == "cloud-store") CardGraphic.storeOverall(st.fields.map { it.key to it.value })   // #2175 download, install, status else null
         return Card(d, true, title, rows.firstOrNull().orEmpty(), rows.drop(1), st.generated, statusButtons(pkg, st), g)
     }
 

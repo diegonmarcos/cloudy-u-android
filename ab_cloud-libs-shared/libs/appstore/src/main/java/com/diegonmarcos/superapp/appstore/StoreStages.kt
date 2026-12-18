@@ -67,7 +67,11 @@ object StoreStages {
         val state = com.diegonmarcos.superapp.core.StoreAlertCard.lines(ctx) + StoreKeepAliveText.lines(progress()?.text, st?.let { StoreAuto.pending(it) }, st?.finishedAt ?: 0L, System.currentTimeMillis(),
             StoreTally.notChecked(false, PhoneAppActions.sourcesOrNull(ctx) == null)
                 ?: st?.takeIf { it.phase == StoreAuto.REFRESH && it.queue.isEmpty() }?.lastError)   // #2125 a pass that could not check anything says why, never "All up to date"
-        return (StoreProgressCard.lines(rows, overall, speeds) + state) to StoreProgressCard.fields(rows, overall, speeds, state)
+        // #2175 what waits when nothing runs (the persisted queue), and whether a run is on: the P2 State line and the Status indicator
+        val waiting = st?.queue?.filter { it.status != StoreAuto.INSTALLED && it.status != StoreAuto.HANDED }.orEmpty()
+        val fields = StoreProgressCard.fields(rows, overall, speeds, state, waiting.size, waiting.sumOf { it.bytes },
+            StoreJobs.board.startedAt, System.currentTimeMillis(), StoreAuto.isRunning() || BatchForeground.isHeld())
+        return (StoreProgressCard.lines(rows, overall, speeds) + state) to fields
     }
 
     /**
@@ -585,6 +589,8 @@ object StoreStages {
                 }
             }
         }
+        // #2175 every app of the run is on the board from the start, at its full size (the overall download counts them all)
+        go.forEach { (app, remote) -> StoreJobs.board.plan(app.pkg, app.label, remote.bytes, staged = false) }
         // Up to 3 downloads at once (the runner's gate); each row is its own keyed job.
         out += inParallel(go) { _, pair ->
             val (app, remote) = pair
@@ -599,7 +605,7 @@ object StoreStages {
             if (actionableFor(ctx, app) != null) Outcome(app, DOWNLOADED, s.text)
             else Outcome(app, FAILED, s.text, failedAt = s.failedAt ?: DOWNLOAD)
         }
-        if (!dryRun) finishBatch(out)
+        if (!dryRun) { settlePlanned(out); finishBatch(out) }
         return Batch("downloadAll", dryRun, online, out, need, startRoom)
     }
 
@@ -652,6 +658,8 @@ object StoreStages {
         }
         // Downloads overlap (3 at a time) and installs queue behind ONE install slot, so a finished
         // download installs while others still fetch. Every app is its own keyed job.
+        // #2175 every app of the run is on the board from the start, at its full size; released by [finishBatch]
+        go.forEach { (app, remote) -> StoreJobs.board.plan(app.pkg, app.label, remote?.bytes ?: 0L) }
         out += inParallel(go, threads = 4) { _, pair ->
             val (app, remote) = pair
             if (UpdateProgress.cancelRequested) return@inParallel Outcome(app, SKIPPED, "cancelled")
@@ -665,8 +673,13 @@ object StoreStages {
                 else -> Outcome(app, PENDING, "handed to the installer — confirm it on screen")
             }
         }
-        if (!dryRun) finishBatch(out)
+        if (!dryRun) { settlePlanned(out); finishBatch(out) }
         return Batch("updateAll", dryRun, online, out)
+    }
+
+    /** #2175 A planned app the run did not do (no room, cancelled) says so on its row instead of staying queued. */
+    private fun settlePlanned(out: List<Outcome>) {
+        out.filter { (it.result == NO_ROOM || it.result == SKIPPED) && StoreJobs.board.row(it.app.pkg) != null }.forEach { StoreJobs.board.fail(it.app.pkg, it.text) }
     }
 
     /** Run [f] over [items] on up to [threads] workers; results come back in item order. A throw is that item's alone. */
@@ -700,6 +713,7 @@ object StoreStages {
      */
     internal fun finishBatch(out: List<Outcome>) {
         UpdateProgress.endBatch()
+        StoreJobs.board.releaseStaged()   // #2175 the planned run is over
         val failed = out.filter { it.result == FAILED }
         val first = failed.firstOrNull() ?: return UpdateProgress.update(UpdateProgress.State.Idle)
         val more = if (failed.size > 1) " (+${failed.size - 1} more failed: " +

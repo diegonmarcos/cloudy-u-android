@@ -202,12 +202,38 @@ object CardGraphic {
     fun budgetUsd(raw: String?): Double = raw?.trim()?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: DEFAULT_BUDGET_USD
 
     /** Store (#2126 P3): bytes downloaded of the running update batch's known total, from the card's "Download" field ("12 MB of 40 MB (12582912/41943040 B)"); null when there is no total. */
-    fun storeDownload(fieldValue: String?): Bar? {
+    fun storeDownload(fieldValue: String?, decimal: Boolean = false): Bar? {
         val m = Regex("""\((\d+)/(\d+) B\)""").find(fieldValue ?: return null) ?: return null
         val done = m.groupValues[1].toLongOrNull() ?: return null; val total = m.groupValues[2].toLongOrNull() ?: return null
         if (total <= 0) return null
         val f = (done.toDouble() / total).coerceIn(0.0, 1.0).toFloat()
-        return Bar(listOf(Seg(f, BLUE)), "${gb(done)} downloaded", "${gb((total - done).coerceAtLeast(0))} left of ${gb(total)}", "store")
+        // #2175 decimal = the unit of the card's text lines (the fleet's one size format: 1 MB = 1,000,000 B)
+        val fmt: (Long) -> String = if (decimal) ::decimalSize else ::gb
+        return Bar(listOf(Seg(f, BLUE)), "${fmt(done)} downloaded", "${fmt((total - done).coerceAtLeast(0))} left of ${fmt(total)}", "store")
+    }
+
+    /** "55.0 MB" / "400 KB": FleetIdentity.human, the size format of the Store card's text lines. */
+    fun decimalSize(bytes: Long): String =
+        if (bytes >= 1_000_000) String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0) else String.format(Locale.US, "%.0f KB", bytes / 1000.0)
+
+    /**
+     * #2175 P1 the Store update card's graphics, from the card's own fields (key to value; the Store has no graphic type of its own):
+     * (i) the overall download of EVERY app of the run (the "Download" tail "(done/total B)"), (ii) the overall install across the same apps
+     * (the "Install" tail "(done/total installed)"), (iii) the status indicator (the "Status" word: Up to date green, Updating amber,
+     * Updates waiting grey). A graphic whose figure is missing is left out; the status bar is always there. One graphic = itself, several = a [Stack] tagged "store".
+     */
+    fun storeOverall(fields: List<Pair<String, String>>): G? {
+        fun v(k: String) = fields.firstOrNull { it.first == k }?.second
+        val dl = storeDownload(v("Download"), decimal = true)
+        val inst = Regex("""\((\d+)/(\d+) installed\)""").find(v("Install") ?: "")?.let { m ->
+            val done = m.groupValues[1].toIntOrNull() ?: return@let null; val total = m.groupValues[2].toIntOrNull() ?: return@let null
+            if (total <= 0) return@let null
+            Bar(listOf(Seg((done.toFloat() / total).coerceIn(0f, 1f), GREEN)), "$done of $total installed", "${(total - done).coerceAtLeast(0)} left", "store-install")
+        }
+        val status = v("Status")?.takeIf { it.isNotBlank() }?.let { w ->
+            Bar(listOf(Seg(1f, when (w) { "Up to date" -> GREEN; "Updating" -> AMBER; else -> GREY })), "Status", w, "store-status")
+        }
+        return stack(listOf(dl, inst, status))?.let { if (it is Stack) it.copy(tag = "store") else it }
     }
 
     /** Mesh: one segment per hub peer, green while its handshake is fresh, red when not; no peer at all is one full segment of the link's colour. */

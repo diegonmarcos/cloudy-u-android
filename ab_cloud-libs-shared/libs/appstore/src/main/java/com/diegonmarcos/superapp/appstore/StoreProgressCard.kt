@@ -11,7 +11,7 @@ import com.diegonmarcos.superapp.updater.FleetIdentity
  *   [moreLine]   "+N more" once the rows pass [MAX_ROWS] (the notification is bounded; the Store page lists all)
  */
 object StoreProgressCard {
-    const val MAX_ROWS = 10
+    const val MAX_ROWS = 20   // #2175 one line per app of a 15-20 app run; the shade shows its first 13 rows, the hub card every one
 
     // #1965 the declared "Background Apps" card fields (fleet-notify BackgroundCards.Store; StoreBackgroundCardTest binds them).
     const val F_PROGRESS = "Progress"
@@ -20,6 +20,78 @@ object StoreProgressCard {
     const val F_STATE = "State"
     /** #2126 P3 the batch's downloaded bytes of the known total; the "(done/total B)" tail is what the SuperApp's bar graphic reads. */
     const val F_DOWNLOAD = "Download"
+    /** #2175 P2 the text block, in order: State, Download Queue, Install, Speed, then the App rows. */
+    const val F_DOWNLOAD_QUEUE = "Download Queue"
+    const val F_INSTALL = "Install"
+    /** #2175 P1 (iii) the status indicator word: [UP_TO_DATE], [UPDATING] or [WAITING]. */
+    const val F_STATUS = "Status"
+    const val UP_TO_DATE = "Up to date"
+    const val UPDATING = "Updating"
+    const val WAITING = "Updates waiting"
+
+    /**
+     * #2175 The figures of one update run, from the board rows (all the apps of the run, planned up front) and, when no run is on
+     * the board, from the persisted queue ([pendingN] apps, [pendingBytes]). Pure.
+     *  - outdated = every app of the run not yet installed or failed (queued, downloading, verifying, installing); downloading and
+     *    installing are the parts of it in that stage;
+     *  - [downloadedBytes] / [totalBytes] = the overall download bar: every app counts at its full size, an app past its download
+     *    (verifying, installing, installed) as fully downloaded;
+     *  - [installedN] / [apps] = the overall install bar.
+     */
+    data class Run(
+        val apps: Int, val totalBytes: Long, val downloadedBytes: Long,
+        val outdatedN: Int, val outdatedBytes: Long,
+        val downloadingN: Int, val downloadingBytes: Long, val queuedN: Int, val queuedBytes: Long,
+        val installingN: Int, val installQueuedN: Int, val installedN: Int, val failedN: Int,
+        val installs: Boolean, val networkBytes: Long, val updating: Boolean, val pendingN: Int,
+    )
+
+    private fun size(r: JobBoard.Row) = maxOf(r.total, r.bytes)
+
+    fun figures(rows: List<JobBoard.Row>, pendingN: Int = 0, pendingBytes: Long = 0, running: Boolean = false): Run {
+        val open = rows.filter { !it.finished }
+        val dl = rows.filter { it.phase == JobBoard.Phase.DOWNLOADING }
+        val q = rows.filter { it.phase == JobBoard.Phase.QUEUED && it.waitingFor != "install" }
+        val inst = rows.filter { it.phase == JobBoard.Phase.VERIFYING || it.phase == JobBoard.Phase.INSTALLING }
+        val installed = rows.count { it.phase == JobBoard.Phase.DONE && it.installed }
+        val downloaded = rows.sumOf { r ->
+            when (r.phase) {
+                JobBoard.Phase.DOWNLOADING, JobBoard.Phase.FAILED -> r.bytes
+                JobBoard.Phase.QUEUED -> if (r.waitingFor == "install") size(r) else r.bytes
+                else -> size(r)
+            }
+        }
+        val idle = open.isEmpty()
+        return Run(
+            apps = rows.size, totalBytes = rows.sumOf { size(it) }, downloadedBytes = downloaded,
+            outdatedN = if (idle) pendingN else open.size, outdatedBytes = if (idle) pendingBytes else open.sumOf { size(it) },
+            downloadingN = dl.size, downloadingBytes = dl.sumOf { size(it) }, queuedN = q.size, queuedBytes = q.sumOf { size(it) },
+            installingN = inst.size,
+            installQueuedN = open.size - inst.size,
+            installedN = installed, failedN = rows.count { it.phase == JobBoard.Phase.FAILED },
+            installs = rows.any { it.staged || it.installed },
+            networkBytes = rows.sumOf { it.bytes },
+            updating = !idle || running, pendingN = pendingN,
+        )
+    }
+
+    fun status(r: Run): String = when { r.updating -> UPDATING; r.pendingN > 0 -> WAITING; else -> UP_TO_DATE }
+
+    private fun mbs(b: Long) = FleetIdentity.human(b)
+
+    /** P2 line 1. */
+    fun stateLine(r: Run) = "${r.outdatedN} (${mbs(r.outdatedBytes)}) outdated | ${r.downloadingN} (${mbs(r.downloadingBytes)}) downloading | ${r.installingN} installing"
+    /** P2 line 2. */
+    fun downloadQueueLine(r: Run) = "${r.downloadingN} (${mbs(r.downloadingBytes)}) downloading, ${r.queuedN} (${mbs(r.queuedBytes)}) in queue"
+    /** P2 line 3; the tail "(a/b installed)" is what the SuperApp's install bar reads. */
+    fun installLine(r: Run) = if (!r.installs) "no install in this run"
+        else "${r.installingN} installing, ${r.installQueuedN} queued (${r.installedN}/${r.apps} installed)"
+    /** P2 line 4: [nowBps] the live sum (null = idle), the average over the run since [startedAt]. */
+    fun speedLine(nowBps: Long?, r: Run, startedAt: Long, now: Long): String {
+        val dt = now - startedAt
+        val avg = if (startedAt > 0 && dt >= 1000 && r.networkBytes > 0) speedText(r.networkBytes * 1000 / dt) else "0 B/s"
+        return (if (nowBps == null) "idle now" else "${speedText(nowBps)} now") + ", $avg avg (since this update run started)"
+    }
 
     /** #1965 bytes per second from two samples of one row; null without a usable earlier sample. */
     fun speed(prevBytes: Long, prevAt: Long, bytes: Long, now: Long): Long? {
@@ -56,7 +128,34 @@ object StoreProgressCard {
      * #1965 The card's fields: Progress (the totals), Speed (the sum of the live rows, or "idle"), one App per row (the same row
      * text as [lines], with its speed), the "+N more" line, then [state] (the Store's former badge lines) as State fields.
      */
-    fun fields(rows: List<JobBoard.Row>, overall: JobBoard.Overall, speeds: Map<String, Long>, state: List<String>): List<Pair<String, String>> {
+    fun fields(rows: List<JobBoard.Row>, overall: JobBoard.Overall, speeds: Map<String, Long>, state: List<String>,
+               pendingN: Int = 0, pendingBytes: Long = 0, startedAt: Long = 0L, now: Long = System.currentTimeMillis(),
+               running: Boolean = false): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        // #2175 P2 the text block first (the collapsed card's row is its first line): State, Download Queue, Install, Speed, then the Apps
+        val run = figures(rows, pendingN, pendingBytes, running)
+        out += F_STATE to stateLine(run)
+        out += F_DOWNLOAD_QUEUE to downloadQueueLine(run)
+        out += F_INSTALL to installLine(run)
+        out += F_SPEED to speedLine(if (speeds.isEmpty()) null else speeds.values.sum(), run, startedAt, now)
+        val queueOrder0 = rows.filter { it.phase == JobBoard.Phase.QUEUED }.map { it.key }
+        val ordered0 = rows.sortedBy { order(it.phase) }
+        ordered0.take(MAX_ROWS).forEach { r ->
+            out += F_APP to row(r, queueOrder0.indexOf(r.key).let { i -> if (i >= 0) i + 1 else 0 }, queueOrder0.size, speeds[r.key])
+        }
+        if (ordered0.size > MAX_ROWS) out += F_APP to "+${ordered0.size - MAX_ROWS} more"
+        // every field the card had before #2175 follows, unchanged
+        out += F_PROGRESS to if (rows.isEmpty()) "no updates running" else totals(rows, overall)
+        // #2175 P1 (i) the overall download: every app of the run at its full size (the "(done/total B)" tail is what the bar reads)
+        val bytes = run.downloadedBytes; val total = run.totalBytes
+        if (total > 0) out += F_DOWNLOAD to "${FleetIdentity.human(bytes)} of ${FleetIdentity.human(total)} ($bytes/$total B)"
+        out += F_STATUS to status(run)
+        state.filter { it.isNotBlank() }.forEach { out += F_STATE to it }
+        return out
+    }
+
+    /** The pre-#2175 field list, kept so a test proves nothing of the old card was lost. */
+    internal fun legacyFields(rows: List<JobBoard.Row>, overall: JobBoard.Overall, speeds: Map<String, Long>, state: List<String>): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         out += F_PROGRESS to if (rows.isEmpty()) "no updates running" else totals(rows, overall)
         out += F_SPEED to if (speeds.isEmpty()) "idle" else speedText(speeds.values.sum())
@@ -101,7 +200,7 @@ object StoreProgressCard {
 
     fun row(r: JobBoard.Row, queuePos: Int, queueSize: Int, speed: Long? = null): String = listOfNotNull(
         r.label.ifEmpty { r.key },
-        phaseWord(r.phase),
+        if (r.phase == JobBoard.Phase.DONE && r.installed) "installed" else phaseWord(r.phase),   // #2175 P2 the app's state word
         if (r.phase == JobBoard.Phase.DOWNLOADING && r.percent >= 0) "${r.percent}%" else null,
         if (r.phase == JobBoard.Phase.DOWNLOADING && speed != null) speedText(speed) else null,
         if (r.total > 0 && (r.phase == JobBoard.Phase.DOWNLOADING || r.bytes > 0)) "${FleetIdentity.human(r.bytes)} / ${FleetIdentity.human(r.total)}"

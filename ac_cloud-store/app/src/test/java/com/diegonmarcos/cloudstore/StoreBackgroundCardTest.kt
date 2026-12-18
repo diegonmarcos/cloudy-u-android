@@ -60,7 +60,7 @@ class StoreBackgroundCardTest {
     }
 
     @Test fun `a long queue is bounded and says how many more`() {
-        (1..15).forEach { StoreJobs.board.queue("p$it", "App$it") }
+        (1..StoreProgressCard.MAX_ROWS + 5).forEach { StoreJobs.board.queue("p$it", "App$it") }   // #2175 the bound moved to 20 (one line per app of a 15 app run)
         val l = StoreProgressCard.lines(StoreJobs.board.rows(), StoreJobs.board.overall())
         assertEquals(1 + StoreProgressCard.MAX_ROWS + 1, l.size)
         assertEquals("+5 more", l.last())
@@ -136,9 +136,11 @@ class StoreBackgroundCardTest {
         val sp = StoreProgressCard.speeds(StoreJobs.board.rows(), now = 12_000)
         assertEquals(2_000_000L, sp["pkg.maps"])
         val f = StoreProgressCard.fields(StoreJobs.board.rows(), StoreJobs.board.overall(), sp, listOf("2 pending"))
-        assertEquals(StoreProgressCard.speedText(2_000_000), f.first { it.first == StoreProgressCard.F_SPEED }.second)
+        // #2175 the Speed field is "<now> now, <avg> avg (since this update run started)": the former value is its start
+        assertTrue(f.first { it.first == StoreProgressCard.F_SPEED }.second.startsWith(StoreProgressCard.speedText(2_000_000) + " now, "))
         assertTrue(f.any { it.first == StoreProgressCard.F_APP && it.second.startsWith("Maps · downloading · 48% · " + StoreProgressCard.speedText(2_000_000)) })
-        assertEquals(listOf("2 pending"), f.filter { it.first == StoreProgressCard.F_STATE }.map { it.second })
+        // #2175 the P2 State line comes first; the former State lines follow it unchanged
+        assertEquals(listOf("2 pending"), f.filter { it.first == StoreProgressCard.F_STATE }.map { it.second }.drop(1))
         assertEquals(null, StoreProgressCard.speed(0, 0, 5, 10))
     }
 

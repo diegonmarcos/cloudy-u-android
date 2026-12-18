@@ -20,6 +20,10 @@ class JobBoard {
         val key: String, val label: String, val phase: Phase,
         val bytes: Long = 0, val total: Long = 0, val percent: Int = -1,
         val reason: String = "", val waitingFor: String = "",
+        /** #2175 the row has been in the install stage (an "installed" row, not a merely downloaded one). */
+        val installed: Boolean = false,
+        /** #2175 a row of a download-then-install run planned up front: a finished download does not end it. */
+        val staged: Boolean = false,
     ) {
         val finished get() = phase == Phase.DONE || phase == Phase.FAILED
         /** The row's own words, from its own state only. */
@@ -47,12 +51,18 @@ class JobBoard {
 
     private val rows = LinkedHashMap<String, Row>()
 
+    /** #2175 When the current run started (first row of a session), 0 = none; the average speed counts from here. */
+    @Volatile var startedAt: Long = 0L
+        private set
+    /** #2175 The clock of [startedAt] (a test moves it). */
+    @Volatile var clock: () -> Long = { System.currentTimeMillis() }
+
     /** Share of a job's work that is the install step; the rest is the download. */
     private val installShare = 0.1
 
     @Synchronized fun queue(key: String, label: String = key, waitingFor: String = "download") {
         // A new session (nothing active) forgets the last one's finished rows, so the overall percent restarts.
-        if (rows.values.none { !it.finished }) rows.values.removeAll { it.finished && it.key != key }
+        if (rows.values.none { !it.finished }) { rows.values.removeAll { it.finished && it.key != key }; startedAt = clock() }
         rows[key] = Row(key, label.ifEmpty { rows[key]?.label ?: key }, Phase.QUEUED, waitingFor = waitingFor)
     }
 
@@ -62,6 +72,34 @@ class JobBoard {
         val r = rows[key]
         if (r != null && !r.finished) { if (label.isNotEmpty()) rows[key] = r.copy(label = label) }
         else queue(key, label, "")
+    }
+
+    /**
+     * #2175 Declare a job of a run BEFORE it starts, with its known download size [total]: the run's overall figures (the sum of
+     * every app's size, the overall install) cover all of them from the first moment, queued ones included. A planned (staged) row
+     * is not finished by its download's end ([settle]); [releaseStaged] ends the run.
+     */
+    @Synchronized fun plan(key: String, label: String, total: Long, staged: Boolean = true, waitingFor: String = "download") {
+        if (rows.values.any { it.staged && !it.finished }) {
+            // a planned run is open (a later round of the same chain): this joins it, nothing of it is forgotten
+            val old = rows[key]
+            rows[key] = Row(key, label.ifEmpty { old?.label ?: key }, Phase.QUEUED, bytes = old?.bytes ?: 0, total = total.coerceAtLeast(0),
+                waitingFor = waitingFor, installed = old?.installed ?: false, staged = staged)
+            return
+        }
+        queue(key, label, waitingFor)
+        rows[key] = rows.getValue(key).copy(total = total.coerceAtLeast(0), staged = staged)
+    }
+
+    /** #2175 The planned run is over: a staged row that never installed leaves the board (it resumes, and is planned again, on the next run). */
+    @Synchronized fun releaseStaged() {
+        val it = rows.entries.iterator()
+        while (it.hasNext()) {
+            val r = it.next().value
+            if (!r.staged) continue
+            if (r.finished) { rows[r.key] = r.copy(staged = false); continue }
+            if (r.installed) rows[r.key] = r.copy(phase = Phase.DONE, waitingFor = "", staged = false) else it.remove()
+        }
     }
 
     @Synchronized fun label(key: String, label: String) {
@@ -83,14 +121,22 @@ class JobBoard {
         r.copy(phase = Phase.DOWNLOADING, bytes = b, total = t, percent = pct, waitingFor = "")
     }
 
-    @Synchronized fun phase(key: String, phase: Phase, waitingFor: String = "") = edit(key) { it.copy(phase = phase, waitingFor = waitingFor) }
+    @Synchronized fun phase(key: String, phase: Phase, waitingFor: String = "") =
+        edit(key) { it.copy(phase = phase, waitingFor = waitingFor, installed = it.installed || phase == Phase.INSTALLING) }
     @Synchronized fun fail(key: String, reason: String) = edit(key) { it.copy(phase = Phase.FAILED, reason = reason, waitingFor = "") }
-    @Synchronized fun done(key: String) = edit(key) { it.copy(phase = Phase.DONE, waitingFor = "") }
+    @Synchronized fun done(key: String) = edit(key) {
+        // #2175 a planned row's download "done" is not the run's: it waits for its install
+        if (it.staged && !it.installed) it.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(it.bytes, it.total))
+        else it.copy(phase = Phase.DONE, waitingFor = "")
+    }
 
     /** The job's thread is finished: a row still open (it never said failed) is done, never stuck. */
     @Synchronized fun settle(key: String) {
         val r = rows[key] ?: return
-        if (!r.finished) rows[key] = r.copy(phase = Phase.DONE, waitingFor = "")
+        if (r.finished) return
+        // #2175 a planned row's download ended: it now waits for its install, it is not done
+        if (r.staged && !r.installed) rows[key] = r.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(r.bytes, r.total))
+        else rows[key] = r.copy(phase = Phase.DONE, waitingFor = "")
     }
 
     /** The Activity panel's Clear: forget finished rows, never a live one. */

@@ -127,6 +127,10 @@ class StoreAutoTest {
         StoreAuto.silentReady = { _, _ -> false }   // #2109 every install prompts unless a test says otherwise
         StoreAuto.selfUpdate = { events += "self" }
         StoreAuto.checkpoint = { _, _ -> }
+        // #2175 the tests of the four strictly sequential phases below run the former sequential chain (StoreAuto.overlap = false);
+        // the overlapped chain (the default in the app) has its own tests, which switch it on.
+        StoreAuto.overlap = false
+        com.diegonmarcos.superapp.appstore.StoreJobs.board.reset()
         // Android's install sheet, accepting: the device then RUNS those bytes.
         StoreStages.installer = { c, app, v ->
             events += "install:${app.id}"
@@ -147,6 +151,8 @@ class StoreAutoTest {
         }
         StoreAuto.selfUpdate = { com.diegonmarcos.superapp.updater.Updater.start(it) }
         StoreAuto.checkpoint = { _, _ -> }
+        StoreAuto.overlap = true
+        com.diegonmarcos.superapp.appstore.StoreJobs.board.reset()
         StoreStages.installer = FleetInstall::install
         // #1551 the queue's seams back to production
         StoreAuto.now = { System.currentTimeMillis() }
@@ -317,6 +323,102 @@ class StoreAutoTest {
         assertEquals(StoreAuto.INSTALLED, statusOf(ok, "lib3"))
         assertNull(ok.lastError)
         assertNull(StoreStages.progress())
+    }
+
+    // ── #2175 P3 downloads and installs in parallel ──────────────────────────────────
+
+    @Test
+    fun `2175 a download overlaps an install - the next app is fetched while the first one installs, installs one at a time in queue order`() {
+        StoreAuto.overlap = true
+        val apps = fleet()
+        val live = AtomicInteger(); val peak = AtomicInteger()
+        val sawGetWhileInstalling = java.util.concurrent.atomic.AtomicBoolean(false)
+        val during = java.util.concurrent.atomic.AtomicReference<com.diegonmarcos.superapp.appstore.StoreProgressCard.Run?>(null)
+        fun waitFor(what: () -> Boolean) { val end = System.currentTimeMillis() + 8_000; while (System.currentTimeMillis() < end && !what()) Thread.sleep(20) }
+        // lib2's download may only start once lib1's install has started: a chain that downloads everything first waits here in vain
+        StoreAuto.checkpoint = { p, id -> if (p == StoreAuto.DOWNLOAD && id == "lib2") waitFor { "install-start:lib1" in events } }
+        StoreStages.installer = { c, app, v ->
+            val n = live.incrementAndGet(); peak.updateAndGet { maxOf(it, n) }
+            events += "install-start:${app.id}"
+            if (app.id == "lib1") {
+                // lib1 stays "installing" until lib2's download is on the wire: only an overlapped chain gets out of this wait in time
+                waitFor { "get:lib2" in events }
+                sawGetWhileInstalling.set(events.any { it == "get:lib2" })
+                during.set(com.diegonmarcos.superapp.appstore.StoreProgressCard.figures(com.diegonmarcos.superapp.appstore.StoreJobs.board.rows()))
+            }
+            installed(c, app.pkg, v.file.readBytes()); events += "install:${app.id}"
+            live.decrementAndGet(); null
+        }
+        val s = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals(s.summary, StoreAuto.DONE, s.phase)
+        assertTrue("lib2 was fetched while lib1 was installing: $events", sawGetWhileInstalling.get())
+        assertTrue("download started during the install, install ended after it: $events",
+            events.indexOf("install-start:lib1") < events.indexOf("get:lib2") && events.indexOf("get:lib2") < events.indexOf("install:lib1"))
+        assertEquals("installs never overlap each other (one PackageInstaller session at a time)", 1, peak.get())
+        assertEquals("queue order: libs before the app", listOf("install:lib1", "install:lib2", "install:appa"), events.filter { it.startsWith("install:") })
+        for (id in listOf("lib1", "lib2", "appa")) { assertEquals(id, StoreAuto.INSTALLED, statusOf(s, id)); assertEquals("$id fetched once", 1, gets(id)) }
+        assertEquals(StoreAuto.HANDED, statusOf(s, "host")); assertEquals("the host last", "self", events.last())
+        // the board knew all three apps and their full size while the first one installed (the overall bars sum them)
+        val r = during.get()!!
+        assertEquals(3, r.apps)
+        assertEquals(listOf("lib1", "lib2", "appa").sumOf { bodies["$it.apk"]!!.size.toLong() }, r.totalBytes)
+        assertEquals(1, r.installingN)
+        assertEquals("nothing is left planned after the run", 0, com.diegonmarcos.superapp.appstore.StoreJobs.board.rows().count { it.staged })
+    }
+
+    @Test
+    fun `2175 overlapped - an app failing its download or its install stops nobody else`() {
+        StoreAuto.overlap = true
+        val bad = entry("lib0", "lib", url = "")   // no source can serve it
+        remotes["lib0"] = Fleet.State.UpdateAvailable("2", "0123456789ab", 1000L, source = "release")
+        val apps = listOf(bad) + fleet()
+        StoreAuto.scheduleRetry = { _, _ -> }
+        StoreStages.installer = { c, app, v ->
+            events += "install:${app.id}"
+            if (app.id == "lib2") "INSTALL_FAILED_UPDATE_INCOMPATIBLE (signature differs from the installed copy)"
+            else { installed(c, app.pkg, v.file.readBytes()); null }
+        }
+        val s = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals(StoreAuto.DONE, s.phase)
+        assertEquals(StoreAuto.FAILED, statusOf(s, "lib0")); assertEquals("download", s.queue.first { it.id == "lib0" }.failedAt)
+        assertEquals(StoreAuto.FAILED, statusOf(s, "lib2")); assertEquals("install", s.queue.first { it.id == "lib2" }.failedAt)
+        assertEquals("the failures cost the others nothing", StoreAuto.INSTALLED, statusOf(s, "lib1"))
+        assertEquals(StoreAuto.INSTALLED, statusOf(s, "appa"))
+        val rows = com.diegonmarcos.superapp.appstore.StoreJobs.board.rows().associateBy { it.key }
+        assertEquals(com.diegonmarcos.superapp.appstore.JobBoard.Phase.FAILED, rows["org.example.lib0"]!!.phase)
+        assertEquals("lib2 failed at install, its row says so", com.diegonmarcos.superapp.appstore.JobBoard.Phase.FAILED, rows["org.example.lib2"]!!.phase)
+    }
+
+    @Test
+    fun `2175 overlapped - the install budget still caps a pass and the next resumes without re-downloading`() {
+        StoreAuto.overlap = true
+        val apps = fleet()
+        StoreAuto.installBudget = { 1 }
+        val first = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_WIFI)
+        assertEquals("downloads are not capped: all three fetched", 3, totalGets())
+        assertEquals(listOf("install:lib1"), events.filter { it.startsWith("install:") })
+        assertEquals(StoreAuto.INSTALL, first.phase)
+        assertEquals(StoreAuto.DOWNLOADED, statusOf(first, "lib2"))
+        StoreAuto.installBudget = { Int.MAX_VALUE }
+        val next = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_PERIODIC)
+        assertEquals(StoreAuto.DONE, next.phase)
+        assertEquals(listOf("install:lib1", "install:lib2", "install:appa"), events.filter { it.startsWith("install:") })
+        assertEquals("nothing downloaded twice", 3, totalGets())
+    }
+
+    @Test
+    fun `2175 overlapped - a process death mid-install resumes without redoing what landed`() {
+        StoreAuto.overlap = true
+        val apps = fleet()
+        killAt(StoreAuto.INSTALL, "lib1")
+        runKilled(apps)
+        assertEquals(StoreAuto.INSTALLING, StoreAuto.load(ctx)!!.queue.first { it.id == "lib1" }.status)
+        installed(ctx, "org.example.lib1", bodies["lib1.apk"]!!)   // it landed while the process was gone
+        val s = StoreAuto.run(ctx, apps, StoreAuto.TRIGGER_APP_START)
+        assertEquals(StoreAuto.DONE, s.phase)
+        assertEquals(StoreAuto.INSTALLED, statusOf(s, "lib1"))
+        assertFalse("lib1 landed: not installed again", "install:lib1" in events)
+        for (id in listOf("lib1", "lib2", "appa")) assertEquals("$id fetched once", 1, gets(id))
     }
 
     @Test

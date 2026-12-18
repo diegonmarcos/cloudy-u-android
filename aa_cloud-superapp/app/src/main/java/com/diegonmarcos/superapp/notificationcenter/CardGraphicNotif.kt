@@ -73,7 +73,9 @@ object CardGraphicNotif {
     }
 
     /** The items of a [Stack] the card draws: collapsed, no [Columns]. */
-    internal fun stackItems(g: Stack, collapsed: Boolean): List<CardGraphic.G> = if (collapsed) g.items.filter { collapsedShows(it) } else g.items
+    internal fun stackItems(g: Stack, collapsed: Boolean): List<CardGraphic.G> =
+        // #2175 the Store card's collapsed view keeps the download bar and the status; its install bar is in the expanded card (a collapsed card is short)
+        if (collapsed) g.items.filter { collapsedShows(it) && !(g.tag == "store" && it is Bar && it.tag == "store-install") } else g.items
 
     /** Collapsed hourly charts sit side by side in one row (temperature next to rain); everything else stacks. */
     internal fun sideBySide(items: List<CardGraphic.G>, collapsed: Boolean): Boolean = collapsed && items.size > 1 && items.all { it is Series }
