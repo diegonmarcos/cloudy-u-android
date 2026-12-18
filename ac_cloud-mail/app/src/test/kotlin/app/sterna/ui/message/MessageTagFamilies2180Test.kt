@@ -84,26 +84,28 @@ class MessageTagFamilies2180Test {
 
     // ---- chips inline with the title ------------------------------------------------------------
 
-    @Test fun `the title and the pills are siblings of ONE flow row, so the chips sit on the title's line`() {
+    @Test fun `the title is the first child of the existing MessageTagRow flow row, so the chips sit on the title's line`() {
         val section = topLevel("private fun MessageTagSection(")
-        assertEquals("exactly one FlowRow holds the title AND the pills", 1, Regex("FlowRow\\(").findAll(section).count())
-        val flow = section.indexOf("FlowRow(")
-        val title = section.indexOf(".clickable(onClick = onToggle)")
-        val pills = section.indexOf("TagPill(tag)")
-        assertTrue("the title is drawn inside the flow row, before the pills: flow@$flow title@$title pills@$pills", flow in 0 until title && title < pills)
+        assertEquals("the section reuses the existing strip once", 1, Regex("MessageTagRow\\(tags\\)").findAll(section).count())
+        assertTrue(section.contains("LocalTagRowLead provides lead"))
+        assertTrue(section.contains(".clickable(onClick = onToggle)"))
+        val strip = topLevel("private fun MessageTagRow(")
+        assertEquals("exactly one FlowRow holds the title AND the pills", 1, Regex("FlowRow\\(").findAll(strip).count())
+        val lead = strip.indexOf("LocalTagRowLead.current?.invoke()")
+        val pills = strip.indexOf("TagPill(tag)")
+        assertTrue("the title is drawn before the pills inside that FlowRow", lead in 0 until pills)
     }
 
-    @Test fun `the pills are no longer a second row under the title`() {
-        val section = topLevel("private fun MessageTagSection(")
-        assertFalse("the old layout drew MessageTagRow(tags) as a separate block under the title row", section.contains("MessageTagRow("))
+    @Test fun `the section is not a title row over a second pill block`() {
         val sections = topLevel("private fun MessageTagSections(")
         assertFalse("the section must not wrap title and pills in a Column", sections.contains("Column("))
     }
 
     @Test fun `every pill is still drawn - the shared TagPill, nothing capped`() {
         val section = topLevel("private fun MessageTagSection(")
-        assertTrue(section.contains("for (tag in tags) {"))
-        listOf("take(", "drop(", "maxLines", "filter", "distinct").forEach { assertFalse("`$it` can keep a tag off screen", section.contains(it)) }
+        val strip = topLevel("private fun MessageTagRow(")
+        assertTrue(strip.contains("for (tag in tags) {"))
+        listOf("take(", "drop(", "maxLines", "filter", "distinct").forEach { assertFalse("`$it` can keep a tag off screen", section.contains(it) || strip.contains(it)) }
     }
 
     @Test fun `the section titles carry the family emoji and a translated title`() {

@@ -2926,10 +2926,10 @@ private fun MessageTagSections(tags: List<MessageTag>, messageId: String) {
 /**
  * One family: its emoji and title, and its pills ON THE SAME LINE.
  *
- * The title and the pills are siblings of ONE [FlowRow], so the first pill sits right after the
- * title instead of under it (the old layout was a title `Row` and a second `FlowRow` below it, which
- * pushed every pill to a new line). When there are more pills than the line holds, the FlowRow wraps
- * the overflow under the title, never above it. Closed, the title carries the number of tags behind
+ * The existing [MessageTagRow] (the strip of [TagPill]s) is reused as it is; the title is handed to it
+ * as the first child of its own FlowRow, so the first pill sits right after the title instead of
+ * under it. When there are more pills than the line holds, the FlowRow wraps the overflow under the
+ * title, never above it. Closed, the title carries the number of tags behind
  * it, and the Meta and Sender families say "See more".
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -2949,13 +2949,7 @@ private fun MessageTagSection(
         },
     )
     val emoji = tagFamilyEmoji(family)
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s2),
-        horizontalArrangement = Arrangement.spacedBy(MailMetrics.s6),
-        verticalArrangement = Arrangement.spacedBy(MailMetrics.s4),
-    ) {
+    val lead: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .clickable(onClick = onToggle)
@@ -2976,11 +2970,13 @@ private fun MessageTagSection(
                 )
             }
         }
-        if (expanded) {
-            for (tag in tags) {
-                TagPill(tag)
-            }
+    }
+    if (expanded) {
+        CompositionLocalProvider(LocalTagRowLead provides lead) {
+            if (tags.isNotEmpty()) { MessageTagRow(tags) }
         }
+    } else {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16)) { lead() }
     }
 }
 
@@ -3008,11 +3004,16 @@ private fun MessageTagRow(tags: List<MessageTag>) {
         // chips. With the pills measuring their own content that separation has to be stated.
         verticalArrangement = Arrangement.spacedBy(MailMetrics.s4),
     ) {
+        // #2180: a family's title is the first child of this same FlowRow, so its chips sit on the title's line.
+        LocalTagRowLead.current?.invoke()
         for (tag in tags) {
             TagPill(tag)
         }
     }
 }
+
+/** The title a tag family puts at the head of [MessageTagRow]'s own line (#2180); null for a bare strip. */
+private val LocalTagRowLead = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
  * One tag drawn as a dense pill: its kind icon, then its full label, and nothing else.
