@@ -11,9 +11,7 @@ import java.io.File
 
 /**
  * #2173 Cloud > Apps > Last Apps: the 28 most recently opened apps, fleet (Cloud) and phone (Phone) together, from the usage history.
- *   L1 newest first, one row per package, the time kept
- *   L2 the 28 cap
- *   L3 both kinds present, each marked from the declared fleet
+ *   L1 newest first and the 28 cap, L2 non-launchable excluded, L3 Phone's component and data function
  *   L4 the usage events are the source: only MOVE_TO_FOREGROUND counts, per package the last time, system packages out
  *   L5 nav order Projects < Last Apps < Actions (declared groups end at Projects; the page draws Last Apps then Actions)
  *   L6 no custom tab or chip row: the rows are plain list rows, the page keeps every group it had
@@ -23,25 +21,42 @@ class CloudLastApps2173Test {
     private fun label(p: String): String? = p.substringAfterLast('.')
     private val app = File(System.getProperty("user.dir"))
 
-    @Test fun `L1 newest first with the time`() {
-        val rows = CloudLastApps.rows(listOf("a.one" to 100L, "a.two" to 300L, "a.three" to 200L, "a.one" to 400L), fleet, label = ::label)
-        assertEquals(listOf("a.one", "a.two", "a.three"), rows.map { it.pkg })
-        assertEquals(listOf(400L, 300L, 200L), rows.map { it.openedAt })
+    private fun info(p: String) = com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.AppInfo(p, p, icon = null, installed = false)
+    private fun src(rel: String) = File(app, "src/main/java/com/diegonmarcos/superapp/$rel").readText()
+
+    @Test fun `L1 newest first and the 28 cap`() {
+        val opened = (60 downTo 1).map { "p.app$it" }   // loadLastOpened order: newest first
+        val tiles = com.diegonmarcos.superapp.apps.lastAppTiles(opened, CloudLastApps.CAP) { info(it) }
+        assertEquals(28, tiles.size)
+        assertEquals("p.app60", tiles.first().pkg)
+        assertEquals("p.app33", tiles.last().pkg)
+        assertEquals(5, com.diegonmarcos.superapp.apps.lastAppTiles(opened.take(5), CloudLastApps.CAP) { info(it) }.size)
     }
 
-    @Test fun `L2 the list holds 28 when there are more`() {
-        val opened = (1..60).map { "p.app$it" to it * 1000L }
-        val rows = CloudLastApps.rows(opened, fleet, label = ::label)
-        assertEquals(28, rows.size)
-        assertEquals("p.app60", rows.first().pkg)
-        assertEquals("p.app33", rows.last().pkg)
-        assertEquals(5, CloudLastApps.rows(opened.take(5), fleet, label = ::label).size)
+    @Test fun `L2 a package with no launcher activity gets no tile`() {
+        val launchable = setOf("x.mail", "com.whatsapp")
+        val tiles = com.diegonmarcos.superapp.apps.lastAppTiles(listOf("com.android.packageinstaller", "x.mail", "com.google.android.gms", "com.whatsapp", "com.android.emergency"), 28) { if (it in launchable) info(it) else null }
+        assertEquals(listOf("x.mail", "com.whatsapp"), tiles.map { it.pkg })
+        // the Cloud lookup is the launcher snapshot only: no PackageManager fallback that would resurrect a non-launchable package
+        assertTrue(src("launcher/CloudLastApps.kt").contains("pmFallback = false"))
     }
 
-    @Test fun `L3 Cloud and Phone rows both appear and a package that is not installed has no row`() {
-        val rows = CloudLastApps.rows(listOf("com.diegonmarcos.cloudmail" to 3L, "com.whatsapp" to 2L, "com.diegonmarcos.cloudchat.debug" to 1L, "gone.app" to 9L), fleet) { if (it == "gone.app") null else label(it) }
-        assertEquals(listOf(CloudLastApps.Kind.CLOUD, CloudLastApps.Kind.PHONE, CloudLastApps.Kind.CLOUD), rows.map { it.kind })
-        assertEquals(setOf("Cloud", "Phone"), rows.map { it.kind.label }.toSet())
+    @Test fun `L3 Cloud Last Apps is Phone's component and data function, one sideways line`() {
+        val cloud = src("launcher/GroupedTilesFragment.kt")
+        val phone = src("apps/SuitePhoneAppsFragment.kt")
+        assertTrue("Cloud draws usageSection", cloud.contains("usageSection(CloudLastApps.TITLE"))
+        assertTrue("Phone draws usageSection", phone.contains("usageSection(BuildConfig.UI_SUITE_LAST_APPS_TITLE"))
+        assertTrue("same data function", src("launcher/CloudLastApps.kt").contains("RunningApps.loadLastOpened(") && phone.contains("RunningApps.loadLastOpened("))
+        assertTrue("same tile resolver and cap function", src("launcher/CloudLastApps.kt").contains("lastAppTiles(") && phone.contains("lastAppTiles("))
+        // one line that scrolls sideways, one tile high: usageSection draws a TileStrip, which is a LazyRow of AppTile
+        assertTrue(phone.contains("internal fun TileStrip(tag: String, content: LazyListScope.() -> Unit) {\n    LazyRow("))
+        assertTrue(phone.contains("TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = \"t:${a.pkg}\") { AppTile(a) } }"))
+        // the fleet (Cloud) apps are not excluded here; Phone's page excludes them
+        assertTrue(src("launcher/CloudLastApps.kt").contains("loadLastOpened(ctx, emptySet())"))
+        // the old text-row path is gone
+        val own = src("launcher/CloudLastApps.kt")
+        for (gone in listOf("CloudLastAppsRows", "fun stamp", "Kind.CLOUD", "rowTag", "LazyColumn", "Text(")) assertFalse("$gone", own.contains(gone))
+        assertFalse(cloud.contains("CloudLastAppsRows"))
     }
 
     @Test fun `L4 usage events feed the list`() {
@@ -65,7 +80,7 @@ class CloudLastApps2173Test {
         assertEquals("Projects", groups.last())
         val src = File(app, "src/main/java/com/diegonmarcos/superapp/launcher/GroupedTilesFragment.kt").readText()
         val groupsLoop = src.indexOf("groups.forEachIndexed")
-        val last = src.indexOf("item(key = \"g:lastapps\")")
+        val last = src.indexOf("key = \"g:lastapps\")")
         val actions = src.indexOf("item(key = \"g:actions\")")
         assertTrue(groupsLoop in 0 until last && last < actions)
     }
@@ -75,13 +90,5 @@ class CloudLastApps2173Test {
         for (banned in listOf("PageTabs", "FilterChip", "AssistChip", "TabRow", "ScrollableTabRow")) assertFalse("custom row $banned", own.contains(banned))
         val page = File(app, "src/main/java/com/diegonmarcos/superapp/launcher/GroupedTilesFragment.kt").readText()
         for (kept in listOf("\"Quickmarks\"", "GroupTitle(\"Actions\")", "\"All Apps\"", "\"Smart Folders\"", "\"Recently Used\"")) assertTrue("$kept lost", page.contains(kept))
-    }
-
-    @Test fun `stamp shows the absolute and the relative time`() {
-        val utc = java.util.TimeZone.getTimeZone("UTC")
-        val t = 1_766_068_320_000L   // 2025-12-18 14:32 UTC
-        assertEquals("Dec 18, 14:32 \u00b7 5 min ago", CloudLastApps.stamp(t, t + 5 * 60_000L, utc))
-        assertTrue(CloudLastApps.stamp(t, t + 3 * 3_600_000L, utc).endsWith("3 h ago"))
-        assertTrue(CloudLastApps.stamp(t, t + 2 * 86_400_000L, utc).endsWith("2 d ago"))
     }
 }

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 import com.diegonmarcos.superapp.R
+import com.diegonmarcos.superapp.apps.usageSection
 import com.diegonmarcos.superapp.apps.AllApps
 import com.diegonmarcos.superapp.apps.OpenFolder
 import com.diegonmarcos.superapp.apps.PhoneFolderSheet
@@ -169,6 +170,9 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             BelowFold(allApps(ctx, only = com.diegonmarcos.superapp.apps.PhonePageFleet.forContext(ctx)), GroupedTilesFragment.recentTiles(ctx))
         }
     }
+    val lastApps by produceState<List<com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.AppInfo>>(emptyList(), sectionId, epoch) {
+        if (sectionId == "cloud") value = withContext(Dispatchers.IO) { runCatching { CloudLastApps.tiles(ctx) }.getOrDefault(emptyList()) }
+    }
     LazyColumn(Modifier.fillMaxSize().testTag(GroupedTilesFragment.TAG_LIST), contentPadding = PaddingValues(TILE_PAGE_PADDING)) {
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
@@ -183,9 +187,8 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
         }
         // #1860 home shortcuts are no longer drawn here: they are filed into the Phone page's folders (pins/PinnedFolders).
         // ── #2173 Last Apps: after the declared groups (Projects is the last), before Actions (CloudLastApps.order) ──
-        if (sectionId == "cloud") item(key = "g:lastapps") {
-            Column { GroupTitle(CloudLastApps.TITLE); CloudLastAppsRows() }
-        }
+        // the SAME usageSection as Phone > Apps > Last Apps: one sideways line of icon tiles (item key = CloudLastApps.KEY, "g:lastapps")
+        if (sectionId == "cloud") usageSection(CloudLastApps.TITLE, lastApps, key = "g:lastapps")
         // ── Actions, after the declared groups ──
         if (sectionId == "cloud") {
             val actions = GroupedTilesFragment.starActions()

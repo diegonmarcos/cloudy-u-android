@@ -339,6 +339,25 @@ internal fun cellWidth(ctx: Context): Dp {
     return (usable / columns / d).dp.coerceAtLeast(48.dp)
 }
 
+/** An installed app as the Phone page draws it: the warm launcher snapshot first, else a direct PackageManager resolve ([pmFallback]). */
+internal fun resolveInstalled(ctx: Context, byPkg: Map<String, PhoneApp>, pkg: String, pmFallback: Boolean = true): SuitePhoneAppsFragment.AppInfo? {
+    byPkg[pkg]?.let { app ->
+        val icon = app.icon ?: AppIconCache.load(ctx, pkg)
+        if (icon != null) return SuitePhoneAppsFragment.AppInfo(pkg = pkg, label = app.label, icon = icon)
+    }
+    if (!pmFallback) return null
+    val pm = ctx.packageManager
+    return runCatching {
+        val ai = pm.getApplicationInfo(pkg, 0)
+        SuitePhoneAppsFragment.AppInfo(pkg = pkg, label = pm.getApplicationLabel(ai).toString(),
+            icon = AppIconCache.load(ctx, pkg) ?: error("no icon for $pkg"))
+    }.getOrNull()
+}
+
+/** THE Last Apps tiles, Phone and Cloud alike: [pkgs] (newest first) resolved to tiles, at most [limit]. */
+internal fun lastAppTiles(pkgs: List<String>, limit: Int, resolve: (String) -> SuitePhoneAppsFragment.AppInfo?): List<SuitePhoneAppsFragment.AppInfo> =
+    pkgs.asSequence().mapNotNull(resolve).take(limit.coerceAtLeast(1)).toList()
+
 private typealias Entry = SuitePhoneAppsFragment.Entry
 private typealias AppInfo = SuitePhoneAppsFragment.AppInfo
 
@@ -356,18 +375,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // Resolve [pkg] to an installed app, or null. The warm cache is a LOOKUP TABLE here, not the guest list: it
     // drops this app's own package and applies the launcher-profile whitelist, and a Quickmark legitimately names
     // both, so a direct PackageManager resolve backs it up.
-    fun resolve(pkg: String): AppInfo? {
-        byPkg[pkg]?.let { app ->
-            val icon = app.icon ?: AppIconCache.load(ctx, pkg)
-            if (icon != null) return AppInfo(pkg = pkg, label = app.label, icon = icon)
-        }
-        val pm = ctx.packageManager
-        return runCatching {
-            val ai = pm.getApplicationInfo(pkg, 0)
-            AppInfo(pkg = pkg, label = pm.getApplicationLabel(ai).toString(),
-                icon = AppIconCache.load(ctx, pkg) ?: error("no icon for $pkg"))
-        }.getOrNull()
-    }
+    fun resolve(pkg: String): AppInfo? = resolveInstalled(ctx, byPkg, pkg)
     // THE ONE PLACE THE MISSING-PACKAGE FILTER IS LIFTED, and only for curated entries: the owner wrote this list, so
     // the answer to "not installed" is a placeholder offering to fix that, not silence. curated() cannot return null,
     // which makes the guarantee structural rather than a convention.
@@ -481,8 +489,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         // ── Last open apps — most recently OPENED (MOVE_TO_FOREGROUND), last used first, one tile per app.
         if (!web && BuildConfig.UI_SUITE_LAST_APPS_ENABLED) {
             usageSection(BuildConfig.UI_SUITE_LAST_APPS_TITLE,
-                PhonePageFleet.apps(lastLoaded, ourApps).asSequence().mapNotNull { resolve(it) }
-                    .take(BuildConfig.UI_SUITE_LAST_APPS_LIMIT.coerceAtLeast(1)).toList())
+                lastAppTiles(PhonePageFleet.apps(lastLoaded, ourApps), BuildConfig.UI_SUITE_LAST_APPS_LIMIT) { resolve(it) })
         }
         // ── All Apps — every installed app grouped by purpose, the rendering PhoneAppsFragment uses standalone.
         item(key = "div:1") { PhoneSectionDivider() }
@@ -534,9 +541,9 @@ private class SuiteOpen(val label: String, val contents: List<AppInfo>, val link
 /** A subheading plus ONE sideways-scrollable line of app tiles — the shape both Quickmarks usage sections (Active
  *  Apps, Last Apps) render. Draws nothing at all when [apps] is empty, so a missing usage-access grant leaves no
  *  orphan heading behind. THESE COUNT AS QUICKMARKS LINES TOO (#260). */
-private fun LazyListScope.usageSection(title: String, apps: List<AppInfo>, note: String? = null) {
+internal fun LazyListScope.usageSection(title: String, apps: List<SuitePhoneAppsFragment.AppInfo>, note: String? = null, key: String = "u:$title") {
     if (apps.isEmpty() && note == null) return
-    item(key = "u:$title") {
+    item(key = key) {
         Column {
             PhoneSubhead(title)
             if (note != null) Text(note, color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.labelSmall,
@@ -553,7 +560,7 @@ private fun LazyListScope.usageSection(title: String, apps: List<AppInfo>, note:
  * are fixed-width ([cellWidth]), never weighted.
  */
 @Composable
-private fun TileStrip(tag: String, content: LazyListScope.() -> Unit) {
+internal fun TileStrip(tag: String, content: LazyListScope.() -> Unit) {
     LazyRow(Modifier.fillMaxWidth().testTag(tag), content = content)
 }
 
@@ -566,7 +573,7 @@ private fun TileStrip(tag: String, content: LazyListScope.() -> Unit) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppTile(app: AppInfo) {
+internal fun AppTile(app: AppInfo) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val p = LocalKitPalette.current
