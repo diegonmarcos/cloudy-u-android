@@ -262,6 +262,9 @@ def _node(sec, chain):
 # #2050b the second fixture: the tree as #2050 first shipped it (nav-before-2050b.json); its page 4 held the app's Configs screen, which the
 # owner took off the bar again (OWNER_OFF_BAR_2050B), and Buro's Configs row moved to page 4
 OWNER_OFF_BAR_2050B = {"configs"}
+# owner-ordered content change (2026-12, Geo > Summary long stays: cities table and Long Stays text; test-geo-1976.sh declares it): the before-snapshot stays as it was, the page
+# file may be EITHER the snapshot bytes OR exactly these bytes (sha1 pinned, so any other edit is still red)
+OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38"}
 for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, set()), ("nav-before-2050b.json", "#2050b", 165, 13, OWNER_OFF_BAR_2050B)):
     try: _n50 = json.load(open(os.path.join(app, "test/fixtures", _fx), encoding="utf-8"))
     except (OSError, ValueError): _n50 = {}; bad("parity", f"test/fixtures/{_fx} is missing")
@@ -278,7 +281,7 @@ for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, 
         if _node(ns, lc).get("action", None) != b.get("action", None): bad("parity", f"{_tag} {key} -> {ns}/{np}: the launch action changed")
         f = os.path.join(app, "data/ui", ns, *lc) + ".json"
         sha = hashlib.sha1(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
-        if sha != b["sha1"]: bad("parity", f"{_tag} {key} -> {ns}/{'/'.join(lc)}: the page file is {'missing' if sha is None else 'not the same content'}")
+        if sha != b["sha1"] and sha != OWNER_CONTENT.get(key): bad("parity", f"{_tag} {key} -> {ns}/{'/'.join(lc)}: the page file is {'missing' if sha is None else 'not the same content'}")
     for _s in _n50.get("sections", {}):
         if _s not in secs: bad("parity", f"{_tag} the section {_s} is gone")
     for _i in _n50.get("bottom_nav", []):
