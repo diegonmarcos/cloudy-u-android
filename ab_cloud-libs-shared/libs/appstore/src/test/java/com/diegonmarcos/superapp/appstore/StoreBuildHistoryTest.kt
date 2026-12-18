@@ -69,6 +69,7 @@ class StoreBuildHistoryTest {
     }
 
     @Test fun theUrlsAreThePublicRawPathsOfTheDataRepo() {
+        BuildHistory.base = BuildHistory.BASE   // setUp points the reads at a local server; the URL shape is asserted on the real base
         assertEquals("https://raw.githubusercontent.com/diegonmarcos/cloudy_db_infra-ops-obsv_configs-sync/main/build-history/v1/index.json", BuildHistory.indexUrl())
         assertEquals("https://raw.githubusercontent.com/diegonmarcos/cloudy_db_infra-ops-obsv_configs-sync/main/build-history/v1/apps/store/2026.jsonl", BuildHistory.fileUrl("store", "2026"))
         assertEquals(10, BuildHistory.PAGE); assertEquals(20, BuildHistory.nextShown(10))
