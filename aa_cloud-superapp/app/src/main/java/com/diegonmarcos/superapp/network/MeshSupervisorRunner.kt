@@ -171,6 +171,8 @@ object MeshSupervisorRunner {
     /** One look at the world and one action. Blocking: never on the main thread. */
     @Synchronized
     fun tick(ctx: Context, force: Boolean = false) {
+        // #2166 the declared mesh profile reaches this phone by itself (throttled; a changed declaration is applied here)
+        runCatching { DeclaredProfileSync.sync(ctx, force) }
         val now = System.currentTimeMillis()
         val policy = MeshIntent.policy(ctx)
         val backend = WgState.backend(ctx)

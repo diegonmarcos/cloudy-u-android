@@ -9745,6 +9745,11 @@
         }
       ]
     },
+    "_doc_wireguard_profile_sync": "#2166 Where this phone reads the DECLARED mesh profiles from, so a changed declaration applies by itself (DeclaredProfileSync, run by the mesh supervisor): the redacted superapp-wireguard-profiles.json that cloudy-t-infra renders from mesh.json (one wg-quick text per device and profile id, PrivateKey left as <PROVIDED_BY_DEVICE>). The phone picks its own device block by its wg address, rewrites the stored profiles whose text differs, re-activates the active one and brings the tunnel up again; its private key never leaves its one slot. MUST be https; an empty url disables the sync. interval_min is the soonest the file is read again.",
+    "wireguard_profile_sync": {
+      "url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-t-infra/main/1_cloud-configs/src/inputs/superapp-wireguard-profiles.json",
+      "interval_min": 15
+    },
     "_doc_wireguard_external_profiles": "#614. PUBLIC-VPN profiles the phone can also run — Cloudflare WARP and Proton VPN — kept in a SEPARATE block from wireguard_profiles ON PURPOSE: wireguard_profiles is derived from and guard-locked to the cloud-infra vault dist (cloud-android-wireguard-profiles-guard.py compares it profile-for-profile), and these two are NOT in the vault — they are the user's own commercial-VPN accounts. Same shape as a mesh profile so WireGuardProfiles.kt renders them identically, but declared as IMPORT-TEMPLATES: empty public_key/endpoint/Address and an empty PrivateKey (per-account credentials are never baked into the app), filled by the WireGuard screen's Import .conf affordance. Data-driven: add an entry here and it becomes a selectable, exportable profile with no Kotlin change.",
     "wireguard_external_profiles": {
       "profiles": [
