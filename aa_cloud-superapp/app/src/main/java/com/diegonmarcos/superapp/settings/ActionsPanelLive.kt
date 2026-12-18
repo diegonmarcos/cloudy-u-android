@@ -217,7 +217,7 @@ internal class LivePanelSource(
             item.id == ActionsPanel.BG_ENABLED -> prefs.backgroundEnabled = !prefs.backgroundEnabled
             item.id == ActionsPanel.BG_AUTO_ROTATE -> prefs.backgroundAutoRotate = !prefs.backgroundAutoRotate
             item.id == ActionsPanel.BG_CYCLE -> prefs.backgroundCycleEnabled = !prefs.backgroundCycleEnabled
-            item.id == ActionsPanel.BG_MINUTES -> prefs.backgroundCycleMinutes = nextMinutes(prefs.backgroundCycleMinutes, item.min, item.max)
+            item.id == ActionsPanel.BG_MINUTES -> prefs.backgroundCycleMinutes = PanelReads.nextMinutes(prefs.backgroundCycleMinutes, item.min, item.max)
             item.id.startsWith("bg:shape:") -> prefs.backgroundShape = shape
             item.id.startsWith("bg:member:") -> prefs.setCycleShapeEnabled(shape, !prefs.cycleShapeEnabled(shape))
         }
@@ -348,11 +348,11 @@ internal class LivePanelSource(
 /** The platform reads that name WHAT a control is connected to: the SSID, the Bluetooth device, the operator. Every one is null when unreadable. */
 internal object PanelReads {
 
-    /** The line under the status word of the pills (Wi-Fi + SSID, Bluetooth + device, data + operator); the probe's own detail otherwise. */
     /** The next cadence of the auto-cycle: the next step of 1, 5, 10, 15, 30, 60 inside [min]..[max], wrapping to [min]. */
     fun nextMinutes(current: Int, min: Int, max: Int): Int =
         listOf(1, 5, 10, 15, 30, 60).filter { it in min..max }.firstOrNull { it > current } ?: min
 
+    /** The line under the status word of the pills (Wi-Fi + SSID, Bluetooth + device, data + operator); the probe's own detail otherwise. */
     fun detailOf(ctx: Context, id: String, on: Boolean?, probeDetail: String): String = when (id) {
         "wifi" -> if (on == true) (wifiSsid(ctx) ?: UNKNOWN) else ""
         "bluetooth" -> if (on == true) (bluetoothDevice(ctx) ?: UNKNOWN) else ""
