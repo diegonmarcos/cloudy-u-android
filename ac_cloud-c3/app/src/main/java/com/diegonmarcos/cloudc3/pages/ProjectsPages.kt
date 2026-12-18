@@ -260,7 +260,6 @@ fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val icons = remember { runCatching { ProjectsHome.tileIcons(sections) }.getOrDefault(emptyMap()) }
     ProjHomeScreen(groups, icons, banners, onOpen)
 }
-}
 
 /** Projects > Home: the page Cloud Me's Lnktree > Projects > Home draws (libs:proj-home); a tap opens the project's Docs page. */
 class ProjectsHomeFragment : KitComposeFragment() {
