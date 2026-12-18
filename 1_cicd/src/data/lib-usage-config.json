@@ -1,0 +1,9 @@
+{
+  "_doc": "#2181 the ONE hand-written input of cloud-android-lib-usage.py (the usage map itself, lib-usage.json, is generated). never_ships: a file of a shared lib that no Gradle build reads and no APK carries, so an edit to it moves no app's bytes. Each entry needs a reason; the guard (lib-usage-guard) fails when any build.gradle / .kts / .gradle under the shared libs names one of them, so the declaration cannot go stale silently. A file not listed here and not mapped rebuilds every user of its lib.",
+  "never_ships": [
+    {
+      "path": "ab_cloud-libs-shared/libs/fleet-endpoints/fleet-url-baseline.txt",
+      "reason": "the classified fleet-host baseline read by FleetHostGuardTest (src/test) and the superintel feed tester only; it sits outside every source set"
+    }
+  ]
+}

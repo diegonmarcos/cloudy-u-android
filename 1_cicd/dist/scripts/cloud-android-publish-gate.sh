@@ -178,6 +178,7 @@ check)
         rm -rf "$tmp"; publish "could not read $ASSET.source from $TAG — publishing"
     fi
     prev="$(head -n 1 "$tmp/$ASSET.source" | tr -d '[:space:]')"
+    prev_commit="$(sed -n 2p "$tmp/$ASSET.source" | tr -d '[:space:]')"
     rm -rf "$tmp"
 
     if [ "$prev" = "$IDENTITY" ]; then
@@ -192,6 +193,21 @@ check)
             sh "$SELF_DIR/cloud-android-source-identity.sh" explain "$APP"
         fi | awk '{ print "    " $0 }'
         exit 0
+    fi
+    # #2181 The identity moved, but it hashes whole shared-lib directories: an edit to a lib file this app never reaches moves it
+    # too. Judge the REAL diff between the commit the published APK was built from (line 2 of the sidecar; a merge commit is
+    # never judged by itself) and this one, against the app's generated lib usage map. Only a lib-usage `skip` skips; anything
+    # unknown (no commit on the sidecar, shallow history, no decision, a per-asset --paths-from gate) publishes as before.
+    if [ -z "$PATHS_FROM" ] && [ "${LIB_USAGE_GATE:-1}" = "1" ] && [ -n "$prev_commit" ] && [ -f "$SELF_DIR/cloud-android-lib-usage.py" ]; then
+        verdict="$(python3 "$SELF_DIR/cloud-android-lib-usage.py" decide "$APP" --root "$ROOT" --base "$prev_commit" --head HEAD 2>/dev/null || echo 'rebuild: decider failed')"
+        log "lib usage: $(printf '%s\n' "$verdict" | head -n 1)"
+        printf '%s\n' "$verdict" | sed -n '2,12p' | awk '{ print "    " $0 }'
+        case "$verdict" in
+            skip:*)
+                out "skip=true"
+                log "identity moved ${prev} → ${IDENTITY}, but only library parts this app never reaches changed since ${prev_commit} — publish skipped (#2181)"
+                exit 0 ;;
+        esac
     fi
     out "skip=false"
     log "source identity moved ${prev} → ${IDENTITY} — publishing"
