@@ -471,6 +471,8 @@
     <string name="message_details_title">Message details</string>
     <string name="message_tags_project">Project tags</string>
     <string name="message_tags_meta">Meta tags</string>
+    <string name="message_tags_actions">Action tags</string>
+    <string name="message_tags_sender">Sender tags</string>
     <string name="message_tags_see_more">See more</string>
     <string name="message_details_copy_all">Copy all</string>
     <string name="message_details_copied">Details copied</string>

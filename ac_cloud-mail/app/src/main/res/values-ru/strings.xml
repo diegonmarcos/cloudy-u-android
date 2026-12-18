@@ -1149,6 +1149,8 @@
     <string name="message_details_title">Сведения о сообщении</string>
     <string name="message_tags_project">Метки проектов</string>
     <string name="message_tags_meta">Мета-метки</string>
+    <string name="message_tags_actions">Метки действий</string>
+    <string name="message_tags_sender">Метки отправителей</string>
     <string name="message_tags_see_more">Показать ещё</string>
     <string name="message_details_copy_all">Копировать всё</string>
     <string name="message_details_copied">Сведения скопированы</string>

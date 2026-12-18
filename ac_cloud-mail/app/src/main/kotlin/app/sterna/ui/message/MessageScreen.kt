@@ -2905,65 +2905,81 @@ private fun MessageHeader(
 }
 
 /**
- * The message's tags as the reading panel's two sections (#1661): Project tags first and OPEN,
- * Meta tags second and CLOSED behind "See more". [tagSections] decides which tag is in which, and
- * every tag is in exactly one; a section with no tag is not drawn at all.
+ * The message's tags as the reading panel's FOUR family sections (#2180), in [TAG_FAMILY_ORDER]:
+ * Action tags and Proj tags OPEN, Sender tags and Meta tags CLOSED. [tagFamilySections] decides
+ * which tag is in which, and every tag is in exactly one; a family with no tag is not drawn at all.
  *
- * The open/closed state is kept per message and per section, so opening the Meta tags of one
+ * The open/closed state is kept per message and per family, so opening the Sender tags of one
  * message says nothing about the next one.
  */
 @Composable
 private fun MessageTagSections(tags: List<MessageTag>, messageId: String) {
-    val sections = remember(tags) { tagSections(tags) }
+    val sections = remember(tags) { tagFamilySections(tags) }
     for (section in sections) {
-        var expanded by rememberSaveable(messageId, section.kind) {
-            mutableStateOf(tagSectionExpandedByDefault(section.kind))
+        var expanded by rememberSaveable(messageId, section.family) {
+            mutableStateOf(tagFamilyExpandedByDefault(section.family))
         }
-        MessageTagSection(section.kind, section.tags, expanded, onToggle = { expanded = !expanded })
+        MessageTagSection(section.family, section.tags, expanded, onToggle = { expanded = !expanded })
     }
 }
 
 /**
- * One section: a title line that opens and closes it, then the pills. Closed, the title carries
- * the number of tags behind it, and the Meta section says "See more".
+ * One family: its emoji and title, and its pills ON THE SAME LINE.
+ *
+ * The title and the pills are siblings of ONE [FlowRow], so the first pill sits right after the
+ * title instead of under it (the old layout was a title `Row` and a second `FlowRow` below it, which
+ * pushed every pill to a new line). When there are more pills than the line holds, the FlowRow wraps
+ * the overflow under the title, never above it. Closed, the title carries the number of tags behind
+ * it, and the Meta and Sender families say "See more".
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageTagSection(
-    kind: TagSectionKind,
+    family: TagFamily,
     tags: List<MessageTag>,
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
     val title = stringResource(
-        when (kind) {
-            TagSectionKind.PROJECT -> R.string.message_tags_project
-            TagSectionKind.META -> R.string.message_tags_meta
+        when (family) {
+            TagFamily.ACTIONS -> R.string.message_tags_actions
+            TagFamily.PROJ -> R.string.message_tags_project
+            TagFamily.SENDER -> R.string.message_tags_sender
+            TagFamily.META -> R.string.message_tags_meta
         },
     )
-    Row(
+    val emoji = tagFamilyEmoji(family)
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s4),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s2),
+        horizontalArrangement = Arrangement.spacedBy(MailMetrics.s6),
+        verticalArrangement = Arrangement.spacedBy(MailMetrics.s4),
     ) {
-        Text(
-            text = if (expanded) "\u25BE $title" else "\u25B8 $title (${tags.size})",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (!expanded && kind == TagSectionKind.META) {
-            Spacer(Modifier.width(MailMetrics.s8))
+        Row(
+            modifier = Modifier
+                .clickable(onClick = onToggle)
+                .padding(vertical = MailMetrics.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(R.string.message_tags_see_more),
+                text = if (expanded) "\u25BE $emoji $title" else "\u25B8 $emoji $title (${tags.size})",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!expanded && (family == TagFamily.META || family == TagFamily.SENDER)) {
+                Spacer(Modifier.width(MailMetrics.s8))
+                Text(
+                    text = stringResource(R.string.message_tags_see_more),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
-    }
-    if (expanded) {
-        if (tags.isNotEmpty()) {
-            MessageTagRow(tags)
+        if (expanded) {
+            for (tag in tags) {
+                TagPill(tag)
+            }
         }
     }
 }

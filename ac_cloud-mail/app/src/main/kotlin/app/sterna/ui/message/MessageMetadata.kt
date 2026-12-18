@@ -208,8 +208,14 @@ enum class TagKind {
     KEYWORD,
 }
 
-/** One tag as the reader draws it. [id] is the mailbox id or the keyword name — what a patch names. */
-class MessageTag(val kind: TagKind, val id: String, val label: String)
+/**
+ * One tag as the reader draws it. [id] is the mailbox id or the keyword name — what a patch names.
+ *
+ * [path] (#2180) is the names of the mailbox's ANCESTORS, root first, empty for a root folder and
+ * for a keyword. A family is decided by the section title a tag hangs under (`a___ SENDER` > `aa
+ * Travel` > `skyscanner.net`), which the leaf name alone cannot say.
+ */
+class MessageTag(val kind: TagKind, val id: String, val label: String, val path: List<String> = emptyList())
 
 /**
  * Every tag on this message, mailboxes first, each kind alphabetical.
@@ -233,13 +239,25 @@ fun messageTags(
     val byId = mailboxes.associateBy { it.id }
     val folders = mailboxIds
         .filter { it != currentMailboxId }
-        .mapNotNull { id -> byId[id]?.let { MessageTag(TagKind.MAILBOX, id, nameOf(it)) } }
+        .mapNotNull { id -> byId[id]?.let { MessageTag(TagKind.MAILBOX, id, nameOf(it), ancestorNames(it, byId)) } }
         .sortedBy { it.label.lowercase() }
     val flags = keywords.filterValues { it }.keys
         .filterNot { it.startsWith(SYSTEM_KEYWORD_PREFIX) }
         .sortedBy { it.lowercase() }
         .map { MessageTag(TagKind.KEYWORD, it, it) }
     return folders + flags
+}
+
+/** Names of [mailbox]'s ancestors, root first. Bounded, so a malformed parent cycle cannot hang the reader. */
+internal fun ancestorNames(mailbox: Mailbox, byId: Map<String, Mailbox>): List<String> {
+    val out = ArrayList<String>()
+    var cur = mailbox.parentId?.let { byId[it] }
+    var hops = 0
+    while (cur != null && hops++ < 8) {
+        out.add(0, cur.name)
+        cur = cur.parentId?.let { byId[it] }
+    }
+    return out
 }
 
 /** Whether removing [tag] is worth a confirmation: taking a message out of a mailbox can hide it

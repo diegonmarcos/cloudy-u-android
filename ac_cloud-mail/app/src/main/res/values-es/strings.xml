@@ -1149,6 +1149,8 @@
     <string name="message_details_title">Detalles del mensaje</string>
     <string name="message_tags_project">Etiquetas de proyecto</string>
     <string name="message_tags_meta">Etiquetas meta</string>
+    <string name="message_tags_actions">Etiquetas de acción</string>
+    <string name="message_tags_sender">Etiquetas de remitente</string>
     <string name="message_tags_see_more">Ver más</string>
     <string name="message_details_copy_all">Copiar todo</string>
     <string name="message_details_copied">Detalles copiados</string>

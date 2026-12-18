@@ -1127,6 +1127,8 @@
     <string name="message_details_title">Berichtdetails</string>
     <string name="message_tags_project">Projecttags</string>
     <string name="message_tags_meta">Metatags</string>
+    <string name="message_tags_actions">Actietags</string>
+    <string name="message_tags_sender">Afzendertags</string>
     <string name="message_tags_see_more">Meer tonen</string>
     <string name="message_details_copy_all">Alles kopiëren</string>
     <string name="message_details_copied">Details gekopieerd</string>

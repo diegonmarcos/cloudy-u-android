@@ -88,11 +88,12 @@ class MessageReadingPanelTest {
     }
 
     @Test fun `the sections are drawn through the one guarded strip, in the decided state`() {
+        // #2180: the strip draws the FOUR families (Action, Proj, Sender, Meta) where #1661 drew two.
         val sections = topLevel("private fun MessageTagSections(")
-        assertTrue(sections.contains("tagSections(tags)"))
-        assertTrue("the state a section opens in must be the decided default", sections.contains("mutableStateOf(tagSectionExpandedByDefault(section.kind))"))
+        assertTrue(sections.contains("tagFamilySections(tags)"))
+        assertTrue("the state a family opens in must be the decided default", sections.contains("mutableStateOf(tagFamilyExpandedByDefault(section.family))"))
         val section = topLevel("private fun MessageTagSection(")
-        assertTrue("a closed Meta section must say See more", section.contains("if (!expanded && kind == TagSectionKind.META)") && section.contains("R.string.message_tags_see_more"))
+        assertTrue("a closed Meta section must still say See more", section.contains("family == TagFamily.META") && section.contains("R.string.message_tags_see_more"))
         assertTrue("the title line must open and close the section", section.contains(".clickable(onClick = onToggle)"))
         assertTrue("the pills are drawn only while the section is open", section.contains("if (expanded) {"))
     }
