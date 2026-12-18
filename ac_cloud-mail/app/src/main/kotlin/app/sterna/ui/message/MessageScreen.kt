@@ -1046,14 +1046,8 @@ private fun MessageActions(
         // A cancelled picker (null) does nothing — no toast.
         if (uri != null) viewModel.exportSource(uri, exportName, exportFor)
     }
-    // #2195 Export section: one "Save as <format>" row per format. The format the picker was opened for is
-    // remembered here, like `exportFor` for the message; the ViewModel refuses a result for another page.
-    var exportFormatPending by rememberSaveable { mutableStateOf(app.sterna.export.ExportFormat.MHTML.name) }
-    val exportFormatLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*"),
-    ) { uri ->
-        if (uri != null) viewModel.exportMessage(app.sterna.export.ExportFormat.valueOf(exportFormatPending), uri, exportFor)
-    }
+    // #2195 Export section: one "Save as <format>" row per format; the picker lives in ExportSheet.kt.
+    val saveAsFormat = rememberFormatSaveLauncher(viewModel)
     // "Export...": the sheet (format, then the system document picker or the share sheet) is its own
     // composable; `exportFor` remembers WHICH message the menu entry was tapped for.
     var exportSheet by rememberSaveable { mutableStateOf(false) }
@@ -1339,8 +1333,7 @@ private fun MessageActions(
                     onClick = {
                         menuOpen = false
                         exportFor = active.emailId
-                        exportFormatPending = f.name
-                        exportFormatLauncher.launch(app.sterna.export.exportFileName(loaded.email.receivedAt, loaded.email.subject, f.ext))
+                        saveAsFormat(f, active.emailId, loaded.email)
                     },
                 )
                 DropdownMenuItem(

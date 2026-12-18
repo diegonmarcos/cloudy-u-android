@@ -1809,27 +1809,28 @@ class InboxViewModel(
     fun selectTags(page: String, ids: List<String>) {
         val next = Sel.Tags(page, ids)
         if (selection.value == next) return
-        if (selection.value !is Sel.Tags) viewBeforeTags = selection.value
+        if (selection.value !is Sel.Tags) { viewBeforeTags = selection.value; metaBeforeTags = meta.value }
         collapseThreads()
         paneOnViewChanged()
         selection.value = next
         meta.value = Meta(store.accountLabel(), page, 0)
-        refreshUnlessFresh()
     }
 
-    /** The view the list was on when a tag page took it over, so Mail gets it back ([leaveTags]). */
+    /** The view (and its header) the list was on when a tag page took it over, so Mail gets it back ([leaveTags]). */
     private var viewBeforeTags: Sel? = null
+    private var metaBeforeTags: Meta? = null
 
     /** #2183 Mail (the list route) is shown again: a tag page's selection gives the list back to the view it took it from. */
     fun leaveTags() {
         if (selection.value !is Sel.Tags) return
         val back = viewBeforeTags ?: Sel.Folder(store.inboxMailboxId())
+        val header = metaBeforeTags
         viewBeforeTags = null
+        metaBeforeTags = null
         collapseThreads()
         paneOnViewChanged()
         selection.value = back
-        meta.value = restoredMeta(back, store.inboxMailboxId(), store.accountLabel(), store.inboxMailboxName(), store.unreadCount(), store.totalUnreadCount())
-        refreshUnlessFresh()
+        if (header != null) meta.value = header
     }
 
     /** #2183 the tag page's All | Unread | Read row. */

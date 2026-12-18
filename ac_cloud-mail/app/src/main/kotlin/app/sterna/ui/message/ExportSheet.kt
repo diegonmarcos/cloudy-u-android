@@ -192,3 +192,22 @@ internal fun ExportSheetHost(
         onDismiss = onDismiss,
     )
 }
+
+/**
+ * #2195 the Export section's "Save as <format>" rows: one document picker for every format, declared outside the menu (a launcher
+ * registered inside a DropdownMenu is disposed when the menu closes on the tap that opened it). Returns the function a row calls with
+ * the format, the message it was tapped for and its [Email]; the format and owner are remembered across the picker.
+ */
+@Composable
+internal fun rememberFormatSaveLauncher(viewModel: MessageViewModel): (ExportFormat, String, Email) -> Unit {
+    var formatName by rememberSaveable { mutableStateOf(ExportFormat.MHTML.name) }
+    var owner by rememberSaveable { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        if (uri != null) viewModel.exportMessage(ExportFormat.valueOf(formatName), uri, owner)
+    }
+    return { format, ownerId, email ->
+        formatName = format.name
+        owner = ownerId
+        picker.launch(exportFileName(email.receivedAt, email.subject, format.ext))
+    }
+}
