@@ -3,6 +3,8 @@ package com.diegonmarcos.cloudc3
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -52,6 +54,9 @@ class Home2182ComposeTest {
         }
     }).around(compose)
 
+    /** The node's own rectangle in the root, NOT clipped by a scrolling parent (a tile scrolled off the screen keeps its place on the line). */
+    private fun androidx.compose.ui.semantics.SemanticsNode.rect() = androidx.compose.ui.geometry.Rect(positionInRoot, size.toSize())
+
     private val palette = KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Cyan, Color.Gray, Color.Black)
 
     @Test
@@ -94,8 +99,8 @@ class Home2182ComposeTest {
                 val gTop = compose.onNodeWithTag(HomeGridTags.group(s.id, g.title), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 assertTrue("${g.title} sits under ${s.title}", gTop.top >= sTop.bottom - 1f)
                 for (t in g.tiles) {
-                    val icon = compose.onNodeWithTag(HomeGridTags.icon(s.id, t.page), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                    val label = compose.onNodeWithTag(HomeGridTags.label(s.id, t.page), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    val icon = compose.onNodeWithTag(HomeGridTags.icon(s.id, t.page), useUnmergedTree = true).fetchSemanticsNode().rect()
+                    val label = compose.onNodeWithTag(HomeGridTags.label(s.id, t.page), useUnmergedTree = true).fetchSemanticsNode().rect()
                     assertTrue("${t.page}: the name starts at ${label.left}, the icon ends at ${icon.right}", label.left >= icon.right - 0.5f)
                     assertTrue("${t.page}: the name is level with its icon, not below it", label.top < icon.bottom && label.bottom > icon.top)
                     assertTrue("${t.page} icon is drawn", icon.width > 5f && icon.height > 5f)
@@ -120,7 +125,7 @@ class Home2182ComposeTest {
             val row = compose.onNodeWithTag(HomeGridTags.row(s.id, g.title), useUnmergedTree = true)
             row.assert(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange))
             val rb = row.fetchSemanticsNode().boundsInRoot
-            val tops = g.tiles.map { compose.onNodeWithTag(HomeGridTags.tile(s.id, it.page), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+            val tops = g.tiles.map { compose.onNodeWithTag(HomeGridTags.tile(s.id, it.page), useUnmergedTree = true).fetchSemanticsNode().rect() }
             assertEquals("${s.id}/${g.title}: ${g.tiles.size} tiles on one line", 1, tops.map { it.top }.distinct().size)
             assertTrue("${g.title}: tiles stay inside the row vertically", tops.all { it.top >= rb.top - 1f && it.bottom <= rb.bottom + 1f })
             assertTrue("${g.title}: tiles run left to right", tops.zipWithNext().all { (a, b) -> b.left >= a.right - 0.5f })
