@@ -131,9 +131,17 @@ def parity_problems(bj, decl, fw, before, srcs, services_public, endpoints, opsm
     if opsmaps["vpn"]["probes"] != before["vpn_probes"]:
         bad.append("N4 the probe suite changed")
     names = {s["name"]: s for s in services_public}
+    mv = before["moves_2178"]  # the declarations moved on (#2178): renamed or retired rows, new field values; nothing else may change
     for r in before["public_rows"]:
         n = names.get(r["name"])
-        if n is None or n["auth"] != r["auth"] or n["public_url"] != r["public_url"] or n["vm"] != r["vm"] or n["private_dns"] != r["private_dns"] or n["category"] != r["category"]:
+        if r["name"] in mv["renamed"] or r["name"] in mv["retired"]:
+            if n is not None:
+                bad.append("N4 the public service %s is declared moved/retired but is still in data/services_public.json" % r["name"])
+            if r["name"] in mv["renamed"] and mv["renamed"][r["name"]] not in names:
+                bad.append("N4 the public service %s was renamed to %s, which is not in data/services_public.json" % (r["name"], mv["renamed"][r["name"]]))
+            continue
+        want = dict(r, **mv["fields"].get(r["name"], {}))
+        if n is None or n["auth"] != want["auth"] or n["public_url"] != want["public_url"] or n["vm"] != want["vm"] or n["private_dns"] != want["private_dns"] or n["category"] != want["category"]:
             bad.append("N4 the public service %s changed or is gone from data/services_public.json" % r["name"])
     eps = {e["id"]: e for e in endpoints}
     for e in before["c3_endpoints"]:

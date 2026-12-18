@@ -112,6 +112,14 @@ jobs:
             git add -- "aa_cloud-superapp/data/$f" || echo "::warning::could not stage $f"
           done
 
+          # #2178 C3 copies (#648): Cloud C3 reads its own byte-equal copies of three of these
+          # files (FleetDown, the Down containers card). Refresh them in the same run, so the
+          # card never names a host the declarations moved off. One add per path.
+          for f in mesh.json services_public.json services_private.json; do
+            cp -- "aa_cloud-superapp/data/$f" "ac_cloud-c3/data/$f"
+            git add -- "ac_cloud-c3/data/$f" || echo "::warning::could not stage c3 $f"
+          done
+
           # The expected steady state. Only a real upstream change commits.
           if git diff --cached --quiet; then
             echo "::notice::topology snapshots already current — nothing to commit"

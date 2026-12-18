@@ -10,33 +10,13 @@
     "category": "tools"
   },
   {
-    "name": "c3-infra-api",
-    "service": "c3-infra-api",
-    "vm": "oci-A1-f_0",
-    "public_url": "api.diegonmarcos.com/c3-infra-api",
-    "auth": "two_factor",
-    "private_dns": "c3-infra-api.mesh.diegonmarcos.com:8081",
-    "port": 8081,
-    "category": "sec"
-  },
-  {
     "name": "c3-public-api",
     "service": "c3-public-api",
-    "vm": "oci-E2-f_1",
+    "vm": "oci-A1-f_0",
     "public_url": "api.diegonmarcos.com/pub",
     "auth": "two_factor",
     "private_dns": "c3-public-api.mesh.diegonmarcos.com:8087",
     "port": 8087,
-    "category": "obs"
-  },
-  {
-    "name": "c3-services-api",
-    "service": "c3-services-api",
-    "vm": "oci-A1-f_0",
-    "public_url": "api.diegonmarcos.com/c3-services-api",
-    "auth": "two_factor",
-    "private_dns": "c3-services-api.mesh.diegonmarcos.com:8082",
-    "port": 8082,
     "category": "obs"
   },
   {
@@ -95,8 +75,78 @@
     "vm": "oci-A1-f_0",
     "public_url": "mcp.diegonmarcos.com/cloud-superapp-mcp",
     "auth": "none",
-    "private_dns": "superapp-mcp.mesh.diegonmarcos.com:3110",
-    "port": 3110,
+    "private_dns": "superapp-mcp.mesh.diegonmarcos.com:3113",
+    "port": 3113,
+    "category": "app"
+  },
+  {
+    "name": "cloudy-all-api",
+    "service": "cloudy-all-api",
+    "vm": "oci-A1-f_0",
+    "public_url": "api.diegonmarcos.com/cloudy-all-api",
+    "auth": "two_factor",
+    "private_dns": "cloudy-all-api.mesh.diegonmarcos.com:8082",
+    "port": 8082,
+    "category": "obs"
+  },
+  {
+    "name": "cloudy-all-mcp",
+    "service": "cloudy-all-mcp",
+    "vm": "oci-A1-f_0",
+    "public_url": "mcp.diegonmarcos.com/cloudy-all-mcp",
+    "auth": "none",
+    "private_dns": "cloudy-all-mcp.mesh.diegonmarcos.com:3112",
+    "port": 3112,
+    "category": "obs"
+  },
+  {
+    "name": "cloudy-apps-communication-mcp",
+    "service": "cloudy-apps-communication-mcp",
+    "vm": "oci-A1-f_0",
+    "public_url": "mcp.diegonmarcos.com/cloudy-apps-communication-mcp",
+    "auth": "none",
+    "private_dns": "cloudy-apps-communication-mcp.mesh.diegonmarcos.com:3103",
+    "port": 3103,
+    "category": "app"
+  },
+  {
+    "name": "cloudy-apps-drive-mcp",
+    "service": "cloudy-apps-drive-mcp",
+    "vm": "oci-A1-f_0",
+    "public_url": "mcp.diegonmarcos.com/cloudy-apps-drive-mcp",
+    "auth": "none",
+    "private_dns": "cloudy-apps-drive-mcp.mesh.diegonmarcos.com:3109",
+    "port": 3109,
+    "category": "app"
+  },
+  {
+    "name": "cloudy-c3-api",
+    "service": "cloudy-c3-api",
+    "vm": "oci-A1-f_0",
+    "public_url": "api.diegonmarcos.com/cloudy-c3-api",
+    "auth": "two_factor",
+    "private_dns": "cloudy-c3-api.mesh.diegonmarcos.com:8081",
+    "port": 8081,
+    "category": "sec"
+  },
+  {
+    "name": "cloudy-drive-git-proxy-api",
+    "service": "cloudy-drive-git-proxy-api",
+    "vm": "oci-E2-f_1",
+    "public_url": "api.diegonmarcos.com/git",
+    "auth": "two_factor",
+    "private_dns": "cloudy-drive-git-proxy-api.mesh.diegonmarcos.com:8123",
+    "port": 8123,
+    "category": "app"
+  },
+  {
+    "name": "cloudy-mail-http-to-smtp-api",
+    "service": "cloudy-mail-http-to-smtp-api",
+    "vm": "gcp-E2-f_0",
+    "public_url": "api.diegonmarcos.com/cloudy-mail-http-to-smtp-api",
+    "auth": "bearer",
+    "private_dns": "cloudy-mail-http-to-smtp-api.mesh.diegonmarcos.com:8090",
+    "port": 8090,
     "category": "app"
   },
   {
@@ -117,16 +167,6 @@
     "auth": "none",
     "private_dns": "g-workspace-mcp.mesh.diegonmarcos.com:3104",
     "port": 3104,
-    "category": "app"
-  },
-  {
-    "name": "http-to-smtp-proxy-api",
-    "service": "http-to-smtp-proxy-api",
-    "vm": "gcp-E2-f_0",
-    "public_url": "api.diegonmarcos.com/http-to-smtp-proxy-api",
-    "auth": "bearer",
-    "private_dns": "http-to-smtp-proxy-api.mesh.diegonmarcos.com:8090",
-    "port": 8090,
     "category": "app"
   },
   {
@@ -202,7 +242,7 @@
   {
     "name": "umami",
     "service": "umami",
-    "vm": "oci-E2-f_1",
+    "vm": "oci-A1-f_0",
     "public_url": "analytics.diegonmarcos.com",
     "auth": "two_factor",
     "private_dns": "umami.mesh.diegonmarcos.com:3006",
@@ -210,9 +250,19 @@
     "category": "tools"
   },
   {
+    "name": "c3bot-relay",
+    "service": "c3bot-relay",
+    "vm": "oci-A1-f_0",
+    "public_url": "mcp.diegonmarcos.com",
+    "auth": "none",
+    "private_dns": "c3bot-relay.mesh.diegonmarcos.com:3119",
+    "port": 3119,
+    "category": "sec"
+  },
+  {
     "name": "authelia",
     "service": "authelia",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "public_url": "auth.diegonmarcos.com",
     "auth": "bypass",
     "private_dns": "authelia.mesh.diegonmarcos.com:9091",
@@ -282,7 +332,7 @@
   {
     "name": "stalwart",
     "service": "stalwart",
-    "vm": "oci-E2-f_0",
+    "vm": "oci-A1-f_0",
     "public_url": "jmap.diegonmarcos.com",
     "auth": "none",
     "private_dns": "stalwart.mesh.diegonmarcos.com:2443",
@@ -290,22 +340,32 @@
     "category": "app"
   },
   {
-    "name": "scrappers-api",
-    "service": "scrappers-api",
+    "name": "cloudy-browser-headless",
+    "service": "cloudy-browser-headless",
+    "vm": "oci-A1-f_0",
+    "public_url": "mcp.diegonmarcos.com",
+    "auth": "none",
+    "private_dns": "cloudy-browser-headless.mesh.diegonmarcos.com:3118",
+    "port": 3118,
+    "category": "data"
+  },
+  {
+    "name": "cloudy-browser-scrapper-api",
+    "service": "cloudy-browser-scrapper-api",
     "vm": "oci-A1-f_0",
     "public_url": "api.diegonmarcos.com",
     "auth": "two_factor",
-    "private_dns": "scrappers-api.mesh.diegonmarcos.com:3020",
+    "private_dns": "cloudy-browser-scrapper-api.mesh.diegonmarcos.com:3020",
     "port": 3020,
     "category": "data"
   },
   {
-    "name": "fin-api",
-    "service": "fin-api",
+    "name": "capital-stack-finterm-api",
+    "service": "capital-stack-finterm-api",
     "vm": "oci-A1-f_0",
-    "public_url": "api.diegonmarcos.com/fin-api",
+    "public_url": "api.diegonmarcos.com/capital-stack-finterm-api",
     "auth": "two_factor",
-    "private_dns": "fin-api.mesh.diegonmarcos.com:8340",
+    "private_dns": "capital-stack-finterm-api.mesh.diegonmarcos.com:8340",
     "port": 8340,
     "category": "fin"
   },
@@ -325,8 +385,8 @@
     "vm": "oci-A1-f_0",
     "public_url": "playlist.diegonmarcos.com",
     "auth": "two_factor",
-    "private_dns": "playlist-syncer.mesh.diegonmarcos.com:8090",
-    "port": 8090,
+    "private_dns": "playlist-syncer.mesh.diegonmarcos.com:8101",
+    "port": 8101,
     "category": "app"
   },
   {
@@ -337,6 +397,26 @@
     "auth": "two_factor",
     "private_dns": "calendar.mesh.diegonmarcos.com:5232",
     "port": 5232,
+    "category": "app"
+  },
+  {
+    "name": "cloud-notes-sync",
+    "service": "cloud-notes-sync",
+    "vm": "oci-A1-f_0",
+    "public_url": "notes-sync.diegonmarcos.com",
+    "auth": "two_factor",
+    "private_dns": "cloud-notes-sync.mesh.diegonmarcos.com:8098",
+    "port": 8098,
+    "category": "app"
+  },
+  {
+    "name": "cloud-notes-web",
+    "service": "cloud-notes-web",
+    "vm": "oci-A1-f_0",
+    "public_url": "notes.diegonmarcos.com",
+    "auth": "two_factor",
+    "private_dns": "cloud-notes-web.mesh.diegonmarcos.com:8097",
+    "port": 8097,
     "category": "app"
   },
   {
@@ -400,16 +480,6 @@
     "category": "app"
   },
   {
-    "name": "paca-gateway",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "public_url": "paca.diegonmarcos.com",
-    "auth": "two_factor",
-    "private_dns": "paca.mesh.diegonmarcos.com:8095",
-    "port": 8095,
-    "category": "app"
-  },
-  {
     "name": "send_app",
     "service": "send",
     "vm": "oci-A1-f_0",
@@ -425,7 +495,7 @@
     "vm": "oci-A1-f_0",
     "public_url": "vault.diegonmarcos.com",
     "auth": "none",
-    "private_dns": "vaultwarden.app:8880",
+    "private_dns": "vaultwarden:8880",
     "port": 8880,
     "category": "mic"
   }

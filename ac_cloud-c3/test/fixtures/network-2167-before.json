@@ -1384,5 +1384,41 @@
    "aliases": [],
    "route_paths": []
   }
- ]
+ ],
+ "moves_2178": {
+  "_doc": "#2178 the Down containers card read C3's copy of the SuperApp topology snapshots, months stale; refreshed from aa_cloud-superapp/data (same commit, same CI job). Each public row of the 2167 baseline that left data/services_public.json is a RENAME (successor row declared, listed) or RETIRED (absent from every cloudy-u-containers */build.json as a service/container of its own; checked at d5016668); each moved field is the NEW declared value. Nothing else of public_rows may change.",
+  "renamed": {
+   "c3-infra-api": "cloudy-c3-api",
+   "c3-services-api": "cloudy-c3-api",
+   "http-to-smtp-proxy-api": "cloudy-mail-http-to-smtp-api",
+   "scrappers-api": "cloudy-browser-scrapper-api",
+   "fin-api": "capital-stack-finterm-api"
+  },
+  "retired": [
+   "paca-gateway"
+  ],
+  "fields": {
+   "c3-public-api": {
+    "vm": "oci-A1-f_0"
+   },
+   "umami": {
+    "vm": "oci-A1-f_0"
+   },
+   "authelia": {
+    "vm": "oci-A1-f_0"
+   },
+   "stalwart": {
+    "vm": "oci-A1-f_0"
+   },
+   "cloud-superapp-mcp": {
+    "private_dns": "superapp-mcp.mesh.diegonmarcos.com:3113"
+   },
+   "playlist-syncer": {
+    "private_dns": "playlist-syncer.mesh.diegonmarcos.com:8101"
+   },
+   "vaultwarden": {
+    "private_dns": "vaultwarden:8880"
+   }
+  }
+ }
 }

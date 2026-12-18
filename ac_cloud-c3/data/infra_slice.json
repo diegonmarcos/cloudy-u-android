@@ -580,12 +580,6 @@
     "service": "cloudy-ai-embeddings-api"
    },
    {
-    "name": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com",
-    "type": "A",
-    "value": "10.0.0.6",
-    "service": "cloudy-ai-embeddings-api"
-   },
-   {
     "name": "jev-sidecar.mesh.diegonmarcos.com",
     "type": "A",
     "value": "10.0.0.6",
@@ -686,12 +680,6 @@
     "type": "A",
     "value": "10.0.0.4",
     "service": "cloudy-drive-git-proxy-api"
-   },
-   {
-    "name": "cloudy-mail-http-to-smtp-api.mesh.diegonmarcos.com",
-    "type": "A",
-    "value": "10.0.0.1",
-    "service": "cloudy-mail-http-to-smtp-api"
    },
    {
     "name": "g-personal-mcp.mesh.diegonmarcos.com",
@@ -1090,7 +1078,7 @@
      "port": 51821,
      "proto": "udp",
      "source": "0.0.0.0/0",
-     "desc": "WireGuard wg-public hub — handshake ingress (open enrollment mesh)",
+     "desc": "WireGuard wg-public hub — handshake ingress (declared peers only; mesh.json is the membership)",
      "owned_by": "wireguard-public"
     }
    ],
@@ -1168,16 +1156,6 @@
      "role": "client"
     },
     {
-     "name": "termux-galaxy",
-     "wg_ip": "10.0.0.9",
-     "role": "client"
-    },
-    {
-     "name": "samsung-a37",
-     "wg_ip": "10.0.0.10",
-     "role": "client"
-    },
-    {
      "name": "gha-runner",
      "wg_ip": "10.0.0.200",
      "role": "client"
@@ -1186,18 +1164,13 @@
      "name": "health-runner",
      "wg_ip": "10.0.0.201",
      "role": "client"
-    },
-    {
-     "name": "vault-backup",
-     "wg_ip": "10.0.0.202",
-     "role": "client"
     }
    ],
    "hub_address": "10.0.0.1",
    "standby": [
     {
      "name": "gcp-proxy",
-     "wg_ip": "10.0.0.1"
+     "wg_ip": null
     }
    ]
   },
@@ -1232,11 +1205,6 @@
      "role": "client"
     },
     {
-     "name": "termux-share",
-     "wg_ip": "10.1.0.10",
-     "role": "client"
-    },
-    {
      "name": "health-runner",
      "wg_ip": "10.1.0.11",
      "role": "client"
@@ -1244,26 +1212,6 @@
     {
      "name": "samsung-a37",
      "wg_ip": "10.1.0.12",
-     "role": "client"
-    },
-    {
-     "name": "sec-data-runner",
-     "wg_ip": "10.1.0.13",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-apps",
-     "wg_ip": "10.1.0.14",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-analytics",
-     "wg_ip": "10.1.0.15",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-mail",
-     "wg_ip": "10.1.0.16",
      "role": "client"
     }
    ],
@@ -1340,11 +1288,11 @@
   ]
  },
  "containers_per_vm": {
-  "oci-E2-f_1": 9,
-  "oci-A1-f_0": 126,
+  "oci-E2-f_1": 10,
+  "oci-A1-f_0": 135,
   "gcp-E2-f_0": 1,
   "local": 9,
-  "all": 1,
-  "oci-E2-f_0": 2
+  "oci-E2-f_0": 3,
+  "all": 1
  }
 }

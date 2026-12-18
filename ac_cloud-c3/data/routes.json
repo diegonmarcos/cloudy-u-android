@@ -9,31 +9,13 @@
   "vm_addr": "10.0.0.6:8010"
  },
  {
-  "category": "sec",
-  "container": "c3-infra-api",
-  "public_url": "api.diegonmarcos.com/c3-infra-api",
-  "auth_type": "bearer",
-  "private_url": "c3-infra-api.mesh.diegonmarcos.com:8081",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8081"
- },
- {
   "category": "obs",
   "container": "c3-public-api",
   "public_url": "api.diegonmarcos.com/pub",
   "auth_type": "bearer",
   "private_url": "c3-public-api.mesh.diegonmarcos.com:8087",
-  "vm_name": "oci-E2-f_1",
-  "vm_addr": "10.0.0.4:8087"
- },
- {
-  "category": "obs",
-  "container": "c3-services-api",
-  "public_url": "api.diegonmarcos.com/c3-services-api",
-  "auth_type": "bearer",
-  "private_url": "c3-services-api.mesh.diegonmarcos.com:8082",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8082"
+  "vm_addr": "10.0.0.6:8087"
  },
  {
   "category": "app",
@@ -85,9 +67,72 @@
   "container": "cloud-superapp-mcp",
   "public_url": "mcp.diegonmarcos.com/cloud-superapp-mcp",
   "auth_type": "bearer",
-  "private_url": "superapp-mcp.mesh.diegonmarcos.com:3110",
+  "private_url": "superapp-mcp.mesh.diegonmarcos.com:3113",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3110"
+  "vm_addr": "10.0.0.6:3113"
+ },
+ {
+  "category": "obs",
+  "container": "cloudy-all-api",
+  "public_url": "api.diegonmarcos.com/cloudy-all-api",
+  "auth_type": "bearer",
+  "private_url": "cloudy-all-api.mesh.diegonmarcos.com:8082",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8082"
+ },
+ {
+  "category": "obs",
+  "container": "cloudy-all-mcp",
+  "public_url": "mcp.diegonmarcos.com/cloudy-all-mcp",
+  "auth_type": "bearer",
+  "private_url": "cloudy-all-mcp.mesh.diegonmarcos.com:3112",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3112"
+ },
+ {
+  "category": "app",
+  "container": "cloudy-apps-communication-mcp",
+  "public_url": "mcp.diegonmarcos.com/cloudy-apps-communication-mcp",
+  "auth_type": "bearer",
+  "private_url": "cloudy-apps-communication-mcp.mesh.diegonmarcos.com:3103",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3103"
+ },
+ {
+  "category": "app",
+  "container": "cloudy-apps-drive-mcp",
+  "public_url": "mcp.diegonmarcos.com/cloudy-apps-drive-mcp",
+  "auth_type": "bearer",
+  "private_url": "cloudy-apps-drive-mcp.mesh.diegonmarcos.com:3109",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3109"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-c3-api",
+  "public_url": "api.diegonmarcos.com/cloudy-c3-api",
+  "auth_type": "bearer",
+  "private_url": "cloudy-c3-api.mesh.diegonmarcos.com:8081",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8081"
+ },
+ {
+  "category": "app",
+  "container": "cloudy-drive-git-proxy-api",
+  "public_url": "api.diegonmarcos.com/git",
+  "auth_type": "bearer",
+  "private_url": "cloudy-drive-git-proxy-api.mesh.diegonmarcos.com:8123",
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:8123"
+ },
+ {
+  "category": "app",
+  "container": "cloudy-mail-http-to-smtp-api",
+  "public_url": "api.diegonmarcos.com/cloudy-mail-http-to-smtp-api",
+  "auth_type": "bearer",
+  "private_url": "cloudy-mail-http-to-smtp-api.mesh.diegonmarcos.com:8090",
+  "vm_name": "gcp-E2-f_0",
+  "vm_addr": "35.226.147.64:8090"
  },
  {
   "category": "app",
@@ -106,15 +151,6 @@
   "private_url": "g-workspace-mcp.mesh.diegonmarcos.com:3104",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:3104"
- },
- {
-  "category": "app",
-  "container": "http-to-smtp-proxy-api",
-  "public_url": "api.diegonmarcos.com/http-to-smtp-proxy-api",
-  "auth_type": "bearer",
-  "private_url": "http-to-smtp-proxy-api.mesh.diegonmarcos.com:8090",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:8090"
  },
  {
   "category": "data",
@@ -185,8 +221,17 @@
   "public_url": "analytics.diegonmarcos.com",
   "auth_type": "woauth",
   "private_url": "umami.mesh.diegonmarcos.com:3006",
-  "vm_name": "oci-E2-f_1",
-  "vm_addr": "10.0.0.4:3006"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3006"
+ },
+ {
+  "category": "sec",
+  "container": "c3bot-relay",
+  "public_url": "mcp.diegonmarcos.com",
+  "auth_type": "bearer",
+  "private_url": "c3bot-relay.mesh.diegonmarcos.com:3119",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3119"
  },
  {
   "category": "sec",
@@ -194,8 +239,8 @@
   "public_url": "auth.diegonmarcos.com",
   "auth_type": "open",
   "private_url": "authelia.mesh.diegonmarcos.com:9091",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:9091"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:9091"
  },
  {
   "category": "sec",
@@ -257,24 +302,33 @@
   "public_url": "jmap.diegonmarcos.com",
   "auth_type": "woauth",
   "private_url": "stalwart.mesh.diegonmarcos.com:2443",
-  "vm_name": "oci-E2-f_0",
-  "vm_addr": "10.0.0.3:2443"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:2443"
  },
  {
   "category": "data",
-  "container": "scrappers-api",
+  "container": "cloudy-browser-headless",
+  "public_url": "mcp.diegonmarcos.com",
+  "auth_type": "bearer",
+  "private_url": "cloudy-browser-headless.mesh.diegonmarcos.com:3118",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3118"
+ },
+ {
+  "category": "data",
+  "container": "cloudy-browser-scrapper-api",
   "public_url": "api.diegonmarcos.com",
   "auth_type": "bearer",
-  "private_url": "scrappers-api.mesh.diegonmarcos.com:3020",
+  "private_url": "cloudy-browser-scrapper-api.mesh.diegonmarcos.com:3020",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:3020"
  },
  {
   "category": "fin",
-  "container": "fin-api",
-  "public_url": "api.diegonmarcos.com/fin-api",
+  "container": "capital-stack-finterm-api",
+  "public_url": "api.diegonmarcos.com/capital-stack-finterm-api",
   "auth_type": "bearer",
-  "private_url": "fin-api.mesh.diegonmarcos.com:8340",
+  "private_url": "capital-stack-finterm-api.mesh.diegonmarcos.com:8340",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8340"
  },
@@ -292,9 +346,9 @@
   "container": "playlist-syncer",
   "public_url": "playlist.diegonmarcos.com",
   "auth_type": "woauth",
-  "private_url": "playlist-syncer.mesh.diegonmarcos.com:8090",
+  "private_url": "playlist-syncer.mesh.diegonmarcos.com:8101",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8090"
+  "vm_addr": "10.0.0.6:8101"
  },
  {
   "category": "app",
@@ -304,6 +358,24 @@
   "private_url": "calendar.mesh.diegonmarcos.com:5232",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:5232"
+ },
+ {
+  "category": "app",
+  "container": "cloud-notes-sync",
+  "public_url": "notes-sync.diegonmarcos.com",
+  "auth_type": "woauth",
+  "private_url": "cloud-notes-sync.mesh.diegonmarcos.com:8098",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8098"
+ },
+ {
+  "category": "app",
+  "container": "cloud-notes-web",
+  "public_url": "notes.diegonmarcos.com",
+  "auth_type": "woauth",
+  "private_url": "cloud-notes-web.mesh.diegonmarcos.com:8097",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8097"
  },
  {
   "category": "app",
@@ -361,15 +433,6 @@
  },
  {
   "category": "app",
-  "container": "paca-gateway",
-  "public_url": "paca.diegonmarcos.com",
-  "auth_type": "woauth",
-  "private_url": "paca.mesh.diegonmarcos.com:8095",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8095"
- },
- {
-  "category": "app",
   "container": "send_app",
   "public_url": "send.diegonmarcos.com",
   "auth_type": "woauth",
@@ -382,7 +445,7 @@
   "container": "vaultwarden",
   "public_url": "vault.diegonmarcos.com",
   "auth_type": "woauth",
-  "private_url": "vaultwarden.app:8880",
+  "private_url": "vaultwarden:8880",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8880"
  },
@@ -391,9 +454,90 @@
   "container": "alerts-api",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "alerts-api.mesh.diegonmarcos.com:5050",
+  "private_url": "alerts-api.mesh.diegonmarcos.com:5000",
   "vm_name": "oci-E2-f_1",
-  "vm_addr": "10.0.0.4:5050"
+  "vm_addr": "10.0.0.4:5000"
+ },
+ {
+  "category": "agi",
+  "container": "am-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "am-api.mesh.diegonmarcos.com:3114",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3114"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-ai-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-api.mesh.diegonmarcos.com:4185",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4185"
+ },
+ {
+  "category": "agi",
+  "container": "cloudy-ai-embeddings-front",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:7997"
+ },
+ {
+  "category": "agi",
+  "container": "cloudy-ai-embeddings-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-embeddings-api:7997",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:7997"
+ },
+ {
+  "category": "tools",
+  "container": "jev-sidecar",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "jev-sidecar.mesh.diegonmarcos.com:3110",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3110"
+ },
+ {
+  "category": "tools",
+  "container": "jev-sidecar-go",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "jev-sidecar-go:3143",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3143"
+ },
+ {
+  "category": "app",
+  "container": "c3-public-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "c3-public-go-api:8100",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8100"
+ },
+ {
+  "category": "app",
+  "container": "cloud-me-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloud-me-api.mesh.diegonmarcos.com:8124",
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:8124"
+ },
+ {
+  "category": "app",
+  "container": "cloud-me-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloud-me-go-api:8134",
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:8134"
  },
  {
   "category": "data",
@@ -403,6 +547,51 @@
   "private_url": "vault-mcp.mesh.diegonmarcos.com:3111",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:3111"
+ },
+ {
+  "category": "obs",
+  "container": "cloudy-all-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-all-go-api:8096",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8096"
+ },
+ {
+  "category": "obs",
+  "container": "cloudy-all-go-mcp",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-all-go-mcp:3140",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3140"
+ },
+ {
+  "category": "obs",
+  "container": "cloudy-all-parity-sampler",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-all-parity-sampler:3141",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3141"
+ },
+ {
+  "category": "app",
+  "container": "cloudy-drive-git-proxy-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-drive-git-proxy-go-api:8133",
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:8133"
+ },
+ {
+  "category": "data",
+  "container": "motis-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "motis-api.mesh.diegonmarcos.com:8093",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8093"
  },
  {
   "category": "tools",
@@ -423,6 +612,78 @@
   "vm_addr": "10.0.0.6"
  },
  {
+  "category": "tools",
+  "container": "oci-apps-arm64-unix",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-arm64-unix",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-arm64-data",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-arm64-data",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-arm64-cgc",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-arm64-cgc",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-ship-infra-1",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-ship-infra-1",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-ship-infra-2",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-ship-infra-2",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-ship-infra-3",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-ship-infra-3",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-ship-vault-1",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-ship-vault-1",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "oci-apps-ship-data-1",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "oci-apps-ship-data-1",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
   "category": "cloud",
   "container": "cloudflare-worker",
   "public_url": "",
@@ -437,6 +698,24 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "gcloud",
+  "vm_name": "local",
+  "vm_addr": ""
+ },
+ {
+  "category": "app",
+  "container": "google-apps-script-personal",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "google-apps-script-personal",
+  "vm_name": "local",
+  "vm_addr": ""
+ },
+ {
+  "category": "app",
+  "container": "google-apps-script-workspace",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "google-apps-script-workspace",
   "vm_name": "local",
   "vm_addr": ""
  },
@@ -460,75 +739,21 @@
  },
  {
   "category": "data",
-  "container": "postlite-npm",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "postlite-npm",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "postlite-vaultwarden",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "postlite-vaultwarden",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "postlite-ntfy",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "postlite-ntfy",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "sqlite-npm",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "sqlite-npm",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "sqlite-vaultwarden",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "sqlite-vaultwarden",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "sqlite-ntfy",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "sqlite-ntfy",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
-  "container": "sqlite-authelia",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "sqlite-authelia",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
- },
- {
-  "category": "data",
   "container": "redis",
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "redis.mesh.diegonmarcos.com:6379",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:6379"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:6379"
+ },
+ {
+  "category": "infra-net",
+  "container": "cloudflared",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudflared",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
  },
  {
   "category": "cloud",
@@ -536,8 +761,35 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "hickory-dns.mesh.diegonmarcos.com:53",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:53"
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:53"
+ },
+ {
+  "category": "tools",
+  "container": "mesh-v6-shim",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mesh-v6-shim",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "tools",
+  "container": "mesh-v6-shim-analytics",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mesh-v6-shim-analytics",
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4"
+ },
+ {
+  "category": "tools",
+  "container": "mesh-v6-shim-mail",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mesh-v6-shim-mail",
+  "vm_name": "oci-E2-f_0",
+  "vm_addr": "10.0.0.3"
  },
  {
   "category": "infra-net",
@@ -553,9 +805,9 @@
   "container": "wireguard-mesh",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "wireguard-mesh:8080",
+  "private_url": "wireguard-mesh:8084",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8080"
+  "vm_addr": "10.0.0.6:8084"
  },
  {
   "category": "tools",
@@ -563,8 +815,8 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "wireguard-mesh-ws-tunnel:8080",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:8080"
+  "vm_name": "oci-E2-f_1",
+  "vm_addr": "10.0.0.4:8080"
  },
  {
   "category": "net",
@@ -574,6 +826,15 @@
   "private_url": "wireguard-public",
   "vm_name": "local",
   "vm_addr": ""
+ },
+ {
+  "category": "obs",
+  "container": "configs-sync",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "configs-sync",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
  },
  {
   "category": "tools",
@@ -586,19 +847,64 @@
  },
  {
   "category": "tools",
-  "container": "rss-gateway",
+  "container": "capital-stack-news-rss-api",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "rss-gateway:8091",
+  "private_url": "capital-stack-news-rss-api:8091",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8091"
  },
  {
   "category": "tools",
-  "container": "github-rss",
+  "container": "capital-stack-news-github-rss-api",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "github-rss",
+  "private_url": "capital-stack-news-github-rss-api",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "obs",
+  "container": "ntfy-go-rss-gateway",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "ntfy-go-rss-gateway:8091",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8091"
+ },
+ {
+  "category": "obs",
+  "container": "ntfy-go-topic-scanner",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "ntfy-go-topic-scanner:8192",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8192"
+ },
+ {
+  "category": "obs",
+  "container": "ntfy-go-notify-broker",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "ntfy-go-notify-broker:8193",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8193"
+ },
+ {
+  "category": "obs",
+  "container": "ntfy-go-github-rss",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "ntfy-go-github-rss",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "obs",
+  "container": "ntfy-go-syslog-bridge",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "ntfy-go-syslog-bridge",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6"
  },
@@ -617,8 +923,8 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "umami-db.mesh.diegonmarcos.com:5442",
-  "vm_name": "oci-E2-f_1",
-  "vm_addr": "10.0.0.4:5442"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:5442"
  },
  {
   "category": "tools",
@@ -626,8 +932,8 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "umami-setup.mesh.diegonmarcos.com",
-  "vm_name": "oci-E2-f_1",
-  "vm_addr": "10.0.0.4"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
  },
  {
   "category": "tools",
@@ -639,13 +945,121 @@
   "vm_addr": "10.0.0.6"
  },
  {
+  "category": "tools",
+  "container": "c3-execd",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "c3-execd:4187",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4187"
+ },
+ {
+  "category": "sec",
+  "container": "c3bot-relay-go",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "c3bot-relay-go:3129",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3129"
+ },
+ {
+  "category": "sec",
+  "container": "c3bot-relay-parity-sampler",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "c3bot-relay-parity-sampler:3149",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3149"
+ },
+ {
+  "category": "tools",
+  "container": "disk-janitor",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "disk-janitor",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-google-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-google-api:4180",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4180"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-github-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-github-api:4181",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4181"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-cloudflare-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-cloudflare-api:4182",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4182"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-email-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-email-api:4183",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4183"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-google-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-google-go-api:4280",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4280"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-github-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-github-go-api:4281",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4281"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-cloudflare-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-cloudflare-go-api:4282",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4282"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-auth-email-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-auth-email-go-api:4283",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4283"
+ },
+ {
   "category": "sec",
   "container": "authelia-redis",
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "authelia-redis.mesh.diegonmarcos.com:6380",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:6380"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:6380"
  },
  {
   "category": "sec",
@@ -653,8 +1067,8 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "postlite-authelia",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
  },
  {
   "category": "sec",
@@ -662,8 +1076,8 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "caddy.mesh.diegonmarcos.com:443",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:443"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:443"
  },
  {
   "category": "sec",
@@ -685,12 +1099,138 @@
  },
  {
   "category": "sec",
+  "container": "cloudy-ai-tokens-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-tokens-api.mesh.diegonmarcos.com:4184",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4184"
+ },
+ {
+  "category": "sec",
+  "container": "cloudy-ai-tokens-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-tokens-go-api:4188",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4188"
+ },
+ {
+  "category": "sec",
   "container": "introspect-proxy",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "introspect-proxy.mesh.diegonmarcos.com:4182",
-  "vm_name": "gcp-E2-f_0",
-  "vm_addr": "10.0.0.1:4182"
+  "private_url": "introspect-proxy.mesh.diegonmarcos.com:4192",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4192"
+ },
+ {
+  "category": "sec",
+  "container": "introspect-proxy-go",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "introspect-proxy-go:4186",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4186"
+ },
+ {
+  "category": "sec",
+  "container": "mcp-oauth",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mcp-oauth.mesh.diegonmarcos.com:4191",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4191"
+ },
+ {
+  "category": "sec",
+  "container": "mcp-oauth-go",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mcp-oauth-go:4189",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4189"
+ },
+ {
+  "category": "sec",
+  "container": "steel-browser",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "steel-browser.mesh.diegonmarcos.com:3000",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3000"
+ },
+ {
+  "category": "sec",
+  "container": "steel-browser-auth",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "steel-browser-auth:3000",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3000"
+ },
+ {
+  "category": "sec",
+  "container": "zap",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "zap.mesh.diegonmarcos.com:8102",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8102"
+ },
+ {
+  "category": "agi",
+  "container": "antigravity",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "antigravity.mesh.diegonmarcos.com:8450",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8450"
+ },
+ {
+  "category": "data",
+  "container": "cloud-me-cgc-pvt-graph-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloud-me-cgc-pvt-graph-api:8001",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8001"
+ },
+ {
+  "category": "agi",
+  "container": "cloud-agi-goose",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-agents-api.mesh.diegonmarcos.com:3217",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3217"
+ },
+ {
+  "category": "agi",
+  "container": "cloud-agi-claude",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "my-ai-claude-api.mesh.diegonmarcos.com:3117",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3117"
+ },
+ {
+  "category": "agi",
+  "container": "cloudy-ai-memory-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-ai-memory-api.mesh.diegonmarcos.com:3108",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3108"
+ },
+ {
+  "category": "data",
+  "container": "cloudy-cgc-pub-graph-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloudy-cgc-pub-graph-api:8002",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8002"
  },
  {
   "category": "data",
@@ -711,49 +1251,13 @@
   "vm_addr": "10.0.0.6:8642"
  },
  {
-  "category": "data",
-  "container": "kg-store",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "kg-store:8001",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8001"
- },
- {
-  "category": "data",
-  "container": "kg-store-pub",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "kg-store-pub:8002",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8002"
- },
- {
   "category": "agi",
-  "container": "cloud-agi-goose",
+  "container": "cloud-agi-openclaw",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "my-ai-api.mesh.diegonmarcos.com:3217",
+  "private_url": "openclaw.mesh.diegonmarcos.com:18789",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3217"
- },
- {
-  "category": "agi",
-  "container": "cloud-agi-claude",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "my-ai-claude-api.mesh.diegonmarcos.com:3117",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3117"
- },
- {
-  "category": "agi",
-  "container": "session-memory",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "session-memory.mesh.diegonmarcos.com:3108",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3108"
+  "vm_addr": "10.0.0.6:18789"
  },
  {
   "category": "app",
@@ -772,6 +1276,15 @@
   "private_url": "mattermost-bots.mesh.diegonmarcos.com",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "app",
+  "container": "mattermost-bots-go",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "mattermost-bots-go:8897",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8897"
  },
  {
   "category": "app",
@@ -815,8 +1328,17 @@
   "public_url": "",
   "auth_type": "mesh",
   "private_url": "stalwart-sorter",
-  "vm_name": "oci-E2-f_0",
-  "vm_addr": "10.0.0.3"
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "fin",
+  "container": "capital-stack-finterminal-web",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "capital-stack-finterminal-web.mesh.diegonmarcos.com:8341",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:8341"
  },
  {
   "category": "app",
@@ -838,12 +1360,21 @@
  },
  {
   "category": "tools",
-  "container": "news-gdelt",
+  "container": "capital-stack-news-gdelt-api",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "news-gdelt:3019",
+  "private_url": "capital-stack-news-gdelt-api:3019",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:3019"
+ },
+ {
+  "category": "tools",
+  "container": "capital-stack-news-gdelt-go-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "capital-stack-news-gdelt-go-api:3142",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:3142"
  },
  {
   "category": "app",
@@ -862,51 +1393,6 @@
   "private_url": "hedgedoc-db.mesh.diegonmarcos.com:5439",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:5439"
- },
- {
-  "category": "app",
-  "container": "paca-api",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "paca-api.mesh.diegonmarcos.com:8080",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:8080"
- },
- {
-  "category": "app",
-  "container": "paca-web",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "paca-web.mesh.diegonmarcos.com",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6"
- },
- {
-  "category": "app",
-  "container": "paca-realtime",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "paca-realtime.mesh.diegonmarcos.com:3001",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3001"
- },
- {
-  "category": "app",
-  "container": "paca-valkey",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "paca-valkey.mesh.diegonmarcos.com:6379",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:6379"
- },
- {
-  "category": "app",
-  "container": "paca-postgres",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "paca-postgres.mesh.diegonmarcos.com:5432",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:5432"
  },
  {
   "category": "app",

@@ -87,7 +87,11 @@ class NetworkRows2167Test {
     fun `the c3 endpoints and the public services of the former pages are all still data of Public and Private`() {
         val pub = before["public_rows"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }.toSet()
         val now = read("data/services_public.json").jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }.toSet()
-        assertTrue(now.containsAll(pub))
+        val mv = before["moves_2178"]!!.jsonObject  // #2178: renamed or retired rows are declared in the fixture, each successor must be a row
+        val gone = mv["renamed"]!!.jsonObject.keys + mv["retired"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertTrue(now.containsAll(pub - gone))
+        assertTrue("moved rows are no longer rows", gone.none { it in now })
+        assertTrue("every successor is a row", mv["renamed"]!!.jsonObject.values.all { it.jsonPrimitive.content in now })
         val vpnPages = read("data/vpn_framework.json").jsonObject["pages"]!!.jsonObject
         assertEquals(listOf("vpn_probes"), vpnPages["vpn_health"]!!.jsonObject["include"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue("Probes keeps its own binding", vpnPages.containsKey("vpn_probes"))

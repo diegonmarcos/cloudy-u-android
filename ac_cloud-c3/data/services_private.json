@@ -3,10 +3,100 @@
     "name": "alerts-api",
     "service": "alerts-api",
     "vm": "oci-E2-f_1",
-    "private_dns": "alerts-api.mesh.diegonmarcos.com:5050",
-    "port": 5050,
+    "private_dns": "alerts-api.mesh.diegonmarcos.com:5000",
+    "port": 5000,
     "protocol": "tcp",
     "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "am-api",
+    "service": "am-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "am-api.mesh.diegonmarcos.com:3114",
+    "port": 3114,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-ai-api",
+    "service": "cloudy-ai-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-api.mesh.diegonmarcos.com:4185",
+    "port": 4185,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-ai-embeddings-front",
+    "service": "cloudy-ai-embeddings-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com:7997",
+    "port": 7997,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-ai-embeddings-api",
+    "service": "cloudy-ai-embeddings-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-embeddings-api:7997",
+    "port": 7997,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "jev-sidecar",
+    "service": "jev-sidecar",
+    "vm": "oci-A1-f_0",
+    "private_dns": "jev-sidecar.mesh.diegonmarcos.com:3110",
+    "port": 3110,
+    "protocol": "http",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "jev-sidecar-go",
+    "service": "jev-sidecar-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "jev-sidecar-go:3143",
+    "port": 3143,
+    "protocol": "http",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "c3-public-go-api",
+    "service": "c3-public-go-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "c3-public-go-api:8100",
+    "port": 8100,
+    "protocol": "http",
+    "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "cloud-me-api",
+    "service": "cloud-me-api",
+    "vm": "oci-E2-f_1",
+    "private_dns": "cloud-me-api.mesh.diegonmarcos.com:8124",
+    "port": 8124,
+    "protocol": "http",
+    "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "cloud-me-go-api",
+    "service": "cloud-me-go-api",
+    "vm": "oci-E2-f_1",
+    "private_dns": "cloud-me-go-api:8134",
+    "port": 8134,
+    "protocol": "http",
+    "category": "app",
     "db_engine": null
   },
   {
@@ -15,6 +105,56 @@
     "vm": "oci-A1-f_0",
     "private_dns": "vault-mcp.mesh.diegonmarcos.com:3111",
     "port": 3111,
+    "protocol": "http",
+    "category": "data",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-all-go-api",
+    "service": "cloudy-all-go-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-all-go-api:8096",
+    "port": 8096,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-all-go-mcp",
+    "service": "cloudy-all-go-mcp",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-all-go-mcp:3140",
+    "port": 3140,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-all-parity-sampler",
+    "service": "cloudy-all-go-mcp",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-all-parity-sampler:3141",
+    "port": 3141,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-drive-git-proxy-go-api",
+    "service": "cloudy-drive-git-proxy-go-api",
+    "vm": "oci-E2-f_1",
+    "private_dns": "cloudy-drive-git-proxy-go-api:8133",
+    "port": 8133,
+    "protocol": "http",
+    "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "motis-api",
+    "service": "motis-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "motis-api.mesh.diegonmarcos.com:8093",
+    "port": 8093,
     "protocol": "http",
     "category": "data",
     "db_engine": null
@@ -34,6 +174,86 @@
     "service": "gha-runner",
     "vm": "oci-A1-f_0",
     "private_dns": "gha-runner",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-arm64-unix",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-unix",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-arm64-data",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-data",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-arm64-cgc",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-arm64-cgc",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-1",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-2",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-2",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-infra-3",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-infra-3",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-vault-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-vault-1",
+    "port": null,
+    "protocol": "tcp",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "oci-apps-ship-data-1",
+    "service": "gha-runner",
+    "vm": "oci-A1-f_0",
+    "private_dns": "oci-apps-ship-data-1",
     "port": null,
     "protocol": "tcp",
     "category": "tools",
@@ -60,6 +280,26 @@
     "db_engine": null
   },
   {
+    "name": "google-apps-script-personal",
+    "service": "google-apps-script-personal",
+    "vm": "local",
+    "private_dns": "google-apps-script-personal",
+    "port": null,
+    "protocol": "tcp",
+    "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "google-apps-script-workspace",
+    "service": "google-apps-script-workspace",
+    "vm": "local",
+    "private_dns": "google-apps-script-workspace",
+    "port": null,
+    "protocol": "tcp",
+    "category": "app",
+    "db_engine": null
+  },
+  {
     "name": "borg-server",
     "service": "backup-borg",
     "vm": "oci-A1-f_0",
@@ -80,79 +320,9 @@
     "db_engine": null
   },
   {
-    "name": "postlite-npm",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-npm",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "postlite-vaultwarden",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-vaultwarden",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "postlite-ntfy",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "postlite-ntfy",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "sqlite-npm",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "sqlite-npm",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "sqlite-vaultwarden",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "sqlite-vaultwarden",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "sqlite-ntfy",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "sqlite-ntfy",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
-    "name": "sqlite-authelia",
-    "service": "postlite",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "sqlite-authelia",
-    "port": null,
-    "protocol": "tcp",
-    "category": "data",
-    "db_engine": null
-  },
-  {
     "name": "redis",
     "service": "redis",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "redis.mesh.diegonmarcos.com:6379",
     "port": 6379,
     "protocol": "tcp",
@@ -160,13 +330,53 @@
     "db_engine": "redis"
   },
   {
+    "name": "cloudflared",
+    "service": "cloudflared",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudflared",
+    "port": null,
+    "protocol": "none",
+    "category": "infra-net",
+    "db_engine": null
+  },
+  {
     "name": "hickory-dns",
     "service": "hickory-dns",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-E2-f_1",
     "private_dns": "hickory-dns.mesh.diegonmarcos.com:53",
     "port": 53,
     "protocol": "udp",
     "category": "cloud",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim",
+    "service": "mesh-v6-shim",
+    "vm": "oci-A1-f_0",
+    "private_dns": "mesh-v6-shim",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim-analytics",
+    "service": "mesh-v6-shim-analytics",
+    "vm": "oci-E2-f_1",
+    "private_dns": "mesh-v6-shim-analytics",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "mesh-v6-shim-mail",
+    "service": "mesh-v6-shim-mail",
+    "vm": "oci-E2-f_0",
+    "private_dns": "mesh-v6-shim-mail",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
     "db_engine": null
   },
   {
@@ -183,8 +393,8 @@
     "name": "wireguard-mesh",
     "service": "wireguard-mesh",
     "vm": "oci-A1-f_0",
-    "private_dns": "wireguard-mesh:8080",
-    "port": 8080,
+    "private_dns": "wireguard-mesh:8084",
+    "port": 8084,
     "protocol": "http",
     "category": "tools",
     "db_engine": null
@@ -192,7 +402,7 @@
   {
     "name": "wireguard-mesh-ws-tunnel",
     "service": "wireguard-mesh-ws-tunnel",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-E2-f_1",
     "private_dns": "wireguard-mesh-ws-tunnel:8080",
     "port": 8080,
     "protocol": "http",
@@ -210,6 +420,16 @@
     "db_engine": null
   },
   {
+    "name": "configs-sync",
+    "service": "configs-sync",
+    "vm": "oci-A1-f_0",
+    "private_dns": "configs-sync",
+    "port": null,
+    "protocol": "none",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
     "name": "syslog-bridge",
     "service": "ntfy",
     "vm": "oci-A1-f_0",
@@ -220,23 +440,73 @@
     "db_engine": null
   },
   {
-    "name": "rss-gateway",
+    "name": "capital-stack-news-rss-api",
     "service": "ntfy",
     "vm": "oci-A1-f_0",
-    "private_dns": "rss-gateway:8091",
+    "private_dns": "capital-stack-news-rss-api:8091",
     "port": 8091,
     "protocol": "http",
     "category": "tools",
     "db_engine": null
   },
   {
-    "name": "github-rss",
+    "name": "capital-stack-news-github-rss-api",
     "service": "ntfy",
     "vm": "oci-A1-f_0",
-    "private_dns": "github-rss",
+    "private_dns": "capital-stack-news-github-rss-api",
     "port": null,
     "protocol": "tcp",
     "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "ntfy-go-rss-gateway",
+    "service": "ntfy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "ntfy-go-rss-gateway:8091",
+    "port": 8091,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "ntfy-go-topic-scanner",
+    "service": "ntfy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "ntfy-go-topic-scanner:8192",
+    "port": 8192,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "ntfy-go-notify-broker",
+    "service": "ntfy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "ntfy-go-notify-broker:8193",
+    "port": 8193,
+    "protocol": "http",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "ntfy-go-github-rss",
+    "service": "ntfy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "ntfy-go-github-rss",
+    "port": null,
+    "protocol": "tcp",
+    "category": "obs",
+    "db_engine": null
+  },
+  {
+    "name": "ntfy-go-syslog-bridge",
+    "service": "ntfy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "ntfy-go-syslog-bridge",
+    "port": null,
+    "protocol": "tcp",
+    "category": "obs",
     "db_engine": null
   },
   {
@@ -252,7 +522,7 @@
   {
     "name": "umami-db",
     "service": "umami",
-    "vm": "oci-E2-f_1",
+    "vm": "oci-A1-f_0",
     "private_dns": "umami-db.mesh.diegonmarcos.com:5442",
     "port": 5442,
     "protocol": "tcp",
@@ -262,7 +532,7 @@
   {
     "name": "umami-setup",
     "service": "umami",
-    "vm": "oci-E2-f_1",
+    "vm": "oci-A1-f_0",
     "private_dns": "umami-setup.mesh.diegonmarcos.com",
     "port": null,
     "protocol": "tcp",
@@ -280,9 +550,129 @@
     "db_engine": null
   },
   {
+    "name": "c3-execd",
+    "service": "c3-execd",
+    "vm": "oci-A1-f_0",
+    "private_dns": "c3-execd:4187",
+    "port": 4187,
+    "protocol": "http",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "c3bot-relay-go",
+    "service": "c3bot-relay-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "c3bot-relay-go:3129",
+    "port": 3129,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "c3bot-relay-parity-sampler",
+    "service": "c3bot-relay-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "c3bot-relay-parity-sampler:3149",
+    "port": 3149,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "disk-janitor",
+    "service": "disk-janitor",
+    "vm": "oci-A1-f_0",
+    "private_dns": "disk-janitor",
+    "port": null,
+    "protocol": "none",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-google-api",
+    "service": "auth-broker",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-google-api:4180",
+    "port": 4180,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-github-api",
+    "service": "auth-broker",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-github-api:4181",
+    "port": 4181,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-cloudflare-api",
+    "service": "auth-broker",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-cloudflare-api:4182",
+    "port": 4182,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-email-api",
+    "service": "auth-broker",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-email-api:4183",
+    "port": 4183,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-google-go-api",
+    "service": "auth-broker-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-google-go-api:4280",
+    "port": 4280,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-github-go-api",
+    "service": "auth-broker-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-github-go-api:4281",
+    "port": 4281,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-cloudflare-go-api",
+    "service": "auth-broker-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-cloudflare-go-api:4282",
+    "port": 4282,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-auth-email-go-api",
+    "service": "auth-broker-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-auth-email-go-api:4283",
+    "port": 4283,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
     "name": "authelia-redis",
     "service": "authelia",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "authelia-redis.mesh.diegonmarcos.com:6380",
     "port": 6380,
     "protocol": "tcp",
@@ -292,7 +682,7 @@
   {
     "name": "postlite-authelia",
     "service": "authelia",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "postlite-authelia",
     "port": null,
     "protocol": "tcp",
@@ -302,7 +692,7 @@
   {
     "name": "caddy",
     "service": "caddy",
-    "vm": "gcp-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "caddy.mesh.diegonmarcos.com:443",
     "port": 443,
     "protocol": "https",
@@ -330,14 +720,154 @@
     "db_engine": null
   },
   {
-    "name": "introspect-proxy",
-    "service": "introspect-proxy",
-    "vm": "gcp-E2-f_0",
-    "private_dns": "introspect-proxy.mesh.diegonmarcos.com:4182",
-    "port": 4182,
+    "name": "cloudy-ai-tokens-api",
+    "service": "cloudy-ai-tokens-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-tokens-api.mesh.diegonmarcos.com:4184",
+    "port": 4184,
     "protocol": "http",
     "category": "sec",
     "db_engine": null
+  },
+  {
+    "name": "cloudy-ai-tokens-go-api",
+    "service": "cloudy-ai-tokens-go-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-tokens-go-api:4188",
+    "port": 4188,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "introspect-proxy",
+    "service": "introspect-proxy",
+    "vm": "oci-A1-f_0",
+    "private_dns": "introspect-proxy.mesh.diegonmarcos.com:4192",
+    "port": 4192,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "introspect-proxy-go",
+    "service": "introspect-proxy-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "introspect-proxy-go:4186",
+    "port": 4186,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "mcp-oauth",
+    "service": "mcp-oauth",
+    "vm": "oci-A1-f_0",
+    "private_dns": "mcp-oauth.mesh.diegonmarcos.com:4191",
+    "port": 4191,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "mcp-oauth-go",
+    "service": "mcp-oauth-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "mcp-oauth-go:4189",
+    "port": 4189,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "steel-browser",
+    "service": "steel-browser",
+    "vm": "oci-A1-f_0",
+    "private_dns": "steel-browser.mesh.diegonmarcos.com:3000",
+    "port": 3000,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "steel-browser-auth",
+    "service": "steel-browser",
+    "vm": "oci-A1-f_0",
+    "private_dns": "steel-browser-auth:3000",
+    "port": 3000,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "zap",
+    "service": "zap",
+    "vm": "oci-A1-f_0",
+    "private_dns": "zap.mesh.diegonmarcos.com:8102",
+    "port": 8102,
+    "protocol": "http",
+    "category": "sec",
+    "db_engine": null
+  },
+  {
+    "name": "antigravity",
+    "service": "antigravity",
+    "vm": "oci-A1-f_0",
+    "private_dns": "antigravity.mesh.diegonmarcos.com:8450",
+    "port": 8450,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloud-me-cgc-pvt-graph-api",
+    "service": "cloud-me-cgc-pvt-graph-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloud-me-cgc-pvt-graph-api:8001",
+    "port": 8001,
+    "protocol": "http",
+    "category": "data",
+    "db_engine": "surrealdb"
+  },
+  {
+    "name": "cloud-agi-goose",
+    "service": "cloudy-ai-agents-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-agents-api.mesh.diegonmarcos.com:3217",
+    "port": 3217,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloud-agi-claude",
+    "service": "cloudy-ai-claude-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "my-ai-claude-api.mesh.diegonmarcos.com:3117",
+    "port": 3117,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-ai-memory-api",
+    "service": "cloudy-ai-memory-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-ai-memory-api.mesh.diegonmarcos.com:3108",
+    "port": 3108,
+    "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloudy-cgc-pub-graph-api",
+    "service": "cloudy-cgc-pub-graph-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloudy-cgc-pub-graph-api:8002",
+    "port": 8002,
+    "protocol": "http",
+    "category": "data",
+    "db_engine": "surrealdb"
   },
   {
     "name": "db-agent",
@@ -360,51 +890,11 @@
     "db_engine": null
   },
   {
-    "name": "kg-store",
-    "service": "kg-store",
+    "name": "cloud-agi-openclaw",
+    "service": "openclaw",
     "vm": "oci-A1-f_0",
-    "private_dns": "kg-store:8001",
-    "port": 8001,
-    "protocol": "http",
-    "category": "data",
-    "db_engine": "surrealdb"
-  },
-  {
-    "name": "kg-store-pub",
-    "service": "kg-store-pub",
-    "vm": "oci-A1-f_0",
-    "private_dns": "kg-store-pub:8002",
-    "port": 8002,
-    "protocol": "http",
-    "category": "data",
-    "db_engine": "surrealdb"
-  },
-  {
-    "name": "cloud-agi-goose",
-    "service": "my-ai-api",
-    "vm": "oci-A1-f_0",
-    "private_dns": "my-ai-api.mesh.diegonmarcos.com:3217",
-    "port": 3217,
-    "protocol": "http",
-    "category": "agi",
-    "db_engine": null
-  },
-  {
-    "name": "cloud-agi-claude",
-    "service": "my-ai_claude-api",
-    "vm": "oci-A1-f_0",
-    "private_dns": "my-ai-claude-api.mesh.diegonmarcos.com:3117",
-    "port": 3117,
-    "protocol": "http",
-    "category": "agi",
-    "db_engine": null
-  },
-  {
-    "name": "session-memory",
-    "service": "session-memory",
-    "vm": "oci-A1-f_0",
-    "private_dns": "session-memory.mesh.diegonmarcos.com:3108",
-    "port": 3108,
+    "private_dns": "openclaw.mesh.diegonmarcos.com:18789",
+    "port": 18789,
     "protocol": "http",
     "category": "agi",
     "db_engine": null
@@ -426,6 +916,16 @@
     "private_dns": "mattermost-bots.mesh.diegonmarcos.com",
     "port": null,
     "protocol": "tcp",
+    "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "mattermost-bots-go",
+    "service": "chat-mattermost-go",
+    "vm": "oci-A1-f_0",
+    "private_dns": "mattermost-bots-go:8897",
+    "port": 8897,
+    "protocol": "http",
     "category": "app",
     "db_engine": null
   },
@@ -472,11 +972,21 @@
   {
     "name": "stalwart-sorter",
     "service": "stalwart",
-    "vm": "oci-E2-f_0",
+    "vm": "oci-A1-f_0",
     "private_dns": "stalwart-sorter",
     "port": null,
     "protocol": "tcp",
     "category": "app",
+    "db_engine": null
+  },
+  {
+    "name": "capital-stack-finterminal-web",
+    "service": "capital-stack-finterminal-web",
+    "vm": "oci-A1-f_0",
+    "private_dns": "capital-stack-finterminal-web.mesh.diegonmarcos.com:8341",
+    "port": 8341,
+    "protocol": "http",
+    "category": "fin",
     "db_engine": null
   },
   {
@@ -500,11 +1010,21 @@
     "db_engine": null
   },
   {
-    "name": "news-gdelt",
-    "service": "news-gdelt",
+    "name": "capital-stack-news-gdelt-api",
+    "service": "capital-stack-news-gdelt-api",
     "vm": "oci-A1-f_0",
-    "private_dns": "news-gdelt:3019",
+    "private_dns": "capital-stack-news-gdelt-api:3019",
     "port": 3019,
+    "protocol": "http",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
+    "name": "capital-stack-news-gdelt-go-api",
+    "service": "capital-stack-news-gdelt-go-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "capital-stack-news-gdelt-go-api:3142",
+    "port": 3142,
     "protocol": "http",
     "category": "tools",
     "db_engine": null
@@ -525,56 +1045,6 @@
     "vm": "oci-A1-f_0",
     "private_dns": "hedgedoc-db.mesh.diegonmarcos.com:5439",
     "port": 5439,
-    "protocol": "tcp",
-    "category": "app",
-    "db_engine": "postgres"
-  },
-  {
-    "name": "paca-api",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "private_dns": "paca-api.mesh.diegonmarcos.com:8080",
-    "port": 8080,
-    "protocol": "http",
-    "category": "app",
-    "db_engine": null
-  },
-  {
-    "name": "paca-web",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "private_dns": "paca-web.mesh.diegonmarcos.com",
-    "port": null,
-    "protocol": "http",
-    "category": "app",
-    "db_engine": null
-  },
-  {
-    "name": "paca-realtime",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "private_dns": "paca-realtime.mesh.diegonmarcos.com:3001",
-    "port": 3001,
-    "protocol": "http",
-    "category": "app",
-    "db_engine": null
-  },
-  {
-    "name": "paca-valkey",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "private_dns": "paca-valkey.mesh.diegonmarcos.com:6379",
-    "port": 6379,
-    "protocol": "tcp",
-    "category": "app",
-    "db_engine": null
-  },
-  {
-    "name": "paca-postgres",
-    "service": "paca",
-    "vm": "oci-A1-f_0",
-    "private_dns": "paca-postgres.mesh.diegonmarcos.com:5432",
-    "port": 5432,
     "protocol": "tcp",
     "category": "app",
     "db_engine": "postgres"
