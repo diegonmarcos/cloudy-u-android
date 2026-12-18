@@ -94,6 +94,12 @@
         <!-- #2058 the Data page's source apps (ui.external_apps): their fleet IPC door (<pkg>.fleet), Cloud Mail's agentmail
              provider and Cloud Drive's documents provider are invisible on API 30+ without these lines. -->
         <package android:name="com.diegonmarcos.cloudbrowser" />
+        <!-- #2174 Connect > Web Services lists the other browsers (installed or not, with why their cookie store cannot be read). -->
+        <package android:name="com.android.chrome" />
+        <package android:name="com.sec.android.app.sbrowser" />
+        <package android:name="org.mozilla.firefox" />
+        <package android:name="com.brave.browser" />
+        <package android:name="com.microsoft.emmx" />
         <package android:name="com.diegonmarcos.comms.mail" />
         <package android:name="com.diegonmarcos.cloudnotes" />
         <package android:name="com.diegonmarcos.mediacenter" />

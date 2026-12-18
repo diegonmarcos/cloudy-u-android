@@ -311,6 +311,14 @@
             android:exported="true"
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
 
+        <!-- #2174 the fleet's read of WHEN this browser's sign-ins were made and when they end (Cloud Me > Connect > Web Services): cookie
+             host, name and times only, never a value (provider/WebAuthMeta). Signature-guarded like the lookup. -->
+        <provider
+            android:name=".provider.WebAuthMetaProvider"
+            android:authorities="${applicationId}.webauth"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+
         <!-- #1741 THE FLEET "CONVERT TO PDF" DOOR (build.json::image_viewer.convert_pdf_action): a fleet app (Cloud Drive's Convert section)
              hands an image or an HTML file as data; the browser opens it and raises Android's print framework, where "Save as PDF" writes
              the file. Signature-guarded like the agent door; it has no UI and is never launched from a launcher. -->

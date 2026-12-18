@@ -164,6 +164,8 @@ private fun ConnectTab(decl: JSONObject, details: List<Sections.Detail>, open: (
                 }, onOpen = { open(if (pr.kind == "repo") "connect-provider:" + pr.id else pr.detail + if (pr.kind == "identity") ":" + pr.family else "") })
             }
         }
+        // #2174 the Web Services table, directly after Providers: every browser and web sign-in on the phone, active and expired
+        WebServicesTable(tick)
     }
 }
 

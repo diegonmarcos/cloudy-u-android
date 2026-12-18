@@ -1811,6 +1811,19 @@
      "callers": []
     },
     {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-browser/app/src/main/AndroidManifest.xml",
+     "component": ".provider.WebAuthMetaProvider",
+     "id": "provider:<pkg>.webauth",
+     "kind": "provider",
+     "name": "WebAuthMetaProvider",
+     "authority": "<pkg>.webauth",
+     "callers": [
+      "me"
+     ]
+    },
+    {
      "permission": "${authMissionPermission}",
      "level": "signature",
      "source": "ac_cloud-browser/app/src/main/AndroidManifest.xml",
