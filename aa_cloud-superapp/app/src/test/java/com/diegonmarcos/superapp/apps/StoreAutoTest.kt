@@ -336,7 +336,13 @@ class StoreAutoTest {
         val during = java.util.concurrent.atomic.AtomicReference<com.diegonmarcos.superapp.appstore.StoreProgressCard.Run?>(null)
         fun waitFor(what: () -> Boolean) { val end = System.currentTimeMillis() + 8_000; while (System.currentTimeMillis() < end && !what()) Thread.sleep(20) }
         // lib2's download may only start once lib1's install has started: a chain that downloads everything first waits here in vain
-        StoreAuto.checkpoint = { p, id -> if (p == StoreAuto.DOWNLOAD && id == "lib2") waitFor { "install-start:lib1" in events } }
+        StoreAuto.checkpoint = { p, id ->
+            if (p == StoreAuto.DOWNLOAD && id == "lib2") {
+                waitFor { "install-start:lib1" in events }
+                // sampled while lib1 installs and lib2 has not started: the board has all three apps, one of them installing
+                during.set(com.diegonmarcos.superapp.appstore.StoreProgressCard.figures(com.diegonmarcos.superapp.appstore.StoreJobs.board.rows()))
+            }
+        }
         StoreStages.installer = { c, app, v ->
             val n = live.incrementAndGet(); peak.updateAndGet { maxOf(it, n) }
             events += "install-start:${app.id}"
@@ -344,7 +350,6 @@ class StoreAutoTest {
                 // lib1 stays "installing" until lib2's download is on the wire: only an overlapped chain gets out of this wait in time
                 waitFor { "get:lib2" in events }
                 sawGetWhileInstalling.set(events.any { it == "get:lib2" })
-                during.set(com.diegonmarcos.superapp.appstore.StoreProgressCard.figures(com.diegonmarcos.superapp.appstore.StoreJobs.board.rows()))
             }
             installed(c, app.pkg, v.file.readBytes()); events += "install:${app.id}"
             live.decrementAndGet(); null
