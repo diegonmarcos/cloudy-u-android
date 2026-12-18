@@ -247,6 +247,11 @@ object ProjectsHome {
     fun tileIcons(sectionsJson: String): Map<String, String> = ProjTileIcons.parse(org.json.JSONArray(sectionsJson), "projects")
 }
 
+/** The banner's fetch on the device: through libs:fleet-endpoints (routed: the fleet's mesh/public plan, no redirect followed), never a plain URLConnection. A render test provides its own. */
+val FleetBannerFetch: (String) -> ByteArray? = { u ->
+    runCatching { com.diegonmarcos.superapp.fleetendpoints.FleetHttp.routed("GET", u, emptyMap(), null, null, 8000, 15000) }.getOrNull()?.takeIf { it.code in 200..299 }?.body
+}
+
 @Composable
 fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val sections = remember { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
@@ -255,6 +260,7 @@ fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val icons = remember { runCatching { ProjectsHome.tileIcons(sections) }.getOrDefault(emptyMap()) }
     ProjHomeScreen(groups, icons, banners, onOpen)
 }
+}
 
 /** Projects > Home: the page Cloud Me's Lnktree > Projects > Home draws (libs:proj-home); a tap opens the project's Docs page. */
 class ProjectsHomeFragment : KitComposeFragment() {
@@ -262,7 +268,9 @@ class ProjectsHomeFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        ProjectsHomeScreen { id -> (parentFragment as? PagedFragment)?.openPage(id) }
+        androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.cloudlib.projhome.LocalBannerFetch provides FleetBannerFetch) {
+            ProjectsHomeScreen { id -> (parentFragment as? PagedFragment)?.openPage(id) }
+        }
     }
 }
 
