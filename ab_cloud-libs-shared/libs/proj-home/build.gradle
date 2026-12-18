@@ -1,0 +1,44 @@
+// libs:proj-home (#2182): THE Projects > Home page, extracted from Cloud Me's Lnktree > Projects > Home (ProjHome.kt) so Cloud C3's Projects > Docs > Home draws the
+// very same component over the same data: the group headings, the per-category Linktree banner (ProjBanners, bundled assets first), one icon tile per project
+// (the declared `tile_icon`, bundled as the ic_pj_* drawables of this module) and the sizing. The page is parameterised by the declared page tree
+// (ProjHomeGroup) and an open callback; it holds no navigation of its own. The banner files and me-proj-emoji.json stay Cloud Me's data
+// (ac_cloud-me/data/web): a consuming app bundles them as assets, this module only reads them.
+
+plugins {
+    id 'com.android.library'
+}
+if (project.extensions.findByName('kotlin') == null) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace 'com.diegonmarcos.cloudlib.projhome'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    api platform('androidx.compose:compose-bom:2025.11.01')
+    api 'androidx.compose.ui:ui'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3'
+}

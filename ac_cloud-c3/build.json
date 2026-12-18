@@ -122,7 +122,8 @@
         "libs:ai",
         "libs:health-core-rs",
         "libs:json-canvas",
-        "libs:web-core"
+        "libs:web-core",
+        "libs:proj-home"
       ]
     },
     "libs:core": {
@@ -192,6 +193,11 @@
     "libs:json-canvas": {
       "_doc": "#2047 Projects > a project > README: the JSON Canvas 1.0 renderer and Markdown-light Cloud Me's #1932 README viewer draws README.canvas and README.md with, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/json-canvas",
+      "type": "library"
+    },
+    "libs:proj-home": {
+      "_doc": "#2182 Projects > Docs > Home is Cloud Me's Lnktree > Projects > Home page (ProjHomeScreen, its banners and ic_pj_* tile icons), shared BY REFERENCE so the two cannot drift; the banner files are Cloud Me's data (ac_cloud-me/data/web), bundled as assets by app/build.gradle.",
+      "dir": "../ab_cloud-libs-shared/libs/proj-home",
       "type": "library"
     },
     "libs:web-core": {
@@ -333,7 +339,8 @@
         "label",
         "icon",
         "separator_before",
-        "emoji_only"
+        "emoji_only",
+        "tile_icon"
       ],
       "top_kinds": {
         "pj-home": "home",
@@ -902,7 +909,7 @@
           {"id": "prj-home", "label": "🏠 Home", "icon": "ic_link_tile", "emoji_only": true, "kind": "home"},
           {"id": "prj-repos", "label": "📦 Repos", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "kind": "repos"},
           {"id": "prj-unix", "label": "🐧 Unix", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "pages": [
-            {"id": "prj-unix-superapp", "label": "📱 SuperApp", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-superapp", "pages": [
+            {"id": "prj-unix-superapp", "label": "📱 SuperApp", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_superapp", "project": "pj-unix-superapp", "pages": [
               {"id": "prj-unix-superapp_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-superapp", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-android", "repo": "https://github.com/diegonmarcos/cloudy-u-android", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-android"}},
               {"id": "prj-unix-superapp_docs", "label": "Docs", "icon": "info", "project": "pj-unix-superapp", "pages": [
                 {"id": "prj-unix-superapp_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-superapp"},
@@ -919,7 +926,7 @@
                 ]}
               ]}
             ]},
-            {"id": "prj-unix-cloudme", "label": "🙋 Cloud-me", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-cloudme", "pages": [
+            {"id": "prj-unix-cloudme", "label": "🙋 Cloud-me", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_cloudme", "project": "pj-unix-cloudme", "pages": [
               {"id": "prj-unix-cloudme_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-cloudme", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloud-me-___", "repo": "https://github.com/diegonmarcos/cloud-me-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloud-me-___"}},
               {"id": "prj-unix-cloudme_docs", "label": "Docs", "icon": "info", "project": "pj-unix-cloudme", "pages": [
                 {"id": "prj-unix-cloudme_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-cloudme"},
@@ -936,7 +943,7 @@
                 ]}
               ]}
             ]},
-            {"id": "prj-unix-cloudy", "label": "☁️ Cloudy", "icon": "ic_world", "emoji_only": true, "project": "pj-unix-cloudy", "pages": [
+            {"id": "prj-unix-cloudy", "label": "☁️ Cloudy", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_cloudy", "project": "pj-unix-cloudy", "pages": [
               {"id": "prj-unix-cloudy_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-cloudy", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-___", "repo": "https://github.com/diegonmarcos/cloudy-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-___"}},
               {"id": "prj-unix-cloudy_docs", "label": "Docs", "icon": "info", "project": "pj-unix-cloudy", "pages": [
                 {"id": "prj-unix-cloudy_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-unix-cloudy"},
@@ -1010,7 +1017,7 @@
             ]}
           ]},
           {"id": "prj-cg", "label": "🎮 CG", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-cg-omniverse", "label": "🌌 Omniverse", "icon": "ic_world", "emoji_only": true, "project": "pj-cg-omniverse", "pages": [
+            {"id": "prj-cg-omniverse", "label": "🌌 Omniverse", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_cg_omniverse", "project": "pj-cg-omniverse", "pages": [
               {"id": "prj-cg-omniverse_readme", "label": "README", "icon": "ic_code", "project": "pj-cg-omniverse", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/galaxy/", "repo": "https://github.com/diegonmarcos/CG-galaxy", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/galaxy/"}},
               {"id": "prj-cg-omniverse_docs", "label": "Docs", "icon": "info", "project": "pj-cg-omniverse", "pages": [
                 {"id": "prj-cg-omniverse_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-cg-omniverse"},
@@ -1021,7 +1028,7 @@
                 {"id": "prj-cg-omniverse_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-cg-omniverse"}
               ]}
             ]},
-            {"id": "prj-cg-zirkusverse", "label": "🎪 Zirkusverse", "icon": "ic_world", "emoji_only": true, "project": "pj-cg-zirkusverse", "pages": [
+            {"id": "prj-cg-zirkusverse", "label": "🎪 Zirkusverse", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_cg_zirkusverse", "project": "pj-cg-zirkusverse", "pages": [
               {"id": "prj-cg-zirkusverse_readme", "label": "README", "icon": "ic_code", "project": "pj-cg-zirkusverse", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/games/", "repo": "https://github.com/diegonmarcos/CG-circus", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/games/"}},
               {"id": "prj-cg-zirkusverse_docs", "label": "Docs", "icon": "info", "project": "pj-cg-zirkusverse", "pages": [
                 {"id": "prj-cg-zirkusverse_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-cg-zirkusverse"},
@@ -1034,7 +1041,7 @@
             ]}
           ]},
           {"id": "prj-capital", "label": "💹 Capital", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-capital-cb", "label": "📈 CB", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-cb", "pages": [
+            {"id": "prj-capital-cb", "label": "📈 CB", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_capital_cb", "project": "pj-capital-cb", "pages": [
               {"id": "prj-capital-cb_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-cb", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "repo": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Macro-Central-Bank"}},
               {"id": "prj-capital-cb_docs", "label": "Docs", "icon": "info", "project": "pj-capital-cb", "pages": [
                 {"id": "prj-capital-cb_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-cb"},
@@ -1045,7 +1052,7 @@
                 {"id": "prj-capital-cb_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-capital-cb"}
               ]}
             ]},
-            {"id": "prj-capital-pm", "label": "🏢 PM", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-pm", "pages": [
+            {"id": "prj-capital-pm", "label": "🏢 PM", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_capital_pm", "project": "pj-capital-pm", "pages": [
               {"id": "prj-capital-pm_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-pm", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management", "repo": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Micro-Asset-Management"}},
               {"id": "prj-capital-pm_docs", "label": "Docs", "icon": "info", "project": "pj-capital-pm", "pages": [
                 {"id": "prj-capital-pm_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-pm"},
@@ -1056,7 +1063,7 @@
                 {"id": "prj-capital-pm_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-capital-pm"}
               ]}
             ]},
-            {"id": "prj-capital-finterm", "label": "📰 FinTerm", "icon": "ic_world", "emoji_only": true, "project": "pj-capital-finterm", "pages": [
+            {"id": "prj-capital-finterm", "label": "📰 FinTerm", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_capital_finterm", "project": "pj-capital-finterm", "pages": [
               {"id": "prj-capital-finterm_readme", "label": "README", "icon": "ic_code", "project": "pj-capital-finterm", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal", "repo": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/Capital-Stack-Fin-Terminal"}},
               {"id": "prj-capital-finterm_docs", "label": "Docs", "icon": "info", "project": "pj-capital-finterm", "pages": [
                 {"id": "prj-capital-finterm_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-capital-finterm"},
@@ -1089,7 +1096,7 @@
             ]}
           ]},
           {"id": "prj-hardtech", "label": "🔬 Hardtech", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-hardtech-biomed", "label": "💊 BioMed", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-biomed", "pages": [
+            {"id": "prj-hardtech-biomed", "label": "💊 BioMed", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_hardtech_biomed", "project": "pj-hardtech-biomed", "pages": [
               {"id": "prj-hardtech-biomed_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-biomed", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-___", "repo": "https://github.com/diegonmarcos/HardTech-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-___"}},
               {"id": "prj-hardtech-biomed_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-biomed", "pages": [
                 {"id": "prj-hardtech-biomed_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-biomed"},
@@ -1100,7 +1107,7 @@
                 {"id": "prj-hardtech-biomed_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-hardtech-biomed"}
               ]}
             ]},
-            {"id": "prj-hardtech-cad", "label": "📐 CAD", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-cad", "pages": [
+            {"id": "prj-hardtech-cad", "label": "📐 CAD", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_hardtech_cad", "project": "pj-hardtech-cad", "pages": [
               {"id": "prj-hardtech-cad_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-cad", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators", "repo": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-Stack-CAD-Simulators"}},
               {"id": "prj-hardtech-cad_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-cad", "pages": [
                 {"id": "prj-hardtech-cad_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-cad"},
@@ -1111,7 +1118,7 @@
                 {"id": "prj-hardtech-cad_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-hardtech-cad"}
               ]}
             ]},
-            {"id": "prj-hardtech-deepxtech", "label": "🧬 DeepXTech", "icon": "ic_world", "emoji_only": true, "project": "pj-hardtech-deepxtech", "pages": [
+            {"id": "prj-hardtech-deepxtech", "label": "🧬 DeepXTech", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_hardtech_deepxtech", "project": "pj-hardtech-deepxtech", "pages": [
               {"id": "prj-hardtech-deepxtech_readme", "label": "README", "icon": "ic_code", "project": "pj-hardtech-deepxtech", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/HardTech-DeepXTech", "repo": "https://github.com/diegonmarcos/HardTech-DeepXTech", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/HardTech-DeepXTech"}},
               {"id": "prj-hardtech-deepxtech_docs", "label": "Docs", "icon": "info", "project": "pj-hardtech-deepxtech", "pages": [
                 {"id": "prj-hardtech-deepxtech_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-hardtech-deepxtech"},
@@ -1124,7 +1131,7 @@
             ]}
           ]},
           {"id": "prj-wiki", "label": "📖 Wiki", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-wiki-modernsc", "label": "🔭 ModernSc", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-modernsc", "pages": [
+            {"id": "prj-wiki-modernsc", "label": "🔭 ModernSc", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_wiki_modernsc", "project": "pj-wiki-modernsc", "pages": [
               {"id": "prj-wiki-modernsc_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-modernsc", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/1.Modern-science"}},
               {"id": "prj-wiki-modernsc_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-modernsc", "pages": [
                 {"id": "prj-wiki-modernsc_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-modernsc"},
@@ -1135,7 +1142,7 @@
                 {"id": "prj-wiki-modernsc_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-wiki-modernsc"}
               ]}
             ]},
-            {"id": "prj-wiki-arcanum", "label": "🔮 Arcanum", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-arcanum", "pages": [
+            {"id": "prj-wiki-arcanum", "label": "🔮 Arcanum", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_wiki_arcanum", "project": "pj-wiki-arcanum", "pages": [
               {"id": "prj-wiki-arcanum_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-arcanum", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/2.Arcanum-science"}},
               {"id": "prj-wiki-arcanum_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-arcanum", "pages": [
                 {"id": "prj-wiki-arcanum_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-arcanum"},
@@ -1146,7 +1153,7 @@
                 {"id": "prj-wiki-arcanum_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-wiki-arcanum"}
               ]}
             ]},
-            {"id": "prj-wiki-projects", "label": "🗂️ Projects", "icon": "ic_world", "emoji_only": true, "project": "pj-wiki-projects", "pages": [
+            {"id": "prj-wiki-projects", "label": "🗂️ Projects", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_wiki_projects", "project": "pj-wiki-projects", "pages": [
               {"id": "prj-wiki-projects_readme", "label": "README", "icon": "ic_code", "project": "pj-wiki-projects", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects", "repo": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lib-chronos/tree/main/3.Projects"}},
               {"id": "prj-wiki-projects_docs", "label": "Docs", "icon": "info", "project": "pj-wiki-projects", "pages": [
                 {"id": "prj-wiki-projects_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-wiki-projects"},
@@ -1159,7 +1166,7 @@
             ]}
           ]},
           {"id": "prj-projects", "label": "🎨 Projects", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-projects-endeavours", "label": "🚀 Endeavours", "icon": "ic_world", "emoji_only": true, "project": "pj-projects-endeavours", "pages": [
+            {"id": "prj-projects-endeavours", "label": "🚀 Endeavours", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_projects_endeavours", "project": "pj-projects-endeavours", "pages": [
               {"id": "prj-projects-endeavours_readme", "label": "README", "icon": "ic_code", "project": "pj-projects-endeavours", "kind": "readme", "readme": {"url": "https://diegonmarcos.github.io/Warehouse/", "repo": "https://github.com/diegonmarcos/Projects-endeavours", "views": ["html", "gh", "canvas", "md", "site"], "link": "https://diegonmarcos.github.io/Warehouse/"}},
               {"id": "prj-projects-endeavours_docs", "label": "Docs", "icon": "info", "project": "pj-projects-endeavours", "pages": [
                 {"id": "prj-projects-endeavours_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-projects-endeavours"},
@@ -1170,7 +1177,7 @@
                 {"id": "prj-projects-endeavours_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-projects-endeavours"}
               ]}
             ]},
-            {"id": "prj-projects-duckpeng", "label": "🦆 DuckPeng", "icon": "ic_world", "emoji_only": true, "project": "pj-projects-duckpeng", "pages": [
+            {"id": "prj-projects-duckpeng", "label": "🦆 DuckPeng", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_projects_duckpeng", "project": "pj-projects-duckpeng", "pages": [
               {"id": "prj-projects-duckpeng_readme", "label": "README", "icon": "ic_code", "project": "pj-projects-duckpeng", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/DuckPeng-___", "repo": "https://github.com/diegonmarcos/DuckPeng-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/DuckPeng-___"}},
               {"id": "prj-projects-duckpeng_docs", "label": "Docs", "icon": "info", "project": "pj-projects-duckpeng", "pages": [
                 {"id": "prj-projects-duckpeng_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-projects-duckpeng"},
@@ -1183,7 +1190,7 @@
             ]}
           ]},
           {"id": "prj-lecole42", "label": "🎓 42", "icon": "ic_link_tile", "emoji_only": true, "pages": [
-            {"id": "prj-lecole42-algo", "label": "🧮 Algo", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-algo", "pages": [
+            {"id": "prj-lecole42-algo", "label": "🧮 Algo", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_algo", "project": "pj-lecole42-algo", "pages": [
               {"id": "prj-lecole42-algo_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-algo", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-Algo", "repo": "https://github.com/diegonmarcos/lecole-42_back-Algo", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-Algo"}},
               {"id": "prj-lecole42-algo_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-algo", "pages": [
                 {"id": "prj-lecole42-algo_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-algo"},
@@ -1194,7 +1201,7 @@
                 {"id": "prj-lecole42-algo_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-algo"}
               ]}
             ]},
-            {"id": "prj-lecole42-graphic", "label": "🖼️ Graphic", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-graphic", "pages": [
+            {"id": "prj-lecole42-graphic", "label": "🖼️ Graphic", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_graphic", "project": "pj-lecole42-graphic", "pages": [
               {"id": "prj-lecole42-graphic_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-graphic", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-Graphic", "repo": "https://github.com/diegonmarcos/lecole-42_back-Graphic", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-Graphic"}},
               {"id": "prj-lecole42-graphic_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-graphic", "pages": [
                 {"id": "prj-lecole42-graphic_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-graphic"},
@@ -1205,7 +1212,7 @@
                 {"id": "prj-lecole42-graphic_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-graphic"}
               ]}
             ]},
-            {"id": "prj-lecole42-system", "label": "⚙️ System", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-system", "pages": [
+            {"id": "prj-lecole42-system", "label": "⚙️ System", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_system", "project": "pj-lecole42-system", "pages": [
               {"id": "prj-lecole42-system_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-system", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_back-System", "repo": "https://github.com/diegonmarcos/lecole-42_back-System", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_back-System"}},
               {"id": "prj-lecole42-system_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-system", "pages": [
                 {"id": "prj-lecole42-system_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-system"},
@@ -1216,7 +1223,7 @@
                 {"id": "prj-lecole42-system_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-system"}
               ]}
             ]},
-            {"id": "prj-lecole42-mylibs", "label": "📚 Mylibs", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-mylibs", "pages": [
+            {"id": "prj-lecole42-mylibs", "label": "📚 Mylibs", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_mylibs", "project": "pj-lecole42-mylibs", "pages": [
               {"id": "prj-lecole42-mylibs_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-mylibs", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs", "repo": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ops-Mylibs"}},
               {"id": "prj-lecole42-mylibs_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-mylibs", "pages": [
                 {"id": "prj-lecole42-mylibs_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-mylibs"},
@@ -1227,7 +1234,7 @@
                 {"id": "prj-lecole42-mylibs_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-mylibs"}
               ]}
             ]},
-            {"id": "prj-lecole42-curriculum", "label": "🗂️ Curriculum", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-curriculum", "pages": [
+            {"id": "prj-lecole42-curriculum", "label": "🗂️ Curriculum", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_curriculum", "project": "pj-lecole42-curriculum", "pages": [
               {"id": "prj-lecole42-curriculum_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-curriculum", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42-projects", "repo": "https://github.com/diegonmarcos/lecole-42-projects", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42-projects"}},
               {"id": "prj-lecole42-curriculum_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-curriculum", "pages": [
                 {"id": "prj-lecole42-curriculum_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-curriculum"},
@@ -1238,7 +1245,7 @@
                 {"id": "prj-lecole42-curriculum_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-curriculum"}
               ]}
             ]},
-            {"id": "prj-lecole42-agentic", "label": "🤖 Agentic", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-agentic", "pages": [
+            {"id": "prj-lecole42-agentic", "label": "🤖 Agentic", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_agentic", "project": "pj-lecole42-agentic", "pages": [
               {"id": "prj-lecole42-agentic_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-agentic", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-Agentic", "repo": "https://github.com/diegonmarcos/lecole-42_ml-Agentic", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-Agentic"}},
               {"id": "prj-lecole42-agentic_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-agentic", "pages": [
                 {"id": "prj-lecole42-agentic_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-agentic"},
@@ -1249,7 +1256,7 @@
                 {"id": "prj-lecole42-agentic_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-agentic"}
               ]}
             ]},
-            {"id": "prj-lecole42-datascience", "label": "📊 DataScience", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-datascience", "pages": [
+            {"id": "prj-lecole42-datascience", "label": "📊 DataScience", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_datascience", "project": "pj-lecole42-datascience", "pages": [
               {"id": "prj-lecole42-datascience_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-datascience", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-DataScience", "repo": "https://github.com/diegonmarcos/lecole-42_ml-DataScience", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-DataScience"}},
               {"id": "prj-lecole42-datascience_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-datascience", "pages": [
                 {"id": "prj-lecole42-datascience_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-datascience"},
@@ -1260,7 +1267,7 @@
                 {"id": "prj-lecole42-datascience_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-datascience"}
               ]}
             ]},
-            {"id": "prj-lecole42-machinelearning", "label": "🧠 MachineLearning", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-machinelearning", "pages": [
+            {"id": "prj-lecole42-machinelearning", "label": "🧠 MachineLearning", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_machinelearning", "project": "pj-lecole42-machinelearning", "pages": [
               {"id": "prj-lecole42-machinelearning_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-machinelearning", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning", "repo": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_ml-MachineLearning"}},
               {"id": "prj-lecole42-machinelearning_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-machinelearning", "pages": [
                 {"id": "prj-lecole42-machinelearning_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-machinelearning"},
@@ -1271,7 +1278,7 @@
                 {"id": "prj-lecole42-machinelearning_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-machinelearning"}
               ]}
             ]},
-            {"id": "prj-lecole42-cyberwarfare", "label": "🛡️ Cyberwarfare", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-cyberwarfare", "pages": [
+            {"id": "prj-lecole42-cyberwarfare", "label": "🛡️ Cyberwarfare", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_cyberwarfare", "project": "pj-lecole42-cyberwarfare", "pages": [
               {"id": "prj-lecole42-cyberwarfare_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-cyberwarfare", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare", "repo": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_cyber-Cyberwarfare"}},
               {"id": "prj-lecole42-cyberwarfare_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-cyberwarfare", "pages": [
                 {"id": "prj-lecole42-cyberwarfare_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-cyberwarfare"},
@@ -1282,7 +1289,7 @@
                 {"id": "prj-lecole42-cyberwarfare_services_none", "label": "No service", "icon": "ic_p_c3_workflows", "kind": "no_services", "project": "pj-lecole42-cyberwarfare"}
               ]}
             ]},
-            {"id": "prj-lecole42-dev", "label": "💻 Dev", "icon": "ic_world", "emoji_only": true, "project": "pj-lecole42-dev", "pages": [
+            {"id": "prj-lecole42-dev", "label": "💻 Dev", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_lecole42_dev", "project": "pj-lecole42-dev", "pages": [
               {"id": "prj-lecole42-dev_readme", "label": "README", "icon": "ic_code", "project": "pj-lecole42-dev", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/lecole-42_dev", "repo": "https://github.com/diegonmarcos/lecole-42_dev", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/lecole-42_dev"}},
               {"id": "prj-lecole42-dev_docs", "label": "Docs", "icon": "info", "project": "pj-lecole42-dev", "pages": [
                 {"id": "prj-lecole42-dev_docs_decl", "label": "Declaration", "icon": "info", "kind": "decl", "project": "pj-lecole42-dev"},

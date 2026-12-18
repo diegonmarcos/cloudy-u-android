@@ -29,6 +29,12 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.cloudc3.cloud.Services
+import com.diegonmarcos.cloudlib.projhome.ProjBanners
+import com.diegonmarcos.cloudlib.projhome.ProjHome
+import com.diegonmarcos.cloudlib.projhome.ProjHomeGroup
+import com.diegonmarcos.cloudlib.projhome.ProjHomeLeaf
+import com.diegonmarcos.cloudlib.projhome.ProjHomeScreen
+import com.diegonmarcos.cloudlib.projhome.ProjTileIcons
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -90,6 +96,11 @@ class ProjectsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.projectsPages
     /** #2171 THREE rows (Docs | Apps by Proj | Apps by Host) declared in build.json as nav_mode + groups, drawn by the shared NavBarTopSecondRows. */
     override fun section() = Declarations.nav.section("projects")
+    /** #2182 the Apps by Proj rows draw each project's Docs chip (ProjectIcons), the one icon source. */
+    override fun rowsSection(section: com.diegonmarcos.superapp.bottomnav.NavSection) = section.copy(
+        pages = section.pages.map { ProjectIcons.chip(it) },
+        groups = section.groups.map { g -> g.copy(pages = g.pages.map { ProjectIcons.chip(it) }) },
+    )
     override fun pageFragment(pageId: String): Fragment? = projectsBody(pageId)
     override fun leafFragment(parentId: String, leafId: String): Fragment? = projectsBody(leafId)
 
@@ -143,7 +154,7 @@ class ProjectsFragment : PagedFragment() {
         }
         ContainersChrome(
             categories = emptyList(), selectedCategory = "", onCategory = {},
-            projects = ContainersNav.subProjects(decl, declared, category), selectedProject = projPage.takeIf { decl.project(it) != null },
+            projects = ContainersNav.subProjects(decl, declared, category).map { ProjectIcons.chip(it) }, selectedProject = projPage.takeIf { decl.project(it) != null },
             onProject = { openPage(it.id + "_" + viewSel) },
             views = allPage.pages, selectedView = allPage.id + "_" + viewSel, onView = { viewSel = it.id.substringAfterLast('_') },
             filters = {
@@ -212,27 +223,61 @@ object ProjectsApps {
 
 private fun mono(size: Float, c: androidx.compose.ui.graphics.Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
 
-/** Projects > Home: every group and its projects (the Cloud Me Proj grid, as rows), each project with its service count; a tap opens it. */
+/**
+ * #2182 Projects > Docs > Home IS Cloud Me's Lnktree > Projects > Home: libs:proj-home's [ProjHomeScreen] (group headings, Linktree banners, one project icon
+ * tile each), fed by this tab's generated Docs pages (data/gen_projects_nav.py copies Cloud Me's pj-* pages, `tile_icon` included). Nothing of the page is drawn here.
+ */
+object ProjectsHome {
+    /** The Docs pages as the page's groups; the banner of a group is Cloud Me's entry for its pj-* id. */
+    fun groups(docs: List<NavPage>): List<ProjHomeGroup> = docs.map { g ->
+        ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
+    }
+
+    /** page id -> declared tile_icon drawable, read from the same ui.sections the pages come from. */
+    fun tileIcons(sectionsJson: String): Map<String, String> = ProjTileIcons.parse(org.json.JSONArray(sectionsJson), "projects")
+}
+
+@Composable
+fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val banners = remember { ProjBanners.entries(ctx) }
+    val groups = remember { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages), banners) }
+    val icons = remember { runCatching { ProjectsHome.tileIcons(Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64)) }.getOrDefault(emptyMap()) }
+    ProjHomeScreen(groups, icons, banners, onOpen)
+}
+
+/** Projects > Home: the page Cloud Me's Lnktree > Projects > Home draws (libs:proj-home); a tap opens the project's Docs page. */
 class ProjectsHomeFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
     @Composable
     override fun Content() {
-        val p = LocalKitPalette.current
-        val pages = remember { Declarations.projectsDocsPages }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("c3:projects:home")) {
-            pages.filter { it.pages.isNotEmpty() }.forEach { g ->
-                Text(g.label, color = p.accent, fontSize = KitStoreRow.meta, modifier = Modifier.padding(start = KitStoreRow.padH, top = KitStoreRow.gap))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = 4.dp)) {
-                    g.pages.forEach { leaf ->
-                        val svc = leaf.pages.firstOrNull { it.id.endsWith("_services") }?.pages.orEmpty().count { !it.id.endsWith("_none") }
-                        Text("${leaf.label}  ·  ${stringResource(R.string.projects_services_count, svc)}", style = mono(12f, p.textPrimary),
-                            modifier = Modifier.padding(end = 10.dp).clickable { (parentFragment as? PagedFragment)?.openPage(leaf.id) }.padding(6.dp).testTag("c3:projects:tile:${leaf.id}"))
-                    }
-                }
-            }
-        }
+        ProjectsHomeScreen { id -> (parentFragment as? PagedFragment)?.openPage(id) }
     }
+}
+
+/**
+ * #2182 ONE icon source for a project: its Docs page (the Cloud Me > Proj chip, label with its emoji, drawn emoji only). The Apps by Proj rows (a category
+ * page, a project page) draw THAT chip, never a glyph of their own: [chip] copies the Docs page's label, icon and emoji_only onto the Apps page. Pure.
+ */
+object ProjectIcons {
+    private fun plain(label: String) = Regex("^[^\\p{L}\\p{N}]+").replace(label, "").trim().ifEmpty { label }
+
+    /** The Docs page that stands for [page]: a project page (pj-*) for the Docs leaf whose `project` it is; a category page (cat-*) for the Docs group of that name. */
+    fun docsOf(page: NavPage, docs: List<NavPage>, projectOf: (String) -> String): NavPage? = when {
+        page.id.startsWith("cat-") -> docs.firstOrNull { it.pages.isNotEmpty() && plain(it.label) == plain(page.label) }
+        else -> docs.flatMap { listOf(it) + it.pages }.firstOrNull { projectOf(it.id).isNotBlank() && projectOf(it.id) == page.id }
+    }
+
+    /** [page] (and the pages below it) drawn with its Docs page's label, icon and emoji_only; a page with no Docs page is returned as it is. */
+    fun chip(page: NavPage, docs: List<NavPage>, projectOf: (String) -> String): NavPage {
+        val d = docsOf(page, docs, projectOf)
+        val own = if (d == null) page else page.copy(label = d.label, icon = d.icon, emojiOnly = d.emojiOnly)
+        return own.copy(pages = page.pages.map { chip(it, docs, projectOf) })
+    }
+
+    /** The live declaration's chip (ProjectsFragment). */
+    fun chip(page: NavPage): NavPage = chip(page, Declarations.projectsDocsPages) { ProjectsNav.str(ProjectsNav.attrs(it), "project") }
 }
 
 /**
