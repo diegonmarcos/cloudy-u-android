@@ -22,7 +22,7 @@ class UnreadFilters2195Test {
         assertEquals(setOf(ListFilter.STARRED), v.toggled(ListFilter.UNREAD_MAILS).filters)
     }
 
-    @Test fun `only Unread Mails narrows the shape; Unread Groups is today's behaviour`() {
+    @Test fun `only Unread Mails narrows the shape, Unread Groups is today's behaviour`() {
         assertFalse(ListView(filters = setOf(ListFilter.UNREAD)).shape().unreadMails)
         assertTrue(ListView(filters = setOf(ListFilter.UNREAD_MAILS)).shape().unreadMails)
     }
