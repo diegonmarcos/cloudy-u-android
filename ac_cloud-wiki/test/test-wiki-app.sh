@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # (#2147 live proof, step 1: tester-only edit; it starts the wiki Ship run, which must finish while the older check runs are cancelled)
+# (#2147 live proof, step 2: second push right behind step 1)
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║ test-wiki-app — Cloud Wiki (#1778), statically                    ║
 # ╚══════════════════════════════════════════════════════════════════╝
