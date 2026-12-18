@@ -661,7 +661,7 @@ class InboxViewModel(
                 snoozed = repo.observeActiveSnoozed(),
                 fallbackAccountId = { store.load()?.id },
                 read = { accountId, folders, threadKey -> repo.observeThreadEmails(accountId, folders, threadKey) },
-            ).combine(unreadMailsNow) { live, onlyUnread ->
+            ).combine(unreadMailsOnly) { live, onlyUnread ->
                 if (onlyUnread) live.mapValues { (_, members) -> members.filter { !it.isSeen } } else live
             }.combine(readMailsOnly) { live, onlyRead ->
                 if (onlyRead) live.mapValues { (_, members) -> members.filter { it.isSeen } } else live
