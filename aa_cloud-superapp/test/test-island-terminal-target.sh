@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tester: the dynamic-island pill opens a FLEET terminal, resolved from the
+# Tester: the Island Glowbar Card pill opens a FLEET terminal, resolved from the
 # declaration, and names no upstream package id (#675).
 #
 # THE FAILURE THIS EXISTS FOR.
@@ -19,7 +19,7 @@
 #
 # The dispatcher is reached through the BuildConfig field the gradle file bakes
 # the declaration into, not through a function or class name, so renaming
-# dispatchDynamicIslandAction cannot make this go quiet. T2 scopes its assertion
+# dispatchIslandGlowbarCardAction cannot make this go quiet. T2 scopes its assertion
 # to that one function's BODY with awk rather than grepping the file: `extapp` and
 # launchExternalApp both appear a dozen times elsewhere in ShellActivity, so a
 # whole-file grep would pass with the branch deleted.

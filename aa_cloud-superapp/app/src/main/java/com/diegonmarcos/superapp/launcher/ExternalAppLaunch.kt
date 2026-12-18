@@ -32,8 +32,8 @@ object ExternalAppLaunch {
     }
 }
 
-/** What the second toolbar pill (the Dynamic Island) does, from ui.dynamic_island_action (BuildConfig): `app:<pkg>`, `extapp:<id>[/fork]`, `shortcut:<id>`. */
-object DynamicIslandAction {
+/** What the second toolbar pill (the Island Glowbar Card) does, from ui.dynamic_island_action (BuildConfig): `app:<pkg>`, `extapp:<id>[/fork]`, `shortcut:<id>`. */
+object IslandGlowbarCardAction {
 
     fun dispatch(
         ctx: Context, launchExternalApp: (String) -> Unit, shortcut: (String) -> Unit,

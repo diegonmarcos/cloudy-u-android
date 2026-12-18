@@ -74,7 +74,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Samsung One-UI-style now-playing controls popup, anchored under
- * the music mini-island. Three rows:
+ * the Island Media Card. Three rows:
  *   1. App icon (left, 48dp — tap → open the playing app) + title
  *      stack (title + artist).
  *   2. SeekBar progress with elapsed / total time underneath.

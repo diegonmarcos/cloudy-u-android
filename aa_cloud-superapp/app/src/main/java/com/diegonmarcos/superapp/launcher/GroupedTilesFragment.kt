@@ -182,6 +182,10 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             }
         }
         // #1860 home shortcuts are no longer drawn here: they are filed into the Phone page's folders (pins/PinnedFolders).
+        // ── #2173 Last Apps: after the declared groups (Projects is the last), before Actions (CloudLastApps.order) ──
+        if (sectionId == "cloud") item(key = "g:lastapps") {
+            Column { GroupTitle(CloudLastApps.TITLE); CloudLastAppsRows() }
+        }
         // ── Actions, after the declared groups ──
         if (sectionId == "cloud") {
             val actions = GroupedTilesFragment.starActions()

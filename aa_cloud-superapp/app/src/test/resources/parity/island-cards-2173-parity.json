@@ -1,0 +1,25 @@
+{
+  "_doc": "#2173 field parity: the two Home islands as the PREVIOUS version declared them (names MusicIsland and DynamicIsland), recorded before the rename. The rename changes names only: every member, parameter, size and config field below must still exist under the new name.",
+  "island_media_card": {
+    "previous_name": "MusicIsland",
+    "state_class_previous": "MusicIslandState",
+    "state_members": ["playing"],
+    "now_playing_line_fields": ["pkg", "title"],
+    "composable_params": ["state", "onTap", "modifier"],
+    "controller_previous": "MusicIslandController",
+    "controller_methods": ["resume", "pause"],
+    "layout_id_previous": "music_playing_island",
+    "layout_size_dp": [90, 16],
+    "inner_tags": ["musicicon", "musictitle"]
+  },
+  "island_glowbar_card": {
+    "previous_name": "DynamicIsland",
+    "composable_params": ["onTap", "modifier"],
+    "action_object_previous": "DynamicIslandAction",
+    "action_dispatch_params": ["ctx", "launchExternalApp", "shortcut", "action"],
+    "layout_id_previous": "dynamic_island",
+    "layout_size_dp": [120, 22],
+    "kept_config_fields": ["ui.dynamic_island_action", "ui._vocab_dynamic_island_action", "home_status_bar.toolbar_row[id=dynamic_island]"]
+  },
+  "retired_identifiers": ["MusicIsland", "DynamicIsland", "music_playing_island", "R.id.dynamic_island", "\"musicisland\"", "\"dynamicisland\""]
+}

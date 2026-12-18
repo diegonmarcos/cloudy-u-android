@@ -6,7 +6,7 @@
 # re-render ON MAIN → three "Input dispatching timed out" ANRs. Fixed for the
 # shade alone. Then 2026-09-19: the launcher crash-LOOPED — the ANR trace's
 # main thread sat in Samsung Knox's ApplicationPolicy.getApplicationIconFromDb
-# (seconds PER ICON), fed by the music island (per playback callback!), the
+# (seconds PER ICON), fed by the Island Media Card (per playback callback!), the
 # apps grid's curated fallbacks, and the smart folders. The lesson is not
 # "cache one call site": it is that PackageManager icon lookups are a
 # device-priced foreign API and exactly ONE file may pay it —
@@ -68,7 +68,7 @@ import os, sys
 root = sys.argv[1]
 sites = [
     "com/diegonmarcos/superapp/launcher/AggregatorNotify.kt",   # the shade (group avatars) moved out of the fragment
-    "com/diegonmarcos/superapp/media/MusicIslandUi.kt",
+    "com/diegonmarcos/superapp/media/IslandMediaCardUi.kt",
     "com/diegonmarcos/superapp/media/MusicControlsPopup.kt",
     "com/diegonmarcos/superapp/apps/PhoneSmartFolders.kt",
     "com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
@@ -80,7 +80,7 @@ for rel in sites:
         p.append("%s no longer uses AppIconCache" % rel.split("/")[-1])
 print("; ".join(p) or "OK")
 PY
-)" "shade, music island+popup, smart folders and apps grid all use AppIconCache"
+)" "shade, Island Media Card+popup, smart folders and apps grid all use AppIconCache"
 
 echo
 echo "== RESULT: $PASS passed, $FAIL failed =="

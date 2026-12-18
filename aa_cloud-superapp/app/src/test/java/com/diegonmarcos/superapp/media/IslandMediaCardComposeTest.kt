@@ -18,36 +18,36 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The music mini-island in Compose.
+ * The Island Media Card in Compose.
  *   M1 idle: the black pill is there and tappable, with no title and no icon
  *   M2 playing: the title is drawn
  *   M3 a tap reports once
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
-class MusicIslandComposeTest : KitPageHarness() {
+class IslandMediaCardComposeTest : KitPageHarness() {
 
-    private fun show(state: MusicIslandState, onTap: () -> Unit = {}) {
+    private fun show(state: IslandMediaCardState, onTap: () -> Unit = {}) {
         ShellFxState.frozen = true
-        showKit { Box(Modifier.size(90.dp, 16.dp)) { MusicIsland(state, onTap) } }
+        showKit { Box(Modifier.size(90.dp, 16.dp)) { IslandMediaCard(state, onTap) } }
     }
 
     @Test fun `M1 idle pill has no title`() {
-        show(MusicIslandState())
-        compose.onNodeWithTag("musicisland").assertExists()
+        show(IslandMediaCardState())
+        compose.onNodeWithTag("islandmediacard").assertExists()
         compose.onAllNodesWithTag("musictitle", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test fun `M2 playing shows the title`() {
-        val s = MusicIslandState().also { it.playing = NowPlayingLine("com.example.nope", "Artist — Song") }
+        val s = IslandMediaCardState().also { it.playing = NowPlayingLine("com.example.nope", "Artist — Song") }
         show(s)
         compose.onNodeWithTag("musictitle", useUnmergedTree = true).assertExists()
     }
 
     @Test fun `M3 a tap reports once`() {
         var taps = 0
-        show(MusicIslandState()) { taps++ }
-        compose.onNodeWithTag("musicisland").performClick()
+        show(IslandMediaCardState()) { taps++ }
+        compose.onNodeWithTag("islandmediacard").performClick()
         assertEquals(1, taps)
     }
 }

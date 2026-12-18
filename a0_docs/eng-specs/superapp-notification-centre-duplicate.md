@@ -15,7 +15,7 @@ longer resolve — the deleted file is gone and `ShellActivity.kt` has moved.
 |---|---|
 | Renderer | `aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/notificationcenter/NotificationCenterFragment.kt:35` |
 | Added by | `ShellActivity.openNotificationCenter()` — `ShellActivity.kt:2080`, commits the fragment at `ShellActivity.kt:2087` into `R.id.overlay_container` |
-| Reached from | `ShellActivity.kt:1161` (dynamic-island tap, when `ui.dynamic_island_action == "notifications"`) and `ShellActivity.kt:2009` (home action `open_notification_center`) |
+| Reached from | `ShellActivity.kt:1161` (Island Glowbar Card tap, when `ui.dynamic_island_action == "notifications"`) and `ShellActivity.kt:2009` (home action `open_notification_center`) |
 | Data | `com.diegonmarcos.superapp.core.NotificationStore` — read at `NotificationCenterFragment.kt:84`. Producers: `App.detectVersionBump` (`App.kt:166`) and `CrashLogger` (`CrashLogger.kt:84`) |
 | Side effect on open | `NotificationManager.cancelAll()` — `NotificationCenterFragment.kt:82` |
 | Extra it owns alone | the live "Cloud SA - KDE" status badge, `NotificationCenterFragment.kt:204` (added deliberately in `d239ad2c2`) |
@@ -127,12 +127,12 @@ needed* was taken, in one commit.
 
 **Deleted.** `notificationcenter/NotificationCenterFragment.kt`;
 `ShellActivity.openNotificationCenter()`; its two call sites (the
-dynamic-island `"notifications"` branch and the `open_notification_center`
+Island Glowbar Card `"notifications"` branch and the `open_notification_center`
 home action); the import in `ShellActivity.kt`; a dead
 `NotificationCenterFragment` import in `AggregatorStackFragment.kt` that this
 diagnosis had not noticed.
 
-**Declared.** `notifications` is gone from the dynamic-island vocabulary, and
+**Declared.** `notifications` is gone from the Island Glowbar Card vocabulary, and
 that vocabulary is now DATA rather than prose: `ui._vocab_dynamic_island_action`
 lists the supported forms and `app/build.gradle` validates the value against it.
 The `?: 'notifications'` default in `app/build.gradle` and the

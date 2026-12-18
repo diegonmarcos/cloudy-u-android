@@ -240,11 +240,11 @@
                     android:importantForAccessibility="no" />
             </FrameLayout>
 
-            <!-- Music-playing mini-island: a ComposeView (media/MusicIslandUi.kt), the small black pill above the main
-                 Dynamic Island that shows the playing app's icon, a scrolling title and a thin wave while a media session
-                 is PLAYING. MusicIslandController sets its content on first resume; tap opens the controls popup. -->
+            <!-- Island Media Card: a ComposeView (media/IslandMediaCardUi.kt), the small black pill above the main
+                 Island Glowbar Card that shows the playing app's icon, a scrolling title and a thin wave while a media session
+                 is PLAYING. IslandMediaCardController sets its content on first resume; tap opens the controls popup. -->
             <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/music_playing_island"
+                android:id="@+id/island_media_card"
                 android:layout_width="90dp"
                 android:layout_height="16dp"
                 android:layout_gravity="top|center_horizontal"
@@ -252,7 +252,7 @@
                 android:clickable="true"
                 android:focusable="true" />
 
-            <!-- Apple-style centered "Dynamic Island" pill. Anchored to the
+            <!-- Apple-style centered "Island Glowbar Card" pill. Anchored to the
                  toolbar center via gravity; lives between the hamburger
                  (left, drawer toggle) and the action items (right, Back).
                  Half the width / height of where the old search trigger
@@ -260,7 +260,7 @@
                  future status surfaces (sync state, notifications, etc.)
                  can swap into it. -->
             <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/dynamic_island"
+                android:id="@+id/island_glowbar_card"
                 android:layout_width="120dp"
                 android:layout_height="22dp"
                 android:layout_gravity="center" />

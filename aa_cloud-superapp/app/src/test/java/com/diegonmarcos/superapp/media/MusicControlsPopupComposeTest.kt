@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * #773 — the now-playing card (tap the music mini-island) in Compose, was an inflated MaterialCardView in a PopupWindow.
+ * #773 — the now-playing card (tap the Island Media Card) in Compose, was an inflated MaterialCardView in a PopupWindow.
  *
  *   P1 idle: "Nothing playing", the streaming apps' quick-launch strip, an inert progress bar
  *   P2 the card is the compact landscape box (fixed height, nearly the screen wide)

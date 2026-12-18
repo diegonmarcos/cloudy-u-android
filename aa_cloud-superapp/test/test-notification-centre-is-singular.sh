@@ -44,7 +44,7 @@ for f in "$BJ" "$MANIFEST" "$GRADLE"; do
 done
 [ -d "$SRC" ] || { echo "ERROR: app sources not found at $SRC" >&2; exit 2; }
 
-echo "== the dynamic-island vocabulary is declared, and every form it offers has a branch =="
+echo "== the Island Glowbar Card vocabulary is declared, and every form it offers has a branch =="
 
 # T1. The vocabulary is DATA (build.json::ui._vocab_dynamic_island_action). The
 # dispatcher is resolved from the BuildConfig field the gradle file bakes that

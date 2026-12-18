@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Roundy-rectangle surface for the music-controls popup. Same
-     black-with-violet-hairline visual language as bg_dynamic_island,
+     black-with-violet-hairline visual language as bg_island_glowbar_card,
      but a moderate 20dp corner radius so the card reads as a rounded
      rectangle (not a fully-rounded pill). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"

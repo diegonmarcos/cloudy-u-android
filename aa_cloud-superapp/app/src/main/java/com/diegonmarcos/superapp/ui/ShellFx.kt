@@ -43,8 +43,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /*
- * The shell's decorative layers, drawn in Compose: the galaxy backdrop behind everything, the Dynamic Island's four-channel
- * wave and its prismatic neon frame, and the thin line behind the music mini-island. They were four hand-written Views
+ * The shell's decorative layers, drawn in Compose: the galaxy backdrop behind everything, the Island Glowbar Card's four-channel
+ * wave and its prismatic neon frame, and the thin line behind the Island Media Card. They were four hand-written Views
  * (GalaxyBackdropView, IslandWaveView, PrismaticShimmerView, WaveLineView), each with its own ValueAnimator, attach/detach
  * bookkeeping and a public applyXPref() the Configs page had to find by id to reach. Here each is one composable on a frame
  * clock, and the three Configs switches are state ([ShellFxState]) the layers read, so a flip reaches them with no lookup.
@@ -188,7 +188,7 @@ fun GalaxyBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
     }
 }
 
-// ── Dynamic Island wave ────────────────────────────────────────────────────────
+// ── Island Glowbar Card wave ────────────────────────────────────────────────────────
 
 /** One channel: three harmonics and a slow amplitude modulator. list[0] paints FIRST (back), list[3] LAST (front). */
 private class Wave(
@@ -290,10 +290,10 @@ fun PrismaticShimmer(modifier: Modifier = Modifier.fillMaxSize(), cornerRadiusDp
     }
 }
 
-// ── Music mini-island line ─────────────────────────────────────────────────────
+// ── Island Media Card line ─────────────────────────────────────────────────────
 
 /**
- * Thin scrolling-sinusoid line behind the music mini-island: the sum of a slow body wave and a fast carrier, so it beats
+ * Thin scrolling-sinusoid line behind the Island Media Card: the sum of a slow body wave and a fast carrier, so it beats
  * and "breathes" without competing with the marquee text. A different visual language from [IslandWave] on purpose.
  */
 @Composable
@@ -322,7 +322,7 @@ fun WaveLine(modifier: Modifier = Modifier.fillMaxSize()) {
     }
 }
 
-// ── Dynamic Island (the second toolbar pill) ───────────────────────────────────
+// ── Island Glowbar Card (the second toolbar pill) ───────────────────────────────────
 
 /**
  * The centre pill of the toolbar: black with a faint violet hairline, the island wave inside it and the prismatic neon
@@ -333,10 +333,10 @@ fun WaveLine(modifier: Modifier = Modifier.fillMaxSize()) {
  * that the pill was pushed under the (taller, higher-elevation) Compose status strip, which then ate the tap.
  */
 @Composable
-fun DynamicIsland(onTap: () -> Unit, modifier: Modifier = Modifier.fillMaxSize()) {
+fun IslandGlowbarCard(onTap: () -> Unit, modifier: Modifier = Modifier.fillMaxSize()) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     androidx.compose.foundation.layout.Box(
-        modifier.testTag("dynamicisland")
+        modifier.testTag("islandglowbarcard")
             .background(Color.Black, pill).border(1.dp, Color(0x55B794F4), pill)
             .clickable(onClick = onTap),
     ) {

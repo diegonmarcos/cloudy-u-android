@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apple-style Dynamic Island pill for the activity toolbar center.
+<!-- Apple-style Island Glowbar Card pill for the activity toolbar center.
      Pure black surface with a faint violet hairline so it reads as
      a separate "chip" against the toolbar's already-glassmorphic
      background, NOT the same colour as the toolbar itself. -->

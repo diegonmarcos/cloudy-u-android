@@ -4,7 +4,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 
 /**
- * Drives the music-playing mini-island above the Dynamic Island, extracted from
+ * Drives the Island Media Card above the Island Glowbar Card, extracted from
  * MainActivity. Owns the [NowPlayingMonitor] + [MusicControlsPopup]; the Activity
  * just calls [resume]/[pause] from its lifecycle and hands over the island's
  * ComposeView (declared in activity_main.xml, found by the Activity).
@@ -13,13 +13,13 @@ import androidx.compose.ui.platform.ComposeView
  * lighting up (icon + marquee title + wave) when a media session is PLAYING.
  * Tap -> a Samsung-style controls popup anchored under the island.
  */
-class MusicIslandController(private val activity: AppCompatActivity, private val island: ComposeView?) {
+class IslandMediaCardController(private val activity: AppCompatActivity, private val island: ComposeView?) {
 
     // Lazy: allocate the MediaSessionManager binder + listener only once the
     // activity is actually visible (first resume).
     private var monitor: NowPlayingMonitor? = null
     private var popup: MusicControlsPopup? = null
-    private val state = MusicIslandState()
+    private val state = IslandMediaCardState()
 
     fun resume() {
         if (island == null) return
@@ -27,7 +27,7 @@ class MusicIslandController(private val activity: AppCompatActivity, private val
         if (monitor == null) {
             island.setContent {
                 com.diegonmarcos.superapp.uikit.CloudKitTheme(com.diegonmarcos.superapp.ui.LauncherPalette.kit(activity)) {
-                    MusicIsland(state, onTap = {
+                    IslandMediaCard(state, onTap = {
                         // activeController, not currentController: a PAUSED player is
                         // still a live session, so its transport (prev/play/next/seek)
                         // stays reachable from the card instead of going dead.

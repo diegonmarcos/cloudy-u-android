@@ -1,6 +1,6 @@
 ╔══════════════════════════════════════════════════════════════════════════════════╗
 ║  BOTTOM NAV  [Inboxes] [Infos] [⌂ Home] [Suite] [Labs]                        ║
-║  GLOBAL CHROME: Drawer (← swipe) · Toolbar (Dynamic Island · Search · Mode)   ║
+║  GLOBAL CHROME: Drawer (← swipe) · Toolbar (Island Glowbar Card · Search · Mode)   ║
 ║  HOME GESTURES (onehand.home_swipes + shape_gestures): UP Cloud·Apps · DOWN L Notify · DOWN R Quick Actions ║
 ║  SWIPE WALK (circular L→R, ui.swipe_walk): see build.json; no Home-Apps sheet any more║
 ║  (the stale Home-Apps sheet was removed: its Cloud tab was Cloud·Apps itself)    ║
@@ -57,6 +57,11 @@ BOTTOM NAV — 5 AGGREGATOR SECTIONS
 [3] HOME  ── master index ─────────────────────────────────────────────────────────
     Master tile grid (all other sections as icon tiles)
     Swipe UP  → page:cloud/apps   (Cloud > Apps, the one Apps page)
+          Cloud > Apps rows, top to bottom: the Quickmarks groups (the last is Projects), Last Apps (#2173: the 28 most recently
+          opened apps from the phone's usage history, each marked Cloud or Phone with its last-opened time, tap opens), Actions,
+          All Apps, Smart Folders.
+    Home islands (#2173): the media pill above the toolbar is the Island Media Card (R.id.island_media_card); the centre pill
+          below it is the Island Glowbar Card (R.id.island_glowbar_card).
     Swipe DOWN → page:communication/my-rss   (Notify)
 
 [4] SUITE  ── tab-split aggregator (SuiteCloudPhoneTabsFragment) ─────────────────
@@ -255,9 +260,9 @@ Drawer (← swipe) ── HomeDrawerFragment
   + main-menu entries (ui.main_menu) — incl. Search ML, Search CGC below the Profile badge
   Bottom-nav sections (ui.bottom_nav order, label+icon from ui.sections) + Labs + Configs, each with 2-level expand
 
-Dynamic Island pill ── toolbar
+Island Glowbar Card pill ── toolbar
   Tap → opens Cloud MyTerminal (extapp:cloud-myterminal) per ui.dynamic_island_action
-        SECOND pill. The first is the now-playing mini-island (music_playing_island),
+        SECOND pill. The first is the Island Media Card (island_media_card),
         whose tap target is the package holding the live media session.
 
 Search sheet ── SearchSheetFragment (scope chips)

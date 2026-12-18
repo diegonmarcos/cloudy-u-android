@@ -12,7 +12,7 @@ import org.json.JSONArray
  *  - `shade`: the app's own posted notifications as the notification centre holds them ([BackgroundSection.liveCards]: the
  *    listener for other apps, this app's NotificationManager, the Background Apps hub card for the app), i.e. exactly what its
  *    real Android notification shows. Running (`posted`) = at least one ongoing / foreground / hub card of the app is posted.
- *  - `media_hub`: [com.diegonmarcos.superapp.media.MediaHub.state], the session the Media badge and the Media Island drive.
+ *  - `media_hub`: [com.diegonmarcos.superapp.media.MediaHub.state], the session the Media badge and the Island Media Card drive.
  *    Running (`media_playing`) = the target session plays and its package is declared (Spotify, Tidal).
  * A card whose app does not run is the same card, gray, titled by its declared `idle` text.
  *

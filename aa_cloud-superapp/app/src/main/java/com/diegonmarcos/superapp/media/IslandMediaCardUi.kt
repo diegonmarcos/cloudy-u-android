@@ -37,24 +37,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /*
- * The music mini-island above the Dynamic Island, in Compose: a small black pill, always there, that lights up (the playing
+ * The Island Media Card above the Island Glowbar Card, in Compose: a small black pill, always there, that lights up (the playing
  * app's icon on the left, the song title scrolling on the right, a thin wave behind both) while a media session is PLAYING.
- * It was a FrameLayout + ImageView + TextView in activity_main.xml, driven by MusicIslandController through findViewById.
+ * It was a FrameLayout + ImageView + TextView in activity_main.xml, driven by IslandMediaCardController through findViewById.
  */
 
 /** What the island shows: [pkg] is the playing app (its icon), [title] the "artist - song" line. Null = idle. */
 data class NowPlayingLine(val pkg: String, val title: String)
 
 /** The island's one piece of state. */
-class MusicIslandState {
+class IslandMediaCardState {
     var playing by mutableStateOf<NowPlayingLine?>(null)
 }
 
 @Composable
-fun MusicIsland(state: MusicIslandState, onTap: () -> Unit, modifier: Modifier = Modifier.fillMaxSize()) {
+fun IslandMediaCard(state: IslandMediaCardState, onTap: () -> Unit, modifier: Modifier = Modifier.fillMaxSize()) {
     val pill = RoundedCornerShape(50)
     Box(
-        modifier.testTag("musicisland").background(Color.Black, pill).border(1.dp, Color(0x55B794F4), pill)
+        modifier.testTag("islandmediacard").background(Color.Black, pill).border(1.dp, Color(0x55B794F4), pill)
             .clickable(onClick = onTap),
     ) {
         val now = state.playing ?: return@Box

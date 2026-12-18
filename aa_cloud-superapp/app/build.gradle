@@ -411,7 +411,7 @@ def lastAppsLimit    = ((suiteLastApps.limit ?: 12) as Number).intValue()
 def islandVocab = buildJson.ui._vocab_dynamic_island_action
 if (!islandVocab) throw new GradleException(
     "build.json::ui._vocab_dynamic_island_action is missing. It is the declared " +
-    "vocabulary of dynamic-island tap targets; without it there is nothing to " +
+    "vocabulary of Island Glowbar Card tap targets; without it there is nothing to " +
     "validate ui.dynamic_island_action against, and an unsupported form would " +
     "reach the runtime unchecked.")
 def dynamicIslandAction = buildJson.ui.dynamic_island_action?.toString()?.trim()
@@ -428,7 +428,7 @@ if (!islandVocab.any { it.toString() == islandScheme }) throw new GradleExceptio
     "build.json::ui.dynamic_island_action = '${dynamicIslandAction}' uses scheme " +
     "'${islandScheme}', which is not among the declared schemes ${islandVocab}. " +
     "Adding one means adding it to ui._vocab_dynamic_island_action AND giving it " +
-    "a branch in ShellActivity.dispatchDynamicIslandAction — a scheme with no " +
+    "a branch in ShellActivity.dispatchIslandGlowbarCardAction — a scheme with no " +
     "branch is a dead tap, which is how 'notifications' outlived the surface it opened.")
 // Maps BuildConfig fields used to live here; moved to libs:maps in the
 // libs:maps lift. app/ no longer reads build.json::ui.maps_* — every

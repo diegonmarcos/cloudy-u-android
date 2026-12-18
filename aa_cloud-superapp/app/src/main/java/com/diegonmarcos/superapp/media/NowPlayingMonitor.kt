@@ -16,7 +16,7 @@ import android.os.Looper
  * BATTERY_STATUS_FULL-equivalent of "music is playing right now"
  * sense (any media session whose PlaybackState is STATE_PLAYING).
  * Used by [MainActivity] to drive the equalizer-bars view above
- * the Dynamic Island.
+ * the Island Glowbar Card.
  *
  * Permission model:
  *   [MediaSessionManager.getActiveSessions] requires the caller

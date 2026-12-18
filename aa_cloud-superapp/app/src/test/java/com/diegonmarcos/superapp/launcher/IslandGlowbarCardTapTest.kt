@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.BuildConfig
-import com.diegonmarcos.superapp.ui.DynamicIsland
+import com.diegonmarcos.superapp.ui.IslandGlowbarCard
 import com.diegonmarcos.superapp.ui.KitPageHarness
 import com.diegonmarcos.superapp.ui.ShellFxState
 import org.junit.Assert.assertEquals
@@ -29,7 +29,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * The second toolbar pill (the Dynamic Island), which opens the terminal. It broke after the Compose port in two ways, and
+ * The second toolbar pill (the Island Glowbar Card), which opens the terminal. It broke after the Compose port in two ways, and
  * both are pinned here:
  *   D1 a tap on the pill reaches its handler (the pill owns its click; it no longer depends on layers letting it through)
  *   D2 the declared action (`ui.dynamic_island_action`, today extapp:cloud-myterminal) starts the terminal's launch intent
@@ -37,13 +37,13 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
-class DynamicIslandTapTest : KitPageHarness() {
+class IslandGlowbarCardTapTest : KitPageHarness() {
 
     @Test fun `D1 a tap on the pill fires its handler`() {
         ShellFxState.frozen = true
         var taps = 0
-        showKit { Box(Modifier.size(120.dp, 22.dp)) { DynamicIsland(onTap = { taps++ }) } }
-        compose.onNodeWithTag("dynamicisland").assertIsDisplayed().performClick()
+        showKit { Box(Modifier.size(120.dp, 22.dp)) { IslandGlowbarCard(onTap = { taps++ }) } }
+        compose.onNodeWithTag("islandglowbarcard").assertIsDisplayed().performClick()
         assertEquals(1, taps)
         ShellFxState.frozen = false
     }
@@ -71,8 +71,8 @@ class DynamicIslandTapTest : KitPageHarness() {
         // The same wiring ShellActivity gives the pill.
         showKit {
             Box(Modifier.size(120.dp, 22.dp)) {
-                DynamicIsland(onTap = {
-                    DynamicIslandAction.dispatch(
+                IslandGlowbarCard(onTap = {
+                    IslandGlowbarCardAction.dispatch(
                         app,
                         launchExternalApp = { id -> ExternalAppLaunch.launchInstalled(app, Sections.externalApp(id)!!, null, null) },
                         shortcut = {},
@@ -80,7 +80,7 @@ class DynamicIslandTapTest : KitPageHarness() {
                 })
             }
         }
-        compose.onNodeWithTag("dynamicisland").performClick()
+        compose.onNodeWithTag("islandglowbarcard").performClick()
         val started = shadowOf(app).nextStartedActivity
         assertNotNull("tapping the island started nothing", started)
         assertEquals(pkg, started.component?.packageName ?: started.`package`)

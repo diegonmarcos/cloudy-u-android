@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * #1635 - the Media Island controls and the persistent Media badge drive the session through ONE layer (MediaHub).
+ * #1635 - the Island Media Card controls and the persistent Media badge drive the session through ONE layer (MediaHub).
  *
  *   H1 controls dispatch to the right session: the picked one, else a playing Tidal / Spotify, else any playing one
  *   H2 the #1648 held-source rule is kept: a paused Telegram / browser session is never the target, a paused Spotify is

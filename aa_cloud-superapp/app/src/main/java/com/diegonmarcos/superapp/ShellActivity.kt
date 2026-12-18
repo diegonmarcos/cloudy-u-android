@@ -44,7 +44,7 @@ import com.diegonmarcos.superapp.onehand.ArcMenu
 import com.diegonmarcos.superapp.onehand.CanopusStar
 import com.diegonmarcos.superapp.onehand.CircularMenu
 import com.diegonmarcos.superapp.onehand.SiriusStar
-import com.diegonmarcos.superapp.media.MusicIslandController
+import com.diegonmarcos.superapp.media.IslandMediaCardController
 
 import com.diegonmarcos.superapp.shell.SuppressHorizontalSwipe
 
@@ -507,7 +507,7 @@ open class ShellActivity : AppCompatActivity(),
             starsReady = true
             refreshStars()
 
-            // The top row is Compose (ui/ShellToolbar.kt): hamburger | island | Back, no ActionBar. The Dynamic Island carries
+            // The top row is Compose (ui/ShellToolbar.kt): hamburger | island | Back, no ActionBar. The Island Glowbar Card carries
             // identity instead of a title. Search lives in the Home Apps page, not here.
             findViewById<androidx.compose.ui.platform.ComposeView>(R.id.toolbar)?.setContent {
                 com.diegonmarcos.superapp.uikit.CloudKitTheme(com.diegonmarcos.superapp.ui.LauncherPalette.kit(this)) {
@@ -559,13 +559,13 @@ open class ShellActivity : AppCompatActivity(),
                 topOrbTarget().takeIf { t -> t.isNotBlank() }?.let { t -> onTileClicked(t) }
             }
             bindTopOrb()
-            // Bind the central Dynamic Island label — "{INITIALS} · {Mode}".
+            // Bind the central Island Glowbar Card label — "{INITIALS} · {Mode}".
             // Updated whenever onPrepareOptionsMenu fires (mode toggle,
             // back-stack change, drawer open) AND after a profile edit.
-            refreshDynamicIsland()
+            refreshIslandGlowbarCard()
             // Tap the SECOND toolbar pill → fire whatever
             // `ui.dynamic_island_action` resolves to. (The FIRST pill is
-            // music_playing_island, the now-playing mini-island; its target
+            // island_media_card, the Island Media Card; its target
             // is the package that owns the live media session, so it is
             // discovered at runtime and is not declarable.) The declared
             // value is `extapp:cloud-myterminal`, which opens Cloud
@@ -574,10 +574,10 @@ open class ShellActivity : AppCompatActivity(),
             // build.json::ui._vocab_dynamic_island_action and the build
             // fails on anything else. Parsed at runtime so editing
             // build.json + rebuilding is the only edit needed.
-            findViewById<androidx.compose.ui.platform.ComposeView>(R.id.dynamic_island)?.let { island ->
+            findViewById<androidx.compose.ui.platform.ComposeView>(R.id.island_glowbar_card)?.let { island ->
                 island.setContent {
                     com.diegonmarcos.superapp.uikit.KitDenseMaterial(androidx.compose.material3.MaterialTheme.colorScheme) {
-                        com.diegonmarcos.superapp.ui.DynamicIsland(onTap = { Haptics.tap(island); dispatchDynamicIslandAction() })
+                        com.diegonmarcos.superapp.ui.IslandGlowbarCard(onTap = { Haptics.tap(island); dispatchIslandGlowbarCardAction() })
                     }
                 }
             }
@@ -1173,7 +1173,7 @@ open class ShellActivity : AppCompatActivity(),
     /** dp → px convenience for chrome math. */
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-    /** Parse the island action (launcher/DynamicIslandAction reads it) and dispatch. Formats:
+    /** Parse the island action (launcher/IslandGlowbarCardAction reads it) and dispatch. Formats:
      *   • `app:<packageName>`  → launch that app's main activity. For a
      *     THIRD-PARTY package, whose id is the only handle we have on it.
      *   • `extapp:<id>`        → resolve `id` in build.json::ui.external_apps
@@ -1196,8 +1196,8 @@ open class ShellActivity : AppCompatActivity(),
      *  fails the build on an absent, blank or unlisted value, so by the
      *  time this reads BuildConfig the value is already one of the
      *  branches below. */
-    private fun dispatchDynamicIslandAction() {
-        com.diegonmarcos.superapp.launcher.DynamicIslandAction.dispatch(
+    private fun dispatchIslandGlowbarCardAction() {
+        com.diegonmarcos.superapp.launcher.IslandGlowbarCardAction.dispatch(
             this, launchExternalApp = { launchExternalApp(it) }, shortcut = { handleShortcutById(it) },
         )
     }
@@ -1318,7 +1318,7 @@ open class ShellActivity : AppCompatActivity(),
 
     // ── NavHost view-mechanism (orchestrated by LauncherNavController) ───
     override fun navContext(): android.content.Context = this
-    override fun setSectionTitle(label: String) = Unit   // the bar carries no title; the Dynamic Island carries identity
+    override fun setSectionTitle(label: String) = Unit   // the bar carries no title; the Island Glowbar Card carries identity
     override fun invalidateMenu() = refreshToolbar()
     override fun dispatchTarget(target: String) = onTileClicked(target)
     override fun tabHaptic() = Haptics.tap(bottomNav)
@@ -2086,12 +2086,12 @@ open class ShellActivity : AppCompatActivity(),
         openSectionPage("config", "profile")
     }
 
-    /** Dynamic Island is now an [com.diegonmarcos.superapp.ui.IslandWave] (purely decorative
+    /** Island Glowbar Card is now an [com.diegonmarcos.superapp.ui.IslandWave] (purely decorative
      *  animated triple-sine waveform — Samsung-music-island vibe).
      *  The old "{INITIALS} · {Mode}" text label is gone, so this is
      *  intentionally a no-op kept on the existing call sites for any
      *  future re-introduction of text overlay. */
-    private fun refreshDynamicIsland() { /* no-op — see IslandWave */ }
+    private fun refreshIslandGlowbarCard() { /* no-op — see IslandWave */ }
 
     override fun onDrawerModeToggle() {
         // Flip global Apps↔Admin. Don't close the drawer — the user just
@@ -2099,7 +2099,7 @@ open class ShellActivity : AppCompatActivity(),
         // effect there, and may keep navigating from the drawer.
         Haptics.tap(drawerLayout)
         modePrefs.toggle()
-        refreshDynamicIsland()
+        refreshIslandGlowbarCard()
         // Bottom-nav icons can be mode-aware (Section.iconForMode); rebind
         // here so Infos/Tools switch glyphs immediately without waiting
         // for a process restart. Same data path drives the home_groups
@@ -2309,8 +2309,8 @@ open class ShellActivity : AppCompatActivity(),
 
     override fun navIsland() = if (::bottomNav.isInitialized) bottomNav else null
 
-    /** Music-playing mini-island controller (lazy: allocated on first resume). */
-    private val musicIsland by lazy { MusicIslandController(this, findViewById(R.id.music_playing_island)) }
+    /** Island Media Card controller (lazy: allocated on first resume). */
+    private val islandMediaCard by lazy { IslandMediaCardController(this, findViewById(R.id.island_media_card)) }
 
     // Foreground energy sampler — fine-resolution watchdog samples while
     // the screen is on / the app is resumed. Background coarse samples
@@ -2354,7 +2354,7 @@ open class ShellActivity : AppCompatActivity(),
         // backgrounded, and the system status bar / our strip need to
         // sync. Idempotent.
         applyLauncherChrome()
-        musicIsland.resume()
+        islandMediaCard.resume()
         // Kick a sample now + every 60s while resumed.
         energySamplerHandler.removeCallbacks(energySamplerRunnable)
         energySamplerHandler.post(energySamplerRunnable)
@@ -2384,7 +2384,7 @@ open class ShellActivity : AppCompatActivity(),
         com.diegonmarcos.superapp.devtools.DevControlBridge.unregister(this)
         com.diegonmarcos.superapp.updater.UpdateProgress.setListener(null)
         com.diegonmarcos.superapp.recovery.RecoveryBanner.detach()
-        musicIsland.pause()
+        islandMediaCard.pause()
         energySamplerHandler.removeCallbacks(energySamplerRunnable)
         idleHandler.removeCallbacks(idleRunnable)
         super.onPause()

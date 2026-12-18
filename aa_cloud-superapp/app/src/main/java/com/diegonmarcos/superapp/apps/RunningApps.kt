@@ -107,6 +107,13 @@ object RunningApps {
         return filter(last.entries.sortedByDescending { it.value }.map { it.key }, exclude)
     }
 
+    /** #2173 "Last Apps" with the time: MOVE_TO_FOREGROUND, last time per package, newest first, deduplicated and filtered. Same events as [lastOpened]. */
+    fun lastOpenedAt(events: List<Ev>, exclude: Set<String>): List<Pair<String, Long>> {
+        val last = HashMap<String, Long>()
+        for (e in events) if (e.type == UsageEvents.Event.MOVE_TO_FOREGROUND) last[e.pkg] = maxOf(last[e.pkg] ?: 0L, e.ts)
+        return last.entries.filter { it.key.isNotBlank() && it.key !in exclude }.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+
     private fun events(ctx: Context, from: Long, to: Long): List<Ev> {
         val u = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return emptyList()
         val out = ArrayList<Ev>()
@@ -147,5 +154,12 @@ object RunningApps {
     fun loadLastOpened(ctx: Context, exclude: Set<String>, windowDays: Int = 30): List<String> {
         val now = System.currentTimeMillis()
         return lastOpened(events(ctx, now - windowDays * 24L * 3_600_000L, now), excluded(ctx.packageName, homePackages(ctx), exclude))
+    }
+
+    /** #2173 Cloud > Apps > Last Apps: every app the phone's usage history shows opened in [windowDays], with the time, newest first
+     *  (fleet apps included; the launcher, System UI and this app are not). Blocking: call off the main thread. */
+    fun loadLastOpenedAt(ctx: Context, windowDays: Int = 30): List<Pair<String, Long>> {
+        val now = System.currentTimeMillis()
+        return lastOpenedAt(events(ctx, now - windowDays * 24L * 3_600_000L, now), excluded(ctx.packageName, homePackages(ctx)))
     }
 }
