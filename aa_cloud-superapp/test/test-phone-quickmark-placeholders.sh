@@ -159,7 +159,8 @@ fi
 echo "== T4: the ENUMERATED sections still hide what is not installed =="
 # Blast-radius guard. These paths must keep going through resolve(), whose
 # nullable return is what filters them.
-ENUM_FILTERS="$(grep -cF 'mapNotNull { resolve(it) }' "$FRAGMENT" || true)"
+# #2173: Last Apps reaches resolve() through the shared lastAppTiles(...) { resolve(it) } (it is a mapNotNull inside), so both forms count.
+ENUM_FILTERS="$(grep -cE "mapNotNull \{ resolve\(it\) \}|lastAppTiles\(.*\) \{ resolve\(it\) \}" "$FRAGMENT" || true)"
 if [ "${ENUM_FILTERS:-0}" -ge 2 ]; then
     ok "enumerated sections still filter through resolve() ($ENUM_FILTERS sites)"
 else
@@ -203,7 +204,7 @@ PHONEUI="$APP/app/src/main/java/com/diegonmarcos/superapp/apps/PhoneAppsUi.kt"
 [ -r "$PHONEUI" ] || { echo "FATAL: missing $PHONEUI"; exit 2; }
 # The tile builders are composables now: AppTile (this fragment) and ExpandedAppTile (PhoneAppsUi.kt, used by both
 # folder sheets). Each must register exactly ONE click target (combinedClickable/clickable) on its cell.
-for spec in "$FRAGMENT:private fun AppTile" "$PHONEUI:internal fun ExpandedAppTile"; do
+for spec in "$FRAGMENT:internal fun AppTile" "$PHONEUI:internal fun ExpandedAppTile"; do
     file="${spec%%:*}"; sig="${spec#*:}"
     BODY="$(python3 - "$file" "$sig" <<'PY'
 import sys, re
