@@ -57,7 +57,7 @@ class DeclaredProfileSync2166Test {
         assertTrue(p.changed.isEmpty()); assertEquals("config-v4-split", p.reactivate)
     }
 
-    @Test fun `no stored set at all: the tunnel that is up names the profile`() {
+    @Test fun `no stored set at all, the tunnel that is up names the profile`() {
         val p = DeclaredProfileSync.plan(declared(), a37, emptyMap(), "", "config-v4-split", setOf(lost, hub))
         assertEquals(listOf("config-v4-split"), p.changed); assertEquals("config-v4-split", p.reactivate)
         assertEquals(setOf("config-v4-split"), p.profiles.keys)

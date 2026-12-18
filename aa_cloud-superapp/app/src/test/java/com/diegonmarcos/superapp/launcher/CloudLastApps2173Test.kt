@@ -50,7 +50,7 @@ class CloudLastApps2173Test {
         assertTrue("same tile resolver and cap function", src("launcher/CloudLastApps.kt").contains("lastAppTiles(") && phone.contains("lastAppTiles("))
         // one line that scrolls sideways, one tile high: usageSection draws a TileStrip, which is a LazyRow of AppTile
         assertTrue(phone.contains("internal fun TileStrip(tag: String, content: LazyListScope.() -> Unit) {\n    LazyRow("))
-        assertTrue(phone.contains("TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = \"t:${a.pkg}\") { AppTile(a) } }"))
+        assertTrue(phone.contains("TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = \"t:\${a.pkg}\") { AppTile(a) } }"))
         // the fleet (Cloud) apps are not excluded here; Phone's page excludes them
         assertTrue(src("launcher/CloudLastApps.kt").contains("loadLastOpened(ctx, emptySet())"))
         // the old text-row path is gone
