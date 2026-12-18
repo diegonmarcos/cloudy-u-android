@@ -54,6 +54,16 @@ public val bottomNavItems: List<BottomNavItem> by lazy {
     }
 }
 
+/**
+ * #2183 the item of a declared section that is NOT on the bar (Mail, Alerts, Video): what the first row's dropdown does for it, built the
+ * way [bottomNavItems] builds a bar item. Null for an undeclared id or a section with no page.
+ */
+internal fun offBarItem(id: String): BottomNavItem? {
+    val page = mailNav.section(id)?.pages?.firstOrNull() ?: return null
+    return if (page.action.startsWith(LAUNCH_PREFIX)) BottomNavItem(id, BottomNavAction.LAUNCH, packageName = page.action.removePrefix(LAUNCH_PREFIX))
+    else BottomNavItem(id, BottomNavAction.DESTINATION, route = page.id)
+}
+
 private const val LAUNCH_PREFIX = "launch:"
 
 /** The destinations the bar owns: only these routes draw the bar. Everything else is a full-size

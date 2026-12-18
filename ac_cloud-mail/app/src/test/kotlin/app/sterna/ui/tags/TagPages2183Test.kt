@@ -143,4 +143,27 @@ class TagPages2183Test {
             assertEquals(id, first, section(id)["pages"]!!.jsonArray[0].jsonObject["id"]!!.jsonPrimitive.content)
         }
     }
+
+    // -- the first-row dropdown must never navigate to a row option as if it were a route (the emulator walk crashed on it) ----------
+
+    @Test fun `a page of a tag section opens its section, never a route of its own`() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.json").isFile && File(it, "app").isDirectory }
+        val bar = File(root, "app/src/main/kotlin/app/sterna/ui/MailBottomNav.kt").readText()
+        assertTrue(bar.contains("app.sterna.ui.tags.TagPages.of(e.sectionId) == null"))
+        val app = File(root, "app/src/main/kotlin/app/sterna/ui/SternaApp.kt").readText()
+        for (spec in TagPages.ALL) {
+            assertTrue("${spec.section} is a route", app.contains("composable(\"${spec.section}\")"))
+            for (row in spec.rows) for (o in row.options.filter { it.pageId != spec.section }) {
+                assertFalse("${o.pageId} is a row option, not a route", app.contains("composable(\"${o.pageId}\")"))
+            }
+        }
+    }
+
+    @Test fun `a section that left the bar is still opened from the dropdown`() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.json").isFile && File(it, "app").isDirectory }
+        val bar = File(root, "app/src/main/kotlin/app/sterna/ui/MailBottomNav.kt").readText()
+        assertTrue(bar.contains("?: offBarItem(e.sectionId)?.let { item ->"))
+        val nav = File(root, "app/src/main/kotlin/app/sterna/ui/BottomNav.kt").readText()
+        assertTrue(nav.contains("internal fun offBarItem(id: String): BottomNavItem?"))
+    }
 }

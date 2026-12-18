@@ -68,9 +68,14 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
         sections = mailNav.sections,  // #1483 every declared section, bar and off-bar
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
         onNavigate = { e ->
-            if (e.id != e.sectionId && subpageSection(e.id, mailNav.sections.associate { sec -> sec.id to sec.pages.map { it.id } }) == e.sectionId) {
+            // #2183 a page of Sender, Proj or Pipes is a row option of its section's route, never a route: the section opens and its strips take the pick.
+            if (e.id != e.sectionId && app.sterna.ui.tags.TagPages.of(e.sectionId) == null && subpageSection(e.id, mailNav.sections.associate { sec -> sec.id to sec.pages.map { it.id } }) == e.sectionId) {
                 if (e.id != currentRoute) nav.currentBackStackEntry?.navigateOnce { nav.navigate(e.id) }
             } else entries.firstOrNull { it.id == e.sectionId }?.let(tap)
+                // a section that left the bar (Mail, Alerts, Video) is still opened from the dropdown, exactly as its bar item was
+                ?: offBarItem(e.sectionId)?.let { item ->
+                    onItemTap(context, nav, item, currentRoute, leaveOnce, context.getString(missingResource(item.id)))
+                }
         },
         onAccount = account,
         onConfigs = { if (currentRoute != "settings") nav.currentBackStackEntry?.navigateOnce { nav.navigate("settings") } },
