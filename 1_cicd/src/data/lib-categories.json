@@ -27,7 +27,8 @@
     "launcher-onehand",
     "launcher-zoomies",
     "keyboard",
-    "clock-tools"
+    "clock-tools",
+    "proj-home"
    ]
   },
   {
@@ -114,7 +115,8 @@
     "pdf",
     "scanner",
     "odf",
-    "json-viewer", "json-canvas",
+    "json-viewer",
+    "json-canvas",
     "panoramaviewer",
     "cgc-3d",
     "cad-3dm",
