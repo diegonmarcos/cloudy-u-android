@@ -91,4 +91,33 @@ class MediaShadeCardTest {
         assertTrue(st.actions and PlaybackState.ACTION_SEEK_TO != 0L)
         assertEquals(listOf(MediaSessionMirror.ACTION_LIKE, MediaSessionMirror.ACTION_SHUFFLE), st.customActions.map { it.action })
     }
+
+    @Test fun s4_state_carries_update_time_and_transport_actions() {
+        val st = MediaSessionMirror.buildState(PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 5_000L, 1.5f, 777L).build(), false, false, false)
+        assertEquals(777L, st.lastPositionUpdateTime)
+        assertEquals(1.5f, st.playbackSpeed, 0f)
+        for (a in longArrayOf(PlaybackState.ACTION_PLAY, PlaybackState.ACTION_PAUSE, PlaybackState.ACTION_PLAY_PAUSE,
+            PlaybackState.ACTION_SKIP_TO_NEXT, PlaybackState.ACTION_SKIP_TO_PREVIOUS, PlaybackState.ACTION_SEEK_TO)) assertTrue(st.actions and a != 0L)
+    }
+
+    @Test fun s5_session_is_active_while_a_source_plays_and_inactive_when_it_ends() {
+        val srcSession = android.media.session.MediaSession(ctx, "src").also { it.isActive = true }
+        try {
+            val src = android.media.session.MediaController(ctx, srcSession.sessionToken)
+            val m = mirror()
+            m.sync(src)
+            assertTrue(m.session.isActive)
+            m.sync(null) // the source ended: the mirror goes inactive and MediaProxy posts the idle badge
+            assertTrue(!m.session.isActive)
+        } finally { srcSession.release() }
+    }
+
+    @Test fun s6_headset_and_card_buttons_are_forwarded_through_media_hub() {
+        val got = mutableListOf<Pair<com.diegonmarcos.superapp.media.MediaHub.Action, Long>>()
+        val m = MediaSessionMirror(ctx, { null }, {}, { a, _, ms -> got += a to ms }).also { mirrors += it }
+        m.callback.onPlay(); m.callback.onPause(); m.callback.onSkipToNext(); m.callback.onSkipToPrevious(); m.callback.onSeekTo(9_000L)
+        m.callback.onCustomAction(MediaSessionMirror.ACTION_SHUFFLE, null)
+        val A = com.diegonmarcos.superapp.media.MediaHub.Action
+        assertEquals(listOf(A.PLAY to 0L, A.PAUSE to 0L, A.NEXT to 0L, A.PREV to 0L, A.SEEK to 9_000L, A.SHUFFLE_ON to 0L), got)
+    }
 }
