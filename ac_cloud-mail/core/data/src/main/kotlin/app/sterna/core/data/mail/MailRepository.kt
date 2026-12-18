@@ -787,7 +787,7 @@ internal fun conversationSql(
     val notSnoozedOuter = notSnoozedSql("e")
     val having = if (unreadOnly) " HAVING MIN(seen) = 0" else ""
     // #2195 "Unread Mails": the group's count and unread figure cover its unread members only.
-    val countUnreadOnly = if (shape.unreadMails) " AND seen = 0" else ""
+    val countUnreadOnly = if (shape.unreadMails) " AND seen = 0" else if (shape.readMails) " AND seen = 1" else ""
     val orderBy = when (sort) {
         SortOrder.DATE_DESC -> "e.sortKey DESC"
         SortOrder.DATE_ASC -> "e.sortKey ASC"

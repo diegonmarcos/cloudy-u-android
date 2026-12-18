@@ -1361,6 +1361,9 @@
     </plurals>
     <string name="nav_bar_tasks">Tâches</string>
     <string name="nav_bar_contacts">Contacts</string>
+    <string name="nav_bar_sender">Sender</string>
+    <string name="nav_bar_proj">Proj</string>
+    <string name="nav_bar_pipes">Pipes</string>
     <string name="nav_tasks_not_installed">Cloud Tasks is not installed</string>
     <string name="nav_contacts_not_installed">Cloud Contacts is not installed</string>
     <string name="nav_cloud_chat_not_installed">Cloud Chat is not installed</string>

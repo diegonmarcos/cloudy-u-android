@@ -9,7 +9,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import java.io.File
 
-/** The bottom nav is the 7 items Mail, Alerts, Tasks, Home, Chat, Video, Contacts, in that order. */
+/** #2183 The bottom nav is the 7 items Sender, Proj, Pipes, Home, Task, Contacts, Chat, in that order; Mail, Alerts and Video left the bar and stay declared. */
 class BottomNavSevenItemsTest {
     private val ui by lazy {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.json").isFile && File(it, "app").isDirectory }
@@ -18,20 +18,33 @@ class BottomNavSevenItemsTest {
 
     @Test fun `seven items, in the owner's order`() {
         assertEquals(
-            listOf("mail", "rss", "tasks", "home", "chat", "video", "contacts"),
+            listOf("sender", "proj", "pipes", "home", "tasks", "contacts", "chat"),
             ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
     }
 
     @Test fun `each item has its own label and a section that says what it does`() {
         val sections = ui["sections"]!!.jsonArray.associateBy { it.jsonObject["id"]!!.jsonPrimitive.content }
-        for (id in listOf("mail", "rss", "tasks", "home", "chat", "video", "contacts")) {
+        for (id in listOf("sender", "proj", "pipes", "mail", "rss", "tasks", "home", "chat", "video", "contacts")) {
             val pages = sections.getValue(id).jsonObject["pages"]!!.jsonArray
             assertEquals("one page opens $id", true, pages.isNotEmpty())
             if (id != "home") assertNotEquals("$id has its own label", itemDescription("home"), itemDescription(id))
         }
         assertEquals("launch:com.diegonmarcos.cloudagenda", sections.getValue("tasks").jsonObject["pages"]!!.jsonArray[0].jsonObject["action"]!!.jsonPrimitive.content)
         assertEquals("launch:com.diegonmarcos.cloudcontacts", sections.getValue("contacts").jsonObject["pages"]!!.jsonArray[0].jsonObject["action"]!!.jsonPrimitive.content)
+    }
+
+    /** NEVER SIMPLIFY: every section the bar had still exists, with its pages and its action; Video only left the bar. */
+    @Test fun `the sections that left the bar are still declared and reachable`() {
+        val sections = ui["sections"]!!.jsonArray.associateBy { it.jsonObject["id"]!!.jsonPrimitive.content }
+        val bar = ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content }
+        for (id in listOf("mail", "rss", "video")) {
+            assertEquals("$id is off the bar", false, id in bar)
+            assertEquals("$id is still a declared section", true, id in sections)
+        }
+        assertEquals("inbox", sections.getValue("mail").jsonObject["pages"]!!.jsonArray[0].jsonObject["id"]!!.jsonPrimitive.content)
+        assertEquals("rss", sections.getValue("rss").jsonObject["pages"]!!.jsonArray[0].jsonObject["id"]!!.jsonPrimitive.content)
+        assertEquals("launch:com.whatsapp.w4b", sections.getValue("video").jsonObject["pages"]!!.jsonArray[0].jsonObject["action"]!!.jsonPrimitive.content)
     }
 
     /** #1760 Home > Webmail is a declared page with a route of its own: it belongs to Home, so the shared chrome (title path, pill) is drawn for it. */

@@ -17,6 +17,7 @@ internal fun encodeSelection(accountId: String?, sel: Sel): String? {
         is Sel.Folder -> sel.id?.let { "$accountId\nf\n$it" }
         Sel.Unified -> "$accountId\nu\n"
         Sel.Unread -> "$accountId\nn\n"
+        is Sel.Tags -> null // a tag page is never the view to reopen on
     }
 }
 
@@ -72,6 +73,7 @@ internal fun restoredMeta(
 ): Meta = when (sel) {
     Sel.Unified -> Meta(UNIFIED_LABEL, UNIFIED_LABEL, totalUnread)
     Sel.Unread -> Meta(accountLabel, inboxName, inboxUnread)
+    is Sel.Tags -> Meta(accountLabel, "", 0)
     is Sel.Folder ->
         if (sel.id == inboxMailboxId) Meta(accountLabel, inboxName, inboxUnread)
         else Meta(accountLabel, "", 0)

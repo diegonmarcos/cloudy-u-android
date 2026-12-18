@@ -43,17 +43,324 @@
   "ui": {
     "_doc": "#868 THE navigation declaration (libs:bottomnav NavDecl): ui.bottom_nav is the island's five ids, ui.sections the section each one opens, ui.default_section where the app opens. Each section's FIRST page is what its island item does: a page with no `action` is a DESTINATION of SternaApp's NavHost and its id IS the route (inbox / home / rss); a page whose `action` is `launch:<package>` is a LAUNCH hand-off to another app (Telegram, WhatsApp Business) that leaves mail's selected pill where it was. The labels shown on the island are the localised nav_bar_* strings keyed by section id; Home stays the centre. Reordering bottom_nav reorders the bar and changes nothing else.",
     "bottom_nav": [
-      "mail",
-      "rss",
-      "tasks",
+      "sender",
+      "proj",
+      "pipes",
       "home",
-      "chat",
-      "video",
-      "contacts"
+      "tasks",
+      "contacts",
+      "chat"
     ],
     "default_section": "home",
     "configs_ui": ["nav_ui"],
     "sections": [
+      {
+        "id": "sender",
+        "label": "Sender",
+        "icon": "person",
+        "background": "theme",
+        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). Row 1 is the declared sender categories of the #2180 a___ SENDER family (codes aa..al, zz in ac_cloud-mail's TagPages), row 2 is All | Unread | Read. The first page's id is the route.",
+        "nav_mode": "horizontal_two_rows",
+        "pages": [
+          {
+            "id": "sender",
+            "label": "All",
+            "icon": "inbox"
+          },
+          {
+            "id": "sender-travel",
+            "label": "Travel",
+            "icon": "flight"
+          },
+          {
+            "id": "sender-gov",
+            "label": "Gov",
+            "icon": "account_balance"
+          },
+          {
+            "id": "sender-socials",
+            "label": "Socials",
+            "icon": "forum"
+          },
+          {
+            "id": "sender-finance",
+            "label": "Bank/Finance",
+            "icon": "payments"
+          },
+          {
+            "id": "sender-work",
+            "label": "Work",
+            "icon": "work"
+          },
+          {
+            "id": "sender-dev",
+            "label": "Dev & Tech",
+            "icon": "code"
+          },
+          {
+            "id": "sender-shopping",
+            "label": "Shopping",
+            "icon": "inventory_2"
+          },
+          {
+            "id": "sender-subscriptions",
+            "label": "Subscriptions",
+            "icon": "rss_feed"
+          },
+          {
+            "id": "sender-utilities",
+            "label": "Utilities",
+            "icon": "bolt"
+          },
+          {
+            "id": "sender-personal",
+            "label": "Personal",
+            "icon": "person"
+          },
+          {
+            "id": "sender-education",
+            "label": "Education",
+            "icon": "menu_book"
+          },
+          {
+            "id": "sender-house",
+            "label": "House",
+            "icon": "home"
+          },
+          {
+            "id": "sender-others",
+            "label": "Others",
+            "icon": "folder"
+          },
+          {
+            "id": "sender-state-all",
+            "label": "All",
+            "icon": "inbox"
+          },
+          {
+            "id": "sender-state-unread",
+            "label": "Unread",
+            "icon": "mark_email_unread"
+          },
+          {
+            "id": "sender-state-read",
+            "label": "Read",
+            "icon": "mail"
+          }
+        ],
+        "groups": [
+          {
+            "id": "sender-category",
+            "label": "Sender",
+            "icon": "person",
+            "pages": [
+              "sender",
+              "sender-travel",
+              "sender-gov",
+              "sender-socials",
+              "sender-finance",
+              "sender-work",
+              "sender-dev",
+              "sender-shopping",
+              "sender-subscriptions",
+              "sender-utilities",
+              "sender-personal",
+              "sender-education",
+              "sender-house",
+              "sender-others"
+            ]
+          },
+          {
+            "id": "sender-state",
+            "label": "State",
+            "icon": "mark_email_unread",
+            "pages": [
+              "sender-state-all",
+              "sender-state-unread",
+              "sender-state-read"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "proj",
+        "label": "Proj",
+        "icon": "folder",
+        "background": "theme",
+        "_doc": "#2183 Proj: three rows. All | Me | Work | C3 | Others (00___ PROJ), All | Newsletters | Alerts | Informs | Others (II___ INFOS and III___ OTHERS), All | Ads | Spam (IIIb Ads, the Spam mailbox).",
+        "nav_mode": "horizontal_two_rows",
+        "pages": [
+          {
+            "id": "proj",
+            "label": "All",
+            "icon": "inbox"
+          },
+          {
+            "id": "proj-me",
+            "label": "Me",
+            "icon": "person"
+          },
+          {
+            "id": "proj-work",
+            "label": "Work",
+            "icon": "work"
+          },
+          {
+            "id": "proj-c3",
+            "label": "C3",
+            "icon": "cloud"
+          },
+          {
+            "id": "proj-others",
+            "label": "Others",
+            "icon": "folder"
+          },
+          {
+            "id": "proj-info-all",
+            "label": "All",
+            "icon": "inbox"
+          },
+          {
+            "id": "proj-newsletters",
+            "label": "Newsletters",
+            "icon": "rss_feed"
+          },
+          {
+            "id": "proj-alerts",
+            "label": "Alerts",
+            "icon": "notifications"
+          },
+          {
+            "id": "proj-informs",
+            "label": "Informs",
+            "icon": "info"
+          },
+          {
+            "id": "proj-info-others",
+            "label": "Others",
+            "icon": "folder"
+          },
+          {
+            "id": "proj-bulk-all",
+            "label": "All",
+            "icon": "inbox"
+          },
+          {
+            "id": "proj-ads",
+            "label": "Ads",
+            "icon": "label"
+          },
+          {
+            "id": "proj-spam",
+            "label": "Spam",
+            "icon": "report"
+          }
+        ],
+        "groups": [
+          {
+            "id": "proj-project",
+            "label": "Proj",
+            "icon": "folder",
+            "pages": [
+              "proj",
+              "proj-me",
+              "proj-work",
+              "proj-c3",
+              "proj-others"
+            ]
+          },
+          {
+            "id": "proj-info",
+            "label": "Info",
+            "icon": "info",
+            "pages": [
+              "proj-info-all",
+              "proj-newsletters",
+              "proj-alerts",
+              "proj-informs",
+              "proj-info-others"
+            ]
+          },
+          {
+            "id": "proj-bulk",
+            "label": "Bulk",
+            "icon": "report",
+            "pages": [
+              "proj-bulk-all",
+              "proj-ads",
+              "proj-spam"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pipes",
+        "label": "Pipes",
+        "icon": "account_tree",
+        "background": "theme",
+        "_doc": "#2183 Pipes: Actions: Questions | Waiting | Done (I___ ACTIONS: Ia, Ib, Ic) and CRM: Lead | Proposed | Neg | Closed (IV___ CRM: IVa..IVd, declared in the mail server's rules, empty until mails match). The first page's id is the route.",
+        "nav_mode": "horizontal_two_rows",
+        "pages": [
+          {
+            "id": "pipes",
+            "label": "Questions",
+            "icon": "ask"
+          },
+          {
+            "id": "pipes-waiting",
+            "label": "Waiting",
+            "icon": "schedule"
+          },
+          {
+            "id": "pipes-done",
+            "label": "Done",
+            "icon": "checklist"
+          },
+          {
+            "id": "pipes-lead",
+            "label": "Lead",
+            "icon": "trending_up"
+          },
+          {
+            "id": "pipes-proposed",
+            "label": "Proposed",
+            "icon": "send"
+          },
+          {
+            "id": "pipes-neg",
+            "label": "Neg",
+            "icon": "compare_arrows"
+          },
+          {
+            "id": "pipes-closed",
+            "label": "Closed",
+            "icon": "emoji_events"
+          }
+        ],
+        "groups": [
+          {
+            "id": "pipes-actions",
+            "label": "Actions",
+            "icon": "checklist",
+            "pages": [
+              "pipes",
+              "pipes-waiting",
+              "pipes-done"
+            ]
+          },
+          {
+            "id": "pipes-crm",
+            "label": "CRM",
+            "icon": "trending_up",
+            "pages": [
+              "pipes-lead",
+              "pipes-proposed",
+              "pipes-neg",
+              "pipes-closed"
+            ]
+          }
+        ]
+      },
       {
         "id": "mail",
         "label": "Mail",
@@ -85,12 +392,12 @@
       },
       {
         "id": "tasks",
-        "label": "Tasks",
+        "label": "Task",
         "icon": "tasks",
         "pages": [
           {
             "id": "tasks",
-            "label": "Tasks",
+            "label": "Task",
             "icon": "checklist",
             "action": "launch:com.diegonmarcos.cloudagenda"
           }

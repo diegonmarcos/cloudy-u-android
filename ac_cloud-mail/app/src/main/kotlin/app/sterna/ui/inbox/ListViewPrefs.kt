@@ -42,6 +42,9 @@ internal object ListViewDefaults {
  * The combinable filters. UNREAD is the old funnel, now one filter among the others. ALL is the first
  * entry of the menu: "no filter", never stored, and choosing it lifts every other filter.
  */
+/** #2183 the tag pages' read row: every mail, unread mails only, or read mails only. */
+internal enum class TagReadScope { ALL, UNREAD, READ }
+
 internal enum class ListFilter {
     ALL, STARRED, UNREAD, ATTACHMENTS,
 
@@ -67,7 +70,12 @@ internal data class ListView(
     val group: GroupMode? = ListViewDefaults.group,
     val rank: RankMode? = ListViewDefaults.rank,
     val filters: Set<ListFilter> = ListViewDefaults.filters,
+    /** #2183 a tag page's All | Unread | Read row. Transient: not part of the saved view ([encode] omits it). */
+    val read: TagReadScope = TagReadScope.ALL,
 ) {
+    /** "Unread Mails" (#2195) or the tag page's Unread: read mails are hidden inside groups too. */
+    fun hidesReadMails(): Boolean = ListFilter.UNREAD_MAILS in filters || read == TagReadScope.UNREAD
+
     fun effectiveGroup(globalConversation: Boolean): GroupMode =
         group ?: if (globalConversation) GroupMode.SUBJECT else GroupMode.NONE
 
@@ -82,7 +90,8 @@ internal data class ListView(
             ListFilter.AUTH_LINKS in filters -> AuthFilter.LINKS
             else -> AuthFilter.OFF
         },
-        unreadMails = ListFilter.UNREAD_MAILS in filters,
+        unreadMails = hidesReadMails(),
+        readMails = read == TagReadScope.READ,
         bySender = group == GroupMode.SENDER,
         byDomain = group == GroupMode.DOMAIN,
         alerts = when {
@@ -145,8 +154,12 @@ internal object ListViewPrefs {
 
     fun keyFor(accountId: String?, folderId: String?) = "${accountId.orEmpty()}|${folderId.orEmpty()}"
 
+    /** #2183 the Sender page opens grouped by sender (its declared default view); every other view opens on [ListViewDefaults]. */
+    fun defaultFor(key: String): ListView =
+        if (key.endsWith("|tags:sender")) ListView(group = GroupMode.SENDER) else ListView()
+
     fun load(context: Context, key: String): ListView =
-        ListView.decode(prefs(context).getString(key, null))
+        prefs(context).getString(key, null)?.let { ListView.decode(it) } ?: defaultFor(key)
 
     /** Reset to defaults: forget this folder's saved choices, so it opens on [ListViewDefaults] again. */
     fun reset(context: Context, key: String) {
@@ -155,7 +168,7 @@ internal object ListViewPrefs {
 
     fun save(context: Context, key: String, view: ListView) {
         prefs(context).edit().apply {
-            if (view == ListView()) remove(key) else putString(key, view.encode())
+            if (view == defaultFor(key)) remove(key) else putString(key, view.encode())
         }.apply()
     }
 

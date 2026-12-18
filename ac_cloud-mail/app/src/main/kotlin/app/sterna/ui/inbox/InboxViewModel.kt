@@ -661,8 +661,10 @@ class InboxViewModel(
                 snoozed = repo.observeActiveSnoozed(),
                 fallbackAccountId = { store.load()?.id },
                 read = { accountId, folders, threadKey -> repo.observeThreadEmails(accountId, folders, threadKey) },
-            ).combine(unreadMailsOnly) { live, onlyUnread ->
+            ).combine(unreadMailsNow) { live, onlyUnread ->
                 if (onlyUnread) live.mapValues { (_, members) -> members.filter { !it.isSeen } } else live
+            }.combine(readMailsOnly) { live, onlyRead ->
+                if (onlyRead) live.mapValues { (_, members) -> members.filter { it.isSeen } } else live
             }.collect { live -> drawThreadMembers(live) }
         }
     }
@@ -981,6 +983,7 @@ class InboxViewModel(
             is Sel.Folder -> ListViewPrefs.keyFor(account, sel.id)
             Sel.Unified -> ListViewPrefs.keyFor(null, "unified")
             Sel.Unread -> ListViewPrefs.keyFor(account, "unread")
+            is Sel.Tags -> ListViewPrefs.keyFor(account, "tags:" + sel.page)
         }
     }.distinctUntilChanged()
     private val viewOverrides = MutableStateFlow<Map<String, ListView>>(emptyMap())
@@ -1001,6 +1004,7 @@ class InboxViewModel(
             is Sel.Folder -> ListViewPrefs.keyFor(currentAccountId.value, sel.id)
             Sel.Unified -> ListViewPrefs.keyFor(null, "unified")
             Sel.Unread -> ListViewPrefs.keyFor(currentAccountId.value, "unread")
+            is Sel.Tags -> ListViewPrefs.keyFor(currentAccountId.value, "tags:" + sel.page)
         }
         currentViewKey = key
         return ListViewPrefs.load(getApplication<Application>(), key)
@@ -1054,14 +1058,24 @@ class InboxViewModel(
     private val effectiveShape: Flow<ListShape> = listView.map { it.shape() }.distinctUntilChanged()
 
     /** The unread filter of the view on screen (one of the four filters). */
-    private val unreadOnly: StateFlow<Boolean> =
-        listView.map { ListFilter.UNREAD in it.filters || ListFilter.UNREAD_MAILS in it.filters }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD in listView.value.filters || ListFilter.UNREAD_MAILS in listView.value.filters)
+    private val unreadFilter: StateFlow<Boolean> =
+        listView.map { ListFilter.UNREAD in it.filters }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD in listView.value.filters)
 
-    /** #2195 "Unread Mails": the unfolded members of a group hide their read mails too. */
+    /** What the pager and "Select all" ask: Unread Groups, Unread Mails (#2195), or a tag page's Unread read scope (#2183). */
+    private val unreadOnly: StateFlow<Boolean> =
+        combine(unreadFilter, listView) { groups, view -> groups || view.hidesReadMails() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD in listView.value.filters || listView.value.hidesReadMails())
+
+    /** #2195 "Unread Mails" (or the tag page's Unread): the unfolded members of a group hide their read mails too. */
     private val unreadMailsOnly: StateFlow<Boolean> =
-        listView.map { ListFilter.UNREAD_MAILS in it.filters }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, ListFilter.UNREAD_MAILS in listView.value.filters)
+        listView.map { it.hidesReadMails() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, listView.value.hidesReadMails())
+
+    /** #2183 the tag page's Read: the unfolded members of a group show their read mails only. */
+    private val readMailsOnly: StateFlow<Boolean> =
+        listView.map { it.read == TagReadScope.READ }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, listView.value.read == TagReadScope.READ)
 
     /** Multi-select mode: which messages are selected (empty + inactive = off). Account-qualified
      *  keys, not bare ids: the unified inbox can show two accounts' same-id rows, and a bare-id
@@ -1197,7 +1211,8 @@ class InboxViewModel(
                         }
                     }
                 }
-                Sel.Unified -> {
+                // #2183 a tag page pages like the unified list: its tags' (account, mailbox) pairs ride in the key's `unifiedScopes` ([pageKeyForItsView]).
+                Sel.Unified, is Sel.Tags -> {
                     // The accounts the key was built from, not a fresh read of the store: the
                     // pager's rows and its Sent scope must describe the same set of accounts.
                     sentScopes(key, key.unifiedScopes.map { it.first }.distinct()).flatMapLatest { sent ->
@@ -1364,6 +1379,7 @@ class InboxViewModel(
         is Sel.Folder -> listOfNotNull(sel.id)
         Sel.Unified -> key.unifiedScopes.map { it.second }.distinct()
         Sel.Unread -> key.unreadScopes.map { it.second }.distinct()
+        is Sel.Tags -> sel.ids
     }
 
     /**
@@ -1646,6 +1662,7 @@ class InboxViewModel(
                     when (val sel = selection.value) {
                         Sel.Unified -> refreshUnified()
                         Sel.Unread -> refreshUnreadScope()
+                        is Sel.Tags -> refreshTagScope(sel.ids)
                         is Sel.Folder -> refreshFolder(sel.id)
                     }
                 }
@@ -1731,6 +1748,12 @@ class InboxViewModel(
         }
     }
 
+    /** #2183 pull-to-refresh on a tag page: the page's tag folders of the active account, nothing else. */
+    private suspend fun refreshTagScope(ids: List<String>) {
+        val credentials = store.load() ?: error(getApplication<Application>().getString(R.string.status_no_saved_account))
+        repo.refreshAccountFolders(credentials, extraFolderIds = ids.toSet(), includeInbox = false, limit = UNREAD_SCOPE_FOLDER_LIMIT)
+    }
+
     private suspend fun refreshUnified() {
         val credentials = store.allCredentials()
         val result = repo.refreshAllInboxes(credentials)
@@ -1777,6 +1800,43 @@ class InboxViewModel(
 
     fun select(mailbox: Mailbox) {
         select(mailbox, emptyPane = true)
+    }
+
+    /**
+     * #2183 put the list on a tag page's tags ([ids]: mailboxes of the active account). Not persisted as the view to reopen on
+     * ([encodeSelection]); the page's own view choices are kept under its own key ([Sel.Tags.page]).
+     */
+    fun selectTags(page: String, ids: List<String>) {
+        val next = Sel.Tags(page, ids)
+        if (selection.value == next) return
+        if (selection.value !is Sel.Tags) viewBeforeTags = selection.value
+        collapseThreads()
+        paneOnViewChanged()
+        selection.value = next
+        meta.value = Meta(store.accountLabel(), page, 0)
+        refreshUnlessFresh()
+    }
+
+    /** The view the list was on when a tag page took it over, so Mail gets it back ([leaveTags]). */
+    private var viewBeforeTags: Sel? = null
+
+    /** #2183 Mail (the list route) is shown again: a tag page's selection gives the list back to the view it took it from. */
+    fun leaveTags() {
+        if (selection.value !is Sel.Tags) return
+        val back = viewBeforeTags ?: Sel.Folder(store.inboxMailboxId())
+        viewBeforeTags = null
+        collapseThreads()
+        paneOnViewChanged()
+        selection.value = back
+        meta.value = restoredMeta(back, store.inboxMailboxId(), store.accountLabel(), store.inboxMailboxName(), store.unreadCount(), store.totalUnreadCount())
+        refreshUnlessFresh()
+    }
+
+    /** #2183 the tag page's All | Unread | Read row. */
+    internal fun setTagReadScope(page: String, scope: TagReadScope) {
+        val key = ListViewPrefs.keyFor(currentAccountId.value, "tags:$page")
+        // An override only: the scope is the page's transient choice and is never written to the saved view ([ListView.encode] omits it).
+        viewOverrides.value = viewOverrides.value + (key to viewFor(key, viewOverrides.value).copy(read = scope))
     }
 
     /** [emptyPane] is false on ONE path: the folder a tapped notification came from (#91,
@@ -2430,6 +2490,7 @@ class InboxViewModel(
         is Sel.Folder -> listOfNotNull(sel.id)
         Sel.Unified -> unifiedInboxScopes.value.map { it.second }.distinct()
         Sel.Unread -> unreadScopes.value.map { it.second }.distinct()
+        is Sel.Tags -> sel.ids
     }
 
     /** (account id, mailbox id) scopes backing the current view. Bulk cache reads must carry BOTH
@@ -2445,6 +2506,7 @@ class InboxViewModel(
         // only because [listUnreadOnly] forces the filter on for this scope, so the window can add
         // only UNREAD mail of a folder this view covers. [listScope] is not safer.
         Sel.Unread -> unreadScopes.value
+        is Sel.Tags -> store.currentId()?.let { account -> sel.ids.map { account to it } }.orEmpty()
     }
 
     // ---- sort / filter / bulk ----
@@ -3398,6 +3460,7 @@ class InboxViewModel(
         // One account's folders, so one account's search — same answer as a single folder.
         Sel.Unread -> listOfNotNull(store.load())
         is Sel.Folder -> listOfNotNull(store.load())
+        is Sel.Tags -> listOfNotNull(store.load())
     }
 
     /** Union of two hit lists (by account+id), newest first. Rows the user just removed stay out:

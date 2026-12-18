@@ -53,7 +53,9 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
         val item = bottomNavItems.first { it.id == entry.id }
         onItemTap(context, nav, item, currentRoute, leaveOnce, missing[item] ?: "")
     }
-    val openSection = mailNav.section(selected)
+    // #2183 Mail and Alerts left the bar: their routes still name their section in the title and the path, with no pill selected.
+    val shownSection = selected ?: mailNav.sections.firstOrNull { it.pages.firstOrNull()?.id == currentRoute }?.id
+    val openSection = mailNav.section(shownSection)
     val account = com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher()
     val ai = rememberSuperAppAiLauncher()
     val entries = mailEntries()
@@ -61,7 +63,7 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
     // #1814 Configs is ONE vertical tree (Accounts, Text Enhancer, UI, App), the "settings" route; the fleet pages (General, Agents, Perms,
     // Logcat, X-Ray App, About) are inside it under App, so the horizontal strip is no longer drawn for Cloud Mail.
     NavBarTopFirstRowScaffold(
-        title = stringResource(itemDescription(selected ?: "home")),
+        title = stringResource(itemDescription(shownSection ?: "home")),
         hierarchy = openSection?.let { sec -> titleHierarchy(sec, sec.pages.firstOrNull { it.id == currentRoute }?.id) }.orEmpty(),
         sections = mailNav.sections,  // #1483 every declared section, bar and off-bar
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
@@ -161,5 +163,8 @@ internal fun itemDescription(id: String): Int = when (id) {
     "video" -> R.string.nav_bar_video
     "tasks" -> R.string.nav_bar_tasks
     "contacts" -> R.string.nav_bar_contacts
+    "sender" -> R.string.nav_bar_sender
+    "proj" -> R.string.nav_bar_proj
+    "pipes" -> R.string.nav_bar_pipes
     else -> R.string.nav_bar_home
 }

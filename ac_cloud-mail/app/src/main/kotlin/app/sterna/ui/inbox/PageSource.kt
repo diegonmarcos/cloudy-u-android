@@ -18,6 +18,12 @@ internal sealed interface Sel {
      * unread. Its folders live in [PageKey.unreadScopes] and are not re-read when used, so the
      *  rows on screen and the rows a bulk action reaches are one set. */
     data object Unread : Sel
+
+    /**
+     * #2183 a tag page (Sender, Proj, Pipes): the mails of the declared tags [ids] (mailboxes of the current account), [page] naming
+     * the page so its view choices (group, rank, filters) are kept apart from every folder's. Never stored as the view to reopen on.
+     */
+    data class Tags(val page: String, val ids: List<String>) : Sel
 }
 
 /** Inputs that, together, determine the current paged source. */
@@ -67,6 +73,7 @@ internal fun pageKeyForItsView(key: PageKey): PageKey = when (key.sel) {
     is Sel.Folder -> key.copy(unifiedScopes = emptyList(), unreadScopes = emptyList())
     Sel.Unified -> key.copy(unreadScopes = emptyList())
     Sel.Unread -> key.copy(unifiedScopes = emptyList())
+    is Sel.Tags -> key.copy(unifiedScopes = key.accountId?.let { account -> key.sel.ids.map { account to it } }.orEmpty(), unreadScopes = emptyList())
 }
 
 /** The folders the "unread" view pages: every folder of [accountId] except Trash, Junk/Spam, Sent

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,11 +29,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withResumed
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.sterna.ui.tags.TagPageRows
+import app.sterna.ui.tags.TagPageSpec
+import app.sterna.ui.tags.TagPages
 import androidx.compose.ui.res.stringResource
 import app.sterna.R
 import app.sterna.EmailOpenTarget
@@ -357,13 +362,8 @@ private fun MainNavHost(
     val motionEnabled = rememberMotionEnabled()
     // Instant transitions by default: the cross-fade sticks on the bare window background during
     // rapid back/forth navigation. The message route opts back into a soft fade.
-    NavHost(
-        navController = nav,
-        startDestination = "inbox",
-        enterTransition = { EnterTransition.None },
-        exitTransition = { ExitTransition.None },
-    ) {
-        composable("inbox") { entry ->
+        // #2183 the list route, drawn once for Mail ("inbox") and, with a tag page's rows above it, for Sender, Proj and Pipes: ONE list, ONE view model.
+    val listRoute: @Composable (NavBackStackEntry, String, TagPageSpec?) -> Unit = { entry, route, tagSpec ->
             // #2078 pre-warm: the reader's first WebView is built when the list is up and the main thread has nothing else to do.
             val prewarmContext = LocalContext.current.applicationContext
             LaunchedEffect(Unit) {
@@ -372,9 +372,11 @@ private fun MainNavHost(
                     false
                 }
             }
-            BottomNavBar(nav = nav, currentRoute = "inbox") {
+            BottomNavBar(nav = nav, currentRoute = route) {
             // The "inbox" entry's own ViewModel, shared with the reader and the composer.
-            val inboxViewModel: InboxViewModel = viewModel(entry)
+            val inboxViewModel: InboxViewModel = viewModel(if (tagSpec == null) entry else nav.getBackStackEntry("inbox"))
+            // Mail is the list as it was: a tag page's selection hands the list back.
+            if (tagSpec == null) LaunchedEffect(Unit) { inboxViewModel.leaveTags() }
             // What the reading pane shows (null anchor = the invitation line).
             val pane by inboxViewModel.readingPane.collectAsStateWithLifecycle()
             // Half of the width conversion (#103): the window narrowed under a message in the pane,
@@ -389,7 +391,7 @@ private fun MainNavHost(
                     }
                 }
             }
-            InboxScreen(
+            val inboxScreen: @Composable () -> Unit = { InboxScreen(
                 onOpenEmail = { id, accountId, index, fromSearch ->
                     // #1869 step 10: the reader's local snapshot starts at the tap, before the navigation.
                     (navContext.applicationContext as Application).container.mailRepository.preloadReader(accountId, id)
@@ -459,9 +461,23 @@ private fun MainNavHost(
                         )
                     }
                 },
-            )
+            ) }
+            if (tagSpec == null) inboxScreen() else Column {
+                TagPageRows(tagSpec, inboxViewModel)
+                Box(Modifier.weight(1f)) { inboxScreen() }
+            }
         }
         }
+    NavHost(
+        navController = nav,
+        startDestination = "inbox",
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+    ) {
+        composable("inbox") { entry -> listRoute(entry, "inbox", null) }
+        composable("sender") { entry -> listRoute(entry, "sender", TagPages.SENDER) }
+        composable("proj") { entry -> listRoute(entry, "proj", TagPages.PROJ) }
+        composable("pipes") { entry -> listRoute(entry, "pipes", TagPages.PIPES) }
         composable(
             route = "message/{emailId}?accountId={accountId}&index={index}&src={src}&thread={thread}",
             arguments = listOf(
