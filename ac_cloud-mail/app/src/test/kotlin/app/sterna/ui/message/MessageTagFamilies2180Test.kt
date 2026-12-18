@@ -27,8 +27,9 @@ class MessageTagFamilies2180Test {
         box("inf", "II___ \u2139\uFE0F INFOS"), box("al", "IIa \uD83D\uDEA8 Alerts", "inf"),
         box("oth", "III___ \uD83D\uDCE6 OTHERS"), box("o", "IIIa \uD83D\uDCE6 Others", "oth"),
         box("snd", "a___ \uD83D\uDCC7 SENDER"), box("grp", "aa \u2708\uFE0F Travel", "snd"), box("sky", "Skyscanner", "grp"),
-        box("meta", "F0 _ SENDER"), box("fh", "Fh    \u2708\uFE0F Travel", "meta"),
-        box("size", "A0 _ SIZE"), box("small", "Ac    \uD83D\uDCCF Small (<1MB)", "size"),
+        box("mroot", "A___ \uD83D\uDDC2\uFE0F META"),
+        box("meta", "F0 \uD83D\uDC65 SENDER", "mroot"), box("fh", "Fh    \u2708\uFE0F Travel", "meta"),
+        box("size", "A0 \uD83D\uDCCF SIZE", "mroot"), box("small", "Ac    \uD83D\uDCCF Small (<1MB)", "size"),
         box("inbox", "Inbox"),
     )
 

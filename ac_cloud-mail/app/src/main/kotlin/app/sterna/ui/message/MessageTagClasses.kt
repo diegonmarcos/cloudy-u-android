@@ -97,7 +97,7 @@ private val ACTIONS_NAME = Regex("^I{1,3}(___|[a-z]\\s)")
 private val PROJ_NAME = Regex("^00___")
 private val SENDER_SECTION_NAME = Regex("^a___")
 private val SENDER_GROUP_NAME = Regex("^[a-z]{2}\\s[^\\u0000-\\u007F]")
-private val META_NAME = Regex("^(A\\.___|[A-G]0 _ |[A-G][a-z]\\s)")
+private val META_NAME = Regex("^(A\\.___|A___|[A-G]0 _ |[A-G]0\\s|[A-G][a-z]\\s)")
 
 /** The family a single folder NAME declares, or null when the name says nothing. */
 private fun familyNamedBy(name: String): TagFamily? {
