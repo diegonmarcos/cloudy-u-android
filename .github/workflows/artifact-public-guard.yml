@@ -20,11 +20,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: artifact-public-guard-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Every declared artifact answers an anonymous fetch (registry channel fatal)
         run: REGISTRY_STRICT=1 bash aa_cloud-superapp/test/test-artifact-anonymously-fetchable.sh
