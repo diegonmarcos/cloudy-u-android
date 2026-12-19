@@ -502,14 +502,14 @@ object StoresBoard {
 
     val QUEUE_STATES = listOf("running" to "Running", "queued" to "Queued")
 
-    const val CI_QUEUES = "api:/ci/queues"
+    const val CI_QUEUES = "gp:/git/ci/queues"
 
     /** One lane (a concurrency group) of a queue. */
     data class CiLane(val group: String, val running: Int, val queued: Int)
     data class CiJob(val name: String, val status: String, val runner: String, val labels: List<String>)
     data class CiRun(val id: Long, val number: Long, val name: String, val title: String, val status: String, val createdS: Long, val startedS: Long, val waitS: Long, val lane: String, val labels: List<String>, val jobs: List<CiJob>, val url: String)
     data class CiRunner(val name: String, val status: String, val busy: Boolean, val labels: List<String>)
-    /** One runner queue of GET /ci/queues (c3-api, which holds the GitHub token): a repo's GitHub-hosted queue, the self-hosted runner, or Dagu. */
+    /** One runner queue of GET /git/ci/queues (git-proxy-api, which holds the GitHub credential): a repo's GitHub-hosted queue, the self-hosted runner, or Dagu. */
     data class CiQueue(val id: String, val kind: String, val label: String, val repo: String, val runner: CiRunner?, val running: Int, val queued: Int, val oldestWaitS: Long, val lanes: List<CiLane>, val runs: List<CiRun>)
     data class CiQueues(val readError: String, val queues: List<CiQueue>)
 
@@ -554,7 +554,7 @@ object StoresBoard {
                     listOf(Fact("Queue", q.label), Fact("Lane", r.lane.ifBlank { "-" }), Fact("Status", r.status), Fact("Runner labels", r.labels.joinToString(", ").ifBlank { "-" }), Fact("Created", dateTime(r.createdS)), Fact("Started", dateTime(r.startedS.takeIf { it > 0 }))),
                     listOf(Section("Jobs", r.jobs.map { j -> Line(if (j.status == "in_progress") Tone.OK else Tone.WARN, "${j.name}  ${j.status}  ${j.runner.ifBlank { j.labels.joinToString(",") }}") }.ifEmpty { listOf(Line(Tone.NONE, "no job read")) })), url = r.url, meta = mapOf("repo" to q.repo))
             }
-        } else rows += Row("queue:-", "Queues", "idle", Tone.NONE, "Runner queues", "not read: ${ci?.error ?: if (ci == null) "reading..." else "no answer"}", facts = listOf(Fact("Source", "c3-infra-api GET /ci/queues")))
+        } else rows += Row("queue:-", "Queues", "idle", Tone.NONE, "Runner queues", "not read: ${ci?.error ?: if (ci == null) "reading..." else "no answer"}", facts = listOf(Fact("Source", "git-proxy-api GET /git/ci/queues (mesh, no token)")))
         val ship = base.rows.map { it.copy(group = "Ship (c3 API feed)") }
         val running = parsed?.queues?.sumOf { it.running } ?: 0
         val queued = parsed?.queues?.sumOf { it.queued } ?: 0

@@ -82,6 +82,7 @@ object StoresStore {
             is FleetLive.Result.Body -> r.text to null
             is FleetLive.Result.Failed -> null to r.why
         }
+        key.startsWith("gp:") -> StoresNet.gitProxyText(key.removePrefix("gp:")).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("ghall:") -> StoresNet.allReleasesText(key.removePrefix("ghall:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null

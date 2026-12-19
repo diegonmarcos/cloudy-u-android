@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.diegonmarcos.cloudc3.Declarations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -63,9 +64,28 @@ object StoresNet {
     private fun github(path: String, force: Boolean): Pair<String?, String> {
         val key = path
         cache[key]?.let { if (!force && System.currentTimeMillis() - it.first < TTL_MS) return it.second to "" }
+        // #2201 git-proxy-api first, over its declared mesh URL (no token on the mesh); api.github.com only when the proxy cannot answer
+        var proxyWhy = ""
+        val call = GitProxy.route(path)
+        val base = call?.let { GitProxy.meshBase(Declarations.fleetEndpoints) }
+        if (call != null && base != null) {
+            val p = get(base + call.path, accept = "application/json")
+            val mapped = if (p.code in 200..299) GitProxy.asGithub(call, p.body) else null
+            if (mapped != null) { cache[key] = System.currentTimeMillis() to mapped; return mapped to "" }
+            proxyWhy = "git-proxy-api: " + (if (p.code in 200..299) "unreadable answer" else gitProxyWhy(p)) + "; "
+        }
         val r = get("https://api.github.com$path", accept = "application/vnd.github+json")
         if (r.code in 200..299) { cache[key] = System.currentTimeMillis() to r.body; return r.body to "" }
-        return cache[key]?.second to whyFailed(r) + (if (cache[key] != null) ", showing the last answer" else "")
+        return cache[key]?.second to proxyWhy + whyFailed(r) + (if (cache[key] != null) ", showing the last answer" else "")
+    }
+
+    private fun gitProxyWhy(r: Reply): String = if (r.code == -1) "unreachable (${r.body})" else "HTTP ${r.code}"
+
+    /** #2201 one git-proxy-api read over the declared mesh URL (no token): the body (null when none) and the reason ("" when read). Used by the CI queues, which have no direct GitHub fallback. */
+    suspend fun gitProxyText(path: String): Pair<String?, String> = withContext(Dispatchers.IO) {
+        val base = GitProxy.meshBase(Declarations.fleetEndpoints) ?: return@withContext null to "git-proxy-api is not declared in the fleet endpoints"
+        val r = get(base + path, accept = "application/json")
+        if (r.code in 200..299) r.body to "" else null to "git-proxy-api: " + gitProxyWhy(r)
     }
 
     /** #2168 one anonymous GitHub read as text for the cache-first store: the body (null when none) and the reason ("" when fresh). */
