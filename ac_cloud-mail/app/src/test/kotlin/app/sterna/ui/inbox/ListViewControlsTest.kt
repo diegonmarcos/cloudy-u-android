@@ -73,7 +73,7 @@ class ListViewControlsTest {
             globalConversation = true, globalSort = SortOrder.DATE_DESC,
         )
         val active = ListViewFunction.entries.filter { it.isActive(ui) }.map { it.name }
-        assertEquals(listOf("GROUP_SENDER", "RANK_SUBJECT", "FILTER_STARRED", "FILTER_AUTH_LINKS"), active)
+        assertEquals(listOf("FILTER_STARRED", "FILTER_AUTH_LINKS", "GROUP_SENDER", "RANK_SUBJECT"), active) // #2204 order: Actions, Filter, Grouping, Rank
         val ran = mutableListOf<String>()
         val actions = ListViewActions({ ran += "g:$it" }, { ran += "r:$it" }, { ran += "f:$it" }, onAction = { ran += "a:$it" })
         ListViewFunction.entries.forEach { it.run(actions) }
@@ -149,7 +149,7 @@ class ListViewControlsTest {
         val viewMode = ListViewFunction.of(ListViewGroup.VIEW_MODE).map { it.name }
         assertEquals(listOf("GROUP_SUBJECT", "GROUP_SENDER", "GROUP_DOMAIN", "GROUP_NONE"), viewMode)
         val ui = ListViewUi.of(ListView(group = GroupMode.DOMAIN), globalConversation = true, globalSort = SortOrder.DATE_DESC)
-        assertEquals(listOf("GROUP_DOMAIN", "RANK_NEWEST", "FILTER_ALL"), ListViewFunction.entries.filter { it.isActive(ui) }.map { it.name })
+        assertEquals(listOf("FILTER_ALL", "GROUP_DOMAIN", "RANK_NEWEST"), ListViewFunction.entries.filter { it.isActive(ui) }.map { it.name })
         assertFalse("Domain is the default, so the View mode icon reads inactive", ui.groupActive(ListViewGroup.VIEW_MODE))
         assertTrue(ListViewUi.of(ListView(group = GroupMode.SENDER), true, SortOrder.DATE_DESC).groupActive(ListViewGroup.VIEW_MODE))
         val ran = mutableListOf<GroupMode>()
