@@ -5,6 +5,7 @@ import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
 import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -347,33 +348,36 @@ object StoresBoard {
 
     // ══ Bin: the binaries by name, every kind and architecture on its lines (#2208) ═════════════
 
-    val BIN_STATES = listOf("apk" to "APK", "wasm" to "Wasm", "other" to "Other")
+    /** Every page of a repo's releases (100 a page, newest first), each trimmed to what the Releases and Bin pages read, as one JSON array: the Bin page lists EVERY asset of every release. */
+    fun releasesAll(repo: String) = "ghall:$repo"
+    const val RELEASE_PAGE = 100
 
-    /** One release asset read as an artifact: [name] without extension and architecture, its [kind] (apk, wasm, ...) and [arch] (x86_64, arm64, ... or any). */
+    /** A release as the pages read it: its assets whole (name, size, digest, downloads, updated, download URL), the changelog cut so a repo of hundreds of assets stays small. */
+    fun trimRelease(r: JsonElement): JsonElement {
+        val o = r as? JsonObject ?: return r
+        fun keep(x: JsonObject, vararg keys: String) = JsonObject(keys.mapNotNull { k -> x[k]?.let { k to it } }.toMap())
+        val assets = (o["assets"] as? JsonArray).orEmpty().map { a -> (a as? JsonObject)?.let { keep(it, "name", "size", "digest", "download_count", "updated_at", "browser_download_url") } ?: a }
+        val body = (o["body"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(4000)
+        return JsonObject(keep(o, "tag_name", "name", "prerelease", "draft", "published_at", "created_at", "html_url", "target_commitish") + ("body" to JsonPrimitive(body)) + ("assets" to JsonArray(assets)))
+    }
+
+    /** One release asset read as an artifact: [name] without extension and architecture, its [kind] (the extension: apk, wasm, so, aar, ...) and [arch] (x86_64, arm64, ... or any). */
     data class Artifact(val name: String, val kind: String, val arch: String, val repo: String, val tag: String, val size: Long, val updatedS: Long?, val file: String, val url: String)
 
     private val ARCHES = listOf(
         "x86_64" to listOf("x86_64", "x86-64", "amd64", "x64"), "arm64" to listOf("arm64-v8a", "arm64", "aarch64"),
         "armv7" to listOf("armeabi-v7a", "armv7", "armhf"), "x86" to listOf("i686", "x86"), "universal" to listOf("universal"),
     )
-    private val EXTENSIONS = listOf(".wasm.zip", ".tar.gz", ".apk", ".wasm", ".aar", ".deb", ".zip", ".tgz", ".appimage", ".exe", ".msi", ".dmg")
+    private val SIDECARS = listOf(".sha256", ".sha512", ".source", ".sig", ".asc", ".md5", ".sbom", ".intoto.jsonl", ".pem", ".sha1")
+    private val DOUBLE_EXT = listOf(".wasm.zip" to "wasm", ".tar.gz" to "tar.gz", ".tar.xz" to "tar.xz", ".tar.bz2" to "tar.bz2")
+    private val EXT = Regex("\\.([A-Za-z0-9]{1,10})$")
 
-    /** The kind of an asset file, null for a sidecar (checksum, source stamp, signature) that is not an artifact. */
+    /** The kind of an asset file: its extension (wasm for .wasm.zip, tar.gz for .tar.gz), "file" for none; null for a sidecar (checksum, source stamp, signature) that is not an artifact. */
     fun artifactKind(file: String): String? {
         val f = file.lowercase()
-        return when {
-            f.endsWith(".sha256") || f.endsWith(".source") || f.endsWith(".sig") || f.endsWith(".asc") || f.endsWith(".md5") -> null
-            f.endsWith(".apk") -> "apk"
-            f.endsWith(".wasm.zip") || f.endsWith(".wasm") -> "wasm"
-            f.endsWith(".aar") -> "aar"
-            f.endsWith(".deb") -> "deb"
-            f.endsWith(".tar.gz") || f.endsWith(".tgz") -> "tar"
-            f.endsWith(".zip") -> "zip"
-            f.endsWith(".appimage") -> "appimage"
-            f.endsWith(".exe") || f.endsWith(".msi") -> "windows"
-            f.endsWith(".dmg") -> "macos"
-            else -> "file"
-        }
+        if (SIDECARS.any { f.endsWith(it) }) return null
+        DOUBLE_EXT.firstOrNull { f.endsWith(it.first) }?.let { return it.second }
+        return EXT.find(f)?.groupValues?.get(1) ?: "file"
     }
 
     private fun archToken(t: String) = Regex("(^|[^a-z0-9])${Regex.escape(t)}([^a-z0-9]|$)")
@@ -385,7 +389,9 @@ object StoresBoard {
 
     fun artifactName(file: String): String {
         var n = file
-        EXTENSIONS.firstOrNull { n.lowercase().endsWith(it) }?.let { n = n.dropLast(it.length) }
+        val f = file.lowercase()
+        val double = DOUBLE_EXT.firstOrNull { f.endsWith(it.first) }
+        if (double != null) n = n.dropLast(double.first.length) else EXT.find(n)?.let { n = n.dropLast(it.value.length) }
         ARCHES.flatMap { it.second }.forEach { t -> n = n.replace(Regex("[-_.]?${Regex.escape(t)}(?=[^A-Za-z0-9]|$)", RegexOption.IGNORE_CASE), "") }
         return n.trim('-', '_', '.').ifBlank { file }
     }
@@ -397,25 +403,29 @@ object StoresBoard {
         }
     }
 
+    private val KIND_WORDS = mapOf("apk" to "APK", "aab" to "AAB", "aar" to "AAR", "wasm" to "Wasm", "so" to "SO", "deb" to "DEB", "iso" to "ISO", "appimage" to "AppImage", "zip" to "ZIP", "jar" to "JAR", "exe" to "EXE", "msi" to "MSI", "dmg" to "DMG", "file" to "No extension")
+    fun kindWord(kind: String) = KIND_WORDS[kind] ?: kind
+
+    /** The filters are the kinds the data has (APK and Wasm first, then A-Z), each with its true count: a line is one binary name of one kind with every architecture of it. */
+    fun binStates(kinds: Collection<String>): List<Pair<String, String>> =
+        kinds.distinct().sortedWith(compareBy({ if (it == "apk") 0 else if (it == "wasm") 1 else 2 }, { it })).map { it to kindWord(it) }
+
     fun binBoard(loaded: List<String>, reads: Map<String, Read>, now: Long): Board {
         val nowS = now / 1000
-        val all = loaded.flatMap { repo -> artifacts(repo, parseReleases(repo, reads[releases(repo)]?.body).orEmpty()) }
-        // one line per kind and architecture: the newest asset of that name carries it
-        val rows = all.groupBy { it.name }.map { (name, items) ->
-            val newest = items.groupBy { it.kind to it.arch }.map { (_, v) -> v.maxByOrNull { it.updatedS ?: 0L }!! }.sortedWith(compareBy({ it.kind }, { it.arch }))
-            val kinds = newest.groupBy { it.kind }.map { (k, v) -> k + " " + v.map { it.arch }.distinct().joinToString(" ") }.joinToString(" · ")
-            val first = newest.first()
-            val state = when { newest.any { it.kind == "apk" } -> "apk"; newest.any { it.kind == "wasm" } -> "wasm"; else -> "other" }
+        val all = loaded.flatMap { repo -> artifacts(repo, parseReleases(repo, reads[releasesAll(repo)]?.body).orEmpty()) }
+        // one line per (name, kind): every architecture of it, the newest asset of each kind and architecture carrying the line
+        val rows = all.groupBy { it.name to it.kind }.map { (key, items) ->
+            val (name, kind) = key
+            val newest = items.groupBy { it.arch }.map { (_, v) -> v.maxByOrNull { it.updatedS ?: 0L }!! }.sortedBy { it.arch }
             val at = newest.maxOf { it.updatedS ?: 0L }
-            Row("bin:$name", first.repo, state, Tone.NONE, name, kinds, agoS(nowS, at), at,
-                listOf(Fact("Name", name), Fact("Repo", newest.map { it.repo }.distinct().joinToString(", ")), Fact("Kinds", newest.map { it.kind }.distinct().joinToString(", ")),
-                    Fact("Architectures", newest.map { it.arch }.distinct().joinToString(", "))),
-                listOf(Section("Artifacts", newest.map { a -> Line(Tone.NONE, "${a.kind}  ${a.arch}  ${OrchRegistries.size(a.size)}  ${a.tag}  ${dateTime(a.updatedS)}  ${a.file}", a.url) })),
-                url = first.url)
-        }.sortedBy { it.title.lowercase() }
-        val unread = loaded.filter { reads[releases(it)]?.body == null }
+            Row("bin:$name:$kind", name, kind, Tone.NONE, name, kindWord(kind) + "  " + newest.joinToString(" ") { it.arch }, agoS(nowS, at), at,
+                listOf(Fact("Name", name), Fact("Kind", kindWord(kind)), Fact("Repo", newest.map { it.repo }.distinct().joinToString(", ")), Fact("Architectures", newest.joinToString(", ") { it.arch })),
+                listOf(Section("Artifacts", newest.map { a -> Line(Tone.NONE, "${a.arch}  ${OrchRegistries.size(a.size)}  ${a.tag}  ${dateTime(a.updatedS)}  ${a.file}", a.url) })),
+                url = newest.first().url)
+        }.sortedWith(compareBy({ it.group.lowercase() }, { it.state }))
+        val unread = loaded.filter { reads[releasesAll(it)]?.body == null }
         val note = if (unread.isEmpty()) "" else "releases not read yet: ${unread.joinToString(", ")}"
-        return Board("bin", "${rows.size} binaries, ${all.size} artifacts", BIN_STATES, rows, stamp(releaseSources(loaded), reads), note = note)
+        return Board("bin", "${all.map { it.name }.distinct().size} binaries, ${all.size} artifacts", binStates(all.map { it.kind }), rows, stamp(loaded.map { "$it releases (every page)" to releasesAll(it) }, reads), note = note)
     }
 
     // ══ Commits ════════════════════════════════════════════════════════════

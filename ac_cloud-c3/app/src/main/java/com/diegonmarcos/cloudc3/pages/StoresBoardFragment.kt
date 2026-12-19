@@ -88,7 +88,7 @@ class StoresBoardFragment : KitComposeFragment() {
             "queues" -> listOf(shipKey)
             "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
-            "bin" -> loadedRepos.map { StoresBoard.releases(it) }
+            "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
             "deploy_history" -> listOf(StoresBoard.DEPLOYS) + vms.map { StoresBoard.hostHistory(it) }

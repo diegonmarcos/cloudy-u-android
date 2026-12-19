@@ -65,8 +65,8 @@ object StoresStore {
         try {
             coroutineScope {
                 // GitHub reads one after the other (the anonymous quota); every other source in parallel
-                val gh = async { due.filter { it.startsWith("gh:") }.forEach { k -> val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
-                val rest = due.filter { !it.startsWith("gh:") }.map { k -> async { val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
+                val gh = async { due.filter { it.startsWith("gh:") || it.startsWith("ghall:") }.forEach { k -> val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
+                val rest = due.filter { !it.startsWith("gh:") && !it.startsWith("ghall:") }.map { k -> async { val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
                 rest.awaitAll()
                 gh.await()
             }
@@ -81,6 +81,7 @@ object StoresStore {
             is FleetLive.Result.Body -> r.text to null
             is FleetLive.Result.Failed -> null to r.why
         }
+        key.startsWith("ghall:") -> StoresNet.allReleasesText(key.removePrefix("ghall:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null
         key == StoresBoard.DAGU -> fetchDagu(ctx)

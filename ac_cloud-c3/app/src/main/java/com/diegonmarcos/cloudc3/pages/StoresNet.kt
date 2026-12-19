@@ -71,6 +71,24 @@ object StoresNet {
     /** #2168 one anonymous GitHub read as text for the cache-first store: the body (null when none) and the reason ("" when fresh). */
     suspend fun githubText(path: String, force: Boolean): Pair<String?, String> = withContext(Dispatchers.IO) { github(path, force) }
 
+    /** #2208 every release of a repo, every page (100 a page, newest first, up to [RELEASE_PAGES_MAX] pages), trimmed by [StoresBoard.trimRelease], as one JSON array: the body (null when none) and the reason ("" when whole). */
+    suspend fun allReleasesText(repo: String, force: Boolean): Pair<String?, String> = withContext(Dispatchers.IO) {
+        val out = mutableListOf<kotlinx.serialization.json.JsonElement>()
+        var why = ""
+        for (page in 1..RELEASE_PAGES_MAX) {
+            val (body, w) = github("/repos/$OWNER/$repo/releases?per_page=${StoresBoard.RELEASE_PAGE}&page=$page", force)
+            val arr = body?.let { runCatching { Json.parseToJsonElement(it) as? JsonArray }.getOrNull() }
+            if (arr == null) { why = if (body == null) w else "unreadable answer"; break }
+            out += arr.map { StoresBoard.trimRelease(it) }
+            if (w.isNotBlank()) why = w
+            if (arr.size < StoresBoard.RELEASE_PAGE) break
+            if (page == RELEASE_PAGES_MAX) why = "more than ${RELEASE_PAGES_MAX * StoresBoard.RELEASE_PAGE} releases: the oldest are not read"
+        }
+        if (out.isEmpty()) null to why else JsonArray(out).toString() to why
+    }
+
+    const val RELEASE_PAGES_MAX = 10
+
     data class Loaded<T>(val rows: List<T>, val error: String, val at: Long)
 
     /** The commits of every repo, newest first across them; a repo that cannot be read adds its reason, the others still show. */

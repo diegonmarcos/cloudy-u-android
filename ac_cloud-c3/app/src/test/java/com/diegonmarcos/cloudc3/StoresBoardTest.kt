@@ -204,27 +204,57 @@ class StoresBoardTest {
     }
 
     @Test
-    fun `Bin names the artifact once, with every kind and architecture on its lines, and no sidecar is an artifact`() {
+    fun `Bin groups by name, one line per kind with every architecture, and no sidecar is an artifact`() {
         assertEquals("apk", StoresBoard.artifactKind("Cloud-Mail-arm64-v8a.apk"))
         assertEquals("wasm", StoresBoard.artifactKind("Cloud-Calc.wasm.zip"))
+        assertEquals("so", StoresBoard.artifactKind("libqalc.so"))
+        assertEquals("tar.gz", StoresBoard.artifactKind("tool-1.2.tar.gz"))
+        assertEquals("file", StoresBoard.artifactKind("LICENSE"))
         assertEquals(null, StoresBoard.artifactKind("Cloud-Calc.wasm.zip.sha256"))
         assertEquals(null, StoresBoard.artifactKind("Cloud-Calc.wasm.zip.source"))
         assertEquals("arm64", StoresBoard.artifactArch("Cloud-Mail-arm64-v8a.apk"))
         assertEquals("x86_64", StoresBoard.artifactArch("Cloud-Mail-x86_64.apk"))
         assertEquals("any", StoresBoard.artifactArch("Cloud-Calc.wasm.zip"))
         assertEquals("Cloud-Mail", StoresBoard.artifactName("Cloud-Mail-arm64-v8a.apk"))
-        assertEquals("Cloud-Mail", StoresBoard.artifactName("Cloud-Mail-x86_64.apk"))
         assertEquals("Cloud-Calc", StoresBoard.artifactName("Cloud-Calc.wasm.zip"))
+        assertEquals("libqalc", StoresBoard.artifactName("libqalc.so"))
         val rel = """[{"tag_name":"latest","name":"latest","body":"","prerelease":false,"draft":false,"published_at":"2026-12-17T10:00:00Z","html_url":"https://x","assets":[
             {"name":"Cloud-Mail-arm64-v8a.apk","size":100,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/a"},
             {"name":"Cloud-Mail-x86_64.apk","size":110,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/b"},
             {"name":"Cloud-Mail-arm64-v8a.apk.sha256","size":1,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/c"},
             {"name":"Cloud-Calc.wasm.zip","size":5,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/d"}]}]"""
-        val b = StoresBoard.binBoard(listOf("r"), mapOf(StoresBoard.releases("r") to Read(rel, now)), now)
+        val b = StoresBoard.binBoard(listOf("r"), mapOf(StoresBoard.releasesAll("r") to Read(rel, now)), now)
         assertEquals(listOf("Cloud-Calc", "Cloud-Mail"), b.rows.map { it.title })
-        val mail = b.rows.first { it.title == "Cloud-Mail" }
-        assertEquals("apk arm64 x86_64", mail.reason)
-        assertEquals(2, mail.sections.single().lines.size)
-        assertEquals("wasm any", b.rows.first { it.title == "Cloud-Calc" }.reason)
+        assertEquals("APK  arm64 x86_64", b.rows.first { it.title == "Cloud-Mail" }.reason)
+        assertEquals(2, b.rows.first { it.title == "Cloud-Mail" }.sections.single().lines.size)
+        assertEquals("Wasm  any", b.rows.first { it.title == "Cloud-Calc" }.reason)
+        assertEquals(listOf("apk", "wasm"), b.states.map { it.first })
+    }
+
+    @Test
+    fun `Bin lists every asset of every release - more than 100 releases and more than 100 assets, every kind has a chip with its true count`() {
+        val kinds = listOf("apk", "aab", "aar", "so", "appimage", "deb", "iso", "zip")
+        // 130 releases (two pages of the API), the rolling one carrying 160 assets: 40 apps x (apk arm64, apk x86_64, wasm.zip, sha256 sidecar) and one of each other kind
+        val big = buildList {
+            for (i in 1..40) {
+                add("""{"name":"Cloud-App$i-arm64-v8a.apk","size":10,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/a$i"}""")
+                add("""{"name":"Cloud-App$i-x86_64.apk","size":10,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/b$i"}""")
+                add("""{"name":"Cloud-App$i.wasm.zip","size":10,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/c$i"}""")
+                add("""{"name":"Cloud-App$i.wasm.zip.sha256","size":1,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/d$i"}""")
+            }
+            kinds.filter { it != "apk" }.forEach { k -> add("""{"name":"tool.$k","size":10,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/$k"}""") }
+        }
+        val rolling = """{"tag_name":"latest","name":"latest","body":"","prerelease":false,"draft":false,"published_at":"2026-01-01T00:00:00Z","html_url":"https://x","assets":[${big.joinToString(",")}]}"""
+        val comms = (1..129).map { n -> """{"tag_name":"cloud-comms-mail-$n","name":"m$n","body":"","prerelease":false,"draft":false,"published_at":"2026-12-19T10:00:00Z","html_url":"https://x","assets":[{"name":"Cloud-Comms-Mail-$n.apk","size":10,"updated_at":"2026-12-19T10:00:00Z","browser_download_url":"https://x/m$n"}]}""" }
+        val body = "[" + (comms + rolling).joinToString(",") + "]"
+        val trimmed = (kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonArray).map { StoresBoard.trimRelease(it) }
+        val b = StoresBoard.binBoard(listOf("r"), mapOf(StoresBoard.releasesAll("r") to Read(kotlinx.serialization.json.JsonArray(trimmed).toString(), now)), now)
+        val artifacts = 129 + 40 * 3 + 7   // the 160 assets minus the 40 sidecars, plus the 129 comms apks
+        assertEquals("129 comms + 40 apps + the one tool name, 256 artifacts", "170 binaries, $artifacts artifacts", b.headline)
+        assertEquals("every kind present has a chip, apk and wasm first", listOf("apk", "wasm", "aab", "aar", "appimage", "deb", "iso", "so", "zip"), b.states.map { it.first })
+        assertEquals(129 + 40, b.count("apk"))
+        assertEquals(40, b.count("wasm"))
+        kinds.filter { it != "apk" }.forEach { k -> assertEquals("one $k line", 1, b.count(k)) }
+        assertEquals("every line is under a state of the filters", b.rows.size, b.states.sumOf { b.count(it.first) })
     }
 }
