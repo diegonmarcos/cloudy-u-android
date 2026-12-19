@@ -54,7 +54,6 @@ object PrivateDataLoad {
         error(why)
     }
 }
-}
 
 /** What the Public page observes: the identities, where they came from, or why they are absent. */
 class PrivateIdentitiesState {

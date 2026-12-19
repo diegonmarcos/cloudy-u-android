@@ -240,7 +240,7 @@
   },
   "ac_cloud-browser/web": {},
   "ac_cloud-c3": {
-   "ktlint:no-unused-imports": 17
+   "ktlint:no-unused-imports": 16
   },
   "ac_cloud-c3-webserver": {
    "detekt:InstanceOfCheckForException": 1,
