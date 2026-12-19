@@ -290,10 +290,10 @@ interface EmailDao {
     @Query("DELETE FROM email_mailboxes WHERE accountId = :accountId AND emailId IN (:ids)")
     suspend fun clearMemberships(accountId: String, ids: List<String>)
 
-    /** The folders that hold messages filed under ANOTHER mailbox (#1837), live: the list queries add the membership term for these only. */
+    /** The folders that hold messages filed under ANOTHER mailbox (#1837), live: the list queries add the membership term for these only. #2203: the join is pinned to the v44 covering index (accountId, id, mailboxId): the planner prefers the unique primary key plus a read of the wide row. */
     @Query(
         "SELECT DISTINCT m.accountId AS accountId, m.mailboxId AS mailboxId FROM email_mailboxes m " +
-            "JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId",
+            "JOIN emails e INDEXED BY index_emails_accountId_id_mailboxId ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId",
     )
     fun observeExtraScopes(): Flow<List<MailboxScopeRow>>
 
