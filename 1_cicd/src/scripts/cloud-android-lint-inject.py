@@ -139,13 +139,18 @@ def vault_block(root, cfg, name, lines):
 
 def render(root, cfg, tmpl, name, lines):
     base = strip(lines)
-    if name not in cfg["rollout"]["android"]:
+    wfonly = name in cfg["rollout"].get("workflow", [])
+    if wfonly:
+        tmpl = open(os.path.join(root, "1_cicd/src/templates/_lint-wf.yml.in")).read()
+    elif name not in cfg["rollout"]["android"]:
         return base
     text = "\n".join(base) + "\n"
     ids = build_jobs(cfg, text)
     if not ids or "lint" in ((yaml.safe_load(text) or {}).get("jobs") or {}):
         return base
     app = (re.search(r"^  WORK_DIR: (\S+)", text, re.M) or [0, name])[1]
+    if wfonly:
+        app = name  # no app key: no compile, JS or lintDebug job for a workflow-only lint
     comp = ""
     jobs = ["lint"]
     if app in cfg.get("compile", {}).get("android", {}):

@@ -13,10 +13,14 @@ on:
       - "1_cicd/src/cicd/prebuild-lint-ratchet.yml"
       - "1_cicd/src/data/lint-baselines.json"
       - "1_cicd/src/data/lint-fleet.json"
+      - "1_cicd/src/data/lint-workflow-baselines.json"
       - "1_cicd/src/data/lint/**"
       - "1_cicd/src/scripts/cloud-android-lint-inject.py"
+      - "1_cicd/src/scripts/cloud-android-prebuild-lint-workflow.py"
       - "1_cicd/src/scripts/cloud-android-prebuild-lint.py"
+      - "1_cicd/src/scripts/test/prebuild-lint-workflow.test.sh"
       - "1_cicd/src/scripts/test/prebuild-lint.test.sh"
+      - "1_cicd/src/templates/_lint-wf.yml.in"
       - "1_cicd/src/templates/_lint.yml.in"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
@@ -51,3 +55,12 @@ jobs:
           tools: ktlint detekt
       - name: Every rolled-out directory is at its baseline (new findings and stale ceilings are red)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py all
+      - name: Install actionlint and shellcheck for the workflow lint
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: actionlint
+      - name: Every workflow of the workflow-lint rollout is at its baseline
+        run: |
+          pip install --quiet shellcheck-py==0.12.0.1
+          bash 1_cicd/src/scripts/test/prebuild-lint-workflow.test.sh
+          python3 1_cicd/src/scripts/cloud-android-prebuild-lint-workflow.py all

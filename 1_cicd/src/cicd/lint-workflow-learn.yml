@@ -1,0 +1,52 @@
+name: "lint learn (workflow) — write the actionlint + shellcheck baseline of the named workflows (#2208 P1c rollout)"
+
+# The build workflows with no source language of their own (engines built from upstream, shell and nix steps, release plumbing) are
+# linted as workflows: actionlint over the file, shellcheck over its inline scripts. The current findings are written once into
+# 1_cicd/src/data/lint-workflow-baselines.json (shrink-only from then on) and the workflow joins lint-fleet.json::rollout.workflow in a
+# second commit. Dispatch only; it commits the baseline file and nothing else, and publishes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      workflows:
+        description: "Comma-separated workflow files, e.g. build-engines-16k.yml,build-unison-static.yml"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lint-workflow-learn
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: actionlint
+      - name: Install shellcheck (pinned)
+        run: pip install --quiet shellcheck-py==0.12.0.1
+      - name: Write the baselines
+        env:
+          WORKFLOWS: ${{ inputs.workflows }}
+        run: |
+          set -eu
+          for w in $(echo "$WORKFLOWS" | tr ',' ' '); do
+            python3 1_cicd/src/scripts/cloud-android-prebuild-lint-workflow.py update --workflow "1_cicd/src/cicd/$w"
+          done
+      - name: Commit the baselines
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 1_cicd/src/data/lint-workflow-baselines.json
+          if git diff --cached --quiet; then echo "baselines unchanged"; exit 0; fi
+          git commit -q -m "#2208 workflow lint baselines learned for ${{ inputs.workflows }} (lint-workflow-learn.yml)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_0172rQF2sCRHaeMtr1E7pzQ8"
+          git pull --rebase origin main
+          git push origin HEAD:main

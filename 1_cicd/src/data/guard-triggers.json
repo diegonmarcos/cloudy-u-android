@@ -356,6 +356,10 @@
         "1_cicd/src/scripts/cloud-android-lint-inject.py",
         "1_cicd/src/scripts/test/prebuild-lint.test.sh",
         "1_cicd/src/templates/_lint.yml.in",
+        "1_cicd/src/templates/_lint-wf.yml.in",
+        "1_cicd/src/data/lint-workflow-baselines.json",
+        "1_cicd/src/scripts/cloud-android-prebuild-lint-workflow.py",
+        "1_cicd/src/scripts/test/prebuild-lint-workflow.test.sh",
         "1_cicd/src/actions/install-pinned-tools/**"
       ]
     },
