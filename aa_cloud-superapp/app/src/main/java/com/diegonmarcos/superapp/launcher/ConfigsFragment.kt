@@ -34,7 +34,8 @@ class ConfigsFragment : KitComposeFragment(), BackHandler {
     override fun Content() {
         val a = requireArguments()
         val tiles = groups(a.getStringArray(ARG_IDS) ?: emptyArray(), a.getStringArray(ARG_LABELS) ?: emptyArray(),
-            a.getIntArray(ARG_ICONS) ?: IntArray(0), a.getStringArray(ARG_GROUPS) ?: emptyArray(), a.getStringArray(ARG_SUBS) ?: emptyArray())
+            a.getIntArray(ARG_ICONS) ?: IntArray(0), a.getStringArray(ARG_GROUPS) ?: emptyArray(), a.getStringArray(ARG_SUBS) ?: emptyArray(),
+            a.getStringArray(ARG_PARENTS) ?: emptyArray())
         val click = { id: String -> (activity as? TileGridFragment.TileClickListener)?.onTileClicked(id); Unit }
         val session = remember { SearchSession(this, SearchEntry.CONFIGS_PAGE).also { search = it } }
         SearchFrame(session, "Search Configs", Modifier.fillMaxSize()) { ConfigsPage(tiles, click) }
@@ -57,19 +58,24 @@ class ConfigsFragment : KitComposeFragment(), BackHandler {
         private const val ARG_ICONS = "icons"
         private const val ARG_GROUPS = "groups"
         private const val ARG_SUBS = "subgroups"
+        private const val ARG_PARENTS = "parents"
         const val TAG_LIST = "configs:list"
 
         /** The declared headings (group, then subgroup) wherever they change; the tiles between them are one [Run]. */
-        internal fun groups(ids: Array<String>, labels: Array<String>, icons: IntArray, groups: Array<String>, subs: Array<String>): List<Run> {
+        internal fun groups(ids: Array<String>, labels: Array<String>, icons: IntArray, groups: Array<String>, subs: Array<String>, parents: Array<String> = emptyArray()): List<Run> {
             val runs = mutableListOf<Run>()
+            var shownParent: String? = null
             var shownGroup: String? = null
             var shownSub: String? = null
             var heads = mutableListOf<String>()
             var tiles = mutableListOf<Sections.AggTile>()
-            fun flush() { if (tiles.isNotEmpty()) runs += Run(heads, tiles); heads = mutableListOf(); tiles = mutableListOf() }
+            fun flush() { if (tiles.isNotEmpty()) { runs += Run(heads, tiles); heads = mutableListOf(); tiles = mutableListOf() } }
             for (i in ids.indices) {
                 val g = groups.getOrNull(i).orEmpty()
                 val s = subs.getOrNull(i).orEmpty()
+                val p = parents.getOrNull(i).orEmpty()
+                // #2209 a parent title (DEVICE, CLOUD) opens a run of its own and restarts the group below it
+                if (p != shownParent.orEmpty()) { flush(); if (p.isNotEmpty()) heads += p; shownParent = p.ifEmpty { null }; shownGroup = null; shownSub = null }
                 if ((g.isNotEmpty() && g != shownGroup) || (s.isNotEmpty() && s != shownSub)) flush()
                 if (g.isNotEmpty() && g != shownGroup) { heads += g; shownGroup = g; shownSub = null }
                 if (s.isNotEmpty() && s != shownSub) { heads += s; shownSub = s }
@@ -88,6 +94,7 @@ class ConfigsFragment : KitComposeFragment(), BackHandler {
                 ARG_ICONS to tiles.map { it.iconRes }.toIntArray(),
                 ARG_GROUPS to tiles.map { it.group }.toTypedArray(),
                 ARG_SUBS to tiles.map { it.subgroup }.toTypedArray(),
+                ARG_PARENTS to tiles.map { it.parent }.toTypedArray(),
             )
         }
     }

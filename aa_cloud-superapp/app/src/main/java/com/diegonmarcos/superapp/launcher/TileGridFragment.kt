@@ -72,6 +72,8 @@ class TileGridFragment : KitComposeFragment() {
         val group: String = "",
         val subgroup: String = "",
         val rowBreak: Boolean = false,
+        /** #2209 the parent title over [group] (Setup: DEVICE, CLOUD); drawn by [ConfigsFragment]. */
+        val parent: String = "",
     )
 
     /** One thing in the grid's column: a heading, or a row of tile indices (separators included). */

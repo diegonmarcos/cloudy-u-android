@@ -16,8 +16,10 @@ eq "every Me tile deep-links its Cloud Me bar page: Lnktree, Buro, Vault > Secre
 eq "MySocials and MyTrips left the Me row" "$(jq -r "$G | select(.title == \"Me\") | [.tiles[] | select(.id == \"mysocials\" or .id == \"mytrips\")] | length" "$BJ")" "0"
 eq "Me row starts with the Me - Lnktree tile (#2086 spacing; #2058, was Lnktree, #1771 was Me)" "$(jq -r "$G | select(.title == \"Me\") | .tiles[0].label" "$BJ")" "Me - Lnktree"
 eq "Me row ends with Me - Data, Me - Configs, Me - Profile (#2091): no rule, no Me-Invent. (#2086 owner order)" "$(jq -r "$G | select(.title == \"Me\") | [.tiles[-3:][].label] | join(\",\")" "$BJ")" "Me - Data,Me - Configs,Me - Profile"
-eq "Profile is still reachable: Setup ends Profile | About (#1903)" "$(jq -r "$G | select(.title == \"Setup\") | [.tiles[-2:][].label] | join(\",\")" "$BJ")" "Profile,About"
-eq "the Profile tile (configs-profile) opens the Account page of this app (#2159)" "$(jq -r "$G | select(.title == \"Setup\") | .tiles[] | select(.id == \"configs-profile\") | .target" "$BJ")" "page:config/profile"
+# #2209 MOVE: the group is Setup Device; Profile is an alias of its Account tile (same page:config/profile) and About stays on the Configs grid (page:config/app-about)
+eq "Profile is still reachable: the Setup Device Account tile carries the configs-profile alias (#1903, #2209)" "$(jq -r "$G | select(.title == \"Setup Device\") | .tiles[] | select(.id == \"configs-account\") | (.aliases // []) | index(\"configs-profile\") != null" "$BJ")" "true"
+eq "About is still reachable: the Configs page app-about (#1903, #2209)" "$(jq -r '.ui.sections[] | select(.id == "config") | [.pages[] | select(.id == "app-about") | .label] | join(",")' "$BJ")" "About"
+eq "the Profile entry (alias configs-profile of the Account tile) opens the Account page of this app (#2159, #2209)" "$(jq -r "$G | select(.title == \"Setup Device\") | .tiles[] | select((.aliases // []) | index(\"configs-profile\") != null) | .target" "$BJ")" "page:config/profile"
 eq "the old Profile tile id (tools-account) is not in the Me row any more" "$(jq -r "$G | select(.title == \"Me\") | [.tiles[] | select(.id == \"tools-account\")] | length" "$BJ")" "0"
 eq "Primary (renamed from 'Tools Primary', #1627) has no Account tile" "$(jq -r "$G | select(.title == \"Primary\") | [.tiles[] | select(.label == \"Account\")] | length" "$BJ")" "0"
 eq "Primary now ends with Calc (#1916 MOVED Wallet to Data, where it follows Vault)" "$(jq -r "$G | select(.title == \"Primary\") | .tiles[-1].label" "$BJ")" "Calc"

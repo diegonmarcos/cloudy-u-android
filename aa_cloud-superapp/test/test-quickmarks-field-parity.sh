@@ -34,7 +34,7 @@ def emit(t, msg): out.append("%s\t%s" % (t, msg))
 
 # T1
 titles = [g.get("title") for g in tg]
-want = ["Primary", "Communication", "Data", "Me", "Services · City", "Services · Leisure", "AGI", "Setup", "Projects"]  # #1902 Services is City + Leisure; #1916 Data first, Projects after Setup (a MOVE)
+want = ["Primary", "Communication", "Data", "Me", "Services · City", "Services · Leisure", "AGI", "Setup Device", "Setup C3", "Projects"]   # #2209 MOVE: the Cloud Setup group is Setup Device + Setup C3 (the Phone group keeps the name Setup)  # #1902 Services is City + Leisure; #1916 Data first, Projects after Setup (a MOVE)
 if titles != want:
     emit("T1", "group order is %r, want %r" % (titles, want))
 for gone in ("Tools Primary", "Data Apps"):
@@ -106,10 +106,10 @@ for grp in ("Primary", "Data"):
         emit("T4", "%s has %d single + %d double dividers, want %d + %d" % ((grp, singles, doubles) + want_sd))
 
 # T5 — #1628 Configs row
-if "Setup" in by:
-    ct = by["Setup"]["tiles"]
+if "Setup Device" in by:
+    ct = by["Setup Device"]["tiles"]
     labels = [t.get("label") for t in ct]
-    WANT = ["Launcher", "|", "NG Firewall", "|", "Store", "Account", "|", "C3", "|", "Profile", "About"]   # #1755 owner order
+    WANT = ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"]   # #2209 owner order (was #1755: Launcher | NG Firewall | Store, Account | C3 | Profile, About; C3 moved to Setup C3, Profile is an alias of Account, About stays on the Configs grid)
     if labels != WANT:
         emit("T5", "Configs row = %r" % labels)
     bytgt = {t.get("label"): t.get("target") for t in ct if not t.get("separator")}
@@ -117,7 +117,7 @@ if "Setup" in by:
         "Launcher": "page:config/launcher-hub",   # #1929 MOVED: Quick Actions (page:config/controls) and UI (page:config/panels-ui) are reached through it, see test-launcher-setup-1929.sh
         "NG Firewall": "page:config/ng-firewall",
         "Store": "extapp:cloud-store", "Account": "page:config/profile",
-        "C3": "extapp:cloud-c3", "Profile": "page:config/profile", "About": "page:config/app-about",
+        "Dev": "page:config/xray", "Peer Control": "page:config/kde", "Buds": "page:config/buds", "Watch": "page:config/watch", "Ring": "page:config/ring",
     }
     for lab, tgt in EXP.items():
         if bytgt.get(lab) != tgt:
@@ -132,9 +132,17 @@ if "Setup" in by:
     # #1755 Watchdog left this row; rule 16: it stays visible on the Configs page (Profiling group) on the same target.
     if not (cpid.get("c3-watchdog", {}).get("action") == "extapp:c3-watchdog" and not cpid["c3-watchdog"].get("hidden")):
         emit("T5", "#1755 Watchdog left the row and is not visible on the Configs page")
-    for retained in ("Launcher", "Account", "C3", "Store"):   # #1929 Quick Actions and UI merged into Launcher
+    for retained in ("Launcher", "Account", "Store"):   # #1929 Quick Actions and UI merged into Launcher
         if retained not in labels:
             emit("T5", "#1611 Configs tile %r was dropped (field parity)" % retained)
+    # #2209 MOVE (rule 16): the C3 tile is the first tile of Setup C3, Profile is an alias of Account, About is the Configs page app-about
+    c3g = by.get("Setup C3", {}).get("tiles", [])
+    if not any(t.get("id") == "c3" and t.get("target") == "extapp:cloud-c3" for t in c3g):
+        emit("T5", "#2209 the C3 tile is not the first tile of Setup C3")
+    if not any(t.get("id") == "configs-account" and "configs-profile" in (t.get("aliases") or []) for t in ct):
+        emit("T5", "#2209 Profile is not an alias of the Account tile")
+    if cpid.get("app-about", {}).get("label") != "About":
+        emit("T5", "#2209 About is not on the Configs grid")
 else:
     emit("T5", "Configs group is gone")
 

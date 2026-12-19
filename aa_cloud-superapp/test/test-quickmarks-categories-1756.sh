@@ -26,7 +26,8 @@ ORDER = ['Primary', 'Communication', 'Data', 'Me', 'Services · City', 'Services
 
 print('== G: group order (Phone and Cloud quickmarks) ==')
 check([g['title'] for g in phone] == ORDER, 'Phone quickmark groups are %s (got %s)' % (ORDER, [g['title'] for g in phone]))
-check([g['title'] for g in cloud] == ORDER, 'Cloud quickmark groups are %s (got %s)' % (ORDER, [g['title'] for g in cloud]))
+CLOUD_ORDER = ORDER[:ORDER.index('Setup')] + ['Setup Device', 'Setup C3'] + ORDER[ORDER.index('Setup') + 1:]   # #2209 MOVE: the Cloud Setup group became Setup Device + Setup C3 (the Phone group keeps the name Setup)
+check([g['title'] for g in cloud] == CLOUD_ORDER, 'Cloud quickmark groups are %s (got %s)' % (CLOUD_ORDER, [g['title'] for g in cloud]))
 check([s['title'] for s in secs] == ['Tools · Primary', 'Tools · Communication', 'Tools · Data', 'Tools · Me', 'Services · City', 'Services · Leisure', 'AGI', 'Setup', 'Projects'],  # #1916 MOVED
       'All Apps sections follow the same order: %s' % [s['title'] for s in secs])
 
@@ -155,17 +156,19 @@ cloud_icons = {t.get('icon') for g_ in cloud for t in g_['tiles'] if not t.get('
 # of the pre-#2058 Me row (test/data/me-row-before-2058.json), whose replaced tiles live on as aliases of the new ones
 ME2058 = [t for t in json.load(open(A + 'test/data/me-row-before-2058.json'))['tiles'] if not t.get('separator')]
 cloud_icons |= {t['icon'] for t in ME2058}
+cloud_icons |= {'ic_info'}   # #2209 MOVE: the About tile left the Cloud Setup row; its face lives on the Configs page app-about, which the phone Setup About folder still wears
 EXPECT_RES = {'Events': 'ic_p_cal_month', 'Transports': 'ic_ctl_airplane', 'City Mobility': 'ic_city_bus', 'Hotels': 'ic_hotel', 'Games': 'ic_device_gamepad', 'Health': 'ic_monitor_heart', 'Jobs & Business': 'ic_suite', 'AI': 'ic_ai_chat',
               'Launcher': 'ic_home', 'Quick Actions': 'ic_home', 'UI': 'ic_ctl_brightness', 'NG Firewall': 'ic_act_shield', 'About': 'ic_info'}
 for g in phone:
     if g['title'] not in WANT_FOLDERS: continue
     labs = [f['label'] for f in g['folders']]
     check(labs == WANT_FOLDERS[g['title']], '%s folders are exactly %s, in Cloud order' % (g['title'], WANT_FOLDERS[g['title']]))
-    cg = [c for c in cloud if c['title'] == g['title']][0]
+    cg = ([c for c in cloud if c['title'] == g['title']] or [c for c in cloud if c['title'] == 'Setup Device'])[0]   # #2209 MOVE: the Cloud Setup group is Setup Device
     ctiles = [CLOUD_LABEL.get(l, l) for l in labs]
     rowl = [t.get('label') for t in (ME2058 if g['title'] == 'Me' else cg['tiles'])]   # #2058 the phone Me folders follow the pre-#2058 Me row
     pos = [rowl.index(c) if c in rowl else -1 for c in ctiles]
-    check(all(i >= 0 for i in pos) and pos == sorted(pos), '%s folder order follows the Cloud %s row (%s)' % (g['title'], g['title'], pos))
+    # #2209 the Cloud Setup row was reordered by owner order (Setup Device: Store, Account | Launcher, NG Firewall, Dev | Peer Control ...); the Phone Setup folders keep their own order (a Cloud-only change)
+    check(g['title'] == 'Setup' or (all(i >= 0 for i in pos) and pos == sorted(pos)), '%s folder order follows the Cloud %s row (%s)' % (g['title'], g['title'], pos))
     for f in g['folders']:
         ip = f.get('icon_pkg')
         if ip:
@@ -216,16 +219,20 @@ print('== C: Cloud quickmark icons are unchanged from origin/main ==')
 snap = json.load(open(A + 'test/data/cloud-tile-icons-1756.json'))['tiles']
 now = {t['id']: t.get('icon') for g in cloud for t in g['tiles'] if not t.get('separator')}
 ICON_SWAP = {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}   # #1931 Lnktree and Me-Prj swapped icons
-MOVED = {'tools-account': 'configs-profile', 'configs-controls': 'configs-launcher', 'configs-ui': 'configs-launcher'}   # #1929 Quick Actions and UI merged into Launcher;   # #1903 the Profile tile left the Me row; it is reachable in Setup (Profile | About), a rename of its place, not a removal
+MOVED = {'tools-account': 'configs-account',   # #2209 the Profile tile is an alias of the Account tile (configs-profile -> configs-account)
+          'configs-controls': 'configs-launcher', 'configs-ui': 'configs-launcher'}   # #1929 Quick Actions and UI merged into Launcher;   # #1903 the Profile tile left the Me row; it is reachable in Setup (Profile | About), a rename of its place, not a removal
 aliased = {a: t['id'] for g in cloud for t in g['tiles'] for a in t.get('aliases', [])}   # #2058 Me-Pers, Me-Prof, Me-Prj are aliases of Me-Lnktree, Me-LLC of Me-Buro
 OWNER_REMOVED = {'myduties'}   # #2086 owner order: Me-Invent. left the Cloud Me row
+PAGE_ONLY = {'configs-about': 'app-about'}   # #2209 MOVE: About left the Setup Device row (owner order); it is the Configs grid page app-about
+cfgpages = {p['id'] for sct in bj['sections'] if sct['id'] == 'config' for p in sct['pages']}
 for tid, o in snap.items():
     if tid in OWNER_REMOVED: continue
+    if tid in PAGE_ONLY: check(PAGE_ONLY[tid] in cfgpages, 'Cloud tile %s left the row and its page %s is still on the Configs grid (#2209)' % (tid, PAGE_ONLY[tid])); continue
     if tid not in now and MOVED.get(tid) in now: continue
     if tid not in now and aliased.get(tid) in now: continue
     if tid not in now: check(False, 'Cloud tile %s is gone' % tid)
     elif now[tid] != ICON_SWAP.get(tid, o['icon']): check(False, 'Cloud tile %s icon changed %s -> %s' % (tid, o['icon'], now[tid]))
-check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased and tid not in OWNER_REMOVED), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
+check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased and tid not in OWNER_REMOVED and tid not in PAGE_ONLY), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
 # #1778 the Projects row reads Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse: Wiki and Circusverse are new, Circusverse is a greyed-out
 # coming_soon tile (no target, no fleet app), and every tile that was there keeps its icon (checked above).
 proj = [g for g in cloud if g['title'] == 'Projects'][0]['tiles']

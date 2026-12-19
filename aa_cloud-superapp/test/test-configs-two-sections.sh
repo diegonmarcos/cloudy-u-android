@@ -58,7 +58,7 @@ for p in pages:
     if p.get('hidden') or p.get('is_action') or 'setup' in p.get('hidden_on', []): continue   # #1943 hidden_on setup: not drawn on the Setup grid
     key = (p.get('group', ''), p.get('subgroup', ''))
     if key != last: shape.append(key); last = key
-want = [('Launcher', ''), ('Network', ''), ('Apps', ''), ('C3', '')]  # #1943: Connect renamed C3 with Profiling merged in; the Configs group left the Setup grid and is the second section of the Launcher page (checked in T2); #1623 one page of top-level groups
+want = [('Apps', ''), ('Launcher', ''), ('Network', ''), ('Dev', ''), ('Fleet', ''), ('C3', '')]  # #2209 MOVE: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) - the parent titles are the page `parent`, the runs are the groups; was Launcher, Network, Apps, C3: #1943: Connect renamed C3 with Profiling merged in; the Configs group left the Setup grid and is the second section of the Launcher page (checked in T2); #1623 one page of top-level groups
 print('OK' if shape == want else 'heading runs = %r' % (shape,))
 PY
 )" "Launcher, Network, Apps, C3 on the Setup page (Configs moved to the Launcher page, #1943) — each heading appearing ONCE (#1623)"
@@ -80,7 +80,9 @@ want = {
     ('Launcher', ''): ['Launcher', '|', 'Quick Actions', 'UI', 'Folders', 'One-Hand', '|', 'Notify', '|', 'Configs'],  # the | separates One-Hand from Notify; #1943 | Configs opens the Launcher page
     ('Network', ''):  ['NG Firewall', '|', 'Wi-Fi', 'Bluetooth', 'DNS', 'VPN', '|', 'Firewall', 'OS Perms', '|', 'Webserver', 'Proxy'],  # #1737 individual icons again (the #1719 unified Network page is retired into the NG Firewall hub)
     ('Apps', ''):     ['Store', '|', 'Account'],  # #1755 Account moved here from Configs
-    ('C3', ''):       ['Cloudy C3', '|', 'Peer Control', '|', 'Watchdog', 'X-Ray Device', 'Logcat Fleet'],  # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
+    ('Dev', ''):      ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet'],   # #2209 MOVE from the C3 group (X-Ray Device and Watchdog under Dev; Logcat Fleet stays until Cloud C3 ships its Obsv > Logs)
+    ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
+    ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
     #  # #1755 Tools renamed Profiling, Agents moved to Configs; Watchdog -> extapp:c3-watchdog; the | before the observability pair; Agents is the in-app hub (the owner's dual listing, kept once here)
     ('Configs', ''):  ['Profile', '|', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'About'],  # #1755 Profile | Perms, Agents, Logcat app, X-Ray App, About; #1943 shown as the Launcher page's Configs section
 }
@@ -177,9 +179,10 @@ hubp = next(q for q in pages if q['id'] == 'launcher-hub').get('hub_pages', [])
 w |= {p['label'] for p in pages if (not p.get('hidden') or p['id'] in hubp) and not p.get('is_action')}
 print(len(w))
 ")
-[ "$WORDS" = 33 ] \
-  && ok "T4 derived 33 words from the declaration (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
-  || bad "T4 derived $WORDS words, expected 33 — it is checking a different set than it claims"
+# #2209: 33 -> 45 = +Dev, Fleet, Buds, Watch, Ring, Others, Cloud-Infra .. Cloud-Obsv (the Device / Cloud parents are `parent`, not a group word)
+[ "$WORDS" = 45 ] \
+  && ok "T4 derived 45 words from the declaration (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
+  || bad "T4 derived $WORDS words, expected 45 — it is checking a different set than it claims"
 
 # The ONE heading Kotlin may still name is the fallback for a section that
 # declares none, which is every section but this one. Pinned so it stays the only
@@ -236,9 +239,10 @@ import json
 print(len(next(s for s in json.load(open('$BJ'))['ui']['sections']
                if s['id'] == 'config')['pages']))
 ")
-[ "$COUNT" = 79 ] \
-  && ok "79 config pages declared (#2140 added the hidden profile-credentials tab of the Account page, the shared credential Profile) (#2159 added the hidden profile-connect and profile-sync tabs of the Account page) (#2032 added the hidden data-usage page under X-Ray Device) (#2008 merged the five wifi tabs into three; #1943 added the | and Configs tile of the Launcher row and the | inside the C3 section) (#1915 added the hidden ui-display, ui-background and ui-screensaver tabs of the UI page) (#1846 added the hidden panels-quick-ui and panels-network tabs and retired the hidden panels strip into controls) (#1833 added the hidden panels-security tab) (#1755 added launcher-hub, launcher-sep-0, apps-sep-1 and profile-app) (#1745 added the configs-sep-a separator after Account) (#1737: the #1719 Network page is retired; added the NG Firewall hub, OS Perms, Proxy and three Network separators) (#1623 added the hidden tools-sep-1 | separator for the Tools group; #1596 focus page; #1610's c3-watchdog + sync-clipboard/saving-mode/focus-mode; previous ids unchanged) — the set T5 walks is the whole set" \
-  || bad "$COUNT config pages, expected 79 — a page was added or DELETED, and T5 cannot report a page that is gone"
+# #2209: 79 -> 90 = +buds watch ring others fleet-sep-0 and the six c3-* deep-link pages (11 pages, none removed)
+[ "$COUNT" = 90 ] \
+  && ok "90 config pages declared (#2209 +11: Buds, Watch, Ring, Others, a separator and six Cloud C3 deep links; was 79) (#2140 added the hidden profile-credentials tab of the Account page, the shared credential Profile) (#2159 added the hidden profile-connect and profile-sync tabs of the Account page) (#2032 added the hidden data-usage page under X-Ray Device) (#2008 merged the five wifi tabs into three; #1943 added the | and Configs tile of the Launcher row and the | inside the C3 section) (#1915 added the hidden ui-display, ui-background and ui-screensaver tabs of the UI page) (#1846 added the hidden panels-quick-ui and panels-network tabs and retired the hidden panels strip into controls) (#1833 added the hidden panels-security tab) (#1755 added launcher-hub, launcher-sep-0, apps-sep-1 and profile-app) (#1745 added the configs-sep-a separator after Account) (#1737: the #1719 Network page is retired; added the NG Firewall hub, OS Perms, Proxy and three Network separators) (#1623 added the hidden tools-sep-1 | separator for the Tools group; #1596 focus page; #1610's c3-watchdog + sync-clipboard/saving-mode/focus-mode; previous ids unchanged) — the set T5 walks is the whole set" \
+  || bad "$COUNT config pages, expected 90 — a page was added or DELETED, and T5 cannot report a page that is gone"
 
 echo "== T6: ACTIONS — the single shared row (#1610) =="
 # #1610 downgraded the ticket's two per-subpage Actions columns to ONE shared row
@@ -352,6 +356,7 @@ BEFORE = {'network', 'bluetooth-analyze', 'bluetooth-locate', 'presets', 'contro
           'ng-firewall', 'os-perms', 'proxy', 'network-sep-a', 'network-sep-b', 'network-sep-c',
           'launcher-hub', 'launcher-sep-0', 'apps-sep-1', 'profile-app',  # #1755 added on purpose: the Launcher hub item + its |, the | after Store (Apps), and Profile (Cloud Account launch tile) in the Configs group
           'launcher-sep-2', 'launcher-configs', 'c3-sep-0',  # #1943 added on purpose: the | and Configs tile after Notify (Launcher row; opens the Launcher page) and the | between Cloudy C3 and Peer Control in the C3 section
+          'buds', 'watch', 'ring', 'others', 'fleet-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv',  # #2209 added on purpose: the four paired-device pages, the | after Peer Control and the six Cloud C3 deep-link pages
           'configs-sep-a'}  # #1745 added on purpose: the | after Account in the Configs group; #1737 added on purpose: the NG Firewall hub, OS Perms (Store Access > Android Perms), Proxy (system network settings) and the three | separators of the Network group
 sec     = next(s for s in json.load(open(sys.argv[1]))['ui']['sections']
                if s['id'] == 'config')
@@ -436,22 +441,32 @@ pages = next(s for s in json.load(open(sys.argv[1]))['ui']['sections']
 vis = [p for p in pages if not p.get('hidden') and 'setup' not in p.get('hidden_on', [])]   # #1943
 tiles = [(('Actions' if p.get('is_action') else (p.get('group') or 'Pages')),
           ('' if p.get('is_action') else p.get('subgroup', '')),
-          p['label'], p.get('icon')) for p in vis]
+          p['label'], p.get('icon'), '' if p.get('is_action') else p.get('parent', '')) for p in vis]
 tiles = [t for t in tiles if t[0] != 'Actions'] + [t for t in tiles if t[0] == 'Actions']
-out, g0, s0 = [], None, None
-for g, s, label, icon in tiles:
+out, g0, s0, p0 = [], None, None, ''
+for g, s, label, icon, par in tiles:
+    # #2209 the parent title (DEVICE, CLOUD) is printed first where it changes (ConfigsFragment.groups), restarting the group below it
+    if par != p0:
+        if par: out.append('P:' + par.upper())
+        p0 = par; g0, s0 = None, None
     if g and g != g0: out.append('H:' + g.upper()); g0, s0 = g, None
     if s and s != s0: out.append('S:' + s.upper()); s0 = s
     out.append('%s[%s]' % (label, icon))
-want = ['H:LAUNCHER',
+want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet, C3
+        'H:APPS',
+        'Store[ic_storefront]', '|[None]', 'Account[ic_person]',
+        'H:LAUNCHER',
         'Launcher[ic_apps]', '|[None]', 'Quick Actions[ic_home]', 'UI[ic_ctl_brightness]', 'Folders[ic_p_folder]', 'One-Hand[ic_onehand]', '|[None]', 'Notify[ic_rss]', '|[None]', 'Configs[ic_act_settings]',   # #1943 | Configs opens the Launcher page
         'H:NETWORK',
         'NG Firewall[ic_act_shield]', '|[None]', 'Wi-Fi[ic_wifi]', 'Bluetooth[ic_bluetooth]', 'DNS[ic_world]', 'VPN[ic_wg]', '|[None]',   # #1737 individual icons again; the NG Firewall hub opens a page listing them
         'Firewall[ic_lock]', 'OS Perms[ic_act_key]', '|[None]', 'Webserver[ic_web]', 'Proxy[ic_ctl_mobile_data]',   # the ADB Shell icon stays removed (#1719); Apps Access is hidden
-        'H:APPS',
-        'Store[ic_storefront]', '|[None]', 'Account[ic_person]',
-        'H:C3',   # #1943 Connect renamed C3, Profiling merged in; the Configs group left this page (it is the Launcher page's second section, T2 / test-setup-launcher-configs-c3-1943.sh)
-        'Cloudy C3[ic_cloud_control]', '|[None]', 'Peer Control[ic_hub]', '|[None]', 'Watchdog[ic_watchtower]', 'X-Ray Device[ic_monitor_heart]', 'Logcat Fleet[ic_p_logs]',
+        'H:DEV',
+        'X-Ray Device[ic_monitor_heart]', 'Watchdog[ic_watchtower]', '|[None]', 'Logcat Fleet[ic_p_logs]',
+        'P:CLOUD',
+        'H:FLEET',
+        'Peer Control[ic_hub]', '|[None]', 'Buds[ic_bluetooth]', 'Watch[ic_watchtower]', 'Ring[ic_p_accounts]', 'Others[ic_apps]',
+        'H:C3',   # #1943 Connect renamed C3; #2209 now the app + its deep links (the Configs group left this page: it is the Launcher page's second section, T2 / test-setup-launcher-configs-c3-1943.sh)
+        'Cloudy C3[ic_cloud_control]', '|[None]', 'Cloud-Infra[ic_p_sol_cloud]', 'Cloud-Network[ic_wg]', 'Cloud-Projects[ic_link_tile]', 'Cloud-Topology[ic_hub]', 'Cloud-Stores[ic_storefront]', 'Cloud-Obsv[ic_monitor_heart]',
         'H:ACTIONS',
         'Update All[ic_system_update]', 'KDE Connect[ic_devices]', 'Animations[ic_animation]', 'Sync Clipboard[ic_copy]', 'Saving Mode[ic_settings]', 'Focus Mode[ic_nav_dnd]']
 if out == want: print('OK')
@@ -510,14 +525,14 @@ import json, sys
 sec = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] == 'config')
 hubp = next(p for p in sec['pages'] if p['id'] == 'launcher-hub').get('hub_pages', [])   # #1943 the Configs pages are hidden from Setup and listed by the Launcher hub
 configs = [p['id'] for p in sec['pages'] if p.get('group') == 'Configs' and not p.get('is_action') and (not p.get('hidden') or p['id'] in hubp or p['id'] == 'configs-sep-a')]
-tools   = [p['id'] for p in sec['pages'] if p.get('group') == 'C3' and not p.get('hidden')]
+tools   = [p['id'] for p in sec['pages'] if p.get('group') in ('Dev', 'Fleet', 'C3') and not p.get('hidden')]   # #2209 MOVE: the old C3 group is Dev | Fleet | C3 (same pages, grid order)
 cgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'configs')['pages'] if i in configs]
 tgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'connect')['pages'] if i in tools]
 probs = []
 if configs != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'app-about']: probs.append('Configs group = %r' % (configs,))
-if tools != ['c3', 'c3-sep-0', 'kde', 'tools-sep-1', 'c3-watchdog', 'xray', 'logcat-fleet']: probs.append('C3 group = %r' % (tools,))
+if tools != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet', 'kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others', 'c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: probs.append('Dev | Fleet | C3 groups = %r' % (tools,))
 if 'logcat' not in configs: probs.append('the app Logcat left the Configs group')
-if 'logcat-fleet' not in tools: probs.append('Logcat Fleet left the C3 group')
+if 'logcat-fleet' not in tools: probs.append('Logcat Fleet left the Dev group')
 if cgrp != configs: probs.append('groups[configs] order %r != grid order %r' % (cgrp, configs))
 if tgrp != tools: probs.append('groups[connect] order %r != grid order %r' % (tgrp, tools))
 print('; '.join(probs) or 'OK')

@@ -99,7 +99,9 @@ def check(rule, bj, src):
         for s in bj['ui']['sections']:
             for g in s.get('tile_groups', []):
                 for t in g.get('tiles', []):
-                    if t.get('id') in ('configs-account', 'configs-profile'): row[t['id']] = t.get('target')
+                    # #2209 MOVE: the Profile tile is an alias of the Account tile (Setup Device row), so a tile answers to its id or an alias
+                    for k in [t.get('id')] + list(t.get('aliases') or []):
+                        if k in ('configs-account', 'configs-profile'): row[k] = t.get('target')
         for tid in ('configs-account', 'configs-profile'):
             if row.get(tid) != 'page:config/profile': f.append('%s targets %r' % (tid, row.get(tid)))
         for s in bj['ui']['sections']:

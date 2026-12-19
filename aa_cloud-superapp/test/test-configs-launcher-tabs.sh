@@ -50,12 +50,15 @@ if any(p['id'] == 'launcher' for p in pages):
     sys.exit()
 def run(g): return [p['id'] for p in pages if p.get('group') == g and not p.get('hidden')]
 # #1943: Connect + Profiling became the C3 group; the Configs pages are hidden from Setup and listed by the Launcher hub (hub_pages)
-launcher = run('Launcher'); tools = run('C3'); cfg = [p['id'] for p in pages if p.get('group') == 'Configs' and not p.get('is_action') and not p.get('hidden') or p['id'] in next(q for q in pages if q['id'] == 'launcher-hub').get('hub_pages', []) + ['configs-sep-a']]
+launcher = run('Launcher'); tools = run('C3') + run('Dev') + run('Fleet')   # #2209 MOVE: the C3 group split into C3 | Dev | Fleet (every id kept; each run is consecutive below)
+dev = run('Dev'); fleet = run('Fleet'); c3run = run('C3'); cfg = [p['id'] for p in pages if p.get('group') == 'Configs' and not p.get('is_action') and not p.get('hidden') or p['id'] in next(q for q in pages if q['id'] == 'launcher-hub').get('hub_pages', []) + ['configs-sep-a']]
 if launcher != ['launcher-hub', 'launcher-sep-0', 'controls', 'panels-ui', 'app-folders', 'onehand', 'launcher-sep-1', 'notify', 'launcher-sep-2', 'launcher-configs']: print('Launcher = %r' % (launcher,)); sys.exit()
-if tools != ['c3', 'c3-sep-0', 'kde', 'tools-sep-1', 'c3-watchdog', 'xray', 'logcat-fleet']: print('C3 = %r' % (tools,)); sys.exit()
+if c3run != ['c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: print('C3 = %r' % (c3run,)); sys.exit()
+if dev != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet']: print('Dev = %r' % (dev,)); sys.exit()
+if fleet != ['kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others']: print('Fleet = %r' % (fleet,)); sys.exit()
 if cfg != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'app-about']: print('Configs = %r' % (cfg,)); sys.exit()
 ids = [p['id'] for p in pages]
-for r in (launcher, tools, cfg):
+for r in (launcher, c3run, dev, fleet, cfg):
     first = ids.index(r[0])
     if ids[first:first + len(r)] != r: print('not CONSECUTIVE: %r' % (ids[first:first + len(r)],)); sys.exit()
 by = {p['id']: p for p in pages}
@@ -85,9 +88,10 @@ print(','.join(p['id'] for p in pages if p.get('tabs')))
 # Agents (folded into Configs ▸ Observability ▸ X-Ray) and Apps Mesh (Apps | IPC |
 # Identity) have checks of their own: test-configs-agents-page.sh A2, test-ipc-mesh-page.sh R1 and
 # test-fleet-shared-uid.sh U4.
-[ "$OWNERS" = "controls,panels-ui,wifi,bluetooth,adb-shell,profile" ] \
+# #2209 MOVE: the Apps pages (Store | Account) lead the Setup grid now (DEVICE: Apps, Launcher, Network, Dev), so the Account strip comes first in declaration order
+[ "$OWNERS" = "profile,controls,panels-ui,wifi,bluetooth,adb-shell" ] \
   && ok "the Configs tab strips are Controls (#1621 Presets | UI | Panels), UI (#1915 Display | Background | Screen Saver; test-launcher-ui-subpages-1915.sh), ADB Shell (Status | Shell | Perms | All; check T2b and test-adb-shell-cockpit.sh), Panels (All | Battery Hungers | Tools), Bluetooth (Find | Connect | Interact | Debug | Dev; test-bluetooth-page.sh B1), WiFi (Scan | Channels | Link | Tools | Log; test-wifi-page.sh W1); Account (#2159: Connect | Sync, test-account-page-parity.sh) is a strip; Agents was folded into X-Ray (no strip of its own) (Apps Mesh, IPC and Identity are Cloud Store > Access now: no strip here) (Store opens Cloud Store since #865)" \
-  || bad "Configs tab strips are [$OWNERS], expected controls,panels-ui,wifi,bluetooth,adb-shell,profile - a new one must bring a check of its own"
+  || bad "Configs tab strips are [$OWNERS], expected profile,controls,panels-ui,wifi,bluetooth,adb-shell - a new one must bring a check of its own"
 
 echo "== T2b: ADB Shell is a strip over Status | Shell | Perms | All, each tab a hidden, routed page =="
 check "$(python3 - "$BJ" <<'PY'

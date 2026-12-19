@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Tester (#2209): the SuperApp Setup reorganisation, nothing removed (rule 16, REORGANISE = new display, no entry lost).
+#   S1  Cloud > Apps > Quickmarks: the Setup group is "Setup Device" in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control,
+#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, Topology, Stores, Obsv.
+#   S2  every Setup C3 deep link is `extapp:cloud-c3#page:<section>/<page>` naming a section and page DECLARED in ac_cloud-c3/build.json (the Me
+#       deep-link design); the Configs deep-link pages carry the same targets.
+#   S3  the Setup page: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) as `parent` titles over the groups; Dev holds X-Ray Device and
+#       Watchdog (and Logcat Fleet until Cloud C3 ships Obsv > Logs); Fleet holds Peer Control, Buds, Watch, Ring, Others.
+#   S4  parity: every Setup page and every Setup quickmark tile of the previous layout is still reachable (a page id, an alias, or the new tile).
+#   S5  Buds, Watch, Ring and Others are real pages routed to BtDevicesFragment (kind per page), reading BLUETOOTH_CONNECT (perms need bt_connect).
+# Each is then mutated and must turn red. Static, no device, no build.   bash aa_cloud-superapp/test/test-setup-2209.sh
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+command -v python3 >/dev/null || { echo "FATAL: python3 missing"; exit 2; }
+exec python3 -I - "$ROOT" <<'PY'
+import json, sys, copy
+R = sys.argv[1]
+bj0 = json.load(open(R + '/aa_cloud-superapp/build.json'))
+c3bj = json.load(open(R + '/ac_cloud-c3/build.json'))
+PAGES_KT = open(R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt').read()
+sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
+grp = lambda bj, t: [g for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == t]
+lab = lambda g: [t['label'] for t in g['tiles']]
+# every page of ac_cloud-c3 (section/page), and its aliases (the old ids still spoken)
+C3_PAGES = {s['id'] + '/' + p['id'] for s in c3bj['ui']['sections'] for p in s.get('pages', [])}
+# the Setup + Launcher pages of the layout before #2209 (id, label): all must still be declared on the Configs page
+OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('panels-ui', 'UI'), ('app-folders', 'Folders'), ('onehand', 'One-Hand'), ('notify', 'Notify'),
+             ('ng-firewall', 'NG Firewall'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('dns', 'DNS'), ('wg', 'VPN'), ('firewall', 'Firewall'), ('os-perms', 'OS Perms'),
+             ('webserver', 'Webserver'), ('proxy', 'Proxy'), ('store', 'Store'), ('profile', 'Account'), ('c3', 'Cloudy C3'), ('kde', 'Peer Control'),
+             ('c3-watchdog', 'Watchdog'), ('xray', 'X-Ray Device'), ('logcat-fleet', 'Logcat Fleet'), ('profile-app', 'Profile'), ('perms', 'Perms'),
+             ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('app-about', 'About')]
+OLD_ACTIONS = ['update', 'kde_connect', 'animations', 'sync-clipboard', 'saving-mode', 'focus-mode']
+OLD_TILES = {'configs-launcher': 'page:config/launcher-hub', 'configs-ng-firewall': 'page:config/ng-firewall', 'configs-store': 'extapp:cloud-store',
+             'configs-account': 'page:config/profile', 'c3': 'extapp:cloud-c3'}   # configs-profile -> alias of configs-account, configs-about -> page app-about
+
+def check(n, bj):
+    f = []; pages = {p['id']: p for p in sec(bj, 'config')['pages']}
+    if n == 'S1':
+        d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
+        if len(d) != 1 or len(c) != 1: return ['Setup Device / Setup C3 groups: %d / %d' % (len(d), len(c))]
+        if lab(d[0]) != ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
+        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - Topology', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
+        order = [g['title'] for g in sec(bj, 'cloud')['tile_groups']]
+        if order.index('Setup C3') != order.index('Setup Device') + 1: f.append('Setup C3 is not right below Setup Device: %r' % order)
+        if grp(bj, 'Setup'): f.append('a group still wears the old title Setup')
+        icons = [t['icon'] for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t.get('icon')]
+        for t in d[0]['tiles'] + c[0]['tiles']:
+            if t.get('icon') and icons.count(t['icon']) > 1: f.append('tile %s shares its icon %s with another Cloud tile' % (t['id'], t['icon']))
+    elif n == 'S2':
+        for t in grp(bj, 'Setup C3')[0]['tiles']:
+            tg = t.get('target', '')
+            if t.get('separator') or tg == 'extapp:cloud-c3': continue
+            if not tg.startswith('extapp:cloud-c3#page:'): f.append('%s is not a Cloud C3 deep link: %r' % (t['id'], tg)); continue
+            pg = tg.split('#page:', 1)[1]
+            if pg not in C3_PAGES: f.append('%s targets %s, which ac_cloud-c3 does not declare' % (t['id'], pg))
+        for i in ('c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv'):
+            p = pages.get(i, {}); st = [t for t in grp(bj, 'Setup C3')[0]['tiles'] if t.get('id') == 'setup-' + i]
+            if not st or p.get('action') != st[0].get('target'): f.append('Configs page %s action %r != its quickmark tile' % (i, p.get('action')))
+    elif n == 'S3':
+        P = lambda g: [p['label'] for p in sec(bj, 'config')['pages'] if p.get('group') == g and not p.get('hidden') and not p.get('separator')]
+        if P('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: f.append('Dev = %r' % P('Dev'))
+        if P('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: f.append('Fleet = %r' % P('Fleet'))
+        want = {'Apps': 'Device', 'Launcher': 'Device', 'Network': 'Device', 'Dev': 'Device', 'Fleet': 'Cloud', 'C3': 'Cloud'}
+        order = []
+        for p in sec(bj, 'config')['pages']:
+            if p.get('hidden') or p.get('is_action') or p.get('group') in (None, '', 'Configs'): continue
+            if p['group'] not in want: f.append('page %s is in the unexpected group %s' % (p['id'], p['group'])); continue
+            if p.get('parent') != want[p['group']]: f.append('page %s parent %r != %r' % (p['id'], p.get('parent'), want[p['group']]))
+            if not order or order[-1] != p['group']: order.append(p['group'])
+        if order != ['Apps', 'Launcher', 'Network', 'Dev', 'Fleet', 'C3']: f.append('group order %r' % order)
+        if pages['logcat-fleet'].get('group') != 'Dev': f.append('Logcat Fleet left the SuperApp before Cloud C3 ships Obsv > Logs')
+    elif n == 'S4':
+        for pid, label in OLD_PAGES:
+            p = pages.get(pid)
+            if p is None: f.append('page %s is gone' % pid)
+            elif p['label'] != label: f.append('page %s label %r != %r' % (pid, p['label'], label))
+            elif p.get('hidden') and pid not in (pages['launcher-hub'].get('hub_pages') or []): f.append('page %s went hidden' % pid)
+        for a in OLD_ACTIONS:
+            if a not in pages or not pages[a].get('is_action'): f.append('Actions row lost %s' % a)
+        tiles = {t['id']: t for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles']}
+        for tid, tg in OLD_TILES.items():
+            if tiles.get(tid, {}).get('target') != tg: f.append('quickmark tile %s target %r != %r' % (tid, tiles.get(tid, {}).get('target'), tg))
+        if 'configs-profile' not in (tiles.get('configs-account', {}).get('aliases') or []): f.append('Profile is not an alias of the Account tile')
+        if pages.get('app-about', {}).get('label') != 'About': f.append('About page lost')
+        for t in ('configs-launcher', 'configs-ng-firewall', 'configs-store', 'configs-account', 'c3'):
+            if t not in tiles: f.append('tile %s is gone' % t)
+    elif n == 'S5':
+        for kind in ('buds', 'watch', 'ring', 'others'):
+            if kind not in pages or pages[kind].get('hidden'): f.append('page %s missing or hidden' % kind)
+            if 'pageId == "%s"' % kind not in PAGES_KT or 'BtDevices.Kind.%s' % kind.upper() not in PAGES_KT: f.append('%s is not routed to BtDevicesFragment' % kind)
+            # Others has no quickmark tile (the owner row ends at Ring): it is the Fleet page of Configs
+            if kind != 'others' and not any(t.get('target') == 'page:config/' + kind for g in grp(bj, 'Setup Device') for t in g['tiles']): f.append('no Setup Device tile opens %s' % kind)
+        if 'bt_connect' not in bj['perms']['needs']: f.append('perms.needs lacks bt_connect (BLUETOOTH_CONNECT)')
+    return f
+
+fails = 0
+for n, t in (('S1', 'Setup Device and Setup C3 read in the owner order'), ('S2', 'every Setup C3 target names a declared Cloud C3 page'),
+             ('S3', 'DEVICE and CLOUD parents over Apps, Launcher, Network, Dev | Fleet, C3'), ('S4', 'every entry of the previous Setup is still reachable'),
+             ('S5', 'Buds, Watch, Ring and Others are routed device pages with the Bluetooth permission')):
+    r = check(n, bj0); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
+print('== mutants: each must turn its check red ==')
+def mut(name, s, fn):
+    global fails
+    bj = copy.deepcopy(bj0); fn(bj)
+    red = bool(check(s, bj)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, s)); fails += not red
+tile = lambda bj, i: [t for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == i][0]
+page = lambda bj, i: [p for p in sec(bj, 'config')['pages'] if p['id'] == i][0]
+def swap(bj):
+    g = grp(bj, 'Setup Device')[0]['tiles']; g[0], g[1] = g[1], g[0]
+mut('Store and Account swap places', 'S1', swap)
+mut('the Dev tile is dropped', 'S1', lambda b: grp(b, 'Setup Device')[0]['tiles'].remove(tile(b, 'configs-dev')))
+mut('a deep link names a page Cloud C3 does not declare', 'S2', lambda b: tile(b, 'setup-c3-stores').__setitem__('target', 'extapp:cloud-c3#page:stores/stores_nope'))
+mut('a deep link is a plain page: target', 'S2', lambda b: tile(b, 'setup-c3-infra').__setitem__('target', 'page:config/infra'))
+mut('Watchdog leaves Dev', 'S3', lambda b: page(b, 'c3-watchdog').__setitem__('group', 'Fleet'))
+mut('the CLOUD parent is lost', 'S3', lambda b: page(b, 'kde').pop('parent'))
+mut('Peer Control is dropped', 'S4', lambda b: sec(b, 'config')['pages'].remove(page(b, 'kde')))
+mut('the Profile alias is dropped', 'S4', lambda b: tile(b, 'configs-account').__setitem__('aliases', []))
+mut('About goes hidden', 'S4', lambda b: page(b, 'app-about').__setitem__('hidden', True))
+mut('the Ring page is hidden', 'S5', lambda b: page(b, 'ring').__setitem__('hidden', True))
+mut('the Bluetooth permission need is dropped', 'S5', lambda b: b['perms']['needs'].remove('bt_connect'))
+print('\n== RESULT: %d failed ==' % fails)
+sys.exit(1 if fails else 0)
+PY

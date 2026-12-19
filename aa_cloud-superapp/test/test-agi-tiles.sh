@@ -75,8 +75,8 @@ cloud = [s for s in bj["ui"]["sections"] if s.get("id") == "cloud"][0]
 titles = [g.get("title") for g in cloud.get("tile_groups", [])]
 C_, L_ = "Services \u00b7 City", "Services \u00b7 Leisure"
 # #1916 MOVED: Projects went after Setup (was right after Me); City now follows Me directly.
-check(all(x in titles for x in ("AGI", C_, L_, "Projects", "Me", "Setup")) and titles.index("AGI") == titles.index(L_) + 1 and titles.index(L_) == titles.index(C_) + 1 and titles.index(C_) == titles.index("Me") + 1 and titles.index("Projects") == titles.index("Setup") + 1,
-      "#1916 Services \u00b7 City sits right after Me, Services \u00b7 Leisure after City, AGI after Leisure, Projects right after Setup (%s)" % titles)
+check(all(x in titles for x in ("AGI", C_, L_, "Projects", "Me", "Setup Device", "Setup C3")) and titles.index("Setup C3") == titles.index("Setup Device") + 1 and titles.index("AGI") == titles.index(L_) + 1 and titles.index(L_) == titles.index(C_) + 1 and titles.index(C_) == titles.index("Me") + 1 and titles.index("Projects") == titles.index("Setup C3") + 1,
+      "#1916 Services \u00b7 City sits right after Me, Services \u00b7 Leisure after City, AGI after Leisure, Projects right after Setup C3, which follows Setup Device (#2209: Setup became Setup Device + Setup C3) (%s)" % titles)
 
 print("== T1: the AGI row is SI AI | Code Tools | MyTerminal Terminal | Search KG Store (#1162, #1207, #1476, #1902), '|' being the group separators ==")
 got = [t.get("label") for t in tiles]
@@ -193,11 +193,14 @@ for d in locales:
         check('name="%s"' % s in xml, "%s/strings.xml defines %s" % (d, s))
 
 print("== T5: the Configs row reads Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About (#1628) ==")
-configs = [g for g in groups(bj["ui"]["sections"], "Setup")]
+configs = [g for g in groups(bj["ui"]["sections"], "Setup Device")]   # #2209 MOVE: the Setup group is Setup Device
 check(len(configs) == 1, "exactly one Configs tile group under ui.sections (found %d)" % len(configs))
 if configs:
     row = [t.get("label") for t in configs[0]["tiles"]]
-    check(row == ["Launcher", "|", "NG Firewall", "|", "Store", "Account", "|", "C3", "|", "Profile", "About"], "Configs row = Launcher | NG Firewall | Store, Account | C3 | Profile, About (#1755 owner order, supersedes #1745) (got %s)" % row)
+    check(row == ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], "Setup Device row = Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring (#2209 owner order; was Launcher | NG Firewall | Store, Account | C3 | Profile, About, #1755) (got %s)" % row)
+    c3g = [g for g in groups(bj["ui"]["sections"], "Setup C3")]
+    check(len(c3g) == 1 and [t.get("label") for t in c3g[0]["tiles"]] == ["Cloud C3", "|", "Cloud - Infra", "Cloud - Network", "Cloud - Projects", "Cloud - Topology", "Cloud - Stores", "Cloud - Obsv"],
+          "Setup C3 row = Cloud C3 | Cloud - Infra, Network, Projects, Topology, Stores, Obsv (#2209; the C3 tile moved here from the Setup row)")
 lnk = [g for g in groups(bj["ui"]["sections"], "Projects")]
 if lnk:
     sa = next((t for t in lnk[0]["tiles"] if t.get("id") == "cloud-superapp"), {})  # #1778 Wiki now leads the row; SuperApp leads its group

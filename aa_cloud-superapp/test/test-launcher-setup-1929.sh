@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#1929): the Setup group's Quick Actions and UI tiles are ONE Launcher tile (a MERGE, rule 16: nothing removed), per surface.
-#   L1  Cloud quickmarks (ui.sections[cloud].tile_groups[Setup]): the row reads Launcher | NG Firewall | Store, Account | C3 | Profile, About; the Launcher tile
+#   L1  Cloud quickmarks (ui.sections[cloud].tile_groups[Setup]): the row reads Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring (#2209; was Launcher | NG Firewall | Store, Account | C3 | Profile, About); the Launcher tile
 #       opens page:config/launcher-hub and carries the old tile ids (configs-controls, configs-ui) as aliases; no tile keeps an old id.
 #   L2  Quick Actions (page:config/controls) and UI (page:config/panels-ui) stay visible Configs pages of the Launcher group the Launcher tile opens.
 #   L3  Phone quickmarks (phone_app_groups[Setup]): one Launcher folder holding every package of the two old folders, aliased to their labels.
@@ -12,13 +12,13 @@ exec python3 -I - "$ROOT" <<'PY'
 import json, sys, copy
 bj0 = json.load(open(sys.argv[1] + '/aa_cloud-superapp/build.json'))
 sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
-ROW = ['Launcher', '|', 'NG Firewall', '|', 'Store', 'Account', '|', 'C3', '|', 'Profile', 'About']
+ROW = ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']   # #2209 MOVE: the Cloud Setup group is Setup Device; C3 went to Setup C3, Profile is an alias of Account, About stays on the Configs grid
 PKGS = ['com.android.settings', 'com.samsung.android.oneconnect', 'com.samsung.android.goodlock']
 
 def check(n, bj):
     f = []
     if n == 'L1':
-        g = [x for x in sec(bj, 'cloud')['tile_groups'] if x['title'] == 'Setup'][0]['tiles']
+        g = [x for x in sec(bj, 'cloud')['tile_groups'] if x['title'] == 'Setup Device'][0]['tiles']
         if [t['label'] for t in g] != ROW: f.append('row %s' % [t['label'] for t in g])
         l = [t for t in g if t['label'] == 'Launcher']
         if not l: return f + ['no Launcher tile']
@@ -46,7 +46,7 @@ fails = 0
 for n, t in (('L1', 'Cloud Setup row and Launcher tile'), ('L2', 'Quick Actions and UI reachable from the Launcher group'), ('L3', 'Phone Setup Launcher folder')):
     r = check(n, bj0); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
 print('== mutants: each must turn its surface red ==')
-tile = lambda bj: [t for x in sec(bj, 'cloud')['tile_groups'] if x['title'] == 'Setup' for t in x['tiles'] if t['label'] == 'Launcher'][0]
+tile = lambda bj: [t for x in sec(bj, 'cloud')['tile_groups'] if x['title'] == 'Setup Device' for t in x['tiles'] if t['label'] == 'Launcher'][0]
 pf = lambda bj: [x for g in sec(bj, 'phone')['phone_app_groups'] if g['title'] == 'Setup' for x in g['folders'] if x['label'] == 'Launcher'][0]
 page = lambda bj, i: [p for p in sec(bj, 'config')['pages'] if p['id'] == i][0]
 def mut(name, s, fn):

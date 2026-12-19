@@ -98,7 +98,7 @@ cloud = next(s for s in d["ui"]["sections"] if s.get("id") == "cloud")
 grp = None
 for g in cloud.get("tile_groups") or []:
     labels = [t.get("label") for t in (g.get("tiles") or [])]
-    if "Store" in labels and "Launcher" in labels:
+    if "Cloud C3" in labels and "Cloud - Infra" in labels:   # #2209 MOVE: the C3 link is the first tile of Setup C3 (was the Setup group holding Store and Launcher)
         grp = g; break
 if grp is None:
     print("    no Cloud tile_group holds both Store and Controls — the #324 group this ticket "
@@ -241,7 +241,7 @@ p=sys.argv[1]; d=json.load(open(p),object_pairs_hook=collections.OrderedDict)
 cloud=next(s for s in d["ui"]["sections"] if s.get("id")=="cloud")
 for g in cloud["tile_groups"]:
     labels=[t.get("label") for t in g.get("tiles") or []]
-    if "Store" in labels and "Launcher" in labels:
+    if "Cloud C3" in labels and "Cloud - Infra" in labels:
         for t in g["tiles"]:
             if t.get("id")=="c3": t["target"]="page:c3/topology"
 json.dump(d,open(p,"w"),indent=2)

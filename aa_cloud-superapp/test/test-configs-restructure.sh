@@ -97,7 +97,9 @@ check "$(python3 - "$BJ" <<'PY'
 import json, sys
 sec = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] == 'config')
 by = {p['id']: p for p in sec['pages']}
-tools = [p for p in sec['pages'] if p.get('group') == 'C3' and not p.get('hidden')]   # #1943: Connect + Profiling = C3
+tools = [p for p in sec['pages'] if p.get('group') in ('C3', 'Fleet', 'Dev') and not p.get('hidden')]   # #1943: Connect + Profiling = C3; #2209 MOVE: split into C3 | Dev | Fleet (same ids, same labels)
+tools = sorted(tools, key=lambda p: {'c3': 0, 'c3-sep-0': 1, 'kde': 2, 'tools-sep-1': 3, 'c3-watchdog': 4, 'xray': 5, 'logcat-fleet': 6}.get(p['id'], 99))
+tools = [p for p in tools if p['id'] in ('c3', 'c3-sep-0', 'kde', 'tools-sep-1', 'c3-watchdog', 'xray', 'logcat-fleet')]
 hubp = by['launcher-hub'].get('hub_pages', [])   # #1943: the Configs pages are hidden from Setup, listed by the Launcher hub
 cfg = [p for p in sec['pages'] if p.get('group') == 'Configs' and not p.get('is_action') and (not p.get('hidden') or p['id'] in hubp or p['id'] == 'configs-sep-a')]
 probs = []
@@ -179,13 +181,16 @@ def run(g):
 probs = []
 gids = [g['id'] for g in sec['groups']]
 if gids != ['launcher', 'network', 'apps', 'connect', 'configs']: probs.append('group ids = %r (want the five #1943 groups; connect is labelled C3)' % gids)
-if run('C3') != ['Cloudy C3', 'Peer Control', 'Watchdog', 'X-Ray Device', 'Logcat Fleet']: probs.append('C3 = %r' % run('C3'))
+# #2209 MOVE (every entry kept): the C3 group is now C3 (the app + deep links) | Dev (X-Ray Device, Watchdog, Logcat Fleet) | Fleet (Peer Control + paired devices)
+if run('C3') != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % run('C3'))
+if run('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: probs.append('Dev = %r' % run('Dev'))
+if run('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % run('Fleet'))
 if run('Apps') != ['Store', 'Account']: probs.append('Apps = %r' % run('Apps'))
-if 'Watchdog' not in run('C3'): probs.append('C3 lacks Watchdog: %r' % run('C3'))
+if 'Watchdog' not in run('Dev'): probs.append('Dev lacks Watchdog: %r' % run('Dev'))
 cw = by.get('c3-watchdog', {})
 if cw.get('action') != 'extapp:c3-watchdog': probs.append('c3-watchdog action = %r' % cw.get('action'))
 if by['c3'].get('action') != 'extapp:cloud-c3': probs.append('Cloudy C3 lost its extapp target')
-for stale in ('Device', 'Setup', 'Agents', 'Cloudy C3', 'Fleet'):
+for stale in ('Device', 'Setup', 'Agents', 'Cloudy C3'):   # #2209 Fleet is a group again
     if any(p.get('group') == stale for p in sec['pages']): probs.append('a page still wears the group %r' % stale)
 print('; '.join(probs) or 'OK')
 PY

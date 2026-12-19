@@ -123,6 +123,11 @@ object SectionPages {
         sectionId == "config" && pageId == "panels-quick-ui" -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_QUICK_UI)
         sectionId == "config" && pageId == "panels-network" -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_NETWORK)
         sectionId == "config" && pageId == "panels-tools" -> LauncherConfigFragment.newInstance(LauncherConfigFragment.SCOPE_TOOLS)
+        // #2209 Configs > Cloud > Fleet: Buds, Watch, Ring and Others, the paired Bluetooth devices of each kind (one fragment, the kind is its argument).
+        sectionId == "config" && pageId == "buds"   -> com.diegonmarcos.superapp.configs.BtDevicesFragment.newInstance(com.diegonmarcos.superapp.network.BtDevices.Kind.BUDS)
+        sectionId == "config" && pageId == "watch"  -> com.diegonmarcos.superapp.configs.BtDevicesFragment.newInstance(com.diegonmarcos.superapp.network.BtDevices.Kind.WATCH)
+        sectionId == "config" && pageId == "ring"   -> com.diegonmarcos.superapp.configs.BtDevicesFragment.newInstance(com.diegonmarcos.superapp.network.BtDevices.Kind.RING)
+        sectionId == "config" && pageId == "others" -> com.diegonmarcos.superapp.configs.BtDevicesFragment.newInstance(com.diegonmarcos.superapp.network.BtDevices.Kind.OTHERS)
         sectionId == "config" && pageId == "kde"            -> com.diegonmarcos.superapp.kdeconnect.KdeConnectFragment.newInstance()
         // Configs ▸ Fleet ▸ Bluetooth (#1221): the `bluetooth` page declares `tabs`, so the strip branch at the top answered it;
         // these are its three tabs (#2008: Providers, Network, Log; the first two hold subpages), one fragment over libs:bluetooth's page and the one shared stack.

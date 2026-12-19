@@ -533,6 +533,8 @@ object Sections {
          *  Blank ⇒ the default Pages heading, which is every other section. */
         val group: String = "",
         val subgroup: String = "",
+        /** #2209 The PARENT title over [group] on the Setup page (DEVICE over Apps, Launcher, Network, Dev; CLOUD over Fleet, C3): a third declared heading level, printed once where it changes. Blank = none. */
+        val parent: String = "",
 
         /** Names of the settings this page holds, declared as `settings` in build.json: what the Configs search finds
          *  besides the page's own name (#1076). Empty ⇒ the page is found by its name alone. */
@@ -827,6 +829,7 @@ object Sections {
                         rowBreak = po.optBoolean("row_break", false),
                         group    = po.optString("group", ""),
                         subgroup = po.optString("subgroup", ""),
+                        parent   = po.optString("parent", ""),
                         settings = po.optJSONArray("settings")?.let { sa -> (0 until sa.length()).map { sa.getString(it) } }.orEmpty(),
                         hubSections = po.optJSONArray("hub_sections")?.takeUnless { noSubtabs }?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),
                         hubPages = po.optJSONArray("hub_pages")?.let { ha -> (0 until ha.length()).map { ha.getString(it) } }.orEmpty(),

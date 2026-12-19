@@ -32,7 +32,7 @@ pk = lambda x: x if isinstance(x, str) else x['pkg']
 # its rule moved to Setup (configs-profile), the three phone Me folders carry the same new names.
 ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me - Buro', 'extapp:cloud-me#page:buro/accounts'), 'me': ('Me - Lnktree', 'extapp:cloud-me#page:lnktree/lt-lnktree-site')}   # #2086 labels spaced around the dash
 ME_OWNER_REMOVED = {'myduties'}
-OWNER_RENAMED = {'element': ('Messenger', 'Messagr')}   # #2086 owner order: Messenger reads Messagr   # #2086 owner order: Me-Invent. (Cloud Me Tasks > Backlogs) and its rule left the Me row   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
+OWNER_RENAMED = {'c3': ('C3', 'Cloud C3'), 'element': ('Messenger', 'Messagr')}   # #2209 the C3 tile moved to Setup C3 as Cloud C3 (same id, icon and target)   # #2086 owner order: Messenger reads Messagr   # #2086 owner order: Me-Invent. (Cloud Me Tasks > Backlogs) and its rule left the Me row   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
 # #2058 the Me row became one tile per Cloud Me bar page: a replaced Me tile is an alias of the tile whose bar page holds its old page's section
 ME_BJ = json.load(open(root + '/ac_cloud-me/build.json'))['ui']
 def bar_page(target):
@@ -42,7 +42,7 @@ def bar_page(target):
     sec = ME_BJ.get('renamed', {}).get('sections', {}).get(sec, sec)
     return next((i for i, p in enumerate(ME_BJ['bottom_nav_paging']['pages']) if sec in p), None)
 ICON_SWAP = {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}   # #1931 the Lnktree and Me-Prj tiles swapped icons (a move)
-ME_MOVED = {'tools-account': 'configs-profile'}
+ME_MOVED = {'tools-account': 'configs-account'}   # #2209 MOVE: Profile (configs-profile) is an alias of the Account tile of Setup Device
 ME_FOLDER = {'Me-Health': 'Me-Pers', 'Experiences': 'Me-Prof', 'Socials': 'Me-Prj'}
 CITY, LEIS = 'Services · City', 'Services · Leisure'
 
@@ -76,7 +76,10 @@ def surface(name, bj, ph, cl):
                 n = now.get(old['id'])
                 if n is None and old['id'] in ME_OWNER_REMOVED: continue
                 if n is None and old['id'] in ME_MOVED:
-                    if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))
+                    if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup Device': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))
+                    continue
+                if n is None and old['id'] == 'configs-about':   # #2209 MOVE: About left the Setup Device row (owner order); its page stays on the Configs grid
+                    if not any(p['id'] == 'app-about' and p.get('label') == 'About' for p in S['config']['pages']): f.append('Cloud Setup tile configs-about left the row and the Configs page app-about is gone')
                     continue
                 if n is None:
                     # #1929 a tile merged into another keeps its id as an alias of the merged tile, whose target opens the group that holds the old target's page
@@ -84,6 +87,9 @@ def surface(name, bj, ph, cl):
                     if h and gt == 'Me':
                         cur = SNAP_ME2058.get(old['id'], old)
                         if bar_page(h[0].get('target')) is None or bar_page(h[0].get('target')) != bar_page(cur.get('target')): f.append('Cloud Me tile %s is an alias of %s, but its page %s is not on the bar page %s opens' % (old['id'], h[0]['id'], cur.get('target'), h[0]['id']))
+                        continue
+                    if h and old['id'] == 'configs-profile' and h[0]['id'] == 'configs-account':   # #2209 Profile is an alias of the Account tile: same Account page of this app (#2159)
+                        if h[0].get('target') != 'page:config/profile': f.append('Cloud tile configs-profile is an alias of configs-account but its page is not page:config/profile')
                         continue
                     if h:
                         launcher = {'page:config/' + p['id'] for p in S['config']['pages'] if p.get('group') == 'Launcher'}
@@ -128,8 +134,8 @@ def surface(name, bj, ph, cl):
         mg = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Me'][0]['tiles']
         if [t['label'] for t in mg] != ['Me - Lnktree', 'Me - Buro', 'Me - Vault', 'Me - Data', 'Me - Configs', 'Me - Profile']: f.append('the Me row does not read Me - Lnktree, Me - Buro, Me - Vault, Me - Data, Me - Configs, Me - Profile (#2091 after #2086): %s' % [t['label'] for t in mg])
         if [fo['label'] for g in S['phone']['phone_app_groups'] if g['title'] == 'Me' for fo in g['folders']] != ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro']: f.append('the Phone quickmarks Me group is not Lnktree, Me-Pers, Me-Prof, Me-Prj, Me-Buro')
-        su = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Setup'][0]['tiles']
-        if [t['label'] for t in su[-2:]] != ['Profile', 'About']: f.append('Setup does not end Profile | About (the Profile tile left the Me row)')
+        su = [g for g in S['cloud']['tile_groups'] if g['title'] == 'Setup Device'][0]['tiles']   # #2209 MOVE: Setup is Setup Device; Profile is an alias of its Account tile, About stays on the Configs grid
+        if not any(t['id'] == 'configs-account' and 'configs-profile' in (t.get('aliases') or []) for t in su): f.append('Setup Device does not carry Profile as an alias of Account (the Profile tile left the Me row)')
         sp = {s['title']: s['prefix'] for s in ui['phone_sections']}
         if not (sp.get(CITY) and sp.get(LEIS) and sp[CITY] != sp[LEIS] and len(set(sp.values())) == len(sp)): f.append('Services · City / Leisure have no unique prefixes: %s' % sp)
         if 'Services' in sp: f.append('the old Services section is still declared')
@@ -137,7 +143,7 @@ def surface(name, bj, ph, cl):
         if fo['media_social']['label'] != sp.get(LEIS, '?') + 'Social': f.append('media_social is not a Leisure folder')
         for x in ('svc_search', 'svc_kgstore'):
             if not fo[x]['label'].startswith(sp['AGI']): f.append('%s is not an AGI folder' % x)
-        if [g['title'] for g in S['cloud']['tile_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']: f.append('Cloud quickmark groups are not the nine sections')
+        if [g['title'] for g in S['cloud']['tile_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup Device', 'Setup C3', 'Projects']: f.append('Cloud quickmark groups are not the ten sections (#2209: Setup became Setup Device + Setup C3)')
         if [g['title'] for g in S['phone']['phone_app_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']: f.append('Phone quickmark groups are not the nine sections')
         cs = [t for g in S['cloud']['tile_groups'] if g['title'] == LEIS for t in g['tiles'] if t['id'] == 'social']
         if not cs or cs[0]['target'] != 'https://diegonmarcos.github.io/mySocials/': f.append('Cloud Leisure has no Social tile opening the mySocials URL (#1904)')
@@ -178,7 +184,7 @@ mut('an All Apps keyword dropped', 'S1', lambda bj, ph, cl: [x['match_keywords']
 mut('an All Apps metadata rule dropped', 'S1', lambda bj, ph, cl: [x['match_metadata'].clear() for x in bj['ui']['phone_folders'] if x['id'] == 'media_social'])
 mut('a folder leaves the Configs phone dataset', 'S1', lambda bj, ph, cl: ph['folders'].pop(0))
 mut('a folder loses its section prefix', 'S1', lambda bj, ph, cl: [x.__setitem__('label', x['label'][1:]) for x in bj['ui']['phone_folders'] if x['id'] == 'svc_search'])
-mut('the Profile tile is removed from Setup as well as from Me (#1903)', 'S2', lambda bj, ph, cl: [g['tiles'].remove(t) for g in sec(bj, 'cloud')['tile_groups'] for t in list(g['tiles']) if t['id'] == 'configs-profile'])
+mut('the Profile entry is removed from Setup Device as well as from Me (#1903, #2209: its alias of the Account tile)', 'S2', lambda bj, ph, cl: [t.__setitem__('aliases', [a for a in t.get('aliases', []) if a != 'configs-profile']) for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'configs-account'])
 mut('Me-Lnktree goes back to Lnktree (#2058)', 'N', lambda bj, ph, cl: [t.__setitem__('label', 'Lnktree') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'me'])
 mut('Me-Lnktree retargeted to the Vault page, away from its aliases Pers, Prof and Lnktree (#2058)', 'S2', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-me#page:secrets/logins') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'me'])
 mut('Me-LLC alias moved to Me-Vault, whose bar page does not hold LLC (#2058)', 'S2', lambda bj, ph, cl: [(t.__setitem__('aliases', []) if t['id'] == 'myburo' else t.__setitem__('aliases', ['myllc']) if t['id'] == 'myvault' else None) for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles']])

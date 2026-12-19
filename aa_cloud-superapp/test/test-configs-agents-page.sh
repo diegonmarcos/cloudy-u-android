@@ -48,16 +48,21 @@ for p in vis:
 probs = []
 declared = [g['label'] for g in sec['groups']]
 # #1943: the Configs group left the Setup grid (its pages are hidden, listed by the Launcher hub), the grid shows the other groups
-if groups != [g for g in declared if g != 'Configs']: probs.append('grid groups %r != declared groups %r' % (groups, declared))
+# #2209 MOVE: the Setup grid is DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3); the declared groups[] keep the five ids
+if groups != ['Apps', 'Launcher', 'Network', 'Dev', 'Fleet', 'C3']: probs.append('grid groups %r != Apps, Launcher, Network, Dev, Fleet, C3 (declared groups %r)' % (groups, declared))
 if declared != ['Launcher', 'Network', 'Apps', 'C3', 'Configs']: probs.append('declared groups %r != the five #1943 groups' % declared)   # #1943: Connect renamed C3, Profiling merged into it
 connect = [p['label'] for p in vis if p.get('group') == 'C3' and not p.get('separator')]
-if connect != ['Cloudy C3', 'Peer Control', 'Watchdog', 'X-Ray Device', 'Logcat Fleet']: probs.append('C3 = %r' % connect)
-for stale in ('Device', 'Setup', 'Fleet', 'Cloudy C3'):
+if connect != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % connect)
+devp = [p['label'] for p in vis if p.get('group') == 'Dev' and not p.get('separator')]
+if devp != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: probs.append('Dev = %r' % devp)
+fleetp = [p['label'] for p in vis if p.get('group') == 'Fleet' and not p.get('separator')]
+if fleetp != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % fleetp)
+for stale in ('Device', 'Setup', 'Cloudy C3'):   # #2209 Fleet is a group again (Peer Control, Buds, Watch, Ring, Others)
     if any(p.get('group') == stale for p in pages): probs.append('a page still wears the group %r' % stale)
 for gone in ('agents', 'agents-superapp', 'agents-fleet', 'agents-watchtower'):
     if gone in by: probs.append('%s is still declared' % gone)
-obsv = [p['id'] for p in vis if p.get('group') == 'C3' and p['id'] in ('xray', 'logcat-fleet')]
-if obsv != ['xray', 'logcat-fleet']: probs.append('X-Ray Device/Logcat Fleet not in the C3 group: %r' % obsv)
+obsv = [p['id'] for p in vis if p.get('group') == 'Dev' and p['id'] in ('xray', 'logcat-fleet')]
+if obsv != ['xray', 'logcat-fleet']: probs.append('X-Ray Device/Logcat Fleet not in the Dev group: %r' % obsv)
 w = by.get('agents-watchdog', {})
 if w.get('label') != 'Agents' or (w.get('group'), w.get('subgroup')) != ('Configs', ''):
     probs.append('the Agents hub is %r' % {k: w.get(k) for k in ('label', 'group', 'subgroup')})

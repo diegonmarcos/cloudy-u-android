@@ -395,7 +395,8 @@ class LauncherNavController(private val host: NavHost) {
                 // one default heading, which is every other section.
                 group = if (p.isAction) GROUP_ACTIONS else p.group.ifBlank { GROUP_PAGES },
                 subgroup = if (p.isAction) "" else p.subgroup,
-                rowBreak = p.rowBreak)
+                rowBreak = p.rowBreak,
+                parent = if (p.isAction) "" else p.parent)
         }
         val actions = own.filter { it.group == GROUP_ACTIONS } + starActionsOf(section)
         // NOT `group == GROUP_PAGES`: a page under a DECLARED heading is still a

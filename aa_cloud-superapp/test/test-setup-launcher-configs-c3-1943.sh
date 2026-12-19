@@ -40,7 +40,13 @@ BEFORE = [
 ACTIONS = [('update', 'Update All', 'action:update_all'), ('kde_connect', 'KDE Connect', 'action:kde_connect_now'),
            ('animations', 'Animations', 'action:toggle_animations'), ('sync-clipboard', 'Sync Clipboard', 'action:sync_clipboard'),
            ('saving-mode', 'Saving Mode', 'action:saving_mode'), ('focus-mode', 'Focus Mode', 'page:config/focus')]
-C3_ORDER = ['Cloudy C3', '|', 'Peer Control', '|', 'Watchdog', 'X-Ray Device', 'Logcat Fleet']
+C3_ORDER = ['Cloudy C3', '|', 'Peer Control', '|', 'Watchdog', 'X-Ray Device', 'Logcat Fleet']   # the #1943 C3 section; #2209 SPLIT it (nothing lost): C3 | Dev | Fleet, see NEW_RUN
+# #2209 MOVE (rule 16): the old C3 section is three runs under the CLOUD / DEVICE parents: C3 (the app + deep links), Dev (X-Ray Device, Watchdog, Logcat Fleet), Fleet (Peer Control + paired-device pages)
+NEW_RUN = {'c3': 'C3', 'kde': 'Fleet', 'c3-watchdog': 'Dev', 'xray': 'Dev', 'logcat-fleet': 'Dev'}
+C3_NOW = ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']
+DEV_NOW = ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet']
+FLEET_NOW = ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others']
+CONNECT_NOW = DEV_NOW + FLEET_NOW + C3_NOW   # groups[connect].pages = the grid order (Dev, Fleet, C3)
 
 def setup_runs(bj):   # the Setup grid: visible (not hidden) non-action pages, by group, in declaration order
     runs = {}
@@ -79,7 +85,7 @@ def check(n, bj):
             if grp in ('Launcher', 'Network', 'Apps'):
                 if pid not in [q['id'] for q in runs.get(p.get('group', ''), [])]: f.append('%s no longer on the Setup grid' % pid)
             elif grp in ('Connect', 'Profiling'):
-                if pid not in [q['id'] for q in runs.get('C3', [])]: f.append('%s not in the Setup C3 section' % pid)
+                if pid not in [q['id'] for q in runs.get(NEW_RUN[pid], [])]: f.append('%s not in the Setup %s section (#2209)' % (pid, NEW_RUN[pid]))
             elif grp == 'Configs':
                 if pid not in [q['id'] for q in hub.get('Configs', [])]: f.append('%s not in the Launcher page Configs section' % pid)
         acts = [(p['id'], p['label'], p.get('action')) for p in sec(bj)['pages'] if p.get('is_action')]
@@ -87,7 +93,7 @@ def check(n, bj):
         if 'Fleet Control' not in by['kde'].get('settings', []): f.append('kde lost the Fleet Control search synonym')
     elif n == 'P5':   # #1967 the Setup C3 row and the page title (the page label, nothing hardcodes it) read Peer Control, never Fleet Control
         if by['kde']['label'] != 'Peer Control': f.append('kde page title/label = %r' % by['kde']['label'])
-        if 'Peer Control' not in [q['label'] for q in runs.get('C3', [])]: f.append('Setup C3 row lacks Peer Control')
+        if 'Peer Control' not in [q['label'] for q in runs.get('Fleet', [])]: f.append('Setup Fleet row lacks Peer Control (#2209: was the C3 row)')
         if any(q['label'] == 'Fleet Control' for q in sec(bj)['pages']): f.append('a Fleet Control label is still shown')
     elif n == 'P4':   # Home Apps Configs row, Canopus arc, Sirius tree all list Section.pages (= every page that is not `hidden`); the previous lists
         vis = {p['id'] for p in sec(bj)['pages'] if not p.get('hidden')}
@@ -101,10 +107,19 @@ def check(n, bj):
         if 'Connect' in runs or 'Profiling' in runs: f.append('a Connect or Profiling heading remains')
         if any(g.get('label') in ('Connect', 'Profiling') for g in sec(bj)['groups']) or 'tools' in gl: f.append('groups[] still has Connect/Profiling')
         c3 = [p['label'] for p in sec(bj)['pages'] if p.get('group') == 'C3' and not p.get('hidden')]
-        if c3 != C3_ORDER: f.append('C3 section = %r' % c3)
+        if c3 != C3_NOW: f.append('C3 section = %r' % c3)
+        dev = [p['label'] for p in sec(bj)['pages'] if p.get('group') == 'Dev' and not p.get('hidden')]
+        if dev != DEV_NOW: f.append('Dev section = %r' % dev)
+        fleet = [p['label'] for p in sec(bj)['pages'] if p.get('group') == 'Fleet' and not p.get('hidden')]
+        if fleet != FLEET_NOW: f.append('Fleet section = %r' % fleet)
         decl = [by[i]['label'] for i in gl.get('connect', {}).get('pages', []) if i in by]
-        if decl != C3_ORDER: f.append('groups[connect].pages = %r' % decl)
-        if [p['id'] for p in runs.get('C3', []) if not p.get('separator')] != ['c3', 'kde', 'c3-watchdog', 'xray', 'logcat-fleet']: f.append('C3 ids drifted')
+        if decl != CONNECT_NOW: f.append('groups[connect].pages = %r' % decl)
+        if [p['id'] for p in runs.get('C3', []) if not p.get('separator')] != ['c3', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: f.append('C3 ids drifted')
+        if [p['id'] for p in runs.get('Dev', []) if not p.get('separator')] != ['xray', 'c3-watchdog', 'logcat-fleet']: f.append('Dev ids drifted')
+        if [p['id'] for p in runs.get('Fleet', []) if not p.get('separator')] != ['kde', 'buds', 'watch', 'ring', 'others']: f.append('Fleet ids drifted')
+        par = {p['id']: p.get('parent', '') for p in sec(bj)['pages']}   # #2209 the parent titles over the groups
+        for pid, want in (('store', 'Device'), ('launcher-hub', 'Device'), ('ng-firewall', 'Device'), ('xray', 'Device'), ('kde', 'Cloud'), ('c3', 'Cloud')):
+            if par.get(pid) != want: f.append('%s parent %r != %r' % (pid, par.get(pid), want))
     elif n == 'P3':
         row = [p['label'] for p in runs.get('Launcher', [])]
         if row != ['Launcher', '|', 'Quick Actions', 'UI', 'Folders', 'One-Hand', '|', 'Notify', '|', 'Configs']: f.append('Launcher row = %r' % row)

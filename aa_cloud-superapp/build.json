@@ -3694,7 +3694,8 @@
           },
           {
             "_doc": "Configs (#324) - the surfaces that configure the fleet rather than being part of it, pulled out of Tools Primary so a config errand is one recognisable row instead of a hunt through the tool tiles. It sits LAST among the declared groups on purpose: GroupedTilesFragment appends a synthetic 'Actions' header after every data group it renders (see LauncherNavController.GROUP_ACTIONS), so 'after Lnktree and before Actions' is exactly this position and there is no Actions group in this array to sit before.",
-            "title": "Setup",
+            "title": "Setup Device",
+            "_doc_2209": "#2209 P3 THE GROUP IS Setup Device, in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control (Buds, Watch and Ring open the paired-device pages page:config/buds, watch and ring). Dev opens X-Ray Device, the first of the two Dev pages (X-Ray Device, Watchdog: page:config/xray and page:config/c3-watchdog on the Configs page). Left the row and stay reachable (rule 16): Profile (alias of Account, same page:config/profile), About (page:config/app-about on the Configs grid and the About page of the Configs section), C3 (first tile of the Setup C3 group below, same extapp:cloud-c3 target). Pinned by test-setup-2209.sh.",
             "_doc_store_apps": "#1704 Store-only members: c3 apps that have no tile on this row (the Cloud tab of the Store files every app by this declaration, never in an Others group). Same group, same category, no tile drawn. Parity: test-store-cloud-categories.sh.",
             "store_apps": [
               "c3-webserver",
@@ -3704,33 +3705,6 @@
             ],
             "_doc_row_order": "#1628 OWNER ORDER (2026-11, supersedes #1611): the Cloud > Apps > Configs row reads exactly Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About (#1745 supersedes the #1628 Firewall, WiFi and Account placement) - seven tile groups divided by six '|' separators. Groups: [Quick Actions, UI] [Firewall, WiFi] [Store] [Account, C3] [Watchdog] [About]. Each tile maps to a real existing page/app id (no page invented): Quick Actions=page:config/controls, UI=page:config/panels-ui, Firewall=page:config/firewall, WiFi=page:config/wifi, Store=extapp:cloud-store, Account=extapp:cloud-account, C3=extapp:cloud-c3, Watchdog=extapp:c3-watchdog, About=page:config/app-about. #1611's five tiles (Quick Actions, Watchdog, Account, C3, Store) are all retained; UI, Firewall, WiFi, About added. test-c3-is-an-app.sh finds this group by its CONTENT (a group holding both Store and Quick Actions labels), so the reorder keeps it identifiable. Pinned by test-configs-apps-row.sh. #1755 the group heading is now Setup (title only; was Configs); (owner order) final row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About; Profile = extapp:cloud-account; Watchdog left the row and stays on the Configs page (Profiling group).",
             "tiles": [
-              {
-                "_doc": "#1929 Setup row group 1: the two tiles Quick Actions and UI became ONE Launcher tile that opens the Configs > Launcher group (page:config/launcher-hub: Quick Actions, UI, Folders, One-Hand, Notify), so both stay reachable one tap further. The old tile ids configs-controls (Quick Actions, page:config/controls) and configs-ui (UI, page:config/panels-ui) are aliased to this tile (`aliases`). Row now: Launcher | NG Firewall | Store, Account | C3 | Profile, About. Pinned by test-quickmarks-field-parity.sh, test-configs-1755-parity.sh, test-launcher-setup-1929.sh.",
-                "id": "configs-launcher",
-                "label": "Launcher",
-                "icon": "ic_home",
-                "target": "page:config/launcher-hub",
-                "aliases": ["configs-controls", "configs-ui"]
-              },
-              {
-                "_doc": "#1628 Rule between tile groups of the Cloud > Apps Configs row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About.",
-                "id": "configs-sep-1",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "#1745 Configs row group 2: NG Firewall -> the NG Firewall hub page (page:config/ng-firewall, #1737), which still reaches Firewall and Wi-Fi (and DNS, VPN, OS Perms, Webserver, Proxy). Replaces the separate Firewall and WiFi tiles; page:config/firewall and page:config/wifi stay reachable from the hub and from the Configs Network group.",
-                "id": "configs-ng-firewall",
-                "label": "NG Firewall",
-                "icon": "ic_act_shield",
-                "target": "page:config/ng-firewall"
-              },
-              {
-                "_doc": "#1628 Rule between tile groups of the Cloud > Apps Configs row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About.",
-                "id": "configs-sep-2",
-                "label": "|",
-                "separator": true
-              },
               {
                 "_doc": "#1628 Configs row group 3: Store -> the Cloud Store app (extapp:cloud-store). Its label must equal the store page's label - test-store-identity.sh derives both and fails if they drift.",
                 "id": "configs-store",
@@ -3743,40 +3717,131 @@
                 "id": "configs-account",
                 "label": "Account",
                 "icon": "ic_p_accounts",
-                "target": "page:config/profile"
+                "target": "page:config/profile",
+                "aliases": ["configs-profile"]
               },
               {
-                "_doc": "#1628 Rule between tile groups of the Cloud > Apps Configs row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About.",
+                "_doc": "#2209 Rule between the Setup Device tile groups: Store, Account | Launcher, NG Firewall, Dev | Peer Control.",
                 "id": "configs-sep-3",
                 "label": "|",
                 "separator": true
               },
               {
-                "_doc": "#1628 (was #663) Configs row group 4b: C3 -> cloud-c3, a published APK, so extapp: (opens the app or offers the install). Resolves through ui.external_apps 'cloud-c3' (no label; caption derives from the id). test-c3-is-an-app.sh fails if this goes back to a page: route.",
-                "id": "c3",
-                "label": "C3",
-                "icon": "ic_cloud_control",
-                "target": "extapp:cloud-c3"
+                "_doc": "#1929 Setup row group 1: the two tiles Quick Actions and UI became ONE Launcher tile that opens the Configs > Launcher group (page:config/launcher-hub: Quick Actions, UI, Folders, One-Hand, Notify), so both stay reachable one tap further. The old tile ids configs-controls (Quick Actions, page:config/controls) and configs-ui (UI, page:config/panels-ui) are aliased to this tile (`aliases`). Row now: Launcher | NG Firewall | Store, Account | C3 | Profile, About. Pinned by test-quickmarks-field-parity.sh, test-configs-1755-parity.sh, test-launcher-setup-1929.sh.",
+                "id": "configs-launcher",
+                "label": "Launcher",
+                "icon": "ic_home",
+                "target": "page:config/launcher-hub",
+                "aliases": ["configs-controls", "configs-ui"]
               },
               {
-                "_doc": "#1628 Rule between tile groups of the Cloud > Apps Configs row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About.",
-                "id": "configs-sep-4",
+                "_doc": "#1745 Configs row group 2: NG Firewall -> the NG Firewall hub page (page:config/ng-firewall, #1737), which still reaches Firewall and Wi-Fi (and DNS, VPN, OS Perms, Webserver, Proxy). Replaces the separate Firewall and WiFi tiles; page:config/firewall and page:config/wifi stay reachable from the hub and from the Configs Network group.",
+                "id": "configs-ng-firewall",
+                "label": "NG Firewall",
+                "icon": "ic_act_shield",
+                "target": "page:config/ng-firewall"
+              },
+              {
+                "_doc": "#2209 P3 Dev -> X-Ray Device (page:config/xray), the first Dev page; Watchdog is the next one (page:config/c3-watchdog, extapp:c3-watchdog).",
+                "id": "configs-dev",
+                "label": "Dev",
+                "icon": "ic_p_watchdog",
+                "target": "page:config/xray"
+              },
+              {
+                "_doc": "#2209 Rule between the Setup Device tile groups: Store, Account | Launcher, NG Firewall, Dev | Peer Control.",
+                "id": "configs-sep-2",
                 "label": "|",
                 "separator": true
               },
               {
-                "_doc": "#1755 Configs row group 5: Profile -> the Cloud Account app (extapp:cloud-account), same package as the Account tile; one app, two entry labels as ordered. Watchdog left this row (#1755) and stays on the Configs page, Profiling group (c3-watchdog, extapp:c3-watchdog).",
-                "id": "configs-profile",
-                "label": "Profile",
-                "icon": "ic_person",
-                "target": "page:config/profile"
+                "_doc": "#2209 P3 Peer Control -> page:config/kde.",
+                "id": "configs-kde",
+                "label": "Peer Control",
+                "icon": "ic_kde_connect",
+                "target": "page:config/kde"
               },
               {
-                "_doc": "#1628 Configs row group 6: About -> the in-app About page (page:config/app-about). Restored to this row by #1628; the page itself was always reachable from the Configs grid.",
-                "id": "configs-about",
-                "label": "About",
-                "icon": "ic_info",
-                "target": "page:config/app-about"
+                "_doc": "#2209 P3 Buds -> page:config/buds (the paired buds devices, BtDevicesFragment)",
+                "id": "configs-buds",
+                "label": "Buds",
+                "icon": "ic_headphones",
+                "target": "page:config/buds"
+              },
+              {
+                "_doc": "#2209 P3 Watch -> page:config/watch (the paired watch devices, BtDevicesFragment)",
+                "id": "configs-watch",
+                "label": "Watch",
+                "icon": "ic_watchtower",
+                "target": "page:config/watch"
+              },
+              {
+                "_doc": "#2209 P3 Ring -> page:config/ring (the paired ring devices, BtDevicesFragment)",
+                "id": "configs-ring",
+                "label": "Ring",
+                "icon": "ic_heart",
+                "target": "page:config/ring"
+              }
+            ]
+          },
+          {
+            "_doc": "#2209 P4 SETUP C3: Cloud C3 and one deep link per Cloud C3 bottom-nav page, the same `extapp:<appId>#page:<section>/<page>` hand-off as the Me group (Cloud C3's MainActivity resolves the page grammar). Each page is declared in ac_cloud-c3/build.json ui.sections; pinned by test-setup-2209.sh (every target names a declared page).",
+            "title": "Setup C3",
+            "tiles": [
+              {
+                "_doc": "#2209 the C3 app itself (it left the Setup Device row; same id and target, #1628 C3 tile).",
+                "id": "c3",
+                "label": "Cloud C3",
+                "icon": "ic_cloud_control",
+                "target": "extapp:cloud-c3"
+              },
+              {
+                "_doc": "#2209 Rule between the Setup Device tile groups: Store, Account | Launcher, NG Firewall, Dev | Peer Control.",
+                "id": "setup-c3-sep-1",
+                "label": "|",
+                "separator": true
+              },
+              {
+                "_doc": "#2209 Cloud C3 Infra.",
+                "id": "setup-c3-infra",
+                "label": "Cloud - Infra",
+                "icon": "ic_devices",
+                "target": "extapp:cloud-c3#page:infra/providers"
+              },
+              {
+                "_doc": "#2209 Cloud C3 Network.",
+                "id": "setup-c3-network",
+                "label": "Cloud - Network",
+                "icon": "ic_p_wg_tunnels",
+                "target": "extapp:cloud-c3#page:network/vpn_health"
+              },
+              {
+                "_doc": "#2209 Cloud C3 Projects.",
+                "id": "setup-c3-projects",
+                "label": "Cloud - Projects",
+                "icon": "ic_file_stack",
+                "target": "extapp:cloud-c3#page:projects/prj-home"
+              },
+              {
+                "_doc": "#2209 Cloud C3 Topology.",
+                "id": "setup-c3-topology",
+                "label": "Cloud - Topology",
+                "icon": "ic_p_c3_stack",
+                "target": "extapp:cloud-c3#page:topology/topo_net_all"
+              },
+              {
+                "_doc": "#2209 Cloud C3 Stores.",
+                "id": "setup-c3-stores",
+                "label": "Cloud - Stores",
+                "icon": "ic_p_c3_workflows",
+                "target": "extapp:cloud-c3#page:stores/stores_commits"
+              },
+              {
+                "_doc": "#2209 Cloud C3 Obsv (section id ops today; the C3 agent keeps the old id resolving when it renames it).",
+                "id": "setup-c3-obsv",
+                "label": "Cloud - Obsv",
+                "icon": "ic_p_c3_health",
+                "target": "extapp:cloud-c3#page:ops/alerts"
               }
             ]
           },
@@ -6911,13 +6976,24 @@
             "label": "C3",
             "icon": "ic_settings",
             "pages": [
+              "xray",
+              "c3-watchdog",
+              "tools-sep-1",
+              "logcat-fleet",
+              "kde",
+              "fleet-sep-0",
+              "buds",
+              "watch",
+              "ring",
+              "others",
               "c3",
               "c3-sep-0",
-              "kde",
-              "tools-sep-1",
-              "c3-watchdog",
-              "xray",
-              "logcat-fleet"
+              "c3-infra",
+              "c3-network",
+              "c3-projects",
+              "c3-topology",
+              "c3-stores",
+              "c3-obsv"
             ]
           },
           {
@@ -7007,8 +7083,47 @@
         },
         "pages": [
           {
+            "_doc": "#563 THE STORE — the one declaration of its identity (id `store`) and its display title (label). It was 'Constellation', an action page (action:constellation) with its own branch in ShellActivity; it is now an ordinary tabbed page, so every way in is a page: target resolved by the same strip Home/Launcher/AI use. Tab 1 is the fleet (every constellation APK: install/update/uninstall/open, per-app versions and digests); tab 2 is every launchable APK on the phone, each row with Update (fleet apps only, through the fleet's own install path) / Open / Stop / Remove / App info / its origin store read from the real installer (#564; map in libs/appstore assets/appstore-install-sources.json). Both tabs group by the central classification (ui.phone_folders + ui.phone_sections, through PhoneTaxonomy) — the store holds no taxonomy of its own. test-store-identity.sh guards that nothing routes here by the old name and that every tile pointing here carries this label.",
+            "_doc_tabs_order": "Cloud first: the fleet is what the store exists to manage, and it is the tab the Update-All action, the update notification and a lib tile all land on (page:config/store-cloud).",
+            "id": "store",
+            "parent": "Device",
+            "label": "Store",
+            "icon": "ic_storefront",
+            "action": "extapp:cloud-store",
+            "_doc_865": "#865 the Store is its own app (ac_cloud-store, com.diegonmarcos.cloudstore). This entry opens it: its action extapp:cloud-store is the tile's target. Not is_action, so the tile keeps its place under Setup ▸ Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-store].install_apk_url is offered. The two tab pages below stay, hidden, for page: links (the update notification, Update All); CloudStoreHandoff shows Open Cloud Store on them once the app is installed.",
+            "group": "Apps",
+            "subgroup": ""
+          },
+          {
+            "_doc": "#1755 The | after Store in the Apps group on the Configs main page: a CHARACTER, not a tile.",
+            "id": "apps-sep-1",
+            "parent": "Device",
+            "label": "|",
+            "separator": true,
+            "group": "Apps",
+            "subgroup": ""
+          },
+          {
+            "_doc": "Profile now owns config import. The old `import` page entry (action:import_configs) was REMOVED from this list and its two entries live inside ProfileFragment instead: 'Import · file · paste' (re-fires action:import_configs through MainActivity, so the launcher shortcut in res/xml/shortcuts.xml and the radial menu still reach ImportConfigsFragment unchanged) and 'OWebAuth Authelia · Auto Import Configs' (paste a bearer, fetch ui.config_source, apply via ConfigAutoImport).",
+            "_doc_label": "#626 RENAMED Profile → Account. This is the ONE declaration of the words: the Configs tile, the Home-Apps Configs row entry and the page title all read `label`, so the rename is this string and nothing else. The `id` deliberately stays `profile` — it is the page's IDENTITY, not a user-visible label (#380/#381/#499 is the rule that an identity string must not sit in a label, not that the two must be spelled the same). Renaming it would break three things that name it and have no reason to change: SectionPages.kt's route, the launcher-shortcut deep link, and ac_cloud-drive/build.json::…personal_auth.target = `page:config/profile`, which is another SHIPPED app's cross-app contract.",
+            "id": "profile",
+            "parent": "Device",
+            "label": "Account",
+            "icon": "ic_person",
+            "tabs": [
+              "profile-connect",
+              "profile-sync",
+              "profile-credentials"
+            ],
+            "_doc_2159": "#2159 Cloud Account is a page of this app now: the Setup > Apps Account tile (where the Cloud Account APK icon was) opens page:config/profile, a strip over Connect | Sync (the two declared pages below, drawn by the shared strip, AccountPageFragment). Both read Cloud Me > Profile over IPC (profile.connect.state/run, profile.sync.state/run). The old Cloud Account app's pages map: connect and sync -> these two; configs General | Perms | About -> this app's own Configs (Perms, About). Its doors (accountdata, autofill, MAIL_OAUTH_CODE, OPEN) stay in the Cloud Account APK until they are moved (ticket #2159 part P3).",
+            "_doc_867": "#867 Account is its own app (ac_cloud-account, com.diegonmarcos.cloudaccount). This entry opens it: its action extapp:cloud-account is the tile's target. Not is_action, so the tile keeps its place under Setup > Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-account].install_apk_url is offered. The page itself stays, hidden, for page: routes; AccountHandoff shows Open Cloud Account on it once the app is installed and the page itself (libs:account) until then.",
+            "group": "Apps",
+            "subgroup": ""
+          },
+          {
             "_doc": "#1755 Configs ▸ Launcher: the hub of the Launcher group, first in the group. It opens a page listing every icon of the group as its own titled grid (Quick Actions, UI, Folders, One-Hand, Notify), derived from this array like the Agents hub (hub_sections), so a Launcher page added here shows up there with no second list. The id is not `launcher`, which is a retired page id (retired_pages).",
             "id": "launcher-hub",
+            "parent": "Device",
             "label": "Launcher",
             "icon": "ic_apps",
             "hub_sections": ["Launcher", "Configs"],
@@ -7018,6 +7133,7 @@
           {
             "_doc": "#1755 The | between the Launcher hub item and Quick Actions: a CHARACTER, not a tile.",
             "id": "launcher-sep-0",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Launcher",
@@ -7028,6 +7144,7 @@
             "_doc_ui_promoted": "#1621: the Quick Actions strip now reads Presets | UI | Panels — UI was promoted out of Panels to sit as a sibling of Presets and Panels. It is the SAME page (panels-ui, LauncherConfigFragment scope ui); only its parent moved from `panels` to `controls`, so page:config/panels-ui still resolves and nothing persisted moved. Panels keeps its union All view (which still unions UI + Battery Hungers + Tools) plus Battery Hungers and Tools — the UI content is therefore still reachable under Panels ▸ All, it is no longer a second nested tab there.",
             "_doc_1846": "#1846 ONE tab row: Preset | Battery Security UI Network Others All. The Panels tabs are direct tabs of this strip now (the `|` is separator_before on panels-battery); the old `panels` strip page is retired into this page (retired_pages + page_aliases), so page:config/panels still resolves here. UI here is panels-quick-ui (the most-used UI toggles); the full UI config is still the Launcher tile panels-ui.",
             "id": "controls",
+            "parent": "Device",
             "label": "Quick Actions",
             "icon": "ic_home",
             "tabs": [
@@ -7045,6 +7162,7 @@
           {
             "_doc": "#1621 Quick Actions ▸ UI — PROMOTED to the parent Quick Actions strip (Presets | UI | Panels): it is a direct tab of `controls` now, no longer nested under `panels`. The id is unchanged, so page:config/panels-ui still resolves and LauncherConfigFragment scope ui still owns it. UI controls ONLY: Screensaver (+ idle timer), Icons per row, Screen brightness, the three display controls (Cloud-superapp Scale ruler centred on 411, Font Size, Zoom Size; ui.launcher_settings.display_controls) and the #1621 Background section (ui.launcher_settings.background: enable, star animation, the 3D/4D polytope shape picker and auto-cycle). Connectivity, Notifications and Others live on Tools, the battery effects on Battery Hungers. The Panels ▸ All union still draws this UI section first, so nothing here was dropped by the promotion.",
             "id": "panels-ui",
+            "parent": "Device",
             "label": "UI",
             "icon": "ic_ctl_brightness",
             "tabs": ["ui-display", "ui-background", "ui-screensaver"],
@@ -7055,6 +7173,7 @@
           {
             "_doc": "#1553 Folders — Configs > Setup > Launcher, after One-Hand and before Notify. An in-app page that organises apps into folders, declaratively, with two scopes (Cloud | Phone). The organisation is DATA served at runtime by the fleet-data client, NOT baked into the APK: per scope, Table 1 (dataset launcher-folders/<scope>) declares the sections and folders (section, folder id, label, icon, order) and Table 2 (dataset launcher-folder-assignments/<scope>) assigns each app package to a folder with an order. Table 2 is user-editable; edits persist as a local override (FolderOverrideStore) on top of the served defaults. A Refresh action re-enumerates the installed apps (Phone) or the fleet apps (Cloud) on demand (and lazily on open when stale); any app not assigned lands in a special Others folder, so newly installed/added apps appear there until assigned. FolderResolver is the source of truth the launcher grid grouping reads (PhoneAppsFragment consults the override assignment first). Its id is app-folders (folders is taken by Mail); SectionPages routes it to FoldersFragment.",
             "id": "app-folders",
+            "parent": "Device",
             "label": "Folders",
             "icon": "ic_p_folder",
             "group": "Launcher",
@@ -7063,6 +7182,7 @@
           {
             "_doc": "Tab 2 of Launcher — One-Hand edge-gesture overlay (libs:launcher-onehand). OneHandFragment hosts the master toggle + the two special-permission deep-links (Draw over other apps, Accessibility). Data-driven engine config lives in build.json::onehand. KEPT ITS ID: `hidden` drops it from the Configs grid, the Home Apps Configs row, the Canopus arc and the Sirius tree (all of which list Section.pages), while Section.allPages keeps `page:config/onehand` resolvable — so every existing deep link, launcher shortcut, edge gesture and App-Tabs history entry still arrives, now on this tab. Its prefs (onehand_prefs, home_swipe_prefs, floatingnav) are untouched for the same reason the id is.",
             "id": "onehand",
+            "parent": "Device",
             "label": "One-Hand",
             "icon": "ic_onehand",
             "group": "Launcher",
@@ -7071,6 +7191,7 @@
           {
             "_doc": "The | between Notify and the pages relocated from Observability (Perms, Logcat, X-Ray App, About): a CHARACTER, not a tile (`separator: true`, as Data Apps does). It takes no grid cell, is never a destination and never opens anything.",
             "id": "launcher-sep-1",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Launcher",
@@ -7079,6 +7200,7 @@
           {
             "_doc": "Tab 4 of Launcher — NOTIFY (#580), the notification centre in one place. It was Configs ▸ Home ▸ Notify, and Home's other tab, Push, was merged INTO it: the persistent-badge boxes now lead the page and Push's customization menus sit under the Filters as a collapsed Configs card. Then the page moved here and the emptied Home was deleted. `mirror_page` names sections[communication].pages[my-rss] and LauncherNavController.aggregatorPage renders that page's own fragment, so the cards, the filter row and the stack_my-rss declaration all stay owned by the Communication section — the two badge panes are stack_my-rss panels (kinds notification_badges / notification_badge_configs), not a copy declared here. mirror_page is the page-level twin of `mirror_section` (Cloud ▸ Configs / Cloud ▸ C3) and exists for the same reason those do: a tab that IS the other surface cannot drift from it, a second copy of it always does. Mirroring one PAGE rather than the section is what keeps this one tab instead of the Communication section's own six-tab strip nested inside ours. KEPT ITS ID: `hidden` keeps it out of the Configs grid while Section.allPages keeps `page:config/notify` resolvable, and the tab-owner lookup lands that target on this tab of Launcher.",
             "id": "notify",
+            "parent": "Device",
             "label": "Notify",
             "icon": "ic_rss",
             "facet": true,
@@ -7091,6 +7213,7 @@
           {
             "_doc": "#1943 The | between Notify and the Configs tile of the Launcher row: a CHARACTER, not a tile.",
             "id": "launcher-sep-2",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Launcher",
@@ -7099,6 +7222,7 @@
           {
             "_doc": "#1943 Setup ▸ Launcher row, right after | Notify: Configs opens the Launcher page (`redirect` to config/launcher-hub, like Notify: its own tile target keeps the Launcher tile's page:config/launcher-hub unique on the grid; its own icon keeps G1 unique), whose second section Configs holds what the Setup Configs section held (Profile, Perms, Agents, Logcat app, X-Ray App, About). A pure link, so the Launcher hub does not list it on itself (Sections.hubSections skips a page that redirects to the hub).",
             "id": "launcher-configs",
+            "parent": "Device",
             "label": "Configs",
             "icon": "ic_act_settings",
             "redirect": "config/launcher-hub",
@@ -7108,6 +7232,7 @@
           {
             "_doc": "#1737 NG FIREWALL HUB (replaces the #1719 unified Network tile and its bottom nav): one tile, first in the Network group, that opens a page listing the network items as icons under three headings: Connections (Wi-Fi, DNS, VPN), Firewalls (Firewall, OS Perms), Servers (Webserver, Proxy). The structure is network/NgFirewallHub (pure, tested) drawn by NgFirewallHubFragment; every item is also its own tile in this group. `reaches` names the pages kept declared (hidden) for deep links: ADB Shell (explicit owner removal of its icon, #1719; the page lives in Cloud C3 Webserver) and Apps Access (the Store's Access section, which OS Perms opens at Android Perms); `hub_pages` keeps Apps Access listed in the Agents hub next to the individual Network tiles.",
             "id": "ng-firewall",
+            "parent": "Device",
             "label": "NG Firewall",
             "icon": "ic_act_shield",
             "reaches": ["adb-shell", "apps-access"],
@@ -7118,6 +7243,7 @@
           {
             "_doc": "#1737 The | between Network sub-groups on the Configs main page: a CHARACTER, not a tile (`separator: true`).",
             "id": "network-sep-a",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Network",
@@ -7126,6 +7252,7 @@
           {
             "_doc": "#1263 Configs ▸ Setup ▸ Network ▸ WiFi: the phone's Wi-Fi analyzer as a page over libs:wifi (WifiFragment draws WifiPanel), right after ADB Shell. Three tabs (#2008: Providers = Table | Channel | Tools, Network = Link | Peers | Scan | Tools, Log; the old Scan / Channels / Link / Tools tabs are their subpages) over one process-wide controller, so scans, the throttle window and running tools survive a tab switch: Scan (live AP list: SSID / BSSID / vendor from the IEEE OUI asset, smoothed RSSI + sparkline, band / channel / width / centre, 802.11 standard, security incl. WPA3 / OWE / Enterprise / PMF / WPS, hidden, 802.11mc / az RTT, Wi-Fi 7 MLO, age; filter, sort, search, group by SSID; the scan throttle state), Channels (spectrum per band, channel rating and best-channel recommendation per regulatory plan, congestion, RSSI over time), Link (the connected network: speeds, frequency, signal / quality / SNR estimate, IPv4 / IPv6 / gateway / DNS / DHCP lease / MTU, captive / validated / metered / private DNS, MAC randomization, roaming log), Tools (ping / jitter / loss, traceroute, DNS, bounded port scan, LAN discovery via NSD / SSDP / sweep / NetBIOS, throughput to build.json wifi_analyzer.throughput, RTT ranging, hot / cold locator) and Log (heatmap grid, events, CSV / JSON / PCAP export and share). Vendors, channel plans and defaults are DATA in the lib's assets; this app's overrides are build.json wifi_analyzer. hidden tabs: reached through the WiFi strip.",
             "id": "wifi",
+            "parent": "Device",
             "label": "Wi-Fi",
             "icon": "ic_wifi",
             "tabs": [
@@ -7139,6 +7266,7 @@
           {
             "_doc": "#1221 Configs ▸ Setup ▸ Network ▸ Bluetooth (moved from the Fleet group, now Cloudy C3; the id and its seven tabs are unchanged): the phone's Bluetooth as a page over libs:bluetooth (BluetoothFragment draws BluetoothPanel). Tabs, one shared stack so a connection survives a tab switch: Find (scan with name / service / RSSI filters, the device list, paired devices), Analyze, Locate, Connect (the selected device: connect, bond, GATT discovery, MTU, RSSI), Interact (the live dashboard and the GATT tree: read, write, notify, indicate, descriptors), Debug (the ATT event log, copy and export) and Dev (raw hex write, test payloads, notify stream, permissions, adb grant commands). The known services, characteristics, decoders, filter presets and payloads are DATA (libs/bluetooth assets/bluetooth/gatt-catalog.json). hidden tabs: reached through the Bluetooth strip.",
             "id": "bluetooth",
+            "parent": "Device",
             "label": "Bluetooth",
             "icon": "ic_bluetooth",
             "tabs": [
@@ -7156,6 +7284,7 @@
           {
             "_doc": "#740 DNS — the fleet's resolver, chosen once and applied at the SuperApp VPN (ui.dns is its declaration; network/DnsFragment.kt draws it). Sits right after Firewall (Webserver follows it) and before Cloud Mesh: Network reads C3, Peer Control, |, Firewall, DNS, Cloud Mesh, Apps Mesh.",
             "id": "dns",
+            "parent": "Device",
             "label": "DNS",
             "icon": "ic_world",
             "group": "Network",
@@ -7165,6 +7294,7 @@
             "_doc": "WireGuard is a CHILD of Configs. It lives in its own module-backed section (sections[wg], module libs:net) but is surfaced here as a real config page so it appears in the Configs grid + Home-Apps Configs row in order. action=section:wg opens that section; sections[wg].parent=config makes Back from it return to Configs (MainActivity.navigateUpToParent).",
             "_doc_label": "#733 RENAMED WireGuard → Cloud Mesh, the caption only: the tile opens the same section:wg and the id stays `wg` (page:config/wg and the wizard's section:wg route name it; an id is identity, not a caption).",
             "id": "wg",
+            "parent": "Device",
             "label": "VPN",
             "icon": "ic_wg",
             "action": "section:wg",
@@ -7174,6 +7304,7 @@
           {
             "_doc": "#1737 The | between Network sub-groups on the Configs main page: a CHARACTER, not a tile (`separator: true`).",
             "id": "network-sep-b",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Network",
@@ -7182,6 +7313,7 @@
           {
             "_doc": "Firewall — the no-root per-app firewall (libs:firewall, firestack VPN) as a Network page. SectionPages embeds the engine's FirewallDialog (master switch, VPN consent, per-app rules) as the page; Configs ▸ Observability ▸ About keeps only a read-only status summary with a 'Manage in Network ▸ Firewall' link. First after the Watchdog hub in Network: it owns the one VPN slot the Cloud Mesh and DNS below depend on.",
             "id": "firewall",
+            "parent": "Device",
             "label": "Firewall",
             "icon": "ic_lock",
             "group": "Network",
@@ -7190,6 +7322,7 @@
           {
             "_doc": "#1737 OS PERMS - opens Cloud Store > Access > Android Perms (ShellActivity action open_os_perms -> CloudStoreHandoff.open(access, android)); Cloud Store absent: its install offer. Apps Access (the whole Access section) stays declared, hidden.",
             "id": "os-perms",
+            "parent": "Device",
             "label": "OS Perms",
             "icon": "ic_act_key",
             "action": "action:open_os_perms",
@@ -7199,6 +7332,7 @@
           {
             "_doc": "#1737 The | between Network sub-groups on the Configs main page: a CHARACTER, not a tile (`separator: true`).",
             "id": "network-sep-c",
+            "parent": "Device",
             "label": "|",
             "separator": true,
             "group": "Network",
@@ -7207,6 +7341,7 @@
           {
             "_doc": "Webserver - opens the Cloud C3 Webserver app (fleet id c3-webserver; the package is read from data/constellation-fleet.json at run time, WebserverLaunch.kt) through its explicit launch intent. If that app is not installed it opens http://localhost:8002 in Cloud Browser. Sits right after DNS.",
             "id": "webserver",
+            "parent": "Device",
             "label": "Webserver",
             "icon": "ic_web",
             "action": "action:open_webserver",
@@ -7216,6 +7351,7 @@
           {
             "_doc": "#1737 PROXY - the SuperApp has no proxy page or setting of its own (searched: proxy, HTTP proxy, sing-box, socks: only the Store feed proxy, MediaProxy and the mesh transport, none user-facing), so this opens the system network settings (ShellActivity action open_proxy_settings: Settings > Network & internet, where the Wi-Fi network's Proxy field lives), else Settings.",
             "id": "proxy",
+            "parent": "Device",
             "label": "Proxy",
             "icon": "ic_ctl_mobile_data",
             "action": "action:open_proxy_settings",
@@ -7225,6 +7361,7 @@
           {
             "_doc": "APPS ACCESS - the ONE Configs tile for what used to be Apps Mesh (+ IPC + Identity). Cloud Store's Access section is the single source of truth for Apps Mesh, IPC, Identity, Android Perms and Cloud Perms (ac_cloud-store build.json ui access.pages); this tile opens Cloud Store on it (CloudStoreHandoff.open tab=access, ShellActivity action open_apps_access). Cloud Store absent: the Store's install offer (launchExternalApp cloud-store, ui.external_apps[id=cloud-store]). SuperApp declares no Apps Mesh, IPC or Identity page of its own; libs:appstore keeps the shared pages Cloud Store hosts.",
             "id": "apps-access",
+            "parent": "Device",
             "label": "Apps Access",
             "icon": "ic_apps",
             "action": "action:open_apps_access",
@@ -7235,6 +7372,7 @@
           {
             "_doc": "ADB SHELL - THE page for the privileged channel (libs:shizuku-adb-debug-tools AdbShellPage), the same one Cloud Store (Settings), Cloud Account (Setup), the terminals (Settings) and every status chip draw. Six sections: the status table (Developer options, Wireless debugging, embedded adb, the local server on 38099, Shizuku, the active route and mode, each with a colour dot and when it was probed), Connect (the method that applies to the chosen mode, run step by step with the step that failed named), Active connection (Disconnect / Reconnect / Restart server / Stop server / Test round-trip, each disabled when it does not apply), Logs (an in-memory ring, tokens redacted, Copy and Clear), Declared needs (this app's privileged_channel above) and Setup (the checklist, each item opening its exact settings screen). The label is this one string: rename it here and nowhere else. Sits right after Apps Mesh. FOUR TABS (the shared strip, like WiFi; one hidden page each, routed in SectionPages): Status (landing; #1647 a roomy page, not a dense one, at its own measures (CockpitRoom): a control card with Connect / Disconnect, Reconnect and the Mode selector Shizuku | Local Server | Embedded (Local Server is the default), the connection's own light and message under them; Connect IS the auto-fix: one tap grants the perms and walks the selected mode's whole chain to a real shell round trip, handing over at each consent gate and going on by itself once that step is done; then one card per group, every row (light) (step name): (message) (action icons): Perms (ONE light), Setup (Developer Options Flipped, Wireless Debugging Flipped, live Settings flags), Embedded (Pairing, Connected), Local Server (Pairing, adbd round trip, Loopback server, Connected; it carries every action: Pair, Init, Reset, Start, Stop, Restart), Shizuku (Service, Authorization, Connected); a mode's Connected light is green only when a shell round trip answered over its own channel; a Keep-alive card (the one 'Keep Wireless debugging on' switch with an ON/OFF toggle, the keeper's live state and its four lights Service / Armed / Secure settings / Battery, all real WdKeeper.snapshot facts, never a proxy); and below them a live severity-tinted tail of the channel log with filter / copy / clear; every light binds to ChannelReader.read facts and the Permissions catalogue, see AdbCockpitModel), Shell (the terminal and the command bookmarks), Perms (the permission checker) and All (the combined page above, unchanged).",
             "id": "adb-shell",
+            "parent": "Device",
             "label": "ADB Shell",
             "icon": "ic_terminal",
             "tabs": [
@@ -7248,43 +7386,100 @@
             "subgroup": ""
           },
           {
-            "_doc": "#563 THE STORE — the one declaration of its identity (id `store`) and its display title (label). It was 'Constellation', an action page (action:constellation) with its own branch in ShellActivity; it is now an ordinary tabbed page, so every way in is a page: target resolved by the same strip Home/Launcher/AI use. Tab 1 is the fleet (every constellation APK: install/update/uninstall/open, per-app versions and digests); tab 2 is every launchable APK on the phone, each row with Update (fleet apps only, through the fleet's own install path) / Open / Stop / Remove / App info / its origin store read from the real installer (#564; map in libs/appstore assets/appstore-install-sources.json). Both tabs group by the central classification (ui.phone_folders + ui.phone_sections, through PhoneTaxonomy) — the store holds no taxonomy of its own. test-store-identity.sh guards that nothing routes here by the old name and that every tile pointing here carries this label.",
-            "_doc_tabs_order": "Cloud first: the fleet is what the store exists to manage, and it is the tab the Update-All action, the update notification and a lib tile all land on (page:config/store-cloud).",
-            "id": "store",
-            "label": "Store",
-            "icon": "ic_storefront",
-            "action": "extapp:cloud-store",
-            "_doc_865": "#865 the Store is its own app (ac_cloud-store, com.diegonmarcos.cloudstore). This entry opens it: its action extapp:cloud-store is the tile's target. Not is_action, so the tile keeps its place under Setup ▸ Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-store].install_apk_url is offered. The two tab pages below stay, hidden, for page: links (the update notification, Update All); CloudStoreHandoff shows Open Cloud Store on them once the app is installed.",
-            "group": "Apps",
+            "_doc": "Configs ▸ Setup ▸ Watchtower - Obsv ▸ X-Ray Device (label was X-Ray): the full diagnosis of the phone and the mesh, formerly the About page (DevControlFragment, all 13 macro groups: Export All, App & Build, Repo & Releases, Device, Security, Resources with Battery, Network, API, Mesh, Dev Tools, Webserver, Diagnostics, Agents). It carries what the removed Diagnostics page drew and the removed Agents page's live status. Old links page:config/about, /diagnostics, /agents, /agents-superapp, /agents-fleet, /watchtower and /agents-watchtower land here (page_aliases). The app-only variant is X-Ray App (xray-app) under Launcher.",
+            "id": "xray",
+            "parent": "Device",
+            "label": "X-Ray Device",
+            "icon": "ic_monitor_heart",
+            "group": "Dev",
             "subgroup": ""
           },
           {
-            "_doc": "#1755 The | after Store in the Apps group on the Configs main page: a CHARACTER, not a tile.",
-            "id": "apps-sep-1",
+            "_doc": "#1610 Configs ▸ Setup ▸ Configs ▸ Watchdog — a thin launch tile for the C3-Watchdog APK (com.diegonmarcos.watchdog), the same extapp:c3-watchdog the C3 strip's Watchdog tab dispatches; opens the app or offers the install via ui.external_apps[id=c3-watchdog]. Distinct from the in-app Agents hub (agents-watchdog, Device ▸ Configs). The id is c3-watchdog, not watchdog, because page:config/watchdog is already a page_alias of agents-watchdog.",
+            "id": "c3-watchdog",
+            "parent": "Device",
+            "label": "Watchdog",
+            "icon": "ic_watchtower",
+            "action": "extapp:c3-watchdog",
+            "group": "Dev",
+            "subgroup": ""
+          },
+          {
+            "id": "tools-sep-1",
+            "parent": "Device",
             "label": "|",
             "separator": true,
-            "group": "Apps",
+            "group": "Dev",
             "subgroup": ""
           },
           {
-            "_doc": "Profile now owns config import. The old `import` page entry (action:import_configs) was REMOVED from this list and its two entries live inside ProfileFragment instead: 'Import · file · paste' (re-fires action:import_configs through MainActivity, so the launcher shortcut in res/xml/shortcuts.xml and the radial menu still reach ImportConfigsFragment unchanged) and 'OWebAuth Authelia · Auto Import Configs' (paste a bearer, fetch ui.config_source, apply via ConfigAutoImport).",
-            "_doc_label": "#626 RENAMED Profile → Account. This is the ONE declaration of the words: the Configs tile, the Home-Apps Configs row entry and the page title all read `label`, so the rename is this string and nothing else. The `id` deliberately stays `profile` — it is the page's IDENTITY, not a user-visible label (#380/#381/#499 is the rule that an identity string must not sit in a label, not that the two must be spelled the same). Renaming it would break three things that name it and have no reason to change: SectionPages.kt's route, the launcher-shortcut deep link, and ac_cloud-drive/build.json::…personal_auth.target = `page:config/profile`, which is another SHIPPED app's cross-app contract.",
-            "id": "profile",
-            "label": "Account",
-            "icon": "ic_person",
-            "tabs": [
-              "profile-connect",
-              "profile-sync",
-              "profile-credentials"
-            ],
-            "_doc_2159": "#2159 Cloud Account is a page of this app now: the Setup > Apps Account tile (where the Cloud Account APK icon was) opens page:config/profile, a strip over Connect | Sync (the two declared pages below, drawn by the shared strip, AccountPageFragment). Both read Cloud Me > Profile over IPC (profile.connect.state/run, profile.sync.state/run). The old Cloud Account app's pages map: connect and sync -> these two; configs General | Perms | About -> this app's own Configs (Perms, About). Its doors (accountdata, autofill, MAIL_OAUTH_CODE, OPEN) stay in the Cloud Account APK until they are moved (ticket #2159 part P3).",
-            "_doc_867": "#867 Account is its own app (ac_cloud-account, com.diegonmarcos.cloudaccount). This entry opens it: its action extapp:cloud-account is the tile's target. Not is_action, so the tile keeps its place under Setup > Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-account].install_apk_url is offered. The page itself stays, hidden, for page: routes; AccountHandoff shows Open Cloud Account on it once the app is installed and the page itself (libs:account) until then.",
-            "group": "Apps",
+            "_doc": "Configs ▸ Setup ▸ Watchtower - Obsv ▸ Logcat Fleet: fleet-wide logcat (FleetLogcatFragment). A multi-select app picker chooses WHICH apps' logs to include (all, none, the fleet's com.diegonmarcos.* apps, or any installed app), a per-app view shows one app's lines, and Export / Copy / Share / Post c3-api output the selected apps' logs. Logs are read through the SAME plane the old Logcat page used: READ_LOGS granted once through Shizuku or a paired adb (then in-process, nothing needs to stay running), else a shell channel `logcat --uid`; when neither is reachable the page shows the mechanism and the one-time grant button instead of failing.",
+            "id": "logcat-fleet",
+            "parent": "Device",
+            "label": "Logcat Fleet",
+            "icon": "ic_p_logs",
+            "group": "Dev",
             "subgroup": ""
+          },
+          {
+            "_doc_label": "#723 RENAMED KDE → Peer Control and moved, with WireGuard, out of Setup ▸ Apps into the new Setup ▸ Network sub-section. Only the label moved: the id stays `kde` because page:config/kde is spoken by KdeStatusNotifier and KdeConfigsPageTest, and a page id is identity, not a caption. Moved again, with C3, into the Configs ▸ Fleet group (Setup, Fleet, Observability): the id is unchanged, so page:config/kde still opens it.",
+            "id": "kde",
+            "parent": "Cloud",
+            "label": "Peer Control",
+            "icon": "ic_hub",
+            "settings": ["Fleet Control"],
+            "group": "Fleet",
+            "subgroup": ""
+          },
+          {
+            "_doc": "#2209 The | between Peer Control and the paired-device pages in the Fleet group.",
+            "id": "fleet-sep-0",
+            "label": "|",
+            "separator": true,
+            "group": "Fleet",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > Fleet > Buds: the paired Bluetooth devices of this kind with connection, battery and last seen (BtDevicesFragment over BtLinks); a declared empty state when none is paired.",
+            "id": "buds",
+            "label": "Buds",
+            "icon": "ic_bluetooth",
+            "group": "Fleet",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > Fleet > Watch: the paired Bluetooth devices of this kind with connection, battery and last seen (BtDevicesFragment over BtLinks); a declared empty state when none is paired.",
+            "id": "watch",
+            "label": "Watch",
+            "icon": "ic_watchtower",
+            "group": "Fleet",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > Fleet > Ring: the paired Bluetooth devices of this kind with connection, battery and last seen (BtDevicesFragment over BtLinks); a declared empty state when none is paired.",
+            "id": "ring",
+            "label": "Ring",
+            "icon": "ic_p_accounts",
+            "group": "Fleet",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > Fleet > Others: the paired Bluetooth devices of this kind with connection, battery and last seen (BtDevicesFragment over BtLinks); a declared empty state when none is paired.",
+            "id": "others",
+            "label": "Others",
+            "icon": "ic_apps",
+            "group": "Fleet",
+            "subgroup": "",
+            "parent": "Cloud"
           },
           {
             "_doc": "C3 — the Cloud Control Center app (ac_cloud-c3), reached from Configs ▸ Fleet (it moved there from Setup ▸ Network; the id `c3` did not change, so page:config/c3 and every existing link still land on it) like Store is from Setup ▸ Apps: action extapp:cloud-c3 opens the app or offers the install through ui.external_apps[id=cloud-c3]. Same target as the C3 tile of the Cloud ▸ Apps Configs group; no second C3.",
             "id": "c3",
+            "parent": "Cloud",
             "label": "Cloudy C3",
             "icon": "ic_cloud_control",
             "action": "extapp:cloud-c3",
@@ -7294,51 +7489,71 @@
           {
             "_doc": "#1943 The | between Cloudy C3 and Peer Control in the Setup C3 section: a CHARACTER, not a tile.",
             "id": "c3-sep-0",
+            "parent": "Cloud",
             "label": "|",
             "separator": true,
             "group": "C3",
             "subgroup": ""
           },
           {
-            "_doc_label": "#723 RENAMED KDE → Peer Control and moved, with WireGuard, out of Setup ▸ Apps into the new Setup ▸ Network sub-section. Only the label moved: the id stays `kde` because page:config/kde is spoken by KdeStatusNotifier and KdeConfigsPageTest, and a page id is identity, not a caption. Moved again, with C3, into the Configs ▸ Fleet group (Setup, Fleet, Observability): the id is unchanged, so page:config/kde still opens it.",
-            "id": "kde",
-            "label": "Peer Control",
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page infra/providers (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-infra",
+            "label": "Cloud-Infra",
+            "icon": "ic_p_sol_cloud",
+            "action": "extapp:cloud-c3#page:infra/providers",
+            "group": "C3",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page network/vpn_health (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-network",
+            "label": "Cloud-Network",
+            "icon": "ic_wg",
+            "action": "extapp:cloud-c3#page:network/vpn_health",
+            "group": "C3",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page projects/prj-home (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-projects",
+            "label": "Cloud-Projects",
+            "icon": "ic_link_tile",
+            "action": "extapp:cloud-c3#page:projects/prj-home",
+            "group": "C3",
+            "subgroup": "",
+            "parent": "Cloud"
+          },
+          {
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page topology/topo_net_all (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-topology",
+            "label": "Cloud-Topology",
             "icon": "ic_hub",
-            "settings": ["Fleet Control"],
+            "action": "extapp:cloud-c3#page:topology/topo_net_all",
             "group": "C3",
-            "subgroup": ""
+            "subgroup": "",
+            "parent": "Cloud"
           },
           {
-            "id": "tools-sep-1",
-            "label": "|",
-            "separator": true,
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page stores/stores_commits (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-stores",
+            "label": "Cloud-Stores",
+            "icon": "ic_storefront",
+            "action": "extapp:cloud-c3#page:stores/stores_commits",
             "group": "C3",
-            "subgroup": ""
+            "subgroup": "",
+            "parent": "Cloud"
           },
           {
-            "_doc": "#1610 Configs ▸ Setup ▸ Configs ▸ Watchdog — a thin launch tile for the C3-Watchdog APK (com.diegonmarcos.watchdog), the same extapp:c3-watchdog the C3 strip's Watchdog tab dispatches; opens the app or offers the install via ui.external_apps[id=c3-watchdog]. Distinct from the in-app Agents hub (agents-watchdog, Device ▸ Configs). The id is c3-watchdog, not watchdog, because page:config/watchdog is already a page_alias of agents-watchdog.",
-            "id": "c3-watchdog",
-            "label": "Watchdog",
-            "icon": "ic_watchtower",
-            "action": "extapp:c3-watchdog",
-            "group": "C3",
-            "subgroup": ""
-          },
-          {
-            "_doc": "Configs ▸ Setup ▸ Watchtower - Obsv ▸ X-Ray Device (label was X-Ray): the full diagnosis of the phone and the mesh, formerly the About page (DevControlFragment, all 13 macro groups: Export All, App & Build, Repo & Releases, Device, Security, Resources with Battery, Network, API, Mesh, Dev Tools, Webserver, Diagnostics, Agents). It carries what the removed Diagnostics page drew and the removed Agents page's live status. Old links page:config/about, /diagnostics, /agents, /agents-superapp, /agents-fleet, /watchtower and /agents-watchtower land here (page_aliases). The app-only variant is X-Ray App (xray-app) under Launcher.",
-            "id": "xray",
-            "label": "X-Ray Device",
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page ops/alerts (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "id": "c3-obsv",
+            "label": "Cloud-Obsv",
             "icon": "ic_monitor_heart",
+            "action": "extapp:cloud-c3#page:ops/alerts",
             "group": "C3",
-            "subgroup": ""
-          },
-          {
-            "_doc": "Configs ▸ Setup ▸ Watchtower - Obsv ▸ Logcat Fleet: fleet-wide logcat (FleetLogcatFragment). A multi-select app picker chooses WHICH apps' logs to include (all, none, the fleet's com.diegonmarcos.* apps, or any installed app), a per-app view shows one app's lines, and Export / Copy / Share / Post c3-api output the selected apps' logs. Logs are read through the SAME plane the old Logcat page used: READ_LOGS granted once through Shizuku or a paired adb (then in-process, nothing needs to stay running), else a shell channel `logcat --uid`; when neither is reachable the page shows the mechanism and the one-time grant button instead of failing.",
-            "id": "logcat-fleet",
-            "label": "Logcat Fleet",
-            "icon": "ic_p_logs",
-            "group": "C3",
-            "subgroup": ""
+            "subgroup": "",
+            "parent": "Cloud"
           },
           {
             "_doc": "#1755 Configs ▸ Profile: a thin launch tile for the Cloud Account app (com.diegonmarcos.cloudaccount), the same extapp:cloud-account the Account tile (id profile, now in the Apps group) dispatches; opens the app or offers the install via ui.external_apps[id=cloud-account]. It takes Account's old first place in the Configs group.",
@@ -7410,6 +7625,7 @@
           {
             "_doc": "ADB Shell tab: Status page (#1647, roomy): the control card (Connect walks the whole chain), one card per group with light / step name / message / action icons rows, the log tail (AdbCockpitModel / AdbCockpit). hidden = reached through the ADB Shell strip, not as its own Configs tile.",
             "id": "adb-status",
+            "parent": "Device",
             "label": "Status",
             "icon": "ic_settings",
             "hidden": true,
@@ -7419,6 +7635,7 @@
           {
             "_doc": "ADB Shell tab: terminal and command bookmarks (AdbTerminal). hidden = reached through the ADB Shell strip, not as its own Configs tile.",
             "id": "adb-term",
+            "parent": "Device",
             "label": "Shell",
             "icon": "ic_terminal",
             "hidden": true,
@@ -7428,6 +7645,7 @@
           {
             "_doc": "ADB Shell tab: permission checker, granted or not per permission (readPermRows). hidden = reached through the ADB Shell strip, not as its own Configs tile.",
             "id": "adb-perms",
+            "parent": "Device",
             "label": "Perms",
             "icon": "ic_settings",
             "hidden": true,
@@ -7437,6 +7655,7 @@
           {
             "_doc": "ADB Shell tab: the combined page, unchanged (AdbShellBrokerPage). hidden = reached through the ADB Shell strip, not as its own Configs tile.",
             "id": "adb-all",
+            "parent": "Device",
             "label": "All",
             "icon": "ic_terminal",
             "hidden": true,
@@ -7446,6 +7665,7 @@
           {
             "_doc": "WiFi tab (#2008, merges Scan + Channels): subpages Table (the live AP list, filters, scan throttle), Channel (spectrum, rating, best channel, RSSI over time) and Tools (RTT ranging, locator, heatmap target, security audit: for networks not joined). hidden = reached through the WiFi strip, not as its own Configs tile.",
             "id": "wifi-providers",
+            "parent": "Device",
             "label": "Providers",
             "icon": "ic_search",
             "hidden": true,
@@ -7455,6 +7675,7 @@
           {
             "_doc": "WiFi tab (#2008, renames Link): subpages Link (the connected network and the roaming log), Peers (LAN hosts, types, infrastructure, discovery), Scan (authorized LAN scan: ports, web) and Tools (ping, traceroute, DNS, port scan, service probe, HTTP / HTTPS scan, LAN discovery, throughput). hidden = reached through the WiFi strip, not as its own Configs tile.",
             "id": "wifi-network",
+            "parent": "Device",
             "label": "Network",
             "icon": "ic_world",
             "hidden": true,
@@ -7464,6 +7685,7 @@
           {
             "_doc": "WiFi tab: heatmap, event log, export and share (#1263). hidden = reached through the WiFi strip, not as its own Configs tile.",
             "id": "wifi-log",
+            "parent": "Device",
             "label": "Log",
             "icon": "ic_p_logs",
             "hidden": true,
@@ -7473,6 +7695,7 @@
           {
             "_doc": "Bluetooth tab: scan, filter and list nearby devices (#1221). hidden = reached through the Bluetooth strip, not as its own Configs tile.",
             "id": "bluetooth-find",
+            "parent": "Device",
             "label": "Find",
             "icon": "ic_search",
             "hidden": true,
@@ -7482,6 +7705,7 @@
           {
             "_doc": "Bluetooth tab (#1264): the scanner as an analyzer - parsed advertising data (flags, service UUIDs, service data, manufacturer data named from libs/bluetooth assets/bluetooth/company-ids.json, iBeacon / AltBeacon / Eddystone), RSSI history with smoothing and a log-distance estimate, classic discovery, bonded devices, JSON / CSV export. The same tab Cloud Calc's Measure > Bluetooth shows. hidden = reached through the Bluetooth strip.",
             "id": "bluetooth-analyze",
+            "parent": "Device",
             "label": "Analyze",
             "icon": "ic_bluetooth",
             "hidden": true,
@@ -7491,6 +7715,7 @@
           {
             "_doc": "Bluetooth tab (#1264): the RSSI locator - one device's smoothed signal, warmer / colder trend, proximity bar, distance estimate and a beep that speeds up as it gets closer. hidden = reached through the Bluetooth strip.",
             "id": "bluetooth-locate",
+            "parent": "Device",
             "label": "Locate",
             "icon": "ic_bluetooth",
             "hidden": true,
@@ -7500,6 +7725,7 @@
           {
             "_doc": "Bluetooth tab: connect, bond and discover the selected device (#1221). hidden = reached through the Bluetooth strip, not as its own Configs tile.",
             "id": "bluetooth-connect",
+            "parent": "Device",
             "label": "Connect",
             "icon": "ic_bluetooth",
             "hidden": true,
@@ -7509,6 +7735,7 @@
           {
             "_doc": "Bluetooth tab: the live dashboard and the GATT tree (#1221). hidden = reached through the Bluetooth strip, not as its own Configs tile.",
             "id": "bluetooth-interact",
+            "parent": "Device",
             "label": "Interact",
             "icon": "ic_terminal",
             "hidden": true,
@@ -7518,6 +7745,7 @@
           {
             "_doc": "Bluetooth tab: the ATT event log (#1221). hidden = reached through the Bluetooth strip, not as its own Configs tile.",
             "id": "bluetooth-debug",
+            "parent": "Device",
             "label": "Debug",
             "icon": "ic_p_logs",
             "hidden": true,
@@ -7527,6 +7755,7 @@
           {
             "_doc": "Bluetooth tab: raw hex write, test payloads, notify stream, permissions (#1221). hidden = reached through the Bluetooth strip, not as its own Configs tile.",
             "id": "bluetooth-dev",
+            "parent": "Device",
             "label": "Dev",
             "icon": "ic_code",
             "hidden": true,
@@ -7536,6 +7765,7 @@
           {
             "_doc": "Tab 1 of Launcher — the PRESETS: things you pick in one tap. Three groups, declared in ui.launcher_presets (order, names and which declaration feeds each group): Sandboxes (ui.launcher_profiles — Work · Personal · Guest), Themes (ui.launcher_themes — Cloud Purple · Cloud Minimalistic) and Modes (ui.launcher_modes — Power · Focus · Saving Energy). LauncherPresetsFragment draws them and owns no name of its own. Its id is `presets`, not `profile`, because `profile` is already this section's own top-level page (the owner's identity) and a section cannot hold two pages under one id. Nothing persisted moves with the rename: LauncherProfilePrefs/LauncherThemePrefs/LauncherModePrefs key off fixed store names, never off the page id. hidden = reached through the strip, not as its own Configs tile.",
             "id": "presets",
+            "parent": "Device",
             "label": "Preset",
             "icon": "ic_p_sol_personal",
             "hidden": true,
@@ -7545,6 +7775,7 @@
           {
             "_doc": "Panels ▸ All — the UNION view: UI, then Battery Hungers, then Tools, in one scrollable list (LauncherConfigFragment scope all). Every section on the other three tabs appears here once, in that order.",
             "id": "panels-all",
+            "parent": "Device",
             "label": "All",
             "icon": "ic_home",
             "hidden": true,
@@ -7554,6 +7785,7 @@
           {
             "_doc": "Panels ▸ Battery Hungers — the launcher's battery-hungry effect switches (toggle group `battery`, with its master), the heaviest consumers per charge cycle or month resolved to app names (BatteryRepository per-uid mAh, the batterystats probe; ADB channel for the mAh) and the Battery Hunger panel (rank drainers, restrict, stop). LauncherConfigFragment scope battery.",
             "id": "panels-battery",
+            "parent": "Device",
             "label": "Battery",
             "separator_before": true,
             "icon": "ic_settings",
@@ -7564,6 +7796,7 @@
           {
             "_doc": "#1833 Panels ▸ Security, right after Battery Hungers — the device switch board's Security groups (ui.control_panel groups with tab security: Developer & debugging, Accessibility apps, Features using accessibility, VPN & location), drawn by the same ControlFragment grid as Tools (live lights, tap to switch, hold for the system screen, every write re-read). LauncherConfigFragment scope security.",
             "id": "panels-security",
+            "parent": "Device",
             "label": "Security",
             "icon": "ic_lock",
             "hidden": true,
@@ -7573,6 +7806,7 @@
           {
             "_doc": "#1846 Quick actions ▸ UI: the most-used UI toggles only (ui.control_panel groups with tab ui: Do Not Disturb, rotation lock, auto brightness, screen timeout, font size, keep screen on, floating menu, animations, vibration ... and the toggle groups declared tab ui: Others (dark mode, edge menus, bottom nav ...)). Live read and a detail line on every tile, tap toggles, hold opens the full setting. LauncherConfigFragment scope quick_ui. The full UI config (screensaver, icons per row, brightness, display) stays the Launcher tile panels-ui.",
             "id": "panels-quick-ui",
+            "parent": "Device",
             "label": "UI",
             "icon": "ic_ctl_brightness",
             "hidden": true,
@@ -7582,6 +7816,7 @@
           {
             "_doc": "#1846 Quick actions ▸ Network: the most-used network toggles (ui.control_panel groups with tab network: Wi-Fi, mobile data, Bluetooth, hotspot, airplane mode, mesh VPN, Always-on VPN, Private DNS, NFC, location, firewall, and the Connectivity toggle group declared tab network). Live read and a detail line on every tile. LauncherConfigFragment scope network.",
             "id": "panels-network",
+            "parent": "Device",
             "label": "Network",
             "icon": "ic_ctl_wifi",
             "hidden": true,
@@ -7591,6 +7826,7 @@
           {
             "_doc": "Panels ▸ Tools — everything that is not UI or a battery effect: the device switch board (ui.control_panel: Device, Network and Tools groups — Torch, DND, Wi-Fi, Firewall, Wireless debugging …), the Connectivity, Notifications and Others switch groups (incl. the in-app Scale slider) and the Set-as-default-launcher action. LauncherConfigFragment scope tools.",
             "id": "panels-tools",
+            "parent": "Device",
             "label": "Others",
             "icon": "ic_settings",
             "hidden": true,
@@ -7600,6 +7836,7 @@
           {
             "_doc": "#1915 Launcher ▸ UI ▸ Display: Icons per row, Screen brightness and the three display controls (Cloud-superapp Scale, Font Size, Zoom Size). One of the three subpages UI is now a strip over; LauncherConfigFragment scope ui_display. hidden = reached through the UI strip.",
             "id": "ui-display",
+            "parent": "Device",
             "label": "Display",
             "icon": "ic_ctl_brightness",
             "hidden": true,
@@ -7609,6 +7846,7 @@
           {
             "_doc": "#1915 Launcher ▸ UI ▸ Background: the animated background (enable, auto-rotate, star animation), the shape picker grouped 3D Polyhedra / 4D Polytopes by face type, and the auto-cycle. LauncherConfigFragment scope ui_background. hidden = reached through the UI strip.",
             "id": "ui-background",
+            "parent": "Device",
             "label": "Background",
             "icon": "ic_home",
             "hidden": true,
@@ -7618,6 +7856,7 @@
           {
             "_doc": "#1915 Launcher ▸ UI ▸ Screen Saver: which screensaver the floating-nav action shows and the idle auto-start timer. LauncherConfigFragment scope ui_screensaver. hidden = reached through the UI strip.",
             "id": "ui-screensaver",
+            "parent": "Device",
             "label": "Screen Saver",
             "icon": "ic_settings",
             "hidden": true,
@@ -7646,6 +7885,7 @@
           {
             "_doc": "#1596 Focus Mode — the one Focus switch (page:config/focus, FocusModeFragment). Turning it on sets FocusMode.active, the readable boolean other parts consult to quieten themselves: AlertsNotifier keeps a non-urgent fleet alert silent (no sound, no heads-up) while urgent ones still ring. hidden with no subgroup: reached by its action (the Configs Actions row, #1610) and by page:config/focus, never a grid tile of its own — so it sits under no Launcher sub-heading. Its words are NOT declared here — the page reads ui.launcher_modes[id=focus]'s label and subtitle, so the page and the Presets ▸ Modes tile cannot drift.",
             "id": "focus",
+            "parent": "Device",
             "label": "Focus Mode",
             "icon": "ic_nav_dnd",
             "group": "Launcher",
@@ -7655,6 +7895,7 @@
           {
             "_doc": "Store tab 1 — the fleet store that used to be the whole page (libs:appstore StoreCloudFragment). The LABEL keeps the word Constellation deliberately; the id does not, because the id is identity and the label is only display. hidden = reached through the Store strip, not as its own Configs tile.",
             "id": "store-cloud",
+            "parent": "Device",
             "label": "Cloud Constellation",
             "icon": "ic_refresh",
             "hidden": true,
@@ -7664,6 +7905,7 @@
           {
             "_doc": "Store tab 2 — every launchable APK on the phone (libs:appstore StorePhoneFragment). #564: each row draws Update | Open | Stop | Remove | App info | {origin store}, derived by PhoneAppActions from the device's own answers: Update only for Cloud fleet apps (FleetInstall, the Cloud tab's path); Stop only while the embedded adb channel is paired (#225/#280/#281), otherwise drawn disabled with the reason; Remove is ACTION_DELETE (Android confirms), disabled for system apps; the origin button reads getInstallSourceInfo through the one declared map (libs/appstore assets/appstore-install-sources.json): ours -> Store ▸ Cloud, a foreign store -> that store's page for the app, unknown -> App info.",
             "id": "store-phone",
+            "parent": "Device",
             "label": "Phone Apps",
             "icon": "ic_p_dialer",
             "hidden": true,
@@ -7673,6 +7915,7 @@
           {
             "_doc": "#2159 Account tab 1: Cloud Me > Profile > Connect (identities per provider, provider status and actions) over IPC; AccountPageFragment. hidden = reached through the Account strip.",
             "id": "profile-connect",
+            "parent": "Device",
             "label": "Connect",
             "icon": "ic_p_accounts",
             "hidden": true,
@@ -7682,6 +7925,7 @@
           {
             "_doc": "#2159 Account tab 2: Cloud Me > Profile > Sync (per-app secrets and configs, Sync All, Dry run, Push, Pull) over IPC; AccountPageFragment.",
             "id": "profile-sync",
+            "parent": "Device",
             "label": "Sync",
             "icon": "ic_refresh",
             "hidden": true,
@@ -7691,6 +7935,7 @@
           {
             "_doc": "#2140 P3 Account tab 3: the in-app credential Profile every app shows (libs:bottomnav AppProfileView, embedded): the connected user, the credentials Cloud Account shares with this app (fingerprint only), when synced, valid / expired / missing; AccountPageFragment.",
             "id": "profile-credentials",
+            "parent": "Device",
             "label": "Profile",
             "icon": "ic_person",
             "hidden": true,

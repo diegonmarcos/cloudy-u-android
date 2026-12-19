@@ -20,7 +20,8 @@ CL = json.load(open(root + '/data/fleet/launcher-folders/cloud.json'))
 KT = open(A + 'app/src/main/java/com/diegonmarcos/superapp/launcher/GroupedTilesFragment.kt').read()
 SC = open(A + 'app/src/main/java/com/diegonmarcos/superapp/launcher/Sections.kt').read()
 CITY, LEIS = 'Services · City', 'Services · Leisure'
-ORDER = ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']
+ORDER = ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']   # phone quickmarks and the Cloud smart folders
+CLOUD_ORDER = ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup Device', 'Setup C3', 'Projects']   # #2209 MOVE: the Cloud Setup group became Setup Device + Setup C3
 GLYPH = {'Data': '△', 'Communication': '○', 'Primary': '□', 'Me': '△', CITY: '○', LEIS: '○', 'AGI': '⬡'}
 CLOUD_DATA = ['Drive', 'Browser', 'Gallery', 'Notes', '|', 'Me', 'Tasks', 'Vault', 'Wallet', '|', 'Office']
 CLOUD_PRIMARY = ['Navigation', 'Camera', 'Canvas', 'Keyboard', 'Calc']
@@ -35,10 +36,10 @@ def surface(name, bj, ph, cl, kt=KT, sc=SC):
     f = []
     if name == 'G1':
         tg = sec(bj, 'cloud')['tile_groups']; by = {g['title']: g for g in tg}
-        if [g['title'] for g in tg] != ORDER: f.append('Cloud group order %s' % [g['title'] for g in tg])
+        if [g['title'] for g in tg] != CLOUD_ORDER: f.append('Cloud group order %s' % [g['title'] for g in tg])
         for t, g in GLYPH.items():
             if by[t].get('glyph') != g: f.append('Cloud group %s glyph %r, want %r' % (t, by[t].get('glyph'), g))
-        for t in ('Projects', 'Setup'):
+        for t in ('Projects', 'Setup Device', 'Setup C3'):
             if by[t].get('glyph'): f.append('Cloud group %s must carry no glyph' % t)
         if [t['label'] for t in by['Data']['tiles']] != CLOUD_DATA: f.append('Cloud Data row %s' % [t['label'] for t in by['Data']['tiles']])
         if [t['label'] for t in by['Primary']['tiles']] != CLOUD_PRIMARY: f.append('Cloud Primary row %s' % [t['label'] for t in by['Primary']['tiles']])
