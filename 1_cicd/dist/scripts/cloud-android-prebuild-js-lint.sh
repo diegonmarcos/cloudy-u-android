@@ -50,5 +50,11 @@ print("BASELINE " + json.dumps(dict(sorted(c.items()))))
 PY
     exit 0
 fi
+# the shared baseline file holds every app; this run only has this app's findings, so compare against this app's slice
+python3 - "$ROOT/1_cicd/src/data/lint-js-baseline.json" "$OUT/baseline.json" "$APP" <<'PY'
+import json, sys
+b = json.load(open(sys.argv[1]))
+json.dump({k: v for k, v in b.items() if k.startswith(sys.argv[3] + "|")}, open(sys.argv[2], "w"))
+PY
 python3 "$ROOT/1_cicd/src/scripts/cloud-android-lint-coverage-guard.py" hadolint --findings "$OUT/findings.json" \
-    --baseline "$ROOT/1_cicd/src/data/lint-js-baseline.json" --data "$ROOT/1_cicd/src/data/lint-fleet.json"
+    --baseline "$OUT/baseline.json" --data "$ROOT/1_cicd/src/data/lint-fleet.json"
