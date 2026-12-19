@@ -36,6 +36,17 @@ val copyNav by tasks.registering(Copy::class) {
     into(navResources.map { it.dir("files") })
 }
 
+// #2203 the Android app's own Kotlin files that are wasm-pure (data/web_shared.json, held by
+// cloud-android-web-shared-guard.py) are compiled into this page as they are: one source, two targets.
+val sharedKotlin = layout.buildDirectory.dir("generated/c3-shared/kotlin")
+val copyShared by tasks.registering(Sync::class) {
+    val list = rootProject.file("../data/web_shared.json")
+    inputs.file(list)
+    val spec = JsonSlurper().parse(list) as Map<*, *>
+    from(rootProject.file("../" + spec["root"])) { include((spec["files"] as List<*>).map { it.toString() }) }
+    into(sharedKotlin)
+}
+
 kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
@@ -52,6 +63,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.kotlin.srcDir(copyShared.map { it.destinationDir })
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)
