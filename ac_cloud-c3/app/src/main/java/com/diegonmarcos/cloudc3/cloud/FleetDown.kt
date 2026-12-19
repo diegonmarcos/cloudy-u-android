@@ -176,8 +176,8 @@ object FleetDown {
             .distinct()
     }
 
-    /** data/container_lifecycle.json (baked): container name -> its declared lifecycle; an unreadable bake means none declared (every missing box stays down). */
-    fun lifecycle(): Map<String, Lifecycle> = lifecycleFrom(String(android.util.Base64.decode(com.diegonmarcos.cloudc3.BuildConfig.CONTAINER_LIFECYCLE_B64, android.util.Base64.NO_WRAP)))
+    /** data/container_lifecycle.json (baked inside CONTAINER_PROJECTS_B64 under "lifecycle"): container name -> its declared lifecycle; an unreadable bake means none declared (every missing box stays down). */
+    fun lifecycle(): Map<String, Lifecycle> = lifecycleFrom(runCatching { json.parseToJsonElement(String(android.util.Base64.decode(com.diegonmarcos.cloudc3.BuildConfig.CONTAINER_PROJECTS_B64, android.util.Base64.NO_WRAP))).jsonObject["lifecycle"].toString() }.getOrDefault(""))
 
     fun lifecycleFrom(body: String): Map<String, Lifecycle> = runCatching {
         json.parseToJsonElement(body).jsonObject["containers"]!!.jsonArray.map { it.jsonObject }
