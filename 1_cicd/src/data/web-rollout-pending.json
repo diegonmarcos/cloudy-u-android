@@ -1,13 +1,11 @@
 {
   "_doc": "#2203 apps whose web edition is pending the shared-UI rollout (the wasm page is the app's own Compose UI from its ui/ module). web.kind is mandatory: an app with a build.json web block declares kind wasm or none (none needs a reason); an app with no web block must be named here. This list may only shrink: the engine fails when an app listed here declares web, when an entry has no directory, or when `count` differs from the list length (lower it in the commit that removes an entry). Never raise it. Declared here, not in each build.json, so adding it republishes no APK.",
   "reason": "pending shared-UI rollout (#2203)",
-  "count": 8,
+  "count": 6,
   "apps": [
     "ac_c3-morpheus",
     "ac_c3-watchdog",
     "ac_c3-watchtower",
-    "ac_cloud-wiki",
-    "ad_CG-Omniverse",
     "ad_Capital-Stack-FinTerminal",
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"

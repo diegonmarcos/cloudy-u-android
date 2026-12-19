@@ -377,10 +377,12 @@
   "ac_cloud-wiki": {
    "ktlint:no-unused-imports": 1
   },
+  "ac_cloud-wiki/web": {},
   "ad_CG-Omniverse": {
    "ktlint:no-semi": 1,
    "ktlint:no-unused-imports": 3
   },
+  "ad_CG-Omniverse/web": {},
   "ad_Capital-Stack-FinTerminal": {
    "ktlint:no-unused-imports": 3
   },

@@ -3,7 +3,7 @@
  "summary": {
   "asset": {
    "CC-BY-3.0": 90,
-   "Apache-2.0": 87,
+   "Apache-2.0": 89,
    "MIT": 84,
    "OFL-1.1": 50,
    "NOASSERTION": 34,
@@ -3878,6 +3878,14 @@
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)",
    "within_upstream_module": "gallery"
   },
+  "asset:ac_cloud-keyboard/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-keyboard/web/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
+  },
   "asset:ac_cloud-kg-store/web/gradle/wrapper/gradle-wrapper.jar": {
    "kind": "asset",
    "declared_in": [
@@ -4533,6 +4541,14 @@
    "kind": "asset",
    "declared_in": [
     "ac_cloud-search/web/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
+  },
+  "asset:ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.jar"
    ],
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
@@ -9426,6 +9442,7 @@
     "ac_cloud-code/web/build.gradle.kts",
     "ac_cloud-dialer/web/build.gradle.kts",
     "ac_cloud-drive/web/build.gradle.kts",
+    "ac_cloud-keyboard/web/build.gradle.kts",
     "ac_cloud-kg-store/web/build.gradle.kts",
     "ac_cloud-me/web/build.gradle.kts",
     "ac_cloud-myterminal/web/build.gradle.kts",
@@ -9434,6 +9451,7 @@
     "ac_cloud-notes/web/build.gradle.kts",
     "ac_cloud-office/web/build.gradle.kts",
     "ac_cloud-search/web/build.gradle.kts",
+    "ac_cloud-shopping/web/build.gradle.kts",
     "ac_cloud-store/web/build.gradle.kts",
     "ac_cloud-superintel/web/build.gradle.kts",
     "ac_cloud-tools-small-llms/web/build.gradle.kts",
@@ -19274,7 +19292,7 @@
    "version": "3.30.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.0.4)",
+   "licence_source": "registry.npmjs.org latest (5.1.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },

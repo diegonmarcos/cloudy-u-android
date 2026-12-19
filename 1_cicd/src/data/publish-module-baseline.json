@@ -52,6 +52,8 @@
   "1_cicd/src/cicd/ship-cloud-vault-wasm.yml": 3,
   "1_cicd/src/cicd/ship-cloud-vault.yml": 2,
   "1_cicd/src/cicd/ship-cloud-wallet-wasm.yml": 3,
+  "1_cicd/src/cicd/ship-cg-omniverse-wasm.yml": 3,
+  "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml": 3,
   "1_cicd/src/cicd/ship-cloud-shopping-wasm.yml": 3,
   "1_cicd/src/cicd/ship-cloud-keyboard-wasm.yml": 3,
   "1_cicd/src/cicd/ship-cloud-superintel-wasm.yml": 3,
