@@ -29,13 +29,13 @@ for f in sorted(glob.glob(S + "/cicd/ship-*.yml")):
     if not m or m.group(1) not in comp:
         continue
     env = comp[m.group(1)].get("env", {})
-    eff = {k: str(env.get(k, default[k])) for k in default}
+    eff = {k: " ".join(str(env.get(k, default[k])).split()) if k == "java" else str(env.get(k, default[k])) for k in default}
     seen = {"java": set(), "sdk": set(), "gradle": set()}
     for job in (yaml.safe_load(t).get("jobs") or {}).values():
         for st in job.get("steps") or []:
             u, w = st.get("uses", ""), st.get("with") or {}
             if u.startswith("actions/setup-java") and "java-version" in w:
-                seen["java"].add(str(w["java-version"]).split()[0])
+                seen["java"].add(" ".join(str(w["java-version"]).split()))
             if u.startswith("android-actions/setup-android") and "packages" in w:
                 seen["sdk"].add(str(w["packages"]).strip())
             if u.startswith("gradle/actions/setup-gradle") and "gradle-version" in w:

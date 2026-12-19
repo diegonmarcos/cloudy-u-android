@@ -26,7 +26,7 @@ runs:
         d="1_cicd/src/data/lint-compile.json"
         g() { jq -r --arg a "${{ inputs.app }}" "(.compile.android[\$a] // .compile.proving[\$a] // {}).env // {} | $1" "$d"; }
         {
-          echo "java=$(g '.java // "17"')"
+          { echo "java<<JAVAEOF"; g '.java // "17"'; echo "JAVAEOF"; } >> "$GITHUB_OUTPUT"
           echo "gradle=$(g '.gradle // "8.10.2"')"
           echo "ndk=$(g '.ndk // ""')"
           echo "rust=$(g '(.rust_targets // []) | join(",")')"
@@ -66,7 +66,10 @@ runs:
         set -eu
         ndk="${{ steps.cfg.outputs.ndk }}"
         if [ ! -d "$ANDROID_HOME/ndk/$ndk" ]; then
+          # `yes` dies of SIGPIPE when sdkmanager stops reading: that is not a failure (pipefail would make it one)
+          set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
+          set -o pipefail
         fi
         [ -x "$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ] || { echo "::error::NDK $ndk is not installed"; exit 1; }
         echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"

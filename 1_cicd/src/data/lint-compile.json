@@ -99,6 +99,13 @@
      "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125",
      "gradle": "8.14"
     }
+   },
+   "ac_cloud-camera": {
+    "fork": "camera",
+    "env": {
+     "java": "17\n21\n",
+     "sdk": "platform-tools"
+    }
    }
   }
  },
