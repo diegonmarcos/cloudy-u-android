@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.cloudc3.cloud.Services
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -13,7 +14,8 @@ import java.io.File
 class ServicesParityTest {
     private fun rows(n: String): List<JsonObject> = (Json.parseToJsonElement(file(n)) as JsonArray).map { it as JsonObject }
 
-    private fun JsonObject.s(k: String, d: String = ""): String = (this[k] as? JsonPrimitive)?.content ?: d
+    /** A JSON null is no value (""): org.json printed it as the word "null" (db_engine: null rows showed "null" as an engine), the one deliberate difference. */
+    private fun JsonObject.s(k: String, d: String = ""): String = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: d
 
     private fun file(n: String): String = listOf("data/$n", "../data/$n", "ac_cloud-c3/data/$n").map { File(it) }.first { it.exists() }.readText()
 
