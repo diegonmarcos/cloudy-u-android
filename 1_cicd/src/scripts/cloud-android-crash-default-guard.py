@@ -71,7 +71,7 @@ def main():
         fetched = any(isinstance(v, dict) and str(v.get("dir", "")).rstrip("/").endswith("libs/core")
                       for v in ((d.get("build") or {}).get("modules") or {}).values())
         linked = "libs:core" in (d.get("modules") or {}) or fetched or any(
-            re.search(r"""include\(\s*['"]:libs:core['"]""", strip(open(sf, encoding="utf-8", errors="replace").read()))
+            re.search(r"""include\s*\(?\s*(?:['"][^'"\n]+['"]\s*,\s*)*['"]:libs:core['"]""", strip(open(sf, encoding="utf-8", errors="replace").read()))
             for sf in glob.glob(os.path.join(ROOT, app, "settings.gradle*")))
         if d.get("crash_default") is False:
             bad.append(f"{app}/build.json: crash_default=false — an app cannot opt out of the default crash handler")

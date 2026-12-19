@@ -510,6 +510,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
           pkg=cloud-lib-rootfs-termux
           tok="$(curl -sS "https://ghcr.io/token?scope=repository:diegonmarcos/$pkg:pull" | jq -r '.token // ""' || true)"

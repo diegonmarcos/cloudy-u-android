@@ -42,7 +42,9 @@ printf '    steps:\n      - uses: actions/checkout@v4\n      - run: true\n' > "$
 [ -z "$(uncovered "$WORK/m/good.yml")" ] && ok "scan: covered checkout passes" || fail "scan: covered checkout flagged"
 [ -n "$(uncovered "$WORK/m/bad.yml")" ] && ok "mutation: checkout without the step is caught" || fail "mutation: missing step not caught"
 
-bad="$(uncovered "$ROOT"/1_cicd/src/cicd/*.yml "$ROOT"/1_cicd/src/templates/*.in)"
+# meta-lint-mirror.yml.in is rendered into the OTHER repos (they have no fleet-private action or datasets), so it is not an own-repo checkout
+_tm=""; for _t in "$ROOT"/1_cicd/src/templates/*.in; do case "$_t" in */meta-lint-mirror.yml.in) ;; *) _tm="$_tm $_t" ;; esac; done
+bad="$(uncovered "$ROOT"/1_cicd/src/cicd/*.yml $_tm)"
 if [ -z "$bad" ]; then ok "every own-repo checkout materialises the private fleet data"; else fail "checkout without the private fleet data step:"; echo "$bad"; fi
 
 MAP="$ROOT/1_cicd/src/data/fleet-private-paths.json"
