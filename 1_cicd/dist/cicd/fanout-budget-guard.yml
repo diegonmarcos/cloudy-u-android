@@ -49,6 +49,9 @@ jobs:
       - name: Doc-only and other-app edits publish nothing; real edits still do (#1783 P3)
         run: bash 1_cicd/src/scripts/test/publish-identity-doc-only.test.sh
 
+      - name: The lint block and its needs line move no publish identity; any other workflow edit still does (#2208 P1c)
+        run: bash 1_cicd/src/scripts/test/publish-identity-lint-neutral.test.sh
+
       - name: A release asset is never missing while bytes are in transit (#1783 P4)
         run: bash 1_cicd/src/scripts/test/release-swap.test.sh
 

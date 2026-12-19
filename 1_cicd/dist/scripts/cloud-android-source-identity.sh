@@ -487,6 +487,25 @@ _fleet_identity() {
     }
 }
 
+# ── #2208 P1c: the pre-build lint is not in the APK ────────────────
+# The lint partial (1_cicd/src/templates/_lint.yml.in) injects, into a ship workflow, one fenced block
+# (`# ── LINT-MANAGED` .. `# ── end LINT-MANAGED`: the lint job) and one `needs:` line ending in
+# `# lint-managed`. Neither changes a byte of the APK, yet the workflow file is itself a hashed input, so
+# rolling lint out would have republished every app once. A workflow that carries the fence is hashed as the
+# git blob of its text WITHOUT those lines: byte-equal to the file before the lint was injected, so the
+# identity does not move. A workflow with no fence keeps its plain blob sha (every existing identity is
+# unchanged), and an edit anywhere outside the fence, or to the fence markers, still moves the identity.
+_lint_neutral() {
+    case "$1" in *.yml) ;; *) printf '%s' "$2"; return 0 ;; esac
+    _t="$(git -C "$ROOT" show "HEAD:$1" 2>/dev/null || true)"
+    case "$_t" in *"# ── LINT-MANAGED"*) ;; *) printf '%s' "$2"; return 0 ;; esac
+    git -C "$ROOT" show "HEAD:$1" | awk '
+        /# ── LINT-MANAGED/     { skip = 1 }
+        skip                    { if (/# ── end LINT-MANAGED/) skip = 0; next }
+        /# lint-managed[[:space:]]*$/ { next }
+        { print }' | git -C "$ROOT" hash-object --stdin
+}
+
 _explain() {
     # A pin identity describes the WHOLE app, so it cannot answer a question
     # scoped to one of its assets. Spelled as an `if` rather than folded into
@@ -499,6 +518,7 @@ _explain() {
     _paths >"$PATHS_TMP"
     LC_ALL=C sort -u "$PATHS_TMP" | _drop_test_sets | _drop_docs | _drop_manifest | grep -v "^[[:space:]]*\$" | LC_ALL=C sort -u | while IFS= read -r p; do
         h="$(git -C "$ROOT" rev-parse "HEAD:$p" 2>/dev/null || printf 'missing')"
+        h="$(_lint_neutral "$p" "$h")"
         printf '%s  %s\n' "$h" "$p"
     done
     # Sorted with the rest so the order of the declaration cannot change the
