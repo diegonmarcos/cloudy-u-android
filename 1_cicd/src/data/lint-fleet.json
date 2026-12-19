@@ -1,5 +1,5 @@
 {
- "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped).",
+ "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped). scan_include names workflows that the not_build_workflow_re would skip by name but whose jobs do build (webapps-mob test.yml runs `npm run build` for both SvelteKit sites).",
  "gate_job_re": "^(meta[_-])?lint([_-]|$)",
  "not_build_workflow_re": "(^|[-_.])(test|tests|mutation|guard|probe|proof|shots|emulator|replay|parity|walk|repro|verify|audit|lint|check|refresh|sweep)([-_.]|$)",
  "build_markers": [
@@ -179,12 +179,26 @@
    "ship-reports.yml::build",
    "ship-reports.yml::manifest",
    "ship.yml::build"
+  ],
+  "cloudy-h-webapps-mob": [
+   "mutation.yml::mutate",
+   "test.yml::test"
+  ],
+  "cloudy-u-desktop": [
+   "c3-store.yml::build",
+   "ship-builders.yml::build-amd64",
+   "ship-builders.yml::build-arm64",
+   "ship-builders.yml::manifest",
+   "ship-cloud-terminal.yml::build",
+   "ship-my-konsole-iso.yml::build-slim-iso"
   ]
  },
  "lint_pending_ceiling": {
   "cloudy-u-android": 75,
   "cloudy-u-containers": 1,
-  "cloudy-t-infra": 4
+  "cloudy-t-infra": 4,
+  "cloudy-h-webapps-mob": 2,
+  "cloudy-u-desktop": 6
  },
  "actionlint_baseline": {
   "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1
@@ -195,5 +209,11 @@
   "1_cicd/src/actions/install-pinned-tools/install.sh|SC1073": 1,
   "1_cicd/src/actions/install-pinned-tools/install.sh|SC1072": 1
  },
- "build_job_id_re": "^build([_-]|$)"
+ "build_job_id_re": "^build([_-]|$)",
+ "scan_include": {
+  "cloudy-h-webapps-mob": [
+   "test.yml",
+   "mutation.yml"
+  ]
+ }
 }

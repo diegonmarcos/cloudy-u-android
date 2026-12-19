@@ -58,7 +58,7 @@ def is_gate(cfg, jid, job):
     return True
 
 
-def scan(cfg, root):
+def scan(cfg, root, repo=''):
     """-> [(workflow, job, build?, gated?, inline linters)] for every build job under root."""
     import yaml
     out = []
@@ -67,7 +67,7 @@ def scan(cfg, root):
     skip = re.compile(cfg["not_build_workflow_re"])
     for f in sorted(glob.glob(os.path.join(root, ".github/workflows/*.yml"))):
         wf = os.path.basename(f)
-        if skip.search(wf):
+        if skip.search(wf) and wf not in cfg.get("scan_include", {}).get(repo, []):
             continue
         try:
             y = yaml.safe_load(open(f))
@@ -88,7 +88,7 @@ def coverage(cfg, root, repo):
     bad = []
     pend = list(cfg["lint_pending"].get(repo, []))
     ceil = cfg["lint_pending_ceiling"].get(repo, 0)
-    found = {"%s::%s" % (w, j): g for w, j, g, _ in scan(cfg, root)}
+    found = {"%s::%s" % (w, j): g for w, j, g, _ in scan(cfg, root, repo)}
     for k, g in sorted(found.items()):
         if not g and k not in pend:
             bad.append("%s: build job %s has no gating lint job (job id matching %s, no continue-on-error, in its needs) and is not on lint_pending" % (repo, k, cfg["gate_job_re"]))
@@ -105,7 +105,7 @@ def coverage(cfg, root, repo):
 
 
 def audit(cfg, root, repo):
-    rows = scan(cfg, root)
+    rows = scan(cfg, root, repo)
     for w, j, g, lint in rows:
         pend = "%s::%s" % (w, j) in cfg["lint_pending"].get(repo, [])
         print("%s\t%s::%s\t%s\t%s" % (repo, w, j, "gate" if g else ("inline-lint" if lint else "none"), ",".join(lint)) + ("\tpending" if pend else ""))
