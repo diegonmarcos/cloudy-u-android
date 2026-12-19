@@ -78,6 +78,8 @@ object FleetDns {
         val publicResolvers: List<String> = emptyList(),
         /** #1979 how long the fleet resolver may take before a mesh name is reported unreachable (ui.dns.mesh_timeout_ms). */
         val meshTimeoutMs: Int = 800,
+        /** #2184 the fleet resolvers, in order, that every lookup and probe may use whatever the stored profile's DNS line says (ui.dns.mesh_resolvers): two independent hickory-dns hosts, so one unreachable resolver never leaves a mesh name unanswerable. */
+        val meshResolvers: List<String> = emptyList(),
         /** #1979 the health-driven failover of the system DNS list (ui.dns.failover). */
         val failover: Failover = Failover(),
         val testPublic: String,
@@ -123,6 +125,7 @@ object FleetDns {
             privateNames = o.optJSONArray("private_names").strings(),
             publicResolvers = o.optJSONArray("public_resolvers").strings(),
             meshTimeoutMs = o.optInt("mesh_timeout_ms", 800),
+            meshResolvers = o.optJSONArray("mesh_resolvers").strings(),
             failover = o.optJSONObject("failover")?.let { f -> Failover(
                 f.optString("probe_name"), f.optInt("interval_s", 30), f.optInt("timeout_ms", 800),
                 f.optInt("fail_after", 3), f.optInt("recover_after", 3), f.optInt("min_reapply_s", 120)) } ?: Failover(),
@@ -168,6 +171,12 @@ object FleetDns {
         d.preset(presetId)?.takeIf { it.available } ?: d.preset(d.defaultPreset)!!
 
     /** "10.0.0.1, 10.1.0.1" → [10.0.0.1, 10.1.0.1] — the Cloud Mesh page's DNS field. */
+    /** #2184 The fleet resolvers in force: the declared [Decl.meshResolvers] first (independent hosts, in order), then whatever else the stored profile's DNS line names. Pure. */
+    fun fleetList(d: Decl, profileCsv: String): List<String> = (d.meshResolvers + splitServers(profileCsv)).distinct()
+
+    /** #2184 One failover probe round: the resolvers' replies ("rcode N", "timeout" or an answer). The hub is reachable when ANY resolver answered; one dead resolver is not a dead mesh DNS. */
+    fun anyAnswered(replies: List<String>): Boolean = replies.any { !it.startsWith("rcode") && it != "timeout" }
+
     fun splitServers(csv: String): List<String> = csv.split(',', ' ', '\n', '\t').map { it.trim() }.filter { it.isNotEmpty() }
 
     /**
@@ -303,8 +312,10 @@ object FleetDns {
             .scheduleWithFixedDelay({
                 runCatching {
                     if (!meshUp(ctx)) return@runCatching
-                    val fleet = fleetResolvers(ctx).firstOrNull() ?: return@runCatching
-                    val ok = runCatching { query(fleet, fo.probeName, fo.timeoutMs) }.fold({ !it.startsWith("rcode") }, { false })
+                    val fleet = fleetResolvers(ctx)
+                    if (fleet.isEmpty()) return@runCatching
+                    // #2184 every fleet resolver is asked: the probe fails only when NONE answers (one dead resolver used to flip the whole phone to public DNS, where a .mesh name is NXDOMAIN)
+                    val ok = anyAnswered(fleet.map { s -> runCatching { query(s, fo.probeName, fo.timeoutMs) }.fold({ it }, { "timeout" }) })
                     // a brief reconnect: GoBackend re-establishes the VPN with the new DNS list
                     if (failover.observe(ok, System.currentTimeMillis())) runCatching {
                         WgState.backend(ctx).setState(WgState.tunnel, Tunnel.State.UP, WgState.prefs(ctx).toTunnelConfig())
@@ -318,7 +329,7 @@ object FleetDns {
                 val fleet = fleetResolvers(ctx)
                 if (fleet.isEmpty()) return@runCatching
                 val r = fleet.map { s -> runCatching { query(s, decl.testPublic, decl.timeoutMs) }.fold({ it }, { "timeout" }) }
-                val ok = r.any { !it.startsWith("rcode") && it != "timeout" }
+                val ok = anyAnswered(r)
                 health.report(ok, if (ok) "probe: ${decl.testPublic} answered" else "probe: ${r.joinToString(", ")}")
             }
         }, 20, 20, java.util.concurrent.TimeUnit.SECONDS)
@@ -431,7 +442,7 @@ object FleetDns {
     /** What the tunnel carries right now for this phone's choice. */
     fun vpnServers(ctx: Context, fleetDnsCsv: String): List<String> {
         val p = Prefs(ctx)
-        return vpnServers(decl, p.preset, p.fallbacks, splitServers(fleetDnsCsv), health.healthy, failover.publicMode, meshRouted(ctx))
+        return vpnServers(decl, p.preset, p.fallbacks, fleetList(decl, fleetDnsCsv), health.healthy, failover.publicMode, meshRouted(ctx))
     }
 
     /**
@@ -461,7 +472,7 @@ object FleetDns {
     fun syncMeshDown(ctx: Context, raiseNow: Boolean): String {
         val p = Prefs(ctx)
         val config = if (!p.chosen) null else {
-            val fleet = splitServers(WgState.prefs(ctx).interfaceDns)
+            val fleet = fleetList(decl, WgState.prefs(ctx).interfaceDns)
             val (self, sink) = p.meshDownKeys()
             meshDownConfig(decl, meshDownServers(decl, p.preset, p.fallbacks, fleet), fleet, self, sink)
         }
@@ -578,7 +589,7 @@ object FleetDns {
     fun meshUp(ctx: Context): Boolean =
         runCatching { WgState.backend(ctx).getState(WgState.tunnel) == Tunnel.State.UP }.getOrDefault(false)
 
-    fun fleetResolvers(ctx: Context): List<String> = splitServers(WgState.prefs(ctx).interfaceDns)
+    fun fleetResolvers(ctx: Context): List<String> = fleetList(decl, WgState.prefs(ctx).interfaceDns)
 
     /** #899 The Store's last rung: the fleet resolvers over the mesh. Throws (naming why) when the tunnel is down. */
     fun meshResolve(ctx: Context, host: String): List<InetAddress> {

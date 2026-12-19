@@ -85,3 +85,43 @@ class FleetDnsFailover1979Test {
         assertEquals(FLEET, FleetDns.promised(d, "private_only", emptyList(), true, FLEET, true, true, false))
     }
 }
+
+/** #2184 Two fleet resolvers with failover: the declared pair leads, the failover probe passes when any answers. */
+class FleetDnsResolvers2184Test {
+    private val d = FleetDns.decl
+
+    @Test fun theDeclarationListsTheHubAndOciAnalyticsInOrder() {
+        assertEquals(listOf("10.0.0.1", "10.0.0.4"), d.meshResolvers)
+    }
+
+    @Test fun theProfileLineNamingTheHubTwiceStillYieldsBothIndependentResolversFirst() {
+        assertEquals(listOf("10.0.0.1", "10.0.0.4", "10.1.0.1"), FleetDns.fleetList(d, "10.0.0.1, 10.1.0.1"))
+        assertEquals(listOf("10.0.0.1", "10.0.0.4", "fd0c:1d01::1", "10.1.0.1"), FleetDns.fleetList(d, "fd0c:1d01::1, 10.1.0.1"))
+        assertEquals(listOf("10.0.0.1", "10.0.0.4"), FleetDns.fleetList(d, ""))
+        assertEquals("no duplicate", 1, FleetDns.fleetList(d, "10.0.0.4").count { it == "10.0.0.4" })
+    }
+
+    @Test fun theVpnCarriesBothResolversAndThePublicListOnlyAfterFailover() {
+        val fleet = FleetDns.fleetList(d, "10.0.0.1, 10.1.0.1")
+        assertEquals(fleet, FleetDns.vpnServers(d, "private_only", emptyList(), fleet, true, false))
+        assertTrue(FleetDns.vpnServers(d, "private_only", emptyList(), fleet, true, false).containsAll(listOf("10.0.0.1", "10.0.0.4")))
+    }
+
+    @Test fun aMeshNameIsPlannedToEveryFleetResolverInOrder() {
+        val fleet = FleetDns.fleetList(d, "10.0.0.1, 10.1.0.1")
+        assertEquals(fleet, FleetDns.queryPlan(d, "stalwart.mesh.diegonmarcos.com", true, true, "private_only", emptyList(), true, fleet))
+    }
+
+    @Test fun oneDeadResolverIsNotADeadMeshDns() {
+        assertTrue(FleetDns.anyAnswered(listOf("timeout", "10.0.0.6")))
+        assertTrue(FleetDns.anyAnswered(listOf("10.0.0.6", "timeout")))
+        assertFalse(FleetDns.anyAnswered(listOf("timeout", "rcode 2")))
+        assertFalse(FleetDns.anyAnswered(emptyList()))
+    }
+
+    @Test fun theProbeLoopAsksEveryResolverNotJustTheFirst() {
+        val src = java.io.File("src/main/java/com/diegonmarcos/superapp/network/FleetDns.kt").readText()
+        assertFalse("the failover probe must not be pinned to firstOrNull()", src.contains("fleetResolvers(ctx).firstOrNull()"))
+        assertTrue(src.contains("anyAnswered(fleet.map { s -> runCatching { query(s, fo.probeName"))
+    }
+}
