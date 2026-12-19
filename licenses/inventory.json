@@ -25,7 +25,7 @@
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
-   "LicenseRef-NoLicenseGranted": 55,
+   "LicenseRef-NoLicenseGranted": 54,
    "GPL-3.0-only": 6,
    "MIT": 3,
    "Apache-2.0": 2,
@@ -36,10 +36,10 @@
    "PolyForm-Noncommercial-1.0.0": 3
   },
   "maven": {
-   "Apache-2.0": 258,
+   "Apache-2.0": 261,
    "MIT": 29,
    "LicenseRef-Google-MLKit-Terms": 14,
-   "NOASSERTION": 9,
+   "NOASSERTION": 7,
    "BSD-3-Clause": 6,
    "EPL-2.0": 4,
    "BSD-2-Clause AND Apache-2.0": 3,
@@ -84,7 +84,7 @@
   },
   "vendored": {
    "MIT": 9,
-   "LicenseRef-NoLicenseGranted": 2,
+   "LicenseRef-NoLicenseGranted": 3,
    "MPL-2.0": 1,
    "LicenseRef-PublicDomain AND CC-BY-4.0": 1,
    "OFL-1.1": 1,
@@ -218,6 +218,8 @@
   "aa_cloud-superapp": {
    "app_licence": "LicenseRef-NoLicenseGranted",
    "links_shared_modules": [
+    "ab_cloud-libs-shared/libs/account",
+    "ab_cloud-libs-shared/libs/account-ui",
     "ab_cloud-libs-shared/libs/adb-grants",
     "ab_cloud-libs-shared/libs/adb-readiness",
     "ab_cloud-libs-shared/libs/adb-shell-core",
@@ -225,6 +227,7 @@
     "ab_cloud-libs-shared/libs/analytics",
     "ab_cloud-libs-shared/libs/appstore",
     "ab_cloud-libs-shared/libs/auth",
+    "ab_cloud-libs-shared/libs/autofill",
     "ab_cloud-libs-shared/libs/battery",
     "ab_cloud-libs-shared/libs/bluetooth",
     "ab_cloud-libs-shared/libs/bottomnav",
@@ -239,11 +242,17 @@
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/firewall",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-data-provider",
     "ab_cloud-libs-shared/libs/fleet-endpoints",
     "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
+    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/git-core",
+    "ab_cloud-libs-shared/libs/git-repos",
+    "ab_cloud-libs-shared/libs/git-sync",
+    "ab_cloud-libs-shared/libs/git-ui",
     "ab_cloud-libs-shared/libs/health",
     "ab_cloud-libs-shared/libs/kde-connect",
     "ab_cloud-libs-shared/libs/launcher-apptabs",
@@ -262,6 +271,7 @@
     "ab_cloud-libs-shared/libs/sysdns",
     "ab_cloud-libs-shared/libs/text-tools",
     "ab_cloud-libs-shared/libs/theme-background",
+    "ab_cloud-libs-shared/libs/tile-grid",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
@@ -280,6 +290,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -300,6 +312,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -321,6 +335,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -330,50 +346,6 @@
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars"
-   ]
-  },
-  "ac_cloud-account": {
-   "app_licence": "LicenseRef-NoLicenseGranted",
-   "links_shared_modules": [
-    "ab_cloud-libs-shared/libs/account",
-    "ab_cloud-libs-shared/libs/account-ui",
-    "ab_cloud-libs-shared/libs/appstore",
-    "ab_cloud-libs-shared/libs/auth",
-    "ab_cloud-libs-shared/libs/autofill",
-    "ab_cloud-libs-shared/libs/bottomnav",
-    "ab_cloud-libs-shared/libs/core",
-    "ab_cloud-libs-shared/libs/crash",
-    "ab_cloud-libs-shared/libs/databackend",
-    "ab_cloud-libs-shared/libs/decisions-link",
-    "ab_cloud-libs-shared/libs/devtools",
-    "ab_cloud-libs-shared/libs/fleet-data-client",
-    "ab_cloud-libs-shared/libs/fleet-data-provider",
-    "ab_cloud-libs-shared/libs/fleet-data-ui",
-    "ab_cloud-libs-shared/libs/fleet-endpoints",
-    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
-    "ab_cloud-libs-shared/libs/fleet-notify",
-    "ab_cloud-libs-shared/libs/fleetconfig-model",
-    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
-    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
-    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
-    "ab_cloud-libs-shared/libs/git-core",
-    "ab_cloud-libs-shared/libs/git-repos",
-    "ab_cloud-libs-shared/libs/git-sync",
-    "ab_cloud-libs-shared/libs/git-ui",
-    "ab_cloud-libs-shared/libs/json-viewer",
-    "ab_cloud-libs-shared/libs/mail",
-    "ab_cloud-libs-shared/libs/net",
-    "ab_cloud-libs-shared/libs/perms",
-    "ab_cloud-libs-shared/libs/shared-store",
-    "ab_cloud-libs-shared/libs/shell-client",
-    "ab_cloud-libs-shared/libs/text-tools",
-    "ab_cloud-libs-shared/libs/theme-background",
-    "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/updater",
-    "ab_cloud-libs-shared/libs/usb-drive",
-    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-browser": {
@@ -391,6 +363,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -427,14 +401,18 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/health-core-rs",
+    "ab_cloud-libs-shared/libs/json-canvas",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/ops",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/proj-home",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/updater"
+    "ab_cloud-libs-shared/libs/updater",
+    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-c3-webserver": {
@@ -445,11 +423,14 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/net",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -468,11 +449,15 @@
     "ab_cloud-libs-shared/libs/clock-tools/core",
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
+    "ab_cloud-libs-shared/libs/cymatics",
     "ab_cloud-libs-shared/libs/databackend",
     "ab_cloud-libs-shared/libs/decisions",
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
+    "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -485,7 +470,9 @@
     "ab_cloud-libs-shared/libs/nfc",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/theme-background",
+    "ab_cloud-libs-shared/libs/tile-grid",
     "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/web-core",
     "ab_cloud-libs-shared/libs/wifi"
@@ -499,17 +486,23 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/ml-l-image",
+    "ab_cloud-libs-shared/libs/ml-l-image-ocr",
     "ab_cloud-libs-shared/libs/ml-l-sound",
     "ab_cloud-libs-shared/libs/ml-l-vision-mlkit",
+    "ab_cloud-libs-shared/libs/pdf",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/scanner",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars"
    ]
   },
@@ -518,11 +511,18 @@
    "links_shared_modules": [
     "ab_cloud-libs-shared/libs/ai",
     "ab_cloud-libs-shared/libs/bottomnav",
+    "ab_cloud-libs-shared/libs/canvas-core",
+    "ab_cloud-libs-shared/libs/canvas-draw",
+    "ab_cloud-libs-shared/libs/canvas-painter",
+    "ab_cloud-libs-shared/libs/canvas-play",
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
+    "ab_cloud-libs-shared/libs/cymatics",
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -545,6 +545,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -558,16 +560,20 @@
   "ac_cloud-code": {
    "app_licence": "MIT",
    "links_shared_modules": [
+    "ab_cloud-libs-shared/libs/ai-engine",
     "ab_cloud-libs-shared/libs/bottomnav",
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/text-tools",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -586,6 +592,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -608,6 +616,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -659,6 +669,7 @@
     "ab_cloud-libs-shared/libs/pdf",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/rclone",
+    "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/shared-store",
     "ab_cloud-libs-shared/libs/shell-client",
     "ab_cloud-libs-shared/libs/sysdns",
@@ -684,6 +695,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -768,6 +781,7 @@
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
+    "ab_cloud-libs-shared/libs/fleet-data-client",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/location-client"
    ]
@@ -775,8 +789,11 @@
   "ac_cloud-me": {
    "app_licence": "LicenseRef-NoLicenseGranted",
    "links_shared_modules": [
+    "ab_cloud-libs-shared/libs/account",
     "ab_cloud-libs-shared/libs/account-ui",
     "ab_cloud-libs-shared/libs/analytics",
+    "ab_cloud-libs-shared/libs/appstore",
+    "ab_cloud-libs-shared/libs/auth",
     "ab_cloud-libs-shared/libs/autofill",
     "ab_cloud-libs-shared/libs/bottomnav",
     "ab_cloud-libs-shared/libs/core",
@@ -786,6 +803,8 @@
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fin",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-data-provider",
+    "ab_cloud-libs-shared/libs/fleet-data-ui",
     "ab_cloud-libs-shared/libs/fleet-endpoints",
     "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
@@ -798,12 +817,22 @@
     "ab_cloud-libs-shared/libs/git-sync",
     "ab_cloud-libs-shared/libs/git-ui",
     "ab_cloud-libs-shared/libs/health",
+    "ab_cloud-libs-shared/libs/json-canvas",
+    "ab_cloud-libs-shared/libs/json-viewer",
+    "ab_cloud-libs-shared/libs/mail",
+    "ab_cloud-libs-shared/libs/net",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/proj-home",
+    "ab_cloud-libs-shared/libs/repo-workspace",
+    "ab_cloud-libs-shared/libs/shared-store",
+    "ab_cloud-libs-shared/libs/shell-client",
+    "ab_cloud-libs-shared/libs/text-tools",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
+    "ab_cloud-libs-shared/libs/usb-drive",
     "ab_cloud-libs-shared/libs/web-core"
    ]
   },
@@ -815,6 +844,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -834,6 +865,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -856,6 +889,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -883,6 +918,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -905,11 +942,14 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/model-catalogue",
+    "ab_cloud-libs-shared/libs/pdf",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -929,6 +969,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -949,6 +991,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -973,6 +1017,8 @@
     "ab_cloud-libs-shared/libs/fleet-data-client",
     "ab_cloud-libs-shared/libs/fleet-data-provider",
     "ab_cloud-libs-shared/libs/fleet-data-ui",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -990,20 +1036,24 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
-    "ab_cloud-libs-shared/libs/usb-drive"
+    "ab_cloud-libs-shared/libs/usb-drive",
+    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-superintel": {
    "app_licence": "LicenseRef-NoLicenseGranted",
    "links_shared_modules": [
     "ab_cloud-libs-shared/libs/ai",
+    "ab_cloud-libs-shared/libs/ai-engine",
     "ab_cloud-libs-shared/libs/ai-usage",
     "ab_cloud-libs-shared/libs/bottomnav",
+    "ab_cloud-libs-shared/libs/chat",
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
     "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1039,6 +1089,7 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -1056,6 +1107,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -1079,6 +1132,8 @@
     "ab_cloud-libs-shared/libs/decisions",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1123,6 +1178,8 @@
     "ab_cloud-libs-shared/libs/decisions-link",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleet-notify",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
@@ -1145,11 +1202,16 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/git-core",
+    "ab_cloud-libs-shared/libs/git-repos",
+    "ab_cloud-libs-shared/libs/git-sync",
+    "ab_cloud-libs-shared/libs/git-ui",
     "ab_cloud-libs-shared/libs/graph-view",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/theme-background",
@@ -1168,6 +1230,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1188,6 +1252,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1210,6 +1276,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1237,6 +1305,8 @@
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/devtools",
     "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
     "ab_cloud-libs-shared/libs/fleetconfig-model",
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
@@ -1255,6 +1325,14 @@
    "kind": "asset",
    "declared_in": [
     "a_solutions/ae-tool_termux-boot/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
+  },
+  "asset:aa_cloud-superapp/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "aa_cloud-superapp/web/gradle/wrapper/gradle-wrapper.jar"
    ],
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
@@ -1668,14 +1746,6 @@
    "kind": "asset",
    "declared_in": [
     "ab_cloud-libs-shared/web/gradle/wrapper/gradle-wrapper.jar"
-   ],
-   "licence": "Apache-2.0",
-   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
-  },
-  "asset:ac_cloud-account/web/gradle/wrapper/gradle-wrapper.jar": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-account/web/gradle/wrapper/gradle-wrapper.jar"
    ],
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
@@ -4795,7 +4865,8 @@
   "cargo:ahash": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.8.12",
    "scope": "shipped",
@@ -4828,7 +4899,8 @@
   "cargo:bitflags": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "2.13.2",
    "scope": "shipped",
@@ -4861,7 +4933,9 @@
   "cargo:bytes": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.12.1",
    "scope": "shipped",
@@ -4872,7 +4946,9 @@
   "cargo:cc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.11.2",
    "scope": "shipped",
@@ -4883,7 +4959,9 @@
   "cargo:cesu8": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.1.0",
    "scope": "shipped",
@@ -4894,7 +4972,9 @@
   "cargo:cfg-if": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.5",
    "scope": "shipped",
@@ -4905,7 +4985,9 @@
   "cargo:combine": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "4.6.9",
    "scope": "shipped",
@@ -5015,7 +5097,8 @@
   "cargo:fallible-iterator": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.3.0",
    "scope": "shipped",
@@ -5026,7 +5109,8 @@
   "cargo:fallible-streaming-iterator": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.1.9",
    "scope": "shipped",
@@ -5048,7 +5132,9 @@
   "cargo:find-msvc-tools": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.1.15",
    "scope": "shipped",
@@ -5081,7 +5167,8 @@
   "cargo:hashbrown": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.14.5",
    "scope": "shipped",
@@ -5103,7 +5190,8 @@
   "cargo:hashlink": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.9.1",
    "scope": "shipped",
@@ -5235,7 +5323,8 @@
   "cargo:itoa": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.19",
    "scope": "shipped",
@@ -5246,7 +5335,9 @@
   "cargo:jni": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.21.1",
    "scope": "shipped",
@@ -5257,7 +5348,9 @@
   "cargo:jni-sys": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.3.1",
    "scope": "shipped",
@@ -5268,7 +5361,9 @@
   "cargo:jni-sys-macros": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.4.1",
    "scope": "shipped",
@@ -5279,7 +5374,8 @@
   "cargo:libc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
    ],
    "version": "0.2.191",
    "scope": "shipped",
@@ -5290,7 +5386,8 @@
   "cargo:libsqlite3-sys": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.28.0",
    "scope": "shipped",
@@ -5323,7 +5420,9 @@
   "cargo:log": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.4.35",
    "scope": "shipped",
@@ -5367,7 +5466,9 @@
   "cargo:memchr": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "2.8.3",
    "scope": "shipped",
@@ -5389,7 +5490,8 @@
   "cargo:once_cell": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.21.4",
    "scope": "shipped",
@@ -5477,7 +5579,8 @@
   "cargo:pkg-config": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.3.34",
    "scope": "shipped",
@@ -5510,7 +5613,9 @@
   "cargo:proc-macro2": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.107",
    "scope": "shipped",
@@ -5521,7 +5626,9 @@
   "cargo:quote": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.47",
    "scope": "shipped",
@@ -5543,7 +5650,8 @@
   "cargo:rusqlite": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.31.0",
    "scope": "shipped",
@@ -5554,7 +5662,9 @@
   "cargo:same-file": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.6",
    "scope": "shipped",
@@ -5576,7 +5686,8 @@
   "cargo:serde": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -5587,7 +5698,8 @@
   "cargo:serde_core": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -5598,7 +5710,8 @@
   "cargo:serde_derive": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -5609,7 +5722,8 @@
   "cargo:serde_json": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.154",
    "scope": "shipped",
@@ -5631,7 +5745,9 @@
   "cargo:shlex": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "2.0.1",
    "scope": "shipped",
@@ -5653,7 +5769,8 @@
   "cargo:smallvec": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.16.6",
    "scope": "shipped",
@@ -5697,7 +5814,9 @@
   "cargo:syn": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "2.0.119",
    "scope": "shipped",
@@ -5730,7 +5849,9 @@
   "cargo:thiserror": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.69",
    "scope": "shipped",
@@ -5741,7 +5862,9 @@
   "cargo:thiserror-impl": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.69",
    "scope": "shipped",
@@ -5774,7 +5897,9 @@
   "cargo:unicode-ident": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.27",
    "scope": "shipped",
@@ -5818,7 +5943,8 @@
   "cargo:vcpkg": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.2.15",
    "scope": "shipped",
@@ -5829,7 +5955,9 @@
   "cargo:version_check": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.9.5",
    "scope": "shipped",
@@ -5840,7 +5968,9 @@
   "cargo:walkdir": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "2.5.0",
    "scope": "shipped",
@@ -5862,7 +5992,9 @@
   "cargo:winapi-util": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.1.11",
    "scope": "shipped",
@@ -5873,7 +6005,9 @@
   "cargo:windows-link": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.2.1",
    "scope": "shipped",
@@ -5884,7 +6018,9 @@
   "cargo:windows-sys": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.45.0",
    "scope": "shipped",
@@ -5895,7 +6031,9 @@
   "cargo:windows-targets": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5906,7 +6044,9 @@
   "cargo:windows_aarch64_gnullvm": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5917,7 +6057,9 @@
   "cargo:windows_aarch64_msvc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5928,7 +6070,9 @@
   "cargo:windows_i686_gnu": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5939,7 +6083,9 @@
   "cargo:windows_i686_msvc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5950,7 +6096,9 @@
   "cargo:windows_x86_64_gnu": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5961,7 +6109,9 @@
   "cargo:windows_x86_64_gnullvm": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -5972,7 +6122,9 @@
   "cargo:windows_x86_64_msvc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.42.2",
    "scope": "shipped",
@@ -6016,7 +6168,8 @@
   "cargo:zerocopy": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.8.64",
    "scope": "shipped",
@@ -6027,7 +6180,8 @@
   "cargo:zerocopy-derive": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "0.8.64",
    "scope": "shipped",
@@ -6093,7 +6247,8 @@
   "cargo:zmij": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.23",
    "scope": "shipped",
@@ -6294,14 +6449,6 @@
    "licence_source": "licenses/curated.json"
   },
   "dir:ac_c3-watchtower": {
-   "kind": "dir",
-   "declared_in": [
-    "(tree)"
-   ],
-   "licence": "LicenseRef-NoLicenseGranted",
-   "licence_source": "licenses/curated.json"
-  },
-  "dir:ac_cloud-account": {
    "kind": "dir",
    "declared_in": [
     "(tree)"
@@ -6698,6 +6845,8 @@
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
@@ -6707,7 +6856,9 @@
     "ab_cloud-libs-shared/libs/light/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
+    "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
@@ -6718,7 +6869,6 @@
     "ac_c3-morpheus/app/build.gradle",
     "ac_c3-watchdog/app/build.gradle",
     "ac_c3-watchtower/app/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -6824,7 +6974,6 @@
     "ac_c3-morpheus/app/build.gradle",
     "ac_c3-watchdog/app/build.gradle",
     "ac_c3-watchtower/app/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -6935,12 +7084,13 @@
   "maven:androidx.camera:camera-camera2": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
-   "version": "1.4.2",
+   "version": "1.6.1",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
@@ -6961,14 +7111,14 @@
   "maven:androidx.camera:camera-core": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml"
    ],
    "version": "1.6.1",
-   "scope": "catalog",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
-   "within_upstream_module": "camera"
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:androidx.camera:camera-extensions": {
    "kind": "maven",
@@ -6985,12 +7135,13 @@
   "maven:androidx.camera:camera-lifecycle": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
-   "version": "1.4.2",
+   "version": "1.6.1",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
@@ -7011,12 +7162,13 @@
   "maven:androidx.camera:camera-view": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
-   "version": "1.4.2",
+   "version": "1.6.1",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
@@ -7068,9 +7220,14 @@
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
+    "ab_cloud-libs-shared/libs/cymatics/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
@@ -7085,6 +7242,7 @@
     "ab_cloud-libs-shared/libs/git-ui/build.gradle",
     "ab_cloud-libs-shared/libs/graph-view/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
+    "ab_cloud-libs-shared/libs/json-canvas/build.gradle",
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
     "ab_cloud-libs-shared/libs/launcher-apptabs/build.gradle",
@@ -7104,10 +7262,13 @@
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
+    "ab_cloud-libs-shared/libs/proj-home/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
+    "ab_cloud-libs-shared/libs/tile-grid/build.gradle",
     "ab_cloud-libs-shared/libs/translate/build.gradle",
     "ab_cloud-libs-shared/libs/ui-icons/build.gradle",
     "ab_cloud-libs-shared/libs/ui-kit/build.gradle",
@@ -7118,7 +7279,6 @@
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -7215,6 +7375,10 @@
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
@@ -7231,6 +7395,7 @@
     "ab_cloud-libs-shared/libs/git-sync/build.gradle",
     "ab_cloud-libs-shared/libs/git-ui/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
+    "ab_cloud-libs-shared/libs/json-canvas/build.gradle",
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
@@ -7250,10 +7415,13 @@
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
+    "ab_cloud-libs-shared/libs/proj-home/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
+    "ab_cloud-libs-shared/libs/tile-grid/build.gradle",
     "ab_cloud-libs-shared/libs/translate/build.gradle",
     "ab_cloud-libs-shared/libs/ui-icons/build.gradle",
     "ab_cloud-libs-shared/libs/ui-kit/build.gradle",
@@ -7265,7 +7433,6 @@
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -7347,6 +7514,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/account-ui/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
     "ab_cloud-libs-shared/libs/file-editor/build.gradle",
     "ab_cloud-libs-shared/libs/git-sync/build.gradle",
@@ -7357,12 +7526,12 @@
     "ab_cloud-libs-shared/libs/odf/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
     "ab_cloud-libs-shared/libs/ui-icons/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-canvas/app/build.gradle",
@@ -7429,9 +7598,14 @@
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
+    "ab_cloud-libs-shared/libs/cymatics/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
@@ -7446,6 +7620,7 @@
     "ab_cloud-libs-shared/libs/git-ui/build.gradle",
     "ab_cloud-libs-shared/libs/graph-view/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
+    "ab_cloud-libs-shared/libs/json-canvas/build.gradle",
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
     "ab_cloud-libs-shared/libs/launcher-apptabs/build.gradle",
@@ -7465,10 +7640,13 @@
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
+    "ab_cloud-libs-shared/libs/proj-home/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
+    "ab_cloud-libs-shared/libs/tile-grid/build.gradle",
     "ab_cloud-libs-shared/libs/translate/build.gradle",
     "ab_cloud-libs-shared/libs/ui-icons/build.gradle",
     "ab_cloud-libs-shared/libs/ui-kit/build.gradle",
@@ -7480,7 +7658,6 @@
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -7538,14 +7715,18 @@
    "declared_in": [
     "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/local-serve/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
+    "ac_c3-morpheus/app/build.gradle",
+    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
+    "ac_cloud-camera/app/build.gradle.kts",
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
@@ -7557,7 +7738,8 @@
     "ac_cloud-store/app/build.gradle",
     "ac_cloud-superintel/app/build.gradle",
     "ac_cloud-tasks/app/build.gradle",
-    "ac_cloud-vault/gradle/libs.versions.toml"
+    "ac_cloud-vault/gradle/libs.versions.toml",
+    "ac_cloud-wiki/app/build.gradle"
    ],
    "scope": "test",
    "version": "1.11.4",
@@ -7580,7 +7762,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-matrix/gradle/libs.versions.toml",
@@ -7675,9 +7857,14 @@
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
+    "ab_cloud-libs-shared/libs/cymatics/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
@@ -7692,6 +7879,7 @@
     "ab_cloud-libs-shared/libs/git-ui/build.gradle",
     "ab_cloud-libs-shared/libs/graph-view/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
+    "ab_cloud-libs-shared/libs/json-canvas/build.gradle",
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
@@ -7712,10 +7900,13 @@
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
+    "ab_cloud-libs-shared/libs/proj-home/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
+    "ab_cloud-libs-shared/libs/tile-grid/build.gradle",
     "ab_cloud-libs-shared/libs/translate/build.gradle",
     "ab_cloud-libs-shared/libs/ui-icons/build.gradle",
     "ab_cloud-libs-shared/libs/ui-kit/build.gradle",
@@ -7727,7 +7918,8 @@
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
+    "ac_c3-morpheus/app/build.gradle",
+    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7831,6 +8023,7 @@
     "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/account-ui/build.gradle",
     "ab_cloud-libs-shared/libs/account/build.gradle",
+    "ab_cloud-libs-shared/libs/ai-engine/build.gradle",
     "ab_cloud-libs-shared/libs/ai/build.gradle",
     "ab_cloud-libs-shared/libs/appstore/build.gradle",
     "ab_cloud-libs-shared/libs/auth/build.gradle",
@@ -7840,6 +8033,10 @@
     "ab_cloud-libs-shared/libs/browser/build.gradle",
     "ab_cloud-libs-shared/libs/cal/build.gradle",
     "ab_cloud-libs-shared/libs/calc/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/contacts/build.gradle",
@@ -7881,6 +8078,8 @@
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/perms/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/repo-workspace/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
     "ab_cloud-libs-shared/libs/search/build.gradle",
     "ab_cloud-libs-shared/libs/shell-broker/build.gradle",
@@ -7901,7 +8100,6 @@
     "ac_c3-morpheus/app/build.gradle",
     "ac_c3-watchdog/app/build.gradle",
     "ac_c3-watchtower/app/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -8046,7 +8244,6 @@
    "kind": "maven",
    "declared_in": [
     "aa_cloud-superapp/app/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-store/app/build.gradle"
    ],
    "version": "1.8.5",
@@ -8076,7 +8273,6 @@
     "ab_cloud-libs-shared/libs/ui-kit/build.gradle",
     "ab_cloud-libs-shared/libs/updater/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
@@ -8218,6 +8414,7 @@
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ac_cloud-contacts/app/build.gradle",
     "ac_cloud-drive/app/build.gradle",
@@ -8585,12 +8782,12 @@
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/ops/build.gradle",
     "ab_cloud-libs-shared/libs/scraper/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-chat/libraries/@mattermost/secure-pdf-viewer/android/build.gradle",
     "ac_cloud-dialer/gradle/libs.versions.toml",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
+    "ac_cloud-me/app/build.gradle",
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
@@ -8602,6 +8799,18 @@
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
+  "maven:androidx.sqlite:sqlite-framework": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-mail/core/data/build.gradle.kts"
+   ],
+   "version": "2.4.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[androidx]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
+   "within_upstream_module": "mail"
   },
   "maven:androidx.sqlite:sqlite-ktx": {
    "kind": "maven",
@@ -8632,7 +8841,8 @@
   "maven:androidx.swiperefreshlayout:swiperefreshlayout": {
    "kind": "maven",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/browser/build.gradle"
+    "ab_cloud-libs-shared/libs/browser/build.gradle",
+    "ac_cloud-me/app/build.gradle"
    ],
    "version": "1.1.0",
    "scope": "shipped",
@@ -8663,7 +8873,6 @@
     "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -8723,9 +8932,10 @@
     "ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle",
     "ab_cloud-libs-shared/libs/shell-client/build.gradle",
     "ab_cloud-libs-shared/libs/shell-rish/build.gradle",
-    "ac_cloud-account/app/build.gradle",
+    "ac_cloud-camera/app/build.gradle.kts",
     "ac_cloud-chat/android/app/build.gradle",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-me/app/build.gradle",
     "ac_cloud-nav/app/build.gradle",
     "ac_cloud-news/app/build.gradle",
     "ac_cloud-store/app/build.gradle"
@@ -8768,7 +8978,6 @@
     "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
     "ab_cloud-libs-shared/libs/kde-connect/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -8885,7 +9094,6 @@
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
     "ab_cloud-libs-shared/libs/updater/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
@@ -8897,6 +9105,7 @@
     "ac_cloud-myterminal/hub/build.gradle",
     "ac_cloud-nav/app/build.gradle",
     "ac_cloud-store/app/build.gradle",
+    "ac_cloud-superintel/app/build.gradle",
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
@@ -9184,7 +9393,7 @@
   "maven:com.diegonmarcos.fleet:fleet-ui": {
    "kind": "maven",
    "declared_in": [
-    "ac_cloud-account/web/build.gradle.kts",
+    "aa_cloud-superapp/web/build.gradle.kts",
     "ac_cloud-browser/web/build.gradle.kts",
     "ac_cloud-c3/web/build.gradle.kts",
     "ac_cloud-calc/web/build.gradle.kts",
@@ -9288,7 +9497,7 @@
    ],
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "POM of latest release 0.89.0-rc.2 (declared version 'from BOM' needs Gradle to resolve)",
+   "licence_source": "POM of latest release 0.89.1 (declared version 'from BOM' needs Gradle to resolve)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -9548,7 +9757,6 @@
     "ab_cloud-libs-shared/libs/mail/build.gradle",
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -9782,7 +9990,7 @@
    ],
    "scope": "catalog",
    "licence": "Apache-2.0",
-   "licence_source": "POM of latest release 21.1.0 (declared version 'from BOM' needs Gradle to resolve)",
+   "licence_source": "POM of latest release 21.1.1 (declared version 'from BOM' needs Gradle to resolve)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -9796,7 +10004,7 @@
    "version": "$firebaseVersion",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "POM of latest release 26.0.2 (declared version '$firebaseVersion' needs Gradle to resolve)",
+   "licence_source": "POM of latest release 26.0.3 (declared version '$firebaseVersion' needs Gradle to resolve)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -9807,7 +10015,7 @@
    ],
    "scope": "catalog",
    "licence": "Apache-2.0",
-   "licence_source": "POM of latest release 23.0.0 (declared version 'from BOM' needs Gradle to resolve)",
+   "licence_source": "POM of latest release 23.0.1 (declared version 'from BOM' needs Gradle to resolve)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -10090,15 +10298,19 @@
     "ab_cloud-libs-shared/libs/account/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-image-mlkit/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
+    "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml",
+    "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-me/app/build.gradle",
+    "ac_cloud-superintel/app/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wallet/app/build.gradle"
    ],
    "version": "3.5.3",
    "scope": "shipped",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.google.zxing:core:3.5.3 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 3.5.3",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.googlecode.libphonenumber:geocoder": {
@@ -10279,11 +10491,11 @@
     "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
-    "ac_cloud-account/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-me/app/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/app/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
@@ -10296,6 +10508,7 @@
   "maven:com.squareup.okhttp3:okhttp": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
     "ab_cloud-libs-shared/libs/mounts-engine/build.gradle",
@@ -10464,7 +10677,8 @@
   "maven:com.tom-roush:pdfbox-android": {
    "kind": "maven",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/pdf/build.gradle"
+    "ab_cloud-libs-shared/libs/pdf/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle"
    ],
    "version": "2.0.27.0",
    "scope": "shipped",
@@ -11271,7 +11485,7 @@
    "version": "4.16.0",
    "scope": "catalog",
    "licence": "NOASSERTION",
-   "licence_source": "no POM found for net.zetetic:sqlcipher-android:4.16.0 in curated.maven_repos",
+   "licence_source": "POM 4.16.0 declares no <licenses>",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "gallery"
   },
@@ -11557,6 +11771,7 @@
     "ab_cloud-libs-shared/libs/ai/build.gradle",
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
+    "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/file-editor/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-data-client/build.gradle",
@@ -11575,6 +11790,7 @@
     "ab_cloud-libs-shared/libs/odf/build.gradle",
     "ab_cloud-libs-shared/libs/pdf/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
+    "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/updater/build.gradle",
     "ab_cloud-libs-shared/libs/usb-drive/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
@@ -11722,6 +11938,7 @@
     "ab_cloud-libs-shared/libs/cad-core/build.gradle",
     "ab_cloud-libs-shared/libs/calc/build.gradle",
     "ab_cloud-libs-shared/libs/cgc-3d/build.gradle",
+    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/contacts/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-core/build.gradle",
@@ -11992,6 +12209,7 @@
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-notify/build.gradle",
     "ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle",
+    "ab_cloud-libs-shared/libs/local-serve/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-image-mlkit/build.gradle",
     "ab_cloud-libs-shared/libs/shell-client/build.gradle",
     "ab_cloud-libs-shared/libs/shell-rish/build.gradle",
@@ -11999,16 +12217,20 @@
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_cloud-account/app/build.gradle",
+    "ac_c3-morpheus/app/build.gradle",
+    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
+    "ac_cloud-camera/app/build.gradle.kts",
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
+    "ac_cloud-nav/app/build.gradle",
     "ac_cloud-news/app/build.gradle",
     "ac_cloud-nix-on-droid/app/build.gradle",
     "ac_cloud-search/app/build.gradle",
@@ -12016,7 +12238,8 @@
     "ac_cloud-superintel/app/build.gradle",
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
-    "ac_cloud-vault/gradle/libs.versions.toml"
+    "ac_cloud-vault/gradle/libs.versions.toml",
+    "ac_cloud-wiki/app/build.gradle"
    ],
    "version": "4.16.1",
    "scope": "test",
@@ -12044,8 +12267,8 @@
    ],
    "version": "7.12.0",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for org.testng:testng:7.12.0 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 7.12.0",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "vault"
   },
@@ -12077,6 +12300,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
+    "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ac_cloud-mail/core/data/build.gradle.kts"
    ],
    "version": "3.46.1.3",
@@ -12106,7 +12330,7 @@
    "version": "^0.56.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (1.11.0)",
+   "licence_source": "registry.npmjs.org latest (1.23.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12120,7 +12344,7 @@
    "version": "^2.0.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (4.0.0)",
+   "licence_source": "registry.npmjs.org latest (4.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12132,7 +12356,7 @@
    "version": "^3.0.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (3.2.1)",
+   "licence_source": "registry.npmjs.org latest (3.2.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12157,7 +12381,7 @@
    "version": "3.937.0",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (3.1173.0)",
+   "licence_source": "registry.npmjs.org latest (3.1194.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12169,7 +12393,7 @@
    "version": "3.937.0",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (3.1173.0)",
+   "licence_source": "registry.npmjs.org latest (3.1194.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12181,7 +12405,7 @@
    "version": "7.27.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.0)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12194,7 +12418,7 @@
    "version": "7.26.10",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12206,7 +12430,7 @@
    "version": "7.27.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12218,7 +12442,7 @@
    "version": "^7.29.8",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12230,7 +12454,7 @@
    "version": "^7.29.8",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12255,7 +12479,7 @@
    "version": "7.25.9",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12267,7 +12491,7 @@
    "version": "7.26.5",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12279,7 +12503,7 @@
    "version": "7.26.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12293,7 +12517,7 @@
    "version": "7.25.9",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12307,7 +12531,7 @@
    "version": "7.26.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.7)",
+   "licence_source": "registry.npmjs.org latest (8.1.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12320,7 +12544,7 @@
    "version": "7.27.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.7)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12332,7 +12556,7 @@
    "version": "7.25.9",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12345,7 +12569,7 @@
    "version": "7.27.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -12357,7 +12581,7 @@
    "version": "^7.29.7",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12369,7 +12593,7 @@
    "version": "^7.29.8",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (8.1.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12381,7 +12605,7 @@
    "version": "2.4.11",
    "scope": "dev",
    "licence": "MIT OR Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (2.6.8)",
+   "licence_source": "registry.npmjs.org latest (2.6.11)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12452,7 +12676,7 @@
    "version": "^8.4.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.6.2)",
+   "licence_source": "registry.npmjs.org latest (9.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12465,7 +12689,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.1.2)",
+   "licence_source": "registry.npmjs.org latest (9.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12477,7 +12701,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.5)",
+   "licence_source": "registry.npmjs.org latest (9.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12491,7 +12715,7 @@
    "version": "^8.4.2",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.6.2)",
+   "licence_source": "registry.npmjs.org latest (9.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12505,7 +12729,7 @@
    "version": "^8.4.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.6.2)",
+   "licence_source": "registry.npmjs.org latest (9.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12517,7 +12741,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.2)",
+   "licence_source": "registry.npmjs.org latest (9.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12529,7 +12753,7 @@
    "version": "^8.4.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.6.2)",
+   "licence_source": "registry.npmjs.org latest (9.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12542,7 +12766,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.6)",
+   "licence_source": "registry.npmjs.org latest (9.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12554,7 +12778,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.4)",
+   "licence_source": "registry.npmjs.org latest (9.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -12578,7 +12802,7 @@
    "version": "^0.0.14",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (2.0.1)",
+   "licence_source": "registry.npmjs.org latest (3.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "npm:@cloudflare/workers-types": {
@@ -12589,7 +12813,7 @@
    "version": "^4.20240320.0",
    "scope": "dev",
    "licence": "MIT OR Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (5.20261120.1)",
+   "licence_source": "registry.npmjs.org latest (5.20261217.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "npm:@codemirror/autocomplete": {
@@ -12625,7 +12849,7 @@
    "version": "^6.11.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.11.1)",
+   "licence_source": "registry.npmjs.org latest (6.11.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12697,7 +12921,7 @@
    "version": "^6.0.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.0.2)",
+   "licence_source": "registry.npmjs.org latest (6.0.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12758,7 +12982,7 @@
    "version": "^6.3.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.3.3)",
+   "licence_source": "registry.npmjs.org latest (6.3.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12770,7 +12994,7 @@
    "version": "^6.5.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.5.2)",
+   "licence_source": "registry.npmjs.org latest (6.5.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12878,7 +13102,7 @@
    "version": "^6.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.1.3)",
+   "licence_source": "registry.npmjs.org latest (6.1.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12940,7 +13164,7 @@
    "version": "^6.7.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.7.2)",
+   "licence_source": "registry.npmjs.org latest (6.7.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -12978,7 +13202,7 @@
    "version": "^6.37.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.43.15)",
+   "licence_source": "registry.npmjs.org latest (6.44.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code-lsp-client"
   },
@@ -12990,7 +13214,7 @@
    "version": "^19.8.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.2.4)",
+   "licence_source": "registry.npmjs.org latest (21.3.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13002,7 +13226,7 @@
    "version": "^19.8.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.2.4)",
+   "licence_source": "registry.npmjs.org latest (21.3.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13014,7 +13238,7 @@
    "version": "^4.1.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.3.1)",
+   "licence_source": "registry.npmjs.org latest (4.3.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13038,7 +13262,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13050,7 +13274,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13062,7 +13286,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13074,7 +13298,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13086,7 +13310,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13098,7 +13322,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13110,7 +13334,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13122,7 +13346,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13134,7 +13358,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13146,7 +13370,7 @@
    "version": "^7.11.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.1)",
+   "licence_source": "registry.npmjs.org latest (8.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13266,7 +13490,7 @@
    "version": "^1.6.13",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.8.0)",
+   "licence_source": "registry.npmjs.org latest (1.8.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13278,7 +13502,7 @@
    "version": "6.18.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.2.0)",
+   "licence_source": "registry.npmjs.org latest (8.2.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13290,7 +13514,7 @@
    "version": "6.8.13",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.3)",
+   "licence_source": "registry.npmjs.org latest (8.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13302,7 +13526,7 @@
    "version": "2.5.5",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.4.0)",
+   "licence_source": "registry.npmjs.org latest (4.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13314,7 +13538,7 @@
    "version": "7.7.11",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.1.0)",
+   "licence_source": "registry.npmjs.org latest (9.1.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13326,7 +13550,7 @@
    "version": "4.2.11",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.5.0)",
+   "licence_source": "registry.npmjs.org latest (5.6.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13338,7 +13562,7 @@
    "version": "8.15.4",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.1.0)",
+   "licence_source": "registry.npmjs.org latest (10.2.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13350,7 +13574,7 @@
    "version": "5.4.4",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.1.0)",
+   "licence_source": "registry.npmjs.org latest (7.2.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13362,7 +13586,7 @@
    "version": "11.4.11",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (13.0.3)",
+   "licence_source": "registry.npmjs.org latest (13.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13374,7 +13598,7 @@
    "version": "^36.0.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (42.3.1)",
+   "licence_source": "registry.npmjs.org latest (42.5.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13422,7 +13646,7 @@
    "version": "^5.0.9",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.0.1)",
+   "licence_source": "registry.npmjs.org latest (7.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13434,7 +13658,7 @@
    "version": "^5.0.9",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.0.1)",
+   "licence_source": "registry.npmjs.org latest (7.0.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13446,7 +13670,7 @@
    "version": "4.7.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.9.0)",
+   "licence_source": "registry.npmjs.org latest (4.11.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13458,7 +13682,7 @@
    "version": "4.7.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.9.0)",
+   "licence_source": "registry.npmjs.org latest (4.11.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13470,7 +13694,7 @@
    "version": "4.7.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.9.0)",
+   "licence_source": "registry.npmjs.org latest (4.11.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13518,7 +13742,7 @@
    "version": "^1.5.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.5.6)",
+   "licence_source": "registry.npmjs.org latest (1.5.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -13555,7 +13779,7 @@
    "version": "^1.4.10",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.12)",
+   "licence_source": "registry.npmjs.org latest (1.4.14)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -13593,7 +13817,7 @@
    "version": "^0.9.4",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.12.2)",
+   "licence_source": "registry.npmjs.org latest (0.12.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13617,7 +13841,7 @@
    "version": "^1.1.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.6.3)",
+   "licence_source": "registry.npmjs.org latest (1.7.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13641,7 +13865,7 @@
    "version": "0.1.53",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.1.65)",
+   "licence_source": "registry.npmjs.org latest (0.1.67)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13665,7 +13889,7 @@
    "version": "1.9.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.11.7)",
+   "licence_source": "registry.npmjs.org latest (1.12.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -13701,7 +13925,7 @@
    "version": "1.27.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.32.2)",
+   "licence_source": "registry.npmjs.org latest (1.32.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "vault"
   },
@@ -13772,7 +13996,7 @@
    "version": "3.5.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.10.12)",
+   "licence_source": "registry.npmjs.org latest (3.12.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13842,7 +14066,7 @@
    "version": "=1.58.2",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (1.65.1)",
+   "licence_source": "registry.npmjs.org latest (1.66.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13906,7 +14130,7 @@
    "version": "^1.8.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.14.5)",
+   "licence_source": "registry.npmjs.org latest (1.15.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13918,7 +14142,7 @@
    "version": "^1.2.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.3.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13930,7 +14154,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13942,7 +14166,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.0)",
+   "licence_source": "registry.npmjs.org latest (1.2.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13955,7 +14179,7 @@
    "version": "^1.1.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.3.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13967,7 +14191,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.1)",
+   "licence_source": "registry.npmjs.org latest (1.4.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13981,7 +14205,7 @@
    "version": "^1.1.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -13994,7 +14218,7 @@
    "version": "^2.2.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.4.1)",
+   "licence_source": "registry.npmjs.org latest (2.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14008,7 +14232,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.3.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14021,7 +14245,7 @@
    "version": "^2.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.2.1)",
+   "licence_source": "registry.npmjs.org latest (2.3.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14033,7 +14257,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14045,7 +14269,7 @@
    "version": "^2.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.1.17)",
+   "licence_source": "registry.npmjs.org latest (2.1.21)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14057,7 +14281,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14069,7 +14293,7 @@
    "version": "^1.2.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.1)",
+   "licence_source": "registry.npmjs.org latest (1.4.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14083,7 +14307,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.3.1)",
+   "licence_source": "registry.npmjs.org latest (1.4.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14096,7 +14320,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14109,7 +14333,7 @@
    "version": "^1.2.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.5.1)",
+   "licence_source": "registry.npmjs.org latest (1.5.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14123,7 +14347,7 @@
    "version": "^1.2.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.0)",
+   "licence_source": "registry.npmjs.org latest (1.4.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14135,7 +14359,7 @@
    "version": "^2.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.4.1)",
+   "licence_source": "registry.npmjs.org latest (2.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14147,7 +14371,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.0)",
+   "licence_source": "registry.npmjs.org latest (1.2.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14160,7 +14384,7 @@
    "version": "^1.2.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.6.1)",
+   "licence_source": "registry.npmjs.org latest (1.7.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14174,7 +14398,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.5.0)",
+   "licence_source": "registry.npmjs.org latest (1.5.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14186,7 +14410,7 @@
    "version": "^1.1.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.1)",
+   "licence_source": "registry.npmjs.org latest (1.4.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14199,7 +14423,7 @@
    "version": "^1.1.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14212,7 +14436,7 @@
    "version": "^1.2.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.3.1)",
+   "licence_source": "registry.npmjs.org latest (1.3.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14224,7 +14448,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14236,7 +14460,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14248,7 +14472,7 @@
    "version": "^1.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.1)",
+   "licence_source": "registry.npmjs.org latest (1.2.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14261,7 +14485,7 @@
    "version": "^1.1.5",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.1)",
+   "licence_source": "registry.npmjs.org latest (1.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14273,7 +14497,7 @@
    "version": "^1.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.2.13)",
+   "licence_source": "registry.npmjs.org latest (1.2.17)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14297,7 +14521,7 @@
    "version": "1.16.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.16.3)",
+   "licence_source": "registry.npmjs.org latest (1.17.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14309,7 +14533,7 @@
    "version": "15.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.0.0)",
+   "licence_source": "registry.npmjs.org latest (21.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14321,7 +14545,7 @@
    "version": "15.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.0.0)",
+   "licence_source": "registry.npmjs.org latest (21.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14333,7 +14557,7 @@
    "version": "15.1.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.0.0)",
+   "licence_source": "registry.npmjs.org latest (21.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14345,7 +14569,7 @@
    "version": "8.3.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.3.0)",
+   "licence_source": "registry.npmjs.org latest (9.3.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14357,7 +14581,7 @@
    "version": "11.4.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (12.0.1)",
+   "licence_source": "registry.npmjs.org latest (12.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14381,7 +14605,7 @@
    "version": "0.77.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.88.1)",
+   "licence_source": "registry.npmjs.org latest (0.89.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14393,7 +14617,7 @@
    "version": "0.77.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.88.1)",
+   "licence_source": "registry.npmjs.org latest (0.89.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14405,7 +14629,7 @@
    "version": "0.77.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.88.1)",
+   "licence_source": "registry.npmjs.org latest (0.89.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14417,7 +14641,7 @@
    "version": "0.77.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.88.1)",
+   "licence_source": "registry.npmjs.org latest (0.89.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14429,7 +14653,7 @@
    "version": "7.3.10",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.22.0)",
+   "licence_source": "registry.npmjs.org latest (7.23.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14441,7 +14665,7 @@
    "version": "7.1.6",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.5.2)",
+   "licence_source": "registry.npmjs.org latest (7.5.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14453,7 +14677,7 @@
    "version": "7.2.10",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.12.2)",
+   "licence_source": "registry.npmjs.org latest (7.12.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14489,7 +14713,7 @@
    "version": "25.0.8",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (29.0.3)",
+   "licence_source": "registry.npmjs.org latest (29.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -14501,7 +14725,7 @@
    "version": "15.3.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (16.0.3)",
+   "licence_source": "registry.npmjs.org latest (16.1.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -14513,7 +14737,7 @@
    "version": "11.1.6",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (12.3.1)",
+   "licence_source": "registry.npmjs.org latest (12.4.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -14525,7 +14749,7 @@
    "version": "^2.2.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.3.3)",
+   "licence_source": "registry.npmjs.org latest (2.3.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -14538,7 +14762,7 @@
    "version": "^2.2.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.3.3)",
+   "licence_source": "registry.npmjs.org latest (2.3.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -14550,7 +14774,7 @@
    "version": "^2.1.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.2.2)",
+   "licence_source": "registry.npmjs.org latest (2.2.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14562,7 +14786,7 @@
    "version": "^7.13.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.4.0)",
+   "licence_source": "registry.npmjs.org latest (8.5.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14574,7 +14798,7 @@
    "version": "^5.3.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (11.15.0)",
+   "licence_source": "registry.npmjs.org latest (11.28.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14588,7 +14812,7 @@
    "version": "^10.53.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (11.15.0)",
+   "licence_source": "registry.npmjs.org latest (11.28.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14600,7 +14824,7 @@
    "version": "6.10.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.36.0)",
+   "licence_source": "registry.npmjs.org latest (8.40.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14612,7 +14836,7 @@
    "version": "^5.3.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (11.15.0)",
+   "licence_source": "registry.npmjs.org latest (11.28.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14649,7 +14873,7 @@
    "version": "^8.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.5.0)",
+   "licence_source": "registry.npmjs.org latest (8.10.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14661,7 +14885,7 @@
    "version": "^10.2.14",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.6.8)",
+   "licence_source": "registry.npmjs.org latest (11.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14673,7 +14897,7 @@
    "version": "^10.2.14",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.6.8)",
+   "licence_source": "registry.npmjs.org latest (11.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14710,7 +14934,7 @@
    "version": "^1.0.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (1.16.22)",
+   "licence_source": "registry.npmjs.org latest (1.16.31)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -14799,7 +15023,7 @@
    "version": "13.2.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (14.1.0)",
+   "licence_source": "registry.npmjs.org latest (14.1.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -14898,7 +15122,7 @@
    "version": "^3.1.5",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.1.6)",
+   "licence_source": "registry.npmjs.org latest (3.1.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15045,7 +15269,7 @@
    "version": "4.17.16",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.17.27)",
+   "licence_source": "registry.npmjs.org latest (4.17.28)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15182,7 +15406,7 @@
    "version": "^22.0.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (26.6.6)",
+   "licence_source": "registry.npmjs.org latest (26.6.12)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15206,7 +15430,7 @@
    "version": "^0.2.12",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.3.3)",
+   "licence_source": "registry.npmjs.org latest (0.3.6)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15238,7 +15462,7 @@
    "version": "18.3.12",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (19.3.0)",
+   "licence_source": "registry.npmjs.org latest (19.3.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15390,7 +15614,7 @@
    "version": "8.29.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.73.0)",
+   "licence_source": "registry.npmjs.org latest (8.76.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15402,7 +15626,7 @@
    "version": "8.29.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.73.0)",
+   "licence_source": "registry.npmjs.org latest (8.76.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15494,7 +15718,7 @@
    "version": "^4.1.10",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.1.1)",
+   "licence_source": "registry.npmjs.org latest (5.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15509,7 +15733,7 @@
    "version": "^4.1.10",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.1.1)",
+   "licence_source": "registry.npmjs.org latest (5.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15521,7 +15745,7 @@
    "version": "^4.1.10",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.1.1)",
+   "licence_source": "registry.npmjs.org latest (5.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15533,7 +15757,7 @@
    "version": "^4.1.10",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.1.1)",
+   "licence_source": "registry.npmjs.org latest (5.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15677,7 +15901,7 @@
    "version": "^8.18.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.19.0)",
+   "licence_source": "registry.npmjs.org latest (8.19.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -15689,7 +15913,7 @@
    "version": "^4.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.5.0)",
+   "licence_source": "registry.npmjs.org latest (5.1.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15740,7 +15964,7 @@
    "version": "^10.5.4",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.7.0)",
+   "licence_source": "registry.npmjs.org latest (10.7.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -15764,7 +15988,7 @@
    "version": "^7.0.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.4.0)",
+   "licence_source": "registry.npmjs.org latest (8.6.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -15788,7 +16012,7 @@
    "version": "1.8.2",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.21.1)",
+   "licence_source": "registry.npmjs.org latest (1.22.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15800,7 +16024,7 @@
    "version": "5.0.4",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.0.0)",
+   "licence_source": "registry.npmjs.org latest (7.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -15961,7 +16185,7 @@
    "version": "^4.0.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.0.0)",
+   "licence_source": "registry.npmjs.org latest (6.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -16073,7 +16297,7 @@
    "version": "^19.6.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (21.2.4)",
+   "licence_source": "registry.npmjs.org latest (21.3.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16171,7 +16395,7 @@
    "version": "^3.50.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.51.0)",
+   "licence_source": "registry.npmjs.org latest (3.52.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -16208,7 +16432,7 @@
    "version": "^7.0.6",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.9.0)",
+   "licence_source": "registry.npmjs.org latest (10.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16304,7 +16528,7 @@
    "version": "^3.4.14",
    "scope": "shipped",
    "licence": "(MPL-2.0 OR Apache-2.0)",
-   "licence_source": "registry.npmjs.org latest (3.4.18)",
+   "licence_source": "registry.npmjs.org latest (3.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -16330,7 +16554,7 @@
    "version": "^39.0.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (45.4.1)",
+   "licence_source": "registry.npmjs.org latest (45.8.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16463,7 +16687,7 @@
    "version": "9.24.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.15.0)",
+   "licence_source": "registry.npmjs.org latest (10.17.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16499,7 +16723,7 @@
    "version": "^4.16.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.18.1)",
+   "licence_source": "registry.npmjs.org latest (4.20.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16511,7 +16735,7 @@
    "version": "28.11.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (29.17.1)",
+   "licence_source": "registry.npmjs.org latest (29.18.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16523,7 +16747,7 @@
    "version": "^2.2.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.3.1)",
+   "licence_source": "registry.npmjs.org latest (2.4.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16573,7 +16797,7 @@
    "version": "^4.0.2",
    "scope": "dev",
    "licence": "LGPL-3.0-only",
-   "licence_source": "registry.npmjs.org latest (4.2.2)",
+   "licence_source": "registry.npmjs.org latest (4.2.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16612,7 +16836,7 @@
    "version": "52.0.47",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (58.0.26)",
+   "licence_source": "registry.npmjs.org latest (58.1.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16636,7 +16860,7 @@
    "version": "14.0.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (58.0.8)",
+   "licence_source": "registry.npmjs.org latest (58.0.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16660,7 +16884,7 @@
    "version": "2.0.7",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (58.0.18)",
+   "licence_source": "registry.npmjs.org latest (58.0.19)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16733,7 +16957,7 @@
    "version": "^6.0.0",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (6.2.8)",
+   "licence_source": "registry.npmjs.org latest (6.2.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16759,7 +16983,7 @@
    "version": "0.8.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.8.3)",
+   "licence_source": "registry.npmjs.org latest (0.8.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16774,7 +16998,7 @@
    "version": "^21.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (22.3.0)",
+   "licence_source": "registry.npmjs.org latest (22.4.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16787,7 +17011,7 @@
    "version": "^11.0.22",
    "scope": "shipped",
    "licence": "BSD-3-Clause",
-   "licence_source": "registry.npmjs.org latest (11.0.35)",
+   "licence_source": "registry.npmjs.org latest (11.0.38)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -16799,7 +17023,7 @@
    "version": "4.0.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.0.6)",
+   "licence_source": "registry.npmjs.org latest (4.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -16812,7 +17036,7 @@
    "version": "^0.2.49",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.3.12)",
+   "licence_source": "registry.npmjs.org latest (0.3.14)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -16868,7 +17092,7 @@
    "version": "^11.0.0",
    "scope": "dev",
    "licence": "BlueOak-1.0.0",
-   "licence_source": "registry.npmjs.org latest (14.0.6)",
+   "licence_source": "registry.npmjs.org latest (15.0.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17007,7 +17231,7 @@
    "version": "^25.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (27.2.2)",
+   "licence_source": "registry.npmjs.org latest (27.2.15)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17071,7 +17295,7 @@
    "version": "^12.3.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (14.3.0)",
+   "licence_source": "registry.npmjs.org latest (16.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17145,7 +17369,7 @@
    "version": "52.0.6",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (58.0.15)",
+   "licence_source": "registry.npmjs.org latest (58.0.17)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -17157,7 +17381,7 @@
    "version": "3.1.7",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.1.7)",
+   "licence_source": "registry.npmjs.org latest (4.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -17207,7 +17431,7 @@
    "version": "^2.10.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.0.2)",
+   "licence_source": "registry.npmjs.org latest (3.1.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17219,7 +17443,7 @@
    "version": "^2.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.4.2)",
+   "licence_source": "registry.npmjs.org latest (2.4.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17231,7 +17455,7 @@
    "version": "^0.7.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.12.2)",
+   "licence_source": "registry.npmjs.org latest (0.12.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17255,7 +17479,7 @@
    "version": "^5.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.5.0)",
+   "licence_source": "registry.npmjs.org latest (5.6.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17267,7 +17491,7 @@
    "version": "^24.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (31.0.1)",
+   "licence_source": "registry.npmjs.org latest (31.3.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "npm:jshint": {
@@ -17371,7 +17595,7 @@
    "version": "^0.2.114",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.2.120)",
+   "licence_source": "registry.npmjs.org latest (0.2.121)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17383,7 +17607,7 @@
    "version": "^4.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.0.0)",
+   "licence_source": "registry.npmjs.org latest (6.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17395,7 +17619,7 @@
    "version": "^16.0.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (17.6.1)",
+   "licence_source": "registry.npmjs.org latest (17.7.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17593,7 +17817,7 @@
    "version": "^0.508.0",
    "scope": "shipped",
    "licence": "ISC",
-   "licence_source": "registry.npmjs.org latest (1.77.0)",
+   "licence_source": "registry.npmjs.org latest (1.94.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17618,7 +17842,7 @@
    "version": "^0.30.21",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.4.5)",
+   "licence_source": "registry.npmjs.org latest (1.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17630,7 +17854,7 @@
    "version": "^1.11.0",
    "scope": "shipped",
    "licence": "BSD-2-Clause",
-   "licence_source": "registry.npmjs.org latest (1.13.0)",
+   "licence_source": "registry.npmjs.org latest (1.13.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17642,7 +17866,7 @@
    "version": "^14.3.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (15.0.3)",
+   "licence_source": "registry.npmjs.org latest (15.1.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -17690,7 +17914,7 @@
    "version": "^4.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.0.0)",
+   "licence_source": "registry.npmjs.org latest (4.1.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -17740,7 +17964,7 @@
    "version": "^15.0.12",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (18.2.1)",
+   "licence_source": "registry.npmjs.org latest (18.4.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code-lsp-client"
   },
@@ -17752,7 +17976,7 @@
    "version": "^2.0.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.1.1)",
+   "licence_source": "registry.npmjs.org latest (2.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17813,7 +18037,7 @@
    "version": "^11.14.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (12.3.0)",
+   "licence_source": "registry.npmjs.org latest (13.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -17934,7 +18158,7 @@
    "version": "^10.2.5",
    "scope": "shipped",
    "licence": "BlueOak-1.0.0",
-   "licence_source": "registry.npmjs.org latest (11.0.9)",
+   "licence_source": "registry.npmjs.org latest (11.0.19)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -17983,7 +18207,7 @@
    "version": "^12.43.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (14.14.0)",
+   "licence_source": "registry.npmjs.org latest (15.0.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -18009,7 +18233,7 @@
    "version": "^2.13.2",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.0.7)",
+   "licence_source": "registry.npmjs.org latest (3.0.12)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18069,7 +18293,7 @@
    "version": "14.0.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (15.0.6)",
+   "licence_source": "registry.npmjs.org latest (15.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18081,7 +18305,7 @@
    "version": "7.0.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.0.7)",
+   "licence_source": "registry.npmjs.org latest (9.0.22)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18108,7 +18332,7 @@
    "version": "0.63.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.79.0)",
+   "licence_source": "registry.npmjs.org latest (0.83.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18120,7 +18344,7 @@
    "version": "1.78.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.94.0)",
+   "licence_source": "registry.npmjs.org latest (1.98.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18132,7 +18356,7 @@
    "version": "7.0.2001",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.0.2007)",
+   "licence_source": "registry.npmjs.org latest (7.1.2000)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18169,7 +18393,7 @@
    "version": "8.2.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.0.0)",
+   "licence_source": "registry.npmjs.org latest (9.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18193,7 +18417,7 @@
    "version": "^0.2.20",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.3.14)",
+   "licence_source": "registry.npmjs.org latest (0.3.16)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18221,7 +18445,7 @@
    "version": "=1.58.2",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (1.65.1)",
+   "licence_source": "registry.npmjs.org latest (1.66.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18233,7 +18457,7 @@
    "version": "^8.5.18",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.5.33)",
+   "licence_source": "registry.npmjs.org latest (8.5.35)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18246,7 +18470,7 @@
    "version": "^8.2.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.2.1)",
+   "licence_source": "registry.npmjs.org latest (8.2.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -18270,7 +18494,7 @@
    "version": "^3.8.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.10.1)",
+   "licence_source": "registry.npmjs.org latest (3.10.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -18306,7 +18530,7 @@
    "version": "^9.1.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.0.0)",
+   "licence_source": "registry.npmjs.org latest (10.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18366,7 +18590,7 @@
    "version": "^9.4.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.0.2)",
+   "licence_source": "registry.npmjs.org latest (10.0.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18378,7 +18602,7 @@
    "version": "6.1.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.0.0)",
+   "licence_source": "registry.npmjs.org latest (8.0.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18410,7 +18634,7 @@
    "version": "^6.0.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.1.6)",
+   "licence_source": "registry.npmjs.org latest (6.1.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18434,7 +18658,7 @@
    "version": "^7.54.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.92.0)",
+   "licence_source": "registry.npmjs.org latest (7.94.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18458,7 +18682,7 @@
    "version": "7.1.10",
    "scope": "shipped",
    "licence": "BSD-3-Clause",
-   "licence_source": "registry.npmjs.org latest (12.2.0)",
+   "licence_source": "registry.npmjs.org latest (12.2.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18470,7 +18694,7 @@
    "version": "0.77.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (0.88.1)",
+   "licence_source": "registry.npmjs.org latest (0.89.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18542,7 +18766,7 @@
    "version": "2.25.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.5.0)",
+   "licence_source": "registry.npmjs.org latest (3.5.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18602,7 +18826,7 @@
    "version": "1.19.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.23.1)",
+   "licence_source": "registry.npmjs.org latest (1.25.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18626,7 +18850,7 @@
    "version": "3.4.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.7.2)",
+   "licence_source": "registry.npmjs.org latest (3.8.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18686,7 +18910,7 @@
    "version": "5.3.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.6.3)",
+   "licence_source": "registry.npmjs.org latest (5.7.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18698,7 +18922,7 @@
    "version": "3.17.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.8.0)",
+   "licence_source": "registry.npmjs.org latest (4.8.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18722,7 +18946,7 @@
    "version": "4.10.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.30.1)",
+   "licence_source": "registry.npmjs.org latest (4.31.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18746,7 +18970,7 @@
    "version": "7.1.1",
    "scope": "shipped",
    "licence": "ISC",
-   "licence_source": "registry.npmjs.org latest (7.1.3)",
+   "licence_source": "registry.npmjs.org latest (7.1.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18770,7 +18994,7 @@
    "version": "15.11.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (15.16.1)",
+   "licence_source": "registry.npmjs.org latest (15.16.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18806,7 +19030,7 @@
    "version": "6.12.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (6.19.3)",
+   "licence_source": "registry.npmjs.org latest (6.20.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18830,7 +19054,7 @@
    "version": "124.0.5",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (155.0.1)",
+   "licence_source": "registry.npmjs.org latest (155.0.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -18854,7 +19078,7 @@
    "version": "^3.0.6",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.24.1)",
+   "licence_source": "registry.npmjs.org latest (4.27.5)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18874,7 +19098,7 @@
    "version": "^7.18.2",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.18.6)",
+   "licence_source": "registry.npmjs.org latest (7.18.8)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18911,7 +19135,7 @@
    "version": "^2.2.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (2.4.1)",
+   "licence_source": "registry.npmjs.org latest (2.4.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18923,7 +19147,7 @@
    "version": "^4.12.3",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.18.24)",
+   "licence_source": "registry.npmjs.org latest (4.18.27)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -18936,7 +19160,7 @@
    "version": "^2.15.4",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.11.0)",
+   "licence_source": "registry.npmjs.org latest (3.11.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19023,7 +19247,7 @@
    "version": "3.30.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.68.7)",
+   "licence_source": "registry.npmjs.org latest (5.0.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19094,7 +19318,7 @@
    "version": "^1.103.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (1.108.2)",
+   "licence_source": "registry.npmjs.org latest (2.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19106,7 +19330,7 @@
    "version": "^16.0.8",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (17.1.0)",
+   "licence_source": "registry.npmjs.org latest (17.2.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19145,7 +19369,7 @@
    "version": "^2.7.1",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.0.0)",
+   "licence_source": "registry.npmjs.org latest (4.1.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19171,7 +19395,7 @@
    "version": "^3.19.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.6.0)",
+   "licence_source": "registry.npmjs.org latest (4.6.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19233,7 +19457,7 @@
    "version": "^10.2.14",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (10.6.8)",
+   "licence_source": "registry.npmjs.org latest (11.0.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19284,7 +19508,7 @@
    "version": "^3.4.0",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.7.1)",
+   "licence_source": "registry.npmjs.org latest (3.7.3)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19369,7 +19593,7 @@
    "version": "^7.0.19",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (7.5.5)",
+   "licence_source": "registry.npmjs.org latest (7.6.9)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19382,7 +19606,7 @@
    "version": "5.0.0",
    "scope": "dev",
    "licence": "BSD-3-Clause",
-   "licence_source": "registry.npmjs.org latest (6.1.0)",
+   "licence_source": "registry.npmjs.org latest (6.1.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
@@ -19419,7 +19643,7 @@
    "version": "^9.6.2",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (9.6.2)",
+   "licence_source": "registry.npmjs.org latest (10.0.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19456,7 +19680,7 @@
    "version": "^4.21.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.23.15)",
+   "licence_source": "registry.npmjs.org latest (4.23.16)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19552,7 +19776,7 @@
    "version": "^5.4.0",
    "scope": "dev",
    "licence": "Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (7.0.2)",
+   "licence_source": "registry.npmjs.org latest (7.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "npm:typescript-language-server": {
@@ -19682,7 +19906,7 @@
    "version": "^7.3.5",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.3.8)",
+   "licence_source": "registry.npmjs.org latest (8.4.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19789,7 +20013,7 @@
    "version": "^4.1.11",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (5.1.1)",
+   "licence_source": "registry.npmjs.org latest (5.1.2)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19837,7 +20061,7 @@
    "version": "^3.17.5",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.18.5)",
+   "licence_source": "registry.npmjs.org latest (3.18.7)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code-lsp-client"
   },
@@ -19873,7 +20097,7 @@
    "version": "^3.4.38",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (3.5.46)",
+   "licence_source": "registry.npmjs.org latest (3.5.48)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -19897,7 +20121,7 @@
    "version": "^3.50.0",
    "scope": "dev",
    "licence": "MIT OR Apache-2.0",
-   "licence_source": "registry.npmjs.org latest (4.165.0)",
+   "licence_source": "registry.npmjs.org latest (4.176.0)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "npm:ws": {
@@ -19908,7 +20132,7 @@
    "version": "^8.21.3",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (8.23.0)",
+   "licence_source": "registry.npmjs.org latest (8.23.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -19950,7 +20174,7 @@
    "version": "^18.1.0",
    "scope": "shipped",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (18.2.0)",
+   "licence_source": "registry.npmjs.org latest (18.2.1)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "code"
   },
@@ -20216,18 +20440,6 @@
    ],
    "licence": "CC-BY-SA-2.1-JP AND CC0-1.0",
    "licence_source": "licenses/curated.json"
-  },
-  "maven:androidx.sqlite:sqlite-framework": {
-   "kind": "maven",
-   "declared_in": [
-    "ac_cloud-mail/core/data/build.gradle.kts"
-   ],
-   "version": "2.4.0",
-   "scope": "direct",
-   "licence": "Apache-2.0",
-   "licence_source": "curated.maven_group_licences[androidx]",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
-   "within_upstream_module": "mail"
   }
  }
 }
