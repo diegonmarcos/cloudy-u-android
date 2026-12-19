@@ -358,6 +358,18 @@
         "1_cicd/src/templates/_lint.yml.in",
         "1_cicd/src/actions/install-pinned-tools/**"
       ]
+    },
+    "prebuild-compile-check.yml": {
+      "_doc": "#2208 P1c stage B: compiles each app declared in lint-fleet.json::compile.android with the lint job's environment action and script, inside the 8-minute cap; a change to the compile stage runs it, the daily schedule catches a drifted toolchain.",
+      "paths": [
+        "1_cicd/src/actions/android-compile-env/**",
+        "1_cicd/src/actions/gradle-cache-hygiene/**",
+        "1_cicd/src/scripts/cloud-android-prebuild-compile.sh",
+        "1_cicd/src/data/lint-fleet.json",
+        "ac_cloud-wallet/**",
+        "ac_cloud-tasks/**",
+        "ac_cloud-contacts/**"
+      ]
     }
   }
 }

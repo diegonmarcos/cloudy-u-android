@@ -51,6 +51,14 @@ PY
 echo "$OUT" | tail -3
 [ "$RC" -eq 0 ] && ok "the compile environment pins JDK, SDK packages and the build tool exactly as every ship workflow does" || fail "P1 a ship workflow's toolchain pin differs from android-compile-env"
 
+# the check workflow's matrix is the declaration
+python3 - "$S" <<'PY' && ok "prebuild-compile-check.yml compiles exactly the apps compile.android declares" || fail "P2 the check workflow's matrix differs from compile.android"
+import json, sys, yaml
+S = sys.argv[1]
+m = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["strategy"]["matrix"]["app"]
+sys.exit(0 if sorted(m) == sorted(json.load(open(S + "/data/lint-fleet.json"))["compile"]["android"]) else 1)
+PY
+
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step
     mkdir -p "$T/$1/1_cicd/src/cicd" "$T/$1/1_cicd/src/data"
