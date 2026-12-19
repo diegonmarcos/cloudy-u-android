@@ -251,7 +251,9 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
         paths.append("ab_cloud-libs-shared/libs/%s/src/commonMain/**" % lib)
     # #2203 the page is the app: a change to the Android sources (app/) or the shared UI module (ui/)
     # rebuilds and republishes it, so the wasm cannot trail the app.
-    for sub in ("app", "ui"):
+    # Only a page that declares web.parity (it renders the app's own screens) trails the app; the others
+    # are standalone pages and an app edit must start exactly one ship (rebuild-scenarios, fan-out budget).
+    for sub in (("app", "ui") if web.get("parity") else ()):
         if os.path.isdir(os.path.join(root, app, sub)):
             paths.append("%s/%s/**" % (app, sub))
     tests = ((config.get("tests") or {}).get("shell") or {}).get("dir")

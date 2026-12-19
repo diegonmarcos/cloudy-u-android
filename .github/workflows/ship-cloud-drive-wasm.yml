@@ -26,7 +26,6 @@ on:
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
-      - "ac_cloud-drive/app/**"
       - "ac_cloud-drive/test/test-drive-web.sh"
 permissions:
   contents: write   # gh release upload
@@ -72,7 +71,6 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
-          ac_cloud-drive/app
           ac_cloud-drive/test/test-drive-web.sh
           ac_cloud-drive/web
           EOF
@@ -193,7 +191,6 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
-          ac_cloud-drive/app
           ac_cloud-drive/test/test-drive-web.sh
           ac_cloud-drive/web
           EOF

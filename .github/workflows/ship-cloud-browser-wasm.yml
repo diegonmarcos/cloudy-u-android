@@ -26,7 +26,6 @@ on:
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
-      - "ac_cloud-browser/app/**"
       - "ac_cloud-browser/test/test-browser-web.sh"
 permissions:
   contents: write   # gh release upload
@@ -72,7 +71,6 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
-          ac_cloud-browser/app
           ac_cloud-browser/test/test-browser-web.sh
           ac_cloud-browser/web
           EOF
@@ -193,7 +191,6 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
-          ac_cloud-browser/app
           ac_cloud-browser/test/test-browser-web.sh
           ac_cloud-browser/web
           EOF
