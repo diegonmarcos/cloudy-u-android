@@ -105,21 +105,12 @@
      "java": "21"
     },
     "task": ":app:compileFdroidDebugSources"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-nav": {
     "task": ":app:compileDebugKotlin",
     "env": {
      "sdk": "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     }
-   },
-   "ac_cloud-myterminal": {
-    "env": {
-     "node": "20",
-     "sdk": "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
-    },
-    "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-canvas": {
     "env": {
@@ -127,7 +118,8 @@
     },
     "task": ":app:compileDebugKotlin"
    }
-  }
+  },
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
@@ -141,7 +133,6 @@
    "ship-cloud-browser.yml",
    "ship-cloud-c3-webserver.yml",
    "ship-cloud-c3.yml",
-   "ship-cloud-canvas.yml",
    "ship-cloud-chat.yml",
    "ship-cloud-code.yml",
    "ship-cloud-drive.yml",
@@ -149,7 +140,6 @@
    "ship-cloud-libs.yml",
    "ship-cloud-media-center.yml",
    "ship-cloud-myterminal.yml",
-   "ship-cloud-nav.yml",
    "ship-cloud-notes.yml",
    "ship-cloud-office.yml",
    "ship-cloud-superapp.yml",
@@ -158,12 +148,13 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 20
+  "android": 18
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
+  "ac_cloud-myterminal": "a Tauri app: its Android project is generated (cargo tauri android init), no :app exists before that materialization (compile check run 50499931770); needs a materialize step like media-center"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
