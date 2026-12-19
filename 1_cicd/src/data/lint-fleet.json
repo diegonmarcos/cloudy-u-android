@@ -102,8 +102,7 @@
    "build-unison-static.yml::build-arm64",
    "screenshot-baseline.yml::publish",
    "ship-garmin-watchface.yml::build_and_publish",
-   "ship-termux-boot.yml::build",
-   "ship-cloud-wallet-wasm.yml::build_and_publish"
+   "ship-termux-boot.yml::build"
   ],
   "cloudy-u-containers": [],
   "cloudy-t-infra": [],
@@ -114,7 +113,7 @@
   ]
  },
  "lint_pending_ceiling": {
-  "cloudy-u-android": 9,
+  "cloudy-u-android": 8,
   "cloudy-u-containers": 0,
   "cloudy-t-infra": 0,
   "cloudy-h-webapps-mob": 0,
@@ -230,7 +229,8 @@
    "ship-cloud-search-wasm.yml",
    "ship-cloud-store-wasm.yml",
    "ship-cloud-tools-small-llms-wasm.yml",
-   "ship-cloud-vault-wasm.yml"
+   "ship-cloud-vault-wasm.yml",
+   "ship-cloud-wallet-wasm.yml"
   ]
  },
  "mirror": {
