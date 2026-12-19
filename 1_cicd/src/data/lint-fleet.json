@@ -258,6 +258,48 @@
    },
    "ac_cloud-contacts": {
     "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-calc": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-store": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-search": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-shopping": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ad_Capital-Stack-FinTerminal": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-news": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-superintel": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ad_CG-Omniverse": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ad_Hardtech-BioMed": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-kg-store": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-wiki": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-tools-small-llms": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ad_Hardtech-CAD": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-me": {
+    "task": ":app:compileDebugKotlin"
    }
   }
  },
@@ -266,12 +308,9 @@
    "ship-c3-morpheus.yml",
    "ship-c3-watchdog.yml",
    "ship-c3-watchtower.yml",
-   "ship-capital-stack-finterminal.yml",
-   "ship-cg-omniverse.yml",
    "ship-cloud-browser.yml",
    "ship-cloud-c3-webserver.yml",
    "ship-cloud-c3.yml",
-   "ship-cloud-calc.yml",
    "ship-cloud-camera.yml",
    "ship-cloud-canvas.yml",
    "ship-cloud-chat.yml",
@@ -281,35 +320,24 @@
    "ship-cloud-gallery.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-keyboard.yml",
-   "ship-cloud-kg-store.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-mail.yml",
    "ship-cloud-matrix.yml",
-   "ship-cloud-me.yml",
    "ship-cloud-media-center.yml",
    "ship-cloud-myterminal.yml",
    "ship-cloud-nav.yml",
-   "ship-cloud-news.yml",
    "ship-cloud-nix-on-droid.yml",
    "ship-cloud-notes.yml",
    "ship-cloud-office.yml",
-   "ship-cloud-search.yml",
-   "ship-cloud-shopping.yml",
-   "ship-cloud-store.yml",
    "ship-cloud-superapp.yml",
-   "ship-cloud-superintel.yml",
    "ship-cloud-termux.yml",
-   "ship-cloud-tools-small-llms.yml",
    "ship-cloud-vault.yml",
-   "ship-cloud-wiki.yml",
    "ship-firestack-aar.yml",
-   "ship-hardtech-biomed.yml",
-   "ship-hardtech-cad.yml",
    "ship-lib-calc-native.yml"
   ]
  },
  "compile_pending_ceiling": {
-  "android": 43
+  "android": 29
  },
  "mirror": {
   "cloudy-u-containers": {
@@ -328,5 +356,20 @@
    "dest": "1_cicd/src/scripts/lint",
    "workflow": "1_cicd/src/cicd/meta-lint.yml"
   }
+ },
+ "compile_pending_reasons": {
+  "fork (materialize-fork) needs the fork cloned and patched first": [
+   "ship-cloud-termux.yml",
+   "ship-cloud-nix-on-droid.yml",
+   "ship-cloud-gallery.yml",
+   "ship-cloud-vault.yml",
+   "ship-cloud-matrix.yml",
+   "ship-cloud-chat.yml",
+   "ship-cloud-camera.yml",
+   "ship-cloud-dialer.yml",
+   "ship-cloud-mail.yml"
+  ],
+  "NDK, cargo or a Rust core in the build: the compile needs the toolchain the ship installs": "most of the rest",
+  "different JDK, SDK package list or Gradle version than the shared environment action pins: the action needs inputs": "notes, keyboard, vault, code, matrix, c3-webserver, media-center, superapp"
  }
 }

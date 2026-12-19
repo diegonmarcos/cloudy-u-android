@@ -14,9 +14,23 @@ on:
       - "1_cicd/src/cicd/prebuild-compile-check.yml"
       - "1_cicd/src/data/lint-fleet.json"
       - "1_cicd/src/scripts/cloud-android-prebuild-compile.sh"
+      - "ac_cloud-calc/**"
       - "ac_cloud-contacts/**"
+      - "ac_cloud-kg-store/**"
+      - "ac_cloud-me/**"
+      - "ac_cloud-news/**"
+      - "ac_cloud-search/**"
+      - "ac_cloud-shopping/**"
+      - "ac_cloud-store/**"
+      - "ac_cloud-superintel/**"
       - "ac_cloud-tasks/**"
+      - "ac_cloud-tools-small-llms/**"
       - "ac_cloud-wallet/**"
+      - "ac_cloud-wiki/**"
+      - "ad_CG-Omniverse/**"
+      - "ad_Capital-Stack-FinTerminal/**"
+      - "ad_Hardtech-BioMed/**"
+      - "ad_Hardtech-CAD/**"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   schedule:
@@ -40,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ac_cloud-wallet, ac_cloud-tasks, ac_cloud-contacts]
+        app: [ac_cloud-calc, ac_cloud-contacts, ac_cloud-kg-store, ac_cloud-me, ac_cloud-news, ac_cloud-search, ac_cloud-shopping, ac_cloud-store, ac_cloud-superintel, ac_cloud-tasks, ac_cloud-tools-small-llms, ac_cloud-wallet, ac_cloud-wiki, ad_CG-Omniverse, ad_Capital-Stack-FinTerminal, ad_Hardtech-BioMed, ad_Hardtech-CAD]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data

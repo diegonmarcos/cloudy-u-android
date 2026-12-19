@@ -147,6 +147,10 @@ jobs:
           tools: ktlint detekt
       - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-cloud-news.yml
+      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+      - name: Compile the Kotlin before the build (compileDebugKotlin with the build cache; an error costs minutes here, not the whole build)
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-news
   # ── end LINT-MANAGED ──
   build_and_publish:
     needs: [lint]  # lint-managed

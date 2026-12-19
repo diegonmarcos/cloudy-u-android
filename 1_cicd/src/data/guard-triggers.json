@@ -366,9 +366,23 @@
         "1_cicd/src/actions/gradle-cache-hygiene/**",
         "1_cicd/src/scripts/cloud-android-prebuild-compile.sh",
         "1_cicd/src/data/lint-fleet.json",
-        "ac_cloud-wallet/**",
+        "ac_cloud-calc/**",
+        "ac_cloud-contacts/**",
+        "ac_cloud-kg-store/**",
+        "ac_cloud-me/**",
+        "ac_cloud-news/**",
+        "ac_cloud-search/**",
+        "ac_cloud-shopping/**",
+        "ac_cloud-store/**",
+        "ac_cloud-superintel/**",
         "ac_cloud-tasks/**",
-        "ac_cloud-contacts/**"
+        "ac_cloud-tools-small-llms/**",
+        "ac_cloud-wallet/**",
+        "ac_cloud-wiki/**",
+        "ad_CG-Omniverse/**",
+        "ad_Capital-Stack-FinTerminal/**",
+        "ad_Hardtech-BioMed/**",
+        "ad_Hardtech-CAD/**"
       ]
     }
   }
