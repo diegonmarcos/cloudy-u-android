@@ -115,6 +115,28 @@ env:
   WORK_DIR: ac_cloud-vault
 
 jobs:
+  # ── LINT-MANAGED: injected by cloud-android-lint-inject.py from 1_cicd/src/templates/_lint.yml.in; edit that, never this block ──
+  # #2208 P1c stage A: ktlint + detekt over this app and the shared libs its trigger list watches, in seconds, before the
+  # build. The build job needs it; it never continues on error; 8 minutes is the hard cap (target 5). Not part of the
+  # publish identity (cloud-android-source-identity.sh drops this block), so adding it republishes nothing.
+  lint:
+    name: "Pre-build lint (ktlint + detekt): ac_cloud-vault"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Install ktlint and detekt (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: ktlint detekt
+      - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
+        run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-cloud-vault.yml
+  # ── end LINT-MANAGED ──
   # ── Legacy WebView wrapper — manual fallback only ──────────────────────
   # This was the shipping app until the Bitwarden fork below was proven in CI
   # (run 31602029574, 2026-08-12). The fork job is now the push-triggered
@@ -122,6 +144,7 @@ jobs:
   # resurrect the wrapper (note: push_oras/create_release here would overwrite
   # the fork's published latest with the WebView APK again).
   build_and_publish:
+    needs: [lint]  # lint-managed
     name: "Build legacy WebView APK (${{ matrix.abi }}) — manual"
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_webview }}
     runs-on: ubuntu-latest
@@ -386,6 +409,7 @@ jobs:
   # BITWARDEN_PACKAGES_TOKEN secret exists or is needed. The env below still
   # prefers that secret if anyone ever sets one.
   build_fork_vault:
+    needs: [lint]  # lint-managed
     name: "Build + publish Bitwarden fork (build-fork vault)"
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_fork }}
     outputs:

@@ -828,6 +828,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-gradle-cache-
 log_step "inject the Robolectric android-all cache"
 PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-robolectric-cache.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
 
+# ── #2208 P1c pre-build lint ──────────────────────────────────────
+# The fenced lint job (1_cicd/src/templates/_lint.yml.in) in front of every ship workflow named in
+# lint-fleet.json::rollout.android, plus the `needs: [lint]  # lint-managed` line of its build job. Both are
+# dropped from the publish identity, so this republishes nothing. Last, so it sees every other injection.
+log_step "inject the pre-build lint"
+PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-lint-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
+
 # ── the test-coverage inventory, as data ──────────────────────────
 #
 # DERIVED from the whole tree by 1_cicd/src/scripts/cloud-android-test-coverage-gen.py,

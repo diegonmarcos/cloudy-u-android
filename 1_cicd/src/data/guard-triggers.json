@@ -345,6 +345,19 @@
         ".github/actions/**",
         "1_cicd/src/**"
       ]
+    },
+    "prebuild-lint-ratchet.yml": {
+      "_doc": "#2208 P1c: ktlint + detekt over every rolled-out app and lib against 1_cicd/src/data/lint-baselines.json; a Kotlin edit moves a count, so the daily schedule is the ratchet and a push runs it only for a lint-tool, baseline or ship-workflow change.",
+      "paths": [
+        "1_cicd/src/data/lint-baselines.json",
+        "1_cicd/src/data/lint-fleet.json",
+        "1_cicd/src/data/lint/**",
+        "1_cicd/src/scripts/cloud-android-prebuild-lint.py",
+        "1_cicd/src/scripts/cloud-android-lint-inject.py",
+        "1_cicd/src/scripts/test/prebuild-lint.test.sh",
+        "1_cicd/src/templates/_lint.yml.in",
+        "1_cicd/src/actions/install-pinned-tools/**"
+      ]
     }
   }
 }

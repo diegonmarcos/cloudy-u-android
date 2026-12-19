@@ -15,5 +15,16 @@
     "sha256": "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757",
     "tar_member": "actionlint",
     "check": "-version"
+  },
+  "ktlint": {
+    "url": "https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint",
+    "sha256": "a16be01dcc480aab2f55f444b620142152f66e31564b3b9376506d624c28a2ad",
+    "check": "--version"
+  },
+  "detekt": {
+    "url": "https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar",
+    "sha256": "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1",
+    "jar": true,
+    "check": "--version"
   }
 }

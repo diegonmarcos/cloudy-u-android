@@ -48,6 +48,12 @@ for t in "$@"; do
         tar -C "$tmp" -xzf "$dl" "$member"
         bin="$tmp/$member"
     fi
+    if [ "$(jq -r --arg t "$t" '.[$t].jar // false' "$pins")" = "true" ]; then
+        # #2208: a pinned fat jar (detekt-cli) is installed beside a one-line launcher, so `$t` runs like any other tool
+        $sudo install -m 0644 "$bin" "$dest/$t.jar"
+        printf '#!/bin/sh\nexec java -jar "%s/%s.jar" "$@"\n' "$dest" "$t" > "$tmp/$t.launcher"
+        bin="$tmp/$t.launcher"
+    fi
     $sudo install -m 0755 "$bin" "$dest/$t"
     # shellcheck disable=SC2086 -- check is one or more argv words from tools.json
     "$dest/$t" $check

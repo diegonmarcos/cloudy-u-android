@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""cloud-android-lint-inject -- #2208 P1c: put the pre-build lint job in front of every rolled-out ship workflow.
+
+  cloud-android-lint-inject.py inject <repo-root>   rewrite 1_cicd/src/cicd/ship-*.yml
+  cloud-android-lint-inject.py check  <repo-root>   exit 1 if any would change
+
+Called by cloud-android-ship-repo-workflow-engine.sh. DECLARATION 1_cicd/src/data/lint-fleet.json::rollout.android, the ship
+workflow files that get the lint (slowest first); a workflow not listed is stripped of it. The ONE template is
+1_cicd/src/templates/_lint.yml.in (the fenced job); every root of a build job's needs chain (the build job itself when it has no `needs:`) gets
+`    needs: [lint]  # lint-managed` under its key. Both are dropped from the publish identity (cloud-android-source-identity.sh
+hashes the workflow without them), so the injection republishes nothing. 
+"""
+import glob, importlib.util, json, os, re, sys, yaml
+
+BEG = "  # ── LINT-MANAGED"
+END = "  # ── end LINT-MANAGED ──"
+NEEDS = "    needs: [lint]  # lint-managed"
+
+
+def strip(lines):
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith(BEG):
+            while i < len(lines) and not lines[i].startswith(END):
+                i += 1
+            i += 1
+            continue
+        if lines[i].rstrip().endswith("# lint-managed"):
+            i += 1
+            continue
+        out.append(lines[i]); i += 1
+    return out
+
+
+def need_list(v):
+    return [v] if isinstance(v, str) else list(v or [])
+
+
+def build_jobs(cfg, text):
+    """The jobs that get `needs: [lint]`: every ROOT (a job with no `needs`) of a build job's needs chain, the build job itself
+    when it is one. Everything downstream is then gated transitively; a job with no link to a build job is left alone."""
+    mark = re.compile("|".join(cfg["build_markers"]), re.I)
+    jobs = (yaml.safe_load(text) or {}).get("jobs") or {}
+    roots = set()
+
+    def walk(j, seen):
+        n = need_list(jobs[j].get("needs"))
+        if not n:
+            roots.add(j)
+        for x in n:
+            if x in jobs and x not in seen:
+                seen.add(x); walk(x, seen)
+    for j, v in jobs.items():
+        if mark.search(yaml.dump(v)) or re.search(cfg["build_job_id_re"], j):
+            walk(j, {j})
+    return sorted(roots)
+
+
+def render(root, cfg, tmpl, name, lines):
+    base = strip(lines)
+    if name not in cfg["rollout"]["android"]:
+        return base
+    text = "\n".join(base) + "\n"
+    ids = build_jobs(cfg, text)
+    if not ids or "lint" in ((yaml.safe_load(text) or {}).get("jobs") or {}):
+        return base
+    app = (re.search(r"^  WORK_DIR: (\S+)", text, re.M) or [0, name])[1]
+    block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
+    out = []
+    for l in base:
+        out.append(l)
+        if l == "jobs:" and block:
+            out += block; block = None
+        else:
+            m = re.match(r"^  (\S+):\s*$", l)
+            if m and m.group(1) in ids:
+                out.append(NEEDS)
+    return out
+
+
+def main(a):
+    if len(a) != 2 or a[0] not in ("inject", "check"):
+        print(__doc__); return 2
+    root = a[1]
+    cfg = json.load(open(os.path.join(root, "1_cicd/src/data/lint-fleet.json")))
+    tmpl = open(os.path.join(root, "1_cicd/src/templates/_lint.yml.in")).read()
+    bad = 0
+    for f in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):
+        old = open(f).read()
+        new = "\n".join(render(root, cfg, tmpl, os.path.basename(f), old.split("\n")[:-1] if old.endswith("\n") else old.split("\n"))) + "\n"
+        if new != old:
+            if a[0] == "check":
+                print("lint inject: %s would change" % os.path.basename(f)); bad = 1
+            else:
+                open(f, "w").write(new)
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

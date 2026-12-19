@@ -1,0 +1,387 @@
+{
+ "android": {
+  "a_solutions/ae-tool_termux-boot": {},
+  "aa_cloud-superapp": {
+   "detekt:InstanceOfCheckForException": 3,
+   "ktlint:no-unused-imports": 208
+  },
+  "ab_cloud-libs-shared/keyboard-engines": {},
+  "ab_cloud-libs-shared/lib-apks": {},
+  "ab_cloud-libs-shared/libs/account": {
+   "detekt:DuplicateCaseInWhenExpression": 1,
+   "detekt:UnconditionalJumpStatementInLoop": 1,
+   "ktlint:no-unused-imports": 30
+  },
+  "ab_cloud-libs-shared/libs/account-ui": {
+   "ktlint:no-unused-imports": 4
+  },
+  "ab_cloud-libs-shared/libs/adb-grants": {},
+  "ab_cloud-libs-shared/libs/adb-readiness": {},
+  "ab_cloud-libs-shared/libs/adb-shell-core": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/ai": {
+   "ktlint:no-unused-imports": 4
+  },
+  "ab_cloud-libs-shared/libs/ai-engine": {},
+  "ab_cloud-libs-shared/libs/ai-usage": {},
+  "ab_cloud-libs-shared/libs/analytics": {},
+  "ab_cloud-libs-shared/libs/apify": {},
+  "ab_cloud-libs-shared/libs/appstore": {
+   "detekt:InstanceOfCheckForException": 3,
+   "detekt:UnconditionalJumpStatementInLoop": 1,
+   "ktlint:no-semi": 1,
+   "ktlint:no-unused-imports": 17
+  },
+  "ab_cloud-libs-shared/libs/auth": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/autofill": {},
+  "ab_cloud-libs-shared/libs/battery": {},
+  "ab_cloud-libs-shared/libs/bluetooth": {
+   "ktlint:no-unused-imports": 3
+  },
+  "ab_cloud-libs-shared/libs/bottomnav": {
+   "detekt:UnconditionalJumpStatementInLoop": 1,
+   "ktlint:no-empty-file": 1,
+   "ktlint:no-unused-imports": 2
+  },
+  "ab_cloud-libs-shared/libs/browser": {
+   "ktlint:no-unused-imports": 22
+  },
+  "ab_cloud-libs-shared/libs/browser-core-rs": {},
+  "ab_cloud-libs-shared/libs/cad-3dm": {},
+  "ab_cloud-libs-shared/libs/cad-brep": {},
+  "ab_cloud-libs-shared/libs/cad-core": {},
+  "ab_cloud-libs-shared/libs/cad-dxf": {},
+  "ab_cloud-libs-shared/libs/cad-ifc": {},
+  "ab_cloud-libs-shared/libs/cad-mesh": {},
+  "ab_cloud-libs-shared/libs/calc": {},
+  "ab_cloud-libs-shared/libs/canvas-core": {},
+  "ab_cloud-libs-shared/libs/canvas-draw": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/canvas-painter": {},
+  "ab_cloud-libs-shared/libs/canvas-play": {},
+  "ab_cloud-libs-shared/libs/cgc-3d": {},
+  "ab_cloud-libs-shared/libs/chat": {},
+  "ab_cloud-libs-shared/libs/clock-tools": {
+   "ktlint:no-unused-imports": 17
+  },
+  "ab_cloud-libs-shared/libs/contacts": {},
+  "ab_cloud-libs-shared/libs/core": {},
+  "ab_cloud-libs-shared/libs/crash": {},
+  "ab_cloud-libs-shared/libs/cropper": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/cymatics": {},
+  "ab_cloud-libs-shared/libs/databackend": {},
+  "ab_cloud-libs-shared/libs/datamanager": {},
+  "ab_cloud-libs-shared/libs/decisions": {},
+  "ab_cloud-libs-shared/libs/decisions-link": {},
+  "ab_cloud-libs-shared/libs/devtools": {},
+  "ab_cloud-libs-shared/libs/disk": {},
+  "ab_cloud-libs-shared/libs/disk-scan": {},
+  "ab_cloud-libs-shared/libs/drive-core-rs": {},
+  "ab_cloud-libs-shared/libs/editor-core": {},
+  "ab_cloud-libs-shared/libs/file-editor": {},
+  "ab_cloud-libs-shared/libs/fin": {},
+  "ab_cloud-libs-shared/libs/firewall": {
+   "ktlint:no-unused-imports": 2
+  },
+  "ab_cloud-libs-shared/libs/fleet-data-client": {},
+  "ab_cloud-libs-shared/libs/fleet-data-provider": {},
+  "ab_cloud-libs-shared/libs/fleet-data-ui": {},
+  "ab_cloud-libs-shared/libs/fleet-endpoints": {},
+  "ab_cloud-libs-shared/libs/fleet-endpoints-android": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/fleet-notify": {},
+  "ab_cloud-libs-shared/libs/fleet-webserver": {},
+  "ab_cloud-libs-shared/libs/fleetconfig-model": {},
+  "ab_cloud-libs-shared/libs/fleetconfigs-agents": {},
+  "ab_cloud-libs-shared/libs/fleetconfigs-logcat": {},
+  "ab_cloud-libs-shared/libs/fleetconfigs-xray": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/gesture": {},
+  "ab_cloud-libs-shared/libs/git-core": {},
+  "ab_cloud-libs-shared/libs/git-repos": {},
+  "ab_cloud-libs-shared/libs/git-sync": {},
+  "ab_cloud-libs-shared/libs/git-ui": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/graph-view": {},
+  "ab_cloud-libs-shared/libs/headless-browser": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/health": {
+   "ktlint:no-unused-imports": 4
+  },
+  "ab_cloud-libs-shared/libs/health-core-rs": {},
+  "ab_cloud-libs-shared/libs/json-canvas": {},
+  "ab_cloud-libs-shared/libs/json-viewer": {},
+  "ab_cloud-libs-shared/libs/kde-connect": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/keyboard": {
+   "detekt:GlobalCoroutineUsage": 5,
+   "ktlint:no-unused-imports": 22
+  },
+  "ab_cloud-libs-shared/libs/launcher-apptabs": {},
+  "ab_cloud-libs-shared/libs/launcher-onehand": {
+   "ktlint:no-unused-imports": 6
+  },
+  "ab_cloud-libs-shared/libs/launcher-zoomies": {},
+  "ab_cloud-libs-shared/libs/light": {},
+  "ab_cloud-libs-shared/libs/local-serve": {},
+  "ab_cloud-libs-shared/libs/location-client": {},
+  "ab_cloud-libs-shared/libs/mail": {
+   "ktlint:no-unused-imports": 2
+  },
+  "ab_cloud-libs-shared/libs/mail-core-rs": {},
+  "ab_cloud-libs-shared/libs/maps": {
+   "ktlint:no-unused-imports": 7
+  },
+  "ab_cloud-libs-shared/libs/media": {
+   "ktlint:no-unused-imports": 16
+  },
+  "ab_cloud-libs-shared/libs/media-viewer": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/ml-l-image": {},
+  "ab_cloud-libs-shared/libs/ml-l-image-ocr": {},
+  "ab_cloud-libs-shared/libs/ml-l-sound": {},
+  "ab_cloud-libs-shared/libs/ml-l-text-mlkit": {},
+  "ab_cloud-libs-shared/libs/ml-l-vision-mlkit": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/ml-l-voice-vosk": {},
+  "ab_cloud-libs-shared/libs/model-catalogue": {},
+  "ab_cloud-libs-shared/libs/mounts": {
+   "detekt:InstanceOfCheckForException": 1
+  },
+  "ab_cloud-libs-shared/libs/net": {},
+  "ab_cloud-libs-shared/libs/nfc": {},
+  "ab_cloud-libs-shared/libs/ocr": {},
+  "ab_cloud-libs-shared/libs/odf": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/ops": {},
+  "ab_cloud-libs-shared/libs/panoramaviewer": {},
+  "ab_cloud-libs-shared/libs/pdf": {
+   "ktlint:no-unused-imports": 2
+  },
+  "ab_cloud-libs-shared/libs/perms": {
+   "ktlint:no-unused-imports": 6
+  },
+  "ab_cloud-libs-shared/libs/proj-home": {},
+  "ab_cloud-libs-shared/libs/rclone": {},
+  "ab_cloud-libs-shared/libs/repo-workspace": {},
+  "ab_cloud-libs-shared/libs/scanner": {
+   "ktlint:no-unused-imports": 20
+  },
+  "ab_cloud-libs-shared/libs/scrollbar": {},
+  "ab_cloud-libs-shared/libs/search": {},
+  "ab_cloud-libs-shared/libs/shared-store": {},
+  "ab_cloud-libs-shared/libs/shell-broker": {},
+  "ab_cloud-libs-shared/libs/shell-client": {},
+  "ab_cloud-libs-shared/libs/shell-rish": {},
+  "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/sysdns": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/text-tools": {},
+  "ab_cloud-libs-shared/libs/theme-background": {},
+  "ab_cloud-libs-shared/libs/tile-grid": {},
+  "ab_cloud-libs-shared/libs/torrent": {},
+  "ab_cloud-libs-shared/libs/translate": {
+   "ktlint:no-unused-imports": 12
+  },
+  "ab_cloud-libs-shared/libs/ui-icons": {},
+  "ab_cloud-libs-shared/libs/ui-kit": {},
+  "ab_cloud-libs-shared/libs/ui-nav-bars": {
+   "ktlint:no-unused-imports": 90
+  },
+  "ab_cloud-libs-shared/libs/updater": {
+   "ktlint:no-unused-imports": 16
+  },
+  "ab_cloud-libs-shared/libs/usb-drive": {},
+  "ab_cloud-libs-shared/libs/voice": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/wallet": {
+   "ktlint:no-unused-imports": 3
+  },
+  "ab_cloud-libs-shared/libs/watchdog": {},
+  "ab_cloud-libs-shared/libs/web-core": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ab_cloud-libs-shared/libs/webserver": {},
+  "ab_cloud-libs-shared/libs/wifi": {
+   "ktlint:no-unused-imports": 2
+  },
+  "ab_cloud-libs-shared/libs/writer-core": {},
+  "ab_cloud-libs-shared/libs/writer-ui": {
+   "ktlint:no-unused-imports": 24
+  },
+  "ab_cloud-libs-shared/libs/wysiwyg": {},
+  "ac_c3-morpheus": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ac_c3-watchdog": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ac_c3-watchtower": {},
+  "ac_cloud-browser": {
+   "ktlint:no-unused-imports": 9
+  },
+  "ac_cloud-browser/web": {},
+  "ac_cloud-c3": {
+   "ktlint:no-unused-imports": 17
+  },
+  "ac_cloud-c3-webserver": {
+   "detekt:InstanceOfCheckForException": 1,
+   "ktlint:no-semi": 1,
+   "ktlint:no-unused-imports": 2
+  },
+  "ac_cloud-calc": {
+   "ktlint:no-unused-imports": 22
+  },
+  "ac_cloud-camera": {
+   "detekt:InstanceOfCheckForException": 3,
+   "detekt:PrintStackTrace": 4,
+   "ktlint:no-semi": 3,
+   "ktlint:no-unused-imports": 10
+  },
+  "ac_cloud-camera/web": {},
+  "ac_cloud-canvas": {
+   "ktlint:no-unused-imports": 6
+  },
+  "ac_cloud-chat": {
+   "detekt:GlobalCoroutineUsage": 1,
+   "detekt:PrintStackTrace": 58,
+   "ktlint:no-semi": 1,
+   "ktlint:no-unused-imports": 4
+  },
+  "ac_cloud-code": {
+   "detekt:NotImplementedDeclaration": 4,
+   "ktlint:no-unused-imports": 1
+  },
+  "ac_cloud-code/web": {},
+  "ac_cloud-contacts": {},
+  "ac_cloud-dialer": {
+   "ktlint:no-semi": 2,
+   "ktlint:no-unused-imports": 8
+  },
+  "ac_cloud-dialer/web": {},
+  "ac_cloud-drive": {
+   "detekt:InstanceOfCheckForException": 10,
+   "ktlint:no-unused-imports": 153
+  },
+  "ac_cloud-drive/web": {},
+  "ac_cloud-gallery": {
+   "detekt:DuplicateCaseInWhenExpression": 2,
+   "detekt:GlobalCoroutineUsage": 6,
+   "detekt:PrintStackTrace": 12,
+   "detekt:UnconditionalJumpStatementInLoop": 1,
+   "ktlint:no-semi": 1,
+   "ktlint:no-unused-imports": 267,
+   "ktlint:parse-or-internal-error": 1
+  },
+  "ac_cloud-keyboard": {
+   "ktlint:no-unused-imports": 4
+  },
+  "ac_cloud-kg-store": {
+   "ktlint:no-unused-imports": 6
+  },
+  "ac_cloud-mail": {
+   "detekt:InstanceOfCheckForException": 19,
+   "ktlint:no-unused-imports": 111
+  },
+  "ac_cloud-matrix": {
+   "detekt:NotImplementedDeclaration": 84,
+   "ktlint:no-unused-imports": 2,
+   "ktlint:parse-or-internal-error": 1
+  },
+  "ac_cloud-me": {
+   "ktlint:no-unused-imports": 25,
+   "ktlint:parse-or-internal-error": 1
+  },
+  "ac_cloud-me/web": {},
+  "ac_cloud-media-center": {
+   "ktlint:no-semi": 5
+  },
+  "ac_cloud-myterminal": {
+   "detekt:InstanceOfCheckForException": 1,
+   "ktlint:no-unused-imports": 4
+  },
+  "ac_cloud-myterminal/web": {},
+  "ac_cloud-nav": {
+   "ktlint:no-unused-imports": 13,
+   "ktlint:parse-or-internal-error": 1
+  },
+  "ac_cloud-nav/web": {},
+  "ac_cloud-news": {
+   "ktlint:no-unused-imports": 5
+  },
+  "ac_cloud-news/web": {},
+  "ac_cloud-nix-on-droid": {},
+  "ac_cloud-notes": {
+   "detekt:InstanceOfCheckForException": 3,
+   "ktlint:no-semi": 2,
+   "ktlint:no-unused-imports": 10
+  },
+  "ac_cloud-notes/web": {},
+  "ac_cloud-office": {},
+  "ac_cloud-office/web": {},
+  "ac_cloud-search": {
+   "ktlint:no-unused-imports": 61
+  },
+  "ac_cloud-search/web": {
+   "ktlint:no-unused-imports": 8
+  },
+  "ac_cloud-shopping": {},
+  "ac_cloud-store": {
+   "detekt:UnconditionalJumpStatementInLoop": 1,
+   "ktlint:no-unused-imports": 2
+  },
+  "ac_cloud-store/web": {},
+  "ac_cloud-superintel": {
+   "ktlint:no-unused-imports": 2
+  },
+  "ac_cloud-tasks": {
+   "ktlint:no-unused-imports": 9
+  },
+  "ac_cloud-termux": {},
+  "ac_cloud-tools-small-llms": {
+   "ktlint:no-unused-imports": 6
+  },
+  "ac_cloud-tools-small-llms/web": {},
+  "ac_cloud-vault": {
+   "detekt:NotImplementedDeclaration": 1
+  },
+  "ac_cloud-vault/web": {},
+  "ac_cloud-wallet": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ac_cloud-wallet/web": {},
+  "ac_cloud-wiki": {
+   "ktlint:no-unused-imports": 1
+  },
+  "ad_CG-Omniverse": {
+   "ktlint:no-semi": 1,
+   "ktlint:no-unused-imports": 3
+  },
+  "ad_Capital-Stack-FinTerminal": {
+   "ktlint:no-unused-imports": 3
+  },
+  "ad_Hardtech-BioMed": {},
+  "ad_Hardtech-CAD": {
+   "ktlint:no-unused-imports": 3
+  },
+  "c_devices/garmin-watchface": {}
+ }
+}

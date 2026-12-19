@@ -1,0 +1,53 @@
+name: "pre-build lint ratchet — every rolled-out app and lib passes ktlint + detekt against its shrink-only baseline (#2208 P1c)"
+
+# The ship workflows' lint job warns on a stale baseline (a fix must not block a ship); this one FAILS on it, so the baseline
+# follows every fix (run cloud-android-prebuild-lint.py android --update --workflow <ship workflow>, commit lint-baselines.json).
+# It scans each directory once (about 200), proves the whole rollout is green in the CI environment, and runs the injector's
+# and the runner's testers. Daily, on a lint-tool change, and on demand. 8 minutes is the hard cap.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "1_cicd/src/actions/install-pinned-tools/**"
+      - "1_cicd/src/cicd/prebuild-lint-ratchet.yml"
+      - "1_cicd/src/data/lint-baselines.json"
+      - "1_cicd/src/data/lint-fleet.json"
+      - "1_cicd/src/data/lint/**"
+      - "1_cicd/src/scripts/cloud-android-lint-inject.py"
+      - "1_cicd/src/scripts/cloud-android-prebuild-lint.py"
+      - "1_cicd/src/scripts/test/prebuild-lint.test.sh"
+      - "1_cicd/src/templates/_lint.yml.in"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: prebuild-lint-ratchet-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  ratchet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The injector and the runner go red on each planted mutant
+        run: bash 1_cicd/src/scripts/test/prebuild-lint.test.sh
+      - name: Install ktlint and detekt (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: ktlint detekt
+      - name: Every rolled-out directory is at its baseline (new findings and stale ceilings are red)
+        run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py all

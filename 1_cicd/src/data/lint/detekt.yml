@@ -1,0 +1,41 @@
+build:
+  maxIssues: -1
+config:
+  validation: false
+processors:
+  active: false
+console-reports:
+  active: false
+coroutines:
+  active: true
+  GlobalCoroutineUsage: {active: true}
+  RedundantSuspendModifier: {active: true}
+  SleepInsteadOfDelay: {active: true}
+  SuspendFunWithFlowReturnType: {active: true}
+  SuspendFunSwallowedCancellation: {active: true}
+  InjectDispatcher: {active: false}
+exceptions:
+  active: true
+  ReturnFromFinally: {active: true}
+  ThrowingExceptionFromFinally: {active: true}
+  ThrowingExceptionInMain: {active: true}
+  ExceptionRaisedInUnexpectedLocation: {active: true}
+  PrintStackTrace: {active: true}
+  InstanceOfCheckForException: {active: true}
+  NotImplementedDeclaration: {active: true}
+  ThrowingNewInstanceOfSameException: {active: true}
+  RethrowCaughtException: {active: true}
+  SwallowedException: {active: false}
+  TooGenericExceptionCaught: {active: false}
+potential-bugs:
+  active: true
+  DuplicateCaseInWhenExpression: {active: true}
+  EqualsAlwaysReturnsTrueOrFalse: {active: true}
+  EqualsWithHashCodeExist: {active: true}
+  ExplicitGarbageCollectionCall: {active: true}
+  UnreachableCode: {active: true}
+  UnconditionalJumpStatementInLoop: {active: true}
+  UselessPostfixExpression: {active: true}
+  LateinitUsage: {active: false}
+  UnsafeCallOnNullableType: {active: false}
+  CastToNullableType: {active: false}

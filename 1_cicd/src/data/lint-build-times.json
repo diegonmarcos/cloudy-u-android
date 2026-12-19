@@ -1,0 +1,350 @@
+{
+ "_doc": "#2208 P1c: median wall minutes of the last 30 successful runs per build workflow (gh api actions/workflows/<file>/runs, 2026-12-19). Orders the lint rollout; includes queue time.",
+ "workflows": {
+  "ship-c3-morpheus.yml": {
+   "runs": 30,
+   "median_min": 19.1,
+   "max_min": 47.0
+  },
+  "ship-c3-watchdog.yml": {
+   "runs": 30,
+   "median_min": 19.0,
+   "max_min": 49.7
+  },
+  "ship-c3-watchtower.yml": {
+   "runs": 30,
+   "median_min": 22.2,
+   "max_min": 44.6
+  },
+  "ship-capital-stack-finterminal.yml": {
+   "runs": 30,
+   "median_min": 21.6,
+   "max_min": 47.9
+  },
+  "ship-cg-omniverse.yml": {
+   "runs": 30,
+   "median_min": 19.1,
+   "max_min": 45.5
+  },
+  "ship-cloud-browser-wasm.yml": {
+   "runs": 30,
+   "median_min": 10.4,
+   "max_min": 21.1
+  },
+  "ship-cloud-browser.yml": {
+   "runs": 30,
+   "median_min": 32.6,
+   "max_min": 56.4
+  },
+  "ship-cloud-c3-webserver.yml": {
+   "runs": 30,
+   "median_min": 29.1,
+   "max_min": 67.2
+  },
+  "ship-cloud-c3.yml": {
+   "runs": 30,
+   "median_min": 17.0,
+   "max_min": 27.8
+  },
+  "ship-cloud-calc.yml": {
+   "runs": 30,
+   "median_min": 38.8,
+   "max_min": 76.5
+  },
+  "ship-cloud-camera-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.0,
+   "max_min": 29.3
+  },
+  "ship-cloud-camera.yml": {
+   "runs": 30,
+   "median_min": 31.5,
+   "max_min": 68.2
+  },
+  "ship-cloud-canvas.yml": {
+   "runs": 30,
+   "median_min": 22.8,
+   "max_min": 56.9
+  },
+  "ship-cloud-chat.yml": {
+   "runs": 30,
+   "median_min": 34.7,
+   "max_min": 59.0
+  },
+  "ship-cloud-code-wasm.yml": {
+   "runs": 30,
+   "median_min": 12.6,
+   "max_min": 29.9
+  },
+  "ship-cloud-code.yml": {
+   "runs": 30,
+   "median_min": 35.2,
+   "max_min": 78.1
+  },
+  "ship-cloud-contacts.yml": {
+   "runs": 30,
+   "median_min": 18.5,
+   "max_min": 48.5
+  },
+  "ship-cloud-dialer-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.3,
+   "max_min": 26.3
+  },
+  "ship-cloud-dialer.yml": {
+   "runs": 30,
+   "median_min": 31.3,
+   "max_min": 74.5
+  },
+  "ship-cloud-drive-wasm.yml": {
+   "runs": 30,
+   "median_min": 11.4,
+   "max_min": 25.9
+  },
+  "ship-cloud-drive.yml": {
+   "runs": 30,
+   "median_min": 31.5,
+   "max_min": 52.4
+  },
+  "ship-cloud-gallery.yml": {
+   "runs": 30,
+   "median_min": 49.0,
+   "max_min": 90.2
+  },
+  "ship-cloud-keyboard-libs.yml": {
+   "runs": 30,
+   "median_min": 13.6,
+   "max_min": 48.5
+  },
+  "ship-cloud-keyboard.yml": {
+   "runs": 30,
+   "median_min": 46.9,
+   "max_min": 105.0
+  },
+  "ship-cloud-kg-store.yml": {
+   "runs": 30,
+   "median_min": 18.4,
+   "max_min": 43.9
+  },
+  "ship-cloud-libs.yml": {
+   "runs": 30,
+   "median_min": 10.6,
+   "max_min": 35.5
+  },
+  "ship-cloud-mail.yml": {
+   "runs": 30,
+   "median_min": 29.6,
+   "max_min": 67.0
+  },
+  "ship-cloud-matrix.yml": {
+   "runs": 30,
+   "median_min": 35.1,
+   "max_min": 72.3
+  },
+  "ship-cloud-me-wasm.yml": {
+   "runs": 30,
+   "median_min": 7.3,
+   "max_min": 34.4
+  },
+  "ship-cloud-me.yml": {
+   "runs": 30,
+   "median_min": 16.6,
+   "max_min": 37.6
+  },
+  "ship-cloud-media-center.yml": {
+   "runs": 30,
+   "median_min": 28.4,
+   "max_min": 53.7
+  },
+  "ship-cloud-myterminal-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.5,
+   "max_min": 30.3
+  },
+  "ship-cloud-myterminal.yml": {
+   "runs": 30,
+   "median_min": 23.0,
+   "max_min": 49.6
+  },
+  "ship-cloud-nav-wasm.yml": {
+   "runs": 30,
+   "median_min": 11.4,
+   "max_min": 23.4
+  },
+  "ship-cloud-nav.yml": {
+   "runs": 30,
+   "median_min": 23.5,
+   "max_min": 53.9
+  },
+  "ship-cloud-news-wasm.yml": {
+   "runs": 30,
+   "median_min": 11.0,
+   "max_min": 24.0
+  },
+  "ship-cloud-news.yml": {
+   "runs": 30,
+   "median_min": 21.1,
+   "max_min": 46.6
+  },
+  "ship-cloud-nix-on-droid.yml": {
+   "runs": 30,
+   "median_min": 59.5,
+   "max_min": 84.5
+  },
+  "ship-cloud-notes-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.6,
+   "max_min": 27.1
+  },
+  "ship-cloud-notes.yml": {
+   "runs": 30,
+   "median_min": 60.5,
+   "max_min": 95.1
+  },
+  "ship-cloud-office-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.4,
+   "max_min": 24.4
+  },
+  "ship-cloud-office.yml": {
+   "runs": 30,
+   "median_min": 21.1,
+   "max_min": 41.0
+  },
+  "ship-cloud-search-wasm.yml": {
+   "runs": 30,
+   "median_min": 8.1,
+   "max_min": 29.1
+  },
+  "ship-cloud-search.yml": {
+   "runs": 30,
+   "median_min": 27.6,
+   "max_min": 54.1
+  },
+  "ship-cloud-shopping.yml": {
+   "runs": 30,
+   "median_min": 22.5,
+   "max_min": 52.9
+  },
+  "ship-cloud-store-wasm.yml": {
+   "runs": 30,
+   "median_min": 15.0,
+   "max_min": 31.4
+  },
+  "ship-cloud-store.yml": {
+   "runs": 30,
+   "median_min": 33.7,
+   "max_min": 60.5
+  },
+  "ship-cloud-superapp.yml": {
+   "runs": 30,
+   "median_min": 25.6,
+   "max_min": 54.8
+  },
+  "ship-cloud-superintel.yml": {
+   "runs": 30,
+   "median_min": 20.9,
+   "max_min": 53.3
+  },
+  "ship-cloud-tasks.yml": {
+   "runs": 30,
+   "median_min": 19.8,
+   "max_min": 50.8
+  },
+  "ship-cloud-termux.yml": {
+   "runs": 30,
+   "median_min": 63.9,
+   "max_min": 112.7
+  },
+  "ship-cloud-tools-small-llms-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.3,
+   "max_min": 33.6
+  },
+  "ship-cloud-tools-small-llms.yml": {
+   "runs": 30,
+   "median_min": 18.1,
+   "max_min": 41.3
+  },
+  "ship-cloud-vault-wasm.yml": {
+   "runs": 30,
+   "median_min": 7.9,
+   "max_min": 21.4
+  },
+  "ship-cloud-vault.yml": {
+   "runs": 30,
+   "median_min": 44.5,
+   "max_min": 94.2
+  },
+  "ship-cloud-wallet-wasm.yml": {
+   "runs": 30,
+   "median_min": 9.1,
+   "max_min": 26.1
+  },
+  "ship-cloud-wallet.yml": {
+   "runs": 30,
+   "median_min": 19.0,
+   "max_min": 40.1
+  },
+  "ship-cloud-wiki.yml": {
+   "runs": 30,
+   "median_min": 18.4,
+   "max_min": 32.0
+  },
+  "ship-firestack-aar.yml": {
+   "runs": 7,
+   "median_min": 3.2,
+   "max_min": 8.5
+  },
+  "ship-garmin-watchface.yml": {
+   "runs": 0,
+   "median_min": null,
+   "max_min": null
+  },
+  "ship-hardtech-biomed.yml": {
+   "runs": 30,
+   "median_min": 18.8,
+   "max_min": 48.6
+  },
+  "ship-hardtech-cad.yml": {
+   "runs": 30,
+   "median_min": 17.8,
+   "max_min": 44.2
+  },
+  "ship-lib-calc-native.yml": {
+   "runs": 7,
+   "median_min": 10.2,
+   "max_min": 42.3
+  },
+  "ship-superapp-data-regen.yml": {
+   "runs": 30,
+   "median_min": 1.4,
+   "max_min": 5.8
+  },
+  "ship-termux-boot.yml": {
+   "runs": 25,
+   "median_min": 2.2,
+   "max_min": 19.3
+  },
+  "build-engines-16k.yml": {
+   "runs": 1,
+   "median_min": 3.8,
+   "max_min": 3.8
+  },
+  "build-nixdroid-bootstrap.yml": {
+   "runs": 3,
+   "median_min": 2.2,
+   "max_min": 13.5
+  },
+  "build-unison-static.yml": {
+   "runs": 1,
+   "median_min": 0.9,
+   "max_min": 0.9
+  },
+  "screenshot-baseline.yml": {
+   "runs": 30,
+   "median_min": 22.4,
+   "max_min": 51.2
+  }
+ }
+}
