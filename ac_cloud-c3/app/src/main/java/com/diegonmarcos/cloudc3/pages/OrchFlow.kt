@@ -25,6 +25,8 @@ object OrchFlow {
         val stages: List<Stage>, val pipelines: List<Pipeline>, val runsPerRepo: Int, val staleAfterMin: Int,
         /** #2210 the repos the Commits page reads, the commits a page and how many pages "Load more" may add. */
         val commitRepos: List<String> = emptyList(), val commitPageSize: Int = 30, val commitPagesMax: Int = 5,
+        /** #2208 the caddy route of data/routing_decl.json that serves Dagu; its mesh upstream is the first leg the Stores pages read it from. */
+        val daguRoute: String = "",
     )
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -38,7 +40,7 @@ object OrchFlow {
             o.objs("stages").map { Stage(it.s("id"), it.s("label"), it.list("from"), it.s("open")) },
             o.objs("pipelines").map { Pipeline(it.s("id"), it.s("label"), it.s("repo"), it.s("dagu") == "true", it.list("stages")) },
             o.s("runs_per_repo").toIntOrNull() ?: 30, o.s("stale_after_minutes").toIntOrNull() ?: 1440,
-            o.list("commit_repos"), o.s("commit_page_size").toIntOrNull() ?: 30, o.s("commit_pages_max").toIntOrNull() ?: 5,
+            o.list("commit_repos"), o.s("commit_page_size").toIntOrNull() ?: 30, o.s("commit_pages_max").toIntOrNull() ?: 5, o.s("dagu_route"),
         )
     }
 

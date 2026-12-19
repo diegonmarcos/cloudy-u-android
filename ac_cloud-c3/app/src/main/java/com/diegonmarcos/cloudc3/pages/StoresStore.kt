@@ -109,16 +109,14 @@ object StoresStore {
     }
 
     /** The Dagu DAG list with each DAG's last run and the recent runs, as one JSON object; needs the Dagu sign-in (DaguPrefs). */
-    /** #2208 the host the fleet declares for Dagu (data/routing_decl.json caddy route c3-dagu): its mesh upstream is the first leg, tried with NO token (the server trusts the WireGuard source). */
-    const val DAGU_ROUTE_HOST = "c3-dagu.diegonmarcos.com"
-
+    /** #2208 the Dagu route is declared in data/orch_flow.json (dagu_route, a caddy route of data/routing_decl.json): its mesh upstream is the first leg, tried with NO token (the server trusts the WireGuard source). */
     /** The legs to read Dagu from, mesh first with no bearer, then the public server with the bearer the app already holds (when it holds one). */
     fun daguLegs(upstream: String?, publicUrl: String, bearer: String): List<Pair<String, String>> =
         listOfNotNull(upstream?.takeIf { it.isNotBlank() }?.let { "http://$it" to "" }, publicUrl.takeIf { it.isNotBlank() && bearer.isNotBlank() }?.let { it to bearer })
 
     private suspend fun fetchDagu(ctx: Context): Pair<String?, String?> = withContext(Dispatchers.IO) {
         val p = DaguPrefs(ctx)
-        val upstream = runCatching { Declarations.routingDecl.caddy.routes.firstOrNull { it.host == DAGU_ROUTE_HOST }?.upstream }.getOrNull()
+        val upstream = runCatching { Declarations.routingDecl.caddy.routes.firstOrNull { it.host == Declarations.orchFlow.daguRoute }?.upstream }.getOrNull()
         val legs = daguLegs(upstream, p.serverUrl, p.bearerToken)
         if (legs.isEmpty()) return@withContext null to "Dagu: no route declared and not signed in"
         val why = mutableListOf<String>()

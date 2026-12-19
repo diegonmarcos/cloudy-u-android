@@ -266,7 +266,7 @@ class StoresBoardTest {
         assertEquals(listOf("http://10.0.0.6:8070" to "", "https://dagu.example.org" to "tok"), StoresStore.daguLegs("10.0.0.6:8070", "https://dagu.example.org", "tok"))
         assertEquals("no route declared and no bearer: nothing to try", emptyList<Pair<String, String>>(), StoresStore.daguLegs(null, "https://dagu.example.org", ""))
         val decl = com.diegonmarcos.cloudc3.pages.DeclEdit.parse(File(appDir(), "data/routing_decl.json").readText())
-        assertTrue("the Dagu route is declared with a mesh upstream", decl.caddy.routes.any { it.host == StoresStore.DAGU_ROUTE_HOST && it.upstream.isNotBlank() })
+        assertTrue("the Dagu route is declared with a mesh upstream", decl.caddy.routes.any { it.host == OrchFlow.parse(File(appDir(), "data/orch_flow.json").readText()).daguRoute && it.upstream.isNotBlank() })
     }
 
     // ── #2210 Actions by Group > Category ───────────────────────────────────
