@@ -202,4 +202,19 @@ class OrchOpsReorgTest {
         assertEquals("#2206 Alerts keeps only the six channel pages", listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), ops.pages.first { it.id == "alerts" }.pages.map { it.id })
         assertFalse("no Ops entry duplicates the name Observability beside its page", ops.pages.any { it.label == "Observability" })
     }
+
+    /**
+     * #2209 the SuperApp's Setup C3 quickmarks open `extapp:cloud-c3#page:<section>/<page>`; MainActivity resolves the id after the slash with
+     * [C3Nav.resolve] (same seam as every shortcut). These six targets are the contract: a renamed id must stay a declared alias.
+     */
+    @Test
+    fun `#2209 the six Setup C3 deep links resolve to their section and page`() {
+        mapOf(
+            "page:infra/providers" to Target("infra", "providers"), "page:network/vpn_health" to Target("network", "vpn_health"),
+            "page:projects/prj-home" to Target("projects", "prj-home"), "page:topology/topo_net_all" to Target("topology", "topo_net_all"),
+            "page:stores/stores_commits" to Target("stores", "stores_commits"), "page:ops/alerts" to Target("ops", "alerts"),
+        ).forEach { (uri, want) ->
+            assertEquals(uri, want, C3Nav.resolve(nav, aliases, uri.removePrefix("page:").substringBefore('#').substringAfter('/')))
+        }
+    }
 }
