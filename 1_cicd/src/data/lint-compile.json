@@ -80,6 +80,25 @@
     "env": {
      "java": "21"
     }
+   },
+   "ac_cloud-dialer": {
+    "fork": "dialer"
+   },
+   "ac_cloud-mail": {
+    "fork": "mail",
+    "env": {
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android",
+      "x86_64-linux-android"
+     ]
+    }
+   },
+   "ac_cloud-keyboard": {
+    "env": {
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125",
+     "gradle": "8.14"
+    }
    }
   }
  },
