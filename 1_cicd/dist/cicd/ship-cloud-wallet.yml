@@ -166,9 +166,29 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-wallet
+  lint_android:
+    name: "Pre-build Android Lint: ac_cloud-wallet"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-wallet
+      - name: lintDebug against the checked-in shrink-only baseline (1_cicd/src/data/lint-baselines, lint-android-ceiling.json)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh ac_cloud-wallet
   # ── end LINT-MANAGED ──
   build_and_publish:
-    needs: [lint, lint_compile]  # lint-managed
+    needs: [lint, lint_compile, lint_android]  # lint-managed
     name: "Build APK + Push (${{ matrix.abi }})"
     runs-on: ubuntu-latest
     timeout-minutes: 30

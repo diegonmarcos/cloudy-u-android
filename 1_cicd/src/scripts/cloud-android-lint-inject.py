@@ -37,6 +37,27 @@ COMPILE = """  # compile has its OWN job, parallel to the style lint: each gates
           GITHUB_ACTOR: ${{ github.actor }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh @@APP@@
 """
+LINTJOB = """  lint_android:
+    name: "Pre-build Android Lint: @@APP@@"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: @@APP@@
+      - name: lintDebug against the checked-in shrink-only baseline (1_cicd/src/data/lint-baselines, lint-android-ceiling.json)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh @@APP@@
+"""
 JSJOB = """  lint_js:
     name: "Pre-build JS/TS lint: @@APP@@"
     runs-on: ubuntu-latest
@@ -136,7 +157,12 @@ def render(root, cfg, tmpl, name, lines):
     if app in cfg.get("js", {}):
         js = JSJOB.replace("@@APP@@", app)
         jobs.append("lint_js")
+    lj = ""
+    if app in (cfg.get("lintdebug") or {}).get("android", []):
+        lj = LINTJOB.replace("@@APP@@", app)
+        jobs.append("lint_android")
     needs = "    needs: [%s]  # lint-managed" % ", ".join(jobs)
+    tmpl = tmpl.replace("@@LINTJOB@@\n", lj)
     tmpl = tmpl.replace("@@JSJOB@@\n", js)
     block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
     out = []

@@ -144,5 +144,13 @@
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
   "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
+ },
+ "lintdebug": {
+  "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
+  "android": [
+   "ac_cloud-contacts",
+   "ac_cloud-tasks",
+   "ac_cloud-wallet"
+  ]
  }
 }

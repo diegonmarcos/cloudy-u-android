@@ -21,4 +21,5 @@
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow @@WORKFLOW@@
 @@COMPILE@@
 @@JSJOB@@
+@@LINTJOB@@
   # ── end LINT-MANAGED ──
