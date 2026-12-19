@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ac_cloud-calc, ac_cloud-canvas, ac_cloud-camera, ac_cloud-contacts, ac_cloud-dialer, ac_cloud-gallery, ac_cloud-keyboard, ac_cloud-kg-store, ac_cloud-mail, ac_cloud-matrix, ac_cloud-me, ac_cloud-myterminal, ac_cloud-nav, ac_cloud-news, ac_cloud-nix-on-droid, ac_cloud-search, ac_cloud-shopping, ac_cloud-store, ac_cloud-superintel, ac_cloud-tasks, ac_cloud-termux, ac_cloud-tools-small-llms, ac_cloud-vault, ac_cloud-wallet, ac_cloud-wiki, ad_CG-Omniverse, ad_Capital-Stack-FinTerminal, ad_Hardtech-BioMed, ad_Hardtech-CAD]
+        app: [ac_c3-morpheus, ac_c3-watchdog, ac_c3-watchtower, ac_cloud-calc, ac_cloud-canvas, ac_cloud-camera, ac_cloud-contacts, ac_cloud-dialer, ac_cloud-gallery, ac_cloud-keyboard, ac_cloud-kg-store, ac_cloud-mail, ac_cloud-matrix, ac_cloud-me, ac_cloud-myterminal, ac_cloud-nav, ac_cloud-news, ac_cloud-nix-on-droid, ac_cloud-search, ac_cloud-shopping, ac_cloud-store, ac_cloud-superintel, ac_cloud-tasks, ac_cloud-termux, ac_cloud-tools-small-llms, ac_cloud-vault, ac_cloud-wallet, ac_cloud-wiki, ad_CG-Omniverse, ad_Capital-Stack-FinTerminal, ad_Hardtech-BioMed, ad_Hardtech-CAD]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
