@@ -26,6 +26,8 @@ sleep 15
 dump start
 if pt=$($UI tap "$OUT/start.xml" "Skip" exact); then adb shell input tap $pt; sleep 4; fi
 dump bar
+# #2203 design: Video left the bottom bar (Sender, Proj, Pipes, Home, Task, Contacts, Chat); it is reached from a Home tile only.
+[ "$($UI count "$OUT/bar.xml" "Video" 2>/dev/null || echo 0)" -eq 0 ] || fail "Video is on the bottom bar: #2203 removed it (Home tile only)"
 pt=$($UI tap "$OUT/bar.xml" "Home" exact) || { fail "no Home item on the bottom bar"; exit 1; }
 adb shell input tap $pt
 sleep 8
