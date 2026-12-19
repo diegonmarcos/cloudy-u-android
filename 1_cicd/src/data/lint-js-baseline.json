@@ -1,3 +1,25 @@
 {
- "_doc": "#2208 P1c: shrink-only JS/TS lint baseline ({app|rule: count}); learned from the first CI run of prebuild-js-lint-check.yml, then only lowered."
+ "_doc": "#2208 P1c: shrink-only JS/TS lint baseline ({app|rule: count}); learned from the first CI run of prebuild-js-lint-check.yml (run 50477136305), then only lowered.",
+ "ac_cloud-chat|@typescript-eslint/no-explicit-any": 1063,
+ "ac_cloud-chat|func-call-spacing": 1,
+ "ac_cloud-chat|header/header": 7,
+ "ac_cloud-chat|import/order": 27,
+ "ac_cloud-chat|lines-around-comment": 4,
+ "ac_cloud-chat|max-lines": 16,
+ "ac_cloud-chat|max-nested-callbacks": 8,
+ "ac_cloud-chat|multiline-ternary": 24,
+ "ac_cloud-chat|no-await-in-loop": 2,
+ "ac_cloud-chat|no-duplicate-imports": 1,
+ "ac_cloud-chat|no-multi-spaces": 1,
+ "ac_cloud-chat|no-prototype-builtins": 4,
+ "ac_cloud-chat|no-spaced-func": 1,
+ "ac_cloud-chat|no-warning-comments": 19,
+ "ac_cloud-chat|object-property-newline": 24,
+ "ac_cloud-chat|object-shorthand": 1,
+ "ac_cloud-chat|parse-error": 75,
+ "ac_cloud-chat|prefer-const": 3,
+ "ac_cloud-chat|react-hooks/exhaustive-deps": 1,
+ "ac_cloud-chat|react/no-array-index-key": 1,
+ "ac_cloud-chat|react/no-unused-prop-types": 11,
+ "ac_cloud-code|lint/style/useNumberNamespace": 4
 }
