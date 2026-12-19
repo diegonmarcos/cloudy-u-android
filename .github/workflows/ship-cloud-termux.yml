@@ -465,8 +465,6 @@ jobs:
         env:
           BYPASS_NIX: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_CREATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_SHA: ${{ github.sha }}
         run: ./build.sh gh-release-fork "$FORK"
 
@@ -484,6 +482,15 @@ jobs:
         run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-termux" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' }}" "${{ github.event_name }}"
       # ── end MANAGED-PUBLISH-GUARD ──
 
+
+      - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
+        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') != '' }}
+        continue-on-error: true
+        uses: ./.github/actions/publish-ghcr
+        with:
+          kind: oras
+          name: cloud-lib-rootfs-termux
+          file: ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk
 
       - name: Stamp source identity on the published assets
         if: steps.gate.outputs.skip != 'true'

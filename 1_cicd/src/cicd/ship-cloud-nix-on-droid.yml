@@ -4,10 +4,9 @@ name: "Ship → Cloud Nix-on-Droid (build + attach to GH Release)"
 # Engine: 1_cicd/src/scripts/cloud-nix-on-droid-fork-engine.sh (copied as ac_cloud-nix-on-droid/build.sh).
 # Per-app build.json at ac_cloud-nix-on-droid/build.json.
 #
-# GHCR (#2178, owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io): the APK and the rootfs companion are
-# also pushed to ghcr.io/diegonmarcos/cloud-nixdroid and cloud-lib-rootfs-nixdroid. An absent package is created with
-# GITHUB_TOKEN (GHCR_CREATE_TOKEN), which links it to this public repo so it is born public; the engine's _ghcr_gate_public
-# proves an anonymous pull. The GH Release stays the required channel.
+# GHCR (#2178, owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io). The APK and the rootfs companion go
+# out through ./.github/actions/publish-ghcr: the workflow's own GITHUB_TOKEN plus the source label link the package to this
+# public repo, so it is born public, and the module proves an anonymous pull. The GH Release stays the required channel.
 
 on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
@@ -116,7 +115,7 @@ on:
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write   # gh release upload
-  packages: write   # ghcr push (oras): #2178 every artifact of a public repo is public on ghcr.io
+  packages: write   # ghcr publish through ./.github/actions/publish-ghcr (#2178)
 
 concurrency:
   group: ship-cloud-nix-on-droid-${{ github.ref }}
@@ -363,23 +362,6 @@ jobs:
 
       # Rolling 'latest': /releases/latest/download/cloud-nixdroid.apk is the
       # stable install URL the constellation points at.
-      - name: Login to GHCR
-        if: steps.gate.outputs.skip != 'true'
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" \
-            | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      - name: Publish fork APK to GHCR (public)
-        if: steps.gate.outputs.skip != 'true'
-        working-directory: ${{ env.WORK_DIR }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_CREATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
-          BYPASS_NIX: "1"
-          GITHUB_SHA: ${{ github.sha }}
-        run: ./build.sh publish-fork "$FORK"
-
       - name: Publish APK to rolling 'latest' release (stable install URL)
         id: publish
         # `success()` removed, not lost: GitHub applies it implicitly to any `if:`
@@ -393,8 +375,6 @@ jobs:
         env:
           BYPASS_NIX: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_CREATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_SHA: ${{ github.sha }}
         run: ./build.sh gh-release-fork "$FORK"
 
@@ -412,6 +392,24 @@ jobs:
         run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-nix-on-droid" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' }}" "${{ github.event_name }}"
       # ── end MANAGED-PUBLISH-GUARD ──
 
+
+      - name: Publish APK to GHCR (public, through the publish module)
+        if: ${{ steps.gate.outputs.skip != 'true' }}
+        uses: ./.github/actions/publish-ghcr
+        with:
+          kind: oras
+          name: cloud-nixdroid
+          file: ${{ env.WORK_DIR }}/dist/${{ matrix.abi == 'arm64' && 'cloud-nixdroid.apk' || 'cloud-nixdroid-x86_64.apk' }}
+          tags: ${{ matrix.abi == 'arm64' && '' || 'latest-x86_64' }}
+
+      - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
+        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') != '' }}
+        continue-on-error: true
+        uses: ./.github/actions/publish-ghcr
+        with:
+          kind: oras
+          name: cloud-lib-rootfs-nixdroid
+          file: ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk
 
       - name: Stamp source identity on the published assets
         if: steps.gate.outputs.skip != 'true'
