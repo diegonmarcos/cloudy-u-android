@@ -485,7 +485,7 @@ interface EmailDao {
 
     /**
      * Oldest cached row that is its thread's newest within the mailbox (anchor for the next older
-     * (#2196: ONE grouped pass over the mailbox's rows, not a correlated MAX per row, which was quadratic and ran 750 s over a 1.9 GB store;
+     * (#2203: ONE grouped pass over the mailbox's rows, not a correlated MAX per row, which was quadratic and ran 750 s over a 1.9 GB store;
      * the bare `id` is the row holding the group's MAX(sortKey)).
      */
     @Query(
