@@ -1,3 +1,4 @@
+import java.io.File
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -45,8 +46,8 @@ val genDocs by tasks.registering {
     doLast {
         val slurp = JsonSlurper()
         val ui = (slurp.parse(build) as Map<*, *>)["ui"] as Map<*, *>
-        fun text(name: String) = java.io.File(data, name).also { check(it.exists()) { "missing data/$name" } }.readText()
-        fun obj(name: String) = slurp.parse(java.io.File(data, name))
+        fun text(name: String) = File(data, name).also { check(it.exists()) { "missing data/$name" } }.readText()
+        fun obj(name: String) = slurp.parse(File(data, name))
         fun plus(a: Any?, b: Map<String, Any?>): Any? = LinkedHashMap<String, Any?>((a as Map<String, Any?>) + b)
         val c3Ops = ui["c3_ops"] as Map<*, *>?
         val docs = linkedMapOf<String, String>(
