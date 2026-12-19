@@ -7446,9 +7446,8 @@ class MailRepository(
                     auth = jmapAuth(accountStore.credentials(credentials.id) ?: credentials, force = true)
                 },
                 reauthenticate = {
+                    // [refresh] ran first and already dropped the cached and the stored session ([mayReuse], [storedSessionsBlocked]).
                     contexts.remove(credentials.id)
-                    mayReuse = false
-                    storedSessionsBlocked = true
                     auth = storedCredentialAuth(accountStore.credentials(credentials.id) ?: credentials)
                 },
             ) {
