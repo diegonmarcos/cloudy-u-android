@@ -14,8 +14,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.DaguRunsFeed
+import com.diegonmarcos.cloudc3.cloud.DaguRunsFeedLoad
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import com.diegonmarcos.cloudc3.cloud.StatusLight
 import com.diegonmarcos.cloudc3.cloud.StatusLightAndroid
 import com.diegonmarcos.superapp.bottomnav.NavDecl
@@ -162,13 +164,13 @@ object HomeLiveLoader {
     suspend fun load(ctx: android.content.Context, release: TopologyModel.ReleaseSource?): HomeLive.Inputs {
         val src = ApiFleetLive(ctx)
         val runs: HomeLive.Live<List<GitHubFeed.Run>> = if (release == null) HomeLive.Live.Failed("ui.topology.release is not declared") else {
-            val feed = GitHubFeed.runs(ctx, release.owner, release.repo, perPage = 30)
+            val feed = GitHubFeedLoad.runs(ctx, release.owner, release.repo, perPage = 30)
             val r = feed.items.filter { it.name.contains(release.workflow, ignoreCase = true) }.take(8)
             if (feed.status != GitHubFeed.Status.OK && r.isEmpty()) HomeLive.Live.Failed(if (feed.status == GitHubFeed.Status.RATE_LIMITED) "GitHub rate limit reached" else "GitHub unreachable") else HomeLive.Live.Ok(r)
         }
         val dagu: HomeLive.Live<List<DaguRunsFeed.Run>> = runCatching {
             val prefs = com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx)
-            DaguRunsFeed.recentRuns(prefs.serverUrl, prefs.bearerToken, 10)
+            DaguRunsFeedLoad.recentRuns(prefs.serverUrl, prefs.bearerToken, 10)
         }.fold({ HomeLive.Live.Ok(it) }, { HomeLive.Live.Failed(it.message ?: it.javaClass.simpleName) })
         suspend fun <T> via(path: String, parse: (String) -> T?): HomeLive.Live<T> = when (val r = src.get(path)) {
             is FleetLive.Result.Body -> parse(r.text)?.let { HomeLive.Live.Ok(it) } ?: HomeLive.Live.Failed("unreadable answer from $path")

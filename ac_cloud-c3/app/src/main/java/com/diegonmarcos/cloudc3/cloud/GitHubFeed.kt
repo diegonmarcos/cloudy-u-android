@@ -1,13 +1,12 @@
 package com.diegonmarcos.cloudc3.cloud
-/* #648 MOVED from aa_cloud-superapp with the c3 pages, body unchanged; the package,
-   the R/BuildConfig it resolves against, and the dead AggregatorStackFragment import dropped are the only edits. */
+/* #648 MOVED from aa_cloud-superapp with the c3 pages. #2207 stage B: this file is the pure half (types, parsers, ago), shared with the wasm page; the network half is GitHubFeedLoad. */
 
-import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import java.net.HttpURLConnection
-import java.net.URL
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
 
 /**
  * Tiny GitHub REST API client. Unauthenticated, JSON parsed via org.json.
@@ -20,7 +19,7 @@ import java.net.URL
  * cloud + front family, and gha_runs carries three more, so one cold page
  * open costs about a dozen requests — at the old 60s TTL that exhausted
  * the hour's quota in five page opens and GitHub started answering 403.
- * Hence [TTL_MS] is fifteen minutes: a page re-opened inside that window
+ * Hence the cache TTL (GitHubFeedLoad) is fifteen minutes: a page re-opened inside that window
  * costs zero requests, which is the common case for a page the user taps
  * in and out of. Callers additionally stagger their fan-out so a cold
  * open is a trickle rather than a simultaneous burst.
@@ -35,10 +34,6 @@ import java.net.URL
  * objects to the UI layer.
  */
 object GitHubFeed {
-    private const val PREFS = "gh_feed_cache"
-    private const val TTL_MS = 900_000L
-    private const val UA = "Diego-SuperApp/1.0 (+https://diegonmarcos.com)"
-
     /** Why a feed looks the way it does. [OK] means GitHub answered (an
      *  empty item list then genuinely means "nothing to show").
      *  [RATE_LIMITED] means the 60/h anonymous quota is spent.
@@ -53,8 +48,6 @@ object GitHubFeed {
     /** Per-request delay used by callers to stagger a fan-out across the
      *  repo list instead of firing every repo at GitHub at once. */
     const val STAGGER_MS = 120L
-
-    private class Fetched(val body: String?, val status: Status)
 
     data class Commit(
         val sha: String,
@@ -88,142 +81,57 @@ object GitHubFeed {
         data class Asset(val name: String, val size: Long, val updatedMillis: Long)
     }
 
-    /** #1942 the releases of one repo, newest first; the same 15-minute per-repo cache as the other feeds (one request per repo, loaded lazily by the caller). */
-    suspend fun releases(ctx: Context, owner: String, repo: String, perPage: Int = 10): Feed<Release> {
-        val res  = fetchCached(ctx, "$owner/$repo/releases",
-            "https://api.github.com/repos/$owner/$repo/releases?per_page=$perPage")
-        val body = res.body ?: return Feed(emptyList(), res.status)
-        return Feed(runCatching { parseReleases(body) }.getOrDefault(emptyList()), res.status)
+    /** #1983 one workflow's runs as GitHub's own JSON text (null when unreadable; [status] says why). */
+    class RawFeed(val body: String?, val status: Status)
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun JsonObject.str(k: String, fallback: String = ""): String = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: fallback
+
+    private fun JsonObject.num(k: String): Long = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.toDoubleOrNull()?.toLong() ?: 0L
+
+    private fun array(body: String): List<JsonObject> = (json.parseToJsonElement(body) as JsonArray).map { it as JsonObject }
+
+    fun parseReleases(body: String): List<Release> = array(body).map { o ->
+        Release(
+            tag       = o.str("tag_name"),
+            assets    = ((o["assets"] as? JsonArray) ?: JsonArray(emptyList())).map { it as JsonObject }.map { x ->
+                Release.Asset(x.str("name"), x.num("size"), parseIso8601(x.str("updated_at")))
+            },
+            tsMillis  = parseIso8601(o.str("published_at", o.str("created_at"))),
+            htmlUrl   = o.str("html_url"),
+        )
     }
 
-    fun parseReleases(body: String): List<Release> {
-        val arr = JSONArray(body)
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            val a = o.optJSONArray("assets") ?: JSONArray()
-            Release(
-                tag       = o.optString("tag_name", ""),
-                assets    = (0 until a.length()).map { j ->
-                    val x = a.getJSONObject(j)
-                    Release.Asset(x.optString("name", ""), x.optLong("size", 0L), parseIso8601(x.optString("updated_at", "")))
-                },
-                tsMillis  = parseIso8601(o.optString("published_at", o.optString("created_at", ""))),
-                htmlUrl   = o.optString("html_url", ""),
+    fun parseCommits(body: String): List<Commit> = array(body).map { o ->
+        val c = o["commit"] as JsonObject
+        val a = c["author"] as? JsonObject
+        Commit(
+            sha       = o.str("sha").take(7),
+            message   = c.str("message").lineSequence().firstOrNull().orEmpty(),
+            author    = a?.str("name").orEmpty(),
+            htmlUrl   = o.str("html_url"),
+            tsMillis  = parseIso8601(a?.str("date").orEmpty()),
+        )
+    }
+
+    /** The runs of GitHub's `actions/runs` answer (`{"workflow_runs":[...]}`); an answer without the array is no runs. */
+    fun parseRuns(body: String): List<Run> {
+        val arr = ((json.parseToJsonElement(body) as JsonObject)["workflow_runs"] as? JsonArray) ?: return emptyList()
+        return arr.map { it as JsonObject }.map { o ->
+            Run(
+                name          = o.str("name"),
+                displayTitle  = o.str("display_title").lineSequence().firstOrNull().orEmpty(),
+                status        = o.str("status"),
+                conclusion    = o.str("conclusion"),
+                htmlUrl       = o.str("html_url"),
+                tsMillis      = parseIso8601(o.str("created_at")),
+                workflowFile  = o.str("path").substringAfterLast('/'),
             )
         }
     }
 
-    suspend fun commits(ctx: Context, owner: String, repo: String, perPage: Int = 5): Feed<Commit> {
-        val key  = "$owner/$repo/commits"
-        val res  = fetchCached(ctx, key,
-            "https://api.github.com/repos/$owner/$repo/commits?per_page=$perPage")
-        val body = res.body ?: return Feed(emptyList(), res.status)
-        return Feed(runCatching {
-            val arr = JSONArray(body)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                val c = o.getJSONObject("commit")
-                val author = c.optJSONObject("author")?.optString("name").orEmpty()
-                Commit(
-                    sha       = o.optString("sha", "").take(7),
-                    message   = c.optString("message", "").lineSequence().firstOrNull().orEmpty(),
-                    author    = author,
-                    htmlUrl   = o.optString("html_url", ""),
-                    tsMillis  = parseIso8601(c.optJSONObject("author")?.optString("date").orEmpty()),
-                )
-            }
-        }.getOrDefault(emptyList()), res.status)
-    }
-
-    suspend fun runs(ctx: Context, owner: String, repo: String, perPage: Int = 5): Feed<Run> {
-        val key  = "$owner/$repo/runs"
-        val res  = fetchCached(ctx, key,
-            "https://api.github.com/repos/$owner/$repo/actions/runs?per_page=$perPage")
-        val body = res.body ?: return Feed(emptyList(), res.status)
-        return Feed(runCatching {
-            val outer = org.json.JSONObject(body)
-            val arr   = outer.optJSONArray("workflow_runs")
-                ?: return Feed(emptyList(), res.status)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                Run(
-                    name          = o.optString("name", ""),
-                    displayTitle  = o.optString("display_title", "").lineSequence().firstOrNull().orEmpty(),
-                    status        = o.optString("status", ""),
-                    conclusion    = o.optString("conclusion", ""),
-                    htmlUrl       = o.optString("html_url", ""),
-                    tsMillis      = parseIso8601(o.optString("created_at", "")),
-                    workflowFile  = o.optString("path", "").substringAfterLast('/'),
-                )
-            }
-        }.getOrDefault(emptyList()), res.status)
-    }
-
-    /** #1983 one workflow's runs, newest first, as GitHub's own JSON text (null when unreadable; [Feed.status] says why). Same 15-minute cache, no token. */
-    class RawFeed(val body: String?, val status: Status)
-    suspend fun workflowRuns(ctx: Context, owner: String, repo: String, file: String, perPage: Int = 10): RawFeed {
-        val res = fetchCached(ctx, "$owner/$repo/wf/$file",
-            "https://api.github.com/repos/$owner/$repo/actions/workflows/$file/runs?per_page=$perPage")
-        return RawFeed(res.body, res.status)
-    }
-
-    /** Read from SharedPreferences if fresh; otherwise fetch + store.
-     *
-     *  On a failed fetch the stale cached body is still served — a
-     *  fifteen-minute-old commit list beats a blank panel — but the
-     *  FAILURE status travels with it, so the caller can mark the rows
-     *  stale instead of passing them off as current. */
-    private suspend fun fetchCached(ctx: Context, key: String, url: String): Fetched {
-        val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        val ts  = sp.getLong("$key.ts", 0L)
-        if (now - ts < TTL_MS) {
-            val cached = sp.getString("$key.body", null)
-            if (cached != null) return Fetched(cached, Status.OK)
-        }
-        val fresh = fetch(url)
-        if (fresh.body == null) {
-            return Fetched(sp.getString("$key.body", null), fresh.status)
-        }
-        sp.edit()
-            .putLong("$key.ts", now)
-            .putString("$key.body", fresh.body)
-            .apply()
-        return fresh
-    }
-
-    private suspend fun fetch(url: String): Fetched = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 5_000
-                readTimeout    = 5_000
-                setRequestProperty("User-Agent", UA)
-                setRequestProperty("Accept", "application/vnd.github+json")
-            }
-            try {
-                val code = conn.responseCode
-                when {
-                    code in 200..299 ->
-                        Fetched(conn.inputStream.bufferedReader().use { it.readText() }, Status.OK)
-                    // GitHub reports an exhausted quota as 403 (legacy) or 429
-                    // (current) WITH x-ratelimit-remaining: 0. The same codes
-                    // without that header mean a real permission refusal, which
-                    // is a different problem and must not be mislabelled.
-                    (code == 403 || code == 429) &&
-                        conn.getHeaderField("x-ratelimit-remaining") == "0" ->
-                        Fetched(null, Status.RATE_LIMITED)
-                    else -> Fetched(null, Status.UNREACHABLE)
-                }
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrElse { Fetched(null, Status.UNREACHABLE) }
-    }
-
-    private fun parseIso8601(s: String): Long = runCatching {
-        java.time.Instant.parse(s).toEpochMilli()
-    }.getOrDefault(0L)
+    private fun parseIso8601(s: String): Long = runCatching { Instant.parse(s).toEpochMilliseconds() }.getOrDefault(0L)
 
     /** Format a millis-ago value as a compact "<x>m ago / <x>h ago / …" hint. */
     fun ago(ms: Long): String = when {

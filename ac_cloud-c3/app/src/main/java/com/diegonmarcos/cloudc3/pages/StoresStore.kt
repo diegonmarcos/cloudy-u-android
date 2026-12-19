@@ -124,7 +124,7 @@ object StoresStore {
         for ((url, token) in legs) {
             try {
                 val dags = DaguClient(ctx, url, token).listDags().dags
-                val runs = runCatching { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.recentRuns(url, token, 50) }.getOrDefault(emptyList())
+                val runs = runCatching { com.diegonmarcos.cloudc3.cloud.DaguRunsFeedLoad.recentRuns(url, token, 50) }.getOrDefault(emptyList())
                 val body = buildJsonObject {
                     put("dags", JsonArray(dags.map { d ->
                         buildJsonObject {

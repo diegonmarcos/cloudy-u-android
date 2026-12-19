@@ -441,7 +441,7 @@ class C3StackFragment : KitComposeFragment() {
                 async {
                     delay(i * GitHubFeed.STAGGER_MS)
                     val feed = if (gitea) GiteaFeed.commits(ctx, ref.owner, ref.repo, perRepo)
-                               else GitHubFeed.commits(ctx, ref.owner, ref.repo, perRepo)
+                               else GitHubFeedLoad.commits(ctx, ref.owner, ref.repo, perRepo)
                     ref to feed
                 }
             }.awaitAll()
@@ -479,7 +479,7 @@ class C3StackFragment : KitComposeFragment() {
         val results = coroutineScope {
             panel.repos.mapIndexed { i, ref ->
                 async { delay(i * GitHubFeed.STAGGER_MS)
-                        ref to GitHubFeed.runs(ctx, ref.owner, ref.repo, limit) }
+                        ref to GitHubFeedLoad.runs(ctx, ref.owner, ref.repo, limit) }
             }.awaitAll()
         }
         val flat = results
@@ -526,7 +526,7 @@ class C3StackFragment : KitComposeFragment() {
         val results = coroutineScope {
             panel.repos.mapIndexed { i, ref ->
                 async { delay(i * GitHubFeed.STAGGER_MS)
-                        ref to GitHubFeed.runs(ctx, ref.owner, ref.repo, limit) }
+                        ref to GitHubFeedLoad.runs(ctx, ref.owner, ref.repo, limit) }
             }.awaitAll()
         }
         val all = results.flatMap { it.second.items }
@@ -589,7 +589,7 @@ class C3StackFragment : KitComposeFragment() {
         val prefs = com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx)
         val now = System.currentTimeMillis()
         val outcome = withContext(Dispatchers.IO) {
-            runCatching { DaguRunsFeed.recentRuns(prefs.serverUrl, prefs.bearerToken, limit) }
+            runCatching { DaguRunsFeedLoad.recentRuns(prefs.serverUrl, prefs.bearerToken, limit) }
         }
         outcome.exceptionOrNull()?.let { e ->
             return listOf(FeedItem.Empty(

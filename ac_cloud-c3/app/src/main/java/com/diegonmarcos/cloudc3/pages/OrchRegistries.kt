@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -106,7 +107,7 @@ object OrchRegistries {
 
     /** The live source: GitHubFeed for releases, an anonymous GHCR client for packages. */
     class Live(private val ctx: android.content.Context, private val owner: String = "diegonmarcos") : Source {
-        override suspend fun releases(repo: String) = GitHubFeed.releases(ctx, owner, repo)
+        override suspend fun releases(repo: String) = GitHubFeedLoad.releases(ctx, owner, repo)
         override suspend fun ghcr(pkg: Pkg) = GhcrClient.row(pkg)
     }
 }

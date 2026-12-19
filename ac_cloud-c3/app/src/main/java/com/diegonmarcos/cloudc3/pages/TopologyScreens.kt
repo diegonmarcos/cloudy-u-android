@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -98,7 +99,7 @@ class TopologyLiveState {
 /** The declared workflow's recent runs from GitHub (unauthenticated, cached by [GitHubFeed]); a failure is a note, never an empty list that reads as "no runs". */
 internal suspend fun releaseRuns(ctx: Context, src: TopologyModel.ReleaseSource?): Pair<List<TopologyModel.Run>, String?> {
     if (src == null) return emptyList<TopologyModel.Run>() to "ui.topology.release is not declared"
-    val feed = GitHubFeed.runs(ctx, src.owner, src.repo, perPage = 30)
+    val feed = GitHubFeedLoad.runs(ctx, src.owner, src.repo, perPage = 30)
     val runs = feed.items.filter { it.name.contains(src.workflow, ignoreCase = true) }.take(8)
         .map { TopologyModel.Run(it.displayTitle.ifBlank { it.name }, it.status, it.conclusion, it.htmlUrl, it.tsMillis) }
     val note = when {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -90,7 +91,7 @@ object HealthStore {
                 val workflows = async {
                     due.filter { it.startsWith(WORKFLOW_PREFIX) }.forEachIndexed { n, path ->
                         if (n > 0) delay(GitHubFeed.STAGGER_MS)
-                        val f = GitHubFeed.workflowRuns(ctx, EnginesModel.INFRA_OWNER, EnginesModel.INFRA_NAME, path.removePrefix(WORKFLOW_PREFIX).removeSuffix("/runs"), 10)
+                        val f = GitHubFeedLoad.workflowRuns(ctx, EnginesModel.INFRA_OWNER, EnginesModel.INFRA_NAME, path.removePrefix(WORKFLOW_PREFIX).removeSuffix("/runs"), 10)
                         put(ctx, path, f.body, if (f.status == GitHubFeed.Status.OK && f.body != null) null else "${f.status.name}: GitHub was not read from this phone")
                     }
                 }

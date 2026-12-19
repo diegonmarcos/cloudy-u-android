@@ -34,7 +34,9 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.cloudc3.cloud.DaguRunsFeed
+import com.diegonmarcos.cloudc3.cloud.DaguRunsFeedLoad
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -90,12 +92,12 @@ object OrchLive {
         val owner = Declarations.topology.release?.owner?.takeIf { it.isNotBlank() } ?: "diegonmarcos"
         val repos = d.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct()
         val api = ApiFleetLive(ctx)
-        val runs = repos.map { r -> async { r to feed(GitHubFeed.runs(ctx, owner, r, perPage = d.runsPerRepo)) } }
-        val rels = repos.map { r -> async { r to feed(GitHubFeed.releases(ctx, owner, r, perPage = 5)) } }
+        val runs = repos.map { r -> async { r to feed(GitHubFeedLoad.runs(ctx, owner, r, perPage = d.runsPerRepo)) } }
+        val rels = repos.map { r -> async { r to feed(GitHubFeedLoad.releases(ctx, owner, r, perPage = 5)) } }
         val dagu = async<HomeLive.Live<List<DaguRunsFeed.Run>>> {
             runCatching {
                 val prefs = com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx)
-                DaguRunsFeed.recentRuns(prefs.serverUrl, prefs.bearerToken, 50)
+                DaguRunsFeedLoad.recentRuns(prefs.serverUrl, prefs.bearerToken, 50)
             }.fold({ HomeLive.Live.Ok(it) }, { HomeLive.Live.Failed(it.message ?: it.javaClass.simpleName) })
         }
         val deploys = async<HomeLive.Live<List<OrchFlow.Deploy>>> {
