@@ -82,6 +82,16 @@
    },
    "ac_cloud-dialer": {
     "fork": "dialer"
+   },
+   "ac_cloud-mail": {
+    "fork": "mail",
+    "env": {
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android",
+      "x86_64-linux-android"
+     ]
+    }
    }
   },
   "proving": {
@@ -95,16 +105,6 @@
     "fork": "matrix",
     "env": {
      "java": "21"
-    }
-   },
-   "ac_cloud-mail": {
-    "fork": "mail",
-    "env": {
-     "ndk": "27.2.12479018",
-     "rust_targets": [
-      "aarch64-linux-android",
-      "x86_64-linux-android"
-     ]
     }
    }
   }
@@ -124,7 +124,6 @@
    "ship-cloud-gallery.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
-   "ship-cloud-mail.yml",
    "ship-cloud-matrix.yml",
    "ship-cloud-media-center.yml",
    "ship-cloud-myterminal.yml",
@@ -137,7 +136,7 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 23
+  "android": 22
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
