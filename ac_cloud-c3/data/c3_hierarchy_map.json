@@ -330,6 +330,10 @@
     "obs.debug.test"
    ]
   },
+  "ops/obs/logcat": {
+   "api": [],
+   "mcp": []
+  },
   "ops/obs/logs": {
    "api": [
     "/logs/search",

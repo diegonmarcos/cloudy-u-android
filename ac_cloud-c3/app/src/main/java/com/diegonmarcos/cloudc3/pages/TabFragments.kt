@@ -119,6 +119,7 @@ class OpsFragment : PagedFragment() {
         "containers" -> HealthPageFragment.newInstance(HealthBoard.CONTAINERS)
         "engines" -> HealthPageFragment.newInstance(HealthBoard.ENGINES)
         "logs" -> OpsLogsFragment()
+        "logcat" -> LogcatFleetFragment.newInstance()   // #2209 Obsv > Logs > Logcat Fleet
         "websites" -> alertsPage(leafId)
         "obsv" -> alertsPage(leafId)   // #2206 Channels Obsv
         else -> null

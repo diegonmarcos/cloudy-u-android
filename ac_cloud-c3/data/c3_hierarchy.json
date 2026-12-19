@@ -3291,6 +3291,12 @@
         "obs.debug.db_*",
         "obs.db.prune"
        ]
+      },
+      {
+       "id": "logcat",
+       "label": "Logcat Fleet",
+       "api": [],
+       "mcp": []
       }
      ]
     }

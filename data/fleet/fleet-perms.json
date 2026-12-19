@@ -76,7 +76,8 @@
    "label": "cloud-c3",
    "needs": [
     "notifications",
-    "install_unknown"
+    "install_unknown",
+    "read_logs"
    ],
    "helpers": []
   },

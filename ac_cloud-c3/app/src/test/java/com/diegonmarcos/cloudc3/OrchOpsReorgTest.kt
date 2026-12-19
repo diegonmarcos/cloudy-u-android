@@ -198,7 +198,7 @@ class OrchOpsReorgTest {
         assertFalse("#2047 Network left Ops", ops.pages.any { it.id == "net" })
         val obs = ops.pages.first { it.id == "obs" }
         assertEquals("#2047 Obsv > Obsv is renamed Logs", "Logs", obs.label)
-        assertEquals("#2119 Logs keeps only Logs; Metrics, Alerts, Notify and Observability moved", listOf("obs_logs"), obs.pages.map { it.id })
+        assertEquals("#2119 Logs keeps Logs and Logcat Fleet (#2209); Metrics, Alerts, Notify and Observability moved", listOf("obs_logs", "obs_logcat"), obs.pages.map { it.id })
         assertEquals("#2206 Alerts keeps only the six channel pages", listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), ops.pages.first { it.id == "alerts" }.pages.map { it.id })
         assertFalse("no Ops entry duplicates the name Observability beside its page", ops.pages.any { it.label == "Observability" })
     }

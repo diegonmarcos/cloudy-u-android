@@ -1676,6 +1676,12 @@
                 "id": "obs_logs",
                 "label": "Logs",
                 "icon": "ic_p_logs"
+              },
+              {
+                "id": "obs_logcat",
+                "label": "Logcat Fleet",
+                "icon": "ic_p_logs",
+                "_doc": "#2209 Logcat Fleet moved here from the Cloud SuperApp's Setup: the fleet-wide logcat of libs:fleetconfigs-logcat (which apps, one or combined, Copy | Export | Share). Own lines always; other apps' lines after the one-time READ_LOGS grant (adb shell pm grant com.diegonmarcos.cloudc3 android.permission.READ_LOGS)."
               }
             ]
           }
@@ -2864,7 +2870,8 @@
     "grants": ["cred.*"],
     "needs": [
       "notifications",
-      "install_unknown"
+      "install_unknown",
+      "read_logs"
     ],
     "helpers": [],
     "first_run": "libs:perms"
