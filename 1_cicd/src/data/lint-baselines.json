@@ -387,9 +387,11 @@
    "ktlint:no-unused-imports": 3
   },
   "ad_Hardtech-BioMed": {},
+  "ad_Hardtech-BioMed/web": {},
   "ad_Hardtech-CAD": {
    "ktlint:no-unused-imports": 3
   },
+  "ad_Hardtech-CAD/web": {},
   "c_devices/garmin-watchface": {}
  }
 }

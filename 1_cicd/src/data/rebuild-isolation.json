@@ -124,6 +124,22 @@
       "1_cicd/src/cicd/ship-cloud-wallet-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
     ],
+    "ad_Hardtech-CAD/web": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
+      "ad_Hardtech-CAD/test/test-hardtech-cad-web.sh",
+      "1_cicd/src/cicd/ship-hardtech-cad-wasm.yml",
+      "1_cicd/src/templates/ship-wasm.yml.in"
+    ],
+    "ad_Hardtech-BioMed/web": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
+      "ad_Hardtech-BioMed/test/test-hardtech-biomed-web.sh",
+      "1_cicd/src/cicd/ship-hardtech-biomed-wasm.yml",
+      "1_cicd/src/templates/ship-wasm.yml.in"
+    ],
     "ad_CG-Omniverse/web": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",

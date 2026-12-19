@@ -114,6 +114,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
+      - "!ad_Hardtech-BioMed/web/**"
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

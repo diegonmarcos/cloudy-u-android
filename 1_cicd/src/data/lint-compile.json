@@ -218,6 +218,8 @@
    "ship-cloud-tools-small-llms-wasm.yml",
    "ship-cloud-vault-wasm.yml",
    "ship-cloud-wallet-wasm.yml",
+   "ship-hardtech-cad-wasm.yml",
+   "ship-hardtech-biomed-wasm.yml",
    "ship-cg-omniverse-wasm.yml",
    "ship-cloud-wiki-wasm.yml",
    "ship-cloud-shopping-wasm.yml",
