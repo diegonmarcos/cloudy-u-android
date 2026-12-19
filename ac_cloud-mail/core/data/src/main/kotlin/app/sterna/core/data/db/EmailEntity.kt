@@ -13,7 +13,8 @@ import androidx.room.Index
     // narrow index and never the wide message rows; `id` is in it because the grouping key falls back to it.
     // #2064 step 8 (v41, MIGRATION_40_41): the fourth is the whole conversation from the phone, in order (design B.3 `threads`).
     // #2078 (v43, MIGRATION_42_43): the fifth, `seen` first, covers the drawer's unread aggregates: they read the unread rows only.
-    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]), Index(value = ["accountId", "threadId", "sortKey"]), Index(value = ["seen", "accountId", "mailboxId", "threadId", "id"])],
+    // #2203 (v44, MIGRATION_43_44): the sixth COVERS the membership join (accountId, id -> mailboxId), so the extra-scopes query reads the narrow index and never the wide message rows.
+    indices = [Index("mailboxId"), Index(value = ["accountId", "mailboxId", "sortKey"]), Index(value = ["accountId", "mailboxId", "fromDomain", "sortKey", "seen", "id"]), Index(value = ["accountId", "threadId", "sortKey"]), Index(value = ["seen", "accountId", "mailboxId", "threadId", "id"]), Index(value = ["accountId", "id", "mailboxId"])],
 )
 data class EmailEntity(
     val id: String,

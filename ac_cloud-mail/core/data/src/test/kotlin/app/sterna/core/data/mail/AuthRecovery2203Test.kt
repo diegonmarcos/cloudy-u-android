@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** #2196 an account whose login stopped working recovers by itself: refresh, then re-authenticate, then back off and say so once. */
-class AuthRecovery2196Test {
+/** #2203 an account whose login stopped working recovers by itself: refresh, then re-authenticate, then back off and say so once. */
+class AuthRecovery2203Test {
     private fun unauthorized() = JmapException("HTTP 401", httpCode = 401)
 
     private class Calls { val log = mutableListOf<String>() }

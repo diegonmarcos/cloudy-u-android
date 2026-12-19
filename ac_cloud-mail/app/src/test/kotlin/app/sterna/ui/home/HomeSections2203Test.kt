@@ -31,14 +31,14 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * #2196 Home is never blank: it lists every declared section, from the declaration alone, so it still shows while no account has loaded
+ * #2203 Home is never blank: it lists every declared section, from the declaration alone, so it still shows while no account has loaded
  * (an account failing to sign in). Mail, Alerts and Video, which left the bar in #2183, are on it. Parity: every tile the page had before
  * #2183 is still a declared destination.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-mdpi", application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class HomeSections2196Test {
+class HomeSections2203Test {
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule

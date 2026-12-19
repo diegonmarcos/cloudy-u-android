@@ -628,7 +628,7 @@ class InboxViewModel(
         completedThreads += key
     }
 
-    /** #2196 ONE account-state line for a sign-in that cannot be recovered yet, instead of an error per request; null for any other failure. */
+    /** #2203 ONE account-state line for a sign-in that cannot be recovered yet, instead of an error per request; null for any other failure. */
     private fun signInLine(t: Throwable): String? {
         if (!app.sterna.core.data.mail.AuthRetry.isAuthFailure(t)) return null
         val app = getApplication<Application>()

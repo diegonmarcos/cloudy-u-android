@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /*
- * #2196 an account whose login stopped working recovers by itself and says so ONCE.
+ * #2203 an account whose login stopped working recovers by itself and says so ONCE.
  *
  *   1. a 401 (or a request with no credential to send) refreshes the token and retries once;
  *   2. a refresh that fails, or a retry that is refused again, re-authenticates from what is stored and retries once more;

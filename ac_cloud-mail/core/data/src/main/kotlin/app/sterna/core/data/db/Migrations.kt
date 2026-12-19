@@ -558,6 +558,13 @@ val MIGRATION_41_42 = object : Migration(41, 42) {
     }
 }
 
+/** #2203, additive 43→44: the covering index the extra-scopes query (`EmailDao.observeExtraScopes`, over 4 s on a 1.9 GB store) reads the membership join through. */
+val MIGRATION_43_44 = object : Migration(43, 44) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        EMAILS_EXTRA_SCOPES_INDEX_SQL.forEach { db.execSQL(it) }
+    }
+}
+
 /** #2078, additive 42→43: the index the drawer's unread aggregates read the unread rows through (an index build, no row changes). */
 val MIGRATION_42_43 = object : Migration(42, 43) {
     override fun migrate(db: SupportSQLiteDatabase) {

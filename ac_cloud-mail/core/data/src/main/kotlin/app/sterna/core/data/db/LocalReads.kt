@@ -167,6 +167,11 @@ val EMAILS_UNREAD_INDEX_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_emails_seen_accountId_mailboxId_threadId_id` ON `emails` (`seen`, `accountId`, `mailboxId`, `threadId`, `id`)",
 )
 
+/** The v44 index on `emails` ([EmailEntity] `indices`, sixth): (accountId, id, mailboxId) answers "which mailbox is this message in" from the index alone. */
+val EMAILS_EXTRA_SCOPES_INDEX_SQL: List<String> = listOf(
+    "CREATE INDEX IF NOT EXISTS `index_emails_accountId_id_mailboxId` ON `emails` (`accountId`, `id`, `mailboxId`)",
+)
+
 @Dao
 interface LocalReadsDao {
     /** The messages of one keyword, newest first ("Answered", a user tag), from the phone. */

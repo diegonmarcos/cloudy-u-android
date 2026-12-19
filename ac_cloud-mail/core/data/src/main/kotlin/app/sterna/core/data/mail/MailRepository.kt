@@ -7431,10 +7431,10 @@ class MailRepository(
         ColdStart.awaitRows() // #1952 cold start: the cached rows are painted before the first server call
         ColdStart.network("connect")
         contexts[credentials.id]?.let { if (it.credentials == credentials && !tokenRefresher.isExpiring(credentials)) return it }
-        // #2196 an account that could not sign in waits out its back-off: nothing is sent, the caller gets ONE sign-in-required answer.
+        // #2203 an account that could not sign in waits out its back-off: nothing is sent, the caller gets ONE sign-in-required answer.
         try { authBackoff.check(credentials.id) } catch (b: AuthBackoffException) { throw SignInRequiredException(b) }
         // A 401 (expired/revoked bearer, or the edge gate refusing it) refreshes the token and the session, then re-authenticates from
-        // what is stored, each ONCE (#2196); a last refusal surfaces as SignInRequiredException, never a raw HTTP code, and starts the back-off.
+        // what is stored, each ONCE (#2203); a last refusal surfaces as SignInRequiredException, never a raw HTTP code, and starts the back-off.
         var auth: JmapAuth = try { jmapAuth(credentials) } catch (t: Throwable) { if (t !is app.sterna.core.jmap.JmapException) throw t; BearerAuth("") }
         var mayReuse = true
         val ctx = try {
@@ -7472,14 +7472,14 @@ class MailRepository(
         return ctx
     }
 
-    /** #2196 the account's own stored login (user and password), the last thing tried before it needs the reader; throws when none is stored. */
+    /** #2203 the account's own stored login (user and password), the last thing tried before it needs the reader; throws when none is stored. */
     private fun storedCredentialAuth(credentials: AccountCredentials): JmapAuth {
         if (credentials.authType == AuthType.API_TOKEN) throw IllegalStateException("an API token has no second login to fall back on")
         if (credentials.username.isBlank() || credentials.password.isEmpty()) throw IllegalStateException("no stored login")
         return BasicAuth(credentials.username, credentials.password)
     }
 
-    /** #2196 per-account sign-in state and back-off; the list and the reader tell the state once, from [AuthBackoff.states]. */
+    /** #2203 per-account sign-in state and back-off; the list and the reader tell the state once, from [AuthBackoff.states]. */
     val authBackoff = AuthBackoff()
 
     private val sessionJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

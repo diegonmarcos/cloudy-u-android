@@ -31,10 +31,23 @@ object MailEndpointSync {
         if (!accountInstalled(ctx)) return Outcome.AccountMissing
         val reply = com.diegonmarcos.superapp.perms.GrantRetry.ensureBundle(ctx, MailEndpointsContract.GRANT_ENDPOINTS) { com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, MailEndpointsContract.METHOD, null) } ?: return Outcome.Refused("no answer")
         if (!reply.getBoolean(MailEndpointsContract.KEY_OK)) return Outcome.Refused("not granted")
-        val published = MailEndpointsContract.parse(reply.getString(MailEndpointsContract.KEY_JSON).orEmpty())
+        var published = MailEndpointsContract.parse(reply.getString(MailEndpointsContract.KEY_JSON).orEmpty())
             ?: return Outcome.Refused("unreadable")
+        // #2203 The public route's bearer rides only for a caller that ALSO holds the fleet.bearer grant (Account publishes it behind
+        // GRANT_BEARER, separate from the endpoints grant). An answer without one means the grant is missing: it is asked once per process,
+        // in the background, and the pull runs again. Without this the public gate header was removed and Caddy answered the Authelia 401.
+        if (published.bearer.isBlank() && bearerAsked.add(ctx.packageName) &&
+            com.diegonmarcos.superapp.perms.VaultGrants.request(ctx, MailEndpointsContract.GRANT_BEARER) == com.diegonmarcos.superapp.perms.VaultGrants.State.HELD) {
+            com.diegonmarcos.superapp.fleetendpoints.android.AccountDoor.call(ctx, MailEndpointsContract.METHOD, null)
+                ?.takeIf { it.getBoolean(MailEndpointsContract.KEY_OK) }
+                ?.let { MailEndpointsContract.parse(it.getString(MailEndpointsContract.KEY_JSON).orEmpty()) }
+                ?.let { published = it }
+        }
         return Outcome.Synced(wiring.applySync(accounts, published.entries.map(::toPublished), published.bearer, now))
     }
+
+    /** The packages that already asked for the bearer grant in this process (once each; tests clear it). */
+    internal val bearerAsked: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     fun toPublished(e: MailEndpointsContract.Entry) = PublishedEndpoint(e.email, e.mesh, e.public, EndpointPolicy.parse(e.policy))
 }

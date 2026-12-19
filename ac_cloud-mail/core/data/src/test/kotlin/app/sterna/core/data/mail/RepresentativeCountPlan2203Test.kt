@@ -12,10 +12,10 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 /**
- * #2196 the thread counts of a mailbox (the collapsed list's length and its oldest anchor) read the mailbox's rows ONCE, grouped, through
+ * #2203 the thread counts of a mailbox (the collapsed list's length and its oldest anchor) read the mailbox's rows ONCE, grouped, through
  * its index range. The correlated MAX-per-row form they replace is quadratic: it ran for 750 s over a 1.9 GB store and starved Room's pool.
  */
-class RepresentativeCountPlan2196Test {
+class RepresentativeCountPlan2203Test {
     private lateinit var db: Connection
     private val anchorSql = DaoQuerySource.bindOrder(DaoQuerySource.emailDaoQuery("oldestRepresentativeEmailId"))
     private val countSql = DaoQuerySource.bindOrder(DaoQuerySource.emailDaoQuery("representativeCountForMailbox"))

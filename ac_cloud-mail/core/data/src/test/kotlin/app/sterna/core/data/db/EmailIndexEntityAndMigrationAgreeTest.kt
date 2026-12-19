@@ -58,7 +58,9 @@ class EmailIndexEntityAndMigrationAgreeTest {
                 "Index(value = [\"accountId\", \"mailboxId\", \"fromDomain\", \"sortKey\", \"seen\", \"id\"]), " +
                 "Index(value = [\"accountId\", \"threadId\", \"sortKey\"]), " +
                 // #2078 a fifth (v43, MIGRATION_42_43, UnreadAggregate2078SqlTest) covers the unread aggregates; the four before it are unchanged.
-                "Index(value = [\"seen\", \"accountId\", \"mailboxId\", \"threadId\", \"id\"])],",
+                "Index(value = [\"seen\", \"accountId\", \"mailboxId\", \"threadId\", \"id\"]), " +
+                // #2203 a sixth (v44, MIGRATION_43_44, ExtraScopesPlan2203Test) covers the membership join; the five before it are unchanged.
+                "Index(value = [\"accountId\", \"id\", \"mailboxId\"])],",
             indicesLine(),
         )
     }

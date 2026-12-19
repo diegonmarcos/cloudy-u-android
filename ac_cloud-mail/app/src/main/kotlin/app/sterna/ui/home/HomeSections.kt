@@ -19,7 +19,7 @@ import app.sterna.ui.itemDescription
 import app.sterna.ui.mailNav
 
 /**
- * #2196 Home lists EVERY section of the app's navigation declaration (build.json::ui.sections), the ones on the bar and the ones that left it
+ * #2203 Home lists EVERY section of the app's navigation declaration (build.json::ui.sections), the ones on the bar and the ones that left it
  * (Mail, Alerts, Video): the tiles come from the declaration alone, never from a mail session, so Home is never blank while an account is
  * signing in or failing to. [onOpenSection] is the bar's own tap for that section.
  */

@@ -150,7 +150,7 @@ fun HomeScreen(
 @Composable
 internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier: Modifier = Modifier, sections: List<HomeAction> = emptyList()) {
     // Until the account list has been read there are no statistics to draw (an empty state that flashes on the way to two accounts of
-    // statistics reads as "your accounts are gone"), but the declared sections are on screen from the first frame (#2196).
+    // statistics reads as "your accounts are gone"), but the declared sections are on screen from the first frame (#2203).
     if (!ui.loaded) {
         if (sections.isNotEmpty()) Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) { SubpagesList(sections, HOME_SECTION_TAG) }
         return

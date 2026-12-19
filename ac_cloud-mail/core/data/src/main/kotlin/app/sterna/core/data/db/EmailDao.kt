@@ -494,7 +494,7 @@ interface EmailDao {
     )
     suspend fun oldestRepresentativeEmailId(accountId: String, mailboxId: String): String?
 
-    /** Cached thread-representative row count for the mailbox (the collapsed list's length): one row per thread, one grouped pass (#2196). */
+    /** Cached thread-representative row count for the mailbox (the collapsed list's length): one row per thread, one grouped pass (#2203). */
     @Query(
         "SELECT COUNT(*) FROM (SELECT 1 FROM emails WHERE accountId = :accountId AND mailboxId = :mailboxId " +
             "GROUP BY COALESCE(threadId, id))",

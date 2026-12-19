@@ -17,8 +17,8 @@ import org.junit.Before
 import org.junit.Test
 import java.util.Base64
 
-/** #2196 a JMAP request carries the account's own credential, never the fleet bearer, and never none. */
-class MailRequestCredential2196Test {
+/** #2203 a JMAP request carries the account's own credential, never the fleet bearer, and never none. */
+class MailRequestCredential2203Test {
     private lateinit var server: MockWebServer
 
     @Before fun up() { server = MockWebServer(); server.start(); GatewayFleetTokens.set("127.0.0.1", null) }

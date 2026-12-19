@@ -1,5 +1,5 @@
 #!/bin/bash
-# #2196 Home is never blank (the walk had passed while Cloud Mail > Home drew only a back arrow and its title). Opens Home from the bar and
+# #2203 Home is never blank (the walk had passed while Cloud Mail > Home drew only a back arrow and its title). Opens Home from the bar and
 # asserts the page holds the declared section tiles that are NOT on the bar (Mail, Alerts, Video), plus Webmail. The seeded test account has
 # no reachable server, so this also proves Home needs no mail session. Args as the walk gives every flow: <apk> <outdir>. Needs $PKG.
 set -u

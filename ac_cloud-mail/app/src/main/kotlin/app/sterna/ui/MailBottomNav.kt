@@ -69,7 +69,7 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
     // Logcat, X-Ray App, About) are inside it under App, so the horizontal strip is no longer drawn for Cloud Mail.
     NavBarTopFirstRowScaffold(
         title = stringResource(itemDescription(shownSection ?: "home")),
-        // #2196 a section whose first page carries the section's own name (Home / Home) is one entry of the path, not two.
+        // #2203 a section whose first page carries the section's own name (Home / Home) is one entry of the path, not two.
         hierarchy = openSection?.let { sec -> titleHierarchy(sec, sec.pages.firstOrNull { it.id == currentRoute }?.takeUnless { it.label == sec.label }?.id) }.orEmpty(),
         sections = mailNav.sections,  // #1483 every declared section, bar and off-bar
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
@@ -181,7 +181,7 @@ internal fun itemDescription(id: String): Int = when (id) {
 }
 
 /**
- * #2196 how a screen under the bar opens a declared section as the bar's item (or the dropdown's entry, for a section that left the bar)
+ * #2203 how a screen under the bar opens a declared section as the bar's item (or the dropdown's entry, for a section that left the bar)
  * does. Provided by [BottomNavBar] with its own guarded tap, so Home's tiles need no wiring of their own.
  */
 internal val LocalOpenSection = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Unit> { {} }

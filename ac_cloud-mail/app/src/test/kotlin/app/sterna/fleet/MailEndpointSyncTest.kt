@@ -41,14 +41,21 @@ class MailEndpointSyncTest {
         override fun onCreate() = true
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
             calls += method
-            return if (method == MailEndpointsContract.METHOD) reply else Bundle()
+            if (method == "grant_self") {   // #2203 the vault grant request (VaultGrants.request): held once asked
+                grantsAsked += arg.orEmpty()
+                return Bundle().apply { putBoolean("ok", true); putBoolean("held", heldOnAsk) }
+            }
+            return if (method == MailEndpointsContract.METHOD) (if (afterBearerGrant != null && MailEndpointsContract.GRANT_BEARER in grantsAsked) afterBearerGrant!! else reply) else Bundle()
         }
         override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
         override fun getType(u: Uri): String? = null
         override fun insert(u: Uri, v: ContentValues?): Uri? = null
         override fun delete(u: Uri, s: String?, a: Array<out String>?) = 0
         override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
-        companion object { var reply: Bundle = Bundle(); val calls = mutableListOf<String>() }
+        companion object {
+            var reply: Bundle = Bundle(); val calls = mutableListOf<String>()
+            var afterBearerGrant: Bundle? = null; var heldOnAsk = true; val grantsAsked = mutableListOf<String>()
+        }
     }
 
     private lateinit var ctx: Context
@@ -74,7 +81,7 @@ class MailEndpointSyncTest {
 
     @Before fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()
-        FakeAccount.calls.clear(); FakeAccount.reply = Bundle()
+        FakeAccount.calls.clear(); FakeAccount.reply = Bundle(); FakeAccount.afterBearerGrant = null; FakeAccount.heldOnAsk = true; FakeAccount.grantsAsked.clear(); MailEndpointSync.bearerAsked.clear()
         Robolectric.buildContentProvider(FakeAccount::class.java).create(MailEndpointsContract.AUTHORITY)
     }
 
@@ -96,6 +103,29 @@ class MailEndpointSyncTest {
         installAccount(); FakeAccount.reply = ok(doc(null))
         MailEndpointSync.pull(ctx, wiring, accounts)
         assertTrue(router.isRegistered("jmap.example.org")); assertNull(bearers.forHost("jmap.example.org"))
+    }
+
+    @Test fun `#2203 an answer without a bearer asks the fleet bearer grant once and the pull runs again with it`() {
+        installAccount(); FakeAccount.reply = ok(doc(null)); FakeAccount.afterBearerGrant = ok(doc(marker))
+        val out = MailEndpointSync.pull(ctx, wiring, accounts, now = 9L) as MailEndpointSync.Outcome.Synced
+        assertEquals(listOf(MailEndpointsContract.GRANT_BEARER), FakeAccount.grantsAsked)
+        assertTrue(out.report.bearerSynced)
+        assertEquals("the public gate header now has its bearer", marker, bearers.forHost("jmap.example.org"))
+        MailEndpointSync.pull(ctx, wiring, accounts, now = 10L)
+        assertEquals("asked once per process", 1, FakeAccount.grantsAsked.size)
+    }
+
+    @Test fun `#2203 a grant that is not held leaves the pull as it was and nothing is invented`() {
+        installAccount(); FakeAccount.reply = ok(doc(null)); FakeAccount.heldOnAsk = false; FakeAccount.afterBearerGrant = ok(doc(marker))
+        MailEndpointSync.pull(ctx, wiring, accounts)
+        assertNull(bearers.forHost("jmap.example.org"))
+    }
+
+    @Test fun `#2203 Cloud Mail declares the fleet bearer grant next to the endpoints grant`() {
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.json").isFile }
+        val grants = org.json.JSONObject(File(root, "build.json").readText()).getJSONObject("perms").getJSONArray("grants")
+        val ids = (0 until grants.length()).map { grants.getString(it) }
+        assertTrue(ids.toString(), "fleet.endpoints" in ids && "fleet.bearer" in ids && MailEndpointsContract.GRANT_BEARER == "fleet.bearer")
     }
 
     @Test fun `a refusal changes nothing`() {
