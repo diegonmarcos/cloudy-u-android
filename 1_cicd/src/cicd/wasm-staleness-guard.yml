@@ -38,6 +38,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: The guard still fails on each way a page can trail its sources
         run: bash 1_cicd/src/scripts/test/wasm-staleness-guard.test.sh
       - name: The wasm pages that claim parity are the Android app (nav, screens, no sample data, declared routes)
