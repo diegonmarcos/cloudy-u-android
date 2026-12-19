@@ -1,51 +1,38 @@
 package app.sterna.ui.inbox
 
-import androidx.compose.runtime.Composable
-import app.sterna.ui.theme.MailMetrics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.Text
-import app.sterna.ui.components.Icon
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.AssistChip
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import app.sterna.R
-import app.sterna.ui.mailNav
-import app.sterna.ui.theme.LocalSternaDarkTheme
-import com.diegonmarcos.superapp.bottomnav.NavGroup
-import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.bottomnav.NavSection
-import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Drafts
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.Drafts
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import app.sterna.ui.components.Icon
+import app.sterna.ui.theme.MailMetrics
 
 /**
  * #2204 the second block of the list's top navigation shows the list's own controls, as icon + name chips: the Actions, then the Filters.
@@ -122,8 +109,6 @@ internal const val LIST_CHIPS_DIVIDER_TAG = "list_chips_divider"
 internal fun ListActionFilterChips(ui: ListViewUi, actions: ListViewActions, modifier: Modifier = Modifier) {
     val functions = chipFunctions(ui)
     val on = chipSelectedIds(ui)
-    val dark = LocalSternaDarkTheme.current
-    @Suppress("UNUSED_VARIABLE") val unused = dark
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth().testTag(LIST_CHIPS_ROW_TAG).horizontalScroll(rememberScrollState())
             .padding(horizontal = MailMetrics.s12, vertical = MailMetrics.s4),
