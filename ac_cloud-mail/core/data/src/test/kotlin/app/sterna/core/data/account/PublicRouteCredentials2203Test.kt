@@ -15,16 +15,14 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.util.Base64
 
 /**
  * #2203 on the PUBLIC route a request reaches the edge gate with BOTH credentials (the account's own login in Authorization, the fleet
  * bearer in X-Fleet-Authorization) and on the MESH route with the account's alone, for every call the JMAP client makes: the session GET,
- * the /jmap/ POST and the event stream. A sync that publishes no bearer keeps the one already stored.
+ * the /jmap/ POST and the event stream. (A sync that grants no bearer still removes it: FleetEndpointWiringTest pins that revocation.)
  */
 class PublicRouteCredentials2203Test {
     private lateinit var pub: MockWebServer
@@ -89,32 +87,5 @@ class PublicRouteCredentials2203Test {
         pub.enqueue(MockResponse().setBody("{}"))
         http.newCall(calls().getValue("session GET")).execute().close()
         assertNull(pub.takeRequest().getHeader("X-Fleet-Authorization"))
-    }
-
-    // -- the sync that must not erase the bearer ---------------------------------------------------------------------
-
-    private class Disk : FleetEndpointStore.Blobs {
-        val map = linkedMapOf<String, String>()
-        override fun get(key: String) = map[key]
-        override fun put(key: String, value: String) { map[key] = value }
-        override fun remove(key: String) { map.remove(key) }
-    }
-    private fun seal(id: String, plain: String) = Base64.getEncoder().encodeToString((id + "|" + plain).toByteArray().reversedArray())
-    private fun open(id: String, raw: String): String? = String(Base64.getDecoder().decode(raw).reversedArray()).removePrefix("$id|")
-
-    @Test fun `a sync that publishes no bearer keeps the stored one, so the public route still passes the gate`() {
-        val store = FleetEndpointStore(Disk(), ::seal, ::open)
-        val r = EndpointRouter(probe = { _, _, _ -> true }); val b = FleetBearers()
-        val w = FleetEndpointWiring(store, r, b)
-        val accounts = listOf(StoredAccount(id = "a", server = "https://jmap.example.org", username = "no-reply@x.test"))
-        val entry = listOf(PublishedEndpoint("no-reply@x.test", "https://stalwart.mesh.diegonmarcos.com:2443", "https://jmap.example.org", EndpointPolicy.MESH_FIRST))
-        w.applySync(accounts, entry, fleet, 1L)
-        assertEquals(fleet, b.forHost("jmap.example.org"))
-        w.applySync(accounts, entry, "", 2L)
-        assertEquals("the bearer survives a sync that grants none", fleet, b.forHost("jmap.example.org"))
-        assertNotNull(store.get("a"))
-        assertEquals(fleet, store.get("a")!!.bearer)
-        w.applySync(accounts, entry, "rotated", 3L)
-        assertEquals("a newly published bearer replaces it", "rotated", b.forHost("jmap.example.org"))
     }
 }
