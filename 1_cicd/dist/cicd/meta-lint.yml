@@ -36,6 +36,10 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
 
       - name: The coverage guard goes red on each way a build job escapes its lint or a baseline grows
         run: bash 1_cicd/src/scripts/test/lint-coverage-guard.test.sh
@@ -48,9 +52,10 @@ jobs:
         with:
           tools: actionlint
 
+      # the embedded shellcheck and pyflakes are off: their findings depend on the runner image; shellcheck has its own step below
       - name: actionlint over every workflow, against its baseline
         run: |
-          actionlint -format '{{json .}}' > "$RUNNER_TEMP/actionlint.json" || true
+          actionlint -shellcheck= -pyflakes= -format '{{json .}}' > "$RUNNER_TEMP/actionlint.json" || true
           python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py actionlint --findings "$RUNNER_TEMP/actionlint.json" --repo cloudy-u-android
 
       - name: shellcheck over the CI scripts (errors), against its baseline
