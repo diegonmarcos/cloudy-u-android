@@ -26,11 +26,12 @@ python3 "$INJ" inject "$F"
 grep -q "LINT-MANAGED" "$F/1_cicd/src/cicd/ship-a.yml" && grep -q "needs: \[lint\]  # lint-managed" "$F/1_cicd/src/cicd/ship-a.yml" \
     && ok "a rolled-out ship workflow gets the fenced lint job and the needs line" || fail "I1 the lint was not injected"
 grep -q "LINT-MANAGED" "$F/1_cicd/src/cicd/ship-b.yml" && fail "I2 a workflow not on the rollout list got the lint" || ok "a workflow not on the rollout list gets nothing"
-grep -q "needs: \[other\]" "$F/1_cicd/src/cicd/ship-c.yml" && grep -c "lint-managed" "$F/1_cicd/src/cicd/ship-c.yml" | grep -qx 1 && ok "a build job behind another job: the root of its chain gets the needs line" || fail "I3 the chain root of ship-c did not get the needs line"
+grep -q "needs: \[other\]" "$F/1_cicd/src/cicd/ship-c.yml" && [ "$(grep -c "lint-managed" "$F/1_cicd/src/cicd/ship-c.yml")" = 1 ] && ok "a build job behind another job: the root of its chain gets the needs line" || fail "I3 the chain root of ship-c did not get the needs line"
 python3 "$INJ" check "$F" && ok "inject is idempotent (check is clean)" || fail "I4 a second inject would change the files"
 python3 "$S/scripts/cloud-android-lint-coverage-guard.py" audit --root "$F" --repo r >/dev/null 2>&1 || true
 mkdir -p "$F/.github/workflows"; cp "$F/1_cicd/src/cicd/ship-a.yml" "$F/.github/workflows/"
-python3 "$S/scripts/cloud-android-lint-coverage-guard.py" audit --root "$F" --repo r --data "$F/1_cicd/src/data/lint-fleet.json" | grep -q "gate" \
+AUD="$(python3 "$S/scripts/cloud-android-lint-coverage-guard.py" audit --root "$F" --repo r --data "$F/1_cicd/src/data/lint-fleet.json")"
+grep -q "gate" <<<"$AUD" \
     && ok "the coverage guard sees the injected build job as gated" || fail "I5 the injected build job is not gated"
 python3 - "$F/1_cicd/src/data/lint-fleet.json" <<'PY'
 import json, sys
