@@ -195,7 +195,7 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Stores`() {
-        assertEquals("#2047 Network is Network > VPN > Topo now; #2119 Alerts last", listOf("ops_health", "obs", "analytics", "alerts"), pageIds("ops"))
+        assertEquals("#2047 Network is Network > VPN > Topo now; #2206 Alerts first, Logs last", listOf("alerts", "ops_health", "analytics", "obs"), pageIds("ops"))
         assertEquals("#2167 Network is two rows: VPN, then Routing", listOf("vpn", "routing"), nav().section("network")!!.groups.map { it.id })
         assertEquals("#2167 the VPN row", listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[0].pages.map { it.id })
         assertEquals("#2167 the Routing row", listOf("rt_public", "rt_private", "rt_dns", "rt_caddy"), nav().section("network")!!.groups[1].pages.map { it.id })
@@ -218,7 +218,7 @@ class DeclarationsTest {
         topo.views.forEach {
             assertTrue("${it.id} lacks grouping/metric/question/missing", it.grouping.isNotBlank() && it.metric.isNotBlank() && it.question.isNotBlank() && it.missing.isNotEmpty())
             // #1972 the owner removed the Stores Infrastructure page; #1954 Service and Declared (orchestration) are Containers columns and Release is the Graph of GH Releases: the views stay declared, their ids are aliases
-            assertEquals("${it.id} is shown by exactly one Ops or Stores page", if (it.id in setOf("infrastructure", "service", "orchestration", "release")) 0 else 1, leaves.count { id -> id.endsWith("_${it.id}") })
+            assertEquals("${it.id} is shown by exactly one Ops or Stores page", if (it.id in setOf("infrastructure", "service", "orchestration", "release")) 0 else 1, leaves.filter { id -> id != "ops_health_network" && id != "alerts_network" }.count { id -> id.endsWith("_${it.id}") })   // #2206 Health > Network and Alerts > Network are not the Topology network view
         }
         assertEquals("Ship", topo.release?.workflow)
         (nav().section("ops")!!.allPages() + nav().section("stores")!!.allPages() + nav().section("network")!!.allPages()).forEach {

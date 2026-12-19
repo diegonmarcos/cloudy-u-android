@@ -56,7 +56,7 @@ class ReportExportTest {
 
     private fun hubRead(vararg p: String) = """[{"vm":"oci-analytics","peers":[${p.joinToString(",")}]}]"""
 
-    private fun peerRows(read: Read?): List<HealthBoard.Row> = HealthBoard.meshRows(input(*listOfNotNull(read?.let { HealthBoard.WIREGUARD to it }).toTypedArray())).filter { it.id.startsWith("peer:") }
+    private fun peerRows(read: Read?): List<HealthBoard.Row> = HealthBoard.infraRows(input(*listOfNotNull(read?.let { HealthBoard.WIREGUARD to it }).toTypedArray())).filter { it.id.startsWith("peer:") }
 
     // ── the helper itself ──
 

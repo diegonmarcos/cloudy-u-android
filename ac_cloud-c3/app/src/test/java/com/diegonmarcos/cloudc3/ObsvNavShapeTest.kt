@@ -77,7 +77,7 @@ class ObsvNavShapeTest {
     @Test
     fun `Obsv Alerts is the three declared channel pages and its channel and post views are declared detail views behind Back, not a tab or chip row`() {
         val alerts = kids(ops()).first { it["id"]!!.jsonPrimitive.content == "alerts" }
-        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra"), ids(alerts))
+        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), ids(alerts))
         assertEquals(listOf("channels", "channel", "post"), (alerts["views"] as JsonArray).map { it.jsonObject["id"]!!.jsonPrimitive.content })
         val src = blank(File(pagesDir, "AlertsScreens.kt").readText())
         assertTrue("the detail views go Back through the activity back handling", src.contains("BackHandler") && src.contains("AlertsView.channel(") && src.contains("AlertsView.post("))
@@ -85,7 +85,7 @@ class ObsvNavShapeTest {
         assertTrue("no chip or segmented row", !Regex("""\b(Chip|FilterChip|AssistChip|InputChip|SuggestionChip|SegmentedButton|SingleChoiceSegmentedButtonRow)\(""").containsMatchIn(src))
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
         // #2155 Health > Infra shares the view name with Channels Infra: that arm picks by parent and still ends in alertsPage(leafId)
-        for (v in listOf("apps", "websites", "infra")) assertTrue("Channels $v is dispatched", Regex("\"$v\" -> (if \\(parentId == HealthBoard\\.PARENT\\) \\S+ else )?alertsPage\\(leafId\\)\n").containsMatchIn(dispatch))
+        for (v in listOf("apps", "websites", "infra", "network", "stores", "obsv")) assertTrue("Channels $v is dispatched", Regex("\"$v\" -> (if \\(parentId == HealthBoard\\.PARENT\\) \\S+ else )?alertsPage\\(leafId\\)(   //[^\n]*)?\n").containsMatchIn(dispatch))
     }
 
     @Test

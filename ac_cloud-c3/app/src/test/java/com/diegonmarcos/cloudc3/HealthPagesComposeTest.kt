@@ -191,7 +191,7 @@ class HealthPagesComposeTest {
         assertEquals(1, taken)
     }
 
-    @Test fun `each of the five pages draws from the declared fleet with nothing read - every row not read, no row up or down`() {
+    @Test fun `each of the nine pages draws from the declared fleet with nothing read - every row not read, no row up or down`() {
         val vms = FleetFixtures.slice().vms.filter { it.wgIp != null }
         val entries = ContainersModel.parse(File(FleetFixtures.moduleDir(), "data/containers_declared.json").readText())!!.entries
         var page by mutableStateOf(HealthBoard.SUMMARY)
@@ -201,7 +201,7 @@ class HealthPagesComposeTest {
             compose.waitForIdle()
             compose.onNodeWithTag(HealthPageTags.ROOT).assertExists()
             compose.onNodeWithTag(HealthPageTags.HEADLINE).assertTextEquals(if (p == HealthBoard.SUMMARY) "Not read" else HealthBoard.label(p))
-            compose.onNodeWithTag(HealthPageTags.STAMP).assertTextEquals("reading...")
+            compose.onNodeWithTag(HealthPageTags.STAMP).assertTextEquals(if (p == HealthBoard.SEC) "not read" else "reading...")   // #2206 Sec has no source to read
             compose.onNodeWithTag(HealthPageTags.filter(Tone.UP)).assertTextEquals("Up 0")
             compose.onNodeWithTag(HealthPageTags.filter(Tone.DOWN)).assertTextEquals("Down 0")
         }
