@@ -102,13 +102,17 @@ ROWS_2034 = (
     val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {
         WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }
     }''')
+# #2159 names the lambda at the one WorldTable.rows call site (libs:account-ui's C3Decl.rows shares the name,
+# test-kotlin-lambda-arg-position); the pin is held on the trailing-lambda text it was taken from
+NAMED_2159 = ("WorldTable.rows(home, zones, ref, coords = { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) })",
+              "WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }")
 def world_parts(f):
     w = f["world"]; s = code(f["screens"])
     i = s.find("internal object ClockMetrics"); j = s.find("private fun firstDay()")
     return {
         # #2034 adds ONE item under the list (the day/night map and the globe, clock-2034.sh checks it): the pin holds for
         # everything else of the page, byte for byte as before #1986
-        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(EARTH_ITEM, "", 1).replace(ROWS_2034[0], ROWS_2034[1], 1),
+        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(NAMED_2159[0], NAMED_2159[1], 1).replace(EARTH_ITEM, "", 1).replace(ROWS_2034[0], ROWS_2034[1], 1),
         "AnalogDial": body(code(f["widgets"]), "AnalogDial"),
         "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": s[i:j] if i >= 0 and j > i else "",
     }
