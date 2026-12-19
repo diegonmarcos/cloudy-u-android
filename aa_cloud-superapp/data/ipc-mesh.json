@@ -1598,6 +1598,7 @@
      "name": "FleetBearerProvider",
      "authority": "<pkg>.fleetbearer",
      "callers": [
+      "c3",
       "me",
       "search",
       "store"
