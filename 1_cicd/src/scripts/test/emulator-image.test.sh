@@ -40,7 +40,7 @@ esac''' % dict(cnt=cnt, ff=fail_first, mode=mode)
     p = sdk + "/bin/sdkmanager"; open(p, "w").write(fake); os.chmod(p, 0o755)
     env = dict(os.environ, ANDROID_HOME=sdk, PATH=sdk + "/bin:" + os.environ["PATH"], API="34", ARCH="x86_64", TARGET="google_apis",
                ATTEMPTS=attempts, SDK_RETRY_PAUSE="0", RUNNER_TEMP=sdk)
-    r = subprocess.run(["bash", "-c", s], env=env, capture_output=True, text=True)
+    r = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", s], env=env, capture_output=True, text=True)
     n = int(open(cnt).read()) if os.path.exists(cnt) else 0
     return r.returncode, n, r.stdout + r.stderr
 rc, n, _ = run(0); ok(rc == 0 and n == 1, "E1 a whole image installs on the first try (1 install)")

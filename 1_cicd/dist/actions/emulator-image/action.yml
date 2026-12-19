@@ -36,6 +36,8 @@ runs:
         TARGET: ${{ inputs.target }}
         ATTEMPTS: ${{ inputs.attempts }}
       run: |
+        # the runner shell is -e -o pipefail: `yes | sdkmanager` ends with SIGPIPE from `yes`, which must not abort the retry loop
+        set +e +o pipefail
         set -u
         root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
         sm="$(command -v sdkmanager || true)"; [ -n "$sm" ] || sm="$root/cmdline-tools/latest/bin/sdkmanager"
