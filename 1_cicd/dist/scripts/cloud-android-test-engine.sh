@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-test-engine.sh ───
 #!/bin/sh
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║ cloud-android-test-engine — run an app's tests, and MEAN it      ║
