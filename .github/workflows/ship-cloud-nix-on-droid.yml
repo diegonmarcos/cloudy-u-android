@@ -410,7 +410,7 @@ jobs:
           kind: oras
           name: cloud-nixdroid
           file: ${{ env.WORK_DIR }}/dist/${{ matrix.abi == 'arm64' && 'cloud-nixdroid.apk' || 'cloud-nixdroid-x86_64.apk' }}
-          tags: ${{ matrix.abi == 'arm64' && '' || 'latest-x86_64' }}
+          tags: ${{ matrix.abi == 'arm64' && format('latest {0}', github.sha) || 'latest-x86_64' }}
 
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
         if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') != '' }}
