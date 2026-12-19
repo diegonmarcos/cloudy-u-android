@@ -101,11 +101,8 @@
    "build-nixdroid-bootstrap.yml::build",
    "build-unison-static.yml::build-arm64",
    "screenshot-baseline.yml::publish",
-   "ship-cloud-browser-wasm.yml::build_and_publish",
-   "ship-cloud-camera-wasm.yml::build_and_publish",
-   "ship-cloud-code-wasm.yml::build_and_publish",
-   "ship-cloud-dialer-wasm.yml::build_and_publish",
-   "ship-cloud-drive-wasm.yml::build_and_publish",
+   "ship-garmin-watchface.yml::build_and_publish",
+   "ship-termux-boot.yml::build",
    "ship-cloud-me-wasm.yml::build_and_publish",
    "ship-cloud-myterminal-wasm.yml::build_and_publish",
    "ship-cloud-nav-wasm.yml::build_and_publish",
@@ -116,9 +113,7 @@
    "ship-cloud-store-wasm.yml::build_and_publish",
    "ship-cloud-tools-small-llms-wasm.yml::build_and_publish",
    "ship-cloud-vault-wasm.yml::build_and_publish",
-   "ship-cloud-wallet-wasm.yml::build_and_publish",
-   "ship-garmin-watchface.yml::build_and_publish",
-   "ship-termux-boot.yml::build"
+   "ship-cloud-wallet-wasm.yml::build_and_publish"
   ],
   "cloudy-u-containers": [],
   "cloudy-t-infra": [],
@@ -129,7 +124,7 @@
   ]
  },
  "lint_pending_ceiling": {
-  "cloudy-u-android": 24,
+  "cloudy-u-android": 19,
   "cloudy-u-containers": 0,
   "cloudy-t-infra": 0,
   "cloudy-h-webapps-mob": 0,
@@ -230,7 +225,12 @@
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-lib-calc-native.yml",
-   "ship-firestack-aar.yml"
+   "ship-firestack-aar.yml",
+   "ship-cloud-browser-wasm.yml",
+   "ship-cloud-camera-wasm.yml",
+   "ship-cloud-code-wasm.yml",
+   "ship-cloud-dialer-wasm.yml",
+   "ship-cloud-drive-wasm.yml"
   ]
  },
  "mirror": {
