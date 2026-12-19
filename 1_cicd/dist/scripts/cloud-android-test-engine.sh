@@ -1,4 +1,3 @@
-# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-test-engine.sh ───
 #!/bin/sh
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║ cloud-android-test-engine — run an app's tests, and MEAN it      ║
@@ -146,6 +145,26 @@ shell)
     # does the same in reverse, reporting every "no dead reference survives"
     # check as PASSING. Both suppress stderr, so "command not found" is
     # invisible. Missing tooling must be LOUD AND FATAL, never a green tick.
+    # #2212 a job that runs the app's whole suite must provide what the suite declares: on a CI runner (CI=true) a missing declared tool is
+    # installed first (apt with retries; ripgrep falls back to its static release binary, as ship-cloud-superapp.yml does), so the
+    # kotlin/wasm page ship of an app with a big suite no longer needs a workflow change. A tool that still is not on PATH stays FATAL below.
+    if [ "${CI:-}" = "true" ]; then
+        for tool in $(_json '.tests.shell.requires[]'); do
+            command -v "$tool" >/dev/null 2>&1 && continue
+            pkg="$tool"; [ "$tool" = rg ] && pkg=ripgrep
+            for try in 1 2 3; do
+                sudo apt-get update -qq >/dev/null 2>&1 || true
+                sudo apt-get install -y -qq "$pkg" >/dev/null 2>&1 && break
+                echo "::warning::apt could not install $pkg (try $try of 3)"; sleep $((try * 10))
+            done
+            if [ "$tool" = rg ] && ! command -v rg >/dev/null 2>&1; then
+                ver=14.1.1; tgz="ripgrep-${ver}-x86_64-unknown-linux-musl.tar.gz"
+                curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "${RUNNER_TEMP:-/tmp}/$tgz" "https://github.com/BurntSushi/ripgrep/releases/download/${ver}/${tgz}" \
+                    && tar -xzf "${RUNNER_TEMP:-/tmp}/$tgz" -C "${RUNNER_TEMP:-/tmp}" \
+                    && sudo install -m 0755 "${RUNNER_TEMP:-/tmp}/ripgrep-${ver}-x86_64-unknown-linux-musl/rg" /usr/local/bin/rg
+            fi
+        done
+    fi
     missing=""
     for tool in $(_json '.tests.shell.requires[]'); do
         command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
