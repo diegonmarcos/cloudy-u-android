@@ -7431,18 +7431,27 @@ class MailRepository(
         ColdStart.awaitRows() // #1952 cold start: the cached rows are painted before the first server call
         ColdStart.network("connect")
         contexts[credentials.id]?.let { if (it.credentials == credentials && !tokenRefresher.isExpiring(credentials)) return it }
-        // A 401 (expired/revoked bearer, or the edge gate refusing it) refreshes the token and the
-        // session ONCE; a second refusal surfaces as SignInRequiredException, never a raw HTTP code.
-        var auth = jmapAuth(credentials)
+        // #2196 an account that could not sign in waits out its back-off: nothing is sent, the caller gets ONE sign-in-required answer.
+        try { authBackoff.check(credentials.id) } catch (b: AuthBackoffException) { throw SignInRequiredException(b) }
+        // A 401 (expired/revoked bearer, or the edge gate refusing it) refreshes the token and the session, then re-authenticates from
+        // what is stored, each ONCE (#2196); a last refusal surfaces as SignInRequiredException, never a raw HTTP code, and starts the back-off.
+        var auth: JmapAuth = try { jmapAuth(credentials) } catch (t: Throwable) { if (t !is app.sterna.core.jmap.JmapException) throw t; BearerAuth("") }
         var mayReuse = true
-        return AuthRetry.withRefreshOn401(
-            refresh = {
-                contexts.remove(credentials.id)
-                mayReuse = false
-                storedSessionsBlocked = true
-                auth = jmapAuth(accountStore.credentials(credentials.id) ?: credentials, force = true)
-            },
-        ) {
+        val ctx = try {
+            AuthRetry.withRecovery(
+                refresh = {
+                    contexts.remove(credentials.id)
+                    mayReuse = false
+                    storedSessionsBlocked = true
+                    auth = jmapAuth(accountStore.credentials(credentials.id) ?: credentials, force = true)
+                },
+                reauthenticate = {
+                    contexts.remove(credentials.id)
+                    mayReuse = false
+                    storedSessionsBlocked = true
+                    auth = storedCredentialAuth(accountStore.credentials(credentials.id) ?: credentials)
+                },
+            ) {
             // #2064 step 2: the stored session first (no round trip), the network only when it may not stand in.
             (if (mayReuse) storedContext(credentials, auth) else null) ?: run {
                 val sessionUrl = Jmap.sessionUrlFor(credentials.server)
@@ -7455,8 +7464,24 @@ class MailRepository(
                 storeSession(credentials.id, sessionUrl, accountId, session)
                 Context(credentials, session, accountId, auth, roles, mailboxes)
             }.also { contexts[credentials.id] = it }
+            }
+        } catch (t: Throwable) {
+            if (t is SignInRequiredException) authBackoff.recordFailure(credentials.id)
+            throw t
         }
+        authBackoff.recordSuccess(credentials.id)
+        return ctx
     }
+
+    /** #2196 the account's own stored login (user and password), the last thing tried before it needs the reader; throws when none is stored. */
+    private fun storedCredentialAuth(credentials: AccountCredentials): JmapAuth {
+        if (credentials.authType == AuthType.API_TOKEN) throw IllegalStateException("an API token has no second login to fall back on")
+        if (credentials.username.isBlank() || credentials.password.isEmpty()) throw IllegalStateException("no stored login")
+        return BasicAuth(credentials.username, credentials.password)
+    }
+
+    /** #2196 per-account sign-in state and back-off; the list and the reader tell the state once, from [AuthBackoff.states]. */
+    val authBackoff = AuthBackoff()
 
     private val sessionJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 

@@ -789,6 +789,8 @@
     <string name="lock_prompt_subtitle">Verifica la tua identità</string>
 
     <!-- ViewModel status / errors -->
+    <string name="account_sign_in_needed_now">Sign-in needed. Retrying now.</string>
+    <string name="account_sign_in_needed_at">Sign-in needed. Retrying at %1$s.</string>
     <string name="status_no_saved_account">Nessun account salvato.</string>
     <string name="status_add_recipient">Aggiungi almeno un destinatario.</string>
     <string name="status_message_deleted">Messaggio eliminato</string>

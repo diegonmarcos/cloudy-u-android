@@ -791,6 +791,8 @@
     <string name="lock_prompt_subtitle">Подтвердите, что это вы</string>
 
     <!-- ViewModel status / errors -->
+    <string name="account_sign_in_needed_now">Sign-in needed. Retrying now.</string>
+    <string name="account_sign_in_needed_at">Sign-in needed. Retrying at %1$s.</string>
     <string name="status_no_saved_account">Нет сохранённого аккаунта.</string>
     <string name="status_add_recipient">Добавьте хотя бы одного получателя.</string>
     <string name="status_message_deleted">Письмо удалено</string>

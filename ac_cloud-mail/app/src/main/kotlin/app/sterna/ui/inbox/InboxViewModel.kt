@@ -628,6 +628,15 @@ class InboxViewModel(
         completedThreads += key
     }
 
+    /** #2196 ONE account-state line for a sign-in that cannot be recovered yet, instead of an error per request; null for any other failure. */
+    private fun signInLine(t: Throwable): String? {
+        if (!app.sterna.core.data.mail.AuthRetry.isAuthFailure(t)) return null
+        val app = getApplication<Application>()
+        val status = currentAccountId.value?.let { repo.authBackoff.status(it) } ?: return app.getString(R.string.account_sign_in_needed_now)
+        val line = app.getString(R.string.account_sign_in_needed_at, android.text.format.DateFormat.getTimeFormat(app).format(java.util.Date(status.retryAtMillis)))
+        return if (status.retryAtMillis > System.currentTimeMillis()) line else app.getString(R.string.account_sign_in_needed_now)
+    }
+
     /** #2077 what the list's status strip draws: the sync monitor's state (last check, queue, progress, offline). */
     val syncState = repo.monitor.state
 
@@ -1695,7 +1704,7 @@ class InboxViewModel(
                 throw c // a superseding refresh cancelled us — don't stomp its status
             } catch (t: Throwable) {
                 com.diegonmarcos.superapp.fleetendpoints.errors.ErrorLog.shared.record("sync", currentAccountLabel(), t)
-                status.value = Status(refreshing = false, error = app.sterna.core.jmap.GatewayErrors.syncMessage(t) ?: t.message ?: t.javaClass.simpleName)
+                status.value = Status(refreshing = false, error = signInLine(t) ?: app.sterna.core.jmap.GatewayErrors.syncMessage(t) ?: t.message ?: t.javaClass.simpleName)
                 connectivity.reportFailure(t)
             }
         }

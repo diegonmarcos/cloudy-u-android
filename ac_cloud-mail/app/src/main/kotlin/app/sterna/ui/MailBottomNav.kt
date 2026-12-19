@@ -64,7 +64,8 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
     // Logcat, X-Ray App, About) are inside it under App, so the horizontal strip is no longer drawn for Cloud Mail.
     NavBarTopFirstRowScaffold(
         title = stringResource(itemDescription(shownSection ?: "home")),
-        hierarchy = openSection?.let { sec -> titleHierarchy(sec, sec.pages.firstOrNull { it.id == currentRoute }?.id) }.orEmpty(),
+        // #2196 a section whose first page carries the section's own name (Home / Home) is one entry of the path, not two.
+        hierarchy = openSection?.let { sec -> titleHierarchy(sec, sec.pages.firstOrNull { it.id == currentRoute }?.takeUnless { it.label == sec.label }?.id) }.orEmpty(),
         sections = mailNav.sections,  // #1483 every declared section, bar and off-bar
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
         onNavigate = { e ->
@@ -172,4 +173,20 @@ internal fun itemDescription(id: String): Int = when (id) {
     "proj" -> R.string.nav_bar_proj
     "pipes" -> R.string.nav_bar_pipes
     else -> R.string.nav_bar_home
+}
+
+/**
+ * #2196 Home's tile for a declared section does what the bar's item (or the dropdown's entry, for a section that left the bar) does:
+ * a destination moves to its route, a launch hands off to its app.
+ */
+internal fun openSectionFromHome(context: android.content.Context, nav: NavController, id: String, currentRoute: String) {
+    val item = bottomNavItems.firstOrNull { it.id == id } ?: offBarItem(id) ?: return
+    when (item.action) {
+        BottomNavAction.DESTINATION -> {
+            val route = item.route ?: return
+            if (route == currentRoute) return
+            nav.currentBackStackEntry?.navigateOnce { nav.moveToTab(tabMove(route, currentRoute)) }
+        }
+        BottomNavAction.LAUNCH -> item.packageName?.let { launchInstalledApp(context, it, context.getString(missingResource(item.id))) }
+    }
 }

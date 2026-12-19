@@ -106,6 +106,8 @@ fun HomeScreen(
     onOpenAgents: () -> Unit,
     onOpenWorkflows: () -> Unit,
     onOpenAi: () -> Unit,
+    /** #2196 a tile of the declared sections (Mail, Alerts, Video and the rest): the bar's own tap for that section. */
+    onOpenSection: (String) -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -132,6 +134,7 @@ fun HomeScreen(
                 }
             },
             modifier = Modifier.padding(padding),
+            sections = homeSectionTiles(onOpenSection),
         )
     }
 }
@@ -147,12 +150,19 @@ fun HomeScreen(
  * composition and end on their own, so an idle Home draws no frames and costs nothing.
  */
 @Composable
-internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier: Modifier = Modifier) {
-    // Nothing at all until the account list has been read: an empty state that flashes on the way to
-    // two accounts of statistics reads as "your accounts are gone".
-    if (!ui.loaded) return
+internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier: Modifier = Modifier, sections: List<HomeAction> = emptyList()) {
+    // Until the account list has been read there are no statistics to draw (an empty state that flashes on the way to two accounts of
+    // statistics reads as "your accounts are gone"), but the declared sections are on screen from the first frame (#2196).
+    if (!ui.loaded) {
+        if (sections.isNotEmpty()) Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) { SubpagesList(sections, HOME_SECTION_TAG) }
+        return
+    }
     if (ui.accounts.isEmpty()) {
-        NoAccounts(modifier.fillMaxSize())
+        if (sections.isEmpty()) NoAccounts(modifier.fillMaxSize())
+        else Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            SubpagesList(sections, HOME_SECTION_TAG)
+            NoAccounts(Modifier.fillMaxWidth().height(MailMetrics.s48 * 4))
+        }
         return
     }
     val motionOn = rememberMotionEnabled()
@@ -164,6 +174,7 @@ internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier
         // in the sideways-scrolling quickmarks row can sit past the right edge of a phone and never be
         // seen (Webmail did, #1751); a subpage is a row the reader cannot miss.
         SubpagesList(subpagesOf(onOpen))
+        SubpagesList(sections, HOME_SECTION_TAG)
         ui.accounts.forEachIndexed { index, account ->
             // A rule between accounts and none before the first: the divider is what says "these
             // numbers stop belonging to the account above", which this page must never leave ambiguous.
@@ -317,13 +328,13 @@ private fun QuickmarksRow(actions: List<HomeAction>) {
 
 /** Subpages: one full-width, tappable row per declared subpage, always visible without scrolling. */
 @Composable
-internal fun SubpagesList(actions: List<HomeAction>) {
+internal fun SubpagesList(actions: List<HomeAction>, tag: String = SUBPAGE_TAG) {
     Column(Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s4)) {
         actions.forEach { action ->
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .testTag(SUBPAGE_TAG)
+                    .testTag(tag)
                     .clip(RoundedCornerShape(MailMetrics.s12))
                     .border(MailMetrics.hair, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(MailMetrics.s12))
                     .clickable(role = Role.Button, onClick = action.onClick)
