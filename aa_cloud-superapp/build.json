@@ -7537,7 +7537,7 @@
             "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page projects/prj-home (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
             "id": "c3-projects",
             "label": "Cloud-Projects",
-            "icon": "ic_link_tile",
+            "icon": "ic_p_markets_prices",
             "action": "extapp:cloud-c3#page:projects/prj-home",
             "group": "C3",
             "subgroup": "",
