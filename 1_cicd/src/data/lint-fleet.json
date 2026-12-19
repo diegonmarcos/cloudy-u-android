@@ -121,9 +121,7 @@
    "ship-termux-boot.yml::build"
   ],
   "cloudy-u-containers": [],
-  "cloudy-t-infra": [
-   "ship.yml::build"
-  ],
+  "cloudy-t-infra": [],
   "cloudy-h-webapps-mob": [],
   "cloudy-u-desktop": [
    "ship-cloud-terminal.yml::build",
@@ -133,7 +131,7 @@
  "lint_pending_ceiling": {
   "cloudy-u-android": 24,
   "cloudy-u-containers": 0,
-  "cloudy-t-infra": 1,
+  "cloudy-t-infra": 0,
   "cloudy-h-webapps-mob": 0,
   "cloudy-u-desktop": 2
  },
