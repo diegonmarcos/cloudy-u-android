@@ -263,7 +263,7 @@ object NetGraphLayout {
             val hubR = MailStack.Rect(cx - hw / 2, cyR - hh / 2, cx + hw / 2, cyR + hh / 2)
             rects[hub.id] = hubR
             val at = ring.indices.map { i ->
-                val a = -Math.PI / 2 + 2 * Math.PI * i / ring.size
+                val a = -kotlin.math.PI / 2 + 2 * kotlin.math.PI * i / ring.size
                 Offset(cx + rx * kotlin.math.cos(a).toFloat(), cyR + ry * kotlin.math.sin(a).toFloat())
             }
             // #1955 A rev2.1 each ring node as wide as its name wants, inside the content and 12 dp clear of the hub and of each other

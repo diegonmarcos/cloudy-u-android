@@ -341,7 +341,7 @@ object VpnFramework {
     fun reportQuery(d: Decl, pathMtu: Boolean): Map<String, String> = if (pathMtu) d.report.queryRun else d.report.queryAuto
 
     /** A wall-clock time of this phone, to the second. */
-    fun clock(atMs: Long): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(atMs))
+    fun clock(atMs: Long): String = com.diegonmarcos.cloudc3.cloud.C3Clock.hms(atMs)
 
     /** Which kind of read produced the report on the page: an explicit Run (path MTU asked) or an automatic refresh (not asked). */
     fun reportKind(rep: TunnelReport): String = if (rep.pathMtu) "Run" else "automatic refresh"

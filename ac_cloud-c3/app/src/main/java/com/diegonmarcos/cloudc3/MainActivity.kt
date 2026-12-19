@@ -84,6 +84,7 @@ class MainActivity : AppCompatActivity(),
     private var cameFrom: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs = { at -> java.util.TimeZone.getDefault().getOffset(at).toLong() }   // #2207 the pure clock texts read the device zone through this
         // The tab's fragment is re-added by the Compose host once it has a container for it.
         super.onCreate(KitFragmentHostState.withoutFragments(savedInstanceState))
         FleetChrome.apply(this)

@@ -1,9 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,24 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * #2167 the small pieces the four Routing pages share: a heading, a caption, a state pill (a FILTER or a choice inside a form, never navigation: the
  * two rows of the Network tab are the fleet's shared navbar), a button, a text field, a fact line and the topology drawing.
  */
 internal object RK {
-    private val clock = SimpleDateFormat("HH:mm:ss", Locale.US)
-    fun at(ms: Long): String = if (ms <= 0L) "never" else clock.format(Date(ms))
-
-    fun copy(ctx: Context, label: String, text: String) {
-        runCatching {
-            (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
-            Toast.makeText(ctx, "$label copied", Toast.LENGTH_SHORT).show()
-        }
-    }
+    fun at(ms: Long): String = if (ms <= 0L) "never" else com.diegonmarcos.cloudc3.cloud.C3Clock.hms(ms)
 }
 
 /** 0 neutral, 1 ok, 2 warn, 3 bad. */

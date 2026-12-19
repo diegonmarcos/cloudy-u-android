@@ -763,4 +763,4 @@ private fun NetEdgeSheet(e: NetGraph.GEdge, title: String, lines: List<NetSheets
     }
 }
 
-fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+fun clock(ms: Long): String = com.diegonmarcos.cloudc3.cloud.C3Clock.hm(ms)

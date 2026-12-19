@@ -333,7 +333,7 @@ internal fun StagedPanel(decl: DeclEdit.Decl, staged: androidx.compose.runtime.s
             Text(plan.patchText(), color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.gap).testTag(RoutingTags.DIFF + "_text"))
             RPill(if (confirmed) "\u2611 I confirm: this edits the declaration files above, not the live server" else "\u2610 I confirm: this edits the declaration files above, not the live server", confirmed, RoutingTags.CONFIRM) { confirmed = !confirmed }
             Row(Modifier.padding(horizontal = KitStoreRow.padH)) {
-                RButton("Copy patch", RoutingTags.COPY_PATCH, enabled = confirmed) { RK.copy(ctx, "patch", plan.patchText()) }
+                RButton("Copy patch", RoutingTags.COPY_PATCH, enabled = confirmed) { RKAndroid.copy(ctx, "patch", plan.patchText()) }
             }
         } else RCap("no patch while a change is refused or nothing differs", color = KitStoreRow.BAD)
         RHead("Where it goes")
