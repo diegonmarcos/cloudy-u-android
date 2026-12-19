@@ -5,7 +5,7 @@
   {"id": "workflows",  "label": "Workflows",  "from": ["github_runs", "dagu_runs"],              "open": "stores_workflows"},
   {"id": "builds",     "label": "Builds",     "from": ["github_runs"],                           "open": "stores_builds"},
   {"id": "registries", "label": "Registries", "from": ["ghcr_packages", "github_releases"],      "open": "stores_images"},
-  {"id": "deploys",    "label": "Deploys",    "from": ["api:/db/deploy/history?limit=20"],       "open": "stores_deploy_history"},
+  {"id": "deploys",    "label": "Deploys",    "from": ["api:/db/deploy/history?limit=20"],       "open": "stores_deployments"},
   {"id": "running",    "label": "Running",    "from": ["api:/health/deployed/:vm"],              "open": "all_table"}
  ],
  "pipelines": [

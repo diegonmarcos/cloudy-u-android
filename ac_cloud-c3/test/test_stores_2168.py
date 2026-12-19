@@ -34,7 +34,7 @@ def text(p):
 WANT_GROUPS = [
     ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
     ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),
-    ("deployments", "Deployments", [("stores_deployments", "Deployments"), ("stores_deploy_history", "History")]),
+    ("deployments", "Deploys", [("stores_deployments", "Deploys"), ("stores_drift", "Drift")]),
 ]
 BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt"]
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow", "FilterChips(", "ViewerSwitch(", "TabLayout")
@@ -129,7 +129,7 @@ def alias_problems(bj, before):
         if d not in al:
             bad.append("S3 the deleted page %s has no alias" % d)
     want = {"stores_workflow_apps": "ops/ops_health_containers", "stores_home": "stores/stores_builds", "stores_agents": "stores/stores_builds", "stores_dagu": "stores/stores_workflows",
-            "stores_workflow": "stores/stores_workflows", "stores_workflow_queue": "stores/stores_queues", "stores_installs": "stores/stores_deployments", "stores_deploys": "stores/stores_deploy_history"}
+            "stores_workflow": "stores/stores_workflows", "stores_workflow_queue": "stores/stores_queues", "stores_installs": "stores/stores_deployments", "stores_deploys": "stores/stores_deployments"}
     for k, v in want.items():
         if al.get(k) != v:
             bad.append("S3 alias %s is %r, not %s" % (k, al.get(k), v))
@@ -238,7 +238,7 @@ def main():
     m_bj(lambda s, c: c["ui"]["aliases"]["pages"].pop("stores_home"), "alias", "the Home alias is dropped")
     m_bj(lambda s, c: c["ui"]["aliases"]["pages"].__setitem__("stores_agents", "stores/stores_commits"), "alias", "Agents aliases to the wrong page")
     m_bj(lambda s, c: s["pages"][0].__setitem__("datasets", []), "parity", "Workflows drops its datasets")
-    m_bj(lambda s, c: s["pages"].__delitem__(8), "parity", "the Deployments page is dropped")
+    m_bj(lambda s, c: s["pages"].__delitem__(7), "parity", "the Deployments page is dropped")
     muts.append(("a field marker is removed from the boards", "parity", parity_problems(bj, before, allkt.replace('Section("Refusals"', 'Section("x"'))))
     muts.append(("FilterChips is planted in a board screen", "rows", source_problems({**srcs, "StoresBoardScreen.kt": srcs["StoresBoardScreen.kt"] + "\nval x = { FilterChips(a, b, c) {} }"}, dispatch)))
     muts.append(("NavBarTopSecondRow is planted in a board screen", "rows", source_problems({**srcs, "StoresBoardScreen.kt": srcs["StoresBoardScreen.kt"] + "\nval x = { NavBarTopSecondRow(p) }"}, dispatch)))

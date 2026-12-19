@@ -89,7 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_deploy_history"), nav.section("stores")!!.pages.map { it.id })
+        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -106,10 +106,10 @@ class OrchOpsReorgTest {
     @Test
     fun `#2168 every Stores page appears exactly once, in three groups Pipeline, Releases and Deployments`() {
         val st = nav.section("stores")!!
-        assertEquals(listOf("Pipeline", "Releases", "Deployments"), st.groups.map { it.label })
+        assertEquals(listOf("Pipeline", "Releases", "Deploys"), st.groups.map { it.label })
         assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[0].pages.map { it.id })
         assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[1].pages.map { it.id })
-        assertEquals(listOf("stores_deployments", "stores_deploy_history"), st.groups[2].pages.map { it.id })
+        assertEquals(listOf("stores_deployments", "stores_drift"), st.groups[2].pages.map { it.id })
         assertEquals("every page is in exactly one group", st.pages.map { it.id }, st.groups.flatMap { g -> g.pages.map { it.id } })
         // a dataset (what a page shows) is on exactly one Stores page: no second page lists the same thing
         val leafObjs = orchSection()["pages"]!!.jsonArray.map { it.jsonObject }

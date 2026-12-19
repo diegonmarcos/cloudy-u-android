@@ -44,14 +44,14 @@ class StoresNavShapeTest {
         val stores = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
         assertEquals("horizontal_two_rows", stores["nav_mode"]!!.jsonPrimitive.content)
         val groups = stores["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Pipeline", "Releases", "Deployments"), groups.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Pipeline", "Releases", "Deploys"), groups.map { it["label"]!!.jsonPrimitive.content })
         fun gp(o: JsonObject) = o["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
         assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), gp(groups[0]))
         assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), gp(groups[1]))
-        assertEquals(listOf("stores_deployments", "stores_deploy_history"), gp(groups[2]))
+        assertEquals(listOf("stores_deployments", "stores_drift"), gp(groups[2]))
         val flat = stores["pages"]!!.jsonArray.map { it.jsonObject }
         assertEquals(groups.flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
-        assertEquals(listOf("Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Deployments", "History"), flat.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Deploys", "Drift"), flat.map { it["label"]!!.jsonPrimitive.content })
         assertTrue("no page nests pages: the groups are the rows", flat.all { it["pages"] == null })
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
         for (leaf in flat.map { it["id"]!!.jsonPrimitive.content }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))

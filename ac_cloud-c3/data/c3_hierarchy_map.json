@@ -256,7 +256,7 @@
    ],
    "mcp": []
   },
-  "stores/deployments/stores_deploy_history": {
+  "stores/deployments/stores_drift": {
    "api": [],
    "mcp": []
   },

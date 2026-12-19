@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
 import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
 import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
@@ -865,7 +866,7 @@ object StoresBoard {
 
     // ══ Deployments ════════════════════════════════════════════════════════
 
-    val DEPLOY_STATES = listOf("outdated" to "Outdated", "failed" to "Failed", "missing" to "Missing", "extra" to "Extra", "not running" to "Not running", "not read" to "Not read", "up to date" to "Up to date")
+    val DEPLOY_STATES = listOf("outdated" to "Outdated", "failed" to "Failed", "missing" to "Missing", "extra" to "Extra", "not running" to "Not running", "not read" to "Not read", "held" to "Held", "up to date" to "Up to date")
 
     private fun driftState(d: StoresPipeline.Drift) = when (d) {
         StoresPipeline.Drift.UP_TO_DATE -> "up to date"; StoresPipeline.Drift.OUTDATED -> "outdated"; StoresPipeline.Drift.MISSING -> "missing"; StoresPipeline.Drift.EXTRA -> "extra"
@@ -876,7 +877,7 @@ object StoresBoard {
         listOf("/ship/progress" to shipKey, "phones" to PHONES) + hosts.filter { it.kind == StoresPipeline.HostKind.VM }.flatMap { listOf("${it.id} installed" to installed(it.id), "${it.id} history" to hostHistory(it.id)) }
 
     /** Rows per host: a host row (opens the VM sheet), then one row per service (VM) or app (phone). */
-    fun deploymentsBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long): Board {
+    fun deploymentsBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap()): Board {
         val nowS = now / 1000
         val declaredVms = hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }
         val vmRows = feed?.let { ShipProgress.vmRows(it, declaredVms) }.orEmpty()
@@ -911,14 +912,17 @@ object StoresBoard {
                 url = vmRow?.run?.url.orEmpty(),
             )
             items.forEach { it2 ->
-                val st = driftState(it2.status)
                 val svc = it2.service.ifBlank { it2.name }
+                val lc = lifecycle[it2.name] ?: lifecycle[svc]
+                // a held, on-demand or one-shot container that is not up is by design: grey, never drift
+                val held = lc != null && it2.status in setOf(StoresPipeline.Drift.MISSING, StoresPipeline.Drift.NOT_RUNNING, StoresPipeline.Drift.FAILED)
+                val st = if (held) "held" else driftState(it2.status)
                 val dep = vmRow?.run
                 val svcLog = feed?.runs.orEmpty().flatMap { r -> r.jobs.filter { it.kind == "deploy" && it.vm in h.ids }.mapNotNull { j -> j.log?.services?.firstOrNull { it.name == svc }?.let { s -> Triple(r, j, s) } } }.firstOrNull()
                 val last = hist?.rows?.firstOrNull { it.item == svc || it.item == it2.name }
                 val app = rep?.apps?.firstOrNull { it.id == it2.name }
                 rows += Row(
-                    "svc:${h.id}:${it2.name}", group, st, tone(it2.status.health), it2.name, "${it2.line()}  running ${it2.running.ifBlank { "-" }}  latest ${it2.latest.ifBlank { "-" }}".take(110),
+                    "svc:${h.id}:${it2.name}", group, st, if (held) Tone.NONE else tone(it2.status.health), it2.name, (if (held) "${lc?.kind?.replace("_", " ")}: ${lc?.reason.orEmpty()}  " else "") + "${it2.line()}  running ${it2.running.ifBlank { "-" }}  latest ${it2.latest.ifBlank { "-" }}".take(110),
                     agoS(nowS, last?.at ?: svcLog?.third?.endedAt ?: vmRow?.lastDeploy?.at), last?.at ?: svcLog?.third?.endedAt ?: vmRow?.lastDeploy?.at ?: 0L,
                     listOfNotNull(
                         Fact("What", "${it2.name}  (${it2.kind})"), Fact("Where", h.label), Fact("Result", it2.line()),
@@ -940,6 +944,39 @@ object StoresBoard {
         val c = DEPLOY_STATES.associate { s -> s.first to rows.count { it.state == s.first } }
         val head = "${rows.count { it.state != "host" }} deployments on ${hosts.size} hosts  ${c["outdated"]} outdated, ${c["failed"]} failed, ${c["missing"]} missing"
         return Board("deployments", head, DEPLOY_STATES, rows, stamp(deploymentSources(hosts, shipKey), reads))
+    }
+
+    /** #2210 The views of Deploys: the rows as grouped (host, then the event days), or one table per host (the rows' meta["repo"]). */
+    val DEPLOY_VIEWS = listOf("all" to "All", "repo" to "By host")
+    const val EMPTY_DEPLOY_LOG = "deploy log empty: no events recorded by the API"
+
+    /** Deploys = the deployments rows (per host, per service) plus every deploy event; the empty deploy log is said, never a bare 0. */
+    fun deploysBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap()): Board {
+        val dep = deploymentsBoard(hosts, decls, feed, reads, phones, shipKey, now, lifecycle)
+        val hist = historyBoard(hosts, reads, now)
+        val hostOf = hosts.associate { it.label to it.label }
+        val depRows = dep.rows.map { it.copy(meta = it.meta + ("repo" to it.group.substringBefore("  "))) }
+        val events = hist.rows.map { r ->
+            val host = hostOf.keys.firstOrNull { r.reason.startsWith(it) } ?: "deploy log"
+            r.copy(group = "Events  ${r.group}", state = if (r.state == "failed") "event failed" else "event", meta = r.meta + ("repo" to host))
+        }
+        val logRead = reads[DEPLOYS]
+        val logEmpty = logRead?.body != null && OrchFlow.parseDeploys(logRead.body).orEmpty().isEmpty()
+        val states = DEPLOY_STATES + listOf("event failed" to "Event failed", "event" to "Events")
+        val note = listOfNotNull(EMPTY_DEPLOY_LOG.takeIf { logEmpty }, dep.note.takeIf { it.isNotBlank() }).joinToString("; ")
+        val head = dep.headline + "  ·  ${events.size} events (${events.count { it.state == "event failed" }} failed)"
+        return Board("deployments", head, states, depRows + events, stamp(deploymentSources(hosts, shipKey) + listOf("deploy history" to DEPLOYS), reads), note = note, views = DEPLOY_VIEWS)
+    }
+
+    val DRIFT_BOARD_STATES = DEPLOY_STATES.filter { it.first != "up to date" }
+
+    /** #2210 Drift = the Deploys rows that are not up to date (same rows, so the counts equal the Deploys chips); held rows are shown grey and are not drift. */
+    fun driftBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap()): Board {
+        val dep = deploymentsBoard(hosts, decls, feed, reads, phones, shipKey, now, lifecycle)
+        val rows = dep.rows.filter { it.state != "host" && it.state != "up to date" }
+        val drift = rows.count { it.state != "held" }
+        val head = if (drift == 0) "No drift" + (if (rows.isEmpty()) "" else "  ${rows.size} held") else "$drift drifted  ${rows.count { it.state == "outdated" }} outdated, ${rows.count { it.state == "missing" }} missing, ${rows.count { it.state == "failed" }} failed"
+        return Board("drift", head, DRIFT_BOARD_STATES, rows, dep.stamp, note = if (drift == 0) "No drift: every declared container runs the latest image." else "")
     }
 
     // ══ Deploy history ═════════════════════════════════════════════════════

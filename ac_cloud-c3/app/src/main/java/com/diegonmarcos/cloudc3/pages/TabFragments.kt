@@ -84,7 +84,7 @@ class StoresFragment : PagedFragment() {
         "stores_images" -> StoresBoardFragment.newInstance("images")
         "stores_bin" -> StoresBoardFragment.newInstance("bin")
         "stores_deployments" -> StoresBoardFragment.newInstance("deployments")
-        "stores_deploy_history" -> StoresBoardFragment.newInstance("deploy_history")
+        "stores_drift" -> StoresBoardFragment.newInstance("drift")
         else -> null
     }
 }

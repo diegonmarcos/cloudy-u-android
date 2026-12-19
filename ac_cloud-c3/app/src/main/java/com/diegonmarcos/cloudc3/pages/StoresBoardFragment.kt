@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.FleetDown
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -93,15 +94,15 @@ class StoresBoardFragment : KitComposeFragment() {
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
             "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
-            "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
-            "deploy_history" -> listOf(StoresBoard.DEPLOYS) + vms.map { StoresBoard.hostHistory(it) }
+            "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) } + StoresBoard.DEPLOYS
+            "drift" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
             else -> emptyList()
         }
         val live = page in setOf("queues", "builds")
         LaunchedEffect(page, keys, isVisible) {
             StoresStore.prime(ctx, keys)
             if (!isVisible) return@LaunchedEffect
-            if (page in setOf("deployments", "images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
+            if (page in setOf("deployments", "drift", "images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
             if (live) {
                 if (page == "builds") StoresStore.refresh(ctx, keys, force = false)
                 while (true) {
@@ -135,8 +136,8 @@ class StoresBoardFragment : KitComposeFragment() {
                     val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
                     StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
                 }
-                "deployments" -> StoresBoard.deploymentsBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now)
-                "deploy_history" -> StoresBoard.historyBoard(vmHosts, reads, now)
+                "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDown.lifecycle())
+                "drift" -> StoresBoard.driftBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDown.lifecycle())
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
             }
         }
@@ -223,7 +224,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PAGE = "stores_page"
-        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, deploy_history. */
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }

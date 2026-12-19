@@ -4,6 +4,8 @@ import com.diegonmarcos.cloudc3.pages.ActionTaxonomy
 import com.diegonmarcos.cloudc3.pages.OrchFlow
 import com.diegonmarcos.cloudc3.pages.ShipProgress
 import com.diegonmarcos.cloudc3.pages.StoresBoard
+import com.diegonmarcos.cloudc3.cloud.FleetDown
+import com.diegonmarcos.cloudc3.pages.StoresPipeline
 import com.diegonmarcos.cloudc3.pages.StoresStore
 import com.diegonmarcos.cloudc3.pages.StoresBoard.Read
 import java.io.File
@@ -411,5 +413,37 @@ class StoresBoardTest {
         val b = StoresBoard.actionsBoard(wfIn(), reads, now, tax)
         assertEquals("cloudy-u-android  >  Pipeline  >  Ship  >  ac_cloud-c3", b.rows.first { it.id.endsWith("ship-cloud-c3.yml") }.group)
         assertEquals("cloudy-u-android  >  Guards  >  Repo rules", b.rows.first { it.id.endsWith("guard.yml") }.group)
+    }
+
+    // ── #2210 Deploys | Drift ──────────────────────────────────────────────
+
+    private val vm = StoresPipeline.Host("oci-apps", "oci-apps", StoresPipeline.HostKind.VM)
+    private val decls = listOf(StoresPipeline.Decl("alpha", "ghcr.io/x/alpha:latest", "oci-apps"), StoresPipeline.Decl("held-one", "ghcr.io/x/held:latest", "oci-apps"))
+    private val installed = """{"host":"oci-apps","read":true,"items":[
+        {"name":"alpha","service":"alpha","declared":true,"state":"running","status":"Up","image":"ghcr.io/x/alpha:latest","running_digest":"sha256:aaa","latest_digest":"sha256:bbb"},
+        {"name":"beta","service":"beta","declared":true,"state":"running","status":"Up","image":"ghcr.io/x/beta:latest","running_digest":"sha256:ccc","latest_digest":"sha256:ccc"},
+        {"name":"held-one","service":"held-one","declared":true,"state":"not present","status":"","image":"ghcr.io/x/held:latest"}]}"""
+    private fun deployReads(log: String) = mapOf(StoresBoard.installed("oci-apps") to Read(installed, now), StoresBoard.DEPLOYS to Read(log, now), StoresBoard.hostHistory("oci-apps") to Read("""{"host":"oci-apps","items":[]}""", now))
+    private val held = mapOf("held-one" to FleetDown.Lifecycle("held-one", "ship_hold", "held on purpose"))
+
+    @Test
+    fun `Deploys merges deployments and events, says an empty deploy log, and offers All and By host`() {
+        val b = StoresBoard.deploysBoard(listOf(vm), decls, null, deployReads("[]"), emptyMap(), "k", now, held)
+        assertEquals(listOf("all", "repo"), b.views.map { it.first })
+        assertTrue(b.note, b.note.contains("deploy log empty: no events recorded by the API"))
+        assertTrue(b.rows.any { it.id == "svc:oci-apps:alpha" })
+        assertEquals("held", b.rows.first { it.id == "svc:oci-apps:held-one" }.state)
+    }
+
+    @Test
+    fun `Drift lists only what is wrong, its counts equal the Deploys chips, and a held container is never drift`() {
+        val dep = StoresBoard.deploysBoard(listOf(vm), decls, null, deployReads("[]"), emptyMap(), "k", now, held)
+        val dr = StoresBoard.driftBoard(listOf(vm), decls, null, deployReads("[]"), emptyMap(), "k", now, held)
+        for (st in listOf("outdated", "missing", "failed", "extra")) assertEquals(st, dep.rows.count { it.state == st }, dr.rows.count { it.state == st })
+        assertEquals(1, dr.rows.count { it.state == "outdated" })
+        assertEquals("held is grey and not drift", 1, dr.rows.count { it.state == "held" })
+        assertTrue(dr.headline, dr.headline.startsWith("1 drifted"))
+        val clean = StoresBoard.driftBoard(listOf(vm), emptyList(), null, mapOf(StoresBoard.installed("oci-apps") to Read("""{"host":"oci-apps","read":true,"items":[]}""", now)), emptyMap(), "k", now, held)
+        assertTrue(clean.headline, clean.headline.startsWith("No drift"))
     }
 }

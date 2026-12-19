@@ -469,13 +469,13 @@
   {
    "page": "stores_deploys",
    "field": "deploy log: time, service, step, result, duration, output",
-   "home": "stores_deploy_history",
+   "home": "stores_deployments",
    "marker": "Section(\"Output\""
   },
   {
    "page": "stores_deploys",
    "field": "host deploy and install history",
-   "home": "stores_deploy_history",
+   "home": "stores_deployments",
    "marker": "\"hosthist:"
   }
  ]

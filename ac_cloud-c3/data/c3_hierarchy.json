@@ -3078,11 +3078,11 @@
     },
     {
      "id": "deployments",
-     "label": "Deployments",
+     "label": "Deploys",
      "children": [
       {
        "id": "stores_deployments",
-       "label": "Deployments",
+       "label": "Deploys",
        "api": [
         "/stores",
         "/stores/*",
@@ -3095,8 +3095,8 @@
        "mcp": []
       },
       {
-       "id": "stores_deploy_history",
-       "label": "History",
+       "id": "stores_drift",
+       "label": "Drift",
        "api": [],
        "mcp": []
       }
