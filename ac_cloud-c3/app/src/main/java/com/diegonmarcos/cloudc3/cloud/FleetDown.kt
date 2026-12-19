@@ -60,7 +60,7 @@ object FleetDown {
             val blind: Map<String, String>,
             /** VM → how many declared containers sit there, for the blind VMs' captions. */
             val declaredPerVm: Map<String, Int>,
-            /** #2178 VM -> not-running containers declared held / on demand / one-shot (not in [down]). */
+            /** #2178 VM -> not-running containers declared held, on demand or one-shot; none of them is in [down]. */
             val held: Map<String, List<Held>>,
         ) : Report()
     }
