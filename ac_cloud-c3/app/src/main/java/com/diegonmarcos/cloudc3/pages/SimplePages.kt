@@ -113,10 +113,12 @@ class HomeFragment : KitComposeFragment() {
                 FleetDown.Report.NothingDeclared -> Line(stringResource(R.string.down_nothing_declared), StatusLight.State.UNKNOWN)
                 is FleetDown.Report.Measured -> {
                     val downCount = report.down.values.sumOf { it.size }
-                    if (downCount == 0 && report.blind.isEmpty()) {
+                    val heldCount = report.held.values.sumOf { it.size }
+                    if (downCount == 0 && heldCount == 0 && report.blind.isEmpty()) {
                         Line(stringResource(R.string.down_all_up, report.declared, report.declaredPerVm.size), StatusLight.State.ON)
                     } else {
-                        Line(stringResource(R.string.down_summary, downCount, report.declared))
+                        Line(stringResource(R.string.down_summary, downCount, heldCount, report.declared),
+                            if (downCount == 0 && report.blind.isEmpty()) StatusLight.State.ON else null)
                     }
                     for (vm in (report.down.keys + report.blind.keys).sorted()) {
                         report.blind[vm]?.let {
@@ -128,6 +130,15 @@ class HomeFragment : KitComposeFragment() {
                         for (r in rows) {
                             Line(stringResource(R.string.down_row, StatusLight.glyph(StatusLight.State.OFF), r.name,
                                                 ContainerSheet.stateText(ctx, r.state)), StatusLight.State.OFF) { onOpen(r.name) }
+                        }
+                    }
+                    // #2178 declared held / on-demand / one-shot: grey, with the declaration's reason, still listed and tappable
+                    for (vm in report.held.keys.sorted()) {
+                        val rows = report.held[vm] ?: continue
+                        Line(stringResource(R.string.down_held_heading, vm, rows.size))
+                        for (r in rows) {
+                            Line(stringResource(R.string.down_held_row, StatusLight.glyph(StatusLight.State.UNKNOWN), r.name, r.lifecycle.kind,
+                                                ContainerSheet.stateText(ctx, r.state), r.lifecycle.reason), StatusLight.State.UNKNOWN) { onOpen(r.name) }
                         }
                     }
                 }

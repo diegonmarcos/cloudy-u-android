@@ -118,4 +118,67 @@ class FleetDownTest {
         assertEquals("a timed-out start may still have started the box, so read it back", 1, reads)
         assertFalse(r.confirmed)
     }
+
+    // ── #2178 declared lifecycle: held / on-demand / one-shot are listed apart, never counted down ──────────────────────
+
+    private val lifecycle = mapOf(
+        "cloud-drive-mcp" to FleetDown.Lifecycle("cloud-drive-mcp", "ship_hold", "Superseded by cloudy-apps-drive-mcp"),
+        "cloudy-ai-embeddings-api" to FleetDown.Lifecycle("cloudy-ai-embeddings-api", "on_demand", "declared on demand"),
+        "umami-setup" to FleetDown.Lifecycle("umami-setup", "one_shot", "one-shot init job"),
+    )
+
+    @Test
+    fun `a ship_hold container is not counted down but is still listed with its reason`() {
+        val r = FleetDown.measure(listOf(Declared("gitea", a1), Declared("cloud-drive-mcp", a1)),
+            deployed = { deployed(it, "gitea" to "Up 1 hour") }, stateOf = { _, _ -> State.Missing }, lifecycle = lifecycle) as Report.Measured
+        assertTrue("nothing is down", r.down.isEmpty())
+        val held = r.held[a1].orEmpty()
+        assertEquals(listOf("cloud-drive-mcp"), held.map { it.name })
+        assertEquals("ship_hold", held.single().lifecycle.kind)
+        assertTrue(held.single().lifecycle.reason.isNotBlank())
+        assertEquals(2, r.declared)
+    }
+
+    @Test
+    fun `an on-demand exited container and a one-shot init job are not down`() {
+        val r = FleetDown.measure(listOf(Declared("cloudy-ai-embeddings-api", a1), Declared("umami-setup", a1)),
+            deployed = { deployed(it) }, stateOf = { _, _ -> State.Docker("exited") }, lifecycle = lifecycle) as Report.Measured
+        assertTrue(r.down.isEmpty())
+        assertEquals(setOf("on_demand", "one_shot"), r.held[a1].orEmpty().map { it.lifecycle.kind }.toSet())
+        assertEquals(State.Docker("exited"), r.held[a1].orEmpty().first { it.name == "cloudy-ai-embeddings-api" }.state)
+    }
+
+    @Test
+    fun `a declared always-on container that is missing is down even beside held ones`() {
+        val r = FleetDown.measure(listOf(Declared("gitea", a1), Declared("cloud-drive-mcp", a1), Declared("vaultwarden", a1)),
+            deployed = { deployed(it, "gitea" to "Up 1 hour") }, stateOf = { _, _ -> State.Missing }, lifecycle = lifecycle) as Report.Measured
+        assertEquals(listOf("vaultwarden"), r.down[a1].orEmpty().map { it.name })
+        assertEquals(listOf("cloud-drive-mcp"), r.held[a1].orEmpty().map { it.name })
+    }
+
+    @Test
+    fun `a held container that runs is neither down nor listed, and no lifecycle at all keeps the old behaviour`() {
+        val up = FleetDown.measure(listOf(Declared("cloud-drive-mcp", a1)), deployed = { deployed(it, "cloud-drive-mcp" to "Up 2 hours") },
+            stateOf = { _, _ -> State.Missing }, lifecycle = lifecycle) as Report.Measured
+        assertTrue(up.down.isEmpty() && up.held.isEmpty())
+        val none = FleetDown.measure(listOf(Declared("cloud-drive-mcp", a1)), deployed = { deployed(it) }, stateOf = { _, _ -> State.Missing }) as Report.Measured
+        assertEquals(listOf("cloud-drive-mcp"), none.down[a1].orEmpty().map { it.name })
+    }
+
+    @Test
+    fun `the lifecycle blob is parsed, and an unreadable one declares nothing`() {
+        val m = FleetDown.lifecycleFrom("""{"containers":[{"name":"motis-api","kind":"ship_hold","reason":"disk gate"}]}""")
+        assertEquals(FleetDown.Lifecycle("motis-api", "ship_hold", "disk gate"), m["motis-api"])
+        assertTrue(FleetDown.lifecycleFrom("not json").isEmpty())
+    }
+
+    @Test
+    fun `the baked lifecycle covers every container the card showed as down for a declared reason`() {
+        val m = FleetDown.lifecycleFrom(java.io.File(FleetFixtures.moduleDir(), "data/container_lifecycle.json").readText())
+        val want = listOf("cloud-drive-mcp", "cloud-mail-mcp", "cloud-mattermost-mcp", "cloud-vault-mcp", "cloudy-ai-tokens-go-api", "mcp-oauth-go", "motis-api",
+            "cloudy-auth-google-go-api", "cloudy-auth-github-go-api", "cloudy-auth-cloudflare-go-api", "cloudy-auth-email-go-api", "playlist-syncer")
+        for (n in want) assertEquals(n, "ship_hold", m[n]?.kind)
+        assertEquals("on_demand", m["configs-sync"]?.kind); assertEquals("on_demand", m["cloudy-ai-embeddings-api"]?.kind); assertEquals("one_shot", m["umami-setup"]?.kind)
+        assertEquals("always-on containers are absent", null, m["gitea"])
+    }
 }

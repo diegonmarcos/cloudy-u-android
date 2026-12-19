@@ -42,6 +42,12 @@ object FleetDown {
 
     data class Down(val name: String, val vm: String, val state: State)
 
+    /** #2178 A declared container that is NOT meant to run all the time: [kind] ship_hold | on_demand | one_shot, [reason] the declaration's own words (data/container_lifecycle.json). */
+    data class Lifecycle(val name: String, val kind: String, val reason: String)
+
+    /** #2178 A not-running container whose declaration says it is not meant to be: never counted down, always listed. */
+    data class Held(val name: String, val vm: String, val state: State, val lifecycle: Lifecycle)
+
     sealed class Report {
         data class Unreachable(val kind: OpsClient.Kind, val detail: String) : Report()
         /** No container is declared on any mesh VM — a broken bake, not a healthy fleet. */
@@ -54,6 +60,8 @@ object FleetDown {
             val blind: Map<String, String>,
             /** VM → how many declared containers sit there, for the blind VMs' captions. */
             val declaredPerVm: Map<String, Int>,
+            /** #2178 VM -> not-running containers declared held / on demand / one-shot (not in [down]). */
+            val held: Map<String, List<Held>> = emptyMap(),
         ) : Report()
     }
 
@@ -69,10 +77,12 @@ object FleetDown {
         declared: List<Declared>,
         deployed: (vm: String) -> OpsClient.Outcome,
         stateOf: (vm: String, name: String) -> State,
+        lifecycle: Map<String, Lifecycle> = emptyMap(),
     ): Report {
         if (declared.isEmpty()) return Report.NothingDeclared
         val byVm = declared.groupBy { it.vm }.toSortedMap()
         val down = sortedMapOf<String, List<Down>>()
+        val held = sortedMapOf<String, List<Held>>()
         val blind = sortedMapOf<String, String>()
         val httpFailures = mutableListOf<OpsClient.Outcome.Failed>()
 
@@ -87,10 +97,10 @@ object FleetDown {
                 is Listing.Seen -> r.names
                 is Listing.Blind -> { blind[vm] = r.why; continue }
             }
-            boxes.filter { it.name !in running }
-                .map { Down(it.name, vm, stateOf(vm, it.name)) }
-                .takeIf { it.isNotEmpty() }
-                ?.let { down[vm] = it }
+            val off = boxes.filter { it.name !in running }
+            // a declared-held / on-demand / one-shot container that is not running is the declared state, not an outage: listed apart
+            off.filter { it.name !in lifecycle }.map { Down(it.name, vm, stateOf(vm, it.name)) }.takeIf { it.isNotEmpty() }?.let { down[vm] = it }
+            off.filter { it.name in lifecycle }.map { Held(it.name, vm, stateOf(vm, it.name), lifecycle.getValue(it.name)) }.takeIf { it.isNotEmpty() }?.let { held[vm] = it }
         }
 
         // Every VM failed at the HTTP layer: the API itself is not answering us. (A VM the
@@ -98,7 +108,7 @@ object FleetDown {
         if (httpFailures.size == byVm.size) {
             return Report.Unreachable(httpFailures.first().kind, httpFailures.first().message)
         }
-        return Report.Measured(declared.size, down, blind, byVm.mapValues { it.value.size })
+        return Report.Measured(declared.size, down, blind, byVm.mapValues { it.value.size }, held)
     }
 
     private sealed class Listing {
@@ -166,6 +176,14 @@ object FleetDown {
             .distinct()
     }
 
+    /** data/container_lifecycle.json (baked): container name -> its declared lifecycle; an unreadable bake means none declared (every missing box stays down). */
+    fun lifecycle(): Map<String, Lifecycle> = lifecycleFrom(String(android.util.Base64.decode(com.diegonmarcos.cloudc3.BuildConfig.CONTAINER_LIFECYCLE_B64, android.util.Base64.NO_WRAP)))
+
+    fun lifecycleFrom(body: String): Map<String, Lifecycle> = runCatching {
+        json.parseToJsonElement(body).jsonObject["containers"]!!.jsonArray.map { it.jsonObject }
+            .associate { o -> o.str("name")!! to Lifecycle(o.str("name")!!, o.str("kind").orEmpty(), o.str("reason").orEmpty()) }
+    }.getOrDefault(emptyMap())
+
     fun state(vm: String, name: String, bearer: String): State =
         stateFrom(OpsClient.get("/vms/$vm/containers/$name/inspect", bearer, "inspect $name"))
 
@@ -175,6 +193,7 @@ object FleetDown {
         declared(),
         deployed = { vm -> OpsClient.get("/health/deployed/$vm", bearer, "containers on $vm") },
         stateOf = { vm, name -> state(vm, name, bearer) },
+        lifecycle = lifecycle(),
     )
 
     /** The container's recent log, ANSI colour codes stripped. */

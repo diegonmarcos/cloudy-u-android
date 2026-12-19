@@ -64,7 +64,9 @@
     <string name="down_unreachable">Fleet status unavailable — c3-infra-api did not answer (%1$s). Nothing below is known to be up.\n%2$s</string>
     <string name="down_nothing_declared">No container is declared on any mesh VM in this build (data/services_*.json vs data/mesh.json). This is a broken bake, not a healthy fleet.</string>
     <string name="down_all_up">All %1$d declared containers on %2$d VMs are running.</string>
-    <string name="down_summary">%1$d of %2$d declared containers are not running. Tap one to act on it.</string>
+    <string name="down_summary">%1$d down, %2$d held/on-demand of %3$d declared containers. Tap one to act on it.</string>
+    <string name="down_held_heading">%1$s — %2$d held / on demand / one-shot (not an outage)</string>
+    <string name="down_held_row">%1$s %2$s · %3$s · %4$s — %5$s</string>
     <string name="down_vm_heading">%1$s — %2$d down</string>
     <string name="down_vm_blind">%1$s — %2$d declared containers NOT measured: %3$s</string>
     <string name="down_row">%1$s %2$s · %3$s</string>
