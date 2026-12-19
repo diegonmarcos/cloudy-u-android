@@ -59,6 +59,11 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
     val account = com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher()
     val ai = rememberSuperAppAiLauncher()
     val entries = mailEntries()
+    val openDeclared: (String) -> Unit = { id ->
+        (bottomNavItems.firstOrNull { it.id == id } ?: offBarItem(id))?.let { item ->
+            onItemTap(context, nav, item, currentRoute, leaveOnce, context.getString(missingResource(item.id)))
+        }
+    }
     // #1154 the first row: AI hands over to the SuperApp, Profile is Cloud Account, Configs is Mail's settings.
     // #1814 Configs is ONE vertical tree (Accounts, Text Enhancer, UI, App), the "settings" route; the fleet pages (General, Agents, Perms,
     // Logcat, X-Ray App, About) are inside it under App, so the horizontal strip is no longer drawn for Cloud Mail.
@@ -90,7 +95,7 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
             onSelect = tap,
             // Mail has a light mode: the shared page background follows it.
             dark = app.sterna.ui.theme.LocalSternaDarkTheme.current,
-            content = content,
+            content = { androidx.compose.runtime.CompositionLocalProvider(LocalOpenSection provides openDeclared) { content() } },
         )
     }
 }
@@ -176,17 +181,7 @@ internal fun itemDescription(id: String): Int = when (id) {
 }
 
 /**
- * #2196 Home's tile for a declared section does what the bar's item (or the dropdown's entry, for a section that left the bar) does:
- * a destination moves to its route, a launch hands off to its app.
+ * #2196 how a screen under the bar opens a declared section as the bar's item (or the dropdown's entry, for a section that left the bar)
+ * does. Provided by [BottomNavBar] with its own guarded tap, so Home's tiles need no wiring of their own.
  */
-internal fun openSectionFromHome(context: android.content.Context, nav: NavController, id: String, currentRoute: String) {
-    val item = bottomNavItems.firstOrNull { it.id == id } ?: offBarItem(id) ?: return
-    when (item.action) {
-        BottomNavAction.DESTINATION -> {
-            val route = item.route ?: return
-            if (route == currentRoute) return
-            nav.currentBackStackEntry?.navigateOnce { nav.moveToTab(tabMove(route, currentRoute)) }
-        }
-        BottomNavAction.LAUNCH -> item.packageName?.let { launchInstalledApp(context, it, context.getString(missingResource(item.id))) }
-    }
-}
+internal val LocalOpenSection = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Unit> { {} }

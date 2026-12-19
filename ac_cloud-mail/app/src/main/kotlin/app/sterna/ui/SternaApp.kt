@@ -715,7 +715,6 @@ private fun MainNavHost(
                     onOpenAgents = { leaveOnce { openAgents(homeContext) } },
                     onOpenWorkflows = { leaveOnce { openWorkflows(homeContext) } },
                     onOpenAi = { leaveOnce { openHermesAi(homeContext) } },
-                    onOpenSection = { id -> openSectionFromHome(homeContext, nav, id, "home") },
                 )
             }
         }

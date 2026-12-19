@@ -106,8 +106,6 @@ fun HomeScreen(
     onOpenAgents: () -> Unit,
     onOpenWorkflows: () -> Unit,
     onOpenAi: () -> Unit,
-    /** #2196 a tile of the declared sections (Mail, Alerts, Video and the rest): the bar's own tap for that section. */
-    onOpenSection: (String) -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -134,7 +132,7 @@ fun HomeScreen(
                 }
             },
             modifier = Modifier.padding(padding),
-            sections = homeSectionTiles(onOpenSection),
+            sections = homeSectionTiles(app.sterna.ui.LocalOpenSection.current),
         )
     }
 }
