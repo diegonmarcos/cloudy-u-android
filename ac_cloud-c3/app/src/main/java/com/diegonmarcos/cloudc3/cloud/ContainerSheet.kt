@@ -251,7 +251,7 @@ object ContainerSheet {
         }
 
         status?.let { s ->
-            val colour = Color(StatusLight.colour(ctx, StatusLight.of(s.ok)))
+            val colour = Color(StatusLightAndroid.colour(ctx, StatusLight.of(s.ok)))
             SelectionContainer {
                 Text(s.text, color = colour, fontSize = 12.sp,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)

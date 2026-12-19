@@ -32,6 +32,7 @@ import com.diegonmarcos.cloudc3.cloud.ContainerSheet
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.FleetDownLoad
 import com.diegonmarcos.cloudc3.cloud.StatusLight
+import com.diegonmarcos.cloudc3.cloud.StatusLightAndroid
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -184,7 +185,7 @@ private fun ColumnScope.Title(text: String) {
 private fun ColumnScope.Line(text: String, light: StatusLight.State? = null, onTap: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
-    val colour = light?.let { Color(StatusLight.colour(ctx, it)) } ?: p.textSecondary
+    val colour = light?.let { Color(StatusLightAndroid.colour(ctx, it)) } ?: p.textSecondary
     val line = Modifier.fillMaxWidth().padding(vertical = 6.dp)
     if (onTap != null) {
         Text(text, color = colour, style = MaterialTheme.typography.bodySmall,

@@ -1,9 +1,5 @@
 package com.diegonmarcos.cloudc3.cloud
 
-import android.content.Context
-import androidx.core.content.ContextCompat
-import com.diegonmarcos.cloudc3.R
-
 /**
  * The one place a reading about whether something is WORKING becomes something on screen —
  * MOVED from the SuperApp's ui package with the container sheet that resolves through it
@@ -13,7 +9,7 @@ import com.diegonmarcos.cloudc3.R
  * KNOWN, the fourth is NOT KNOWABLE — a preference is what was ASKED FOR, never what is
  * true. [UNKNOWN] and [UNVERIFIABLE] draw the same because to the owner they are the same
  * fact: nobody can currently say. Colour is never the only channel: every state carries a
- * glyph whose SHAPE differs, and a word from the string table.
+ * glyph whose SHAPE differs, and a word from the string table (StatusLightAndroid, the Android half: #2207 keeps this file wasm-pure).
  */
 object StatusLight {
 
@@ -43,30 +39,4 @@ object StatusLight {
         State.UNKNOWN -> "?"
         State.UNVERIFIABLE -> "?"   // same appearance, different word
     }
-
-    fun labelRes(state: State): Int = when (state) {
-        State.ON -> R.string.status_light_on
-        State.OFF -> R.string.status_light_off
-        State.UNKNOWN -> R.string.status_light_unknown
-        State.UNVERIFIABLE -> R.string.status_light_unverifiable
-    }
-
-    fun label(ctx: Context, state: State): String = ctx.getString(labelRes(state))
-
-    /** Glyph and word together — what a row actually prints. */
-    fun text(ctx: Context, state: State): String = glyph(state) + " " + label(ctx, state)
-
-    fun colourRes(state: State): Int = when (state) {
-        State.ON -> R.color.status_light_on
-        State.OFF -> R.color.status_light_off
-        State.UNKNOWN -> R.color.status_light_unknown
-        State.UNVERIFIABLE -> R.color.status_light_unknown
-    }
-
-    fun colour(ctx: Context, state: State): Int = ContextCompat.getColor(ctx, colourRes(state))
-
-    /** What a screen reader says for one row's light. The glyph is deliberately absent:
-     *  TalkBack pronounces "●" as "black circle", a description of the decoration. */
-    fun description(ctx: Context, rowLabel: String, state: State): String =
-        ctx.getString(R.string.status_light_description, rowLabel, label(ctx, state))
 }

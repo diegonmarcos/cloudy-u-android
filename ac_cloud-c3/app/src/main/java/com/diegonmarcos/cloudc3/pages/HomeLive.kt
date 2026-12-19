@@ -17,6 +17,7 @@ import com.diegonmarcos.cloudc3.cloud.DaguRunsFeed
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
 import com.diegonmarcos.cloudc3.cloud.StatusLight
+import com.diegonmarcos.cloudc3.cloud.StatusLightAndroid
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -148,7 +149,7 @@ fun ColumnScope.HomePagesCard(rows: List<HomeLive.Row>, onOpen: (String) -> Unit
     C3Card {
         Text("Pages", color = p.accent, style = MaterialTheme.typography.titleMedium)
         rows.forEach { r ->
-            val colour = r.reading.light?.let { Color(StatusLight.colour(ctx, it)) } ?: p.textSecondary
+            val colour = r.reading.light?.let { Color(StatusLightAndroid.colour(ctx, it)) } ?: p.textSecondary
             val glyph = r.reading.light?.let { StatusLight.glyph(it) } ?: "-"
             Text("$glyph ${r.label} - ${r.reading.text}", color = if (r.page == null) p.accent else colour, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.fillMaxWidth().padding(start = (r.depth * 10).dp, top = 3.dp, bottom = 3.dp).clickable { onOpen(r.target) }.testTag(HomeTags.row(r.section, r.page)))
