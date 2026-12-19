@@ -3,7 +3,7 @@
 
 import React, {useCallback, useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import {StyleSheet, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 
 import Badge from '@components/badge';
 import ChannelIcon from '@components/channel_icon';
@@ -30,6 +30,7 @@ type Props = {
     membersCount: number;
     isUnread: boolean;
     mentionsCount: number;
+    unreadCount?: number;
     onPress: (channel: ChannelModel | Channel) => void;
     teamDisplayName?: string;
     testID?: string;
@@ -52,6 +53,11 @@ export const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
     text: {
         color: changeOpacity(theme.sidebarText, 0.72),
+    },
+    unreadCount: {
+        color: changeOpacity(theme.sidebarText, 0.64),
+        marginRight: 8,
+        ...typography('Body', 75, 'SemiBold'),
     },
     highlight: {
         color: theme.sidebarUnreadText,
@@ -113,6 +119,7 @@ const ChannelItem = ({
     membersCount,
     isUnread,
     mentionsCount,
+    unreadCount = 0,
     onPress,
     teamDisplayName = '',
     testID,
@@ -201,6 +208,14 @@ const ChannelItem = ({
                     channelName={channelName}
                 />
                 <View style={styles.filler}/>
+                {unreadCount > 0 &&
+                <Text
+                    style={[styles.unreadCount, isMuted && styles.muted]}
+                    testID={`${channelItemTestId}.unread_count`}
+                >
+                    {unreadCount}
+                </Text>
+                }
                 <Badge
                     visible={mentionsCount > 0}
                     value={mentionsCount}

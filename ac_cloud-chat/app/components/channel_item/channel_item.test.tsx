@@ -87,4 +87,25 @@ describe('components/channel_list/categories/body/channel_item', () => {
 
         expect(wrapper.toJSON()).toMatchSnapshot();
     });
+
+    it('shows the unread message count only when above zero', () => {
+        const render = (unreadCount: number) => renderWithIntlAndTheme(
+            <ChannelItem
+                channel={{displayName: 'Hello!', type: 'O', shared: false, name: 'hello', deleteAt: 0} as ChannelModel}
+                hasDraft={false}
+                isActive={false}
+                membersCount={0}
+                isMuted={false}
+                currentUserId={'id'}
+                testID='channel_item'
+                onPress={() => undefined}
+                isUnread={true}
+                mentionsCount={2}
+                unreadCount={unreadCount}
+                hasCall={false}
+            />,
+        );
+        expect(render(5).getByTestId('channel_item.hello.unread_count').props.children).toBe(5);
+        expect(render(0).queryByTestId('channel_item.hello.unread_count')).toBeNull();
+    });
 });

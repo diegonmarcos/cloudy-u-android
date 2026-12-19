@@ -3,9 +3,10 @@
 
 import {withObservables} from '@nozbe/watermelondb/react';
 import {combineLatestWith} from 'rxjs';
-import {switchMap} from 'rxjs/operators';
+import {distinctUntilChanged, map, switchMap} from 'rxjs/operators';
 
 import {observeConfigBooleanValue, observeCurrentChannelId} from '@queries/servers/system';
+import {sumUnreadMessages} from '@utils/category_unread';
 
 import CategoryHeader from './header';
 
@@ -20,6 +21,10 @@ const enhanced = withObservables(['category'], ({category}: {category: CategoryM
         hasChannels: canViewArchived.pipe(
             combineLatestWith(currentChannelId),
             switchMap(([canView, channelId]) => category.observeHasChannels(canView, channelId)),
+        ),
+        unreadCount: category.myChannels.observeWithColumns(['message_count', 'is_unread']).pipe(
+            map(sumUnreadMessages),
+            distinctUntilChanged(),
         ),
     };
 });

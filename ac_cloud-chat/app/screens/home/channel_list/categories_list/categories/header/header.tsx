@@ -3,10 +3,11 @@
 
 import React, {useCallback, useEffect} from 'react';
 import {useIntl} from 'react-intl';
-import {Text, TouchableOpacity, View} from 'react-native';
+import {Alert, Text, TouchableOpacity, View} from 'react-native';
 import Animated, {Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming} from 'react-native-reanimated';
 
 import {toggleCollapseCategory} from '@actions/local/category';
+import {markCategoryRead, setCategoryMuted} from '@actions/remote/category_bulk';
 import CompassIcon from '@components/compass_icon';
 import {CHANNELS_CATEGORY, FAVORITES_CATEGORY, DMS_CATEGORY} from '@constants/categories';
 import {useServerUrl} from '@context/server';
@@ -37,6 +38,11 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         width: 20,
         height: 20,
     },
+    unreadSum: {
+        color: changeOpacity(theme.sidebarText, 0.64),
+        marginLeft: 8,
+        ...typography('Heading', 75),
+    },
     muted: {
         opacity: 0.32,
     },
@@ -45,11 +51,12 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
 type Props = {
     category: CategoryModel;
     hasChannels: boolean;
+    unreadCount?: number;
 }
 
 const AnimatedCompassIcon = Animated.createAnimatedComponent(CompassIcon);
 
-const CategoryHeader = ({category, hasChannels}: Props) => {
+const CategoryHeader = ({category, hasChannels, unreadCount = 0}: Props) => {
     const {formatMessage} = useIntl();
     const theme = useTheme();
     const styles = getStyleSheet(theme);
@@ -58,6 +65,28 @@ const CategoryHeader = ({category, hasChannels}: Props) => {
 
     // Action
     const toggleCollapse = useCallback(() => toggleCollapseCategory(serverUrl, category.id), [category.id, serverUrl]);
+
+    const showMenu = useCallback(() => {
+        const name = category.displayName;
+        Alert.alert(name, undefined, [
+            {
+                text: formatMessage({id: 'channel_list.category.mark_all_read', defaultMessage: 'Mark all read'}),
+                onPress: () => markCategoryRead(serverUrl, category),
+            },
+            {
+                text: formatMessage({id: 'channel_list.category.all_mute', defaultMessage: 'All Mute'}),
+                onPress: () => setCategoryMuted(serverUrl, category, true),
+            },
+            {
+                text: formatMessage({id: 'channel_list.category.all_unmute', defaultMessage: 'All Unmute'}),
+                onPress: () => setCategoryMuted(serverUrl, category, false),
+            },
+            {
+                text: formatMessage({id: 'channel_list.category.cancel', defaultMessage: 'Cancel'}),
+                style: 'cancel',
+            },
+        ]);
+    }, [category, formatMessage, serverUrl]);
 
     const rotate = useDerivedValue(() => {
         return withTiming(collapsed.value ? -90 : 0, {
@@ -100,6 +129,7 @@ const CategoryHeader = ({category, hasChannels}: Props) => {
     return (
         <TouchableOpacity
             onPress={toggleCollapse}
+            onLongPress={showMenu}
             testID={`channel_list.category_header.${category.type}.collapsed.${category.collapsed}`}
         >
             <View style={[styles.container, category.muted ? styles.muted : null]}>
@@ -114,6 +144,14 @@ const CategoryHeader = ({category, hasChannels}: Props) => {
                 >
                     {displayName}
                 </Text>
+                {unreadCount > 0 &&
+                <Text
+                    style={styles.unreadSum}
+                    testID={`channel_list.category_header.${category.type}.unread_sum`}
+                >
+                    {unreadCount}
+                </Text>
+                }
             </View>
         </TouchableOpacity>
     );

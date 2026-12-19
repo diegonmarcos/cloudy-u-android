@@ -95,6 +95,12 @@ const enhance = withObservables(['channel', 'showTeamName', 'shouldHighlightActi
             distinctUntilChanged(),
         ) : of$(0);
 
+    const unreadCount = shouldHighlightState ?
+        myChannel.pipe(
+            switchMap((mc) => of$(mc?.isUnread ? mc.messageCount : 0)),
+            distinctUntilChanged(),
+        ) : of$(0);
+
     const hasCall = observeChannelsWithCalls(serverUrl || '').pipe(
         switchMap((calls) => of$(Boolean(calls[channel.id]))),
         distinctUntilChanged(),
@@ -109,6 +115,7 @@ const enhance = withObservables(['channel', 'showTeamName', 'shouldHighlightActi
         membersCount,
         isUnread,
         mentionsCount,
+        unreadCount,
         teamDisplayName,
         hasCall,
     };
