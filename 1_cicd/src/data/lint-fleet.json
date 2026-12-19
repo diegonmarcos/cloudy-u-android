@@ -120,9 +120,7 @@
    "ship-garmin-watchface.yml::build_and_publish",
    "ship-termux-boot.yml::build"
   ],
-  "cloudy-u-containers": [
-   "cloud-run-images.yml::image"
-  ],
+  "cloudy-u-containers": [],
   "cloudy-t-infra": [
    "mirror-hermes-image.yml::mirror",
    "ship-reports.yml::build",
@@ -144,7 +142,7 @@
  },
  "lint_pending_ceiling": {
   "cloudy-u-android": 24,
-  "cloudy-u-containers": 1,
+  "cloudy-u-containers": 0,
   "cloudy-t-infra": 4,
   "cloudy-h-webapps-mob": 2,
   "cloudy-u-desktop": 6

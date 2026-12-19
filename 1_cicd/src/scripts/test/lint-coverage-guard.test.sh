@@ -89,6 +89,13 @@ green shellcheck --findings "$T/sc2.json" --data "$T/b.json" && ok "shellcheck a
 green shellcheck --findings "$T/sc3.json" --data "$T/b.json" && fail "M10 a new shellcheck finding stayed green" || ok "M10 a new shellcheck finding goes red"
 green shellcheck --findings "$T/sc1.json" --data "$T/b.json" && fail "M11 a shellcheck baseline not lowered stayed green" || ok "M11 a stale shellcheck baseline goes red"
 
+# hadolint: a repo-local shrink-only baseline of {dockerfile|DLcode: count}
+echo '{"_doc":"x","D|DL3008":1}' > "$T/hb.json"
+echo '[{"file":"D","code":"DL3008","line":1}]' > "$T/h1.json"; echo '[]' > "$T/h0.json"; echo '[{"file":"D","code":"DL3008"},{"file":"D","code":"DL3009"}]' > "$T/h2.json"
+green hadolint --findings "$T/h1.json" --baseline "$T/hb.json" --data "$DATA" && ok "hadolint at its baseline is green" || fail "hadolint at baseline went red"
+green hadolint --findings "$T/h2.json" --baseline "$T/hb.json" --data "$DATA" && fail "M12 a new hadolint finding stayed green" || ok "M12 a new hadolint finding goes red"
+green hadolint --findings "$T/h0.json" --baseline "$T/hb.json" --data "$DATA" && fail "M13 a stale hadolint baseline stayed green" || ok "M13 a stale hadolint baseline goes red"
+
 # mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
 mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
 cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"

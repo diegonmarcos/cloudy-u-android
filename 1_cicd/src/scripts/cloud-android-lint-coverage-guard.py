@@ -11,6 +11,7 @@ DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate patter
                                    longer exists, fails; the count must equal lint_pending_ceiling[NAME] (a new entry or a
                                    forgotten ceiling both go red).
   compile --root R                 stage B: every rolled-out Android ship workflow compiles before its build or is on compile_pending (shrink-only)
+  hadolint --findings F --baseline B   `hadolint -f json` output against a shrink-only {file|DLcode: count} baseline
   drift [--base URL]               a mirrored copy: this script is byte-equal to cloudy-u-android main's and the shared keys of the data match
   audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
   actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
@@ -185,7 +186,7 @@ def norm_actionlint(repo, f):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift"):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift", "hadolint"):
         print(__doc__)
         return 2
     cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
@@ -197,6 +198,14 @@ def main(a):
     elif cmd in ("coverage", "audit"):
         root, repo = opt.get("--root", "."), opt["--repo"]
         bad = (coverage if cmd == "coverage" else audit)(cfg, root, repo)
+    elif cmd == "hadolint":
+        # hadolint -f json output against a repo-local shrink-only baseline {"<dockerfile>|<DLcode>": count}
+        cnt = {}
+        for f in json.load(open(opt["--findings"])) or []:
+            k = "%s|%s" % (f["file"], f["code"])
+            cnt[k] = cnt.get(k, 0) + 1
+        base = json.load(open(opt["--baseline"]))
+        bad = baseline(cnt, {k: v for k, v in base.items() if not k.startswith("_")}, "hadolint")
     else:
         raw = json.load(open(opt["--findings"]))
         cnt = {}
