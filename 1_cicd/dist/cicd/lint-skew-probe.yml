@@ -15,7 +15,7 @@ on:
         required: true
         default: ac_cloud-contacts
       lint_version:
-        description: "Lint version (AGP version + 23.0.0, e.g. 31.9.1); empty = the AGP's own"
+        description: "Lint version (AGP-style, e.g. 8.11.0 runs lint 31.11.0); empty = the AGP's own"
         required: false
         default: ""
 

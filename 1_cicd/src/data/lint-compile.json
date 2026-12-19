@@ -152,6 +152,6 @@
    "ac_cloud-tasks",
    "ac_cloud-wallet"
   ],
-  "lint_version": "31.11.0"
+  "lint_version": "8.11.0"
  }
 }

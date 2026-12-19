@@ -17,8 +17,8 @@ mkdir -p "$BASE"
 export LINT_BASELINE_DIR="$BASE"
 flag=""; [ "$MODE" != "--generate" ] || flag="-Dlint.baselines.continue=true"
 # LINT_VERSION (probe only): run a newer lint than the AGP's own, to find the one whose analysis API the Compose/androidx lint jars match
-# the lint version: lint-compile.json::lintdebug.lint_version (the Compose/androidx lint jars need a newer Kotlin analysis API than the
-# AGP's own lint carries: AGP 8.7.3's 31.7.3 crashed on them, 31.11.0 does not, probe run 50494402142); LINT_VERSION overrides (probe)
+# the lint version: lint-compile.json::lintdebug.lint_version, AGP-STYLE (8.11.0 runs lint 31.11.0: the property adds 23.0.0 itself). The
+# Compose/androidx lint jars need a newer Kotlin analysis API than AGP 8.7.3's own lint (31.7.3) carries, which crashed on them. LINT_VERSION overrides (probe)
 lv="${LINT_VERSION:-$(jq -r '.lintdebug.lint_version // empty' "$ROOT/1_cicd/src/data/lint-compile.json")}"
 [ -z "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
 cd "$ROOT/$APP"
@@ -29,6 +29,10 @@ rc=0
 gradle -I "$ROOT/1_cicd/src/gradle/lint-android.init.gradle" --no-daemon --build-cache --console=plain $flag "$task" > "${RUNNER_TEMP:-/tmp}/lint-android.log" 2>&1 || rc=$?
 cat "${RUNNER_TEMP:-/tmp}/lint-android.log"
 echo "lint stage [$APP]: $(( $(date +%s) - t0 )) s"
+# a build that could not even start lint (unresolvable lint version, configuration failure) is not a lint result either
+if grep -Eq "Could not (find|resolve) com.android.tools.lint|Configuration cache state could not be cached" "${RUNNER_TEMP:-/tmp}/lint-android.log"; then
+    echo "::error title=Android Lint [$APP]::the lint tool could not be resolved or configured (check lintdebug.lint_version)"; exit 1
+fi
 # a crash of Lint itself is never a baseline: generating one from it would pin a false 0
 if grep -q "Unexpected failure during lint analysis" "${RUNNER_TEMP:-/tmp}/lint-android.log"; then
     echo "::error title=Android Lint [$APP]::Lint crashed (a detector bug), the result is not trustworthy: disable that detector in lint-android.init.gradle"; exit 1
