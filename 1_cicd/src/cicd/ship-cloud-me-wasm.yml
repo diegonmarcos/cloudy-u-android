@@ -26,6 +26,7 @@ on:
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
+      - "ac_cloud-me/app/**"
       - "ac_cloud-me/build.json"
       - "ac_cloud-me/test/test-me-web.sh"
 permissions:
@@ -72,6 +73,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-me/app
           ac_cloud-me/build.json
           ac_cloud-me/test/test-me-web.sh
           ac_cloud-me/web
@@ -193,6 +195,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-me/app
           ac_cloud-me/build.json
           ac_cloud-me/test/test-me-web.sh
           ac_cloud-me/web

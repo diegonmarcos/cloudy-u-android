@@ -26,6 +26,7 @@ on:
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
+      - "ac_cloud-news/app/**"
       - "ac_cloud-news/test/test-news-web.sh"
 permissions:
   contents: write   # gh release upload
@@ -71,6 +72,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-news/app
           ac_cloud-news/test/test-news-web.sh
           ac_cloud-news/web
           EOF
@@ -191,6 +193,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-news/app
           ac_cloud-news/test/test-news-web.sh
           ac_cloud-news/web
           EOF

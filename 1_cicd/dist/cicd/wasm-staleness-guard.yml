@@ -1,0 +1,50 @@
+name: "Wasm staleness guard — a published Cloud-<App>.wasm.zip is never older than its sources"
+
+# #2203. The ship-<app>-wasm workflows publish a page when its trigger paths change and stamp the
+# release's <asset>.source sidecar with the commit the bytes were built from. This guard reads those
+# sidecars and fails naming each page whose trigger paths were touched by a commit that is not in
+# the sidecar commit's history (a ship that never ran, went red, or whose paths missed an input).
+# Daily and on demand it judges the RELEASE against HEAD; a push to the guard's own files proves it.
+# The web parity guard (cloud-android-web-parity-guard.py) runs beside it for apps that declare web.parity.
+# Logic: 1_cicd/src/scripts/cloud-android-wasm-staleness-guard.py.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/cicd/wasm-staleness-guard.yml"
+      - "1_cicd/src/scripts/cloud-android-wasm-staleness-guard.py"
+      - "1_cicd/src/scripts/test/wasm-staleness-guard.test.sh"
+      - "1_cicd/src/scripts/cloud-android-web-parity-guard.py"
+      - "1_cicd/src/scripts/test/web-parity-guard.test.sh"
+      - "*/build.json"
+      - "*/web/**"
+      - "*/ui/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-staleness-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  staleness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The guard still fails on each way a page can trail its sources
+        run: bash 1_cicd/src/scripts/test/wasm-staleness-guard.test.sh
+      - name: The wasm pages that claim parity are the Android app (nav, screens, no sample data, declared routes)
+        run: |
+          bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
+          python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py
+      - name: Every published wasm page is built from its newest sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 1_cicd/src/scripts/cloud-android-wasm-staleness-guard.py

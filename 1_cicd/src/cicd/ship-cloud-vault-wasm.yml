@@ -26,7 +26,9 @@ on:
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
+      - "ac_cloud-vault/app/**"
       - "ac_cloud-vault/test/test-vault-web.sh"
+      - "ac_cloud-vault/ui/**"
 permissions:
   contents: write   # gh release upload
 
@@ -71,7 +73,9 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-vault/app
           ac_cloud-vault/test/test-vault-web.sh
+          ac_cloud-vault/ui
           ac_cloud-vault/web
           EOF
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "Cloud-Vault.wasm.zip" --paths-from "$inputs"
@@ -191,7 +195,9 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-vault/app
           ac_cloud-vault/test/test-vault-web.sh
+          ac_cloud-vault/ui
           ac_cloud-vault/web
           EOF
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$APP_DIR" "" --asset "Cloud-Vault.wasm.zip" --paths-from "$inputs"

@@ -199,16 +199,38 @@ bad = []
 template = os.path.join(root, "1_cicd/src/templates/ship-wasm.yml.in")
 web_libs = json.load(open(os.path.join(root, "ab_cloud-libs-shared/web/web.json"))).get("libs") or []
 
+# #2203 an app with no web block must be named in web-rollout-pending.json, a list that only shrinks.
+pending_file = os.path.join(root, "1_cicd/src/data/web-rollout-pending.json")
+pending = json.load(open(pending_file)) if os.path.isfile(pending_file) else {"apps": [], "count": 0}
+if pending.get("count") != len(pending["apps"]):
+    bad.append("web-rollout-pending.json: count %s != %d apps (a removed entry lowers it; it is never raised)" % (pending.get("count"), len(pending["apps"])))
+for a in pending["apps"]:
+    if not os.path.isfile(os.path.join(root, a, "build.json")):
+        bad.append("web-rollout-pending.json: %s has no build.json" % a)
+
 for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
     config = json.load(open(build_json))
     web = config.get("web")
     if not isinstance(web, dict):
+        if os.path.basename(os.path.dirname(build_json)) not in pending["apps"]:
+            bad.append("%s/build.json declares no web.kind and is not in web-rollout-pending.json" % os.path.basename(os.path.dirname(build_json)))
         continue
-    # web.kind "container"/"webapp" is the apk-manifest's public-host declaration
-    # (cloud-android-apk-manifest.sh), not a Kotlin/Wasm page: nothing to ship here.
-    if web.get("kind", "wasm") != "wasm":
-        continue
+    if os.path.basename(os.path.dirname(build_json)) in pending["apps"]:
+        bad.append("%s declares web but is still in web-rollout-pending.json: remove it and lower count" % os.path.basename(os.path.dirname(build_json)))
     app = os.path.basename(os.path.dirname(build_json))
+    # #2203 web.kind is MANDATORY on a web block: "wasm" (built and published when the app's
+    # sources change), "none" (no wasm page; needs a `reason`), or the apk-manifest's public-host
+    # declarations "container"/"webapp" (cloud-android-apk-manifest.sh), which ship nothing here.
+    # "retired" is gone: an app either ships its wasm page or says why it does not.
+    kind = web.get("kind") or ("wasm" if web.get("dir") else None)  # a block with a page dir and no kind is the original wasm declaration
+    if kind not in ("wasm", "none", "container", "webapp"):
+        bad.append("%s/build.json: web.kind is %r; it must be one of wasm, none, container, webapp (retired is removed)" % (app, kind))
+        continue
+    if kind == "none" and not str(web.get("reason", "")).strip():
+        bad.append("%s/build.json: web.kind none needs a web.reason" % app)
+        continue
+    if kind != "wasm":
+        continue
     if not os.path.isfile(template):
         bad.append("%s/build.json declares web but 1_cicd/src/templates/ship-wasm.yml.in is missing" % app)
         continue
@@ -226,6 +248,11 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
         if not os.path.isdir(os.path.join(root, "ab_cloud-libs-shared/libs", lib, "src/commonMain/kotlin")):
             bad.append("ab_cloud-libs-shared/web/web.json: libs names %r, which has no src/commonMain/kotlin" % lib)
         paths.append("ab_cloud-libs-shared/libs/%s/src/commonMain/**" % lib)
+    # #2203 the page is the app: a change to the Android sources (app/) or the shared UI module (ui/)
+    # rebuilds and republishes it, so the wasm cannot trail the app.
+    for sub in ("app", "ui"):
+        if os.path.isdir(os.path.join(root, app, sub)):
+            paths.append("%s/%s/**" % (app, sub))
     tests = ((config.get("tests") or {}).get("shell") or {}).get("dir")
     if tests and web.get("tester") and os.path.isfile(os.path.join(root, app, tests, web["tester"])):
         paths.append("%s/%s/%s" % (app, tests, web["tester"]))
