@@ -6,7 +6,7 @@ import com.diegonmarcos.cloudc3.pages.AnalyticsConsoleState
 import com.diegonmarcos.cloudc3.pages.AnalyticsRealtime
 import com.diegonmarcos.cloudc3.pages.AnalyticsReport
 import java.io.File
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 

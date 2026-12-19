@@ -21,7 +21,7 @@ import com.diegonmarcos.cloudc3.pages.InfraSections
 import com.diegonmarcos.cloudc3.pages.InfraTags
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

@@ -31,13 +31,13 @@ import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date
 import kotlinx.coroutines.launch
 
 /** One Infra page by its declared id, over the slice and the live state. */
 @Composable
 fun InfraSectionScreen(
-    section: String, slice: FleetModel.Slice, live: FleetLiveState, today: LocalDate = LocalDate.now(),
+    section: String, slice: FleetModel.Slice, live: FleetLiveState, today: C3Date = C3Date.now(),
     identities: PrivateIdentitiesState = PrivateIdentitiesState(), onToken: (String) -> Unit = {},
     apis: ApiProviders.Decl = Declarations.apiProviders,
     fleet: FleetEndpoints.Decl = Declarations.fleetEndpoints,
@@ -303,7 +303,7 @@ fun DevicesScreen(section: String, slice: FleetModel.Slice) {
 // ── Domains ─────────────────────────────────────────────────────────────────
 
 @Composable
-fun DomainsScreen(slice: FleetModel.Slice, live: FleetLiveState, today: LocalDate = LocalDate.now()) {
+fun DomainsScreen(slice: FleetModel.Slice, live: FleetLiveState, today: C3Date = C3Date.now()) {
     Page(InfraSections.DOMAINS, "${slice.domains.size} domain - ${slice.domains.sumOf { it.records.size }} declared records") {
         slice.domains.forEach { d ->
             val days = FleetModel.daysUntil(d.expires, today)

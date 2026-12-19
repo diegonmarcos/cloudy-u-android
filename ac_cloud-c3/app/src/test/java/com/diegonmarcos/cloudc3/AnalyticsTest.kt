@@ -4,7 +4,7 @@ import com.diegonmarcos.cloudc3.pages.Analytics
 import com.diegonmarcos.cloudc3.pages.AnalyticsMcp
 import com.diegonmarcos.cloudc3.pages.RoutesTableModel
 import java.io.File
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -243,7 +243,7 @@ class AnalyticsTest {
         assertEquals("the previous month is the whole of November", Analytics.Window(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), "month"), month.previous())
         assertEquals(Analytics.Window(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31), "year"), Analytics.periodWindow("year", w)!!.previous())
         assertEquals(Analytics.Window(LocalDate.of(2026, 11, 23), LocalDate.of(2026, 11, 29), "week"), Analytics.periodWindow("week", w)!!.previous())
-        val zone = java.time.ZoneId.of("UTC")
+        val zone: (Long) -> Long = { 0L }
         val a = Analytics.args("matomo", "infra.matomo.report", "3", month, zone, mapOf("method" to "Actions.getEntryPageUrls", "filter_limit" to "100", "flat" to "true"))
         assertEquals("month", a["period"].toString().trim('"')); assertEquals("2026-12-01", a["date"].toString().trim('"'))
         assertEquals("100", a["filter_limit"].toString()); assertEquals("true", a["flat"].toString()); assertEquals("\"Actions.getEntryPageUrls\"", a["method"].toString())

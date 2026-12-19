@@ -3,7 +3,7 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.cloudc3.pages.daysUntil
 
 import com.diegonmarcos.cloudc3.pages.FleetModel
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

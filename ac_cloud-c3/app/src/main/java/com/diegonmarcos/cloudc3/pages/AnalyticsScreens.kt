@@ -66,8 +66,7 @@ import com.diegonmarcos.superapp.uikit.KitState
 import com.diegonmarcos.superapp.uikit.KitStatePill
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import java.net.URLEncoder
-import java.time.LocalDate
-import java.time.ZoneId
+import com.diegonmarcos.cloudc3.cloud.C3Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -219,7 +218,7 @@ class AnalyticsFragment : KitComposeFragment() {
         fun load(src: Analytics.Source, decl: Analytics.Decl, endpoints: List<Analytics.Endpoint>, bearer: String, siteWanted: String, w: Analytics.Window, compare: Boolean,
                  console: AnalyticsConsole.Decl? = null): AnalyticsReport {
             val mcp = AnalyticsMcp(endpoints, bearer)
-            val zone = ZoneId.systemDefault()
+            val zone: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs
             fun ok(a: Analytics.Answer): Pair<JsonElement?, String?> = when (a) { is Analytics.Answer.Ok -> a.json to null; is Analytics.Answer.Fail -> null to a.why }
             fun call(tool: String, args: JsonObject): Pair<JsonElement?, String?> = ok(mcp.call(tool, args))
             val (sitesJson, sitesWhy) = call(src.sites.tool, JsonObject(emptyMap()))
@@ -328,7 +327,7 @@ class AnalyticsFragment : KitComposeFragment() {
             fun get(tool: String, args: JsonObject): Pair<JsonElement?, String?> = when (val a = mcp.call(tool, args)) { is Analytics.Answer.Ok -> a.json to null; is Analytics.Answer.Fail -> null to a.why }
             if (src.rowsTool.isNotBlank()) {
                 val counted = if (src.countersTool.isBlank()) null else get(src.countersTool, buildJsonObject { put("idSite", site); put("lastMinutes", decl.realtimeMinutes) })
-                val (rows, why) = get(src.rowsTool, buildJsonObject { put("idSite", site); put("period", "day"); put("date", LocalDate.now().toString()) })
+                val (rows, why) = get(src.rowsTool, buildJsonObject { put("idSite", site); put("period", "day"); put("date", C3Date.now().toString()) })
                 val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000
                 val visits = Analytics.visits(rows)
                 val active = Analytics.realtime(visits, now, decl.realtimeMinutes)
@@ -351,7 +350,7 @@ class AnalyticsFragment : KitComposeFragment() {
 
         /** One row drilled into its referrers, countries and devices (Matomo: a page segment; Umami: the path filter, pages only). Blocking. */
         fun drill(src: Analytics.Source, mcp: AnalyticsMcp, site: String, w: Analytics.Window, breakdown: String, row: String): Map<String, Pair<List<Analytics.Item>?, String?>> {
-            val zone = ZoneId.systemDefault()
+            val zone: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs
             fun get(tool: String, args: JsonObject): Pair<JsonElement?, String?> = when (val a = mcp.call(tool, args)) { is Analytics.Answer.Ok -> a.json to null; is Analytics.Answer.Fail -> null to a.why }
             return DRILLS.associate { (id, method, type) ->
                 val dim = SEGMENT[breakdown]
@@ -381,8 +380,8 @@ class AnalyticsConsoleState(initialSource: String, initialView: String) {
     var period by mutableStateOf("range")
     var compare by mutableStateOf(true)
     var siteKey by mutableStateOf("")
-    var fromText by mutableStateOf(LocalDate.now().minusDays(13).toString())
-    var toText by mutableStateOf(LocalDate.now().toString())
+    var fromText by mutableStateOf(C3Date.now().minusDays(13).toString())
+    var toText by mutableStateOf(C3Date.now().toString())
     var refresh by mutableIntStateOf(0)
     var autoRefresh by mutableStateOf(true)
     var loading by mutableStateOf(false)
@@ -393,8 +392,8 @@ class AnalyticsConsoleState(initialSource: String, initialView: String) {
     val reports = mutableStateMapOf<String, AnalyticsReport>()
     val activeHistory = mutableStateListOf<Double>()
 
-    fun window(today: LocalDate = LocalDate.now()): Analytics.Window? =
-        Analytics.window(range, today, runCatching { LocalDate.parse(fromText.trim()) }.getOrNull(), runCatching { LocalDate.parse(toText.trim()) }.getOrNull())
+    fun window(today: C3Date = C3Date.now()): Analytics.Window? =
+        Analytics.window(range, today, runCatching { C3Date.parse(fromText.trim()) }.getOrNull(), runCatching { C3Date.parse(toText.trim()) }.getOrNull())
             ?.let { Analytics.periodWindow(period, it) }
 }
 

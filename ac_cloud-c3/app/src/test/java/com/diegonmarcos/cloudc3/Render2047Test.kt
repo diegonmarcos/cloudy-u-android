@@ -31,7 +31,7 @@ import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 import java.io.File
-import java.time.LocalDate
+import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
