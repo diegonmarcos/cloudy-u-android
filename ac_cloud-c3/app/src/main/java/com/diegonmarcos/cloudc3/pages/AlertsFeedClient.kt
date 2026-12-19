@@ -3,7 +3,6 @@ package com.diegonmarcos.cloudc3.pages
 import android.content.Context
 import android.util.Log
 import com.diegonmarcos.cloudc3.cloud.NtfyCatalog
-import com.diegonmarcos.superapp.ops.dagu.DaguPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
