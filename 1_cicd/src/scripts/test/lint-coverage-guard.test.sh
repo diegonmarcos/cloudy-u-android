@@ -106,6 +106,17 @@ green rust --clippy "$T/rc2.json" --fmt "$T/rf2.txt" --baseline "$T/rb.json" --d
 green rust --clippy "$T/rc1.json" --fmt "$T/rf3.txt" --baseline "$T/rb.json" --data "$DATA" && fail "M15 a new fmt diff stayed green" || ok "M15 a new rustfmt diff goes red"
 green rust --clippy "$T/rc1.json" --fmt "$T/rf1.txt" --baseline "$T/rb.json" --data "$DATA" && fail "M16 a stale fmt baseline stayed green" || ok "M16 a fixed fmt diff left in the baseline goes red"
 
+# taxonomy (#2210): one Group > Category per workflow and Dagu DAG
+mkdir -p "$T/tx/.github/workflows" "$T/tx/infra-obs_dagu/src/dags"; touch "$T/tx/.github/workflows/a.yml" "$T/tx/infra-obs_dagu/src/dags/ops_x.yaml"
+tax() { printf '{"groups":{"PIPELINE":["Build"],"OPS":["Dagu jobs"]},"workflows":{"cloudy-u-containers":{%s}},"dagu":{%s}}' "$1" "$2" > "$T/tx.json"; }
+txg() { python3 "$G" taxonomy --root "$T/tx" --repo cloudy-u-containers --taxonomy "$T/tx.json" >/dev/null 2>&1; }
+tax '"a.yml":"PIPELINE/Build"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && ok "a fully declared repo is green" || fail "X0 a declared repo went red"
+tax '' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X1 a workflow with no category stayed green" || ok "X1 a workflow with no Group > Category goes red"
+tax '"a.yml":"PIPELINE/Other"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X2 an unknown category stayed green" || ok "X2 an unknown category (Other) goes red"
+tax '"a.yml":"PIPELINE/Build","a.yml":"OPS/Dagu jobs"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X3 a duplicate declaration stayed green" || ok "X3 a workflow declared twice goes red"
+tax '"a.yml":"PIPELINE/Build","gone.yml":"PIPELINE/Build"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X4 an entry for a deleted workflow stayed green" || ok "X4 a stale entry goes red"
+tax '"a.yml":"PIPELINE/Build"' ''; txg && fail "X5 a Dagu DAG with no entry stayed green" || ok "X5 a Dagu DAG with no category goes red"
+
 # mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
 mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
 cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"

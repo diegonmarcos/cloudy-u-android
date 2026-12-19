@@ -47,6 +47,10 @@ jobs:
       - name: Every build job is gated by a lint job or is on the shrink-only lint-pending list
         run: python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py coverage --root . --repo cloudy-u-android
 
+      - name: Every workflow and Dagu DAG declares exactly one Group > Category (ci-taxonomy.json, #2210)
+        run: |
+          python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py taxonomy --root . --repo cloudy-u-android
+
       - name: Every rolled-out ship workflow compiles before its build or is on the shrink-only compile_pending, and the compile environment keeps the ship's pins (#2208 stage B)
         run: |
           bash 1_cicd/src/scripts/test/android-compile-env-parity.test.sh

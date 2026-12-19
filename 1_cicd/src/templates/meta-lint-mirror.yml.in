@@ -6,6 +6,7 @@ name: "meta-lint — actionlint and the lint coverage guard (#2208 P1c)"
 #   drift      the guard script here is byte-equal to cloudy-u-android's (the single source), shared declaration keys equal
 #   coverage   every build job has a gating lint job (a job `lint*` it needs, never continue-on-error) or sits on lint_pending,
 #              which only shrinks (@@DEST@@/lint-fleet.json)
+#   taxonomy   every workflow (and Dagu DAG) declares one Group > Category in @@DEST@@/ci-taxonomy.json
 #   actionlint every workflow, against the shrink-only baseline of that file
 # Budget: 5 min target, 8 min hard cap (timeout-minutes), fails, never skipped.
 
@@ -34,6 +35,9 @@ jobs:
 
       - name: Every build job is gated by a lint job or is on the shrink-only lint-pending list
         run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py coverage --root . --repo @@REPO@@ --data @@DEST@@/lint-fleet.json
+
+      - name: Every workflow declares exactly one Group > Category (ci-taxonomy.json, #2210)
+        run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py taxonomy --root . --repo @@REPO@@ --data @@DEST@@/lint-fleet.json
 
       - name: Install actionlint (pinned, sha256 verified)
         run: |

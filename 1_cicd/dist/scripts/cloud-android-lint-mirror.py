@@ -44,6 +44,12 @@ def main(a):
         want = {"cloud-android-lint-coverage-guard.py": open(SRC, "rb").read(),
                 "lint-fleet.json": (json.dumps(slice_for(cfg, repo), indent=1, sort_keys=True) + "\n").encode()}
         tmpl = open(os.path.join(HERE, "..", "templates", "meta-lint-mirror.yml.in")).read()
+        tax = json.load(open(os.path.join(HERE, "..", "data", "ci-taxonomy.json")))
+        sl = {"_doc": "MIRRORED slice of cloudy-u-android 1_cicd/src/data/ci-taxonomy.json by cloud-android-lint-mirror.py sync (#2210). Edit the source there, never this copy.",
+              "groups": tax["groups"], "workflows": {repo: tax["workflows"].get(repo, {})}}
+        if repo == "cloudy-u-containers":
+            sl["dagu"] = tax["dagu"]
+        want["ci-taxonomy.json"] = (json.dumps(sl, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode()
         files = {os.path.join(base, n): d for n, d in want.items()}
         files[os.path.join(clones, repo, m["workflow"])] = tmpl.replace("@@REPO@@", repo).replace("@@DEST@@", dest).encode()
         for p, data in files.items():

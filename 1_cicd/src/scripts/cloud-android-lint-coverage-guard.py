@@ -13,6 +13,7 @@ DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate patter
   compile --root R                 stage B: every rolled-out Android ship workflow compiles before its build or is on compile_pending (shrink-only)
   hadolint --findings F --baseline B   `hadolint -f json` output against a shrink-only {file|DLcode: count} baseline
   rust --clippy F --fmt F --baseline B   cargo clippy json lines + cargo fmt --check output against a shrink-only {clippy|code, fmt|diff-hunks: count} baseline
+  taxonomy --root R --repo NAME [--taxonomy F]   every workflow (and Dagu DAG) declares one Group > Category in ci-taxonomy.json
   drift [--base URL]               a mirrored copy: this script is byte-equal to cloudy-u-android main's and the shared keys of the data match
   audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
   actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
@@ -158,6 +159,58 @@ def drift(cfg, data_path, base):
     for k in SHARED_KEYS:
         if up.get(k) != cfg.get(k):
             bad.append("lint-fleet.json key %s differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)" % k)
+    tp = os.path.join(os.path.dirname(data_path or DATA), "ci-taxonomy.json")
+    if os.path.exists(tp):
+        loc, upt = json.load(open(tp)), json.loads(get("data/ci-taxonomy.json"))
+        if loc["groups"] != upt["groups"]:
+            bad.append("ci-taxonomy.json groups differ from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
+        for r, m in loc["workflows"].items():
+            if upt["workflows"].get(r) != m:
+                bad.append("ci-taxonomy.json workflows of %s differ from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)" % r)
+        if "dagu" in loc and loc["dagu"] != upt.get("dagu"):
+            bad.append("ci-taxonomy.json dagu block differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
+    return bad
+
+
+def taxonomy(path, root, repo):
+    """#2210: every workflow of REPO (and, where the dags dir exists, every Dagu DAG) declares exactly one Group > Category in
+    ci-taxonomy.json: a missing, unknown, duplicated or stale entry is red. Nothing stays 'Other'."""
+    bad, dup = [], []
+
+    def pairs(items):
+        seen = {}
+        for k, v in items:
+            if k in seen:
+                dup.append(k)
+            seen[k] = v
+        return seen
+    t = json.load(open(path), object_pairs_hook=pairs)
+    for k in dup:
+        bad.append("ci-taxonomy.json: %s is declared twice" % k)
+    valid = {"%s/%s" % (g, c) for g, cs in t["groups"].items() for c in cs}
+    decl = t["workflows"].get(repo, {})
+    have = sorted(os.path.basename(f) for f in glob.glob(os.path.join(root, ".github/workflows/*.yml")))
+    for f in have:
+        if f not in decl:
+            bad.append("%s: workflow %s has no Group > Category in ci-taxonomy.json" % (repo, f))
+    for f, c in sorted(decl.items()):
+        if f not in have:
+            bad.append("%s: ci-taxonomy.json declares %s, which is not a workflow here any more: remove it" % (repo, f))
+        if c not in valid:
+            bad.append("%s: %s has unknown category %r (valid: GROUP/Category from ci-taxonomy.json::groups)" % (repo, f, c))
+    dags = os.path.join(root, "infra-obs_dagu/src/dags")
+    if os.path.isdir(dags) and repo == "cloudy-u-containers":
+        dd = t.get("dagu", {})
+        names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(dags, "*.yaml")))
+        for f in names:
+            e = dd.get(f)
+            if not e:
+                bad.append("%s: Dagu DAG %s has no entry in ci-taxonomy.json::dagu" % (repo, f))
+            elif e.get("category") not in valid or not e.get("group"):
+                bad.append("%s: Dagu DAG %s needs a valid category and its Dagu group" % (repo, f))
+        for f in dd:
+            if f not in names:
+                bad.append("%s: ci-taxonomy.json::dagu declares %s, which is not a DAG here any more: remove it" % (repo, f))
     return bad
 
 
@@ -187,12 +240,15 @@ def norm_actionlint(repo, f):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift", "hadolint", "rust"):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift", "hadolint", "rust", "taxonomy"):
         print(__doc__)
         return 2
     cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
-    cfg = load(opt.get("--data"))
-    if cmd == "drift":
+    cfg = load(opt.get("--data")) if cmd != "taxonomy" else None
+    if cmd == "taxonomy":
+        tp = opt.get("--taxonomy") or os.path.join(os.path.dirname(opt.get("--data") or DATA), "ci-taxonomy.json")
+        bad = taxonomy(tp, opt.get("--root", "."), opt["--repo"])
+    elif cmd == "drift":
         bad = drift(cfg, opt.get("--data"), opt.get("--base", UPSTREAM))
     elif cmd == "compile":
         bad = compile_coverage(cfg, opt.get("--root", "."))
