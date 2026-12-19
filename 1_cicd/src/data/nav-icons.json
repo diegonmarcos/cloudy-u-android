@@ -1,6 +1,6 @@
 {
   "_doc": "#1160 the nav-icons guard's declarations (1_cicd/src/scripts/cloud-android-nav-icons-guard.py). catalog: where the one icon catalog lives. semantic: names it must hold. entry_points: the only calls that build nav items in an Android source. lib_apps: a shared lib that holds an app's nav declaration, mapped to the app whose build.json declares the icons. exceptions: a nav declaration file that may not draw its glyphs from the catalog, each with the reason; an exception for a file that no longer exists, or that already passes, is stale and fails (it cannot outlive its reason).",
-  "catalog": "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt",
+  "catalog": "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt",
   "semantic": [
     "inbox",
     "profile",

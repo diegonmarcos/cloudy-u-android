@@ -164,7 +164,6 @@ fun NetGraphHost(page: String, viewers: NetGraph.Viewers, onOpenTable: (NetGraph
 }
 
 /** The host of a URL-ish table cell ("https://a.b/x", "a.b:443", "a.b"); blank when none. */
-fun hostOf(url: String): String = url.trim().substringAfter("://").substringBefore('/').substringBefore(':').lowercase()
 
 /** The live snapshot the bindings read, from the shared states (pure enough for the JVM suite: no Android here). */
 fun netSnapshot(i: NetGraph.Inputs, live: TopologyModel.Live, net: NetLiveState, probes: Map<String, ProbeModel.RowProbe>): NetLive.Snapshot {

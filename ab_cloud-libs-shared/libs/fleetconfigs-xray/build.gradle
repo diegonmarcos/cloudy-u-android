@@ -22,6 +22,9 @@ android {
         minSdk 26
     }
 
+    // #2207 FleetXrayExport (pure Kotlin) lives in src/commonMain/kotlin so the wasm web root compiles the very same file
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     buildFeatures {
         compose = true
     }

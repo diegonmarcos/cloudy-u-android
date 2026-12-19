@@ -60,8 +60,8 @@ ids = [p["id"] for p in proj["pages"]]
 if ids[0] != "pj-home" or ids[1] != "pj-repos" or not proj["pages"][1].get("separator_before") or not proj["pages"][2].get("separator_before") or any(p.get("separator_before") for p in proj["pages"][3:]) or proj["pages"][0].get("separator_before"):
     print("V1\tthe separators are not declared after Home and after Repos (#1973: Home | Repos | Unix ...)")
 nd = T("../ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt")
-row = T("../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt")
-if not os.path.exists(os.path.join(app, "../ab_cloud-libs-shared")): nd = open(os.path.join(mono, "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt"), encoding="utf-8").read(); row = open(os.path.join(mono, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"), encoding="utf-8").read()
+row = T("../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt")
+if not os.path.exists(os.path.join(app, "../ab_cloud-libs-shared")): nd = open(os.path.join(mono, "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt"), encoding="utf-8").read(); row = open(os.path.join(mono, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"), encoding="utf-8").read()
 if 'o["emoji_only"] == true' not in nd or "val emojiOnly" not in nd: print("V1\tNavDecl does not read emoji_only")
 if "if (!page.emojiOnly) Icon(" not in row or "named || page.emojiOnly" not in row: print("V1\tthe second row still draws a glyph for an emoji_only page, or hides its name when compact")
 # L1

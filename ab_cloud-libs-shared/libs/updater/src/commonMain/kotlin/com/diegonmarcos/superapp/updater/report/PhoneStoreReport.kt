@@ -127,8 +127,8 @@ object PhoneStoreReport {
             Verify(vs, i.installedCode, builtCode, if (vs == "ok") install.at else null))
     }
 
-    /** Set by the host that reports (Cloud Store): called with the package when PackageInstaller's terminal result for it was stored ([com.diegonmarcos.superapp.updater.cache.ApkCache.installerResult]). */
-    @Volatile var onInstallerResult: ((android.content.Context, String) -> Unit)? = null
+    /** Set by the host that reports (Cloud Store): called with the Android Context (an Any here, so this file is shared with the wasm page) and the package when PackageInstaller's terminal result for it was stored ([com.diegonmarcos.superapp.updater.cache.ApkCache.installerResult]). */
+    var onInstallerResult: ((Any, String) -> Unit)? = null
 
     const val SUCCESS = 0
     const val PENDING_USER_ACTION = -1
@@ -202,10 +202,13 @@ object PhoneStoreReport {
 
     // ── the texts both apps show (one wording) ──────────────────────────
 
+    /** `%.1f` (US locale, half up on the printed digit), without java.util.Locale so the file is wasm-pure. */
+    private fun oneDecimal(v: Double): String { val t = kotlin.math.floor(v * 10 + 0.5).toLong(); return (t / 10).toString() + "." + (t % 10) }
+
     fun human(b: Long): String = when {
-        b >= 1L shl 30 -> String.format(java.util.Locale.US, "%.1f GB", b / (1L shl 30).toDouble())
-        b >= 1L shl 20 -> String.format(java.util.Locale.US, "%.1f MB", b / (1L shl 20).toDouble())
-        b >= 1024 -> String.format(java.util.Locale.US, "%.1f kB", b / 1024.0)
+        b >= 1L shl 30 -> oneDecimal(b / (1L shl 30).toDouble()) + " GB"
+        b >= 1L shl 20 -> oneDecimal(b / (1L shl 20).toDouble()) + " MB"
+        b >= 1024 -> oneDecimal(b / 1024.0) + " kB"
         else -> "$b B"
     }
 

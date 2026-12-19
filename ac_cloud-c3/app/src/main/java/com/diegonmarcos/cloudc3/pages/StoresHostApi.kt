@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,8 +103,8 @@ class HostLiveState {
     val installedAt = mutableStateMapOf<String, Long>()
 
     /** Every phone that reports, then each one's state; a failure keeps the last answers and names itself. */
-    suspend fun refreshPhones(ctx: Context) {
-        val live = ApiFleetLive(ctx.applicationContext)
+    suspend fun refreshPhones(src: FleetLive) {
+        val live = src
         when (val r = live.get("/stores/phone")) {
             is FleetLive.Result.Failed -> phoneError = "/stores/phone: ${r.why}"
             is FleetLive.Result.Body -> {
@@ -122,8 +121,8 @@ class HostLiveState {
     }
 
     /** The Installed answer of one VM host (memory from docker stats); one SSH probe on the API, cached there 30 s. */
-    suspend fun refreshInstalled(ctx: Context, host: String) {
-        when (val r = ApiFleetLive(ctx.applicationContext).get("/hosts/$host/installed")) {
+    suspend fun refreshInstalled(src: FleetLive, host: String) {
+        when (val r = src.get("/hosts/$host/installed")) {
             is FleetLive.Result.Body -> StoresHostApi.parseInstalled(r.text)?.let { installed[host] = it; installedError.remove(host); installedAt[host] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() } ?: run { installedError[host] = "/hosts/$host/installed: unreadable answer" }
             is FleetLive.Result.Failed -> installedError[host] = "/hosts/$host/installed: ${r.why}"
         }
@@ -133,8 +132,8 @@ class HostLiveState {
     val store = mutableStateMapOf<String, Map<String, StoresHostApi.StoreItem>>()
     val storeError = mutableStateMapOf<String, String>()
 
-    suspend fun refreshStore(ctx: Context, host: String) {
-        when (val r = ApiFleetLive(ctx.applicationContext).get("/stores/$host/state")) {
+    suspend fun refreshStore(src: FleetLive, host: String) {
+        when (val r = src.get("/stores/$host/state")) {
             is FleetLive.Result.Body -> StoresHostApi.parseStoreState(r.text)?.let { store[host] = it; storeError.remove(host) } ?: run { storeError[host] = "/stores/$host/state: unreadable answer" }
             is FleetLive.Result.Failed -> { store.remove(host); storeError[host] = "no c3-store report: ${r.why}" }
         }
@@ -144,15 +143,15 @@ class HostLiveState {
     val historyError = mutableStateMapOf<String, String>()
 
     /** One host's deploy / install history (GET /hosts/:host/history), VM or phone; a failure keeps the last answer and names itself. */
-    suspend fun refreshHistory(ctx: Context, host: String) {
-        when (val r = ApiFleetLive(ctx.applicationContext).get("/hosts/$host/history")) {
+    suspend fun refreshHistory(src: FleetLive, host: String) {
+        when (val r = src.get("/hosts/$host/history")) {
             is FleetLive.Result.Body -> StoresHostApi.parseHistory(r.text)?.let { history[host] = it; historyError.remove(host) } ?: run { historyError[host] = "/hosts/$host/history: unreadable answer" }
             is FleetLive.Result.Failed -> historyError[host] = "/hosts/$host/history: ${r.why}"
         }
     }
 
     /** Every VM's Installed answer, one after the other (each is one SSH probe on the API, cached there 30 s). */
-    suspend fun refreshInstalledAll(ctx: Context, hosts: List<String>) { for (h in hosts) { refreshInstalled(ctx, h); refreshStore(ctx, h) } }
+    suspend fun refreshInstalledAll(src: FleetLive, hosts: List<String>) { for (h in hosts) { refreshInstalled(src, h); refreshStore(src, h) } }
 
     companion object { val shared = HostLiveState() }
 }

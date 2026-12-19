@@ -177,7 +177,7 @@ for needle, where, text in (("NavBarBottomHost(", "AppShell", shell_kt), ("NavBa
                             ("CloudKitTheme(", "AppTheme", sources.get("ui/AppTheme.kt", "")), ("FleetChrome.apply(", "MainActivity", sources.get("MainActivity.kt", "")),
                             ("KitCard(", "SectionPage", page_kt), ("NavDecl.fromBuildConfig(", "Decl", decl_kt)):
     if needle not in text: bad.append("P3 %s does not call %s" % (where, needle))
-catalog = read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
+catalog = read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
 names = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', catalog, re.M))
 for s in sections:
     if s.get("icon") not in names: bad.append("P3 section %s icon %r is not in the libs:ui-icons catalog" % (s["id"], s.get("icon")))

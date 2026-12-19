@@ -17,7 +17,7 @@ COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 BAD = re.compile(
     r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
-    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav)))"
+    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
     r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
 TDECL = re.compile(r"^(?:(?:internal|public|data|sealed|enum|abstract|open|inline|value|annotation)\s+)*(?:class|object|interface|typealias)\s+(\w+)", re.M)
 FDECL = re.compile(r"^(?:(?:internal|public|inline)\s+)*(?:fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)", re.M)

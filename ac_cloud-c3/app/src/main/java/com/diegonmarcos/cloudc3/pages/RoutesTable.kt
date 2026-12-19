@@ -1,41 +1,21 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.os.Bundle
 import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonObject
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,31 +24,45 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.SolidColor
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,47 +70,15 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.cloudc3.cloud.ContainerSheet
-import com.diegonmarcos.cloudc3.pages.RoutesTableModel.Column as Col
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
-
-/** Test tags of the Table page, for the Compose suite. */
-object RoutesTags {
-    const val SCREEN = "routes_screen"
-    const val COUNT = "routes_count"
-    const val CATEGORY_CHIP = "routes_category_chip"
-    const val MENU_COPY = "routes_menu_copy"
-    const val MENU_OPEN = "routes_menu_open"
-    const val MENU_COPY_OPEN = "routes_menu_copy_open"
-    const val SHEET = "routes_sheet"
-    const val RETEST = "routes_retest"
-    const val REFRESH = "routes_refresh"
-    const val EXPORT = "routes_export"
-    const val EXPORT_COPY = "routes_export_copy"
-    const val EXPORT_CSV = "routes_export_csv"
-    const val EXPORT_MD = "routes_export_md"
-    const val DECL_PAGE = "routes_decl_page"
-    const val DECL_RAW = "routes_decl_raw"
-    const val DECL_COPY = "routes_decl_copy"
-    const val DECL_BACK = "routes_decl_back"
-    const val DECL_META = "routes_decl_meta"
-    fun light(i: Int) = "routes_light_$i"
-    fun more(i: Int) = "routes_more_$i"
-    fun lightChip(id: String) = "routes_lightchip_$id"
-    fun leg(id: String) = "routes_leg_$id"
-    const val SEARCH = "routes_search"
-    const val SEARCH_CLEAR = "routes_search_clear"
-    const val LIST = "routes_list"
-    fun header(c: Col) = "routes_header_${c.key}"
-    fun cell(c: Col) = "routes_cell_${c.key}"
-    fun authChip(id: String) = "routes_auth_$id"
-    fun vmChip(vm: String) = "routes_vm_$vm"
-    fun filterLabel(label: String) = "routes_filter_${label.lowercase()}"
-    fun projectChip(project: String) = "routes_project_$project"
-    fun typeChip(type: String) = "routes_type_$type"
-    fun driftChip(drift: String) = "routes_drift_$drift"
-    const val LIVE_SUMMARY = "routes_live_summary"
-}
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import com.diegonmarcos.cloudc3.pages.RoutesTableModel.Column as Col
 
 /** Where the chosen sort and filters live between launches. */
 interface RoutesStateStore {
@@ -511,14 +473,6 @@ private fun SearchBox(query: String, onQuery: (String) -> Unit) {
 }
 
 private const val SEARCH_DEBOUNCE_MS = 200L
-
-@Composable
-internal fun ChipRow(label: String, chips: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(52.dp).testTag(RoutesTags.filterLabel(label)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-        chips()
-    }
-}
 
 /** The Table page as a tab fragment: rows from the baked slice, state in SharedPreferences, a public URL opens in the browser. */
 class RoutesTableFragment : KitComposeFragment() {

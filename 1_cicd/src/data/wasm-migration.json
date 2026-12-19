@@ -12,8 +12,13 @@
   "baseline": {
     "libs": {
       "ui-kit": 1390,
-      "bottomnav": 3015
+      "bottomnav": 3015,
+      "fleetconfigs-xray": 59,
+      "theme-background": 85,
+      "ui-icons": 337,
+      "ui-nav-bars": 609,
+      "updater": 240
     },
-    "total": 4405
+    "total": 5735
   }
 }

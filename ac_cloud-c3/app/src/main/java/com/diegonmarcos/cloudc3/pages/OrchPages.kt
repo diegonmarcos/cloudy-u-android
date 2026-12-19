@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
-import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -356,7 +355,7 @@ class GhReleasesViewerFragment : KitComposeFragment() {
     override fun Content() {
         val ctx = LocalContext.current
         val prefs = remember { NetViewerPrefs(ctx.applicationContext) }
-        val src = remember { OrchRegistries.Live(ctx.applicationContext) }
+        val src = remember { OrchRegistriesLive(ctx.applicationContext) }
         var mode by remember { mutableStateOf(GhReleasesViewer.migrate(prefs)) }
         Column(Modifier.fillMaxSize()) {
             ViewerSwitch(GhReleasesViewer.PAGE, GhReleasesViewer.MODES, mode) { m -> mode = m; prefs.set(GhReleasesViewer.PAGE, m) }

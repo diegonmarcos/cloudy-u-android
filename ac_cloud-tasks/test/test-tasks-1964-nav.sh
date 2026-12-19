@@ -18,7 +18,7 @@ FILES = {
     "calc": "ac_cloud-calc/build.json",
     "subpages": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/ClockSubpages.kt",
     "full": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ui/WorldClock.kt",
-    "icons": "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt",
+    "icons": "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt",
 }
 
 def load(root):

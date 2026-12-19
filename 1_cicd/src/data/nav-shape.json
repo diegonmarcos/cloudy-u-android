@@ -64,9 +64,9 @@
     "card_call": "NavUiConfigCard(",
     "scaffold_call": "NavBarTopFirstRowScaffold(",
     "must_hold": [
-      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "page, i, shown.size, page.isOn(selectedId),", "why": "#2141 a container tab is highlighted while one of its leaves is shown (every app, every page)"},
-      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "internal fun NavPage.isOn(selectedId: String?): Boolean = selectedId != null && holds(selectedId)", "why": "#2141 the one selection rule: the page itself or a container holding the selected page"},
-      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt", "needle": "val on = page.isOn(selectedId) || page.id in selectedIds", "why": "#2141 the grouped rows use the same selection rule"},
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "page, i, shown.size, page.isOn(selectedId),", "why": "#2141 a container tab is highlighted while one of its leaves is shown (every app, every page)"},
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt", "needle": "internal fun NavPage.isOn(selectedId: String?): Boolean = selectedId != null && holds(selectedId)", "why": "#2141 the one selection rule: the page itself or a container holding the selected page"},
+      {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt", "needle": "val on = page.isOn(selectedId) || page.id in selectedIds", "why": "#2141 the grouped rows use the same selection rule"},
       {"file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt", "needle": "val on = selectedId != null && page.carries(selectedId)", "why": "#2141 PageTabs marks a container while one of its pages is shown"},
         {
             "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
@@ -134,12 +134,12 @@
             "why": "Clean's first row is transparent"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
             "needle": "NavUiDecl.plan(currentNavUi().mode).secondRow",
             "why": "Clean removes the second row"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
             "needle": "NavUiDecl.plan(currentNavUi().mode).secondRow",
             "why": "Clean removes the two-rows second row"
         },
@@ -279,7 +279,7 @@
         }
       },
       "second_row": {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
         "object": "SecondRowSpec",
         "map": {
           "tab_height": "TAB_HEIGHT",
@@ -322,7 +322,7 @@
         "map": {}
       }
     },
-    "theme_file": "ab_cloud-libs-shared/libs/theme-background/src/main/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt",
+    "theme_file": "ab_cloud-libs-shared/libs/theme-background/src/commonMain/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt",
     "bottom_colors_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt",
     "sources": [
       "ac_cloud-code/src/cloud/bars-dom.js",

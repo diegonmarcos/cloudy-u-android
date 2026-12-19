@@ -29,7 +29,7 @@ def read(p):
 ui = json.loads(read(os.path.join(app, "build.json")))["ui"]
 dash = json.loads(read(os.path.join(app, "data/dashboards.json")))["dashboards"]
 srcs = json.loads(read(os.path.join(app, "data/sources.json")))["sources"]
-icons = set(re.findall(r'"([a-z0-9_]+)" to ', read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))))
+icons = set(re.findall(r'"([a-z0-9_]+)" to ', read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/capitalfinterm")
 shell, page, stack, pages_kt = (read(os.path.join(kt, f)) for f in ("ui/AppShell.kt", "ui/SectionPage.kt", "FinNavStack.kt", "Pages.kt"))
 slug = lambda i: i.lower().replace("_", "-")

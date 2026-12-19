@@ -69,7 +69,7 @@ m = open(src + "/MainActivity.kt").read()
 if "MePermPlan.startup(" not in m or "MePermPlan.grantAll(" not in m or "MePerms.noteSpecialOpened" not in m: bad("P6 MainActivity does not run the start-up walk / Grant all")
 c = json.load(open(app + "/data/ui/configs/perms.json"))
 if not any(x.get("kind") == "permissions" for x in c): bad("P6 Configs has no Perms card")
-icons = set(re.findall(r'^\s*"([a-z0-9_]+)" to ', open(root + "/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt").read(), re.M))
+icons = set(re.findall(r'^\s*"([a-z0-9_]+)" to ', open(root + "/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt").read(), re.M))
 for e in p["entries"] + p["install"] + [dict(p["health"], id="health")]:
     n = e.get("id") or e.get("perm")
     if e.get("icon") not in icons: bad("P7 %s has no libs:ui-icons icon (%s)" % (n, e.get("icon")))
@@ -94,7 +94,7 @@ print("\n".join(out)); sys.exit(1 if out else 0)
 PY
 echo "[ac_cloud-me] Configs > Perms declaration"
 r="$(python3 "$CHECK" "$ROOT" 2>&1)" && ok "declaration, manifest, Health Connect set and start-up rule agree" || bad "$r"
-FILES="ac_cloud-me/build.json ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/build.gradle ac_cloud-me/data/ui/configs/perms.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MePerms.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt fleet-private-data/perms-catalogue.json ab_cloud-libs-shared/libs/health/src/main/AndroidManifest.xml ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt ab_cloud-libs-shared/libs/perms/src/main/java/com/diegonmarcos/superapp/perms/PermsUi.kt ab_cloud-libs-shared/libs/perms/src/main/java/com/diegonmarcos/superapp/perms/PermsView.kt"
+FILES="ac_cloud-me/build.json ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/build.gradle ac_cloud-me/data/ui/configs/perms.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MePerms.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt fleet-private-data/perms-catalogue.json ab_cloud-libs-shared/libs/health/src/main/AndroidManifest.xml ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt ab_cloud-libs-shared/libs/perms/src/main/java/com/diegonmarcos/superapp/perms/PermsUi.kt ab_cloud-libs-shared/libs/perms/src/main/java/com/diegonmarcos/superapp/perms/PermsView.kt"
 plant() { # <name> <python acting on T>
   rm -rf "$S/t"; for f in $FILES; do mkdir -p "$S/t/$(dirname "$f")"; cp "$ROOT/$f" "$S/t/$f"; done
   python3 - "$S/t" <<PY

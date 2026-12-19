@@ -33,16 +33,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
-import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
+import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
 
 /** #2151 test tags of the redesigned Stores pages (Workflow, Releases, Deployments). */
 object StoresTags {
@@ -460,27 +459,6 @@ fun StoresDriftScreen(d: DriftData, ui: DriftUi, onOpenHost: (String) -> Unit, o
     ui.action?.let { ActionDialog(it, ui) }
 }
 
-/** The wording the phone rows share. */
-object StoresNotes {
-    const val PHONE_NOT_REPORTED = "not reported: Cloud Store has not posted its install state for this phone to the c3 API (it reports over the mesh, or the public route with the fleet bearer)"
-}
-
-// ── hosts and declarations ────────────────────────────────────────────────
-
-object StoresLive {
-    fun hosts(reporting: Set<String> = emptySet()): List<StoresPipeline.Host> {
-        val s = Declarations.fleet
-        return StoresPipeline.hosts(
-            s.vms.map { it.id to it.alias },
-            s.devices.filter { it.os.orEmpty().contains("Android", ignoreCase = true) || it.kind.equals("notebook", ignoreCase = true) }
-                .map { Triple(it.id, it.short?.takeIf { x -> x.isNotBlank() } ?: it.id, it.os.orEmpty().contains("Android", ignoreCase = true)) },
-            reporting,
-        )
-    }
-
-    fun decls(): List<StoresPipeline.Decl> = ContainersSource.current().entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }
-}
-
 // ── fragments ─────────────────────────────────────────────────────────────
 
 private fun urlOpener(f: androidx.fragment.app.Fragment): (String) -> Unit = { (f.activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) }
@@ -552,11 +530,11 @@ class StoresAppsFragment : KitComposeFragment() {
         LaunchedEffect(isVisible) {
             while (isVisible) {
                 runCatching { ship.refresh(ctx, force = true) }
-                runCatching { hostLive.refreshPhones(ctx) }
+                runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) }
                 delay(if (ship.active) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS)
             }
         }
-        StoresAppsScreen(ship.feed, hostLive.phones, ship.error, ship.loading, ship.at) { scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { hostLive.refreshPhones(ctx) } } }
+        StoresAppsScreen(ship.feed, hostLive.phones, ship.error, ship.loading, ship.at) { scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) } } }
     }
 
     companion object { fun newInstance() = StoresAppsFragment() }
@@ -580,8 +558,8 @@ class StoresBinariesFragment : KitComposeFragment() {
             while (isVisible) {
                 runCatching { net.refreshAssets() }
                 runCatching { ship.refresh(ctx) }
-                runCatching { hostLive.refreshPhones(ctx) }
-                runCatching { hostLive.refreshInstalledAll(ctx, StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
+                runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) }
+                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
                 delay(60_000)
             }
         }
@@ -613,15 +591,15 @@ class StoresDriftFragment : KitComposeFragment() {
         LaunchedEffect(isVisible) {
             while (isVisible) {
                 runCatching { ship.refresh(ctx, force = true) }
-                runCatching { hostLive.refreshPhones(ctx) }
-                runCatching { hostLive.refreshInstalledAll(ctx, StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
+                runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) }
+                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
                 delay(if (ship.active) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS * 2)
             }
         }
         val data = DriftData(StoresLive.hosts(hostLive.phones.keys), StoresLive.decls(), ship.feed, ship.error, hostLive.installed.toMap(), hostLive.installedError.toMap(),
             hostLive.phones, hostLive.phoneError, hostLive.history.toMap(), hostLive.historyError.toMap(), hostLive.store.toMap(), ship.loading, ship.at)
-        StoresDriftScreen(data, DriftUi.shared, { host -> scope.launch { runCatching { hostLive.refreshHistory(ctx, host) } } },
-            { scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { hostLive.refreshPhones(ctx) } } }, urlOpener(this))
+        StoresDriftScreen(data, DriftUi.shared, { host -> scope.launch { runCatching { hostLive.refreshHistory(ApiFleetLive(ctx.applicationContext), host) } } },
+            { scope.launch { runCatching { ship.refresh(ctx, force = true) }; runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) } } }, urlOpener(this))
     }
 
     companion object { fun newInstance() = StoresDriftFragment() }

@@ -533,7 +533,7 @@ PY
 
 FAILURES=0
 echo "── S2-S16 against the tree ──"
-UIC="$APP/../ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
+UIC="$APP/../ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
 if python3 "$CHECK" "$APP" "$LIB" "$UIC"; then echo "  PASS  S2-S16"; else FAILURES=$((FAILURES + 1)); fi
 
 # ── mutations: each must go red, for the right reason ─────────────────────────

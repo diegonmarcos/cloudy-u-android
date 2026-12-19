@@ -15,6 +15,8 @@ stage() {
 }
 expect() { local out; out="$(python3 "$GUARD" "$T")"; [[ $? -ne 0 && "$out" == *"$1"* ]] && ok "$2" || bad "$2 not caught: $out"; }
 stage; python3 "$GUARD" "$T" >/dev/null && ok "conforming app passes" || bad "conforming app is red"
+stage; printf 'package p\nimport com.diegonmarcos.superapp.updater.report.PhoneStoreReport\nimport com.diegonmarcos.superapp.fleetxray.FleetXrayExport\nimport com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; python3 "$GUARD" "$T" >/dev/null && ok "the shared libs (updater.report, fleetxray, navbartop, themebg, uiicons) may be imported" || bad "a shared lib import is refused"
+stage; printf 'package p\nimport com.diegonmarcos.superapp.perms.PermsPlan\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; expect "H2 " "H2 an import of a lib the wasm root does not compile"
 stage; echo '{"root":"app/src/main/java/p","count":2,"files":["Pure.kt"]}' > "$A/data/web_shared.json"; expect "H1 " "H1 count differs from the list"
 stage; echo '{"root":"app/src/main/java/p","count":1,"files":["Gone.kt"]}' > "$A/data/web_shared.json"; expect "H1 " "H1 listed file missing"
 stage; printf 'package p\nimport android.content.Context\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; expect "H2 " "H2 android import"

@@ -52,7 +52,7 @@ object ContainerConfigs {
      *  IPs, then the transports — wg0 direct UDP and the wstunnel fallback —
      *  because which one is carrying traffic is the usual question. */
     private fun meshBlocks(): List<Block> {
-        val mesh = runCatching { Stacks.mesh() }.getOrNull() ?: return emptyList()
+        val mesh = runCatching { MeshDecl.mesh() }.getOrNull() ?: return emptyList()
         val out = mutableListOf<Block>()
         if (mesh.nodes.isNotEmpty()) {
             out.add(

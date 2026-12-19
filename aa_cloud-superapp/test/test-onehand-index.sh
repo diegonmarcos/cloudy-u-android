@@ -25,7 +25,7 @@ labels = [s["label"] for s in secs]
 ok(labels == ["Stars", "Edge menu", "Floating menu", "Home Gestures", "Status Bar"],
    f"I1: the anchors are {labels}", f"I1: the anchors are {labels}, not Stars | Edge menu | Floating menu | Home Gestures | Status Bar")
 ok(len({s["id"] for s in secs}) == len(secs), "I1: section ids are unique", "I1: duplicate section id")
-cat = set(re.findall(r'"([a-z_0-9]+)"\s+to\s+(?:Icons\.|assistantMark)', read("../ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")))
+cat = set(re.findall(r'"([a-z_0-9]+)"\s+to\s+(?:Icons\.|outlined\(|assistantMark)', read("../ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")))
 missing = [s["icon"] for s in secs if s["icon"] not in cat]
 ok(not missing and len(cat) > 100, f"I2: all {len(secs)} icons are in the catalog ({len(cat)} names)", f"I2: icons not in the ui-icons catalog: {missing} (catalog read: {len(cat)})")
 frag = read("app/src/main/java/com/diegonmarcos/superapp/configs/OneHandFragment.kt")

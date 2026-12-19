@@ -66,7 +66,7 @@ MAIN="$SRC/MainActivity.kt"
 NAVKT="$SRC/C3BottomNav.kt"
 TABS="$SRC/pages/TabFragments.kt"
 DRAWABLE="$APP/app/src/main/res/drawable"
-UIICONS="$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
+UIICONS="$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
 MANIFEST="$APP/app/src/main/AndroidManifest.xml"
 
 FAILURES=0
@@ -200,7 +200,7 @@ for dirpath, _d, files_ in os.walk(sys.argv[3]):
 declared = {d for d in declared if d}
 # A name that is not an ic_ drawable is a libs:ui-icons catalog name (#1160/#1443): the shared second row draws it
 # from the catalog, so it needs no drawable here -- but the catalog must hold it.
-catalog = set(re.findall(r'"([a-z0-9_]+)"\s+to\s+Icons\.', open(sys.argv[4], encoding="utf-8").read()))
+catalog = set(re.findall(r'"([a-z0-9_]+)"\s+to\s+(?:Icons\.|outlined\()', open(sys.argv[4], encoding="utf-8").read()))
 catalog_names = {d for d in declared if not d.startswith("ic_")}
 declared -= catalog_names
 files = {f[:-4] for f in os.listdir(sys.argv[2]) if f.endswith(".xml")}

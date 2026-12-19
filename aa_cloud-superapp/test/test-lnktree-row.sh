@@ -27,7 +27,7 @@ command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 required" >&2; exit
 
 python3 - "${BUILD:-$APP/build.json}" "${LINKTREE:-$APP/data/linktree.json}" "${REGISTRY:-}" \
     "${PANELS:-$L/AggregatorPanels.kt}" "${SECTIONS:-$L/Sections.kt}" "${TARGETS:-$L/LnktreeTargets.kt}" \
-    "${ICONS:-$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt}" <<'PY'
+    "${ICONS:-$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt}" <<'PY'
 import copy, json, os, re, sys
 
 build_p, lt_p, reg_p, panels_p, sections_p, targets_p, icons_p = sys.argv[1:]

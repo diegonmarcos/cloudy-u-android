@@ -59,7 +59,7 @@ main = list(sources("app/src/main", "core/src/main"))
 cat = code(os.path.join(kt, "ui/IconCatalog.kt"))
 branches = set(re.findall(r'"([a-z_]+)"\s*->', cat))
 for i in sorted({t["icon"] for t in bj["tools"]["tasks"]} - branches): bad.append("A1 icon %r is not a branch of IconCatalog: it would draw the fallback" % i)
-uiicons = read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
+uiicons = read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
 def navicons(sections):
     for s in sections:
         yield s["icon"]

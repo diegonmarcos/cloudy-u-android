@@ -321,7 +321,7 @@ mutate "a web app's first-row icon drifts from the lib"        "$NAVJ" "$(J "d['
 mutate "a web app's selected-tab colour drifts from the lib"   "$NAVJ" "$(J "d['bars']['theme']['dark']['tabSelected']='0xFF000000'")" "bars.theme.dark.tabSelected is '0xFF000000'"
 mutate "a web app's page gradient drifts from the lib"         "$NAVJ" "$(J "d['bars']['theme']['light']['top']='0xFFFFFFFF'")" "bars.theme.light.top is '0xFFFFFFFF'"
 mutate "a web app's bottom accent drifts from the lib"         "$NAVJ" "$(J "d['bars']['bottom_colors']['dark']['accent']='0xFF123456'")" "bars.bottom_colors.dark.accent is '0xFF123456'"
-mutate "the lib changes the second row; the web app did not follow" "$LIBSRC/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt" \
+mutate "the lib changes the second row; the web app did not follow" "$LIBSRC/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt" \
     "s=s.replace('val TAB_HEIGHT: Dp = 36.dp','val TAB_HEIGHT: Dp = 30.dp')" "SecondRowSpec.TAB_HEIGHT is 30"
 mutate "the lib changes the bar's gutter (through SearchHtmlTokens); the web app did not follow" "$LIB/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" \
     "s=s.replace('val sideGutter: Dp = 16.dp','val sideGutter: Dp = 12.dp')" "BottomSpec.SIDE_GUTTER is 12"

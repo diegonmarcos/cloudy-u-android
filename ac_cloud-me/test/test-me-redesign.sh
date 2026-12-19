@@ -56,7 +56,7 @@ if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_lab
 
 # ---- N2 tab style: icon-only, the selected one also shows its name
 # #1154 the strip is libs:ui-nav-bars's (the owner moved the second row out of libs:bottomnav)
-strip = os.path.join(libs, "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt")
+strip = os.path.join(libs, "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt")
 tabs = strip
 if not os.path.exists(strip):
     bad("tab-style", "libs:ui-nav-bars has no NavBarTopSecondRow.kt")
@@ -81,7 +81,7 @@ if i < 0 or not re.search(r"\biconFor\s*=", sec[i:i + 2500]):
     bad("tab-style", "SectionScreen draws its strips without iconFor (no icon-only pills)")
 drawables = {n[:-4] for n in os.listdir(os.path.join(MAIN, "res/drawable")) if n.endswith(".xml")}
 # A tab icon is an app drawable OR a name of the shared catalog (libs:ui-icons), which the second row draws when no drawable exists.
-_cat = os.path.join(app, "../ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")
+_cat = os.path.join(app, "../ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")
 if os.path.isfile(_cat):
     drawables |= set(re.findall(r'"([a-z0-9_]+)"\s+to\s', open(_cat, encoding="utf-8").read()))
 for s in secs.values():
@@ -290,7 +290,7 @@ for dead in ("page:home/", "page:house/", "page:work/", "page:me/tasks"):
         bad("pages", f"a page still targets {dead}...")
 
 # the many_rows contract of Buro and LLC: every flat page in exactly one group, groups have a label and an icon from libs:ui-icons
-icons = open(os.path.join(libs, "ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
+icons = open(os.path.join(libs, "ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
 want_groups = {
     # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
     "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "sec-fleet": ["acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"]},   # #2091 the Account vault pages
@@ -519,9 +519,9 @@ done
 echo "== mutations: each check must go red on its own break =="
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/ac_cloud-me" "$W/base/ab_cloud-libs-shared/libs/bottomnav/src"
-for l in ui-nav-bars; do mkdir -p "$W/base/ab_cloud-libs-shared/libs/$l/src"; cp -r "$APP/../ab_cloud-libs-shared/libs/$l/src/main" "$W/base/ab_cloud-libs-shared/libs/$l/src/"; done
+for l in ui-nav-bars; do mkdir -p "$W/base/ab_cloud-libs-shared/libs/$l/src"; cp -r "$APP/../ab_cloud-libs-shared/libs/$l/src/main" "$APP/../ab_cloud-libs-shared/libs/$l/src/commonMain" "$W/base/ab_cloud-libs-shared/libs/$l/src/"; done
 mkdir -p "$W/base/ab_cloud-libs-shared/libs/ui-icons/src" "$W/base/fleet-private-data"
-cp -r "$APP/../ab_cloud-libs-shared/libs/ui-icons/src/main" "$W/base/ab_cloud-libs-shared/libs/ui-icons/src/"
+cp -r "$APP/../ab_cloud-libs-shared/libs/ui-icons/src/main" "$APP/../ab_cloud-libs-shared/libs/ui-icons/src/commonMain" "$W/base/ab_cloud-libs-shared/libs/ui-icons/src/"
 cp "$APP/../fleet-private-data/fleet-config.json" "$W/base/fleet-private-data/"   # #1566 fleet-private: CI materialises it
 cp -r "$APP/build.json" "$APP/app" "$APP/data" "$W/base/ac_cloud-me/" 2>/dev/null
 rm -rf "$W/base/ac_cloud-me/app/build"
@@ -534,7 +534,7 @@ mutant() { # id description sh-command-run-in-copy
 }
 BJ='python3 - "$@"'
 mutant nav-order "bar order swapped" "python3 -c \"import json;d=json.load(open('build.json'));b=d['ui']['bottom_nav'];b[0],b[1]=b[1],b[0];json.dump(d,open('build.json','w'))\""
-mutant tab-style "name drawn on every tab even when compact" "sed -i 's/named = !compact || page.isOn(selectedId)/named = true/' ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"
+mutant tab-style "name drawn on every tab even when compact" "sed -i 's/named = !compact || page.isOn(selectedId)/named = true/' ../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt"
 mutant tab-style "SectionScreen back to text pills" "sed -i 's/iconFor = /xxx = /' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
 mutant settings "Settings entries reduced to one" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['settings']=['configs'];json.dump(d,open('build.json','w'))\""
 mutant settings "a dropdown comes back" "echo 'val x = DropdownMenu' >> app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"

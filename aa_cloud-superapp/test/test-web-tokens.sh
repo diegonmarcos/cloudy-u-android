@@ -55,14 +55,15 @@ has "$RES/values/themes.xml" '<style name="Theme\.Superapp"' && ok "T4 Theme.Sup
 for a in fade_in fade_out slide_in_up slide_out_down; do has "$RES/anim/$a.xml" 'android:duration="[0-9]+"' || bad "T4 anim/$a"; done
 
 for o in "navbarbottom/NavBarBottom.kt:BottomSpec" "navbartop1/NavBarTopFirstRow.kt:TopFirstRowSpec" "navbartop2/NavBarTopSecondRow.kt:SecondRowSpec" "navbartop2/NavSideMenu.kt:SideMenuSpec"; do
-  has "$BARS/${o%%:*}" "object ${o##*:} \{" || bad "T5 ${o##*:} left ${o%%:*}"
+  _p="$BARS/${o%%:*}"; [ -f "$_p" ] || _p="${BARS/\/src\/main\//\/src\/commonMain\/}/${o%%:*}"   # #2207 the second row moved to src/commonMain
+  has "$_p" "object ${o##*:} \{" || bad "T5 ${o##*:} left ${o%%:*}"
 done
 has "$ROOT/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" "object SearchHtmlTokens \{" || bad "T5 SearchHtmlTokens"
-TB="$ROOT/ab_cloud-libs-shared/libs/theme-background/src/main/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt"
+TB="$ROOT/ab_cloud-libs-shared/libs/theme-background/src/commonMain/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt"
 has "$TB" "private val DARK = ThemeColors\(" && has "$TB" "private val LIGHT = ThemeColors\(" && has "$TB" "val TAB_SELECTED: Color" || bad "T5 ThemeBackground palettes"
 python3 -c "import json,sys; c=json.load(open(sys.argv[1]))['categories']; assert all('start' in v and 'end' in v for v in c.values())" "$ROOT/1_cicd/src/data/launcher-icons.json" 2>/dev/null || bad "T5 launcher-icons.json categories"
 has "$ROOT/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/web/FleetWebTheme.kt" "val FleetWebBackground = Color\(0x" || bad "T5 FleetWebBackground"
-has "$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt" "tintedTable" || bad "T5 UiIcons tintedTable"
+has "$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt" "tintedTable" || bad "T5 UiIcons tintedTable"
 [ $FAIL = 0 ] && ok "T5 fleet chrome specs, categories, web background, icon catalog"
 
 echo "web-tokens: $PASS passed, $FAIL failed"

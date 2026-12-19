@@ -105,53 +105,8 @@ object Stacks {
     /** One external provider console in the Providers group. */
     data class DashProvider(val label: String, val url: String)
 
-    // ── wg-mesh/v1 model (data/mesh.json) — same fields as the SuperApp's ────
-    data class MeshNode(
-        val name: String,
-        val role: String,
-        val alias: String,
-        val publicIp: String,
-        val wgIp: String,
-        val region: String,
-        val provider: String,
-        val os: String,
-        val publicKeyFp: String,
-        val portsPublic: List<String>,
-        val wstunnelServer: Boolean,
-        val wstunnelClient: Boolean,
-    )
-    data class MeshPeer(
-        val from: String,
-        val to: String,
-        val allowedIps: List<String>,
-        val keepalive: Int,
-    )
-    data class MeshTransport(
-        val name: String,
-        val label: String,
-        val protocol: String,
-        val port: Int,
-        val endpoint: String,
-        val primary: Boolean,
-        val fallback: Boolean,
-        val activePeers: Int,
-        val useCase: String,
-    )
-    /** #1955 A one declared mesh route (mesh.json `routes`): which node reaches which subnet through which transport. */
-    data class MeshRoute(val srcNode: String, val dstSubnet: String, val viaTransport: String)
-    data class Mesh(
-        val nodes: List<MeshNode>,
-        val peers: List<MeshPeer>,
-        val transports: List<MeshTransport>,
-        /** #1955 A mesh.json `routes` and `health` (status, last snapshot), shown in the cards so the Table carries what the Graph draws */
-        val routes: List<MeshRoute> = emptyList(),
-        val healthStatus: String = "",
-        val lastSnapshotAt: String = "",
-    )
-
     @Volatile private var cachedTopology: List<StackPanel>? = null
     @Volatile private var cachedObserv:   List<StackPanel>? = null
-    @Volatile private var cachedMesh:     Mesh?             = null
 
     /** stack_topology of the carried c3 section — the Topology page's panels. */
     fun stackTopology(): List<StackPanel> =
@@ -264,87 +219,6 @@ object Stacks {
             })
         }, emptyList())
     })
-
-    /** The wg-mesh/v1 snapshot — same parse as the SuperApp's Sections.mesh(). */
-    fun mesh(): Mesh {
-        cachedMesh?.let { return it }
-        val json = String(Base64.decode(BuildConfig.MESH_JSON_B64, Base64.NO_WRAP))
-        val root = org.json.JSONObject(json)
-
-        val nodes = mutableListOf<MeshNode>()
-        val nodesArr = root.optJSONArray("nodes") ?: org.json.JSONArray()
-        for (i in 0 until nodesArr.length()) {
-            val n = nodesArr.getJSONObject(i)
-            val ports = mutableListOf<String>()
-            n.optJSONArray("ports_public")?.let { pa ->
-                for (j in 0 until pa.length()) ports.add(pa.getString(j))
-            }
-            nodes.add(
-                MeshNode(
-                    name           = n.getString("name"),
-                    role           = n.optString("role", "spoke"),
-                    alias          = n.optString("alias", ""),
-                    publicIp       = n.optString("public_ip", ""),
-                    wgIp           = n.optString("wg_ip", ""),
-                    region         = n.optString("region", ""),
-                    provider       = n.optString("provider", ""),
-                    os             = n.optString("os", ""),
-                    publicKeyFp    = n.optString("public_key_fp", ""),
-                    portsPublic    = ports,
-                    wstunnelServer = n.optBoolean("wstunnel_server", false),
-                    wstunnelClient = n.optBoolean("wstunnel_client", false),
-                )
-            )
-        }
-
-        val peers = mutableListOf<MeshPeer>()
-        val peersArr = root.optJSONArray("peers") ?: org.json.JSONArray()
-        for (i in 0 until peersArr.length()) {
-            val p = peersArr.getJSONObject(i)
-            val allowed = mutableListOf<String>()
-            p.optJSONArray("allowed_ips")?.let { aa ->
-                for (j in 0 until aa.length()) allowed.add(aa.getString(j))
-            }
-            peers.add(
-                MeshPeer(
-                    from       = p.optString("from", ""),
-                    to         = p.optString("to", ""),
-                    allowedIps = allowed,
-                    keepalive  = p.optInt("persistent_keepalive", 0),
-                )
-            )
-        }
-
-        val transports = mutableListOf<MeshTransport>()
-        val tArr = root.optJSONArray("transports") ?: org.json.JSONArray()
-        for (i in 0 until tArr.length()) {
-            val t = tArr.getJSONObject(i)
-            transports.add(
-                MeshTransport(
-                    name        = t.getString("name"),
-                    label       = t.optString("label", t.getString("name")),
-                    protocol    = t.optString("protocol", "udp"),
-                    port        = t.optInt("port", 51820),
-                    endpoint    = t.optString("endpoint", ""),
-                    primary     = t.optBoolean("primary", false),
-                    fallback    = t.optBoolean("fallback", false),
-                    activePeers = t.optInt("active_peers", 0),
-                    useCase     = t.optString("use_case", ""),
-                )
-            )
-        }
-
-        val routes = mutableListOf<MeshRoute>()
-        val rArr = root.optJSONArray("routes") ?: org.json.JSONArray()
-        for (i in 0 until rArr.length()) {
-            val r = rArr.getJSONObject(i)
-            routes.add(MeshRoute(r.optString("src_node", ""), r.optString("dst_subnet", ""), r.optString("via_transport", "")))
-        }
-        val health = root.optJSONObject("health")
-        val out = Mesh(nodes, peers, transports, routes, health?.optString("status", "").orEmpty(), health?.optString("last_snapshot_at", "").orEmpty())
-        cachedMesh = out
-        return out
-    }
 
     /** Drawable-by-name resolution with the SuperApp's fallback chain (direct →
      *  ic_<slug> → trimmed trailing _<n> → ic_link_tile), cached per name. */

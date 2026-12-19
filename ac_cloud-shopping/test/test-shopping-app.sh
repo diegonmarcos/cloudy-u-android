@@ -51,7 +51,7 @@ for x in sorted(named - set(secs)): bad.append("S1 Decl.kt names section %r that
 for x in sorted(set(secs) - named): bad.append("S1 section %r is declared but Decl.kt has no id for it" % x)
 
 # S2
-cat = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
+cat = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))
 icons = set(re.findall(r'^\s+"([a-z_0-9]+)" to ', cat, re.M))
 dp = data.get("pages", {})
 for x in sorted(set(page_ids) - set(dp)): bad.append("S2 page %r has no data in shop.json" % x)

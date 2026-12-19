@@ -4,7 +4,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 BJ="$ROOT/aa_cloud-superapp/build.json"
-CAT="$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
+CAT="$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
 check() { python3 -I - "$1" "$2" <<'PY'
 import json, re, sys
 b = json.load(open(sys.argv[1])); cat = open(sys.argv[2]).read()

@@ -69,7 +69,7 @@ object StorePhoneReporter {
         started = true
         val app = ctx.applicationContext
         StoreJobs.addObserver { request(app) }
-        PhoneStoreReport.onInstallerResult = { c, _ -> request(c.applicationContext, refresh = false) }
+        PhoneStoreReport.onInstallerResult = { c, _ -> request((c as android.content.Context).applicationContext, refresh = false) }
         exec.scheduleWithFixedDelay({ runCatching { send(app, refresh = true) } }, 30, PhoneStoreReport.HEARTBEAT_S, TimeUnit.SECONDS)
     }
 

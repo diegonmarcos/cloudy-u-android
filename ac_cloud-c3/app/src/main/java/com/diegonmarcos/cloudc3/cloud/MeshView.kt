@@ -1,8 +1,6 @@
 package com.diegonmarcos.cloudc3.cloud
 /* #648 MOVED from aa_cloud-superapp with the c3 pages; the package, the R/BuildConfig it resolves against, and the mesh accessor (Sections.mesh -> Stacks.mesh) are the only edits.
    2026-10-16 owner decision: all apps must be Compose — the renderer is a composable. */
-import com.diegonmarcos.cloudc3.R
-
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /**
@@ -47,7 +46,7 @@ object MeshView {
 
     /** One-line summary for the page header (nodes · peers · transports). */
     fun statusText(ctx: Context): String {
-        val mesh = Stacks.mesh()
+        val mesh = MeshDecl.mesh()
         return ctx.getString(
             R.string.mesh_status_v1,
             mesh.nodes.size, mesh.peers.size, mesh.transports.size,
@@ -57,7 +56,7 @@ object MeshView {
     /** The per-transport cards (nodes + peerings). */
     @Composable
     fun Render() {
-        val mesh = Stacks.mesh()
+        val mesh = MeshDecl.mesh()
 
         // wstunnel users = clients that go via wg0-tcp (laptop/phone).
         // Everyone else uses wg0 direct UDP.
@@ -80,10 +79,10 @@ object MeshView {
 
     @Composable
     private fun TransportCard(
-        t: Stacks.MeshTransport,
-        nodes: List<Stacks.MeshNode>,
-        peers: List<Stacks.MeshPeer>,
-        mesh: Stacks.Mesh? = null,
+        t: MeshDecl.MeshTransport,
+        nodes: List<MeshDecl.MeshNode>,
+        peers: List<MeshDecl.MeshPeer>,
+        mesh: MeshDecl.Mesh? = null,
     ) {
         val p = LocalKitPalette.current
         Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).testTag("c3:mesh:${t.name}")) {
@@ -149,7 +148,7 @@ object MeshView {
     }
 
     @Composable
-    private fun NodeRow(n: Stacks.MeshNode) {
+    private fun NodeRow(n: MeshDecl.MeshNode) {
         val p = LocalKitPalette.current
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).background(

@@ -57,12 +57,12 @@
       "why": "a Compose shell's bottom slot is given back to the content while the bar is hidden"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
       "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
       "why": "the second row defaults to the shared hide state"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
       "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
       "why": "the stacked second rows default to the shared hide state"
     },

@@ -29,7 +29,7 @@ ui = bj["ui"]
 NAV = [("physiology", "Physiology"), ("biochem", "BioChem"), ("biomech", "BioMech"), ("anatomy", "Anatomy"), ("genetic", "Genetic"), ("neuro", "Neuro"), ("immuno", "Immuno")]
 if ui.get("bottom_nav") != [i for i, _ in NAV]: bad.append("B1 bottom_nav is %s, want %s" % (ui.get("bottom_nav"), [i for i, _ in NAV]))
 secs = {s["id"]: s for s in ui.get("sections", [])}
-icons = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', open(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")).read(), re.M))
+icons = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', open(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")).read(), re.M))
 for i, l in NAV:
     s = secs.get(i)
     if s is None: bad.append("B1 section %s is not declared" % i); continue

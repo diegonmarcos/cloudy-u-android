@@ -15,7 +15,7 @@ exec python3 -I - "$ROOT" <<'PY'
 import json, re, sys, copy, os
 root = sys.argv[1]; ME = root + '/ac_cloud-me/'
 def js(p): return json.load(open(p, encoding='utf-8'))
-T = {'fx': js(ME + 'test/data/profile-before-move-2091.json'), 'bj': js(ME + 'build.json'), 'files': {}, 'stale': [], 'icons': open(root + '/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt', encoding='utf-8').read()}
+T = {'fx': js(ME + 'test/data/profile-before-move-2091.json'), 'bj': js(ME + 'build.json'), 'files': {}, 'stale': [], 'icons': open(root + '/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt', encoding='utf-8').read()}
 for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME + 'data/ui')] = js(dp + '/' + f)

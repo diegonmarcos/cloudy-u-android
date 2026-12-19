@@ -37,6 +37,7 @@ kotlin {
                 api(compose.material3)
                 api(libs.compose.ui)
                 api(libs.compose.resources)
+                api(libs.kotlinx.serialization.json)   // #2207 the updater report model (PhoneStoreReport) reads JSON
             }
         }
     }

@@ -32,7 +32,7 @@ def page(sec, pid):
     return next((p for p in secs.get(sec, {}).get("pages", []) if p["id"] == pid), None)
 if new["bottom_nav"] != ["models", "home", "sim2real"]: bad.append("N1 bottom_nav is %s, want models, home, sim2real" % new["bottom_nav"])
 labels = {"models": "Models", "home": "Home", "sim2real": "Sim2Real"}
-icons = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', open(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")).read(), re.M))
+icons = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', open(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")).read(), re.M))
 for k, v in labels.items():
     if secs.get(k, {}).get("label") != v: bad.append("N1 section %s is labelled %r, want %r" % (k, secs.get(k, {}).get("label"), v))
     if secs.get(k, {}).get("icon") not in icons: bad.append("N1 section %s icon %r is not in the libs:ui-icons catalogue" % (k, secs.get(k, {}).get("icon")))

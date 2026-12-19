@@ -127,6 +127,9 @@ android {
     // lookup would be renamed away and zero-dialog install would die silently
     // in the one app that wants it. Both variants are real compiled source, so
     // a rename in ShellChannels fails the SuperApp build out loud.
+    // #2207 the pure-Kotlin report model (PhoneStoreReport) lives in src/commonMain/kotlin so the wasm web root (ab_cloud-libs-shared/web) compiles the very same file
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     sourceSets {
         main {
             // #1512 three variants: shell/ (the SuperApp: the real ladder), broker/ (apps on libs:shell-client: silent installs

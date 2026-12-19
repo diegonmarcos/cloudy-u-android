@@ -15,7 +15,7 @@ object FleetDownLoad {
 
     /** The declared estate: every service entry whose vm is a node of the declared mesh. */
     fun declared(): List<FleetDown.Declared> {
-        val vms = Stacks.mesh().nodes.map { it.name }.toSet()
+        val vms = MeshDecl.mesh().nodes.map { it.name }.toSet()
         return (Services.publicServices().map { FleetDown.Declared(it.name, it.vm) } +
             Services.privateServices().map { FleetDown.Declared(it.name, it.vm) })
             .filter { it.vm in vms }
