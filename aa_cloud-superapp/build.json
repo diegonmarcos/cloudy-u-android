@@ -7433,7 +7433,7 @@
             "_doc": "#2209 P2 Logcat Fleet also lives in Cloud C3 > Obsv > Logs (libs:fleetconfigs-logcat's screen, the same one the Logcat Fleet page above hosts): this entry is the SuperApp's link to it, a deep link in the Me design (extapp:<app>#page:<section>/<page>).",
             "id": "c3-logs",
             "label": "Obsv Logs",
-            "icon": "ic_p_logs",
+            "icon": "ic_p_c3_reports",
             "action": "extapp:cloud-c3#page:ops/obs_logcat",
             "group": "Dev",
             "subgroup": "",

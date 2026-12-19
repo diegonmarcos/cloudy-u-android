@@ -41,26 +41,31 @@ class SubgroupHubTest : KitPageHarness() {
         // #1623: one page, six flat top-level groups (the #1610 Device/Setup split removed).
         val runs = config.pages.filter { !it.isAction }.map { it.group to it.subgroup }.distinct()
         assertEquals(listOf(
-            "Launcher" to "", "Network" to "", "Apps" to "", "C3" to "", "Configs" to ""), runs)   // #1943 Connect + Profiling = C3; Configs is still a Section.pages group (Home row, Canopus, Sirius), only the Setup grid skips it
+            "Apps" to "", "Launcher" to "", "Network" to "", "Dev" to "", "Fleet" to "", "C3" to "", "Configs" to ""), runs)   // #2209 DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3); was Launcher, Network, Apps, C3   // #1943 Connect + Profiling = C3; Configs is still a Section.pages group (Home row, Canopus, Sirius), only the Setup grid skips it
         // C3 carries Cloudy C3, Peer Control (#1745), Watchdog, X-Ray Device and Logcat Fleet (#1943: Profiling merged in).
-        assertEquals(listOf("Cloudy C3", "Peer Control", "Watchdog", "X-Ray Device", "Logcat Fleet"), grp("C3").map { it.label })
+        // #2209 MOVE: the old C3 group is Dev (X-Ray Device, Watchdog, Logcat Fleet + the link to Cloud C3 > Obsv > Logs) | Fleet (Peer Control + the paired devices) | C3 (the app + deep links).
+        assertEquals(listOf("Cloudy C3", "Cloud-Infra", "Cloud-Network", "Cloud-Projects", "Cloud-Topology", "Cloud-Stores", "Cloud-Obsv"), grp("C3").map { it.label })
+        assertEquals(listOf("X-Ray Device", "Watchdog", "Logcat Fleet", "Obsv Logs"), grp("Dev").map { it.label })
+        assertEquals(listOf("Peer Control", "Buds", "Watch", "Ring", "Others"), grp("Fleet").map { it.label })
         // #1755 Agents is the in-app agents-watchdog hub, now in the Configs group between Perms and Logcat app (the Tools group is Profiling);
         // the Launcher hub (launcher-hub) is the second hub page.
         assertEquals(listOf("launcher-hub", "agents-watchdog"), config.allPages.filter { it.hubSections.isNotEmpty() }.map { it.id })
         assertEquals("Configs" to "", config.allPages.first { it.id == "agents-watchdog" }.let { it.group to it.subgroup })
         // Watchdog is the extapp:c3-watchdog tile, also in Tools.
         assertEquals("extapp:c3-watchdog", config.pages.first { it.id == "c3-watchdog" }.action)
-        assertEquals("C3" to "", config.pages.first { it.id == "c3-watchdog" }.let { it.group to it.subgroup })
+        assertEquals("Dev" to "", config.pages.first { it.id == "c3-watchdog" }.let { it.group to it.subgroup })   // #2209 MOVE: Watchdog is a Dev page
         // The groups as declared.
         assertEquals(listOf("launcher-hub", "controls", "panels-ui", "app-folders", "onehand", "notify", "launcher-configs"), grp("Launcher").map { it.id })
         assertEquals(listOf("store", "profile"), grp("Apps").map { it.id })
-        assertEquals(listOf("c3", "kde", "c3-watchdog", "xray", "logcat-fleet"), grp("C3").map { it.id })
+        assertEquals(listOf("c3", "c3-infra", "c3-network", "c3-projects", "c3-topology", "c3-stores", "c3-obsv"), grp("C3").map { it.id })
+        assertEquals(listOf("xray", "c3-watchdog", "logcat-fleet", "c3-logs"), grp("Dev").map { it.id })
+        assertEquals(listOf("kde", "buds", "watch", "ring", "others"), grp("Fleet").map { it.id })
         assertTrue("every Configs page is hidden_on setup (not `hidden`: the Home row, Canopus arc and Sirius tree keep them)", grp("Configs").size == 6 && grp("Configs").all { "setup" in it.hiddenOn })
         assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "app-about"), grpAll("Configs").map { it.id })
         assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "About"), grpAll("Configs").map { it.label })
         assertEquals("config/profile", config.allPages.first { it.id == "profile-app" }.redirect)   // #2159 the Account page of this app, not the APK
         assertEquals(listOf("X-Ray Device", "Logcat Fleet"),
-            grp("C3").filter { it.id == "xray" || it.id == "logcat-fleet" }.map { it.label })
+            grp("Dev").filter { it.id == "xray" || it.id == "logcat-fleet" }.map { it.label })
         // #1737 the Network group shows the individual icons on the Configs page, in the owner's order, `|` between the sub-groups:
         // NG Firewall (hub) | Wi-Fi Bluetooth DNS VPN | Firewall OS Perms | Webserver Proxy; Bluetooth right after Wi-Fi.
         assertEquals(listOf("ng-firewall", "wifi", "bluetooth", "dns", "wg", "firewall", "os-perms", "webserver", "proxy"), grp("Network").map { it.id })
@@ -119,13 +124,15 @@ class SubgroupHubTest : KitPageHarness() {
         // #1628 redefined the Cloud > Apps > Configs row (supersedes #1611): Quick Actions, UI | Firewall, WiFi |
         // Store | Account, C3 | Watchdog | About. Watchdog now launches the C3-Watchdog APK (extapp:c3-watchdog)
         // and a Firewall tile (page:config/firewall) is present. The config-section Agents hub page is a separate surface.
-        val row = Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup" }.tiles.filter { !it.separator }
+        // #2209 MOVE: the Cloud Setup group is Setup Device (Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring); C3 is the first tile of Setup C3, Profile an alias of Account, About a Configs page
+        val row = Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup Device" }.tiles.filter { !it.separator }
         assertEquals(
-            listOf("Launcher", "NG Firewall", "Store", "Account", "C3", "Profile", "About"),   // #1929 Quick Actions and UI merged into Launcher (page:config/launcher-hub)
+            listOf("Store", "Account", "Launcher", "NG Firewall", "Dev", "Peer Control", "Buds", "Watch", "Ring"),   // #1929 Quick Actions and UI merged into Launcher (page:config/launcher-hub)
             row.map { it.label })
+        assertTrue("C3 is the first tile of Setup C3", Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup C3" }.tiles.first().let { it.id == "c3" && it.target == "extapp:cloud-c3" })
         // #1755 Watchdog left this row (owner order) and stays visible on the Configs page, Profiling group (rule 16).
-        assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "C3" && it.action == "extapp:c3-watchdog" })
-        assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Profile" || it.label == "Account" }.all { it.target == "page:config/profile" })
+        assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "Dev" && it.action == "extapp:c3-watchdog" })
+        assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Account" }.all { it.target == "page:config/profile" })
         assertTrue("NG Firewall opens the hub", row.any { it.label == "NG Firewall" && it.target == "page:config/ng-firewall" })
         // Rule 16: Firewall and Wi-Fi left this row but stay declared and visible (hub + Configs Network group).
         val ids = Sections.all().single { it.id == "config" }.allPages.filter { !it.hidden }.map { it.id }
@@ -151,8 +158,8 @@ class SubgroupHubTest : KitPageHarness() {
             "Webserver", "Proxy", "Store", "Cloudy C3", "Peer Control", "Watchdog", "X-Ray Device", "Logcat Fleet", "Agents", "Account", "Perms", "Logcat app",
             "X-Ray App", "About")
         assertTrue("lost: ${before - visible}", visible.containsAll(before))
-        val row = Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup" }.tiles.filter { !it.separator }.map { it.label }.toSet()
-        for (old in listOf("Quick Actions", "UI", "NG Firewall", "Store", "C3", "Watchdog", "Account", "About"))
+        val row = Sections.all().flatMap { it.tileGroups }.filter { it.title == "Setup Device" || it.title == "Setup C3" }.flatMap { it.tiles }.filter { !it.separator }.map { it.label }.toSet()   // #2209 MOVE: Setup Device + Setup C3
+        for (old in listOf("Quick Actions", "UI", "NG Firewall", "Store", "Cloud C3", "Watchdog", "Account", "About"))
             assertTrue("$old is neither on the row nor on the Configs page", old in row || old in visible)
     }
 }

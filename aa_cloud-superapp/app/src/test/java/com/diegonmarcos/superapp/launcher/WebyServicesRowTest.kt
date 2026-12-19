@@ -50,7 +50,8 @@ class WebyServicesRowTest {
 
     @Test fun `Services City and Leisure sit between Me and AGI, Projects follows Setup (#1916) and no Services group is left`() {
         val titles = Sections.byId("cloud")!!.tileGroups.map { it.title }
-        assertEquals(titles.indexOf("Setup") + 1, titles.indexOf("Projects"))
+        assertEquals(titles.indexOf("Setup C3") + 1, titles.indexOf("Projects"))   // #2209 MOVE: Setup became Setup Device + Setup C3
+        assertEquals(titles.indexOf("Setup Device") + 1, titles.indexOf("Setup C3"))
         assertEquals(titles.indexOf("Me") + 1, titles.indexOf(city))
         assertEquals(titles.indexOf(city) + 1, titles.indexOf(leisure))
         assertEquals(titles.indexOf(leisure) + 1, titles.indexOf("AGI"))

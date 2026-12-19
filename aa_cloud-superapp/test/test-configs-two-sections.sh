@@ -461,7 +461,7 @@ want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet
         'NG Firewall[ic_act_shield]', '|[None]', 'Wi-Fi[ic_wifi]', 'Bluetooth[ic_bluetooth]', 'DNS[ic_world]', 'VPN[ic_wg]', '|[None]',   # #1737 individual icons again; the NG Firewall hub opens a page listing them
         'Firewall[ic_lock]', 'OS Perms[ic_act_key]', '|[None]', 'Webserver[ic_web]', 'Proxy[ic_ctl_mobile_data]',   # the ADB Shell icon stays removed (#1719); Apps Access is hidden
         'H:DEV',
-        'X-Ray Device[ic_monitor_heart]', 'Watchdog[ic_watchtower]', '|[None]', 'Logcat Fleet[ic_p_logs]', 'Obsv Logs[ic_p_logs]',
+        'X-Ray Device[ic_monitor_heart]', 'Watchdog[ic_watchtower]', '|[None]', 'Logcat Fleet[ic_p_logs]', 'Obsv Logs[ic_p_c3_reports]',
         'P:CLOUD',
         'H:FLEET',
         'Peer Control[ic_hub]', '|[None]', 'Buds[ic_bluetooth]', 'Watch[ic_watchtower]', 'Ring[ic_p_accounts]', 'Others[ic_apps]',

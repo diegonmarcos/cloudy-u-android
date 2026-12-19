@@ -51,7 +51,12 @@ else:
     ids = [s["id"] for s in sch["sections"]]
     # #570 apps, then #573 peers: the two staged sections went in LAST, in that order (adding a
     # section makes emit.py check demand a keyed rebuild, so nothing may land after them by accident).
-    (ok if ids and ids[-2:] == ["apps", "peers"] else bad)("schema.json lists `apps` then `peers` as the LAST sections (%s)" % ids[-2:])
+    # The vault contract GREW after them (cloud-vault 2b5a2fe, 2026-12-09: the `fleet` and `delivery` sections were appended on purpose, each with its keyed rebuild), so `apps`
+    # then `peers` are no longer the very last two. What is pinned is unchanged in spirit: they stay in that order, directly after the sections that preceded them, and the
+    # tail after them is exactly the declared list below, so no section can land after them by accident.
+    LATER = ["fleet", "delivery"]   # sections appended after `peers`, in order; a new one is added here on purpose
+    tail = ids[-(2 + len(LATER)):]
+    (ok if ids and tail == ["apps", "peers"] + LATER else bad)("schema.json lists `apps` then `peers` and then only the declared later sections %s (%s)" % (LATER, tail))
     src = json.load(open(os.path.join(vault, "apps", "sources.json")))["items"]
     inv = src.get("devices", {}).get("galaxy-s21", {}).get("inventory", {})
     (ok if inv.get("kind") == "json" and inv.get("repo") == "cloud-vault" and inv.get("path") == "Shared/configs/apps/galaxy-s21-apps.json" and inv.get("pointer") == []

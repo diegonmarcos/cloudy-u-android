@@ -48,7 +48,7 @@ class AgentsPageComposeTest : KitPageHarness() {
         }
         // #1623: X-Ray Device lives in the Tools group, renamed Profiling by #1755, merged into C3 by #1943 (C3 ▸ X-Ray Device).
         val xray = section.allPages.first { it.id == "xray" }
-        assertEquals("C3" to "", xray.group to xray.subgroup)   // #1943 Profiling merged into C3
+        assertEquals("Dev" to "", xray.group to xray.subgroup)   // #1943 Profiling merged into C3; #2209 MOVE: X-Ray Device is a Dev page (DEVICE > Dev)
         assertEquals("X-Ray Device", xray.label)
     }
 
