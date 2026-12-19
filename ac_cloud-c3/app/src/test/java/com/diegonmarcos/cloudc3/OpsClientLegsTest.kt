@@ -1,9 +1,7 @@
 package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.cloud.OpsClient
-import com.diegonmarcos.cloudc3.cloud.OpsClient.Kind
 import com.diegonmarcos.cloudc3.cloud.OpsClient.Leg
-import com.diegonmarcos.cloudc3.cloud.OpsClient.Outcome
 import com.diegonmarcos.cloudc3.cloud.OpsClient.Raw
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,6 +11,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.diegonmarcos.cloudc3.cloud.OpsKind as Kind
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome as Outcome
 
 /**
  * #2137 the ops client's legs: mesh name, 10.1.0.4 (wg-public), 10.0.0.6 with NO Authorization header, only then the public route with the

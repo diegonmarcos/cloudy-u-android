@@ -4,12 +4,12 @@ import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.FleetDown.Declared
 import com.diegonmarcos.cloudc3.cloud.FleetDown.Report
 import com.diegonmarcos.cloudc3.cloud.FleetDown.State
-import com.diegonmarcos.cloudc3.cloud.OpsClient
-import com.diegonmarcos.cloudc3.cloud.OpsClient.Outcome
+import com.diegonmarcos.cloudc3.cloud.OpsKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome as Outcome
 
 /**
  * The Home down list's three guards, run on the exact [FleetDown] code the phone runs. The
@@ -27,7 +27,7 @@ class FleetDownTest {
         return Outcome.Ok("✓", "[{\"vm\":\"$vm\",\"alias\":\"x\",\"containers\":[$boxes]}]")
     }
 
-    private val unreachable = Outcome.Failed(OpsClient.Kind.NETWORK, "Could not reach … — SocketTimeoutException")
+    private val unreachable = Outcome.Failed(OpsKind.NETWORK, "Could not reach … — SocketTimeoutException")
 
     @Test
     fun `a declared container that exited appears under its VM with its state`() {
@@ -59,7 +59,7 @@ class FleetDownTest {
             deployed = { unreachable }, stateOf = { _, _ -> State.Docker("exited") })
         assertTrue("no VM answered: this must be Unreachable, not a Measured list that reads as all-up; got $r",
             r is Report.Unreachable)
-        assertEquals(OpsClient.Kind.NETWORK, (r as Report.Unreachable).kind)
+        assertEquals(OpsKind.NETWORK, (r as Report.Unreachable).kind)
     }
 
     @Test
@@ -92,9 +92,9 @@ class FleetDownTest {
     @Test
     fun `inspect answers map to docker's word, missing, or unread`() {
         assertEquals(State.Docker("exited"), FleetDown.stateFrom(Outcome.Ok("✓", """{"image":"i","state":"exited"}""")))
-        assertEquals(State.Missing, FleetDown.stateFrom(Outcome.Failed(OpsClient.Kind.SERVER,
+        assertEquals(State.Missing, FleetDown.stateFrom(Outcome.Failed(OpsKind.SERVER,
             "HTTP 502 — the ops API errored.\n{\"error\":\"Error: No such object: x\"}")))
-        assertTrue(FleetDown.stateFrom(Outcome.Failed(OpsClient.Kind.UNAUTHORIZED, "HTTP 401")) is State.Unread)
+        assertTrue(FleetDown.stateFrom(Outcome.Failed(OpsKind.UNAUTHORIZED, "HTTP 401")) is State.Unread)
     }
 
     @Test

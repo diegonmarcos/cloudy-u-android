@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.cloud.FleetDown
-import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsKind
 import com.diegonmarcos.cloudc3.pages.ContainerProjects
 import com.diegonmarcos.cloudc3.pages.ContainersModel
 import com.diegonmarcos.cloudc3.pages.FleetModel
@@ -57,7 +57,7 @@ class InfraProjectsTest {
         val withBoxes = rows().filter { it.containers > 0 }
         assertTrue(withBoxes.isNotEmpty())
         withBoxes.forEach { assertEquals("not measured yet", it.reason); assertEquals(InfraProjects.UNKNOWN, it.status) }
-        rows(FleetDown.Report.Unreachable(OpsClient.Kind.values().first(), "no route")).filter { it.containers > 0 }.forEach {
+        rows(FleetDown.Report.Unreachable(OpsKind.values().first(), "no route")).filter { it.containers > 0 }.forEach {
             assertEquals(InfraProjects.UNKNOWN, it.status); assertTrue(it.reason.contains("no route"))
         }
         rows().filter { it.containers == 0 }.forEach { assertEquals(InfraProjects.NONE, it.status) }

@@ -49,7 +49,7 @@ object FleetDown {
     data class Held(val name: String, val vm: String, val state: State, val lifecycle: Lifecycle)
 
     sealed class Report {
-        data class Unreachable(val kind: OpsClient.Kind, val detail: String) : Report()
+        data class Unreachable(val kind: OpsKind, val detail: String) : Report()
         /** No container is declared on any mesh VM — a broken bake, not a healthy fleet. */
         object NothingDeclared : Report()
         data class Measured(
@@ -75,7 +75,7 @@ object FleetDown {
      */
     fun measure(
         declared: List<Declared>,
-        deployed: (vm: String) -> OpsClient.Outcome,
+        deployed: (vm: String) -> OpsOutcome,
         stateOf: (vm: String, name: String) -> State,
         lifecycle: Map<String, Lifecycle> = emptyMap(),
     ): Report {
@@ -84,16 +84,16 @@ object FleetDown {
         val down = sortedMapOf<String, List<Down>>()
         val held = sortedMapOf<String, List<Held>>()
         val blind = sortedMapOf<String, String>()
-        val httpFailures = mutableListOf<OpsClient.Outcome.Failed>()
+        val httpFailures = mutableListOf<OpsOutcome.Failed>()
 
         for ((vm, boxes) in byVm) {
             val outcome = deployed(vm)
-            if (outcome is OpsClient.Outcome.Failed) {
+            if (outcome is OpsOutcome.Failed) {
                 httpFailures += outcome
                 blind[vm] = "${outcome.kind}: ${outcome.message.lineSequence().first()}"
                 continue
             }
-            val running = when (val r = runningOn(vm, (outcome as OpsClient.Outcome.Ok).body)) {
+            val running = when (val r = runningOn(vm, (outcome as OpsOutcome.Ok).body)) {
                 is Listing.Seen -> r.names
                 is Listing.Blind -> { blind[vm] = r.why; continue }
             }
@@ -131,11 +131,11 @@ object FleetDown {
     }
 
     /** One inspect answer. Ok → docker's word; "No such object" → [State.Missing]. */
-    fun stateFrom(outcome: OpsClient.Outcome): State = when (outcome) {
-        is OpsClient.Outcome.Ok -> runCatching {
+    fun stateFrom(outcome: OpsOutcome): State = when (outcome) {
+        is OpsOutcome.Ok -> runCatching {
             json.parseToJsonElement(outcome.body).jsonObject.str("state")
         }.getOrNull()?.let { State.Docker(it) } ?: State.Unread(outcome.body.take(120))
-        is OpsClient.Outcome.Failed ->
+        is OpsOutcome.Failed ->
             if (outcome.message.contains(NO_SUCH)) State.Missing
             else State.Unread("${outcome.kind}: ${outcome.message.lineSequence().first()}")
     }
@@ -146,7 +146,7 @@ object FleetDown {
     // ── actions ──────────────────────────────────────────────────────────
 
     /** An action's REAL outcome: the call, then the state read back after it. */
-    data class ActionResult(val call: OpsClient.Outcome, val after: State, val confirmed: Boolean)
+    data class ActionResult(val call: OpsOutcome, val after: State, val confirmed: Boolean)
 
     /**
      * Runs [call] and then ALWAYS [readBack] — also after a failed call, because a timed-out
@@ -154,62 +154,23 @@ object FleetDown {
      * AND the read-back shows what the action promised: stopped for stop, running for the
      * rest. A 2xx with the box still exited is reported as the failure it is.
      */
-    fun act(action: String, call: () -> OpsClient.Outcome, readBack: () -> State): ActionResult {
+    fun act(action: String, call: () -> OpsOutcome, readBack: () -> State): ActionResult {
         val r = call()
         val after = readBack()
         val running = after is State.Docker && after.word == RUNNING
         val promised = if (action == STOP) after is State.Docker && !running else running
-        return ActionResult(r, after, r is OpsClient.Outcome.Ok && promised)
+        return ActionResult(r, after, r is OpsOutcome.Ok && promised)
     }
 
     const val STOP = "stop"
     private const val RUNNING = "running"
 
-    // ── the network half (OpsClient) ─────────────────────────────────────
-
-    /** The declared estate: every service entry whose vm is a node of the declared mesh. */
-    fun declared(): List<Declared> {
-        val vms = Stacks.mesh().nodes.map { it.name }.toSet()
-        return (Services.publicServices().map { Declared(it.name, it.vm) } +
-            Services.privateServices().map { Declared(it.name, it.vm) })
-            .filter { it.vm in vms }
-            .distinct()
-    }
-
-    /** data/container_lifecycle.json (baked inside CONTAINER_PROJECTS_B64 under "lifecycle"): container name -> its declared lifecycle; an unreadable bake means none declared (every missing box stays down). */
-    fun lifecycle(): Map<String, Lifecycle> = lifecycleFrom(runCatching { json.parseToJsonElement(String(android.util.Base64.decode(com.diegonmarcos.cloudc3.BuildConfig.CONTAINER_PROJECTS_B64, android.util.Base64.NO_WRAP))).jsonObject["lifecycle"].toString() }.getOrDefault(""))
+    // the network half (declared, lifecycle, state, load, logs) is FleetDownLoad: Android-bound, not in data/web_shared.json
 
     fun lifecycleFrom(body: String): Map<String, Lifecycle> = runCatching {
         json.parseToJsonElement(body).jsonObject["containers"]!!.jsonArray.map { it.jsonObject }
             .associate { o -> o.str("name")!! to Lifecycle(o.str("name")!!, o.str("kind").orEmpty(), o.str("reason").orEmpty()) }
     }.getOrDefault(emptyMap())
-
-    fun state(vm: String, name: String, bearer: String): State =
-        stateFrom(OpsClient.get("/vms/$vm/containers/$name/inspect", bearer, "inspect $name"))
-
-    /** Blocking; call off the main thread. One /health/deployed/{vm} per declared VM:
-     *  the fleet-wide route waits on every VM's SSH timeout and outlasts OpsClient's read. */
-    fun load(bearer: String): Report = measure(
-        declared(),
-        deployed = { vm -> OpsClient.get("/health/deployed/$vm", bearer, "containers on $vm") },
-        stateOf = { vm, name -> state(vm, name, bearer) },
-        lifecycle = lifecycle(),
-    )
-
-    /** The container's recent log, ANSI colour codes stripped. */
-    fun logs(vm: String, name: String, bearer: String): OpsClient.Outcome =
-        when (val r = OpsClient.get("/files/logs/$vm/$name?lines=$LOG_LINES", bearer, "logs $name")) {
-            is OpsClient.Outcome.Failed -> r
-            is OpsClient.Outcome.Ok -> {
-                val text = runCatching { json.parseToJsonElement(r.body).jsonObject.str("content") }
-                    .getOrNull() ?: r.body
-                OpsClient.Outcome.Ok(r.message, text.replace(ANSI, ""))
-            }
-        }
-
-    // ponytail: fixed tail length; make it a build.json knob if a longer read is ever needed.
-    private const val LOG_LINES = 200
-    private val ANSI = Regex("\u001B\\[[0-9;]*m")
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

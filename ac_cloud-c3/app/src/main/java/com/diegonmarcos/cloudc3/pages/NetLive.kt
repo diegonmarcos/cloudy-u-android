@@ -100,7 +100,7 @@ object NetLive {
         else -> MailStack.Health.UNKNOWN
     }
 
-    /** A read that failed because the device has no Authelia token (OpsClient.Kind.NO_TOKEN): a device-side state, not a fleet failure. */
+    /** A read that failed because the device has no Authelia token (OpsKind.NO_TOKEN): a device-side state, not a fleet failure. */
     fun noToken(why: String) = why.startsWith("NO_TOKEN")
     const val NO_TOKEN_NOTE = "this device has no C3 token: Configs → Profile → Config import"
     private fun notRead(word: String, src: String, at: Long, why: String) =

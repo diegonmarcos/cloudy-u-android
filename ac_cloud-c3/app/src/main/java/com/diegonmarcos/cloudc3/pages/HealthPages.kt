@@ -47,6 +47,7 @@ import androidx.fragment.app.Fragment
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitStoreRow
@@ -279,9 +280,9 @@ fun HealthPageScreen(
 object HealthActions {
     fun engineOf(row: HealthBoard.Row): EnginesModel.Engine? = EnginesModel.ENGINES.firstOrNull { "engine:${it.id}" == row.id }
 
-    private fun say(what: String, r: OpsClient.Outcome): String = when (r) {
-        is OpsClient.Outcome.Ok -> "the API accepted $what: ${r.message.take(160)}"
-        is OpsClient.Outcome.Failed -> "the API refused $what: ${r.kind}: ${r.message.lineSequence().first().take(160)}"
+    private fun say(what: String, r: OpsOutcome): String = when (r) {
+        is OpsOutcome.Ok -> "the API accepted $what: ${r.message.take(160)}"
+        is OpsOutcome.Failed -> "the API refused $what: ${r.kind}: ${r.message.lineSequence().first().take(160)}"
     }
 
     suspend fun run(ctx: Context, row: HealthBoard.Row): String {

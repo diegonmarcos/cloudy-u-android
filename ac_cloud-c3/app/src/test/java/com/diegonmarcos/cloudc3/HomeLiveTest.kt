@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.cloud.FleetDown
-import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsKind
 import com.diegonmarcos.cloudc3.cloud.StatusLight
 import com.diegonmarcos.cloudc3.pages.ContainerProjects
 import com.diegonmarcos.cloudc3.pages.ContainersModel
@@ -62,7 +62,7 @@ class HomeLiveTest {
 
     @Test
     fun `an unreachable fleet read is unknown, not up`() {
-        val r = rows(HomeLive.Inputs(down = HomeLive.Live.Ok(FleetDown.Report.Unreachable(OpsClient.Kind.NETWORK, "x"))))
+        val r = rows(HomeLive.Inputs(down = HomeLive.Live.Ok(FleetDown.Report.Unreachable(OpsKind.NETWORK, "x"))))
         assertEquals(StatusLight.State.UNKNOWN, r.first { it.page == "machines" }.reading.light)
     }
 }

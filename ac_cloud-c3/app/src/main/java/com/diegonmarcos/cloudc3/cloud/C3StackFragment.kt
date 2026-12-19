@@ -716,8 +716,8 @@ class C3StackFragment : KitComposeFragment() {
                         }
                         busy = false
                         status = when (outcome) {
-                            is OpsClient.Outcome.Ok -> outcome.message to SIGNAL_OK_TEXT
-                            is OpsClient.Outcome.Failed -> "${outcome.kind}: ${outcome.message}" to SIGNAL_BAD_TEXT
+                            is OpsOutcome.Ok -> outcome.message to SIGNAL_OK_TEXT
+                            is OpsOutcome.Failed -> "${outcome.kind}: ${outcome.message}" to SIGNAL_BAD_TEXT
                         }
                     }
                 },

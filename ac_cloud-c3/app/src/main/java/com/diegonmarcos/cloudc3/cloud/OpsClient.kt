@@ -38,55 +38,47 @@ object OpsClient {
 
     const val TAG = "C3Ops"
 
-    enum class Kind { UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVER, NETWORK, NO_TOKEN, NOT_CONFIGURED }
-
-    sealed class Outcome {
-        /** [body] is the whole response; [message] is the one-line summary a status line prints. */
-        data class Ok(val message: String, val body: String = "") : Outcome()
-        data class Failed(val kind: Kind, val message: String) : Outcome()
-    }
-
     /**
      * Read-only GET against the same API, same bearer, same named failures. The Home page's
      * down list and the sheet's read-back use it: a status nobody could fetch must reach the
-     * screen as a [Outcome.Failed], never as an empty body that reads as "nothing is down".
+     * screen as a [OpsOutcome.Failed], never as an empty body that reads as "nothing is down".
      */
-    fun get(path: String, bearer: String, what: String): Outcome =
+    fun get(path: String, bearer: String, what: String): OpsOutcome =
         request("GET", path, bearer, what, null)
 
     /** #2119 Health > Probes: one probe now (`POST /tests/probe/run`); [json] is built by [com.diegonmarcos.cloudc3.pages.Probes.requestJson]. */
-    fun runProbe(json: String, bearer: String): Outcome =
+    fun runProbe(json: String, bearer: String): OpsOutcome =
         post("/tests/probe/run", bearer, "probe", json)
 
     /** Container-level: the box itself. */
-    fun container(vm: String, name: String, action: String, bearer: String): Outcome =
+    fun container(vm: String, name: String, action: String, bearer: String): OpsOutcome =
         post("/vms/$vm/containers/$name/$action", bearer, "container $name: $action")
 
     /** Service-level: what runs inside the box. */
-    fun service(vm: String, service: String, action: String, bearer: String): Outcome =
+    fun service(vm: String, service: String, action: String, bearer: String): OpsOutcome =
         post("/vms/$vm/services/$service/$action", bearer, "service $service: $action")
 
     /**
      * #1955 C A2 Ask the API to run one health engine report (`POST /reports/run`). [kind] and [subject] are validated by the caller against the
      * allow-list (XrayModel); the API's own answer, including a refusal of a kind it does not serve yet (#1977), is returned verbatim.
      */
-    fun runReport(kind: String, subject: String, bearer: String): Outcome =
+    fun runReport(kind: String, subject: String, bearer: String): OpsOutcome =
         post("/reports/run", bearer, "run $kind", "{\"report\":\"$kind\",\"subject\":\"$subject\"}")
 
     /**
      * #1983 Ask the API to run one engine's report (`POST /reports/run`, no GitHub token in the APK). [kind] is checked against the allow-list
      * (EnginesModel.RUN_KINDS) before it leaves the phone; a kind outside it is refused here without a request.
      */
-    fun runEngine(kind: String, bearer: String): Outcome {
+    fun runEngine(kind: String, bearer: String): OpsOutcome {
         val body = com.diegonmarcos.cloudc3.pages.EnginesModel.runBody(kind)
-            ?: return fail(Kind.NOT_FOUND, "refused: '$kind' is not an allow-listed report kind")
+            ?: return fail(OpsKind.NOT_FOUND, "refused: '$kind' is not an allow-listed report kind")
         return post("/reports/run", bearer, "run $kind", body)
     }
 
     /** #1983 Dispatch one test workflow of a card: [file] is checked against the allow-list (EnginesModel.DISPATCH) before it leaves the phone. */
-    fun dispatchCard(file: String, bearer: String): Outcome {
+    fun dispatchCard(file: String, bearer: String): OpsOutcome {
         val a = com.diegonmarcos.cloudc3.pages.EnginesModel.dispatchArgs(file)
-            ?: return fail(Kind.NOT_FOUND, "refused: '$file' is not an allow-listed workflow")
+            ?: return fail(OpsKind.NOT_FOUND, "refused: '$file' is not an allow-listed workflow")
         return dispatchWorkflow(a.first, a.second, a.third, bearer)
     }
 
@@ -105,37 +97,37 @@ object OpsClient {
      * response, so accepting any 2xx would turn a refused run into a green
      * toast.
      */
-    fun dispatchWorkflow(repo: String, workflow: String, ref: String, bearer: String): Outcome {
+    fun dispatchWorkflow(repo: String, workflow: String, ref: String, bearer: String): OpsOutcome {
         val payload = JSONObject()
             .put("repo", repo)
             .put("workflow", workflow)
             .put("ref", ref)
             .toString()
         val outcome = post("/workflows/dispatch", bearer, "dispatch $workflow ($repo@$ref)", payload)
-        if (outcome is Outcome.Failed) return outcome
-        val body = (outcome as Outcome.Ok).message
+        if (outcome is OpsOutcome.Failed) return outcome
+        val body = (outcome as OpsOutcome.Ok).message
         // The proxy answers 501 when it has no GITHUB_TOKEN and 502 when
         // GitHub refuses, both of which land in Failed above. This last check
         // catches the remaining case: a 2xx whose body did not confirm.
         if (!body.contains("\"ok\":true")) {
-            return fail(Kind.SERVER,
+            return fail(OpsKind.SERVER,
                 "The dispatch proxy answered 2xx but did not confirm the run started.\n$body")
         }
-        return Outcome.Ok("✓ dispatched $workflow on $ref")
+        return OpsOutcome.Ok("✓ dispatched $workflow on $ref")
     }
 
     /** #2149 P5 POST [json] to [path] on the c3 API (the c3-store MCP front `/mcp/stores`): mesh first, the same named failures. */
-    fun postJson(path: String, json: String, bearer: String, what: String): Outcome = post(path, bearer, what, json)
+    fun postJson(path: String, json: String, bearer: String, what: String): OpsOutcome = post(path, bearer, what, json)
 
     /**
      * #2149 P5 The existing CI-gated Ship dispatch WITH its inputs (`POST /workflows/dispatch`, [body] from StoresActions.dispatchBody): the server holds the
      * GitHub token, the workflow enforces disk headroom, consent, provenance and the lane. A 2xx without `{"ok":true}` is a failure, as in [dispatchWorkflow].
      */
-    fun dispatchShip(body: String, what: String, bearer: String): Outcome {
+    fun dispatchShip(body: String, what: String, bearer: String): OpsOutcome {
         val out = post("/workflows/dispatch", bearer, what, body)
-        if (out is Outcome.Failed) return out
-        if (!(out as Outcome.Ok).message.contains("\"ok\":true")) return fail(Kind.SERVER, "The dispatch proxy answered 2xx but did not confirm the run started.\n${out.message}")
-        return Outcome.Ok("dispatched $what")
+        if (out is OpsOutcome.Failed) return out
+        if (!(out as OpsOutcome.Ok).message.contains("\"ok\":true")) return fail(OpsKind.SERVER, "The dispatch proxy answered 2xx but did not confirm the run started.\n${out.message}")
+        return OpsOutcome.Ok("dispatched $what")
     }
 
     /**
@@ -144,7 +136,7 @@ object OpsClient {
      * [json] is null for the container/service routes: they are addressed
      * entirely by their path, so an empty POST is the whole request.
      */
-    private fun post(path: String, bearer: String, what: String, json: String? = null): Outcome =
+    private fun post(path: String, bearer: String, what: String, json: String? = null): OpsOutcome =
         request("POST", path, bearer, what, json)
 
     /** One way to reach the API: [base] (no trailing slash), whether it takes the Authelia bearer (the public route) or none (the mesh). */
@@ -163,7 +155,7 @@ object OpsClient {
             .map { Leg("mesh ${it.substringAfter("://")}", it, false) } +
             listOfNotNull(publicBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { Leg("public", it, true) })
 
-    private fun request(method: String, path: String, bearer: String, what: String, json: String?): Outcome =
+    private fun request(method: String, path: String, bearer: String, what: String, json: String?): OpsOutcome =
         chain(legs(BuildConfig.C3_OPS_BASE_URL, BuildConfig.C3_OPS_MESH_URLS), method, path, bearer, what, json) { leg, url, m, tok, body ->
             send(leg, url, m, tok, body)
         }
@@ -176,15 +168,15 @@ object OpsClient {
     internal fun chain(
         legs: List<Leg>, method: String, path: String, bearer: String, what: String, json: String?,
         send: (Leg, String, String, String?, String?) -> Raw,
-    ): Outcome {
+    ): OpsOutcome {
         if (legs.isEmpty()) {
-            return fail(Kind.NOT_CONFIGURED,
+            return fail(OpsKind.NOT_CONFIGURED,
                 "No ops endpoint in this build (build.json::ui.c3_ops.base_url is empty).")
         }
-        val seen = mutableListOf<Pair<Leg, Outcome.Failed>>()
+        val seen = mutableListOf<Pair<Leg, OpsOutcome.Failed>>()
         for (leg in legs) {
-            val out: Outcome = if (leg.bearer && bearer.isBlank()) {
-                Outcome.Failed(Kind.NO_TOKEN,
+            val out: OpsOutcome = if (leg.bearer && bearer.isBlank()) {
+                OpsOutcome.Failed(OpsKind.NO_TOKEN,
                     "No Authelia token on this device. Configs → Profile → Config import, or the " +
                     "Dagu login, supplies one; the public route is behind forward_auth and cannot be " +
                     "called without it.")
@@ -194,17 +186,17 @@ object OpsClient {
                 try { classify(send(leg, url, method, bearer.takeIf { leg.bearer }, json), bearer.takeIf { leg.bearer }, what) }
                 catch (t: Throwable) {
                     Log.w(TAG, "network failure on ${leg.name}: ${t.javaClass.simpleName}")
-                    Outcome.Failed(Kind.NETWORK, "Could not reach $url — ${t.javaClass.simpleName}")
+                    OpsOutcome.Failed(OpsKind.NETWORK, "Could not reach $url — ${t.javaClass.simpleName}")
                 }
             }
-            if (out is Outcome.Ok) { Log.i(TAG, "answered via ${leg.name}"); return out }
-            out as Outcome.Failed
+            if (out is OpsOutcome.Ok) { Log.i(TAG, "answered via ${leg.name}"); return out }
+            out as OpsOutcome.Failed
             seen += leg to out
-            if (method == "POST" && out.kind != Kind.NETWORK && leg !== legs.last() && !(leg.bearer)) return fail(out.kind, out.message)
+            if (method == "POST" && out.kind != OpsKind.NETWORK && leg !== legs.last() && !(leg.bearer)) return fail(out.kind, out.message)
         }
         // #2152 a missing token is only the public leg's own limit (the mesh needs none): when a mesh leg failed for a real reason, THAT is
         // the failure's kind, so the page says "mesh unreachable" and not "this device has no token".
-        val last = seen.map { it.second }.lastOrNull { it.kind != Kind.NO_TOKEN } ?: seen.last().second
+        val last = seen.map { it.second }.lastOrNull { it.kind != OpsKind.NO_TOKEN } ?: seen.last().second
         val line = seen.joinToString(" | ") { (l, f) -> "${l.name}: ${f.kind.name} ${f.message.lineSequence().first().take(120)}" }
         return fail(last.kind, line + "\n" + seen.joinToString("\n") { (l, f) -> "[${l.name}] ${f.message}" })
     }
@@ -234,27 +226,27 @@ object OpsClient {
         }
     }
 
-    internal fun classify(raw: Raw, bearer: String?, what: String): Outcome {
+    internal fun classify(raw: Raw, bearer: String?, what: String): OpsOutcome {
         val code = raw.code
         val snippet = (if (bearer.isNullOrBlank()) raw.body else raw.body.replace(bearer, "«token»")).take(200)
         Log.i(TAG, "HTTP $code for $what")
         return when {
             // A redirect here is the login page, same as the config route.
-            code in 300..399 -> Outcome.Failed(Kind.UNAUTHORIZED,
+            code in 300..399 -> OpsOutcome.Failed(OpsKind.UNAUTHORIZED,
                 "HTTP $code — redirected to a login page. The Authelia token is missing or expired.")
-            code == 401 -> Outcome.Failed(Kind.UNAUTHORIZED, "HTTP 401 — token rejected (bad or expired).\n$snippet")
-            code == 403 -> Outcome.Failed(Kind.FORBIDDEN, "HTTP 403 — token accepted but not allowed to do this.\n$snippet")
-            code == 404 -> Outcome.Failed(Kind.NOT_FOUND,
+            code == 401 -> OpsOutcome.Failed(OpsKind.UNAUTHORIZED, "HTTP 401 — token rejected (bad or expired).\n$snippet")
+            code == 403 -> OpsOutcome.Failed(OpsKind.FORBIDDEN, "HTTP 403 — token accepted but not allowed to do this.\n$snippet")
+            code == 404 -> OpsOutcome.Failed(OpsKind.NOT_FOUND,
                 "HTTP 404 — the API knows no such VM/container for this path. Check the vm and " +
                 "name recorded in data/services_*.json.\n$snippet")
-            code >= 500 -> Outcome.Failed(Kind.SERVER, "HTTP $code — the ops API errored.\n$snippet")
-            code !in 200..299 -> Outcome.Failed(Kind.SERVER, "HTTP $code.\n$snippet")
-            else -> Outcome.Ok("✓ $what" + if (snippet.isBlank()) "" else "\n$snippet", raw.body)
+            code >= 500 -> OpsOutcome.Failed(OpsKind.SERVER, "HTTP $code — the ops API errored.\n$snippet")
+            code !in 200..299 -> OpsOutcome.Failed(OpsKind.SERVER, "HTTP $code.\n$snippet")
+            else -> OpsOutcome.Ok("✓ $what" + if (snippet.isBlank()) "" else "\n$snippet", raw.body)
         }
     }
 
-    private fun fail(kind: Kind, message: String): Outcome.Failed {
+    private fun fail(kind: OpsKind, message: String): OpsOutcome.Failed {
         Log.w(TAG, "$kind: ${message.lineSequence().first()}")
-        return Outcome.Failed(kind, message)
+        return OpsOutcome.Failed(kind, message)
     }
 }

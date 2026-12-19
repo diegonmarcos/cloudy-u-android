@@ -30,6 +30,7 @@ import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.ContainerSheet
 import com.diegonmarcos.cloudc3.cloud.FleetDown
+import com.diegonmarcos.cloudc3.cloud.FleetDownLoad
 import com.diegonmarcos.cloudc3.cloud.StatusLight
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -77,7 +78,7 @@ class HomeFragment : KitComposeFragment() {
         LaunchedEffect(measureKey) {
             report = null
             val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
-            report = withContext(Dispatchers.IO) { FleetDown.load(bearer) }
+            report = withContext(Dispatchers.IO) { FleetDownLoad.load(bearer) }
         }
 
         // #2182 below the down-containers card the page is the grouped icon grid (HomeGrid): a tile per declared page, its own icon, the name beside it
@@ -101,7 +102,7 @@ class HomeFragment : KitComposeFragment() {
         C3Card {
             Title(stringResource(R.string.down_title))
             if (report == null) {
-                val declared = remember { FleetDown.declared() }
+                val declared = remember { FleetDownLoad.declared() }
                 Line(stringResource(R.string.down_measuring, declared.size, declared.map { it.vm }.distinct().size))
                 return@C3Card
             }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import com.diegonmarcos.cloudc3.cloud.FleetDown
+import com.diegonmarcos.cloudc3.cloud.FleetDownLoad
 import com.diegonmarcos.cloudc3.pages.ProbeModel.Leg
 import com.diegonmarcos.cloudc3.pages.ProbeModel.LegResult
 import com.diegonmarcos.cloudc3.pages.ProbeModel.RowProbe
@@ -65,7 +66,7 @@ class NetProber(private val context: Context, private val timeoutMs: Int = 4000)
 
     override suspend fun containersDown(): Set<String>? = withContext(Dispatchers.IO) {
         val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
-        when (val r = runCatching { FleetDown.load(bearer) }.getOrNull()) {
+        when (val r = runCatching { FleetDownLoad.load(bearer) }.getOrNull()) {
             is FleetDown.Report.Measured -> r.down.values.flatten().map { it.name }.toSet()
             else -> null
         }

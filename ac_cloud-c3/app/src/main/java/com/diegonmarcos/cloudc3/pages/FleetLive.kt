@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -18,8 +19,8 @@ class ApiFleetLive(private val context: Context) : FleetLive {
     override suspend fun get(path: String): FleetLive.Result = withContext(Dispatchers.IO) {
         val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
         when (val r = OpsClient.get(path, bearer, path)) {
-            is OpsClient.Outcome.Ok -> FleetLive.Result.Body(r.body)
-            is OpsClient.Outcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))
+            is OpsOutcome.Ok -> FleetLive.Result.Body(r.body)
+            is OpsOutcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))
         }
     }
 

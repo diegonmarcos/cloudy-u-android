@@ -206,10 +206,10 @@ object ContainerSheet {
                 ActionRow(stringResource(R.string.sheet_logs), stringResource(R.string.sheet_logs_detail)) {
                     status = Status(ctx.getString(R.string.sheet_logs_loading, name), null)
                     scope.launch {
-                        val r = withContext(Dispatchers.IO) { FleetDown.logs(vm, name, bearer) }
+                        val r = withContext(Dispatchers.IO) { FleetDownLoad.logs(vm, name, bearer) }
                         when (r) {
-                            is OpsClient.Outcome.Failed -> status = Status("✗ ${r.kind}\n${r.message}", false)
-                            is OpsClient.Outcome.Ok -> {
+                            is OpsOutcome.Failed -> status = Status("✗ ${r.kind}\n${r.message}", false)
+                            is OpsOutcome.Ok -> {
                                 status = null
                                 logs = r.body.ifBlank { ctx.getString(R.string.sheet_logs_empty) }
                             }
@@ -311,11 +311,11 @@ object ContainerSheet {
         scope.launch {
             val r = withContext(Dispatchers.IO) {
                 FleetDown.act(act, { OpsClient.container(vm, name, act, bearer) },
-                              { FleetDown.state(vm, name, bearer) })
+                              { FleetDownLoad.state(vm, name, bearer) })
             }
             val call = when (val c = r.call) {
-                is OpsClient.Outcome.Ok -> c.message.lineSequence().first()
-                is OpsClient.Outcome.Failed -> "✗ ${c.kind}\n${c.message}"
+                is OpsOutcome.Ok -> c.message.lineSequence().first()
+                is OpsOutcome.Failed -> "✗ ${c.kind}\n${c.message}"
             }
             val verdict = ctx.getString(
                 if (r.confirmed) R.string.sheet_readback_confirmed else R.string.sheet_readback_unconfirmed,
@@ -331,13 +331,13 @@ object ContainerSheet {
         is FleetDown.State.Unread -> ctx.getString(R.string.down_state_unread, s.why)
     }
 
-    private fun dispatch(scope: CoroutineScope, report: (Status) -> Unit, call: () -> OpsClient.Outcome) {
+    private fun dispatch(scope: CoroutineScope, report: (Status) -> Unit, call: () -> OpsOutcome) {
         report(Status("… working", null))
         scope.launch {
             val r = withContext(Dispatchers.IO) { call() }
             report(when (r) {
-                is OpsClient.Outcome.Ok -> Status(r.message, true)
-                is OpsClient.Outcome.Failed -> Status("✗ ${r.kind}\n${r.message}", false)
+                is OpsOutcome.Ok -> Status(r.message, true)
+                is OpsOutcome.Failed -> Status("✗ ${r.kind}\n${r.message}", false)
             })
         }
     }

@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
 import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome
 import com.diegonmarcos.superapp.updater.install.SilentReadiness
 import com.diegonmarcos.superapp.updater.install.StoreHandoff
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +20,8 @@ class StoresActionClient(private val ctx: Context) : StoresActions.Backend {
     private suspend fun rpc(tool: String, host: String, item: String, dryRun: Boolean, key: String): StoresActions.Outcome = withContext(Dispatchers.IO) {
         val via = "c3-store $tool"
         when (val r = OpsClient.postJson("/mcp/stores", StoresActions.rpcBody(tool, host, item, dryRun, key), bearer(), via)) {
-            is OpsClient.Outcome.Ok -> StoresActions.parseRpc(r.body, dryRun, via) ?: StoresActions.Outcome(false, dryRun, "unreadable answer from /mcp/stores", via = via, errorCode = "rpc_error")
-            is OpsClient.Outcome.Failed -> StoresActions.Outcome(false, dryRun, "c3-store is not reachable (${r.kind.name})", via = via, detail = r.message.lineSequence().first().take(200), errorCode = "rpc_error")
+            is OpsOutcome.Ok -> StoresActions.parseRpc(r.body, dryRun, via) ?: StoresActions.Outcome(false, dryRun, "unreadable answer from /mcp/stores", via = via, errorCode = "rpc_error")
+            is OpsOutcome.Failed -> StoresActions.Outcome(false, dryRun, "c3-store is not reachable (${r.kind.name})", via = via, detail = r.message.lineSequence().first().take(200), errorCode = "rpc_error")
         }
     }
 
@@ -33,7 +34,7 @@ class StoresActionClient(private val ctx: Context) : StoresActions.Backend {
         val gates = listOf("disk headroom, consent, provenance and the newest-wins lane are enforced by the workflow when the run starts")
         if (dryRun) return StoresActions.Outcome(true, true, "plan only: this path has no server-side dry run, nothing was sent", gates, plan, via = via)
         val out = withContext(Dispatchers.IO) { OpsClient.dispatchShip(StoresActions.dispatchBody(host, item), "ship $item on $host", bearer()) }
-        if (out is OpsClient.Outcome.Failed) return StoresActions.Outcome(false, false, "dispatch failed (${out.kind.name})", gates, plan, via = via, detail = out.message.lineSequence().first().take(200))
+        if (out is OpsOutcome.Failed) return StoresActions.Outcome(false, false, "dispatch failed (${out.kind.name})", gates, plan, via = via, detail = out.message.lineSequence().first().take(200))
         // the dispatch answers no run id: read the newest Ship run a few seconds later (matched by recency, not by id)
         delay(4_000)
         val run = when (val r = ApiFleetLive(ctx.applicationContext).get("/ship/progress?limit=1")) {
@@ -51,8 +52,8 @@ class StoresActionClient(private val ctx: Context) : StoresActions.Backend {
         if (dryRun) return StoresActions.Outcome(true, true, "plan only: this path has no server-side dry run, nothing was sent", plan = StoresActions.plan(r).sends, via = via)
         return withContext(Dispatchers.IO) {
             when (val o = OpsClient.container(r.hostId, r.item, action, bearer())) {
-                is OpsClient.Outcome.Ok -> StoresActions.Outcome(true, false, "$action accepted by the API", via = via, detail = o.message.lineSequence().drop(1).joinToString(" ").take(200))
-                is OpsClient.Outcome.Failed -> StoresActions.Outcome(false, false, "$action failed (${o.kind.name})", via = via, detail = o.message.lineSequence().first().take(200))
+                is OpsOutcome.Ok -> StoresActions.Outcome(true, false, "$action accepted by the API", via = via, detail = o.message.lineSequence().drop(1).joinToString(" ").take(200))
+                is OpsOutcome.Failed -> StoresActions.Outcome(false, false, "$action failed (${o.kind.name})", via = via, detail = o.message.lineSequence().first().take(200))
             }
         }
     }
