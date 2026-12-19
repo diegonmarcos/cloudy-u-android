@@ -25,6 +25,7 @@ import androidx.compose.ui.window.ComposeViewport
 import com.diegonmarcos.cloudcanvas.web.generated.Res
 import com.diegonmarcos.superapp.bottomnav.BottomNavHost
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.fleet.web.FleetWebTheme
@@ -93,33 +94,23 @@ private fun NavShell(decl: NavDecl) {
                 PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                if (section?.id == "ids") MockPage()
+                if (section != null && section.id == decl.default()?.id && section.pages.isNotEmpty()) DeclaredPage(section)
                 else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
             }
         }
     }
 }
 
-private class MockRow(val title: String, val detail: String)
-
-// Mock data only: the Android app keeps the real thing in its own store; the web page has none.
-private val MOCK_ROWS = listOf(
-    MockRow("Library card", "sample card \u00b7 expires 2027"),
-    MockRow("Transit pass", "sample pass \u00b7 12 trips left"),
-    MockRow("Gym membership", "sample card \u00b7 active"),
-    MockRow("Loyalty card", "sample card \u00b7 340 points"),
-)
-
-/** The first section's page: a dense list of mock data (sample data). */
+/** The default section's page: what the app DECLARES (build.json::ui), one card per declared page, labelled sample data; the page bodies live in the Android app. */
 @Composable
-private fun MockPage() {
+private fun DeclaredPage(section: NavSection) {
     val p = LocalKitPalette.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { KitSectionHeader("IDs", "${MOCK_ROWS.size} entries · sample data") }
-        items(MOCK_ROWS, key = { it.title }) { r ->
+        item { KitSectionHeader(section.label, "${section.pages.size} declared pages · sample data") }
+        items(section.pages, key = { it.id }) { pg ->
             KitCard {
-                Text(r.title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(r.detail, color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                Text(pg.label, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text("${pg.id} · opens in the Android app", color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
         }
     }
