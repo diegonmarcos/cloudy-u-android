@@ -296,6 +296,7 @@
   "ac_cloud-keyboard": {
    "ktlint:no-unused-imports": 4
   },
+  "ac_cloud-keyboard/web": {},
   "ac_cloud-kg-store": {
    "ktlint:no-unused-imports": 6
   },
@@ -347,6 +348,7 @@
    "ktlint:no-unused-imports": 8
   },
   "ac_cloud-shopping": {},
+  "ac_cloud-shopping/web": {},
   "ac_cloud-store": {
    "detekt:UnconditionalJumpStatementInLoop": 1,
    "ktlint:no-unused-imports": 2

@@ -3,7 +3,7 @@
  "summary": {
   "asset": {
    "CC-BY-3.0": 90,
-   "Apache-2.0": 85,
+   "Apache-2.0": 87,
    "MIT": 84,
    "OFL-1.1": 50,
    "NOASSERTION": 34,
@@ -3358,6 +3358,14 @@
    "source_url": "https://cdn.tldraw.com/5.2.3/fonts/Shantell_Sans-Informal_Regular_Italic.woff2",
    "attribution": "Shantell Sans (Arrow Type), SIL OFL 1.1"
   },
+  "asset:ac_cloud-canvas/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-canvas/web/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
+  },
   "asset:ac_cloud-chat/android/app/src/main/assets/fonts/Metropolis-Light.ttf": {
    "kind": "asset",
    "declared_in": [
@@ -4533,6 +4541,14 @@
    "kind": "asset",
    "declared_in": [
     "ac_cloud-store/web/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
+  },
+  "asset:ac_cloud-superintel/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-superintel/web/gradle/wrapper/gradle-wrapper.jar"
    ],
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
@@ -9406,6 +9422,7 @@
     "ac_cloud-c3/web/build.gradle.kts",
     "ac_cloud-calc/web/build.gradle.kts",
     "ac_cloud-camera/web/build.gradle.kts",
+    "ac_cloud-canvas/web/build.gradle.kts",
     "ac_cloud-code/web/build.gradle.kts",
     "ac_cloud-dialer/web/build.gradle.kts",
     "ac_cloud-drive/web/build.gradle.kts",
@@ -9418,6 +9435,7 @@
     "ac_cloud-office/web/build.gradle.kts",
     "ac_cloud-search/web/build.gradle.kts",
     "ac_cloud-store/web/build.gradle.kts",
+    "ac_cloud-superintel/web/build.gradle.kts",
     "ac_cloud-tools-small-llms/web/build.gradle.kts",
     "ac_cloud-vault/web/build.gradle.kts",
     "ac_cloud-wallet/web/build.gradle.kts"

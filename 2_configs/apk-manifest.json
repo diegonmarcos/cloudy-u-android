@@ -202,7 +202,17 @@
       "module": "ac_cloud-keyboard",
       "application_id": "com.diegonmarcos.cloudkeyboard",
       "description": "Cloud Keyboard — IME with on-device translation, voice input, and bundled sticker packs. Standalone constellation APK.",
-      "web": null
+      "web": {
+        "_doc": "#876 Cloud Keyboard as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-keyboard-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-keyboard-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+        "dir": "web",
+        "host": "ubuntu-latest",
+        "artifact": "Cloud-Keyboard.wasm.zip",
+        "gh_asset": "Cloud-Keyboard.wasm.zip",
+        "portal_slug": "cloud-keyboard",
+        "entry": "index.html",
+        "tester": "test-cloud-keyboard-web.sh",
+        "size_budget_mb": 20
+      }
     },
     {
       "name": "cloud-kg-store",
@@ -380,7 +390,17 @@
       "module": "ac_cloud-shopping",
       "application_id": "com.diegonmarcos.cloudshopping",
       "description": "Cloud Shopping (#1473): a deals and listings browser over mock data. Navigation is ONE collapsed left side menu (libs:ui-nav-bars vertical_side_menu: the rail o",
-      "web": null
+      "web": {
+        "_doc": "#876 Cloud Shopping as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-shopping-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-shopping-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+        "dir": "web",
+        "host": "ubuntu-latest",
+        "artifact": "Cloud-Shopping.wasm.zip",
+        "gh_asset": "Cloud-Shopping.wasm.zip",
+        "portal_slug": "cloud-shopping",
+        "entry": "index.html",
+        "tester": "test-cloud-shopping-web.sh",
+        "size_budget_mb": 20
+      }
     },
     {
       "name": "cloud-store",
