@@ -78,6 +78,9 @@ for _pair in "scripts" "cicd"; do
 done
 unset _pair _dist _src _f _b
 
+# ── Cloud C3's byte-equal copy of the CI taxonomy (#2210) ──
+sh "$CICD_SRC/scripts/cloud-android-taxonomy-c3-copy.sh" "$CLOUD_ANDROID_ROOT"
+
 # ── cicd: engine ↔ vendored build.sh parity ────────────────────────
 #
 # Every app ships a VENDORED COPY of its engine at <app>/build.sh, and the ship
@@ -253,9 +256,16 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
     # rebuilds and republishes it, so the wasm cannot trail the app.
     # Only a page that declares web.parity (it renders the app's own screens) trails the app; the others
     # are standalone pages and an app edit must start exactly one ship (rebuild-scenarios, fan-out budget).
-    for sub in (("app", "ui") if web.get("parity") else ()):
+    # #2212 P3: every other wasm page also trails the app's sources, but NOT through push triggers: an app edit would start two
+    # ships (APK + page), over the rebuild fan-out ceiling (one app edit = one ship; never raised). Those dirs are hashed by the
+    # publish gate (deferred inputs) and a scheduled catch-up run (template cron) rebuilds a page whose app moved.
+    catchup = []
+    for sub in ("app", "ui"):
         if os.path.isdir(os.path.join(root, app, sub)):
-            paths.append("%s/%s/**" % (app, sub))
+            if web.get("parity"):
+                paths.append("%s/%s/**" % (app, sub))
+            else:
+                catchup.append("%s/%s" % (app, sub))
     tests = ((config.get("tests") or {}).get("shell") or {}).get("dir")
     if tests and web.get("tester") and os.path.isfile(os.path.join(root, app, tests, web["tester"])):
         paths.append("%s/%s/%s" % (app, tests, web["tester"]))
@@ -270,7 +280,7 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
     # What the publish gate HASHES: everything watched, as plain tree paths, plus the fleet manifest
     # the build bakes into the page (shared manifests are hashed into what reads them, never watched).
     hashed = ["%s/%s" % (app, web["dir"])] + [re.sub(r"/\*\*$", "", p) for p in paths] \
-             + ["aa_cloud-superapp/data/constellation-fleet.json"]
+             + catchup + ["aa_cloud-superapp/data/constellation-fleet.json"]
     values = {
         "APP_DIR": app,
         "APP_NAME": config["name"],

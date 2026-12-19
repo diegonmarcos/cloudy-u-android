@@ -17,6 +17,10 @@ name: "Ship → cloud-tools-small-llms web (Kotlin/Wasm build + attach to GH Rel
 
 on:
   workflow_dispatch: {}
+  # #2212 P3: scheduled catch-up. An app edit starts only its APK ship (the fan-out ceiling is one ship per edit), so this page
+  # is rebuilt here: the publish gate hashes the app's sources, a run that moved none of them publishes nothing.
+  schedule:
+    - cron: "17 */2 * * *"
   push:
     branches: [main]
     paths:
@@ -71,6 +75,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-tools-small-llms/app
           ac_cloud-tools-small-llms/test/test-tools-small-llms-web.sh
           ac_cloud-tools-small-llms/web
           EOF
@@ -191,6 +196,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/web
+          ac_cloud-tools-small-llms/app
           ac_cloud-tools-small-llms/test/test-tools-small-llms-web.sh
           ac_cloud-tools-small-llms/web
           EOF
@@ -210,3 +216,27 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/diegonmarcos/diegonmarcos.github.io/dispatches \
             -d '{"event_type":"cloud-web-refresh","client_payload":{"slug":"cloud-tools-small-llms","asset":"Cloud-Tools-Small-LLMs.wasm.zip"}}'
+
+      # #2212 P2: the WebApps site (cloudy-h-webapps-mob) redeploys when an app's page is republished, not only on its own
+      # pushes: bump-pages (its Pages publish) is dispatched with the SAME cross-repo credential the portal step above uses
+      # (PORTAL_DISPATCH_TOKEN; no new secret). A token that cannot reach that repo, or no token, is a warning (the daily
+      # Pages sync picks the page up), never a red run: the release above is already correct.
+      - name: Redeploy WebApps (workflow_dispatch bump-pages in cloudy-h-webapps-mob)
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PORTAL_DISPATCH_TOKEN" ]; then
+            echo "::warning::PORTAL_DISPATCH_TOKEN is not set: WebApps redeploys at its next push or the daily Pages sync"
+            exit 0
+          fi
+          curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/bump-pages.yml/dispatches \
+            -d '{"ref":"main"}' > "$RUNNER_TEMP/webapps-dispatch.code" || true
+          code="$(cat "$RUNNER_TEMP/webapps-dispatch.code")"
+          case "$code" in
+            204) echo "WebApps bump-pages dispatched for cloud-tools-small-llms (${GITHUB_SHA})" ;;
+            *) echo "::warning::WebApps redeploy was not dispatched (HTTP $code); cloud-tools-small-llms is on the release and WebApps takes it at its next deploy" ;;
+          esac

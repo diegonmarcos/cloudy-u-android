@@ -467,6 +467,7 @@
    "vault-checkout-ref-guard.yml": "SEC/Access",
    "wasm-purity-guard.yml": "GUARDS/Repo rules",
    "wasm-staleness-guard.yml": "GUARDS/Repo rules",
+   "webapps-nav-sync.yml": "DATA/Generated & regen",
    "webserver-adb-subpages-emulator.yml": "TESTS/Emulator & walk",
    "webserver-api-emulator.yml": "TESTS/Emulator & walk",
    "webserver-home-emulator.yml": "TESTS/Emulator & walk",

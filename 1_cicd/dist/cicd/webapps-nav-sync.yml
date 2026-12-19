@@ -1,0 +1,72 @@
+name: "WebApps sync — a SuperApp declaration change regenerates the WebApps nav, and a stale nav goes red (#2212 P2)"
+
+# Cloud WebApps (cloudy-h-webapps-mob, published on Pages) draws its nav and entries from generated data that reads this repo's
+# main (aa_cloud-superapp/build.json ui, the nav data). Its regenerate step used to run only by hand, so a nav change on main
+# (e.g. #2209) stayed invisible there. Two jobs:
+#   refresh  on every push that touches the SuperApp declaration: dispatches mob's regenerate.yml, which regenerates the data and
+#            then dispatches its bump-pages (the Pages publish). Same cross-repo credential the wasm ships use
+#            (PORTAL_DISPATCH_TOKEN); there is no new secret. No token, or a token that cannot reach mob, is a red run here
+#            (a nav that cannot be refreshed must be seen), unlike the wasm ship's warning.
+#   guard    every 30 minutes: the last commit on main that touched the declaration must be followed by a successful mob
+#            regenerate run and then a successful Pages deploy (diegonmarcos.github.io ship.yml) within the grace window
+#            (45 minutes); a nav older than that fails.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aa_cloud-superapp/build.json"
+      - "aa_cloud-superapp/data/**"
+      - "1_cicd/src/cicd/webapps-nav-sync.yml"
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webapps-nav-sync-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: github.event_name != 'schedule'
+    name: "Dispatch WebApps regenerate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch regenerate.yml in cloudy-h-webapps-mob
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          set -eu
+          [ -n "$PORTAL_DISPATCH_TOKEN" ] || { echo "::error::PORTAL_DISPATCH_TOKEN is not set: the WebApps nav cannot be refreshed"; exit 1; }
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/dispatches \
+            -d '{"ref":"main"}')"
+          [ "$code" = 204 ] || { echo "::error::regenerate.yml dispatch answered HTTP $code (the credential cannot reach cloudy-h-webapps-mob)"; exit 1; }
+          echo "regenerate dispatched for ${GITHUB_SHA}"
+
+  guard:
+    if: github.event_name != 'push'
+    name: "WebApps nav is not older than SuperApp main"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare the declaration's last commit with the last regenerate and Pages deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GRACE_MIN: "45"
+        run: |
+          set -eu
+          decl="$(gh api "repos/${GITHUB_REPOSITORY}/commits?path=aa_cloud-superapp/build.json&sha=main&per_page=1" --jq '.[0].commit.committer.date')"
+          dsec="$(date -u +%s -d "$decl")"
+          now="$(date +%s)"
+          [ $((now - dsec)) -gt $((GRACE_MIN * 60)) ] || { echo "declaration changed $decl, inside the ${GRACE_MIN}-minute grace window"; exit 0; }
+          reg="$(gh api "repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty')"
+          pages="$(gh api "repos/diegonmarcos/diegonmarcos.github.io/actions/workflows/ship.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty')"
+          echo "declaration $decl; last regenerate ${reg:-none}; last Pages deploy ${pages:-none}"
+          [ -n "$reg" ] && [ "$(date -u +%s -d "$reg")" -ge "$dsec" ] || { echo "::error::WebApps nav is stale: no successful regenerate after the SuperApp declaration change of $decl"; exit 1; }
+          [ -n "$pages" ] && [ "$(date -u +%s -d "$pages")" -ge "$(date -u +%s -d "$reg")" ] || { echo "::error::WebApps nav is stale: regenerated at $reg but no Pages deploy after it"; exit 1; }
