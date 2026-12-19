@@ -49,5 +49,5 @@ jobs:
           LINT_KEEP_COMPOSE_CHECKS: "1"
         run: |
           sh 1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh "${{ inputs.app }}" --generate | tee "$RUNNER_TEMP/probe.log" || true
-          if grep -q "Lint crashed" "$RUNNER_TEMP/probe.log"; then echo "PROBE crashed (version '${LINT_VERSION}')"; exit 1; fi
+          if grep -q "^::error\|##\[error\]" "$RUNNER_TEMP/probe.log"; then echo "PROBE not clean (version '${LINT_VERSION}')"; exit 1; fi
           echo "PROBE clean (version '${LINT_VERSION}'): $(grep BASELINE-CEILING "$RUNNER_TEMP/probe.log")"
