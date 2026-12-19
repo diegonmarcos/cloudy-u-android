@@ -56,7 +56,9 @@ class TagPages2183Test {
             listOf("All", "Travel", "Gov", "Socials", "Bank/Finance", "Work", "Dev & Tech", "Shopping", "Subscriptions", "Utilities", "Personal", "Education", "House", "Others"),
             rows("sender")[0].map { sender.getValue(it) },
         )
-        assertEquals(listOf("All", "Unread", "Read"), rows("sender")[1].map { sender.getValue(it) })
+        // #2204 the State row (All | Unread | Read) is gone: read and unread are filters of the list
+        assertEquals(1, rows("sender").size)
+        assertEquals(1, TagPages.SENDER.rows.size)
         val proj = labels("proj")
         assertEquals(listOf("All", "Me", "Work", "C3", "Others"), rows("proj")[0].map { proj.getValue(it) })
         assertEquals(listOf("All", "Newsletters", "Alerts", "Informs", "Others"), rows("proj")[1].map { proj.getValue(it) })
@@ -110,10 +112,15 @@ class TagPages2183Test {
         assertEquals(setOf("proj", "proj-info-all", "proj-bulk-all"), st.selectedIds(TagPages.PROJ))
         st = st.picked(TagPages.PROJ, "proj-newsletters")
         assertEquals(setOf("proj-newsletters", "proj", "proj-bulk-all"), st.selectedIds(TagPages.PROJ))
-        val sender = TagPageState("sender").picked(TagPages.SENDER, "sender-state-unread").picked(TagPages.SENDER, "sender-travel")
-        assertEquals(TagReadScope.UNREAD, sender.read)
-        assertEquals("sender-travel", sender.active)
-        assertEquals(setOf("sender-travel", "sender-state-unread"), sender.selectedIds(TagPages.SENDER))
+        // an independent read row (the state a page can still declare): its pick is never the active tag, and the tag's own All stays on
+        val spec = TagPageSpec("x", listOf(
+            TagRow("tags", listOf(TagOption("x", TagPick.Tags(listOf("aa"))), TagOption("x-a", TagPick.Tags(listOf("ab")))), allId = "x"),
+            TagRow("state", listOf(TagOption("x-all", TagPick.Read(TagReadScope.ALL)), TagOption("x-unread", TagPick.Read(TagReadScope.UNREAD))), allId = "x-all"),
+        ))
+        val withRead = TagPageState("x").picked(spec, "x-unread").picked(spec, "x-a")
+        assertEquals(TagReadScope.UNREAD, withRead.read)
+        assertEquals("x-a", withRead.active)
+        assertEquals(setOf("x-a", "x-unread"), withRead.selectedIds(spec))
         // Pipes has no All: nothing is invented for a row the active option is not in.
         assertEquals(setOf("pipes"), TagPageState("pipes").selectedIds(TagPages.PIPES))
     }

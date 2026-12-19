@@ -1303,6 +1303,14 @@
     <string name="list_filter_starred">Solo con stella</string>
     <string name="list_filter_unread">Solo non letti</string>
     <string name="list_filter_unread_groups">Unread Groups</string>
+    <string name="list_actions">Actions</string>
+    <string name="list_action_select_all">Select all</string>
+    <string name="list_action_mark_read">Mark read</string>
+    <string name="list_action_mark_unread">Mark unread</string>
+    <string name="list_action_important">Important</string>
+    <string name="list_action_archive">Archive</string>
+    <string name="list_action_bin">Move to bin</string>
+    <string name="list_filter_read_mails">Read Mails</string>
     <string name="list_filter_unread_mails">Unread Mails</string>
     <string name="list_filter_attachments">Solo con allegati</string>
     <string name="list_filter_auth_codes">Auth con codici · G0 _ Auth, Ga Code</string>

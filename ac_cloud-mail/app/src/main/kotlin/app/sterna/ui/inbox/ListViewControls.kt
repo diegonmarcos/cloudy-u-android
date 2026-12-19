@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.DropdownMenu
@@ -26,11 +27,15 @@ import app.sterna.ui.components.Icon
 import app.sterna.ui.components.IconButton
 import app.sterna.ui.theme.MailMetrics
 
-/** The three icon groups of the list's top bar, in the order they are drawn. */
+/** #2204 what the Actions icon and the Actions chips do to the selection (or, with none, to what the list shows). */
+internal enum class ListAction { SELECT_ALL, MARK_READ, MARK_UNREAD, IMPORTANT, ARCHIVE, MOVE_TO_BIN }
+
+/** The four icon groups of the list's top bar, in the order they are drawn: Actions, Filter, Grouping, Rank (#2204). */
 internal enum class ListViewGroup(@StringRes val label: Int, val icon: ImageVector, val multi: Boolean) {
+    ACTIONS(R.string.list_actions, Icons.Filled.Checklist, multi = false),
+    FILTER(R.string.list_filter, Icons.Filled.FilterList, multi = true),
     VIEW_MODE(R.string.list_view_mode, Icons.Filled.ViewAgenda, multi = false),
     RANK(R.string.list_rank, Icons.AutoMirrored.Filled.Sort, multi = false),
-    FILTER(R.string.list_filter, Icons.Filled.FilterList, multi = true),
 }
 
 /** What the controls show: this view's effective choices, and whether each group is off its default. */
@@ -45,6 +50,7 @@ internal data class ListViewUi(
     val alertCounts: AlertCounts? = null,
 ) {
     fun groupActive(g: ListViewGroup) = when (g) {
+        ListViewGroup.ACTIONS -> false
         ListViewGroup.VIEW_MODE -> viewModeActive
         ListViewGroup.RANK -> rankActive
         ListViewGroup.FILTER -> filterActive
@@ -70,6 +76,8 @@ internal class ListViewActions(
     val onFilter: (ListFilter) -> Unit,
     /** Reset to defaults: this folder's saved choices are forgotten. */
     val onReset: () -> Unit = {},
+    /** #2204 an Actions entry: Select all, Mark read, Mark unread, Important, Archive, Move to bin. */
+    val onAction: (ListAction) -> Unit = {},
 )
 
 /**
@@ -77,17 +85,17 @@ internal class ListViewActions(
  * dropdown both iterate this list, so the overflow cannot miss one and the two cannot disagree.
  */
 internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val label: Int) {
-    GROUP_SUBJECT(ListViewGroup.VIEW_MODE, R.string.list_group_subject),
-    GROUP_SENDER(ListViewGroup.VIEW_MODE, R.string.list_group_sender),
-    GROUP_DOMAIN(ListViewGroup.VIEW_MODE, R.string.list_group_domain),
-    GROUP_NONE(ListViewGroup.VIEW_MODE, R.string.list_group_none),
-    RANK_NEWEST(ListViewGroup.RANK, R.string.inbox_sort_newest_first),
-    RANK_SENDER(ListViewGroup.RANK, R.string.list_rank_sender),
-    RANK_SUBJECT(ListViewGroup.RANK, R.string.list_rank_subject),
+    ACTION_SELECT_ALL(ListViewGroup.ACTIONS, R.string.list_action_select_all),
+    ACTION_MARK_READ(ListViewGroup.ACTIONS, R.string.list_action_mark_read),
+    ACTION_MARK_UNREAD(ListViewGroup.ACTIONS, R.string.list_action_mark_unread),
+    ACTION_IMPORTANT(ListViewGroup.ACTIONS, R.string.list_action_important),
+    ACTION_ARCHIVE(ListViewGroup.ACTIONS, R.string.list_action_archive),
+    ACTION_MOVE_TO_BIN(ListViewGroup.ACTIONS, R.string.list_action_bin),
     FILTER_ALL(ListViewGroup.FILTER, R.string.list_filter_all),
     FILTER_STARRED(ListViewGroup.FILTER, R.string.list_filter_starred),
     FILTER_UNREAD(ListViewGroup.FILTER, R.string.list_filter_unread_groups),
     FILTER_UNREAD_MAILS(ListViewGroup.FILTER, R.string.list_filter_unread_mails),
+    FILTER_READ_MAILS(ListViewGroup.FILTER, R.string.list_filter_read_mails),
     FILTER_ATTACHMENTS(ListViewGroup.FILTER, R.string.list_filter_attachments),
     FILTER_AUTH_CODES(ListViewGroup.FILTER, R.string.list_filter_auth_codes),
     FILTER_AUTH_LINKS(ListViewGroup.FILTER, R.string.list_filter_auth_links),
@@ -96,7 +104,14 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
     /** The Inbox's two breakdown views; their names come from build.json::mail_inbox_split, so no string. */
     FILTER_ALERTS(ListViewGroup.FILTER, 0),
     FILTER_NO_ALERTS(ListViewGroup.FILTER, 0),
-    RESET_DEFAULTS(ListViewGroup.FILTER, R.string.list_reset_defaults);
+    RESET_DEFAULTS(ListViewGroup.FILTER, R.string.list_reset_defaults),
+    GROUP_SUBJECT(ListViewGroup.VIEW_MODE, R.string.list_group_subject),
+    GROUP_SENDER(ListViewGroup.VIEW_MODE, R.string.list_group_sender),
+    GROUP_DOMAIN(ListViewGroup.VIEW_MODE, R.string.list_group_domain),
+    GROUP_NONE(ListViewGroup.VIEW_MODE, R.string.list_group_none),
+    RANK_NEWEST(ListViewGroup.RANK, R.string.inbox_sort_newest_first),
+    RANK_SENDER(ListViewGroup.RANK, R.string.list_rank_sender),
+    RANK_SUBJECT(ListViewGroup.RANK, R.string.list_rank_subject);
 
     /** Whether this function is offered in [ui]: the two alert views only where the counts exist (the Inbox). */
     fun visible(ui: ListViewUi): Boolean =
@@ -124,10 +139,12 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
         RANK_NEWEST -> ui.rank == RankMode.NEWEST
         RANK_SENDER -> ui.rank == RankMode.SENDER
         RANK_SUBJECT -> ui.rank == RankMode.SUBJECT
+        ACTION_SELECT_ALL, ACTION_MARK_READ, ACTION_MARK_UNREAD, ACTION_IMPORTANT, ACTION_ARCHIVE, ACTION_MOVE_TO_BIN -> false
         FILTER_ALL -> ui.filters.isEmpty()
         FILTER_STARRED -> ListFilter.STARRED in ui.filters
         FILTER_UNREAD -> ListFilter.UNREAD in ui.filters
         FILTER_UNREAD_MAILS -> ListFilter.UNREAD_MAILS in ui.filters
+        FILTER_READ_MAILS -> ListFilter.READ_MAILS in ui.filters
         FILTER_ATTACHMENTS -> ListFilter.ATTACHMENTS in ui.filters
         FILTER_AUTH_CODES -> ListFilter.AUTH_CODES in ui.filters
         FILTER_AUTH_LINKS -> ListFilter.AUTH_LINKS in ui.filters
@@ -145,10 +162,17 @@ internal enum class ListViewFunction(val group: ListViewGroup, @StringRes val la
         RANK_NEWEST -> actions.onRank(RankMode.NEWEST)
         RANK_SENDER -> actions.onRank(RankMode.SENDER)
         RANK_SUBJECT -> actions.onRank(RankMode.SUBJECT)
+        ACTION_SELECT_ALL -> actions.onAction(ListAction.SELECT_ALL)
+        ACTION_MARK_READ -> actions.onAction(ListAction.MARK_READ)
+        ACTION_MARK_UNREAD -> actions.onAction(ListAction.MARK_UNREAD)
+        ACTION_IMPORTANT -> actions.onAction(ListAction.IMPORTANT)
+        ACTION_ARCHIVE -> actions.onAction(ListAction.ARCHIVE)
+        ACTION_MOVE_TO_BIN -> actions.onAction(ListAction.MOVE_TO_BIN)
         FILTER_ALL -> actions.onFilter(ListFilter.ALL)
         FILTER_STARRED -> actions.onFilter(ListFilter.STARRED)
         FILTER_UNREAD -> actions.onFilter(ListFilter.UNREAD)
         FILTER_UNREAD_MAILS -> actions.onFilter(ListFilter.UNREAD_MAILS)
+        FILTER_READ_MAILS -> actions.onFilter(ListFilter.READ_MAILS)
         FILTER_ATTACHMENTS -> actions.onFilter(ListFilter.ATTACHMENTS)
         FILTER_AUTH_CODES -> actions.onFilter(ListFilter.AUTH_CODES)
         FILTER_AUTH_LINKS -> actions.onFilter(ListFilter.AUTH_LINKS)
@@ -207,10 +231,16 @@ internal fun ColumnScope.ListViewOverflowItems(
     unreadForced: Boolean,
     onPicked: () -> Unit,
 ) {
+    // #2204 one titled section per group, in the toolbar's order: Actions, Filter, Grouping, Rank.
+    var shownGroup: ListViewGroup? = null
     ListViewFunction.entries.forEach { fn ->
+        if (fn.visible(ui) && fn.group != shownGroup) { app.sterna.ui.message.MenuSectionTitle(fn.group.label); shownGroup = fn.group }
         if (fn.visible(ui)) DropdownMenuItem(
             text = { Text(fn.text(ui)) },
-            leadingIcon = { if (fn.isActive(ui)) Icon(Icons.Filled.Check, contentDescription = null) },
+            leadingIcon = {
+                if (fn.group == ListViewGroup.ACTIONS) Icon(fn.chipIcon(), contentDescription = null)
+                else if (fn.isActive(ui)) Icon(Icons.Filled.Check, contentDescription = null)
+            },
             enabled = !(unreadForced && fn == ListViewFunction.FILTER_UNREAD),
             onClick = { fn.run(actions); onPicked() },
         )

@@ -65,15 +65,6 @@ internal object TagPages {
                 ),
                 allId = "sender",
             ),
-            TagRow(
-                "sender-state",
-                listOf(
-                    TagOption("sender-state-all", TagPick.Read(TagReadScope.ALL)),
-                    TagOption("sender-state-unread", TagPick.Read(TagReadScope.UNREAD)),
-                    TagOption("sender-state-read", TagPick.Read(TagReadScope.READ)),
-                ),
-                allId = "sender-state-all",
-            ),
         ),
     )
 

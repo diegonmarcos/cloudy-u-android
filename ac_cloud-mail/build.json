@@ -59,7 +59,7 @@
         "label": "Sender",
         "icon": "person",
         "background": "theme",
-        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). Row 1 is the declared sender categories of the #2180 a___ SENDER family (codes aa..al, zz in ac_cloud-mail's TagPages), row 2 is All | Unread | Read. The first page's id is the route.",
+        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). One row: the declared sender categories of the #2180 a___ SENDER family (codes aa..al, zz in ac_cloud-mail's TagPages). #2204 the State row (All | Unread | Read) is gone: Unread Groups, Unread Mails and Read Mails are filters of the list. The first page's id is the route.",
         "nav_mode": "horizontal_two_rows",
         "pages": [
           {
@@ -131,21 +131,6 @@
             "id": "sender-others",
             "label": "Others",
             "icon": "folder"
-          },
-          {
-            "id": "sender-state-all",
-            "label": "All",
-            "icon": "inbox"
-          },
-          {
-            "id": "sender-state-unread",
-            "label": "Unread",
-            "icon": "mark_email_unread"
-          },
-          {
-            "id": "sender-state-read",
-            "label": "Read",
-            "icon": "mail"
           }
         ],
         "groups": [
@@ -168,16 +153,6 @@
               "sender-education",
               "sender-house",
               "sender-others"
-            ]
-          },
-          {
-            "id": "sender-state",
-            "label": "State",
-            "icon": "mark_email_unread",
-            "pages": [
-              "sender-state-all",
-              "sender-state-unread",
-              "sender-state-read"
             ]
           }
         ]

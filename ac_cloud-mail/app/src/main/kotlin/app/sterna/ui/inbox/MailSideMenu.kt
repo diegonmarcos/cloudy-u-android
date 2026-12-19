@@ -12,6 +12,7 @@ import com.diegonmarcos.superapp.bottomnav.NavGroup
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+import com.diegonmarcos.superapp.bottomnav.effective
 import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
 
 /** The icon (a catalog name of libs:ui-icons) a mailbox of this JMAP [role] is drawn with in the side menu. */
@@ -69,7 +70,7 @@ internal fun mailFolderSection(
  * opens that mailbox, exactly as the drawer row does.
  */
 @Composable
-internal fun MailFolderNav(ui: MailUi, onSelect: (Mailbox) -> Unit, content: @Composable () -> Unit) {
+internal fun MailFolderNav(ui: MailUi, onSelect: (Mailbox) -> Unit, chips: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val context: Context = LocalContext.current
     val folders = androidx.compose.ui.res.stringResource(R.string.home_stat_folders)
     val labels = androidx.compose.ui.res.stringResource(R.string.side_menu_labels)
@@ -77,10 +78,22 @@ internal fun MailFolderNav(ui: MailUi, onSelect: (Mailbox) -> Unit, content: @Co
     val section = remember(ui.visibleMailboxes, folders, labels) {
         mailFolderSection(ui.visibleMailboxes, { mailboxLabel(context, it.role, it.name) }, folders, labels, declared)
     }
-    NavSectionLayout(
-        section = section,
-        selectedId = ui.selectedMailboxId.takeIf { !ui.unified && !ui.unreadView },
-        onSelect = { page -> ui.visibleMailboxes.firstOrNull { it.id == page.id }?.let(onSelect) },
-        content = content,
-    )
+    // #2204 the second block of the top navigation shows the list's Actions and Filters ([chips]); the folders are NOT drawn as a strip any
+    // more. With the side-menu mode they stay beside the list as the tree; in either horizontal mode they are one tap away in the drawer.
+    val store = com.diegonmarcos.superapp.bottomnav.LocalNavModeStore.current ?: com.diegonmarcos.superapp.bottomnav.rememberNavModePrefs()
+    val sideMenu = section.effective(store).rows == SecondRowMode.SideMenu
+    androidx.compose.foundation.layout.Column {
+        chips()
+        if (sideMenu) {
+            NavSectionLayout(
+                section = section,
+                selectedId = ui.selectedMailboxId.takeIf { !ui.unified && !ui.unreadView },
+                onSelect = { page -> ui.visibleMailboxes.firstOrNull { it.id == page.id }?.let(onSelect) },
+                modifier = androidx.compose.ui.Modifier.weight(1f),
+                content = content,
+            )
+        } else {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { content() }
+        }
+    }
 }

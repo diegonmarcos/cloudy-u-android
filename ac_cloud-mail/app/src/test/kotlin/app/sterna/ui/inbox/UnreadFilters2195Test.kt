@@ -15,11 +15,12 @@ class UnreadFilters2195Test {
         assertEquals(names.indexOf("FILTER_UNREAD") + 1, names.indexOf("FILTER_UNREAD_MAILS"))
     }
 
-    @Test fun `choosing one lifts the other and keeps the unrelated filters`() {
-        val v = ListView(filters = setOf(ListFilter.STARRED, ListFilter.UNREAD)).toggled(ListFilter.UNREAD_MAILS)
-        assertEquals(setOf(ListFilter.STARRED, ListFilter.UNREAD_MAILS), v.filters)
-        assertEquals(setOf(ListFilter.STARRED, ListFilter.UNREAD), v.toggled(ListFilter.UNREAD).filters)
-        assertEquals(setOf(ListFilter.STARRED), v.toggled(ListFilter.UNREAD_MAILS).filters)
+    @Test fun `the filters are independent toggles that combine, each on or off by itself (2204)`() {
+        var v = ListView(filters = emptySet())
+        v = v.toggled(ListFilter.STARRED).toggled(ListFilter.UNREAD).toggled(ListFilter.UNREAD_MAILS)
+        assertEquals(setOf(ListFilter.STARRED, ListFilter.UNREAD, ListFilter.UNREAD_MAILS), v.filters)
+        assertEquals(setOf(ListFilter.STARRED, ListFilter.UNREAD_MAILS), v.toggled(ListFilter.UNREAD).filters)
+        assertEquals(setOf(ListFilter.STARRED, ListFilter.UNREAD, ListFilter.UNREAD_MAILS, ListFilter.READ_MAILS), v.toggled(ListFilter.READ_MAILS).filters)
     }
 
     @Test fun `only Unread Mails narrows the shape, Unread Groups is today's behaviour`() {

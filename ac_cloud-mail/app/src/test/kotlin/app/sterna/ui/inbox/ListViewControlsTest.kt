@@ -23,12 +23,13 @@ class ListViewControlsTest {
 
     // -- the order: View mode, Rank, Filter, then Search LAST before the overflow ---------------
 
-    @Test fun `the groups are View mode, Rank, Filter, in that order`() {
+    @Test fun `the groups are Actions, Filter, Grouping, Rank, in that order (2204)`() {
         assertEquals(
-            listOf(ListViewGroup.VIEW_MODE, ListViewGroup.RANK, ListViewGroup.FILTER),
+            listOf(ListViewGroup.ACTIONS, ListViewGroup.FILTER, ListViewGroup.VIEW_MODE, ListViewGroup.RANK),
             ListViewGroup.entries.toList(),
         )
-        assertEquals(listOf(false, false, true), ListViewGroup.entries.map { it.multi })
+        // the filters are the one MULTI-select group
+        assertEquals(listOf(false, true, false, false), ListViewGroup.entries.map { it.multi })
     }
 
     @Test fun `the top bar draws the groups, then Search as the last icon, then the overflow`() {
@@ -48,11 +49,12 @@ class ListViewControlsTest {
     @Test fun `every function is declared once and the overflow walks the whole list`() {
         assertEquals(
             listOf(
-                "GROUP_SUBJECT", "GROUP_SENDER", "GROUP_DOMAIN", "GROUP_NONE",
-                "RANK_NEWEST", "RANK_SENDER", "RANK_SUBJECT",
-                "FILTER_ALL", "FILTER_STARRED", "FILTER_UNREAD", "FILTER_UNREAD_MAILS", "FILTER_ATTACHMENTS",
+                "ACTION_SELECT_ALL", "ACTION_MARK_READ", "ACTION_MARK_UNREAD", "ACTION_IMPORTANT", "ACTION_ARCHIVE", "ACTION_MOVE_TO_BIN",
+                "FILTER_ALL", "FILTER_STARRED", "FILTER_UNREAD", "FILTER_UNREAD_MAILS", "FILTER_READ_MAILS", "FILTER_ATTACHMENTS",
                 "FILTER_AUTH_CODES", "FILTER_AUTH_LINKS", "FILTER_AUTH_ANY",
                 "FILTER_ALERTS", "FILTER_NO_ALERTS", "RESET_DEFAULTS",
+                "GROUP_SUBJECT", "GROUP_SENDER", "GROUP_DOMAIN", "GROUP_NONE",
+                "RANK_NEWEST", "RANK_SENDER", "RANK_SUBJECT",
             ),
             ListViewFunction.entries.map { it.name },
         )
@@ -73,12 +75,13 @@ class ListViewControlsTest {
         val active = ListViewFunction.entries.filter { it.isActive(ui) }.map { it.name }
         assertEquals(listOf("GROUP_SENDER", "RANK_SUBJECT", "FILTER_STARRED", "FILTER_AUTH_LINKS"), active)
         val ran = mutableListOf<String>()
-        val actions = ListViewActions({ ran += "g:$it" }, { ran += "r:$it" }, { ran += "f:$it" })
+        val actions = ListViewActions({ ran += "g:$it" }, { ran += "r:$it" }, { ran += "f:$it" }, onAction = { ran += "a:$it" })
         ListViewFunction.entries.forEach { it.run(actions) }
-        // Reset is not a filter: with no onReset wired it adds nothing here.
-        assertEquals(17, ran.size)
-        assertEquals("g:SUBJECT", ran.first())
-        assertEquals("f:NO_ALERTS", ran.last())
+        // Reset is not a filter: with no onReset wired it adds nothing here. Six actions, eleven filters, four groupings, three ranks.
+        assertEquals(6 + 11 + 4 + 3, ran.size)
+        assertEquals("a:SELECT_ALL", ran.first())
+        assertEquals("r:SUBJECT", ran.last())
+        assertEquals(listOf("a:SELECT_ALL", "a:MARK_READ", "a:MARK_UNREAD", "a:IMPORTANT", "a:ARCHIVE", "a:MOVE_TO_BIN"), ran.take(6))
         var reset = 0
         ListViewFunction.RESET_DEFAULTS.run(ListViewActions({}, {}, {}, onReset = { reset++ }))
         assertEquals(1, reset)
@@ -88,7 +91,7 @@ class ListViewControlsTest {
 
     @Test fun `groups read as active only off their defaults`() {
         val none = ListViewUi.of(ListView(), globalConversation = true, globalSort = SortOrder.DATE_DESC)
-        assertEquals(listOf(false, false, false), ListViewGroup.entries.map { none.groupActive(it) })
+        assertEquals(listOf(false, false, false, false), ListViewGroup.entries.map { none.groupActive(it) })
         val sender = ListViewUi.of(ListView(group = GroupMode.NONE), true, SortOrder.DATE_DESC)
         assertTrue(sender.groupActive(ListViewGroup.VIEW_MODE)); assertFalse(sender.groupActive(ListViewGroup.RANK))
         val rank = ListViewUi.of(ListView(rank = RankMode.SENDER), true, SortOrder.DATE_DESC)

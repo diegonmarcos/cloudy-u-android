@@ -928,7 +928,17 @@ fun InboxScreen(
     // drift, and crossing 1 200 dp would throw away the whole list's state.
     val content: @Composable () -> Unit = {
         // The message list inside the account's folders and labels as the side menu (or rows), per the section's mode (#1189).
-        MailFolderNav(ui, { viewModel.select(it) }) {
+        val chipsUi by viewModel.listViewUi.collectAsStateWithLifecycle()
+        val chipsActions = remember(viewModel) {
+            ListViewActions(
+                onGroup = viewModel::setGroupMode,
+                onRank = viewModel::setRankMode,
+                onFilter = viewModel::toggleListFilter,
+                onReset = viewModel::resetListView,
+                onAction = viewModel::runListAction,
+            )
+        }
+        MailFolderNav(ui, { viewModel.select(it) }, chips = { ListActionFilterChips(if (ui.unreadView) chipsUi.copy(filters = chipsUi.filters + ListFilter.UNREAD) else chipsUi, chipsActions) }) {
         // The list's Scaffold, beside the reading pane when the host decided a split (#103): the
         // pane is a SIBLING of this Scaffold (each takes the status bar once) and lives inside the
         // drawer's envelope. The Scaffold block below is deliberately NOT re-indented.
@@ -1188,6 +1198,7 @@ fun InboxScreen(
                                     onRank = viewModel::setRankMode,
                                     onFilter = viewModel::toggleListFilter,
                                     onReset = viewModel::resetListView,
+                                    onAction = viewModel::runListAction,
                                 )
                             }
                             val shownViewUi = if (ui.unreadView) listViewUi.copy(filters = listViewUi.filters + ListFilter.UNREAD) else listViewUi

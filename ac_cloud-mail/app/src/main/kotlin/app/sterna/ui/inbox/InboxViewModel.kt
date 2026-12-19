@@ -1083,8 +1083,8 @@ class InboxViewModel(
 
     /** #2183 the tag page's Read: the unfolded members of a group show their read mails only. */
     private val readMailsOnly: StateFlow<Boolean> =
-        listView.map { it.read == TagReadScope.READ }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, listView.value.read == TagReadScope.READ)
+        listView.map { it.showsReadMailsOnly() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, listView.value.showsReadMailsOnly())
 
     /** Multi-select mode: which messages are selected (empty + inactive = off). Account-qualified
      *  keys, not bare ids: the unified inbox can show two accounts' same-id rows, and a bare-id
@@ -3379,6 +3379,69 @@ class InboxViewModel(
             displayed = searchState.value.results,
         ).targets
         _selectionAllRead.value = targets.isNotEmpty() && targets.all { it.email.isSeen }
+    }
+
+    /**
+     * #2204 the toolbar's and the chip row's Actions. They act on the selection; with nothing selected, Mark read keeps its old meaning (every
+     * message of the view, [markAllRead]) and every other action first SELECTS what the list shows ([selectAll]), so the selection banner
+     * counts what the next tap will touch: a one-tap Archive or Bin of a whole folder would be a mistake nobody can see coming.
+     */
+    internal fun runListAction(action: ListAction) {
+        val none = _selectedKeys.value.isEmpty()
+        when (action) {
+            ListAction.SELECT_ALL -> selectAll()
+            ListAction.MARK_READ -> if (none) markAllRead() else setSelectedRead(true)
+            ListAction.MARK_UNREAD -> if (none) selectAll() else setSelectedRead(false)
+            ListAction.IMPORTANT -> if (none) selectAll() else setSelectedFlagged(true)
+            ListAction.ARCHIVE -> if (none) selectAll() else archiveSelected()
+            ListAction.MOVE_TO_BIN -> if (none) selectAll() else deleteSelected()
+        }
+    }
+
+    /** The selection read ([seen] true) or unread, keeping the selection: [toggleSelectedRead]'s resolution, with the direction given. */
+    private fun setSelectedRead(seen: Boolean) {
+        val keys = _selectedKeys.value
+        if (keys.isEmpty()) return
+        viewModelScope.launch {
+            val resolved = resolveSelectionTargets(keys = keys, cached = repo.cachedEmailsByIds(keys), displayed = searchState.value.results)
+            val emails = resolved.targets.map { it.email }
+            patchThreadMembersSeen(emails.mapTo(mutableSetOf()) { it.emailKey() }, seen)
+            var failed = resolved.unresolved.size
+            emails.forEach { email ->
+                val credentials = credentialsFor(email)
+                if (credentials == null) { failed++; return@forEach }
+                runCatching { repo.setRead(credentials, email.id, seen) }
+                    .onFailure { failed++; android.util.Log.w("SternaInbox", "setRead (action) failed for ${email.id}", it) }
+            }
+            if (seen) dismissReadNotifications(emails.map { it.emailKey() })
+            _selectionAllRead.value = seen
+            when (bulkOutcome(attempted = keys.size, failed = failed)) {
+                BulkOutcome.NONE -> Unit
+                BulkOutcome.TOTAL -> _message.value = getApplication<Application>().getString(R.string.status_action_failed)
+                BulkOutcome.PARTIAL -> _message.value = getApplication<Application>().getString(R.string.status_action_partly_failed)
+            }
+        }
+    }
+
+    /** The selection starred (the app's "important"), keeping the selection. */
+    private fun setSelectedFlagged(flagged: Boolean) {
+        val keys = _selectedKeys.value
+        if (keys.isEmpty()) return
+        viewModelScope.launch {
+            val resolved = resolveSelectionTargets(keys = keys, cached = repo.cachedEmailsByIds(keys), displayed = searchState.value.results)
+            var failed = resolved.unresolved.size
+            resolved.targets.map { it.email }.forEach { email ->
+                val credentials = credentialsFor(email)
+                if (credentials == null) { failed++; return@forEach }
+                runCatching { repo.setFlagged(credentials, email.id, flagged) }
+                    .onFailure { failed++; android.util.Log.w("SternaInbox", "setFlagged (action) failed for ${email.id}", it) }
+            }
+            when (bulkOutcome(attempted = keys.size, failed = failed)) {
+                BulkOutcome.NONE -> Unit
+                BulkOutcome.TOTAL -> _message.value = getApplication<Application>().getString(R.string.status_action_failed)
+                BulkOutcome.PARTIAL -> _message.value = getApplication<Application>().getString(R.string.status_action_partly_failed)
+            }
+        }
     }
 
     // ---- inline search ----
