@@ -32,6 +32,7 @@
    "fleet-endpoints-android":{"sources":7,"used":"all","reads":{"resources":["values/status_light_description","values/status_light_off","values/status_light_on","values/status_light_unknown","values/status_light_unverifiable"],"assets":[]}},
    "fleet-notify":{"sources":6,"used":["src/main/java/com/diegonmarcos/superapp/core/BackgroundApps.kt","src/main/java/com/diegonmarcos/superapp/core/BackgroundCards.kt","src/main/java/com/diegonmarcos/superapp/core/FleetHost.kt","src/main/java/com/diegonmarcos/superapp/core/FleetNotify.kt","src/main/java/com/diegonmarcos/superapp/core/NotifyCardModel.kt"]},
    "fleetconfig-model":{"sources":9,"used":"all"},
+   "fleetconfigs-logcat":{"sources":7,"used":"all"},
    "fleetconfigs-xray":{"sources":10,"used":"all"},
    "git-core":{"sources":8,"used":[]},
    "git-repos":{"sources":7,"used":[]},
