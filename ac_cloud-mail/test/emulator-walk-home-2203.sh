@@ -31,8 +31,14 @@ adb shell input tap $pt
 sleep 8
 dump home
 adb exec-out screencap -p > "$OUT/home.png" 2>/dev/null || true
+# The tiles are a lazy list: the last ones (Video, Contacts) sit below the fold on a phone screen, so the page is scrolled and dumped again and
+# a tile counts when either frame shows it.
+sz=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${sz%x*}; H=${sz#*x}
+for k in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400; sleep 1; done
+sleep 2
+dump home2
 for want in "Mail" "Alerts" "Video" "Webmail"; do
-  [ "$($UI count "$OUT/home.xml" "$want" 2>/dev/null || echo 0)" -ge 1 ] || fail "Home does not show the section tile '$want' (an exact text of its own)"
+  [ "$(( $($UI count "$OUT/home.xml" "$want" 2>/dev/null || echo 0) + $($UI count "$OUT/home2.xml" "$want" 2>/dev/null || echo 0) ))" -ge 1 ] || fail "Home does not show the section tile '$want' (an exact text of its own)"
 done
 n=$(wc -l < "$OUT/home.texts.txt")
 [ "$n" -ge 8 ] || fail "Home is nearly blank ($n texts on screen)"
