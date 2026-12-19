@@ -1,0 +1,57 @@
+name: emulator-image
+description: >-
+  Install the emulator system image BEFORE android-emulator-runner, with retries, and fail loudly when it is not whole.
+
+# WHY (2026-12-19, #2178). Ship Cloud Nix-on-Droid 50499275108 attempt 1 died in "Boot a clean emulator + probe": the runner's own
+# `sdkmanager --install 'system-images;android-34;google_apis;x86_64'` ended with "Warning: An error occurred while preparing SDK
+# package Google APIs Intel x86_64 Atom System Image: Premature EOF" (a truncated download from Google's repository), the action
+# swallowed it (sdkmanager exits 0 on that warning), the AVD had no image and the step failed on a refused adb port. There was no boot
+# timeout, no snapshot, no KVM problem: the image never arrived. The emulator-boot-timeout stays the action's declared value.
+#
+# WHAT: sdkmanager install of the image, up to `attempts` times with a growing pause, and after each try the image must hold its
+# system.img and source.properties and `sdkmanager --list_installed` must name it; a partial directory is removed before the next
+# try. After the last try it exits 1: a registry that stays down is a red run, never a hidden one. The later action finds the image
+# installed and downloads nothing.
+inputs:
+  api-level:
+    description: Android API level of the image
+    required: true
+  arch:
+    description: ABI of the image
+    default: x86_64
+  target:
+    description: Image flavour (default, google_apis, ...)
+    default: google_apis
+  attempts:
+    description: How many installs to try before failing
+    default: "5"
+runs:
+  using: composite
+  steps:
+    - name: Install the emulator system image (retried, verified)
+      shell: bash
+      env:
+        API: ${{ inputs.api-level }}
+        ARCH: ${{ inputs.arch }}
+        TARGET: ${{ inputs.target }}
+        ATTEMPTS: ${{ inputs.attempts }}
+      run: |
+        set -u
+        root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        sm="$(command -v sdkmanager || true)"; [ -n "$sm" ] || sm="$root/cmdline-tools/latest/bin/sdkmanager"
+        pkg="system-images;android-${API};${TARGET};${ARCH}"
+        dir="$root/system-images/android-${API}/${TARGET}/${ARCH}"
+        n=1
+        while :; do
+          yes | "$sm" --install "$pkg" --channel=0 >/dev/null 2>"${RUNNER_TEMP:-/tmp}/sdkmanager.err"
+          rc=$?
+          if [ "$rc" = 0 ] && ! grep -qiE "premature eof|error occurred while preparing|failed to download" "${RUNNER_TEMP:-/tmp}/sdkmanager.err" \
+             && [ -s "$dir/system.img" ] && [ -s "$dir/source.properties" ] \
+             && "$sm" --list_installed 2>/dev/null | grep -qF "$pkg"; then
+            echo "$pkg installed and whole (attempt $n)"; exit 0
+          fi
+          echo "::warning::attempt $n of $ATTEMPTS: $pkg is not whole (sdkmanager rc=$rc): $(tr '\n' ' ' < "${RUNNER_TEMP:-/tmp}/sdkmanager.err" | cut -c1-300)"
+          rm -rf "$dir"
+          [ "$n" -lt "$ATTEMPTS" ] || { echo "::error title=emulator image::$pkg could not be installed after $ATTEMPTS attempts"; exit 1; }
+          sleep $((n * ${SDK_RETRY_PAUSE:-15})); n=$((n + 1))
+        done

@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """#786 -- the rootfs library ON THE RELEASE is the one the fleet row names, and the verified one.
 
-Usage: cloud-android-rootfs-published-guard.py <app_dir> <variant> [--verified-sha256 FILE]
+Usage: cloud-android-rootfs-published-guard.py <app_dir> <variant> [--verified-sha256 FILE | --no-verified-tree] [--probe-mirror]
+
+--probe-mirror: download the live companion into a temp dir exactly as the ship's mirror step does (marked .mirrored), judge it
+like a mirrored lib, publish nothing (CI proof of the mirror path against the real release).
+
+--no-verified-tree: this app has no rootfs job whose tree the lib must carry (Cloud Nix-on-Droid: its bootstrap is the #618 artifact, built by
+build-nixdroid-bootstrap.yml and sha256-gated inside the lib); check 2 then compares the lib with the release only.
 
 A phone reported #771's rootfs "not in the published lib" while CI said the tree had been
 verified 16/16 and the fleet row had moved. Every link of that chain was green on its own and
@@ -98,7 +104,7 @@ def load(path):
 MIRROR_MARKER = ".mirrored"
 
 
-def judge_built(local, live, digest, sidecar, verified, mirrored, asset):
+def judge_built(local, live, digest, sidecar, verified, mirrored, asset, tree_verified=True):
     """The failures of a lib APK sitting in dist/. Built by this run: it must be what the release serves AND carry the payload the
     rootfs job verified. MIRRORED (the ship step that publishes the GHCR package downloaded the already released asset because its
     inputs did not move, and marked it <asset>.mirrored): those bytes were built by an EARLIER run, so this run's verified digest is
@@ -112,6 +118,8 @@ def judge_built(local, live, digest, sidecar, verified, mirrored, asset):
     if mirrored:
         if not local.get("sha256") or local.get("sha256") != live.get("sha256"):
             failures.append("the mirrored APK embeds payload %s, the release declares %s" % (local.get("sha256"), live.get("sha256")))
+    elif not tree_verified:
+        pass
     elif not verified:
         failures.append("this run built %s but no verified rootfs digest was handed in (--verified-sha256)" % asset)
     elif local.get("sha256") != verified:
@@ -120,7 +128,10 @@ def judge_built(local, live, digest, sidecar, verified, mirrored, asset):
 
 
 def main(argv):
-    if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--verified-sha256"):
+    no_tree = "--no-verified-tree" in argv
+    probe = "--probe-mirror" in argv
+    argv = [a for a in argv if a not in ("--no-verified-tree", "--probe-mirror")]
+    if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--verified-sha256") or (no_tree and len(argv) != 2):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
     app, variant = argv[0].rstrip("/"), argv[1]
@@ -146,6 +157,14 @@ def main(argv):
                         "one rootfs and handed another" % (asset, live.get("version"), row_id, row["version_name"]))
 
     built = os.path.join(ROOT, app, "dist", asset)
+    if probe:
+        import tempfile
+        built = os.path.join(tempfile.mkdtemp(prefix="mirror-probe-"), asset)
+        with urllib.request.urlopen(url, timeout=600) as r, open(built, "wb") as out:
+            for block in iter(lambda: r.read(1 << 20), b""):
+                out.write(block)
+        open(built + MIRROR_MARKER, "w").close()
+        print("probe  downloaded %s (%d bytes) as the mirror step does; nothing is published" % (asset, os.path.getsize(built)))
     if os.path.isfile(built):
         local = manifest(built)
         digest = sha256(built)
@@ -157,7 +176,7 @@ def main(argv):
             with open(verified_file, encoding="utf-8") as f:
                 verified = f.read().split()[0]
             print("tested %s (the tree verify-rootfs.sh ran)" % verified)
-        failures += judge_built(local, live, digest, sidecar, verified, mirrored, asset)
+        failures += judge_built(local, live, digest, sidecar, verified, mirrored, asset, not no_tree)
     else:
         print("built  nothing this run (companion gate skipped): only the live asset vs the row is judged")
 

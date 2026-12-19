@@ -438,6 +438,8 @@ jobs:
           if [ "$code" = 200 ]; then echo "$pkg is already anonymously pullable"; exit 0; fi
           mkdir -p ac_cloud-nix-on-droid/dist
           gh release download latest -p Cloud-Lib-Rootfs-Nixdroid.apk -D ac_cloud-nix-on-droid/dist --clobber
+          # the bytes are an EARLIER run's: the published-rootfs guard compares them with the release, not with a tree this run verified
+          : > ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk.mirrored
 
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
         if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') != '' }}
@@ -453,6 +455,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+
+      # #2178 parity with ac_cloud-termux (#786): the live companion's rootfs-lib.json version must be the fleet row's version_name, and a lib this
+      # run built or mirrored must be exactly what the release serves. Runs on EVERY run, gate-skipped included. Nix-on-Droid has no rootfs job
+      # (its bootstrap is the #618 artifact, sha256-gated inside the lib), hence --no-verified-tree.
+      - name: "Test → the published rootfs lib is the fleet row's"
+        run: |
+          bash 1_cicd/src/scripts/test/rootfs-published-guard.test.sh
+          python3 1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py "$WORK_DIR" "${{ matrix.abi }}" --no-verified-tree
 
   # ── the APKs both legs produced agree (#636) ───────────────────────────
   # Read from the APKs themselves, not from the stamp that should have made

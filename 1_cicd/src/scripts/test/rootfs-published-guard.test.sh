@@ -5,10 +5,11 @@
 # a built one stays judged against the verified tree. No network.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-python3 -I - "$ROOT/1_cicd/src/scripts/cloud-android-rootfs-published-guard.py" "$ROOT/1_cicd/src/cicd/ship-cloud-termux.yml" <<'PY'
+python3 -I - "$ROOT/1_cicd/src/scripts/cloud-android-rootfs-published-guard.py" "$ROOT/1_cicd/src/cicd/ship-cloud-termux.yml" "$ROOT/1_cicd/src/cicd/ship-cloud-nix-on-droid.yml" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("rg", sys.argv[1]); rg = importlib.util.module_from_spec(spec); spec.loader.exec_module(rg)
 yml = open(sys.argv[2]).read()
+nix = open(sys.argv[3]).read()
 fails = 0
 def ok(c, m):
     global fails
@@ -28,6 +29,11 @@ ok(j(mirrored=False, verified=None) != [], "R7 mutant: a built lib with no verif
 ok(j(local=dict(live, sha256=None)) != [], "R8 mutant: a mirrored APK embedding no payload digest is red")
 ok(rg.MIRROR_MARKER == ".mirrored" and ": > ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk.mirrored" in yml, "R9 the ship marks the downloaded companion as mirrored")
 ok(": > ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk.mirrored" not in yml.replace(": > ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk.mirrored", "", 1), "R9 only the download step marks it (a built lib is never marked)")
+ok(j(mirrored=False, verified=None, tree_verified=False) == [], "N1 Nix-on-Droid (no rootfs job): a built lib equal to the release is green without a verified digest")
+ok(j(mirrored=False, verified=None, tree_verified=False, local=dict(live, version="other")) != [], "N2 mutant: Nix-on-Droid's built lib that is not what the release serves is red")
+ok(j(mirrored=False, verified=None, tree_verified=False, sidecar="0" * 64) != [], "N3 mutant: Nix-on-Droid's built lib whose sidecar differs is red")
+ok(": > ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk.mirrored" in nix and "--no-verified-tree" in nix and "cloud-android-rootfs-published-guard.py" in nix,
+   "N4 the Nix-on-Droid ship marks its mirror and runs the same guard (parity with Terminal)")
 print("== RESULT(#2178 rootfs published guard): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)
 PY

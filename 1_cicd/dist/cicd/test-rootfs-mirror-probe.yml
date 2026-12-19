@@ -1,0 +1,45 @@
+# ╔═══════════════════════════════════════════════════════════════════════╗
+# ║ Test → rootfs mirror probe (the mirror path against the real release)  ║
+# ║                                                                        ║
+# ║ #2178 A Terminal / Nix-on-Droid ship only MIRRORS its companion rootfs ║
+# ║ lib to GHCR when the package is absent, which is once. This runs that  ║
+# ║ path for real and publishes nothing: it downloads the live companion   ║
+# ║ APK of each app exactly as the ship's mirror step does (marked         ║
+# ║ .mirrored), and judges it with the published-rootfs guard (manifest    ║
+# ║ and payload against the release, bytes against the release's .sha256,  ║
+# ║ version against the fleet row). Unit cases and mutants:                ║
+# ║ 1_cicd/src/scripts/test/rootfs-published-guard.test.sh.                ║
+# ╚═══════════════════════════════════════════════════════════════════════╝
+name: "Test → rootfs mirror probe (live release, nothing published)"
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "1_cicd/src/scripts/cloud-android-rootfs-published-guard.py"
+      - "1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py"
+      - "1_cicd/src/scripts/test/rootfs-published-guard.test.sh"
+      - ".github/workflows/test-rootfs-mirror-probe.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-rootfs-mirror-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: "Mirror probe: ${{ matrix.app }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ac_cloud-termux, ac_cloud-nix-on-droid]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test → the guard's cases and mutants
+        run: bash 1_cicd/src/scripts/test/rootfs-published-guard.test.sh
+      - name: Probe → the live companion, downloaded as the mirror step does, judged as a mirrored lib
+        run: python3 1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py "${{ matrix.app }}" arm64 --probe-mirror
