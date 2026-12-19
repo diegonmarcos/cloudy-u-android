@@ -120,7 +120,10 @@ class FleetEndpointWiring(
             }
             val old = store.get(acc.id)
             val pinned = old?.policyPinned == true
-            store.put(acc.id, AccountEndpoint(acc.username, entry.mesh, entry.public, if (pinned) old!!.policy else entry.policy, pinned, bearer.trim(), now))
+            // #2203 a sync that publishes NO bearer (the door answered ok but granted none) must not erase the one already stored: with it gone the
+            // public route reaches the edge gate with nothing, and the gate answers its Authelia redirect (read as a 401) on every request.
+            val kept = bearer.trim().ifBlank { old?.bearer.orEmpty() }
+            store.put(acc.id, AccountEndpoint(acc.username, entry.mesh, entry.public, if (pinned) old!!.policy else entry.policy, pinned, kept, now))
             applied++
         }
         wire(accounts)
