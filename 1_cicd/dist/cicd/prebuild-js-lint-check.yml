@@ -13,6 +13,7 @@ on:
       - "1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh"
       - "ac_cloud-chat/**"
       - "ac_cloud-code/**"
+      - "ac_cloud-notes/**"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   schedule:
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ac_cloud-chat, ac_cloud-code]
+        app: [ac_cloud-chat, ac_cloud-code, ac_cloud-notes]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -45,6 +46,6 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.2
       - name: The pinned tool over the app, against the shrink-only baseline
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh ${{ matrix.app }}

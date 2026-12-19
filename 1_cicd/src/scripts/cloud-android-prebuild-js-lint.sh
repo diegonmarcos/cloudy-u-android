@@ -19,6 +19,7 @@ cd "$ROOT/$APP"
 case "$tool" in
     biome)  npx --yes "@biomejs/biome@$ver" lint --max-diagnostics=none --colors=off . > "$OUT/raw.txt" 2>&1 || true ;;
     eslint) npx --no-install eslint --ignore-pattern node_modules --format json . > "$OUT/raw.json" 2> "$OUT/err.txt" || true ;;
+    oxlint) yarn oxlint -f json . > "$OUT/raw.json" 2> "$OUT/err.txt" || true ;;
     *) echo "::error::$APP: unknown js lint tool '$tool'"; exit 1 ;;
 esac
 python3 - "$tool" "$OUT" "$APP" <<'PY'
@@ -30,6 +31,13 @@ if tool == "biome":
     if "Checked " not in txt:   # biome ends with "Checked N files in Xms"
         print("::error::biome did not complete\n" + txt[-1500:]); sys.exit(1)
     found = re.findall(r":\d+:\d+ (lint/[\w/]+)", txt)
+elif tool == "oxlint":
+    try:
+        res = json.load(open(out + "/raw.json"))
+    except Exception:
+        print("::error::oxlint did not produce JSON\n" + open(out + "/err.txt").read()[-1500:]); sys.exit(1)
+    for d in (res.get("diagnostics", []) if isinstance(res, dict) else res):
+        found.append(d.get("code") or "unnamed")
 elif tool == "eslint":
     try:
         res = json.load(open(out + "/raw.json"))

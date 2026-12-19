@@ -376,7 +376,8 @@
         "1_cicd/src/data/lint-js.json",
         "1_cicd/src/data/lint-js-baseline.json",
         "ac_cloud-code/**",
-        "ac_cloud-chat/**"
+        "ac_cloud-chat/**",
+        "ac_cloud-notes/**"
       ]
     }
   }

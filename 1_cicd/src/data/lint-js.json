@@ -1,5 +1,5 @@
 {
- "_doc": "#2208 P1c: the JS/TS lint stack for apps whose build is not a plain compile. js[app]: tool (biome | eslint), version (the one the app's package.json pins), install (a command run first when the tool needs the app's dependencies). Run by cloud-android-prebuild-js-lint.sh in prebuild-js-lint-check.yml (PROVING: not in any ship until its baseline is learned and green there). notes (oxlint with jsPlugins: needs the whole AFFiNE yarn workspace installed) and office (no JS) stay pending.",
+ "_doc": "#2208 P1c: the JS/TS lint stack for apps whose build is not a plain compile. js[app]: tool (biome | eslint), version (the one the app's package.json pins), install (a command run first when the tool needs the app's dependencies). Run by cloud-android-prebuild-js-lint.sh in prebuild-js-lint-check.yml (PROVING: not in any ship until its baseline is learned and green there). notes (oxlint with its jsPlugins) runs after the AFFiNE yarn workspace install; office (no JS) stays pending.",
  "js": {
   "ac_cloud-code": {
    "tool": "biome",
@@ -8,6 +8,10 @@
   "ac_cloud-chat": {
    "tool": "eslint",
    "install": "npm ci --ignore-scripts --no-audit --no-fund"
+  },
+  "ac_cloud-notes": {
+   "tool": "oxlint",
+   "install": "corepack enable && yarn install --immutable --mode=skip-build"
   }
  }
 }
