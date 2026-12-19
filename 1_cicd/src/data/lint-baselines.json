@@ -299,7 +299,7 @@
   },
   "ac_cloud-mail": {
    "detekt:InstanceOfCheckForException": 19,
-   "ktlint:no-unused-imports": 111
+   "ktlint:no-unused-imports": 101
   },
   "ac_cloud-matrix": {
    "detekt:NotImplementedDeclaration": 84,
