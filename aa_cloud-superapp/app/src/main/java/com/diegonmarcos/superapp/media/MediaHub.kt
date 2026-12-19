@@ -136,7 +136,7 @@ object MediaHub {
 
     // ── transport ───────────────────────────────────────────────────────────────────────────────────────────────
 
-    enum class Action { PLAY_PAUSE, PLAY, PAUSE, NEXT, PREV, SEEK, OPEN, SHUFFLE_ON, SHUFFLE_OFF }
+    enum class Action { PLAY_PAUSE, PLAY, PAUSE, NEXT, PREV, SEEK, OPEN, SHUFFLE_ON, SHUFFLE_OFF, REPEAT_OFF, REPEAT_ONE, REPEAT_ALL }
 
     /** How an action was delivered. */
     enum class Route { CONTROLLER, RESUME_LAST, MEDIA_KEY, LAUNCH, NONE }
@@ -149,7 +149,8 @@ object MediaHub {
     fun route(action: Action, hasController: Boolean, hasLast: Boolean): Route = when {
         hasController -> Route.CONTROLLER
         action == Action.OPEN -> if (hasLast) Route.LAUNCH else Route.NONE
-        action == Action.SEEK || action == Action.SHUFFLE_ON || action == Action.SHUFFLE_OFF -> Route.NONE
+        action == Action.SEEK || action == Action.SHUFFLE_ON || action == Action.SHUFFLE_OFF ||
+            action == Action.REPEAT_OFF || action == Action.REPEAT_ONE || action == Action.REPEAT_ALL -> Route.NONE
         (action == Action.PLAY || action == Action.PLAY_PAUSE) && hasLast -> Route.RESUME_LAST
         else -> Route.MEDIA_KEY
     }
@@ -188,6 +189,8 @@ object MediaHub {
     /** The transport calls the card makes, as an interface so a test can record them (the real one wraps a MediaController). */
     internal interface Transport {
         fun play(); fun pause(); fun next(); fun prev(); fun seekTo(ms: Long); fun shuffle(on: Boolean)
+        /** #2205 set the player's repeat mode (default: not supported, a test double need not implement it). */
+        fun repeat(mode: Repeat) {}
     }
 
     /** Pure: one [action] -> the right transport call. Play-pause follows [playing]; seek never goes below 0. */
@@ -201,6 +204,9 @@ object MediaHub {
             Action.SEEK -> t.seekTo(seekMs.coerceAtLeast(0))
             Action.SHUFFLE_ON -> t.shuffle(true)
             Action.SHUFFLE_OFF -> t.shuffle(false)
+            Action.REPEAT_OFF -> t.repeat(Repeat.OFF)
+            Action.REPEAT_ONE -> t.repeat(Repeat.ONE)
+            Action.REPEAT_ALL -> t.repeat(Repeat.ALL)
             Action.OPEN -> open()
         }
     }
@@ -212,10 +218,33 @@ object MediaHub {
         override fun next() = t.skipToNext()
         override fun prev() = t.skipToPrevious()
         override fun seekTo(ms: Long) = t.seekTo(ms)
+        override fun repeat(mode: Repeat) = compat(ctx, c).transportControls.setRepeatMode(mode.compat)
         // setShuffleMode lives on the compat controls (the platform one only has it from API 33).
         override fun shuffle(on: Boolean) = compat(ctx, c).transportControls.setShuffleMode(
             if (on) android.support.v4.media.session.PlaybackStateCompat.SHUFFLE_MODE_ALL else android.support.v4.media.session.PlaybackStateCompat.SHUFFLE_MODE_NONE)
     }
+
+    /** #2205 The repeat button's three states. A tap cycles repeat one -> repeat all -> repeat off (from off it goes to one). */
+    enum class Repeat {
+        OFF, ONE, ALL;
+        fun next(): Repeat = when (this) { OFF -> ONE; ONE -> ALL; ALL -> OFF }
+        fun action(): Action = when (this) { OFF -> Action.REPEAT_OFF; ONE -> Action.REPEAT_ONE; ALL -> Action.REPEAT_ALL }
+        /** PlaybackStateCompat.REPEAT_MODE_* value. */
+        val compat: Int get() = when (this) { OFF -> 0; ONE -> 1; ALL -> 2 }
+        companion object {
+            /** A session's repeat mode (REPEAT_MODE_NONE 0, ONE 1, ALL 2, GROUP 3) as the button's state; null = not published / invalid. */
+            fun fromCompat(mode: Int?): Repeat? = when (mode) { 0 -> OFF; 1 -> ONE; 2, 3 -> ALL; else -> null }
+        }
+    }
+
+    /** PlaybackStateCompat.ACTION_SET_REPEAT_MODE: the session advertises that it takes a repeat mode. */
+    const val ACTION_SET_REPEAT_MODE = 262144L
+
+    /** Pure: does the player take a repeat mode? It advertises the action, or already publishes a mode. */
+    fun repeatSupported(actions: Long?, published: Repeat?): Boolean = published != null || ((actions ?: 0L) and ACTION_SET_REPEAT_MODE) != 0L
+
+    /** The session's repeat mode when it publishes one (null = unknown). Binder read: call off the main thread. */
+    fun repeatOf(ctx: Context, c: MediaController): Repeat? = Repeat.fromCompat(runCatching { compat(ctx, c).repeatMode }.getOrNull())
 
     private fun compat(ctx: Context, c: MediaController) =
         android.support.v4.media.session.MediaControllerCompat(ctx, android.support.v4.media.session.MediaSessionCompat.Token.fromToken(c.sessionToken))

@@ -48,9 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
@@ -105,14 +105,17 @@ internal data class MediaCardUi(
     val live: Boolean, val playing: Boolean,
     val routeIcon: Int = R.drawable.ic_route_speaker, val routeLabel: String = "", val volume: String = "",
     val positionMs: Long = 0L, val durationMs: Long = 0L,
-    val shuffleOn: Boolean = false, val liked: Boolean = false, val likeSupported: Boolean = false,
+    val shuffleOn: Boolean = false,
+    /** #2205 the player's repeat mode and, when it takes none, why the button is disabled. */
+    val repeat: MediaHub.Repeat = MediaHub.Repeat.OFF, val repeatReason: String? = null,
+    val liked: Boolean = false, val likeSupported: Boolean = false,
     val accessReason: String? = null,
     val sessions: List<MediaHub.Session> = emptyList(), val currentKey: String? = null, val targetKey: String? = null,
 )
 
 internal class MediaCardActions(
     val onPrev: () -> Unit = {}, val onPlay: () -> Unit = {}, val onNext: () -> Unit = {},
-    val onSeek: (Long) -> Unit = {}, val onShuffle: () -> Unit = {}, val onLike: () -> Unit = {},
+    val onSeek: (Long) -> Unit = {}, val onShuffle: () -> Unit = {}, val onRepeat: () -> Unit = {}, val onLike: () -> Unit = {},
     val onPickSession: (String) -> Unit = {},
 )
 
@@ -120,7 +123,7 @@ private val SHADOW = TextStyle(shadow = Shadow(Color.Black, Offset(0f, 2f), 4f))
 private val BLUE = Color(0xFF8AB4F8)
 private val CHIP = Color(0x33FFFFFF)
 
-/** The whole Samsung-style media card (rounded 28dp, blurred art, device + output switch, title line, wavy seek bar, controls). */
+/** The whole Samsung-style media card (rounded 28dp, sharp art, device + output switch, title line, wavy seek bar, controls). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MediaCardBody(ctx: Context, ui: MediaCardUi, on: MediaCardActions, close: () -> Unit) {
@@ -133,10 +136,13 @@ internal fun MediaCardBody(ctx: Context, ui: MediaCardUi, on: MediaCardActions, 
         .clip(shape).background(Color.Black).border(1.dp, Color(0x33FFFFFF), shape).testTag("music:card")) {
         ui.art?.let {
             Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(24.dp).testTag("music:art"))
+                modifier = Modifier.fillMaxSize().testTag("music:art"))
         }
-        // Dark scrim over the blurred art so the white text stays readable; heavier when it is only the last session.
-        Box(Modifier.fillMaxSize().background(Color(if (ui.dimmed) 0xCC000000 else 0xA6000000)).testTag(if (ui.dimmed) "music:dimmed" else "music:scrim"))
+        // #2205 The art is drawn SHARP (cropped to fill, no blur); a vertical scrim keeps the white text legible: light over the picture,
+        // darker behind the title, seek bar and controls at the bottom; heavier when it is only the last session.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            if (ui.dimmed) listOf(Color(0x99000000), Color(0xCC000000)) else listOf(Color(0x1A000000), Color(0x59000000), Color(0xB3000000))))
+            .testTag(if (ui.dimmed) "music:dimmed" else "music:scrim"))
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
             // Top: the output device (small, white), the session volume, the output-switch icon.
             Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -242,7 +248,7 @@ private fun WavyLine(played: Float, playing: Boolean, modifier: Modifier) {
     }
 }
 
-/** Shazam | heart | prev | play/pause | next | shuffle. Prev, play and next sit in translucent round chips; the rest are bare. */
+/** Shazam | heart | prev | play/pause | next | shuffle | repeat. Prev, play and next sit in translucent round chips; the rest are bare. */
 @Composable
 private fun ControlRow(ctx: Context, ui: MediaCardUi, on: MediaCardActions, close: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -265,7 +271,20 @@ private fun ControlRow(ctx: Context, ui: MediaCardUi, on: MediaCardActions, clos
         Chip(android.R.drawable.ic_media_next, MusicBadgeLayout.TRANSPORT_DP, "music:next", on.onNext)
         Spacer(Modifier.width(6.dp))
         Glyph(R.drawable.ic_shuffle, MusicBadgeLayout.SIDE_DP, "music:shuffle", if (ui.shuffleOn) BLUE else Color.White, onClick = on.onShuffle)
+        Spacer(Modifier.width(6.dp))
+        // #2205 Repeat: one tap repeats this track, the next repeats all, the next turns it off; the glyph follows the player's state.
+        // A player that takes no repeat mode: the button is dimmed, does nothing, and a tap says why.
+        Glyph(repeatIcon(ui.repeat), MusicBadgeLayout.SIDE_DP, "music:repeat", if (ui.repeat == MediaHub.Repeat.OFF) Color.White else BLUE,
+            alpha = if (ui.repeatReason == null) 1f else 0.35f,
+            onClick = if (ui.repeatReason == null) on.onRepeat else { { android.widget.Toast.makeText(ctx, ui.repeatReason, android.widget.Toast.LENGTH_SHORT).show() } })
     }
+}
+
+/** #2205 The repeat glyph per state: repeat-one, repeat (all), repeat-off. */
+internal fun repeatIcon(r: MediaHub.Repeat): Int = when (r) {
+    MediaHub.Repeat.ONE -> R.drawable.ic_repeat_one
+    MediaHub.Repeat.ALL -> R.drawable.ic_repeat
+    MediaHub.Repeat.OFF -> R.drawable.ic_repeat_off
 }
 
 @Composable

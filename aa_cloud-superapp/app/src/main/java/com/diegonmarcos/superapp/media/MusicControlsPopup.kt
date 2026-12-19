@@ -211,6 +211,8 @@ internal fun MusicControlsCard(ctx: Context, initialController: MediaController?
         }.getOrDefault(false))
     }
     var shuffle by remember(controller) { mutableStateOf(false) }
+    var repeat by remember(controller) { mutableStateOf(MediaHub.Repeat.OFF) }
+    var repeatReason by remember(controller) { mutableStateOf<String?>(null) }
     val like = remember(controller, snap.playing) { controller?.let { MediaHub.likeOf(it) } ?: MediaHub.Like.None }
 
     // The ticker: position (extrapolated while playing), duration, route, volume and the session's shuffle state, every 500 ms.
@@ -233,6 +235,11 @@ internal fun MusicControlsCard(ctx: Context, initialController: MediaController?
                 r?.let { routeState.value = it }
                 volume = v
                 sh?.let { shuffle = it }
+                // #2205 the player's repeat mode, read back every second: a change made in the player itself shows here
+                val rp = withContext(Dispatchers.IO) { MediaHub.repeatOf(ctx, c) }
+                rp?.let { repeat = it }
+                repeatReason = if (MediaHub.repeatSupported(c.playbackState?.actions, rp)) null else "${c.packageName.substringAfterLast('.')} does not support repeat"
+
             }
             delay(500L)
         }
@@ -250,7 +257,7 @@ internal fun MusicControlsCard(ctx: Context, initialController: MediaController?
         iconPkg = iconPkg, appIcon = icon, live = live, playing = snap.playing,
         routeIcon = routeState.value.icon, routeLabel = routeState.value.label, volume = volume,
         positionMs = if (live) nowPos else (last?.positionMs ?: 0L), durationMs = if (live) duration else (last?.durationMs ?: 0L),
-        shuffleOn = shuffle, liked = faved, likeSupported = like.supported,
+        shuffleOn = shuffle, repeat = repeat, repeatReason = repeatReason, liked = faved, likeSupported = like.supported,
         accessReason = if (!live && hub.access == MediaHub.Access.MISSING) hub.reason else null,
         sessions = if (hub.sessions.size > 1) hub.sessions else emptyList(),
         currentKey = controller?.let(MediaHub::keyOf), targetKey = hub.targetKey,
@@ -267,6 +274,10 @@ internal fun MusicControlsCard(ctx: Context, initialController: MediaController?
         onShuffle = {
             shuffle = !shuffle
             MediaHub.send(ctx, if (shuffle) MediaHub.Action.SHUFFLE_ON else MediaHub.Action.SHUFFLE_OFF, controller)
+        },
+        onRepeat = {
+            repeat = repeat.next()
+            MediaHub.send(ctx, repeat.action(), controller)
         },
         // Favourite (heart): the session's custom like action when it has one, else its heart rating (setRating); the look toggles locally.
         onLike = {
