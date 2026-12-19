@@ -10,8 +10,9 @@ sum() { (cd "$ROOT" && find 1_cicd/dist 1_cicd/src/cicd .github/workflows .githu
 b="$(sum)"
 out="$(cd "$ROOT" && CLOUD_ANDROID_ENGINE_FAULT=after-purge sh build.sh workflow 2>&1)"; rc=$?
 [ "$rc" -ne 0 ] && ok "an injected failure after the purge exits non-zero" || fail "the injected failure did not fail the generator"
-echo "$out" | grep -q "restoring" && ok "the generator says it restored" || fail "no restore message"
+grep -q "restoring" <<< "$out" && ok "the generator says it restored" || fail "no restore message"
 a="$(sum)"
 [ "$a" = "$b" ] && ok "dist, src/cicd and .github are byte-identical after the failed run" || fail "a failed run changed the tree"
-grep -n 'trap _failsafe_restore EXIT' "$E" | head -1 | grep -q . && [ "$(grep -n 'trap _failsafe_restore EXIT' "$E" | head -1 | cut -d: -f1)" -lt "$(grep -n '^rm -rf "\$CICD_DIST/scripts"' "$E" | head -1 | cut -d: -f1)" ] && ok "the fail-safe is installed before the purge" || fail "the fail-safe is not installed before the purge"
+tl="$(grep -n 'trap _failsafe_restore EXIT' "$E" | cut -d: -f1 | head -n1)"; pl="$(grep -n '^rm -rf "\$CICD_DIST/scripts"' "$E" | cut -d: -f1 | head -n1)"
+[ -n "$tl" ] && [ "$tl" -lt "$pl" ] && ok "the fail-safe is installed before the purge" || fail "the fail-safe is not installed before the purge"
 [ "$F" -eq 0 ] && echo "all ok" || { echo "$F failure(s)"; exit 1; }
