@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.cloudc3.pages.PrivateData
+import com.diegonmarcos.cloudc3.pages.PrivateDataLoad
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,11 +51,11 @@ class PrivateDataTest {
         val side = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "private/identities-test.json").apply { parentFile!!.mkdirs() }
         side.delete()
         File(ctx.filesDir, "private/identities-test.json").delete()
-        val none = runCatching { PrivateData.load(ctx, src) { _, _ -> error("offline") } }
+        val none = runCatching { PrivateDataLoad.load(ctx, src) { _, _ -> error("offline") } }
         assertTrue(none.isFailure)
         assertTrue(none.exceptionOrNull()!!.message!!.contains("token"))
         side.writeText(fake)
-        val got = PrivateData.load(ctx, src) { _, _ -> error("offline") }
+        val got = PrivateDataLoad.load(ctx, src) { _, _ -> error("offline") }
         assertEquals(PrivateData.From.SIDELOADED, got.from)
         assertEquals(2, got.identities.size)
         assertFalse(got.identities.any { it.address.isBlank() })

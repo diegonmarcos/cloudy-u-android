@@ -432,7 +432,7 @@ class InfraSectionFragment : KitComposeFragment() {
         }
         InfraSectionScreen(section, slice, live, identities = identities, down = down, measured = remember { com.diegonmarcos.cloudc3.cloud.FleetDownLoad.declared().map { it.name }.toSet() },
             onOpen = { t -> (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked(t) }, onToken = { t ->
-            PrivateData.saveToken(ctx, t)
+            PrivateDataLoad.saveToken(ctx, t)
             scope.launch { identities.refresh(ctx.applicationContext, source) }
         })
     }

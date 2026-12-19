@@ -1,7 +1,7 @@
 {
   "_doc": "#2203 the Kotlin files of ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3 that the wasm page compiles as they are (web/build.gradle.kts copies exactly these into its source set). Every listed file must be wasm-pure (no android, androidx outside compose, java, javax, org.json, R, BuildConfig, Context, String.format, Locale, System) and may only depend on listed files, Kotlin, Compose, kotlinx and the fleet ui-kit / bottomnav (cloud-android-web-shared-guard.py). The list only grows: `count` equals its length and is never lowered. Stage B of #2203 decouples the Android-bound models in place and adds their files here; the wasm page replaces the mock section by section.",
   "root": "app/src/main/java/com/diegonmarcos/cloudc3",
-  "count": 30,
+  "count": 33,
   "files": [
     "cloud/StackAnchors.kt",
     "pages/Alerts.kt",
@@ -32,6 +32,9 @@
     "pages/ActionTaxonomy.kt",
     "pages/ApiProviders.kt",
     "pages/ContainerHosts.kt",
-    "pages/FleetEndpoints.kt"
+    "pages/FleetEndpoints.kt",
+    "pages/HomeLive.kt",
+    "pages/PrivateData.kt",
+    "pages/OrchFlow.kt"
   ]
 }

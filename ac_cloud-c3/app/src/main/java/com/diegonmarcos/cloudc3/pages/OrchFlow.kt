@@ -80,8 +80,8 @@ object OrchFlow {
             fun p(k: String): String? = (o[k] as? JsonPrimitive)?.contentOrNull
             val ts = p("ts") ?: p("timestamp") ?: p("at") ?: ""
             val ms: Long = ts.toLongOrNull()?.let { if (it < 100_000_000_000L) it * 1000 else it }
-                ?: runCatching { java.time.Instant.parse(ts).toEpochMilli() }
-                    .recoverCatching { java.time.LocalDateTime.parse(ts.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+                ?: runCatching { kotlin.time.Instant.parse(ts).toEpochMilliseconds() }
+                    .recoverCatching { kotlin.time.Instant.parse(ts.replace(' ', 'T') + "Z").toEpochMilliseconds() }
                     .getOrDefault(0L)
             val ok = p("success")?.let { it == "true" || it == "1" } ?: (p("status") == "success")
             Deploy(ms, p("service").orEmpty(), p("step").orEmpty(), ok, p("duration_ms")?.toLongOrNull() ?: 0L, p("output").orEmpty())

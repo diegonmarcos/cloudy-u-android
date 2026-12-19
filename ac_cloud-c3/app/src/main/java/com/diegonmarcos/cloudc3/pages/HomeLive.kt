@@ -1,28 +1,12 @@
 package com.diegonmarcos.cloudc3.pages
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.DaguRunsFeed
-import com.diegonmarcos.cloudc3.cloud.DaguRunsFeedLoad
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
-import com.diegonmarcos.cloudc3.cloud.GitHubFeedLoad
 import com.diegonmarcos.cloudc3.cloud.StatusLight
-import com.diegonmarcos.cloudc3.cloud.StatusLightAndroid
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlin.time.Clock.System as ClockSystem
 
 /**
  * #1969 Home: one dense row per declared section and page with a live summary and a light; a tap opens the page.
@@ -56,7 +40,7 @@ object HomeLive {
     data class Row(val section: String, val page: String?, val depth: Int, val label: String, val source: String, val target: String, val reading: Reading)
 
     fun parse(text: String): Decl {
-        val o = Declarations.element(text) as? kotlinx.serialization.json.JsonObject ?: return Decl()
+        val o = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text) }.getOrNull() as? kotlinx.serialization.json.JsonObject ?: return Decl()
         fun map(k: String) = (o[k] as? kotlinx.serialization.json.JsonObject)?.mapNotNull { (a, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { a to it } }?.toMap().orEmpty()
         return Decl((o["default"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "declared", map("section_rows"), map("section_pages"), map("pages"))
     }
@@ -116,7 +100,7 @@ object HomeLive {
         "stores_runs" -> unread(i.runs, "GitHub runs") ?: (i.runs as Live.Ok).value.let { r ->
             if (r.isEmpty()) Reading(StatusLight.State.UNKNOWN, "no run among the latest")
             else { val bad = r.count { it.conclusion == "failure" }
-                Reading(if (bad > 0) StatusLight.State.OFF else StatusLight.State.ON, "last ${r.size} runs: $bad failing, newest ${GitHubFeed.ago(System.currentTimeMillis() - r.first().tsMillis)} ago") }
+                Reading(if (bad > 0) StatusLight.State.OFF else StatusLight.State.ON, "last ${r.size} runs: $bad failing, newest ${GitHubFeed.ago(ClockSystem.now().toEpochMilliseconds() - r.first().tsMillis)} ago") }
         }
         "dagu_runs" -> unread(i.dagu, "Dagu runs") ?: (i.dagu as Live.Ok).value.let { r ->
             if (r.isEmpty()) Reading(StatusLight.State.UNKNOWN, "no run recorded")
@@ -141,45 +125,4 @@ object HomeLive {
 
 object HomeTags {
     fun row(section: String, page: String?) = "home_row_${section}_${page ?: "section"}"
-}
-
-/** The rows, dense, one line each: light glyph, label, summary. A tap hands the row's target (a tab id or `page:c3/<id>`) to [onOpen]. */
-@Composable
-fun ColumnScope.HomePagesCard(rows: List<HomeLive.Row>, onOpen: (String) -> Unit) {
-    val ctx = LocalContext.current
-    val p = LocalKitPalette.current
-    C3Card {
-        Text("Pages", color = p.accent, style = MaterialTheme.typography.titleMedium)
-        rows.forEach { r ->
-            val colour = r.reading.light?.let { Color(StatusLightAndroid.colour(ctx, it)) } ?: p.textSecondary
-            val glyph = r.reading.light?.let { StatusLight.glyph(it) } ?: "-"
-            Text("$glyph ${r.label} - ${r.reading.text}", color = if (r.page == null) p.accent else colour, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().padding(start = (r.depth * 10).dp, top = 3.dp, bottom = 3.dp).clickable { onOpen(r.target) }.testTag(HomeTags.row(r.section, r.page)))
-        }
-    }
-}
-
-/** Reads the Home sources the pages already read (GitHubFeed, DaguRunsFeed, OpsLive, the mail stack answer); each failure keeps its reason. FleetDown is read by the Home page itself. */
-object HomeLiveLoader {
-    suspend fun load(ctx: android.content.Context, release: TopologyModel.ReleaseSource?): HomeLive.Inputs {
-        val src = ApiFleetLive(ctx)
-        val runs: HomeLive.Live<List<GitHubFeed.Run>> = if (release == null) HomeLive.Live.Failed("ui.topology.release is not declared") else {
-            val feed = GitHubFeedLoad.runs(ctx, release.owner, release.repo, perPage = 30)
-            val r = feed.items.filter { it.name.contains(release.workflow, ignoreCase = true) }.take(8)
-            if (feed.status != GitHubFeed.Status.OK && r.isEmpty()) HomeLive.Live.Failed(if (feed.status == GitHubFeed.Status.RATE_LIMITED) "GitHub rate limit reached" else "GitHub unreachable") else HomeLive.Live.Ok(r)
-        }
-        val dagu: HomeLive.Live<List<DaguRunsFeed.Run>> = runCatching {
-            val prefs = com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx)
-            DaguRunsFeedLoad.recentRuns(prefs.serverUrl, prefs.bearerToken, 10)
-        }.fold({ HomeLive.Live.Ok(it) }, { HomeLive.Live.Failed(it.message ?: it.javaClass.simpleName) })
-        suspend fun <T> via(path: String, parse: (String) -> T?): HomeLive.Live<T> = when (val r = src.get(path)) {
-            is FleetLive.Result.Body -> parse(r.text)?.let { HomeLive.Live.Ok(it) } ?: HomeLive.Live.Failed("unreadable answer from $path")
-            is FleetLive.Result.Failed -> HomeLive.Live.Failed(r.why)
-        }
-        return HomeLive.Inputs(
-            runs = runs, dagu = dagu,
-            uptime = via(OpsLive.UPTIME_PATH) { OpsLive.parseUptime(it) }, reports = via(OpsLive.REPORTS_PATH) { OpsLive.parseReports(it) },
-            mail = via(Declarations.mailStack.apiPath) { MailStack.parseAnswer(it) },
-        )
-    }
 }
