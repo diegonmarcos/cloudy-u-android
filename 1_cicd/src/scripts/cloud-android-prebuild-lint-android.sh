@@ -28,7 +28,7 @@ echo "lint stage [$APP]: $(( $(date +%s) - t0 )) s"
 if grep -q "Unexpected failure during lint analysis" "${RUNNER_TEMP:-/tmp}/lint-android.log"; then
     echo "::error title=Android Lint [$APP]::Lint crashed (a detector bug), the result is not trustworthy: disable that detector in lint-android.init.gradle"; exit 1
 fi
-n="$(cat "$BASE"/*.xml 2>/dev/null | grep -c '<issue ' || true)"
+n="$(cat "$BASE"/*.xml 2>/dev/null | grep -c '<issue\b' || true)"
 if [ "$MODE" = "--generate" ]; then
     echo "BASELINE-CEILING $APP $n"
     exit 0
