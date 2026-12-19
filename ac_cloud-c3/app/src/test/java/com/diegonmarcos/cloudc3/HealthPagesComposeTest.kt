@@ -201,7 +201,7 @@ class HealthPagesComposeTest {
             compose.waitForIdle()
             compose.onNodeWithTag(HealthPageTags.ROOT).assertExists()
             compose.onNodeWithTag(HealthPageTags.HEADLINE).assertTextEquals(if (p == HealthBoard.SUMMARY) "Not read" else HealthBoard.label(p))
-            compose.onNodeWithTag(HealthPageTags.STAMP).assertTextEquals(if (p == HealthBoard.SEC) "not read" else "reading...")   // #2206 Sec has no source to read
+            compose.onNodeWithTag(HealthPageTags.STAMP).assertTextEquals("reading...")
             compose.onNodeWithTag(HealthPageTags.filter(Tone.UP)).assertTextEquals("Up 0")
             compose.onNodeWithTag(HealthPageTags.filter(Tone.DOWN)).assertTextEquals("Down 0")
         }

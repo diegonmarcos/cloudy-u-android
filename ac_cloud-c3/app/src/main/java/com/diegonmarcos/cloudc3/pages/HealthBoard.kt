@@ -98,6 +98,7 @@ object HealthBoard {
     const val SVC_UPTIME = "/v2/health/services/uptime?hours=24"
     const val WIREGUARD = "/security/wireguard"
     const val SHIP = "/ship/progress?limit=30"
+    const val OPEN = "/alerts/open?since=168h"
     const val REPORTS = "/reports/status"
     const val RUNS = "/reports/runs"
     const val GITHUB = "github:"
@@ -112,12 +113,12 @@ object HealthBoard {
     /** Every source of a page as (label, path); Summary reads the four areas' sources and none of its own. */
     fun sources(page: String, vmIds: List<String>): List<Pair<String, String>> = when (page) {
         INFRA -> listOf("VM poller" to SNAPSHOT, "VM uptime" to VM_UPTIME) + vmIds.map { "disk of $it" to disk(it) } + listOf("WireGuard" to WIREGUARD)
-        NETWORK -> listOf("WireGuard" to WIREGUARD)
-        STORES -> listOf("Ship progress" to SHIP)
+        NETWORK -> listOf("WireGuard" to WIREGUARD, "open alerts" to OPEN)
+        STORES -> listOf("Ship progress" to SHIP, "open alerts" to OPEN)
         WEBS, APPS -> listOf("prober" to CHANNELS)
-        SEC -> emptyList()
+        SEC -> listOf("open alerts" to OPEN)
         CONTAINERS -> vmIds.map { "docker ps of $it" to deployed(it) } + listOf("VM poller" to SNAPSHOT, "container uptime" to SVC_UPTIME)
-        ENGINES -> listOf("report status" to REPORTS, "report runs" to RUNS) +
+        ENGINES -> listOf("report status" to REPORTS, "report runs" to RUNS, "open alerts" to OPEN) +
             EnginesModel.ENGINES.mapNotNull { it.family }.distinct().map { "report $it" to report(it) } + WORKFLOWS.map { "workflow $it" to github(it) }
         SUMMARY -> AREAS.flatMap { sources(it, vmIds) }.distinctBy { it.second }
         else -> emptyList()
@@ -693,21 +694,51 @@ object HealthBoard {
         WEBS, APPS -> serviceRows(i, page)
         CONTAINERS -> containerRows(i)
         SEC -> notReadRows(i, page, "obsv", "Sec").ifEmpty { listOf(Row("sec", SEC, Tone.UNKNOWN, "Security checks", "not read: the alert layout declares no c3_obsv_sec_* channel")) }
-        ENGINES -> engineRows(i)
+        ENGINES -> engineRows(i) + notReadRows(i, page, "obsv", "Engines")
         else -> emptyList()
     }
 
     const val CHANNELS_GROUP = "Alert channels"
 
-    /**
-     * #2206 One row per alert channel the layout declares for [section] (and Obsv sub-[group]): the check that posts to it has no API route that serves its
-     * state, so it is "not read", never up and never down; the row names the channel it posts to when it fails (errors only, resolved in place).
-     */
-    fun notReadRows(i: In, page: String, section: String, group: String?): List<Row> =
-        i.channels.filter { it.section == section && (group == null || it.group == group) }.sortedBy { it.name }.map { c ->
-            Row("chan:${c.name}", page, Tone.UNKNOWN, c.name, "not read: no API route serves this check's state; it posts to ${c.name} when it fails", "", CHANNELS_GROUP,
-                listOf(Fact("Alert channel", c.name), Fact("Posts", "only on an error; a recovery resolves the original post in place")))
+    /** One alert channel of GET /alerts/open: [status] open / clean / unread (ntfy could not be read), the open [items] with their severity. Times are unix seconds. */
+    data class OpenItem(val key: String, val title: String, val host: String, val severity: String, val since: Long, val count: Int)
+    data class OpenChannel(val channel: String, val status: String, val reason: String, val severity: String, val since: Long, val items: List<OpenItem>)
+    data class OpenAlerts(val readError: String, val channels: Map<String, OpenChannel>)
+
+    /** GET /alerts/open (c3-api): the state the alert layout would post on, per channel. null when [body] is not that answer. */
+    fun parseOpen(body: String): OpenAlerts? {
+        val o = parse(body) as? JsonObject ?: return null
+        if (!o.containsKey("channels")) return null
+        val chans = o.a("channels").map { c ->
+            OpenChannel(c.s("channel"), c.s("status"), c.s("reason"), c.s("severity"), c.l("since") ?: 0L,
+                c.a("items").map { OpenItem(it.s("key"), it.s("title"), it.s("host"), it.s("severity"), it.l("since") ?: 0L, (it.l("count") ?: 1L).toInt()) })
         }
+        return OpenAlerts(o.s("read_error"), chans.associateBy { it.channel })
+    }
+
+    /**
+     * #2206 One row per alert channel the layout declares for [section] (and Obsv sub-[group]), with the state GET /alerts/open serves for it: open = red (critical and error
+     * are Down, a warning Degraded), clean = Up, unread (ntfy could not be read) and a channel the answer does not name are "not read", never up and never down. Red here is exactly
+     * what is open on the channel, i.e. what posted and was not resolved. Without the answer every row says why it is not read.
+     */
+    fun notReadRows(i: In, page: String, section: String, group: String?): List<Row> {
+        val read = i.reads[OPEN]
+        val open = read?.body?.let { parseOpen(it) }
+        return i.channels.filter { it.section == section && (group == null || it.group == group) }.sortedBy { it.name }.map { c ->
+            val ch = open?.channels?.get(c.name)
+            val (tone, reason) = when {
+                open == null -> Tone.UNKNOWN to "not read: ${why(read)}"
+                ch == null -> Tone.UNKNOWN to "not read: the open-alert answer does not name ${c.name}"
+                ch.status == "open" -> (if (ch.severity == "warning") Tone.WARN else Tone.DOWN) to listOf("${ch.items.size} open", ch.items.firstOrNull()?.title.orEmpty(), ch.reason).filter { it.isNotBlank() }.joinToString(" - ")
+                ch.status == "clean" -> Tone.UP to "no open error"
+                else -> Tone.UNKNOWN to "not read: ntfy could not be read" + open.readError.takeIf { it.isNotBlank() }.let { if (it == null) "" else " ($it)" }
+            }
+            Row("chan:${c.name}", page, tone, c.name, reason, ch?.since?.takeIf { it > 0 }?.let { span((i.now / 1000 - it).coerceAtLeast(0)) }.orEmpty(), CHANNELS_GROUP,
+                listOf(Fact("Alert channel", c.name), Fact("State", ch?.status ?: "not read"), Fact("Posts", "only on an error; a recovery resolves the original post in place")) +
+                    (ch?.items.orEmpty().map { Fact("Open ${it.severity}", "${it.title}" + (if (it.host.isNotBlank()) " (${it.host})" else "") + (if (it.count > 1) " x${it.count}" else "")) }),
+                ch?.since?.let { it * 1000 } ?: 0L)
+        }
+    }
 
     const val BUILDS = "Builds"
     const val INSTALLS = "Installs"

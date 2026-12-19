@@ -402,7 +402,7 @@ class HealthBoardTest {
             HealthBoard.PostChannel("health_dns", "network", ""), HealthBoard.PostChannel("c3_obsv_sec_tls", "obsv", "Sec"),
             HealthBoard.PostChannel("c3_obsv_health", "obsv", "Health"), HealthBoard.PostChannel("ci_gha", "stores", "ci")))
         assertEquals(listOf("chan:health_dns"), HealthBoard.areaRows(HealthBoard.NETWORK, i).filter { it.id.startsWith("chan:") }.map { it.id })
-        assertEquals(listOf("chan:c3_obsv_sec_tls"), HealthBoard.areaRows(HealthBoard.SEC, i).map { it.id })
+        assertEquals(listOf("chan:c3_obsv_sec_tls"), HealthBoard.areaRows(HealthBoard.SEC, i).map { it.id })   // without the open-alert answer every row says why it is not read
         assertTrue(HealthBoard.areaRows(HealthBoard.STORES, i).any { it.id == "chan:ci_gha" })
         listOf(HealthBoard.NETWORK, HealthBoard.SEC, HealthBoard.STORES).forEach { p ->
             assertTrue("$p never claims a state it was not given", HealthBoard.areaRows(p, i).filter { it.id.startsWith("chan:") }.all { it.tone == Tone.UNKNOWN })
@@ -413,5 +413,36 @@ class HealthBoardTest {
     @Test fun `#2206 Stores reads the Ship pipeline and says why when it cannot`() {
         assertEquals(listOf(Tone.UNKNOWN), HealthBoard.storesRows(input(HealthBoard.SHIP to Read(null, 0, "403"))).map { it.tone })
         assertEquals(listOf("Ship progress" to HealthBoard.SHIP), HealthBoard.sources(HealthBoard.STORES, emptyList()))
+    }
+
+    private val openAnswer = """{"generated_at":1800000000,"window":"168h","read_error":"","topics_read":4,"messages_read":10,"counts":{"channels":4,"open":2,"clean":1,"unread":1,"open_items":3},"channels":[
+        {"channel":"c3_network_dns","id":"c3:c3_network_dns","group":"Network","label":"dns","status":"open","reason":"2 open","open_count":2,"since":1799990000,"last_event":1799999000,"severity":"error",
+         "items":[{"key":"dns:a","title":"resolver 10.0.0.1 timeout","host":"oci-apps","severity":"error","since":1799990000,"last_event":1799999000,"count":3,"topic":"health_dns"},
+                  {"key":"dns:b","title":"zone stale","host":"","severity":"warning","since":1799995000,"last_event":1799999000,"count":1,"topic":"health_dns"}]},
+        {"channel":"c3_network_mesh","id":"c3:c3_network_mesh","group":"Network","label":"mesh","status":"clean","reason":"","open_count":0,"since":null,"last_event":null,"severity":null,"items":[]},
+        {"channel":"c3_obsv_sec_tls","id":"c3:c3_obsv_sec_tls","group":"Obsv-Sec","label":"tls","status":"open","reason":"1 open","open_count":1,"since":1799999000,"last_event":1799999000,"severity":"warning",
+         "items":[{"key":"tls:x","title":"cert expires in 5 days","host":"web","severity":"warning","since":1799999000,"last_event":1799999000,"count":1,"topic":"sec_tls"}]},
+        {"channel":"c3_obsv_sec_audit","id":"c3:c3_obsv_sec_audit","group":"Obsv-Sec","label":"audit","status":"unread","reason":"ntfy could not be read","open_count":0,"since":null,"last_event":null,"severity":null,"items":[]}]}"""
+
+    @Test fun `#2206 the open-alert answer decides each check - open is red, clean is up, unread and absent are not read`() {
+        val chans = listOf(
+            HealthBoard.PostChannel("c3_network_dns", "network", "Network"), HealthBoard.PostChannel("c3_network_mesh", "network", "Network"), HealthBoard.PostChannel("c3_network_edge", "network", "Network"),
+            HealthBoard.PostChannel("c3_obsv_sec_tls", "obsv", "Sec"), HealthBoard.PostChannel("c3_obsv_sec_audit", "obsv", "Sec"))
+        val i = input(HealthBoard.OPEN to ok(openAnswer)).copy(channels = chans)
+        val net = HealthBoard.areaRows(HealthBoard.NETWORK, i).filter { it.id.startsWith("chan:") }.associateBy { it.id }
+        assertEquals(Tone.DOWN, net.getValue("chan:c3_network_dns").tone)
+        assertTrue(net.getValue("chan:c3_network_dns").reason, net.getValue("chan:c3_network_dns").reason.startsWith("2 open - resolver 10.0.0.1 timeout"))
+        assertTrue("every open item is a fact", net.getValue("chan:c3_network_dns").facts.count { it.key.startsWith("Open ") } == 2)
+        assertEquals(Tone.UP, net.getValue("chan:c3_network_mesh").tone)
+        assertEquals("a channel the answer does not name is not read", Tone.UNKNOWN, net.getValue("chan:c3_network_edge").tone)
+        val sec = HealthBoard.areaRows(HealthBoard.SEC, i).associateBy { it.id }
+        assertEquals("a warning is degraded", Tone.WARN, sec.getValue("chan:c3_obsv_sec_tls").tone)
+        assertEquals("unread is never clean", Tone.UNKNOWN, sec.getValue("chan:c3_obsv_sec_audit").tone)
+        assertTrue(sec.getValue("chan:c3_obsv_sec_audit").reason.contains("not read"))
+        assertEquals("red equals open: one down, one degraded in the three open items' channels", listOf("chan:c3_network_dns"), net.values.filter { it.tone == Tone.DOWN }.map { it.id })
+        val parsed = HealthBoard.parseOpen(openAnswer)!!
+        assertEquals(4, parsed.channels.size)
+        assertEquals(null, HealthBoard.parseOpen("{\"x\":1}"))
+        assertTrue("the page reads GET /alerts/open", HealthBoard.sources(HealthBoard.SEC, emptyList()).any { it.second.startsWith("/alerts/open") })
     }
 }
