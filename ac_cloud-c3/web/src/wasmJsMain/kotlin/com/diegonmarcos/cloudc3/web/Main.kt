@@ -90,10 +90,20 @@ private fun NavShell(decl: NavDecl) {
                 PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                if (section?.id == "infra" && pageId != null) InfraPage(pageId)
+                if (section != null && pageId != null && section.id in RENDERED_SECTIONS) SectionPage(section.id, pageId)
                 else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
             }
         }
+    }
+}
+
+/** #2207 the sections whose declared pages the wasm page renders for real (the parity list: test/test-c3-web-parity.sh counts their leaf pages against build.json); a section joins when ALL its pages do. */
+private val RENDERED_SECTIONS = setOf("infra")
+
+@Composable
+private fun SectionPage(sectionId: String, pageId: String) {
+    when (sectionId) {
+        "infra" -> InfraPage(pageId)
     }
 }
 
