@@ -1,0 +1,50 @@
+name: "pre-build JS/TS lint check — code (biome) and chat (eslint) against their shrink-only baselines (#2208 P1c)"
+
+# The JS/TS counterpart of the compile stage for the apps whose build is not a plain compile. PROVING: it runs on its own files and
+# daily; an app is injected into its ship lint job only once its baseline is learned and this is green. 8 minutes is the hard cap.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "1_cicd/src/cicd/prebuild-js-lint-check.yml"
+      - "1_cicd/src/data/lint-js-baseline.json"
+      - "1_cicd/src/data/lint-js.json"
+      - "1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh"
+      - "ac_cloud-chat/**"
+      - "ac_cloud-code/**"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  schedule:
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: prebuild-js-lint-check-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  js-lint:
+    name: "js lint: ${{ matrix.app }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ac_cloud-chat, ac_cloud-code]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The pinned tool over the app, against the shrink-only baseline
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh ${{ matrix.app }}

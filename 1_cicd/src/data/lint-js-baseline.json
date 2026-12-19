@@ -1,0 +1,3 @@
+{
+ "_doc": "#2208 P1c: shrink-only JS/TS lint baseline ({app|rule: count}); learned from the first CI run of prebuild-js-lint-check.yml, then only lowered."
+}

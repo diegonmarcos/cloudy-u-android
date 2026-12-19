@@ -368,6 +368,16 @@
         "1_cicd/src/gradle/lint-compile.init.gradle",
         "1_cicd/src/data/lint-compile.json"
       ]
+    },
+    "prebuild-js-lint-check.yml": {
+      "_doc": "#2208 P1c: biome over code and eslint over chat against lint-js-baseline.json; runs when the JS lint stage or the two apps' sources change, and daily.",
+      "paths": [
+        "1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh",
+        "1_cicd/src/data/lint-js.json",
+        "1_cicd/src/data/lint-js-baseline.json",
+        "ac_cloud-code/**",
+        "ac_cloud-chat/**"
+      ]
     }
   }
 }
