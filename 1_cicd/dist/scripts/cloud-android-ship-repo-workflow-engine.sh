@@ -38,9 +38,38 @@ LIB_SRC="$CLOUD_ANDROID_ROOT/9_others/src"
 # ship-superapp-data-regen.yml) that a purge would silently delete; and the
 # dotfiles tier is additive on purpose because its targets mix managed config
 # with per-machine state.
+# ── fail-safe (#2208): all or nothing ──
+# This generator purges dist and then runs validators (guard-trigger paths, trigger sync, source guards) that can exit 1 many steps
+# later. Before that, a failed run left dist and the workflows half-written (a path in guard-triggers.json that did not exist yet
+# deleted ~400 generated files). Every tree it rewrites is snapshotted first and a non-zero exit puts them back byte for byte, so a
+# failed run changes nothing. (The dotfiles tiers are additive by design and are not rewritten by the steps that can fail.)
+_SNAP="$(mktemp -d)"
+_PROTECT="1_cicd/dist 1_cicd/src/cicd .github/workflows .github/actions"
+for _p in $_PROTECT; do
+    [ -d "$CLOUD_ANDROID_ROOT/$_p" ] || continue
+    mkdir -p "$_SNAP/$(dirname "$_p")"
+    cp -a "$CLOUD_ANDROID_ROOT/$_p" "$_SNAP/$_p"
+done
+_failsafe_restore() {
+    _rc=$?
+    trap - EXIT
+    if [ "$_rc" -ne 0 ]; then
+        echo "workflow generator failed (exit $_rc): restoring $_PROTECT to what they were" >&2
+        for _p in $_PROTECT; do
+            [ -d "$_SNAP/$_p" ] || continue
+            rm -rf "$CLOUD_ANDROID_ROOT/$_p"
+            cp -a "$_SNAP/$_p" "$CLOUD_ANDROID_ROOT/$_p"
+        done
+    fi
+    rm -rf "$_SNAP"
+    exit "$_rc"
+}
+trap _failsafe_restore EXIT
 rm -rf "$CICD_DIST/scripts" "$CICD_DIST/cicd" "$CICD_DIST/actions" "$CICD_DIST/data"
 mkdir -p "$CICD_DIST/scripts" "$CICD_DIST/cicd" "$CICD_DIST/actions" "$CICD_DIST/data" \
          "$GIT_DIST/hooks" "$GIT_DIST/modules"
+# test hook (taxonomy of failures the fail-safe test injects): fail right after the purge
+[ "${CLOUD_ANDROID_ENGINE_FAULT:-}" != "after-purge" ] || { echo "injected fault after the dist purge" >&2; exit 1; }
 
 # ── scripts: copy source → dist with read-only header ──────────────
 log_step "dist/scripts"

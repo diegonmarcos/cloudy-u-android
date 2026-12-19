@@ -56,6 +56,9 @@ jobs:
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
 
+      - name: The generator is all or nothing (a failure after the purge leaves the tree byte-identical)
+        run: bash 1_cicd/src/scripts/test/workflow-gen-failsafe.test.sh
+
       # The generator reads a sibling repository when one is present, to refresh
       # the Claude agent dotfiles from their source of truth. A runner has no
       # such checkout, but relying on that is relying on an accident: point the
