@@ -32,7 +32,7 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - a verdict from a missing tool is not a verdict"; exit 1; }
-for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$REL/pages/InfraPages.kt" "$REL/pages/FleetModel.kt" app/build.gradle; do
+for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$REL/pages/InfraPages.kt" "$REL/pages/InfraSections.kt" "$REL/pages/FleetModel.kt" app/build.gradle; do
     [ -f "$APP/$f" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
 done
 
@@ -49,8 +49,10 @@ api_pages = {g["page"] for g in json.load(open(app + "/data/api_providers.json",
 declared = [p["id"] for p in (infra or {}).get("pages") or [] if p["id"] not in api_pages]
 pages_kt = open(rel + "/pages/InfraPages.kt", encoding="utf-8").read()
 code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", pages_kt, flags=re.S))
-consts = dict(re.findall(r'const val (\w+) = "([a-z_]+)"', code[code.index("object InfraSections"):code.index("object InfraTags")]))
-all_m = re.search(r"val ALL = listOf\(([^)]*)\)", code)
+sec_kt = open(rel + "/pages/InfraSections.kt", encoding="utf-8").read()   # #2207 the ids moved to the wasm-shared file
+sec = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", sec_kt, flags=re.S))
+consts = dict(re.findall(r'const val (\w+) = "([a-z_]+)"', sec[sec.index("object InfraSections"):sec.index("object InfraTags")]))
+all_m = re.search(r"val ALL = listOf\(([^)]*)\)", sec)
 all_ids = [consts[n.strip()] for n in all_m.group(1).split(",")] if all_m else []
 if declared != all_ids:
     bad.append("ui.sections[infra].pages %s != InfraSections.ALL %s" % (declared, all_ids))
