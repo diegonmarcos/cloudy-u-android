@@ -57,7 +57,7 @@
   "proving": {
    "ac_cloud-termux": {
     "fork": "termux",
-    "args": "-x :app:stageNativeProot"
+    "args": "-x :app:stageNativeProot -x :app:stageRootfsPayload"
    },
    "ac_cloud-nix-on-droid": {
     "fork": "nixdroid"
