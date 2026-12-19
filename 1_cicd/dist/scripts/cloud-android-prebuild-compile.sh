@@ -5,20 +5,47 @@
 #   task         an explicit task (e.g. :app:compileDebugKotlin); absent = the `lintCompile` task of
 #                1_cicd/src/gradle/lint-compile.init.gradle (first compile<Variant>DebugSources of every Android project)
 #   dir          the project root relative to the app dir (default .)
-#   materialize  fork name: `./build.sh materialize-fork <name>` runs first, as the ship does
 #   variant      substring picking the debug variant the init script compiles (flavours / ABI splits)
+#   fork         a FORK APP (build.json::forks[<key>]): the ship builds it through the engine, so this reuses the engine's own
+#                steps without editing it: `./build.sh materialize-fork <key>` (the public command the ship runs), then the fork's
+#                OWN wrapper in forks[key].tracker_dir with forks[key].build.gradle_task (or gradle_task_by_abi[$COMMS_BUNDLE_ABI])
+#                turned into its compile twin (assemble<X> -> compile<X>Sources) and the same gradle_props. The ship path is untouched.
 # Runs with the build cache in the android-compile-env action's environment and prints the wall seconds, so the stage is
 # measurable against the 8-minute cap (the job's timeout-minutes; never raised).
 set -eu
 APP="${1:?usage: cloud-android-prebuild-compile.sh <app-dir>}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATA="$ROOT/1_cicd/src/data/lint-compile.json"
-q() { jq -r --arg a "$APP" ".compile.android[\$a].$1 // empty" "$DATA"; }
-task="$(q task)"; dir="$(q dir)"; mat="$(q materialize)"; variant="$(q variant)"
+BJ="$ROOT/$APP/build.json"
+q() { jq -r --arg a "$APP" "(.compile.android[\$a] // .compile.proving[\$a] // {}).$1 // empty" "$DATA"; }
+task="$(q task)"; dir="$(q dir)"; fork="$(q fork)"; variant="$(q variant)"
 t0="$(date +%s)"
-if [ -n "$mat" ]; then
-    echo "── materialize fork [$mat] ──"
-    ( cd "$ROOT/$APP" && chmod +x build.sh && BYPASS_NIX=1 FORK="$mat" ./build.sh materialize-fork "$mat" )
+if [ -n "$fork" ]; then
+    fq() { jq -r --arg k "$fork" ".forks[\$k].$1 // empty" "$BJ"; }
+    tracker="$(fq tracker_dir)"
+    abi="${COMMS_BUNDLE_ABI:-arm64-v8a}"
+    ftask="$(jq -r --arg k "$fork" --arg abi "$abi" '.forks[$k].build.gradle_task_by_abi[$abi] // .forks[$k].build.gradle_task // empty' "$BJ")"
+    [ -n "$tracker" ] && [ -n "$ftask" ] || { echo "::error::$APP: forks[$fork] has no tracker_dir/gradle_task (not a Gradle fork)"; exit 1; }
+    echo "── materialize fork [$fork] ──"
+    ( cd "$ROOT/$APP" && chmod +x build.sh && BYPASS_NIX=1 FORK="$fork" ./build.sh materialize-fork "$fork" )
+    # the compile twin of the ship's task: the last path segment assemble<X> -> compile<X>Sources
+    ctask="$(printf '%s' "$ftask" | sed -E 's/(^|:)assemble([^:]*)$/\1compile\2Sources/')"
+    props=""
+    for kv in $(jq -r --arg k "$fork" '.forks[$k].build.gradle_props // {} | to_entries[] | select(.key | startswith("_") | not) | "\(.key)=\(.value)"' "$BJ" | tr ' ' '_'); do
+        v="${kv#*=}"
+        case "$v" in '$ENV:'*) e="${v#\$ENV:}"; eval "v=\${$e:-dev}" ;; esac
+        props="$props -P${kv%%=*}=$v"
+    done
+    cd "$ROOT/$tracker"
+    chmod +x gradlew
+    echo "── compile [$APP, fork $fork]: ./gradlew $ctask$props ──"
+    # shellcheck disable=SC2086
+    ./gradlew --no-daemon --build-cache --console=plain "$ctask" $props || {
+        echo "::error title=compile before build [$APP]::the fork compile failed: the long build would have failed too"
+        exit 1
+    }
+    echo "compile stage [$APP]: $(( $(date +%s) - t0 )) s"
+    exit 0
 fi
 cd "$ROOT/$APP/${dir:-.}"
 if [ -n "$task" ]; then

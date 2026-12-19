@@ -21,7 +21,7 @@ act = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))
 script = act["runs"]["steps"][0]["run"]
 default = {"java": "17", "gradle": "8.10.2",
            "sdk": re.search(r"\.sdk // \"([^\"]*)\"", script).group(1)}
-comp = json.load(open(S + "/data/lint-compile.json"))["compile"]["android"]
+_c = json.load(open(S + "/data/lint-compile.json"))["compile"]; comp = {**_c["android"], **_c.get("proving", {})}
 bad = 0; n = 0
 for f in sorted(glob.glob(S + "/cicd/ship-*.yml")):
     t = open(f).read()
@@ -57,7 +57,7 @@ python3 - "$S" <<'PY' && ok "prebuild-compile-check.yml compiles exactly the app
 import json, sys, yaml
 S = sys.argv[1]
 m = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["strategy"]["matrix"]["app"]
-sys.exit(0 if sorted(m) == sorted(json.load(open(S + "/data/lint-compile.json"))["compile"]["android"]) else 1)
+_c = json.load(open(S + "/data/lint-compile.json"))["compile"]; sys.exit(0 if sorted(m) == sorted(list(_c["android"]) + list(_c.get("proving", {}))) else 1)
 PY
 
 # ── coverage of the compile stage ──
