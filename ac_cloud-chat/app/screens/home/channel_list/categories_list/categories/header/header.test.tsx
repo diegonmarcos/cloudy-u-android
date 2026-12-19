@@ -7,7 +7,6 @@ import React from 'react';
 import {Alert} from 'react-native';
 
 import * as bulk from '@actions/remote/category_bulk';
-
 import {MM_TABLES} from '@constants/database';
 import {renderWithIntlAndTheme} from '@test/intl-test-helper';
 import TestHelper from '@test/test_helper';
