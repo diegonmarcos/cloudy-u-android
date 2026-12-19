@@ -1,0 +1,38 @@
+name: "Guard → every declared artifact is anonymously fetchable (release AND ghcr.io)"
+
+# #2178, permanent owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io and fetched with no credential.
+# The ship-path "Shell testers" run of test-artifact-anonymously-fetchable.sh keeps the registry channel ADVISORY (a package is
+# created by the publish that tester precedes, so a fatal registry verdict there would block the very publish that fixes it, and
+# a release-200 app is installable). That is how code, nix-on-droid, lib-rootfs-nixdroid and lib-rootfs-termux sat without a
+# public GHCR package while the step was green. This guard runs the SAME tester with REGISTRY_STRICT=1, off the ship path, so a
+# declared image that answers anything but an anonymous 200 is red.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '41 6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'aa_cloud-superapp/data/constellation-fleet.json'
+      - 'aa_cloud-superapp/test/test-artifact-anonymously-fetchable.sh'
+      - '1_cicd/src/cicd/artifact-public-guard.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifact-public-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Every declared artifact answers an anonymous fetch (registry channel fatal)
+        run: REGISTRY_STRICT=1 bash aa_cloud-superapp/test/test-artifact-anonymously-fetchable.sh

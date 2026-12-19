@@ -65,5 +65,17 @@ PY
 commit "job after fence"
 [ "$(ident)" != "$BASE" ] && ok "M2 a job added right after the fence still moves the identity" || fail "M2 a job after the fence stayed hidden"
 
+# a STEP-level fence (the vault-contract checkout injected in front of a tester step) is neutral too
+git -C "$F" -c user.email=t@t -c user.name=t revert --no-edit HEAD >/dev/null
+python3 - "$WF" <<'PY'
+import sys
+p = sys.argv[1]; t = open(p).read()
+blk = ("      # \u2500\u2500 LINT-MANAGED: vault schema \u2500\u2500\n      - name: vault contract\n        run: echo x\n      # \u2500\u2500 end LINT-MANAGED \u2500\u2500\n")
+t = t.replace("      - run: echo build\n", blk + "      - run: echo build\n", 1)
+open(p, "w").write(t)
+PY
+commit "step fence"
+[ "$(ident)" = "$BASE" ] && ok "a step-level fenced block moves no identity" || fail "N4 a step-level fence moved the identity"
+
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#2208 lint-neutral identity): held =="; exit 0; }
 echo "== RESULT(#2208 lint-neutral identity): $FAILURES check(s) failed =="; exit 1

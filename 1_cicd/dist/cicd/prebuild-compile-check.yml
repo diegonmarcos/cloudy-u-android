@@ -1,0 +1,57 @@
+name: "pre-build compile check — each app that compiles in its lint job compiles green inside the 8-minute cap (#2208 P1c stage B)"
+
+# The lint job of a ship workflow compiles the Kotlin (compileDebugKotlin, Gradle build cache) before the long build. This runs
+# the SAME environment action and the SAME script for every app declared in lint-fleet.json::compile.android, on a change to
+# the compile stage itself and daily, so a broken compile stage or a blown cap is found here and not on the next ship. The wall
+# time of each app is printed by the script ("compile stage [app]: N s"); timeout-minutes is the 8-minute hard cap and is never raised.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "1_cicd/src/actions/android-compile-env/**"
+      - "1_cicd/src/actions/gradle-cache-hygiene/**"
+      - "1_cicd/src/cicd/prebuild-compile-check.yml"
+      - "1_cicd/src/data/lint-compile.json"
+      - "1_cicd/src/gradle/lint-compile.init.gradle"
+      - "1_cicd/src/scripts/cloud-android-prebuild-compile.sh"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: prebuild-compile-check-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  compile:
+    name: "compile before build: ${{ matrix.app }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ac_cloud-calc, ac_cloud-contacts, ac_cloud-gallery, ac_cloud-kg-store, ac_cloud-matrix, ac_cloud-me, ac_cloud-news, ac_cloud-nix-on-droid, ac_cloud-search, ac_cloud-shopping, ac_cloud-store, ac_cloud-superintel, ac_cloud-tasks, ac_cloud-termux, ac_cloud-tools-small-llms, ac_cloud-vault, ac_cloud-wallet, ac_cloud-wiki, ad_CG-Omniverse, ad_Capital-Stack-FinTerminal, ad_Hardtech-BioMed, ad_Hardtech-CAD]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ matrix.app }}
+      - name: Compile the Kotlin (the lint job's exact command)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ${{ matrix.app }}

@@ -1,0 +1,132 @@
+name: "Nav shape guard — one navigation declaration per app, drawn by libs:bottomnav, and no second nav"
+
+# WHY THIS EXISTS (#868).
+# Every app grew its own bottom bar and its own tab strip: BottomNavigationView in one,
+# a TabRow in the next, a private BottomNav composable in a third, ids spelled out in
+# Kotlin that build.json never declared. The fleet now has ONE declaration
+# (build.json::ui.bottom_nav + ui.sections[].pages[]) read through libs:bottomnav's
+# NavDecl and drawn by its BottomNavIsland / PageTabs. This job holds an app to that
+# once it has migrated: bar ids a subset of the sections, the lib compiled in, no
+# hand-rolled nav widget, the declaration baked into BuildConfig, no undeclared id
+# literal, and PageTabs wherever a section has two pages or more.
+#
+# THE BASELINE IS ALL-EXEMPT. No app has migrated at the time of writing, so
+# 1_cicd/src/data/nav-shape.json lists every app with the reason it is not held yet,
+# and this job is green today. Each migration batch deletes its apps' entries; an
+# exempt app that already passes the rules is reported as stale, so an exemption
+# cannot outlive its reason.
+#
+# PATH FILTER. The guard reads every app's build.json and gradle scripts, the sources
+# of apps that are not exempt, and the libs:bottomnav sources; the list lives in
+# 1_cicd/src/data/guard-triggers.json, not here, so a new input is declared once.
+#
+# BOTH STEPS MATTER. The first proves the fleet holds its nav shape; the second proves
+# the guard would have said so if it did not. A guard only ever watched succeeding is
+# indistinguishable from one that returns 0 unconditionally.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "*/app/build.gradle"
+      - "*/app/build.gradle.kts"
+      - "*/app/src/main/**"
+      - "*/build.gradle"
+      - "*/build.gradle.kts"
+      - "*/build.json"
+      - "*/debug-api.json"
+      - "*/hub/src/main/**"
+      - "*/settings.gradle"
+      - "*/settings.gradle.kts"
+      - "*/src-tauri/gen/android/app/src/main/**"
+      - "*/src/main/**"
+      - "1_cicd/src/cicd/nav-shape-guard.yml"
+      - "1_cicd/src/data/app-profile.json"
+      - "1_cicd/src/data/cache-stores.json"
+      - "1_cicd/src/data/chrome-hide.json"
+      - "1_cicd/src/data/configs-pages.json"
+      - "1_cicd/src/data/nav-icons.json"
+      - "1_cicd/src/data/nav-shape.json"
+      - "1_cicd/src/scripts/cloud-android-app-profile-guard.py"
+      - "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"
+      - "1_cicd/src/scripts/cloud-android-chrome-hide-guard.py"
+      - "1_cicd/src/scripts/cloud-android-configs-pages-guard.py"
+      - "1_cicd/src/scripts/cloud-android-nav-icons-guard.py"
+      - "1_cicd/src/scripts/cloud-android-nav-shape-guard.py"
+      - "1_cicd/src/scripts/test/app-profile-guard.test.sh"
+      - "1_cicd/src/scripts/test/cache-stores-guard.test.sh"
+      - "1_cicd/src/scripts/test/chrome-hide-guard.test.sh"
+      - "1_cicd/src/scripts/test/configs-pages-guard.test.sh"
+      - "1_cicd/src/scripts/test/nav-icons-guard.test.sh"
+      - "1_cicd/src/scripts/test/nav-shape-guard.test.sh"
+      - "a[acd]_*/**/*.java"
+      - "a[acd]_*/**/*.kt"
+      - "a[acd]_*/**/*.patch"
+      - "a[acd]_*/**/*.xml"
+      - "a[acd]_*/**/build-extras.gradle"
+      - "a[acd]_*/**/build.gradle"
+      - "a[acd]_*/**/build.gradle.kts"
+      - "a[acd]_*/**/settings.gradle"
+      - "a[acd]_*/**/settings.gradle.kts"
+      - "ab_cloud-libs-shared/libs/*/build.gradle"
+      - "ab_cloud-libs-shared/libs/*/src/main/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/**"
+      - "ab_cloud-libs-shared/libs/perms/**"
+      - "ab_cloud-libs-shared/libs/theme-background/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
+      - "ac_cloud-code/src/cloud/**"
+      - "ac_cloud-notes/packages/frontend/apps/android/App/**"
+      - "licenses/curated.json"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: nav-shape-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  nav-shape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Every app declares one nav, drawn by libs:bottomnav
+        run: python3 1_cicd/src/scripts/cloud-android-nav-shape-guard.py
+      - name: The guard still fails on each way an app can grow a second nav
+        run: bash 1_cicd/src/scripts/test/nav-shape-guard.test.sh
+      # #1160 every nav-bar icon comes from the one catalog (libs:ui-icons), none from a material icon an app picked
+      - name: Every nav item's icon comes from the libs:ui-icons catalog
+        run: python3 1_cicd/src/scripts/cloud-android-nav-icons-guard.py
+      - name: The nav-icons guard still fails on each way an app can pick its own icon
+        run: bash 1_cicd/src/scripts/test/nav-icons-guard.test.sh
+      # every app but Cloud SuperApp has Configs ▸ General (anchored sections) and Configs ▸ About, drawn once by libs:ui-nav-bars
+      - name: Every app has Configs ▸ General and Configs ▸ About, declared in build.json::configs_pages
+        run: python3 1_cicd/src/scripts/cloud-android-configs-pages-guard.py
+      - name: The configs-pages guard still fails on each way an app can lose General or About
+        run: bash 1_cicd/src/scripts/test/configs-pages-guard.test.sh
+
+      - name: Every app's on-device stores are declared (build.json background_network.stores) for Configs ▸ Cache & Data (#2030)
+        run: python3 1_cicd/src/scripts/cloud-android-cache-stores-guard.py
+      - name: The cache-stores guard still fails on each way a store can go undeclared
+        run: bash 1_cicd/src/scripts/test/cache-stores-guard.test.sh
+
+      # #2099 ONE hide state for every app's chrome (top bar, pills, floating buttons, bottom bar), owned by the shared libs; its room is released
+      - name: Every app's chrome hides and releases its room through the shared libs (#2099)
+        run: python3 1_cicd/src/scripts/cloud-android-chrome-hide-guard.py
+      - name: The chrome-hide guard still fails on each way an app can draw or reserve chrome outside the shared libs
+        run: bash 1_cicd/src/scripts/test/chrome-hide-guard.test.sh
+      - name: "#2140 every app's Settings > Profile is the shared in-app credential Profile (AP0 launcher and view, AP1 every onAccount, AP2 the modules)"
+        run: python3 1_cicd/src/scripts/cloud-android-app-profile-guard.py
+      - name: The app-profile guard still fails on each way an app can bypass or hollow out the shared Profile
+        run: bash 1_cicd/src/scripts/test/app-profile-guard.test.sh

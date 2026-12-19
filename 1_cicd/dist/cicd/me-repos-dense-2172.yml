@@ -1,0 +1,32 @@
+# #2172 Cloud Me Profile: dense rows, Private first and never starved, folding groups, no truncation, no Details card (every detail view still reachable), Configs and Profile broken out into
+# bottom-nav pages, Repos All | Cloud Me, repo viewers over the folders of the fetched tree. Push runs the static tester with its own mutation proofs (every mutant red).
+name: me-repos-dense-2172
+on:
+  push:
+    paths:
+      - 'ac_cloud-me/build.json'
+      - 'ac_cloud-me/data/ui/**'
+      - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/**'
+      - 'ac_cloud-me/app/build.gradle'
+      - 'ac_cloud-me/test/test-repos-dense-2172.sh'
+      - 'ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoDoor.kt'
+      - '.github/workflows/me-repos-dense-2172.yml'
+permissions:
+  contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: me-repos-dense-2172-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dense:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ac_cloud-me
+            ac_cloud-drive
+      - name: Tester (real tree green, every mutation red)
+        run: bash ac_cloud-me/test/test-repos-dense-2172.sh

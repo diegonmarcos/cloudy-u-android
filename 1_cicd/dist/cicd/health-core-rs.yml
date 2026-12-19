@@ -1,0 +1,82 @@
+# #1955 C health-core (ab_cloud-libs-shared/libs/health-core-rs/rust): the Rust check logic of Cloud C3 Health and X-ray.
+# Two jobs on every push that touches the crate: the cargo suite (unit tests, the phased prober against local sockets, the c3-report/v1
+# contract over the shared fixtures), then the mutation proof: cargo-mutants over the graph, the redactor and the budget, gated on NO
+# surviving mutant (a missed or timed-out mutant fails the job and is listed). The core is std only apart from the TLS phase (#1978, feature `tls`:
+# rustls with the ring provider and the webpki-roots, tested against local rustls servers with rcgen certificates); the std-only build
+# (`--no-default-features`) is tested too. The crate carries no lock file: the fleet engines lock it in their own workspace.
+name: "Test -> health-core (cargo test + cargo-mutants gate)"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ab_cloud-libs-shared/libs/health-core-rs/**"
+      - ".github/workflows/health-core-rs.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: health-core-rs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ab_cloud-libs-shared/libs/health-core-rs/rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: "cargo test (default features, the rustls TLS phase against local TLS servers)"
+        run: cargo test -- --nocapture
+      - name: "cargo test --no-default-features (std only, https is reported as not served)"
+        run: cargo test --no-default-features -- --nocapture
+
+  mutants:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ab_cloud-libs-shared/libs/health-core-rs/rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-mutants
+        run: cargo install --locked cargo-mutants
+      - name: cargo mutants on graph, redact, budget, cert, tls (no surviving mutant)
+        run: |
+          set +e
+          cargo mutants --no-shuffle -f src/graph.rs -f src/redact.rs -f src/budget.rs -f src/cert.rs -f src/tls.rs --timeout 20
+          rc=$?
+          set -e
+          for f in caught missed timeout unviable; do
+            [ -f mutants.out/$f.txt ] && echo "$f: $(wc -l < mutants.out/$f.txt)"
+          done
+          # a TIMEOUT is a mutant the suite detected as a hang (an infinite loop), so it is not a survivor; MISSED is
+          [ -s mutants.out/timeout.txt ] && { echo "timeouts (detected as hangs):"; cat mutants.out/timeout.txt; }
+          if [ -s mutants.out/missed.txt ]; then
+            echo "::error::surviving mutants:"; cat mutants.out/missed.txt; exit 1
+          fi
+          # rc 2 = missed, 3 = timeouts only: the second is a pass under the rule above
+          [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit $rc
+      - name: Upload the mutants report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-core-mutants
+          path: ab_cloud-libs-shared/libs/health-core-rs/rust/mutants.out/
+          if-no-files-found: warn

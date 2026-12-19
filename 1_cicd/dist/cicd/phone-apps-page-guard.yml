@@ -1,0 +1,68 @@
+name: "Phone ▸ Apps page guard — the quickmarks rows stay on one line and the page never waits on Smart Folders"
+
+# WHY THIS EXISTS.
+# Two defects have shipped on this one page, and both came back or nearly did.
+#
+#   #260 — every app row in the Quickmarks area wrapped onto second and third
+#          lines. It was fixed once, reported done, and the owner raised it
+#          AGAIN as an old task, because on his phone the rows were still
+#          wrapping while the repository believed the matter closed.
+#   #261 — the page took a visible age to open. The cause was about a thousand
+#          synchronous PackageManager binder calls for Smart Folders, run on
+#          the main thread before the first frame.
+#
+# Neither fix is visible in a diff review. `tiles.chunked(columns)` and
+# `renderSmartFolders(ctx, root, ourApps)` are both perfectly ordinary Kotlin;
+# nothing about either line says "this is the bug the owner has reported twice".
+# Nothing in CI looked at this page at all, so the difference between fixed and
+# broken was invisible to every gate in the repository — the APK built green
+# either way. This job is what makes undoing either one fail the build instead
+# of reaching the phone.
+#
+# WHY IT RUNS ON EVERY PUSH AND EVERY PULL REQUEST, WITH NO PATH FILTER.
+# The regression this catches is not "somebody edited SuitePhoneAppsFragment".
+# The rules span two files today and the manifest is what decides which — a
+# path filter here would be a second, stale copy of that list, and the day a
+# region moves to a third file the gate goes quiet without saying so.
+#
+# BOTH STEPS MATTER. The first proves the page still holds its shape; the
+# second proves the guard would have said so if it did not. A guard only ever
+# watched succeeding is indistinguishable from one that returns 0
+# unconditionally, and this repository has shipped several of those.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "1_cicd/src/cicd/phone-apps-page-guard.yml"
+      - "1_cicd/src/data/phone-apps-page-guard.json"
+      - "1_cicd/src/scripts/cloud-android-phone-apps-page-guard.py"
+      - "1_cicd/src/scripts/test/phone-apps-page-guard.test.sh"
+      - "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/**"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: phone-apps-page-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  phone-apps-page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The Quickmarks rows are one scrollable line and Smart Folders is lazy
+        run: python3 1_cicd/src/scripts/cloud-android-phone-apps-page-guard.py
+      - name: The guard still fails when the page goes back to wrapping or blocking
+        run: bash 1_cicd/src/scripts/test/phone-apps-page-guard.test.sh

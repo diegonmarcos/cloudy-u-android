@@ -1,0 +1,70 @@
+# #1976 Cloud Me Pers two-row nav, Media, Geo (Long Stay, Short Stay, Places with NM and Days, per-continent map, MyTrips). Push runs the tester with its own mutation proofs
+# (every mutant red) and the generator drift check. Manual dispatch with `name` applies ONE deliberate break to the real tree and requires the tester to go RED (KILLED).
+# The dispatch input reaches the script only through env and an allow-list.
+name: me-geo-1976-mutation
+on:
+  push:
+    paths:
+      - 'ac_cloud-me/data/ui/pers/**'
+      - 'ac_cloud-me/data/web/geo-*.html'
+      - 'ac_cloud-me/data/geo/**'
+      - 'ac_cloud-me/data/regen-geo-1976.py'
+      - 'ac_cloud-me/data/regen-geo-images-1981.py'
+      - 'ac_cloud-me/data/regen-mytrips-collections-1981.py'
+      - 'ac_cloud-me/data/web/geo-img/**'
+      - 'ac_cloud-me/build.json'
+      - 'ac_cloud-me/test/test-geo-1976.sh'
+      - 'ac_cloud-me/test/test-media-1976.sh'
+      - 'ac_cloud-me/test/test-dms-1999.sh'
+      - 'ac_cloud-me/data/media/**'
+      - 'ac_cloud-me/data/regen-media-1976.py'
+      - 'ac_cloud-me/test/fixtures/geo-before-1976.json'
+      - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/StackScreen.kt'
+      - '.github/workflows/me-geo-1976-mutation.yml'
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'one-row | personal-archives | drop-social | drop-map | global-view | drop-mytrips-tab | invent-nm | drop-icq'
+        required: false
+permissions:
+  contents: read
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: me-geo-1976-mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ac_cloud-me
+      - name: Tester (real tree green, every mutation red)
+        if: ${{ inputs.name == '' }}
+        run: |
+          bash ac_cloud-me/test/test-geo-1976.sh
+          bash ac_cloud-me/test/test-media-1976.sh
+          bash ac_cloud-me/test/test-dms-1999.sh
+          python3 -I ac_cloud-me/data/regen-geo-images-1981.py --check     # #1981 every Collections photo real, attributed, free licence, right width
+          python3 -I ac_cloud-me/data/regen-geo-1976.py --check
+      - name: Mutation must be KILLED
+        if: ${{ inputs.name != '' }}
+        env:
+          MUTATION: ${{ inputs.name }}
+        run: |
+          set -eu
+          A=ac_cloud-me
+          case "$MUTATION" in
+            one-row)           python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));P=[s for s in d['ui']['sections'] if s['id']=='pers'][0];P['nav_mode']='horizontal_one_row';json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            personal-archives) python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));P=[s for s in d['ui']['sections'] if s['id']=='pers'][0];P['groups'][1]['label']='Personal Archives';json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            drop-social)       python3 -c "import json;p='$A/build.json';d=json.load(open(p,encoding='utf-8'));P=[s for s in d['ui']['sections'] if s['id']=='pers'][0];P['pages'][0]['pages'].pop();json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            drop-map)          sed -i "s#\['city','Cities'\]#['city','Towns']#" $A/data/web/geo-atlas.html ;;
+            global-view)       sed -i 's#"order":\["Europe"#"order":["World","Europe"#' $A/data/web/geo-atlas.html ;;
+            drop-mytrips-tab)  sed -i "s#Date In#Date#" $A/data/web/geo-timeline.html ;;
+            drop-icq)          rm $A/data/ui/pers/pers-profiles/icq.json ;;
+            invent-nm)         python3 -c "import json;p='$A/data/ui/pers/geo/geo-summary.json';g=json.load(open(p,encoding='utf-8'));[r['cells'].__setitem__(2,'5') for b in g if b.get('id')=='geo-places' for r in b['rows'] if not r.get('group')][:1];json.dump(g,open(p,'w',encoding='utf-8'),ensure_ascii=False)" ;;
+            *) echo "unknown mutation"; exit 2 ;;
+          esac
+          if bash $A/test/test-geo-1976.sh --check $A && bash $A/test/test-media-1976.sh --check $A; then echo "::error::MUTATION SURVIVED $MUTATION"; exit 1; else echo "KILLED $MUTATION"; fi

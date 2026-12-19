@@ -1,0 +1,197 @@
+# ╔═══════════════════════════════════════════════════════════════════════╗
+# ║ Test → terminal fresh install (emulator, offline, reusable)            ║
+# ║                                                                        ║
+# ║ The test-launch-smoke pattern, for the two terminals. On a CLEAN       ║
+# ║ emulator with the network OFF: install the rootfs library APK first    ║
+# ║ when the app has one (as the Store does: the lib, then the app), then  ║
+# ║ the app, launch it, type a command line into the first session and     ║
+# ║ require it to run `ls`, `uname` and `fish`. The line writes its        ║
+# ║ verdict to /sdcard (bound into the rootfs; /system is not), read back  ║
+# ║ with adb: only a session at a prompt can execute what was typed.       ║
+# ║                                                                        ║
+# ║ Called as the LAST job of ship-cloud-termux.yml and                   ║
+# ║ ship-cloud-nix-on-droid.yml. A run whose gate skipped the build has no ║
+# ║ APK and the test is skipped. The lib APK comes from this run's         ║
+# ║ artifact when it was rebuilt, otherwise from the rolling release.      ║
+# ╚═══════════════════════════════════════════════════════════════════════╝
+name: "Test → terminal fresh install (emulator, offline, reusable)"
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+      artifact_prefix:
+        description: "Name prefix of the x86_64 APK artifact the calling Ship run uploaded"
+        type: string
+        required: true
+      lib_package:
+        description: "Package of the rootfs library APK to install first ('' = none)"
+        type: string
+        default: ""
+      lib_release_asset:
+        description: "Release asset of that lib (x86_64) when this run did not rebuild it"
+        type: string
+        default: ""
+      release_tag:
+        type: string
+        default: "latest"
+      api_level:
+        type: string
+        default: "34"
+  workflow_dispatch:
+    inputs:
+      app: {required: true, type: string}
+      artifact_prefix: {required: true, type: string}
+      lib_package: {type: string, default: ""}
+      lib_release_asset: {type: string, default: ""}
+      release_tag: {type: string, default: "latest"}
+      api_level: {type: string, default: "34"}
+      run_id:
+        description: "Ship run whose APK artifacts to test"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fresh-install:
+    name: "Fresh install offline (${{ inputs.app }} · API ${{ inputs.api_level }})"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Fetch this run's APKs
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.artifact_prefix }}*
+          path: apk
+          run-id: ${{ inputs.run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pick the app APK (and the lib APK)
+        id: apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          LIB_PKG: ${{ inputs.lib_package }}
+          LIB_ASSET: ${{ inputs.lib_release_asset }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -eu
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          app=""; lib=""
+          for f in $(find apk -name '*.apk' 2>/dev/null | sort); do
+            p=$("$aapt2" dump packagename "$f")
+            echo "$f -> $p"
+            if [ -n "$LIB_PKG" ] && [ "$p" = "$LIB_PKG" ]; then lib="$f"; elif [ -z "$app" ]; then app="$f"; fi
+          done
+          if [ -z "$app" ]; then
+            echo "No APK in this run (the publish gate skipped the build): nothing new to test."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          cp "$app" app.apk
+          pkg=$("$aapt2" dump packagename app.apk)
+          if [ -n "$LIB_PKG" ]; then
+            if [ -n "$lib" ]; then cp "$lib" lib.apk
+            else gh release download "$TAG" -R "$REPO" -p "$LIB_ASSET" -O lib.apk; fi
+            [ "$("$aapt2" dump packagename lib.apk)" = "$LIB_PKG" ] || { echo "::error::lib.apk is not $LIB_PKG"; exit 1; }
+          fi
+          { echo "skip=false"; echo "pkg=$pkg"; } >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        if: steps.apk.outputs.skip != 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write the probe
+        if: steps.apk.outputs.skip != 'true'
+        env:
+          PKG: ${{ steps.apk.outputs.pkg }}
+          APP: ${{ inputs.app }}
+        run: |
+          printf "#!/bin/bash\nPKG='%s'; APP='%s'\n" "$PKG" "$APP" > probe.sh
+          cat >> probe.sh <<'EOF'
+          set -u
+          mkdir -p out
+          # Network OFF before anything is installed: the first start must not need it.
+          adb shell svc wifi disable || true
+          adb shell svc data disable || true
+          adb shell cmd connectivity airplane-mode enable || true
+          sleep 3
+          adb shell ping -c1 -W2 8.8.8.8 >/dev/null 2>&1 && { echo "::error::the emulator is still online"; exit 2; }
+          if [ -f lib.apk ]; then
+            adb install -r lib.apk || { echo "::error::lib APK install failed"; exit 2; }
+          fi
+          adb install -r -g app.apk || { echo "::error::app APK install failed"; exit 2; }
+          # #1708 at targetSdk 30+ the grant that opens /sdcard (where the verdict is written) is
+          # All files access, a special grant `install -g` does not give. Granted here as the
+          # app's Perms page does at first run; a no-op for an app on legacy storage.
+          adb shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow || true
+          adb logcat -c || true
+          act=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
+          case "$act" in */*) ;; *) echo "::error::$PKG has no launcher activity ($act)"; exit 2;; esac
+          adb shell am start -W -n "$act"
+          # The line typed is `sh /sdcard/cloudsmoke.sh`: plain words, the same in bash and in
+          # every fish version (older fish has no $(...)); /sdcard is bound into the rootfs and
+          # /system is not. The script writes the verdict back to /sdcard for adb to read.
+          # ls lists $HOME with -a (never empty): in the nix terminal / is Android's own root, which
+          # SELinux does not let an app list, by nix-on-droid's design (no rootfs of its own).
+          printf '%s\n' 'echo "L$(ls -a "$HOME" | wc -l)U$(uname -s)F$(fish -c uname)" > /sdcard/cloudsmoke.txt' > cloudsmoke.sh
+          adb push cloudsmoke.sh /sdcard/cloudsmoke.sh
+          adb shell rm -f /sdcard/cloudsmoke.txt
+          type_line() {
+            adb shell input text sh; adb shell input keyevent 62
+            adb shell input text /sdcard/cloudsmoke.sh; adb shell input keyevent 66
+          }
+          verdict=""
+          # Up to ~45 min: the first start unpacks the ~400 MB rootfs under proot, which on a
+          # CI emulator took 15-20 min. One line every 2.5 min: a busy tty queues what is typed.
+          for i in $(seq 1 90); do
+            sleep 30
+            adb shell pidof "$PKG" >/dev/null 2>&1 || { echo "::error::$PKG died during first start"; break; }
+            [ $((i % 5)) = 1 ] && type_line
+            verdict=$(adb shell cat /sdcard/cloudsmoke.txt 2>/dev/null | tr -d '\r ' | grep -o 'L[0-9]*U[A-Za-z]*F[A-Za-z]*' | tail -1 || true)
+            [ -n "$verdict" ] && break
+            echo "no prompt yet (${i})"
+          done
+          adb shell ps -A -o PID,PPID,USER,STAT,WCHAN,TIME,ARGS > out/ps.txt || true
+          adb logcat -d -v threadtime > out/logcat.txt
+          adb exec-out screencap -p > out/screen.png || true
+          echo "verdict: ${verdict:-none}"
+          case "$verdict" in
+            L0U*|L*ULinuxF|"") echo "::error title=$APP fresh install::no session ran ls/uname/fish offline (verdict '${verdict:-none}')"
+                     grep -E "$PKG|AndroidRuntime" out/logcat.txt | tail -80; exit 1 ;;
+            *ULinuxFLinux) echo "$APP: a fresh offline install reached a prompt; ls, uname and fish work." ;;
+            *) echo "::error title=$APP fresh install::fish did not run (verdict '$verdict')"; exit 1 ;;
+          esac
+          EOF
+          chmod +x probe.sh
+
+      - name: Boot a clean emulator + probe
+        if: steps.apk.outputs.skip != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
+          arch: x86_64
+          target: google_apis
+          disk-size: 8G
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -wipe-data -noaudio -no-boot-anim
+          disable-animations: true
+          script: ./probe.sh
+
+      - name: Upload evidence
+        if: always() && steps.apk.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.app }}-fresh-install
+          path: out/
+          if-no-files-found: warn

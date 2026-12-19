@@ -1,0 +1,103 @@
+name: "publish gate guard — a shared-library change must not republish the whole shelf"
+
+# WHY THIS WORKFLOW EXISTS.
+# Three times the fleet has republished applications nobody touched: task #146
+# (Collabora Office, 250 MB, rebuilt by a repo-wide commit), task #235
+# (cloud-ide, filed as a recurrence of #146), and on 2026-09-09 commit 34a089d7,
+# which fixed three holes in ab_cloud-libs-shared/libs/updater and put all 35
+# library APKs on the release when 2 had changed. The owner's phone offered six
+# applications at once, every one stamped sha-34a089d7.
+#
+# Both earlier fixes are still in the tree and both are still correct. They did
+# not hold because nothing asserted the property they established, so the one
+# workflow the publish gate could not structurally weigh — ship-cloud-libs,
+# which publishes 35 assets from a build.json that can name only one — stayed
+# ungated and invisible. A third fix with no test would be a third recurrence
+# waiting.
+#
+# WHY EVERY PUSH, WITH NO PATH FILTER.
+# The trigger list is one of the things under test. Filtering this workflow by
+# the same kind of list it audits would let a change to that list disable the
+# audit of that list, which is the failure it exists to catch. The test needs
+# no gradle, no gh and no network, so it costs seconds and narrowing when it
+# runs could only ever cost a miss.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - "**/build.json"
+      - ".github/workflows/ship-*.yml"
+      - "1_cicd/dist/scripts/**"
+      - "1_cicd/src/cicd/publish-gate-guard.yml"
+      - "1_cicd/src/cicd/ship-*.yml"
+      - "1_cicd/src/data/identity-exclusions.json"
+      - "1_cicd/src/scripts/**"
+      - "ab_cloud-libs-shared/lib-apks/**"
+      - "ab_cloud-libs-shared/libs/*/build.gradle*"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: publish-gate-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  blast-radius:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      # The gate's own reasoning is what is being checked, so the fixture in
+      # this test drives the REAL ab_cloud-libs-shared/lib-apks/build.sh through
+      # a symlink rather than a copy: a copy passes for exactly as long as it
+      # takes the two to drift, which is how #235's fix stopped covering the
+      # code that runs.
+      - name: One library changes, one library republishes
+        run: bash 1_cicd/src/scripts/test/publish-gate-blast-radius.test.sh
+
+      # The gate's OTHER half, and the one that cost more. The gate above stops
+      # a publish that should not happen; this stops a run going GREEN when the
+      # publish that should have happened did not. That guard lived on
+      # ship-cloud-superapp alone for four days while the other 27 ship
+      # workflows could each report success having shipped nothing — which the
+      # owner only ever discovers by installing and seeing no change, and then
+      # reporting the FEATURE as broken.
+      #
+      # Here rather than in a 29th workflow: it is the same subject (what a
+      # publish gate is allowed to conclude), it needs no gradle, no gh and no
+      # network, and this workflow already runs on every push with no path
+      # filter for exactly the reason that one would need too.
+      - name: A guard on 1 of 28 workflows is a guard on none
+        run: bash 1_cicd/src/scripts/test/publish-guard.test.sh
+
+      # The third face of the same coin. The two above ask what a publish gate
+      # may CONCLUDE; this asks what may REACH it. Twelve ship workflows
+      # excluded their own tester directory from `on: push: paths`, so a push
+      # that touched only a tester ran nothing at all — the one pipeline that
+      # executes that tester was the one its own edit could not start (#370).
+      #
+      # It belongs beside them because the trigger list and the publish
+      # identity are the same list read twice, and this is the single place
+      # where they are now deliberately allowed to differ: watched, not hashed.
+      # A check on that has to see both halves at once.
+      - name: A tester edit must trigger the run that executes it
+        run: bash 1_cicd/src/scripts/test/tester-trigger.test.sh
+
+      # What the stamp WRITES, not only what the gate concludes. The sidecar
+      # was a content digest and nothing else, so no published APK could name
+      # the commit it was built from. Line 2 is now that commit, and the stamp
+      # refuses to upload one that is not a 40-hex sha present in this repo.
+      - name: Every published .source names a real commit
+        run: bash 1_cicd/src/scripts/test/publish-source-commit.test.sh

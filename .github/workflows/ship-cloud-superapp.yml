@@ -403,6 +403,27 @@ jobs:
           fi
           rg --version
 
+      # ── LINT-MANAGED: vault schema; injected by cloud-android-lint-inject.py from 1_cicd/src/templates/_vault-schema.yml.in; edit that, never this block ──
+      # #2208: test-store-import-apply (and any tester that reads the vault contract) printed UNVERIFIABLE in CI because only
+      # cloud-me-pvt-configs was checked out. This is a sparse, read-only checkout of the three vault files it reads, with the token
+      # every ship already uses for the vault. Not part of the publish identity (the block is dropped from the hash).
+      - name: Checkout the vault contract files (sparse and read-only, the three files the vault testers read)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault-contract
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            Shared/configs/schema.json
+            Shared/configs/apps/sources.json
+            Shared/configs/apps/galaxy-s21-apps.json
+          sparse-checkout-cone-mode: false
+      - name: Point the testers at it
+        run: echo "CLOUD_VAULT=$GITHUB_WORKSPACE/.vault-contract" >> "$GITHUB_ENV"
+      # ── end LINT-MANAGED ──
       - name: Shell testers (static assertions — fatal on failure)
         run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "$WORK_DIR"
 

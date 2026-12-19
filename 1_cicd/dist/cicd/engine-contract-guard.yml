@@ -1,0 +1,56 @@
+name: "engine contract guard — an engine an app binds still answers every call that app makes"
+
+# #705. An app that BINDS an engine (build.json::engines, e.g. cloud-drive ->
+# Cloud-Lib-Gh.apk) and the engine it binds now ship separately: an engine change
+# republishes only the engine's APK. Neither ship can see the other side — each
+# application's testers may read only its own source, and one that reaches across
+# is downgraded to advisory by cloud-android-test-engine.sh — so this is the one
+# check that holds both sides to the same contract: the Store row resolves to an
+# engine module, the action and contract key agree, the contract the app needs is
+# declared, and every method the app's client calls is one the engine lists.
+#
+# EVERY PUSH, NO PATH FILTER: the commit that breaks a binding can be on either
+# side, in either tree.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: engine-contract-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  engine-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      # The tester runs FIRST: it breaks each property on a copy of the real
+      # binding and requires the guard to fail naming it, then requires a pass
+      # on the unbroken copy. A gate whose red path is unproven reads as
+      # enforcement and enforces nothing.
+      - name: The guard still fails when a binding breaks
+        run: bash 1_cicd/src/scripts/test/engine-contract-guard.test.sh
+
+      - name: Every engine an app binds answers what that app calls
+        run: python3 1_cicd/src/scripts/cloud-android-engine-contract-guard.py .
+
+      # #1084 the Unison the sync engine ships is ONE pinned version on every peer. The tester plants
+      # a drifted peer, a drifted pin and a gradle that stops checking, and requires RED each time.
+      - name: The Unison pin guard still fails when a peer drifts
+        run: bash 1_cicd/src/scripts/test/unison-pin-guard.test.sh
+
+      - name: One Unison version, built and read from one place
+        run: python3 1_cicd/src/scripts/cloud-android-unison-pin-guard.py check .

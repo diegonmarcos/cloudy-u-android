@@ -1,0 +1,568 @@
+name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring cards, World clock pin, Calc World-only, mutation legs, emulator shots)"
+
+# #1970 libs:clock-tools redesign (alarm sheet, timer wheels, stopwatch dial, Pomodoro, Add to calendar).
+#   parity   clock-tools/test/clock-1970-parity.sh: every control of the old screens still exists, the new parts are wired, and 20
+#            mutations each turn their test red. Verdict from its JUnit XML, never from the script's exit code.
+#   jvm      the core suites (WheelPresetsTest, PomodoroTest, ClockCalendarTest with a fake calendar provider, and the rest) run GREEN
+#            in a standalone Gradle project over the lib's own sources, then each planted mutant must turn its suite RED. Verdict from
+#            the Gradle JUnit XML. (PIT also mutates these classes on every Cloud Calc ship: core/build.gradle targetClasses.)
+#   shots    (only with run ids) installs the x86_64 debug APKs of a Ship Cloud Tasks and / or Ship Cloud Calc run on an API-34
+#            emulator and screenshots every Clock subpage, the alarm editor sheet, the stopwatch laps page and Pomodoro running.
+#   1986     clock-tools/test/clock-1986.sh (#1986 / #1987): the ring's notification card (Stop / Snooze / Dismiss, full screen),
+#            the timer's card (Stop / +1 min), the World clock pinned by hash, #1970 parity, the reference's visual tokens wired,
+#            Calc's Tools > Clock = [world] with the hand-over to Cloud Tasks; 6 tests, 20 mutations, verdict from its JUnit XML.
+#            ClockLookTest (jvm job) holds the tokens, RingCard and ClockSubpages.CALC, with 6 more planted mutants.
+#   shots    now clock-1986-walk.sh: every page in the references' states, the alarm ringing (ring screen + its card) and a
+#            finished timer's card in Cloud Tasks; Calc's World-only Clock and an old Alarms link handed to Cloud Tasks.
+#   2036     clock-tools/test/clock-2036.sh (#2036): the ringing alarm's card on the new channel id (Stop / Snooze / +5 / +10 /
+#            Dismiss, a swiped card comes back, a tap opens the ring screen), the snoozed card (Dismiss / Ring now), full screen
+#            for every alarm by default with a new post per ring, the grants read live with a banner each; 6 tests, 25 mutations.
+#            AlarmAlertTest (jvm job) holds the rules with 15 planted mutants; Cloud Tasks' ClockAlarm2036Test runs them on
+#            Android (Robolectric) in every Ship Cloud Tasks. The walk adds the snoozed card and the refused-grants banners.
+#   2034     clock-tools/test/clock-2034.sh (#2034): the World clock's day/night map and 3D globe under the list (tap a city to
+#            add it, tap a pin to remove it, one zone list), AGSL globe with the CPU fallback, bundled public-domain textures;
+#            6 tests, 20 mutations (t6: every row's day bar uses the city the map pins). EarthSunTest (jvm job) holds the
+#            sun, twilight, hit-testing and globe rules with 12 planted mutants, WorldClockTest 2 more (a row's sun from the
+#            zone table, the host's place first); Cloud Tasks' ClockWorld2034Test runs the map, the globe and the rows'
+#            real sunrise / sunset on Android (Robolectric) in every Ship Cloud Tasks.
+#   2055     clock-tools/test/clock-2055.sh (#2055): the persistent next-alarm card (own silent low channel, follows every write,
+#            removed when nothing is on, Skip next / Open alarms); 6 tests, 24 mutations. NextCardTest (jvm job) holds the rules
+#            with 12 planted mutants; Cloud Tasks' ClockNext2055Test runs the card on Android (Robolectric) in every Ship Cloud Tasks.
+#   2056     clock-tools/test/clock-2056.sh (#2056): the ring card's first look (missing -> posted again on its own, the ring
+#            screen started; one visible ring card), every grant in Configs > Perms only, required titles, the mode switch rows,
+#            the DND range editor; 7 tests, 30 mutations. Clock2056Test (jvm job) holds the rules with 23 planted mutants; Cloud
+#            Tasks' ClockCard2056Test reproduces the phone's missing card on Android (Robolectric) in every Ship Cloud Tasks.
+#   2060     clock-tools/test/clock-2060.sh (#2060): the next-alarm card stays (delete intent re-posts it after a swipe, which
+#            Android 14+ allows on an ongoing card; the lib's startup provider puts it back after a force-stop or an update;
+#            the Alarms page shows its real state); 6 tests, 24 mutations. Clock2060Test (jvm job) holds the rules with 8
+#            planted mutants; Cloud Tasks' ClockPersist2060Test runs it on Android (Robolectric); walk: test-clock-2060-walk.yml.
+# Dispatch inputs reach the scripts through env only, behind allow-lists (mutant names; run ids digits).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mutant:
+        description: "all | wheel-wrap | wheel-centre | wheel-hms | preset-seconds | preset-edits-ignored | preset-text | pomodoro-long-late | pomodoro-skip-counts | pomodoro-no-auto | pomodoro-today-sticky | pomodoro-long-keeps-cycle | calendar-always-insert | calendar-no-delete | calendar-rrule | calendar-disabled-kept | look-bg | look-accent | ring-no-dismiss | ring-no-snooze | timer-no-plus | calc-keeps-alarms | chrome-light | alert-old-channel | alert-no-fixed-snoozes | alert-fixed-after-dismiss | alert-own-snooze-twice | alert-snooze-uncounted | alert-snooze-own-minutes | alert-snoozed-out-still-snoozes | alert-unsnooze-keeps-one-off-on | alert-ring-now-silent | alert-refused-not-posted | alert-no-full-screen-banner | alert-quiet-channel-unseen | alert-full-screen-forced | alert-snoozed-lists-ringing | alert-full-screen-not-stored | sun-no-eot | sun-decl-cos | sun-lon-east | twilight-hard | mask-inverted | pick-no-radius | pick-pin-always | pick-no-already | map-no-dateline | toggle-twice | globe-unproject | globe-day-night-swapped | rows-no-zone-table | rows-table-over-host | report-notifications-ignored | report-channel-low-ok | report-unposted-ok | report-fsi-denied-ok | report-unlocked-fails | report-seen-ignores-post | report-keeps-oldest | report-dup-entries | report-field-lost | report-direct-ignores-front | report-volume-oldest | report-volume-up-counts | report-open-ignores-ended | report-open-any-ring | mode-old-not-sound | mode-not-stored | mode-default-hybrid | mode-vibration-sounds | mode-hybrid-at-once | mode-hybrid-late | mode-hybrid-no-vibration | mode-stop-ignored | mode-sound-early | ramp-starts-full | ramp-overshoots | ramp-ignores-max | ramp-stops-early | ramp-volume-unclamped | report-mode-lost | bar-island-order | bar-drops-page | bar-old-clock-dead | bar-old-index-dead | dnd-entry-rings | dnd-on-off-swapped | dnd-next-alarm | dnd-not-stored | dnd-filter-none | dnd-alarms-blocked | dnd-acts-without-access | title-not-rung | next-counts-disabled | next-no-dnd | next-shown-any | next-latest | next-tie-higher-id | next-kind-swapped | next-ring-channel | next-day-offset | skip-ignored | skip-one-off-stays | skip-keeps-snooze | skip-not-stored | restore-always | restore-ignores-off | guard-swipe-uncounted | guard-restart-as-swipe | guard-no-last | guard-restarts-lost | guard-reason-lost | restore-reason-id"
+        required: false
+        type: string
+        default: "all"
+      tasks_run:
+        description: "Ship Cloud Tasks run whose x86_64 debug APK is screenshotted (digits; empty = none)"
+        required: false
+        type: string
+        default: ""
+      calc_run:
+        description: "Ship Cloud Calc run whose x86_64 debug APK is screenshotted (digits; empty = none)"
+        required: false
+        type: string
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "ab_cloud-libs-shared/libs/clock-tools/**"
+      - ".github/workflows/test-clock-1970.yml"
+      - "ac_cloud-calc/build.json"
+      - "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/ModeScreens.kt"
+      - "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcState.kt"
+      - "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/MainActivity.kt"
+      - "ac_cloud-tasks/build.json"
+      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/MainActivity.kt"
+      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockAlarm2036Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockRing2036bTest.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockModes2054Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockNext2055Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockCard2056Test.kt"
+      - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockPersist2060Test.kt"
+      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt"
+
+permissions:
+  contents: read
+  actions: read
+
+# A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+concurrency:
+  group: test-clock-1970-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Parity tests and their mutations (writes JUnit XML)
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-1970-parity.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-1970-parity.sh || true
+      - name: Verdict from the XML
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-1970-parity.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 11 or len(muts) != 20: red.append("expected 11 tests and 20 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#1986 / #1987 tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-1986.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-1986.sh || true
+      - name: "#1986 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-1986.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 7 or len(muts) != 22: red.append("expected 7 tests and 22 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2036 ringing card and full-screen alert: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2036.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2036.sh || true
+      - name: "#2036 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2036.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 25: red.append("expected 6 tests and 25 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2036 reopened: ring report, direct ring screen, Volume Down: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2036b.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2036b.sh || true
+      - name: "#2036 reopened verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2036b.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 27: red.append("expected 6 tests and 27 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2054 top subpage bar, alarm modes, fade-in, titles, DND entries: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2054.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2054.sh || true
+      - name: "#2054 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2054.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 7 or len(muts) != 26: red.append("expected 7 tests and 26 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2055 the persistent next-alarm card: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2055.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2055.sh || true
+      - name: "#2055 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2055.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2056 the ring card's first look and its repost, Configs > Perms only, titles, mode rows, DND ranges: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2056.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2056.sh || true
+      - name: "#2056 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2056.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 7 or len(muts) != 30: red.append("expected 7 tests and 30 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2060 the next-alarm card stays (swipe, force-stop, update, boot) and its real state: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2060.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2060.sh || true
+      - name: "#2060 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2060.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 24: red.append("expected 6 tests and 24 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - name: "#2034 world map and globe: tests and their mutations (writes JUnit XML)"
+        if: always()
+        run: JUNIT_OUT="$RUNNER_TEMP/clock-2034.xml" bash ab_cloud-libs-shared/libs/clock-tools/test/clock-2034.sh || true
+      - name: "#2034 verdict from the XML"
+        if: always()
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-2034.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]
+          muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          if len(tests) != 6 or len(muts) != 20: red.append("expected 6 tests and 20 mutations, got %d and %d" % (len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clock-1970-parity-xml
+          path: |
+            ${{ runner.temp }}/clock-1970-parity.xml
+            ${{ runner.temp }}/clock-1986.xml
+            ${{ runner.temp }}/clock-2036.xml
+            ${{ runner.temp }}/clock-2036b.xml
+            ${{ runner.temp }}/clock-2034.xml
+            ${{ runner.temp }}/clock-2054.xml
+            ${{ runner.temp }}/clock-2055.xml
+            ${{ runner.temp }}/clock-2056.xml
+            ${{ runner.temp }}/clock-2060.xml
+
+  jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MUTANT: ${{ inputs.mutant || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Check the dispatch input (allow-list)
+        run: |
+          case "$MUTANT" in
+            all|wheel-wrap|wheel-centre|wheel-hms|preset-seconds|preset-edits-ignored|preset-text|pomodoro-long-late|pomodoro-skip-counts|pomodoro-no-auto|pomodoro-today-sticky|pomodoro-long-keeps-cycle|calendar-always-insert|calendar-no-delete|calendar-rrule|calendar-disabled-kept|look-bg|look-accent|ring-no-dismiss|ring-no-snooze|timer-no-plus|calc-keeps-alarms|chrome-light|alert-old-channel|alert-no-fixed-snoozes|alert-fixed-after-dismiss|alert-own-snooze-twice|alert-snooze-uncounted|alert-snooze-own-minutes|alert-snoozed-out-still-snoozes|alert-unsnooze-keeps-one-off-on|alert-ring-now-silent|alert-refused-not-posted|alert-no-full-screen-banner|alert-quiet-channel-unseen|alert-full-screen-forced|alert-snoozed-lists-ringing|alert-full-screen-not-stored|sun-no-eot|sun-decl-cos|sun-lon-east|twilight-hard|mask-inverted|pick-no-radius|pick-pin-always|pick-no-already|map-no-dateline|toggle-twice|globe-unproject|globe-day-night-swapped|rows-no-zone-table|rows-table-over-host|report-notifications-ignored|report-channel-low-ok|report-unposted-ok|report-fsi-denied-ok|report-unlocked-fails|report-seen-ignores-post|report-keeps-oldest|report-dup-entries|report-field-lost|report-direct-ignores-front|report-volume-oldest|report-volume-up-counts|report-open-ignores-ended|report-open-any-ring|mode-old-not-sound|mode-not-stored|mode-default-hybrid|mode-vibration-sounds|mode-hybrid-at-once|mode-hybrid-late|mode-hybrid-no-vibration|mode-stop-ignored|mode-sound-early|ramp-starts-full|ramp-overshoots|ramp-ignores-max|ramp-stops-early|ramp-volume-unclamped|report-mode-lost|bar-island-order|bar-drops-page|bar-old-clock-dead|bar-old-index-dead|dnd-entry-rings|dnd-on-off-swapped|dnd-next-alarm|dnd-not-stored|dnd-filter-none|dnd-alarms-blocked|dnd-acts-without-access|title-not-rung|next-counts-disabled|next-no-dnd|next-shown-any|next-latest|next-tie-higher-id|next-kind-swapped|next-ring-channel|next-day-offset|skip-ignored|skip-one-off-stays|skip-keeps-snooze|skip-not-stored|range-no-midnight|range-equal-zero|range-wall-clock|range-end-not-kept|range-end-unplanned|range-end-early|range-end-not-cleared|range-end-turns-on|range-not-stored|migrate-not-run|migrate-off-kept|migrate-same-days-ignored|migrate-default-end|next-range-end-ignored|next-range-end-kind|title-default-bare|title-blank-valid|title-follow-typed|toggle-off-switches|look-repost-unseen|look-repost-always|look-start-twice|look-field-lost|restore-always|restore-ignores-off|guard-swipe-uncounted|guard-restart-as-swipe|guard-no-last|guard-restarts-lost|guard-reason-lost|restore-reason-id) ;;
+            *) echo "::error::mutant not in the allow-list"; exit 2 ;;
+          esac
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Standalone project over the lib's core sources
+        run: |
+          set -eu
+          P="$RUNNER_TEMP/core1970"; mkdir -p "$P"
+          CORE="$GITHUB_WORKSPACE/ab_cloud-libs-shared/libs/clock-tools/core"
+          echo "rootProject.name = 'clock-core-1970'" > "$P/settings.gradle"
+          cat > "$P/build.gradle" <<EOF
+          plugins { id 'org.jetbrains.kotlin.jvm' version '2.3.20' }
+          repositories { mavenCentral() }
+          java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+          kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+          sourceSets {
+              main { kotlin.srcDirs = ['$CORE/src/main/kotlin'] }
+              test { kotlin.srcDirs = ['$CORE/src/test/kotlin'] }
+          }
+          dependencies {
+              implementation 'org.json:json:20240303'
+              testImplementation 'junit:junit:4.13.2'
+          }
+          test { ignoreFailures = true }
+          EOF
+          echo "P=$P" >> "$GITHUB_ENV"
+      - name: Real tree GREEN, every mutant RED (verdict from the JUnit XML)
+        run: |
+          set -u
+          C=ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools
+          OUT="$RUNNER_TEMP/clock-1970-jvm.xml"
+          # prints "<tests> <failed>" for suite $1 from the Gradle XML; exit 1 when the suite has no XML or ran nothing
+          verdict() {
+            python3 -I - "$P/build/test-results/test" "$1" <<'PY'
+          import glob, os, sys, xml.etree.ElementTree as ET
+          fs = glob.glob(os.path.join(sys.argv[1], "TEST-*" + sys.argv[2] + ".xml"))
+          if not fs: print("NO-XML"); sys.exit(1)
+          r = ET.parse(fs[0]).getroot(); n = int(r.get("tests", 0)); f = int(r.get("failures", 0)) + int(r.get("errors", 0))
+          print(n, f); sys.exit(0 if n > 0 else 1)
+          PY
+          }
+          sub() { python3 -I -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$1" "$2" "$3"; }
+          suite() { rm -rf "$P/build/test-results"; gradle -p "$P" test $1 > "$RUNNER_TEMP/suite.log" 2>&1 || true; }
+          cases=""
+          add() { cases="$cases$1|$2|$3"$'\n'; }
+          suite ""
+          for cls in WheelPresetsTest PomodoroTest ClockCalendarTest ClockLogicTest WorldClockTest ClockLookTest AlarmAlertTest EarthSunTest RingReportTest AlarmModeTest DndEntryTest NextCardTest Clock2056Test Clock2060Test; do
+            v=$(verdict $cls) || { tail -60 "$RUNNER_TEMP/suite.log"; add tests "$cls" "no XML or no test ran"; continue; }
+            echo "real tree $cls: $v"
+            [ "${v#* }" = 0 ] && add tests "$cls" "" || add tests "$cls" "real tree RED: $v"
+          done
+          while IFS='@' read -r name cls file a b; do
+            [ -z "$name" ] && continue
+            [ "$MUTANT" != all ] && [ "$MUTANT" != "$name" ] && continue
+            git checkout -- "$C"
+            if ! sub "$C/$file" "$a" "$b"; then add mutations "$name" "anchor missing"; continue; fi
+            suite "--tests com.diegonmarcos.clocktools.$cls"
+            v=$(verdict $cls) || { add mutations "$name" "no verdict (compile error?)"; tail -30 "$RUNNER_TEMP/suite.log"; continue; }
+            if [ "${v#* }" -gt 0 ]; then echo "RED (caught): $name $v"; add mutations "$name" ""; else echo "::error::mutant stayed GREEN: $name"; add mutations "$name" "stayed GREEN"; fi
+          done <<'MUTANTS'
+          wheel-wrap@WheelPresetsTest@ClockDesign.kt@min + Math.floorMod(index, size(min, max))@min + index % size(min, max)
+          wheel-centre@WheelPresetsTest@ClockDesign.kt@offsetPx * 2 >= rowPx@offsetPx >= rowPx
+          wheel-hms@WheelPresetsTest@ClockDesign.kt@(h.coerceIn(0, 99) * 3600L@(h.coerceIn(0, 99) * 60L
+          preset-seconds@WheelPresetsTest@ClockDesign.kt@if (m > 59 || s > 59) return null@if (m > 59) return null
+          preset-edits-ignored@WheelPresetsTest@ClockDesign.kt@= stored ?: declared.ifEmpty { DEFAULT }@= declared.ifEmpty { DEFAULT }
+          preset-text@WheelPresetsTest@ClockDesign.kt@.format(t / 3600, (t % 3600) / 60, t % 60)@.format(0, (t % 3600) / 60, t % 60)
+          pomodoro-long-late@PomodoroTest@Pomodoro.kt@done >= p.longEvery@done > p.longEvery
+          pomodoro-skip-counts@PomodoroTest@Pomodoro.kt@val work = counted && p.phase == PomodoroPhase.WORK@val work = p.phase == PomodoroPhase.WORK
+          pomodoro-no-auto@PomodoroTest@Pomodoro.kt@return if (p.autoAdvance) moved.copy(endsAt = now + durationMs(moved)) else moved@return moved
+          pomodoro-today-sticky@PomodoroTest@Pomodoro.kt@if (p.todayDay == day) p.today else 0@p.today
+          pomodoro-long-keeps-cycle@PomodoroTest@Pomodoro.kt@PomodoroPhase.LONG_BREAK -> PomodoroPhase.WORK to 0@PomodoroPhase.LONG_BREAK -> PomodoroPhase.WORK to p.cycle
+          calendar-always-insert@ClockCalendarTest@ClockCalendar.kt@if (a.calendarEventId > 0 && sink.update(a.calendarEventId, e)) return a@Unit
+          calendar-no-delete@ClockCalendarTest@ClockCalendar.kt@if (a.calendarEventId > 0) sink.delete(a.calendarEventId)@Unit
+          calendar-rrule@ClockCalendarTest@ClockCalendar.kt@ClockLogic.ALL_DAYS -> "FREQ=DAILY"@ClockLogic.ALL_DAYS -> "FREQ=WEEKLY"
+          calendar-disabled-kept@ClockCalendarTest@ClockCalendar.kt@fun wanted(a: Alarm): Boolean = a.calendar && a.enabled@fun wanted(a: Alarm): Boolean = a.calendar
+          look-bg@ClockLookTest@ClockLook.kt@const val BACKGROUND = 0xFF000000L@const val BACKGROUND = 0xFF1B1B1BL
+          look-accent@ClockLookTest@ClockLook.kt@const val ACCENT = 0xFFB5A5C2L@const val ACCENT = 0xFF66BB6AL
+          ring-no-dismiss@ClockLookTest@ClockLook.kt@                acts += Action("dismiss_all", "", DISMISS)@                Unit
+          ring-no-snooze@ClockLookTest@ClockLook.kt@if (snoozable) acts += Action("snooze", key, "$SNOOZE:$snoozeAt")@Unit
+          timer-no-plus@ClockLookTest@ClockLook.kt@key.startsWith("timer:") -> acts += Action("timer_add", key, PLUS_MINUTE)@key.startsWith("timer:") -> Unit
+          calc-keeps-alarms@ClockLookTest@ClockSubpages.kt@val CALC: List<String> = listOf("world")@val CALC: List<String> = listOf("world", "alarms")
+          chrome-light@ClockLookTest@ClockLook.kt@shown != null && shown != "world"@shown == "world"
+          alert-old-channel@AlarmAlertTest@AlarmAlert.kt@const val CHANNEL = "clock_alarm_v2"@const val CHANNEL = "clock_ring"
+          alert-no-fixed-snoozes@AlarmAlertTest@AlarmAlert.kt@val EXTRA_SNOOZES: List<Int> = listOf(5, 10)@val EXTRA_SNOOZES: List<Int> = emptyList()
+          alert-fixed-after-dismiss@AlarmAlertTest@AlarmAlert.kt@card.actions.take(at + 1) + extra + card.actions.drop(at + 1)@card.actions + extra
+          alert-own-snooze-twice@AlarmAlertTest@AlarmAlert.kt@EXTRA_SNOOZES.filter { it != ownMinutes }.map@EXTRA_SNOOZES.map
+          alert-snooze-uncounted@AlarmAlertTest@AlarmAlert.kt@minutes * ClockLogic.MINUTE_MS, snoozeCount = a.snoozeCount + 1@minutes * ClockLogic.MINUTE_MS, snoozeCount = a.snoozeCount
+          alert-snooze-own-minutes@AlarmAlertTest@AlarmAlert.kt@snoozedUntil = now + minutes * ClockLogic.MINUTE_MS@snoozedUntil = now + a.snoozeMinutes * ClockLogic.MINUTE_MS
+          alert-snoozed-out-still-snoozes@AlarmAlertTest@AlarmAlert.kt@if (!ClockLogic.canSnooze(a)) return ClockLogic.dismiss(d, key)@Unit
+          alert-unsnooze-keeps-one-off-on@AlarmAlertTest@AlarmAlert.kt@it.copy(snoozedUntil = 0, snoozeCount = 0, enabled = it.days and ClockLogic.ALL_DAYS != 0) else it@it.copy(snoozedUntil = 0, snoozeCount = 0) else it
+          alert-ring-now-silent@AlarmAlertTest@AlarmAlert.kt@ringing = d.ringing.filter { it.key != key } + Ring(key, a.label, now))@ringing = d.ringing)
+          alert-refused-not-posted@AlarmAlertTest@AlarmAlert.kt@Plan(post = true, fullScreen = alarmFullScreen@Plan(post = s.notifications, fullScreen = alarmFullScreen
+          alert-no-full-screen-banner@AlarmAlertTest@AlarmAlert.kt@if (!s.fullScreenAllowed) add(Banner.FULL_SCREEN_OFF)@Unit
+          alert-quiet-channel-unseen@AlarmAlertTest@AlarmAlert.kt@s.channelImportance < IMPORTANCE_HIGH -> add(Banner.CHANNEL_QUIET)@s.channelImportance < IMPORTANCE_NONE -> add(Banner.CHANNEL_QUIET)
+          alert-full-screen-forced@AlarmAlertTest@AlarmAlert.kt@fullScreen = alarmFullScreen, shows = shows@fullScreen = true, shows = shows
+          alert-snoozed-lists-ringing@AlarmAlertTest@AlarmAlert.kt@ && d.ringing.none { it.key == ClockLogic.alarmKey(a.id) } }@ }
+          alert-full-screen-not-stored@AlarmAlertTest@ClockModel.kt@.put("full_screen", a.fullScreen)@.put("full_screen", true)
+          sun-no-eot@EarthSunTest@EarthSun.kt@- 12.0) - eot)@- 12.0))
+          sun-decl-cos@EarthSunTest@EarthSun.kt@val decl = asin(sin(eps) * sin(lambda))@val decl = asin(sin(eps) * cos(lambda))
+          sun-lon-east@EarthSunTest@EarthSun.kt@wrap(-15.0 *@wrap(15.0 *
+          twilight-hard@EarthSunTest@EarthSun.kt@return t * t * (3 - 2 * t)@return if (t > 0.5) 1.0 else 0.0
+          mask-inverted@EarthSunTest@EarthSun.kt@((1.0 - light(e)) * 255.0@(light(e) * 255.0
+          pick-no-radius@EarthSunTest@EarthSun.kt@.filter { it.second <= radius }@.filter { true }
+          pick-pin-always@EarthSunTest@EarthSun.kt@(near == null || pin.second <= near.second)@true
+          pick-no-already@EarthSunTest@EarthSun.kt@if (c.zone in chosen) Pick.Already(c) else Pick.Add(c)@Pick.Add(c)
+          map-no-dateline@EarthSunTest@EarthSun.kt@minOf(it, w - it)@it
+          toggle-twice@EarthSunTest@EarthSun.kt@if (p.city.zone in zones) zones else zones + p.city.zone@zones + p.city.zone
+          globe-unproject@EarthSunTest@EarthSun.kt@val wz = -y * sp + z * cp@val wz = y * sp + z * cp
+          globe-day-night-swapped@EarthSunTest@EarthSun.kt@out[j * size + i] = mix(nc, dc, k)@out[j * size + i] = mix(dc, nc, k)
+          rows-no-zone-table@WorldClockTest@WorldTable.kt@host(zone) ?: table[zone]@host(zone)
+          rows-table-over-host@WorldClockTest@WorldTable.kt@host(zone) ?: table[zone]@table[zone] ?: host(zone)
+          report-notifications-ignored@RingReportTest@RingReport.kt@!notificationsEnabled -> Step.NOTIFICATIONS_OFF@false -> Step.NOTIFICATIONS_OFF
+          report-channel-low-ok@RingReportTest@RingReport.kt@channelImportance < AlarmAlert.IMPORTANCE_HIGH -> Step.CHANNEL_LOW@channelImportance < AlarmAlert.IMPORTANCE_NONE -> Step.CHANNEL_LOW
+          report-unposted-ok@RingReportTest@RingReport.kt@!posted -> Step.NOT_POSTED@false -> Step.NOT_POSTED
+          report-fsi-denied-ok@RingReportTest@RingReport.kt@fullScreenAttached && !canFullScreen -> Step.FULL_SCREEN_DENIED@false -> Step.FULL_SCREEN_DENIED
+          report-unlocked-fails@RingReportTest@RingReport.kt@fullScreenAttached && (!screenOn || locked || activityTried) && !activityLaunched@fullScreenAttached && !activityLaunched
+          report-seen-ignores-post@RingReportTest@RingReport.kt@if (checked && !posted) return@if (false) return
+          report-keeps-oldest@RingReportTest@RingReport.kt@(listOf(r) + list.filterNot { it.key == r.key && it.at == r.at }).take(KEEP)@(list.filterNot { it.key == r.key && it.at == r.at } + r).take(KEEP)
+          report-dup-entries@RingReportTest@RingReport.kt@listOf(r) + list.filterNot { it.key == r.key && it.at == r.at }@listOf(r) + list
+          report-field-lost@RingReportTest@RingReport.kt@.put("locked", locked)@.put("locked", false)
+          report-direct-ignores-front@RingReportTest@RingReport.kt@r.fullScreenAttached && (inFront ||@r.fullScreenAttached && (
+          report-volume-oldest@RingReportTest@RingReport.kt@d.ringing.lastOrNull()?.key@d.ringing.firstOrNull()?.key
+          report-volume-up-counts@RingReportTest@RingReport.kt@after < before@after != before
+          report-open-ignores-ended@RingReportTest@RingReport.kt@it.key == key && it.stoppedBy.isEmpty()@it.key == key
+          report-open-any-ring@RingReportTest@RingReport.kt@ && (since == null || it.at == since)@
+          mode-old-not-sound@AlarmModeTest@ClockModel.kt@AlarmMode.of(a.optString("mode", AlarmMode.DEFAULT.id))@AlarmMode.HYBRID
+          mode-not-stored@AlarmModeTest@ClockModel.kt@.put("mode", a.mode.id)@.put("mode", "sound")
+          mode-default-hybrid@AlarmModeTest@AlarmMode.kt@val DEFAULT = SOUND@val DEFAULT = HYBRID
+          mode-vibration-sounds@AlarmModeTest@AlarmMode.kt@silent || mode == AlarmMode.VIBRATION -> null@silent -> null
+          mode-hybrid-at-once@AlarmModeTest@AlarmMode.kt@mode == AlarmMode.HYBRID -> since + HYBRID_ESCALATE_MS@mode == AlarmMode.HYBRID -> since
+          mode-hybrid-late@AlarmModeTest@AlarmMode.kt@const val HYBRID_ESCALATE_MS = 60_000L@const val HYBRID_ESCALATE_MS = 90_000L
+          mode-hybrid-no-vibration@AlarmModeTest@AlarmMode.kt@mode != AlarmMode.SOUND || vibrateSwitch@vibrateSwitch
+          mode-stop-ignored@AlarmModeTest@AlarmMode.kt@if (stopped) return SILENT@Unit
+          mode-sound-early@AlarmModeTest@AlarmMode.kt@val sound = start != null && now >= start@val sound = start != null && now >= start - 1_000
+          ramp-starts-full@AlarmModeTest@AlarmMode.kt@val share = RAMP_START + (1f - RAMP_START) * (elapsed.toFloat() / RAMP_MS)@val share = 1f
+          ramp-overshoots@AlarmModeTest@AlarmMode.kt@if (elapsed >= RAMP_MS) return max@if (elapsed >= RAMP_MS) return max * 1.1f
+          ramp-ignores-max@AlarmModeTest@AlarmMode.kt@val max = volumeOf(maxPercent) / 100f@val max = 1f
+          ramp-stops-early@AlarmModeTest@AlarmMode.kt@return if (now - start < RAMP_MS) now + STEP_MS else null@return null
+          ramp-volume-unclamped@AlarmModeTest@AlarmMode.kt@percent.coerceIn(VOLUME_MIN, VOLUME_MAX)@percent
+          report-mode-lost@AlarmModeTest@RingReport.kt@.put("mode", mode).put("sound_at", soundAt)@.put("mode", "").put("sound_at", soundAt)
+          bar-island-order@AlarmModeTest@ClockSubpages.kt@val BAR: List<String> = listOf("world", "alarms") + ClockLook.islandOrder(IDS).filter { it != "world" && it != "alarms" }@val BAR: List<String> = IDS
+          bar-drops-page@AlarmModeTest@ClockSubpages.kt@.filter { it != "world" && it != "alarms" }@.filter { it != "world" && it != "alarms" && it != "bedtime" }
+          bar-old-clock-dead@AlarmModeTest@ClockSubpages.kt@old == "clock" -> FIRST@old == "clock" -> null
+          bar-old-index-dead@AlarmModeTest@ClockSubpages.kt@old.toIntOrNull() != null -> IDS.getOrNull(old.toInt())@old.toIntOrNull() != null -> null
+          dnd-entry-rings@DndEntryTest@ClockLogic.kt@if (a.dnd != DndAction.NONE) return Fired(@if (false) return Fired(
+          dnd-on-off-swapped@DndEntryTest@ClockLogic.kt@if (a.dnd == DndAction.ON) Effect.DND_ON else Effect.DND_OFF@if (a.dnd == DndAction.ON) Effect.DND_OFF else Effect.DND_ON
+          dnd-next-alarm@DndEntryTest@ClockModel.kt@val rings: Boolean get() = !quiet && dnd == DndAction.NONE@val rings: Boolean get() = !quiet
+          dnd-not-stored@DndEntryTest@ClockModel.kt@.put("dnd", a.dnd.id)@.put("dnd", "")
+          dnd-filter-none@DndEntryTest@Dnd.kt@DndAction.ON -> FILTER_PRIORITY@DndAction.ON -> FILTER_NONE
+          dnd-alarms-blocked@DndEntryTest@Dnd.kt@if (a == DndAction.ON) categories or CATEGORY_ALARMS else categories@categories
+          dnd-acts-without-access@DndEntryTest@Dnd.kt@!granted -> Outcome.NO_ACCESS@false -> Outcome.NO_ACCESS
+          title-not-rung@DndEntryTest@ClockLogic.kt@+ Ring(key, a.label, now)), Effect.RING, a.label)@+ Ring(key, "", now)), Effect.RING, a.label)
+          next-counts-disabled@NextCardTest@NextCard.kt@fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)@fun counts(a: Alarm): Boolean = (a.rings || a.dnd != DndAction.NONE)
+          next-no-dnd@NextCardTest@NextCard.kt@fun counts(a: Alarm): Boolean = a.enabled && (a.rings || a.dnd != DndAction.NONE)@fun counts(a: Alarm): Boolean = a.enabled && a.rings
+          next-shown-any@NextCardTest@NextCard.kt@fun shown(d: ClockData): Boolean = d.alarms.any { counts(it) }@fun shown(d: ClockData): Boolean = d.alarms.isNotEmpty()
+          next-latest@NextCardTest@NextCard.kt@compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id })@compareBy<Pair<Alarm, Long>>({ -it.second }, { it.first.id })
+          next-tie-higher-id@NextCardTest@NextCard.kt@compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id })@compareBy<Pair<Alarm, Long>>({ it.second }, { -it.first.id })
+          next-kind-swapped@NextCardTest@NextCard.kt@DndAction.ON -> KIND_DND_ON@DndAction.ON -> KIND_DND_OFF
+          next-ring-channel@NextCardTest@NextCard.kt@const val CHANNEL = "clock_next"@const val CHANNEL = "clock_alarm_v2"
+          next-day-offset@NextCardTest@NextCard.kt@n.epochDay - Instant.ofEpochMilli(now)@n.epochDay + 1 - Instant.ofEpochMilli(now)
+          skip-ignored@NextCardTest@ClockLogic.kt@if (a.skipUntil > now) a.skipUntil else now@now
+          skip-one-off-stays@NextCardTest@NextCard.kt@a.days and ClockLogic.ALL_DAYS == 0 -> a.copy(enabled = false, skipUntil = 0)@false -> a.copy(enabled = false, skipUntil = 0)
+          skip-keeps-snooze@NextCardTest@NextCard.kt@a.snoozedUntil > now -> a.copy(snoozedUntil = 0, snoozeCount = 0)@false -> a.copy(snoozedUntil = 0, snoozeCount = 0)
+          skip-not-stored@NextCardTest@ClockModel.kt@.put("skip_until", a.skipUntil)@.put("skip_until", 0L)
+          range-no-midnight@Clock2056Test@DndRange.kt@Math.floorMod(end - start, DAY_MIN)@(end - start)
+          range-equal-zero@Clock2056Test@DndRange.kt@if (it == 0) DAY_MIN else it@it
+          range-wall-clock@Clock2056Test@DndRange.kt@.atZone(zone).toLocalDateTime().plusMinutes(@.atZone(java.time.ZoneOffset.UTC).toLocalDateTime().plusMinutes(
+          range-end-not-kept@Clock2056Test@ClockLogic.kt@dndOffAt = if (DndRange.isRange(a)) DndRange.endAt(a, at, zone) else a.dndOffAt)@dndOffAt = a.dndOffAt)
+          range-end-unplanned@Clock2056Test@ClockLogic.kt@d.alarms.filter { it.dndOffAt > 0 }.forEach { a -> add(Wakeup(DndRange.key(a.id), a.dndOffAt, clock = false)) }@Unit
+          range-end-early@Clock2056Test@ClockLogic.kt@if (a.dndOffAt > due) return Fired(d, Effect.NONE)@if (false) return Fired(d, Effect.NONE)
+          range-end-not-cleared@Clock2056Test@ClockLogic.kt@if (it.id == a.id) it.copy(dndOffAt = 0) else it@it
+          range-end-turns-on@Clock2056Test@ClockLogic.kt@else it }), Effect.DND_OFF, a.label)@else it }), Effect.DND_ON, a.label)
+          range-not-stored@Clock2056Test@ClockModel.kt@.put("dnd_end", a.dndEnd)@.put("dnd_end", -1)
+          migrate-not-run@Clock2056Test@ClockModel.kt@}.let(DndRange::migrate),@},
+          migrate-off-kept@Clock2056Test@DndRange.kt@offs.remove(off); pairs[on.id] = off@offs.remove(off)
+          migrate-same-days-ignored@Clock2056Test@DndRange.kt@for (sameDays in listOf(true, false))@for (sameDays in listOf(false))
+          migrate-default-end@Clock2056Test@DndRange.kt@const val DEFAULT_END = 7 * 60@const val DEFAULT_END = 8 * 60
+          next-range-end-ignored@Clock2056Test@NextCard.kt@val end = a.dndOffAt.takeIf { it > now }@val end: Long? = null
+          next-range-end-kind@Clock2056Test@NextCard.kt@if (a.dndOffAt > 0 && at == a.dndOffAt) KIND_DND_OFF else kind(a)@kind(a)
+          title-default-bare@Clock2056Test@DndRange.kt@prefix + " " + ClockLogic.timeText(minuteOfDay)@prefix
+          title-blank-valid@Clock2056Test@DndRange.kt@typed.isNotBlank()@true
+          title-follow-typed@Clock2056Test@DndRange.kt@if (typed.isBlank() || typed == default(prefix, oldMinute))@if (true)
+          toggle-off-switches@Clock2056Test@AlarmMode.kt@if (on) row else current@if (on) row else AlarmMode.SOUND
+          look-repost-unseen@Clock2056Test@RingReport.kt@reposted -> Step.CARD_REPOSTED@false -> Step.CARD_REPOSTED
+          look-repost-always@Clock2056Test@RingReport.kt@!firstLook && notificationsEnabled && channelImportance > AlarmAlert.IMPORTANCE_NONE@!firstLook
+          look-start-twice@Clock2056Test@RingReport.kt@fullScreenAttached && !firstLook && !launched@fullScreenAttached && !launched
+          look-field-lost@Clock2056Test@RingReport.kt@.put("reposted", reposted)@.put("reposted", false)
+          restore-always@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = true
+          restore-ignores-off@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = d.alarms.isNotEmpty()
+          guard-swipe-uncounted@Clock2060Test@NextCard.kt@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = now, lastReason = r.id)@Restore.DISMISSED -> copy(lastAt = now, lastReason = r.id)
+          guard-restart-as-swipe@Clock2060Test@NextCard.kt@Restore.PROCESS_START -> copy(restarts = restarts + 1,@Restore.PROCESS_START -> copy(dismissed = dismissed + 1,
+          guard-no-last@Clock2060Test@NextCard.kt@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = now,@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = lastAt,
+          guard-restarts-lost@Clock2060Test@NextCard.kt@.put("restarts", restarts)@.put("restarts", 0)
+          guard-reason-lost@Clock2060Test@NextCard.kt@.put("last_reason", lastReason)@.put("last_reason", "")
+          restore-reason-id@Clock2060Test@NextCard.kt@PROCESS_START("process_start");@PROCESS_START("dismissed");
+          MUTANTS
+          git checkout -- "$C"
+          printf '%s' "$cases" > "$RUNNER_TEMP/cases.txt"
+          python3 -I - "$OUT" "$RUNNER_TEMP/cases.txt" <<'PY'
+          import sys
+          from xml.sax.saxutils import quoteattr
+          rows = [l.split("|", 2) for l in open(sys.argv[2]).read().splitlines() if l]
+          with open(sys.argv[1], "w") as h:
+              h.write('<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="clock-1970-jvm" tests="%d" failures="%d">\n' % (len(rows), sum(1 for r in rows if r[2])))
+              for cl, n, m in rows:
+                  h.write('  <testcase classname=%s name=%s>%s</testcase>\n' % (quoteattr(cl), quoteattr(n), "" if not m else "<failure message=%s/>" % quoteattr(m)))
+              h.write("</testsuite>\n")
+          PY
+      - name: Verdict from the XML
+        run: |
+          python3 -I - "$RUNNER_TEMP/clock-1970-jvm.xml" "$MUTANT" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+          tests = [c for c in cases if c.get("classname") == "tests"]; muts = [c for c in cases if c.get("classname") == "mutations"]
+          red = [c.get("classname") + "/" + c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
+          for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
+          want = 135 if sys.argv[2] == "all" else 1
+          if len(tests) != 14 or len(muts) != want: red.append("expected 14 suites and %d mutants, got %d and %d" % (want, len(tests), len(muts)))
+          if red: print("\n".join(red)); sys.exit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clock-1970-jvm-xml
+          path: |
+            ${{ runner.temp }}/clock-1970-jvm.xml
+            ${{ runner.temp }}/core1970/build/test-results/test/*.xml
+
+  shots:
+    needs: [parity, jvm]
+    if: ${{ inputs.tasks_run != '' || inputs.calc_run != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TASKS_RUN: ${{ inputs.tasks_run }}
+      CALC_RUN: ${{ inputs.calc_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Download the APKs of the Ship runs (run ids allow-listed to digits)
+        run: |
+          set -eu
+          for v in "$TASKS_RUN" "$CALC_RUN"; do case "$v" in *[!0-9]*) echo "::error::run ids must be digits"; exit 1;; esac; done
+          if [ -n "$TASKS_RUN" ]; then
+            gh run download "$TASKS_RUN" --repo "$GITHUB_REPOSITORY" --pattern 'Cloud-Tasks-x86_64-debug-*' --dir apk-tasks
+            cp "$(find apk-tasks -name '*.apk' | sort | head -1)" tasks.apk
+          fi
+          if [ -n "$CALC_RUN" ]; then
+            gh run download "$CALC_RUN" --repo "$GITHUB_REPOSITORY" --pattern 'Cloud-Calc-x86_64-debug-*' --dir apk-calc
+            cp "$(find apk-calc -name '*.apk' | sort | head -1)" calc.apk
+          fi
+          ls -la *.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The scene script (#1986 walk)
+        run: cp ab_cloud-libs-shared/libs/clock-tools/test/clock-1986-walk.sh walk.sh && chmod +x walk.sh
+      - name: Boot emulator + scenes
+        timeout-minutes: 40
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: ./walk.sh
+      - name: Upload the PNGs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clock-1986-shots
+          path: |
+            walk-out/shots/*.png
+            walk-out/summary.txt
+            walk-out/ui-*.xml
+            walk-out/notifications-*.txt
+            walk-out/logcat-*.txt
+          if-no-files-found: warn

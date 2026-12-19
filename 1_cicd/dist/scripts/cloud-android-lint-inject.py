@@ -32,8 +32,8 @@ NEEDS = "    needs: [lint]  # lint-managed"
 def strip(lines):
     out, i = [], 0
     while i < len(lines):
-        if lines[i].startswith(BEG):
-            while i < len(lines) and not lines[i].startswith(END):
+        if lines[i].lstrip().startswith(BEG.lstrip()):
+            while i < len(lines) and not lines[i].lstrip().startswith(END.lstrip()):
                 i += 1
             i += 1
             continue
@@ -66,6 +66,26 @@ def build_jobs(cfg, text):
         if mark.search(yaml.dump(v)) or re.search(cfg["build_job_id_re"], j):
             walk(j, {j})
     return sorted(roots)
+
+
+def vault_block(root, cfg, name, lines):
+    """The sparse vault-contract checkout, in front of the step that runs the shell testers (lint-fleet.json::vault_schema)."""
+    if name not in cfg.get("vault_schema", []):
+        return lines
+    block = open(os.path.join(root, "1_cicd/src/templates/_vault-schema.yml.in")).read().rstrip("\n").split("\n")
+    out = []
+    for i, l in enumerate(lines):
+        if re.match(r"^      - name: ", l):
+            # the step is the one whose `run:` holds the shell-tester engine call
+            j = i + 1
+            while j < len(lines) and not re.match(r"^      - ", lines[j]) and not re.match(r"^  \S", lines[j]):
+                if "cloud-android-test-engine.sh shell" in lines[j]:
+                    out += block
+                    block = []
+                    break
+                j += 1
+        out.append(l)
+    return out
 
 
 def render(root, cfg, tmpl, name, lines):
@@ -106,7 +126,8 @@ def main(a):
     bad = 0
     for f in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):
         old = open(f).read()
-        new = "\n".join(render(root, cfg, tmpl, os.path.basename(f), old.split("\n")[:-1] if old.endswith("\n") else old.split("\n"))) + "\n"
+        _l = render(root, cfg, tmpl, os.path.basename(f), old.split("\n")[:-1] if old.endswith("\n") else old.split("\n"))
+        new = "\n".join(vault_block(root, cfg, os.path.basename(f), _l)) + "\n"
         if new != old:
             if a[0] == "check":
                 print("lint inject: %s would change" % os.path.basename(f)); bad = 1
