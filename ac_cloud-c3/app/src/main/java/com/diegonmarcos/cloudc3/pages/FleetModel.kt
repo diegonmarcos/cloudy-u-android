@@ -244,9 +244,8 @@ object FleetModel {
     fun kindLabel(kind: String): String =
         DEVICE_KINDS.firstOrNull { it.first == kind }?.second ?: kind.replaceFirstChar { it.uppercaseChar() }
 
-    /** Whole days from [today] to an ISO date (negative once past); null if [date] is not one. */
-    fun daysUntil(date: String, today: java.time.LocalDate): Long? =
-        runCatching { java.time.temporal.ChronoUnit.DAYS.between(today, java.time.LocalDate.parse(date)) }.getOrNull()
+    /** Whole days from [todayEpochDay] to an ISO date (negative once past); null if [date] is not one. The java.time.LocalDate form is FleetModel.daysUntil in FleetModelAndroid.kt. */
+    fun daysUntilEpoch(date: String, todayEpochDay: Long): Long? = PureCodec.parseIsoDate(date)?.let { it - todayEpochDay }
 
     /** A provider's cost line: the live total if the API gave one, else the declared fallback, else "not declared". */
     fun costLine(p: Provider, live: String?, why: String?): String = when {

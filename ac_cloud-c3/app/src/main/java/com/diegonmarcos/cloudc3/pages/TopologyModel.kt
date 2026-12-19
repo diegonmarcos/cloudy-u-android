@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.PureCodec
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -385,7 +387,7 @@ object TopologyModel {
                 "" -> if (r.status == "completed") Health.UNKNOWN else Health.WARN
                 else -> Health.WARN
             }
-            Node("release/runs/$n", r.title.ifBlank { "run" }, "run", "${r.conclusion.ifBlank { r.status }} - ${java.time.Instant.ofEpochMilli(r.tsMillis).toString().take(16).replace('T', ' ')}", h)
+            Node("release/runs/$n", r.title.ifBlank { "run" }, "run", "${r.conclusion.ifBlank { r.status }} - ${PureCodec.isoMinute(r.tsMillis)}", h)
         }
         val runsNode = Node("release/runs", "Last ${src?.workflow ?: ""} runs (${src?.repo ?: "no source declared"})", "group",
             i.live.runsNote ?: "", worst(runs.map { it.health }), emptySet(), null, runs)

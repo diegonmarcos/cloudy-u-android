@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.PureCodec
+
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -239,9 +241,9 @@ object RoutesTableModel {
 
     fun encode(s: State): String =
         listOf(s.sort.key, if (s.ascending) "asc" else "desc", s.auth.sorted().joinToString(","), s.vms.sorted().joinToString("|"),
-            java.net.URLEncoder.encode(s.query, "UTF-8"), java.net.URLEncoder.encode(s.category, "UTF-8"), s.lights.sorted().joinToString(","),
-            s.projects.sorted().joinToString("|") { java.net.URLEncoder.encode(it, "UTF-8") }, s.types.sorted().joinToString(","),
-            s.drifts.sorted().joinToString("|") { java.net.URLEncoder.encode(it, "UTF-8") }).joinToString(";")
+            PureCodec.encode(s.query), PureCodec.encode(s.category), s.lights.sorted().joinToString(","),
+            s.projects.sorted().joinToString("|") { PureCodec.encode(it) }, s.types.sorted().joinToString(","),
+            s.drifts.sorted().joinToString("|") { PureCodec.encode(it) }).joinToString(";")
 
     /** Anything unreadable is the default state: stale or hand-edited preferences cannot break the page. */
     fun decode(text: String?): State {
@@ -250,12 +252,12 @@ object RoutesTableModel {
         val col = Column.entries.firstOrNull { it.key == p[0] } ?: return State()
         val asc = when (p[1]) { "asc" -> true; "desc" -> false; else -> return State() }
         return State(col, asc, p[2].split(',').filter { it.isNotBlank() }.toSet(), p[3].split('|').filter { it.isNotBlank() }.toSet(),
-            p.getOrNull(4)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }.orEmpty(),
-            p.getOrNull(5)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }.orEmpty(),
+            p.getOrNull(4)?.let { runCatching { PureCodec.decode(it) }.getOrNull() }.orEmpty(),
+            p.getOrNull(5)?.let { runCatching { PureCodec.decode(it) }.getOrNull() }.orEmpty(),
             p.getOrNull(6)?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty(),
-            p.getOrNull(7)?.split('|')?.filter { it.isNotBlank() }?.mapNotNull { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.toSet().orEmpty(),
+            p.getOrNull(7)?.split('|')?.filter { it.isNotBlank() }?.mapNotNull { runCatching { PureCodec.decode(it) }.getOrNull() }?.toSet().orEmpty(),
             p.getOrNull(8)?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty(),
-            p.getOrNull(9)?.split('|')?.filter { it.isNotBlank() }?.mapNotNull { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.toSet().orEmpty())
+            p.getOrNull(9)?.split('|')?.filter { it.isNotBlank() }?.mapNotNull { runCatching { PureCodec.decode(it) }.getOrNull() }?.toSet().orEmpty())
     }
 
     private fun Set<String>.toggled(x: String): Set<String> = if (x in this) this - x else this + x

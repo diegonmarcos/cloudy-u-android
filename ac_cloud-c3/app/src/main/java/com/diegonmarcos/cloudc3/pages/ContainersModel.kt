@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
-import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -122,7 +121,7 @@ object ContainersModel {
  * answered with a sound document. [version] ticks on a replacement so a screen showing the old one re-reads.
  */
 object ContainersSource {
-    @Volatile private var live: ContainersModel.Catalog? = null
+    private var live: ContainersModel.Catalog? = null
 
     var version by mutableStateOf(0)
         private set

@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.PureCodec
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -44,7 +46,7 @@ object OpsLive {
     /** The search route with the filters it understands; the VM filter is applied to the answer ([byVm]), the API has none. */
     fun logsPath(q: String, service: String, level: String, limit: Int): String =
         "/logs/search?limit=$limit" + listOf("q" to q, "service" to service, "level" to level).filter { it.second.isNotBlank() }
-            .joinToString("") { (k, v) -> "&$k=" + java.net.URLEncoder.encode(v, "UTF-8") }
+            .joinToString("") { (k, v) -> "&$k=" + PureCodec.encode(v) }
 
     fun parseLogs(body: String): List<LogLine>? {
         val o = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null

@@ -3,7 +3,6 @@
   "root": "app/src/main/java/com/diegonmarcos/cloudc3",
   "count": 16,
   "files": [
-    "cloud/IndexTiles.kt",
     "cloud/StackAnchors.kt",
     "pages/Alerts.kt",
     "pages/C3Mcp.kt",
@@ -18,6 +17,7 @@
     "pages/RoutesTableModel.kt",
     "pages/TopologyModel.kt",
     "pages/ContainersLive.kt",
-    "pages/ProbeModel.kt"
+    "pages/ProbeModel.kt",
+    "cloud/PureCodec.kt"
   ]
 }

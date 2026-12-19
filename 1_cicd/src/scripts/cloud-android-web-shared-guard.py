@@ -18,7 +18,7 @@ STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 BAD = re.compile(
     r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
     r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav)))"
-    r"|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
+    r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
 TDECL = re.compile(r"^(?:(?:internal|public|data|sealed|enum|abstract|open|inline|value|annotation)\s+)*(?:class|object|interface|typealias)\s+(\w+)", re.M)
 FDECL = re.compile(r"^(?:(?:internal|public|inline)\s+)*(?:fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)", re.M)
 
@@ -56,8 +56,6 @@ def main(root):
             if rel not in src:
                 bad.append("H1 %s: %s is not a file of the Android sources" % (an, rel)); continue
             for m in BAD.finditer(src[rel]):
-                if m.group(0) == "@Volatile" and "import kotlin.concurrent.Volatile" in open(os.path.join(base, rel)).read():
-                    continue
                 bad.append("H2 %s/%s: not wasm-pure: %s" % (an, rel, m.group(0).strip()[:50])); break
             for w in sorted(set(re.findall(r"\b[A-Za-z_]\w*\b", src[rel]))):
                 o = owner.get(w)
