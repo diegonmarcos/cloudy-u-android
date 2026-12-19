@@ -2522,6 +2522,7 @@
       ]
     },
     "about": {
+      "perms_why": {"read_logs": "Read the lines other fleet apps log, for Obsv > Logs > Logcat Fleet (granted once from a shell, never at install)."},
       "tagline": "Command and control for the whole cloud",
       "description": "Cloud C3 is the fleet's command-and-control surface as its own app, lifted out of the SuperApp's C3 section. Five tabs cover the cloud end to end: Infra (providers, VMs, storage, domains), Containers (topology, table, agents), Home, Ops (services, orchestration, network, releases) and Observ (health, Dagu, the WireGuard mesh). It exists so the owner can operate the cloud from the phone with the same data the desktop tools use, through the private mesh first and the signed-in public route as fallback.",
       "features": [
