@@ -96,6 +96,30 @@ def load(path):
         return json.load(f)
 
 
+MIRROR_MARKER = ".mirrored"
+
+
+def judge_built(local, live, digest, sidecar, verified, mirrored, asset):
+    """The failures of a lib APK sitting in dist/. Built by this run: it must be what the release serves AND carry the payload the
+    rootfs job verified. MIRRORED (the ship step that publishes the GHCR package downloaded the already released asset because its
+    inputs did not move, and marked it <asset>.mirrored): those bytes were built by an EARLIER run, so this run's verified digest is
+    not theirs (a rootfs tree is not reproducible byte for byte); compare like with like instead, the mirrored bytes against the
+    release's own sidecar and manifest, and the payload the APK embeds against the one the release manifest declares."""
+    failures = []
+    if local != live:
+        failures.append("this run %s %s but the release serves %s" % ("mirrored" if mirrored else "built", json.dumps(local), json.dumps(live)))
+    if sidecar != digest:
+        failures.append("the release's %s.sha256 is %s, the APK this run %s is %s" % (asset, sidecar, "mirrored" if mirrored else "built", digest))
+    if mirrored:
+        if not local.get("sha256") or local.get("sha256") != live.get("sha256"):
+            failures.append("the mirrored APK embeds payload %s, the release declares %s" % (local.get("sha256"), live.get("sha256")))
+    elif not verified:
+        failures.append("this run built %s but no verified rootfs digest was handed in (--verified-sha256)" % asset)
+    elif local.get("sha256") != verified:
+        failures.append("the lib carries payload %s, the rootfs job verified %s" % (local.get("sha256"), verified))
+    return failures
+
+
 def main(argv):
     if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--verified-sha256"):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
@@ -127,19 +151,14 @@ def main(argv):
         local = manifest(built)
         digest = sha256(built)
         sidecar = fetch_text(url + ".sha256").split()[0]
-        print("built  %s sha256=%s -> %s" % (built, digest, json.dumps(local)))
-        if local != live:
-            failures.append("this run built %s but the release serves %s" % (json.dumps(local), json.dumps(live)))
-        if sidecar != digest:
-            failures.append("the release's %s.sha256 is %s, the APK this run built is %s" % (asset, sidecar, digest))
-        if not verified_file or not os.path.isfile(verified_file):
-            failures.append("this run built %s but no verified rootfs digest was handed in (--verified-sha256)" % asset)
-        else:
+        mirrored = os.path.isfile(built + MIRROR_MARKER)
+        print("built  %s sha256=%s -> %s%s" % (built, digest, json.dumps(local), " (MIRRORED from the release)" if mirrored else ""))
+        verified = None
+        if verified_file and os.path.isfile(verified_file):
             with open(verified_file, encoding="utf-8") as f:
                 verified = f.read().split()[0]
             print("tested %s (the tree verify-rootfs.sh ran)" % verified)
-            if local.get("sha256") != verified:
-                failures.append("the lib carries payload %s, the rootfs job verified %s" % (local.get("sha256"), verified))
+        failures += judge_built(local, live, digest, sidecar, verified, mirrored, asset)
     else:
         print("built  nothing this run (companion gate skipped): only the live asset vs the row is judged")
 

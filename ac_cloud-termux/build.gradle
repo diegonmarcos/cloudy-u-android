@@ -41,15 +41,18 @@ subprojects { sp ->
 // ── versionCode — #789 ONE build stamp for every APK this fork ships ─────────
 // The app AND rootfs-lib read it, so the terminal and its rootfs move together.
 // Same encoding as ab_cloud-libs-shared/lib-apks/app/build.gradle so the whole
-// fleet is comparable: minutes since 2026-01-01 over a 3,000,000 base, from
+// fleet is comparable: ticks (seconds, #2049) since 2026-01-01 over a 3,000,000 base, from
 // COMMS_BUILD_TIMESTAMP when CI provides one (one per run, shared by every ABI
 // leg — cloud-android-abi-parity.sh holds that), else build time. The app used
 // to pin a hand-bumped literal, so Android and the owner saw no progress
 // between builds; the Store's identity is the APK sha256 either way (#789).
 ext.cloudVersionCode = { ->
+    // #2049 the fleet rule: ticks (version-floor.json::rule.tick_seconds, 1 = seconds) from 2026-01-01T00:00Z to the SOURCE commit time
+    // (FLEET_SOURCE_TIME, else COMMS_BUILD_TIMESTAMP, else now), never below floor - 3000000. Minutes made two commits of one minute
+    // share a code and the second could never publish (Ship Cloud Terminal 50475559888: versionCode 3507499 not greater than the published 3507499).
     def base = java.time.LocalDateTime.of(2026, 1, 1, 0, 0)
     def built
-    def stamp = System.getenv('COMMS_BUILD_TIMESTAMP')
+    def stamp = System.getenv('FLEET_SOURCE_TIME') ?: System.getenv('COMMS_BUILD_TIMESTAMP')
     try {
         built = stamp
             ? java.time.LocalDateTime.parse(stamp,
@@ -58,8 +61,20 @@ ext.cloudVersionCode = { ->
     } catch (ignored) {
         built = java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
     }
-    long mins = java.time.Duration.between(base, built).toMinutes()
-    return mins > 0 ? (int) (3000000L + mins) : 3000000
+    long tick = 1L
+    long floorTicks = 0L
+    for (File d = rootProject.projectDir; d != null; d = d.parentFile) {
+        def f = new File(d, '1_cicd/src/data/version-floor.json')
+        if (f.isFile()) {
+            def cfg = new groovy.json.JsonSlurper().parse(f)
+            tick = ((cfg.rule?.tick_seconds ?: 60) as long)
+            if (tick <= 0L) tick = 60L
+            floorTicks = ((cfg.floor as long) - 3000000L)
+            break
+        }
+    }
+    long ticks = Math.max(floorTicks, Math.floorDiv(java.time.Duration.between(base, built).getSeconds(), tick))
+    return ticks > 0 ? (int) (3000000L + ticks) : 3000000
 }
 
 task clean(type: Delete) {

@@ -519,6 +519,8 @@ jobs:
           if [ "$code" = 200 ]; then echo "$pkg is already anonymously pullable"; exit 0; fi
           mkdir -p ac_cloud-termux/dist
           gh release download latest -p Cloud-Lib-Rootfs-Termux.apk -D ac_cloud-termux/dist --clobber
+          # the bytes are an EARLIER run's, not this one's: the published-rootfs guard compares them with the release, not with this run's verified tree
+          : > ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk.mirrored
 
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
         if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') != '' }}
@@ -542,7 +544,9 @@ jobs:
       # lib, the release must serve exactly those bytes, carrying the payload the
       # rootfs job verified. Red otherwise.
       - name: "Test → the published rootfs lib is the fleet row's and the verified one"
-        run: python3 1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py "$WORK_DIR" "${{ matrix.abi }}" --verified-sha256 "$RUNNER_TEMP/verified-rootfs.sha256"
+        run: |
+          bash 1_cicd/src/scripts/test/rootfs-published-guard.test.sh
+          python3 1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py "$WORK_DIR" "${{ matrix.abi }}" --verified-sha256 "$RUNNER_TEMP/verified-rootfs.sha256"
 
   # ── the APKs both legs produced agree (#636) ───────────────────────────
   # Read from the APKs themselves, not from the stamp that should have made
