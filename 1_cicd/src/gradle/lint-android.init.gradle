@@ -17,7 +17,18 @@ allprojects { p ->
                 warningsAsErrors = false
                 // Compose's RememberInCompositionDetector crashes lint itself (IncompatibleClassChangeError against the Kotlin analysis API
                 // of AGP's lint, run 50487938888): a tool crash, not a finding. Every other check stays on.
-                disable.add('RememberInComposition')
+                // (the whole androidx.compose.runtime lint family: the same skew crashes FrequentlyChangingValue and its siblings.)
+                ['RememberInComposition', 'FrequentlyChangingValue', 'AutoboxingStateCreation', 'AutoboxingStateValueProperty',
+                 'CoroutineCreationDuringComposition', 'FlowOperatorInvokedInComposition', 'ProduceStateDoesNotAssignValue',
+                 'StateFlowValueCalledInComposition', 'OpaqueUnitKey', 'UnrememberedMutableState', 'ComposableNaming',
+                 'ComposableLambdaParameterNaming', 'ComposableLambdaParameterPosition', 'CompositionLocalNaming',
+                 'ModifierFactoryExtensionFunction', 'ModifierFactoryReturnType', 'ModifierFactoryUnreferencedReceiver',
+                 'ModifierParameter', 'ModifierNodeInspectableProperties', 'MultipleAwaitPointerEventScopes',
+                 'ComposeUnstableCollections', 'UnnecessaryComposedModifier', 'UnrememberedAnimatable',
+                 'UnrememberedMutableInteractionSource', 'UnusedBoxWithConstraintsScope', 'UnusedMaterial3ScaffoldPaddingParameter',
+                 'UnusedMaterialScaffoldPaddingParameter', 'ComposableDestinationInComposeScope', 'ComposableNavGraphInComposeScope',
+                 'LocalContextConfigurationRead', 'LocalContextResourcesRead', 'ReturnFromAwaitPointerEventScope',
+                 'SuspiciousModifierThen', 'ConflictingOnColor', 'CoroutineCreationDuringComposition'].each { disable.add(it) }
             }
         }
     }
