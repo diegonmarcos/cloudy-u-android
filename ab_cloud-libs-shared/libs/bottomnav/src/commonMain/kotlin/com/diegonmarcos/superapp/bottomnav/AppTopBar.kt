@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.bottomnav
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -21,12 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -50,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -146,9 +138,10 @@ public fun AppTopBar(
     onAi: (() -> Unit)? = null,
     aiPanel: @Composable (close: () -> Unit) -> Unit = {},
 ) {
+    val icons = platformTopBarIcons()
     Box(modifier.fillMaxWidth().height(BAR_HEIGHT).background(colors.container).testTag(TopBarTags.BAR)) {
         if (decl.drawer) {
-            CircleButton(Icons.Filled.Menu, labels.menu, TopBarTags.MENU, colors, Modifier.align(Alignment.CenterStart).padding(start = EDGE)) {
+            CircleButton(icons.menu, labels.menu, TopBarTags.MENU, colors, Modifier.align(Alignment.CenterStart).padding(start = EDGE)) {
                 controller.openDrawer()
             }
         }
@@ -167,23 +160,23 @@ public fun AppTopBar(
             // #1149 AI, Profile and Configs as three round buttons; no Settings dropdown.
             Row(Modifier.align(Alignment.CenterEnd).padding(end = EDGE), verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    CircleButton(Icons.Filled.AutoAwesome, labels.ai, TopBarTags.AI, colors) { if (onAi != null) onAi() else controller.toggleAi() }
+                    CircleButton(icons.ai, labels.ai, TopBarTags.AI, colors) { if (onAi != null) onAi() else controller.toggleAi() }
                     if (onAi == null && controller.aiOpen) AiPopup(controller, labels, colors, aiPanel)
                 }
-                if (TopBarSettings.ACCOUNT in decl.settings) CircleButton(Icons.Filled.AccountCircle, labels.account, TopBarTags.ACCOUNT, colors) { onAccount() }
-                if (TopBarSettings.CONFIGS in decl.settings) CircleButton(Icons.Filled.MoreVert, labels.configs, TopBarTags.CONFIGS, colors) { onConfigs() }
+                if (TopBarSettings.ACCOUNT in decl.settings) CircleButton(icons.account, labels.account, TopBarTags.ACCOUNT, colors) { onAccount() }
+                if (TopBarSettings.CONFIGS in decl.settings) CircleButton(icons.more, labels.configs, TopBarTags.CONFIGS, colors) { onConfigs() }
             }
         } else Row(Modifier.align(Alignment.CenterEnd).padding(end = EDGE), verticalAlignment = Alignment.CenterVertically) {
             if (decl.ai) {
                 Box {
-                    CircleButton(Icons.Filled.AutoAwesome, labels.ai, TopBarTags.AI, colors) { controller.toggleAi() }
+                    CircleButton(icons.ai, labels.ai, TopBarTags.AI, colors) { controller.toggleAi() }
                     if (controller.aiOpen) AiPopup(controller, labels, colors, aiPanel)
                 }
             }
             val entries = decl.settings.filter { it in TopBarSettings.KNOWN }
             if (entries.isNotEmpty()) {
                 Box {
-                    CircleButton(Icons.Filled.Settings, labels.settings, TopBarTags.SETTINGS, colors) { controller.toggleSettings() }
+                    CircleButton(icons.settings, labels.settings, TopBarTags.SETTINGS, colors) { controller.toggleSettings() }
                     DropdownMenu(expanded = controller.settingsOpen, onDismissRequest = { controller.closeSettings() }) {
                         entries.forEach { id ->
                             DropdownMenuItem(
@@ -292,17 +285,9 @@ public data class AppTopBarLabels(
     public fun entry(id: String): String = if (id == TopBarSettings.ACCOUNT) account else configs
 }
 
+/** The bar's labels in the platform's language: Android's string resources, the wasm page's English literals ([platformTopBarLabels], the platform seam of NavPlatform.kt). */
 @Composable
-public fun appTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
-    menu = stringResource(R.string.app_top_bar_menu),
-    closeMenu = stringResource(R.string.app_top_bar_menu_close),
-    drawer = stringResource(R.string.app_top_bar_drawer),
-    ai = stringResource(R.string.app_top_bar_ai),
-    aiPanel = stringResource(R.string.app_top_bar_ai_panel),
-    settings = stringResource(R.string.app_top_bar_settings),
-    account = stringResource(R.string.app_top_bar_account),
-    configs = stringResource(R.string.app_top_bar_configs),
-)
+public fun appTopBarLabels(): AppTopBarLabels = platformTopBarLabels()
 
 /** The colour ROLES the bar paints with, resolved from the host's theme ([appTopBarColors]). */
 @Immutable
@@ -387,7 +372,7 @@ private fun CircleButton(
 
 @Composable
 private fun DrawerOverlay(controller: AppTopBarController, labels: AppTopBarLabels, colors: AppTopBarColors, lead: TopBarDrawerContent? = null) {
-    BackHandler { controller.closeDrawer() }
+    platformBackHandler { controller.closeDrawer() }
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().background(colors.scrim).testTag(TopBarTags.SCRIM)
@@ -444,3 +429,13 @@ private class BelowAnchor(private val gap: Int, private val gutter: Int) : Popup
         return IntOffset(x, y)
     }
 }
+
+/** The five glyphs the bar draws (#2207: the platform seam supplies them: Android the material icon set, the wasm page the same paths, since the extended icon set is not a wasm dependency). */
+@Immutable
+public class TopBarIcons(
+    public val menu: ImageVector,
+    public val ai: ImageVector,
+    public val account: ImageVector,
+    public val more: ImageVector,
+    public val settings: ImageVector,
+)

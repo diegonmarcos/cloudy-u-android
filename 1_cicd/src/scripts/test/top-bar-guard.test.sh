@@ -207,11 +207,11 @@ expect 1 "Configs declared but not wired is red" "$WORK/noconfigs"
 
 # ── RED: the owner stops holding the bar ─────────────────────────────────────
 mutate ownerfile
-rm "$WORK/ownerfile/$OWNER/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt"
+rm "$WORK/ownerfile/$OWNER/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt"
 expect 1 "an owner that lost the bar's file is red" "$WORK/ownerfile"
 
 mutate ownerneedle
-edit ownerneedle "$OWNER/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt" "s.replace('fun TopBarDrawer(', 'fun SomethingElse(')"
+edit ownerneedle "$OWNER/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt" "s.replace('fun TopBarDrawer(', 'fun SomethingElse(')"
 expect 1 "an owner whose drawer slot is no longer there is red" "$WORK/ownerneedle"
 
 mutate noowner

@@ -3,8 +3,15 @@ package com.diegonmarcos.superapp.bottomnav
 import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -12,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -155,3 +163,26 @@ public fun android.view.View.chromeHideState(): ChromeHideState {
 
 /** The root View's tag key of the window's [ChromeHideState] (an application-specific id, package byte >= 2). */
 public const val CHROME_HIDE_TAG: Int = 0x7e001158
+
+/** #2207 the top bar's labels from the string resources (localised). */
+@Composable
+internal fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
+    menu = stringResource(R.string.app_top_bar_menu),
+    closeMenu = stringResource(R.string.app_top_bar_menu_close),
+    drawer = stringResource(R.string.app_top_bar_drawer),
+    ai = stringResource(R.string.app_top_bar_ai),
+    aiPanel = stringResource(R.string.app_top_bar_ai_panel),
+    settings = stringResource(R.string.app_top_bar_settings),
+    account = stringResource(R.string.app_top_bar_account),
+    configs = stringResource(R.string.app_top_bar_configs),
+)
+
+private val ANDROID_TOP_BAR_ICONS by lazy { TopBarIcons(Icons.Filled.Menu, Icons.Filled.AutoAwesome, Icons.Filled.AccountCircle, Icons.Filled.MoreVert, Icons.Filled.SettingsIcon) }
+
+/** #2207 the top bar's glyphs: the material icon set. */
+@Composable
+internal fun platformTopBarIcons(): TopBarIcons = ANDROID_TOP_BAR_ICONS
+
+/** #2207 Back closes the open drawer. */
+@Composable
+internal fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)

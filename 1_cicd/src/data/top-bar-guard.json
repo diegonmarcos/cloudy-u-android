@@ -4,8 +4,8 @@
   "owner": "ab_cloud-libs-shared/libs/bottomnav",
   "_doc_owner": "The one tree allowed to draw the bar. It must also still HOLD it (owner_must_hold): a guard whose owner was emptied would stay green for every app that copied the bar back out.",
   "owner_must_hold": [
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt", "needles": ["fun AppTopBarScaffold(", "fun AppTopBar(", "fun TopBarDrawer(", "class AppTopBarController"]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/bottomnav/TopBarDecl.kt", "needles": ["class TopBarDecl(", "fun fromBuildConfig("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt", "needles": ["fun AppTopBarScaffold(", "fun AppTopBar(", "fun TopBarDrawer(", "class AppTopBarController"]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/TopBarDecl.kt", "needles": ["class TopBarDecl(", "fun fromBuildConfig("]},
     {"file": "src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt", "needles": ["fun rememberAccountLauncher(", "cloudaccount"]}
   ],
   "scan_prefixes": ["aa_", "ab_", "ac_"],
