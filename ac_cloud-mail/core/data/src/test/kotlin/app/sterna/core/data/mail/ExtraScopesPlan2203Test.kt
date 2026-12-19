@@ -42,8 +42,8 @@ class ExtraScopesPlan2203Test {
 
     @After fun tearDown() = db.close()
 
-    private fun scopes(): Set<String> = db.createStatement().use { st ->
-        st.executeQuery(sql).use { rs -> buildSet { while (rs.next()) add(rs.getString("mailboxId")) } }
+    private fun scopes(query: String = sql): Set<String> = db.createStatement().use { st ->
+        st.executeQuery(query).use { rs -> buildSet { while (rs.next()) add(rs.getString("mailboxId")) } }
     }
 
     @Test fun `the migration is registered and creates the index the entity declares`() {
@@ -53,7 +53,8 @@ class ExtraScopesPlan2203Test {
     }
 
     @Test fun `with the covering index the join reads the index only and the answer is unchanged`() {
-        val before = scopes()
+        // the answer through the plain join (no index named), before the index exists
+        val before = scopes(sql.replace(" INDEXED BY index_emails_accountId_id_mailboxId", ""))
         assertEquals((0 until 40).map { "tag-$it" }.toSet(), before)
         EMAILS_EXTRA_SCOPES_INDEX_SQL.forEach { db.createStatement().use { st -> st.executeUpdate(it) } }
         val plan = db.createStatement().use { st ->
