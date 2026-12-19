@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.cloudc3.cloud.sortedByKey
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -65,7 +66,7 @@ object AppsCatalog {
         "authelia_policies" -> {
             val byAuth = slice.hosts().groupBy { it.str("auth") ?: "default" }
             listOf(Block("Access policy per declared host (${slice.hosts().size})",
-                byAuth.toSortedMap().map { (a, hs) -> a to hs.joinToString(", ") { it.str("host").orEmpty() } }))
+                byAuth.sortedByKey().map { (a, hs) -> a to hs.joinToString(", ") { it.str("host").orEmpty() } }))
         }
         "wg_peers" -> {
             val w = slice.obj("wireguard")

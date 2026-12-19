@@ -79,3 +79,6 @@ object PureCodec {
         return "${y.toString().padStart(4, '0')}-${p2(m)}-${p2(d)} ${p2(minOfDay / 60)}:${p2(minOfDay % 60)}"
     }
 }
+
+/** #2207 java.util.TreeMap-free `toSortedMap()`: the entries in key order (insertion order of a LinkedHashMap), usable on the wasm page. */
+fun <K : Comparable<K>, V> Map<K, V>.sortedByKey(): Map<K, V> = keys.sorted().associateWith { getValue(it) }

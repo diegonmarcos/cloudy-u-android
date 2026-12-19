@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 import androidx.compose.ui.geometry.Offset
+import com.diegonmarcos.cloudc3.cloud.sortedByKey
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlin.math.roundToInt
 
@@ -158,7 +159,7 @@ object NetGraphLayout {
 
         /** Columns of [list] left to right, each ordered by the barycentre of its placed neighbours and row-aligned to them (straight wires). */
         fun layered(list: List<Item>, colOf: (Item) -> Int, xOf: (Int) -> Float, wOf: (Int) -> Float, top: Float): Float {
-            val cols = list.groupBy(colOf).toSortedMap()
+            val cols = list.groupBy(colOf).sortedByKey()
             val cy = HashMap<String, Float>()
             fun place(c: Int, l: List<Item>) {
                 val want = l.associate { it.id to nbrs[it.id].orEmpty().mapNotNull { n -> cy[n] }.takeIf { it.isNotEmpty() }?.average()?.toFloat() }
@@ -226,7 +227,7 @@ object NetGraphLayout {
                     }
                     fold -> {
                         var by = top
-                        inLane.groupBy { it.column / 2 }.toSortedMap().forEach { (b, list) ->
+                        inLane.groupBy { it.column / 2 }.sortedByKey().forEach { (b, list) ->
                             val bid = "band:$lane:$b"
                             val bAt = frames.size
                             val inTop = by + laneHeader + framePad / 2
@@ -507,7 +508,7 @@ object NetGraphLayout {
             es.filter { it.id !in taken }.mapNotNull { e -> val o = if (e.from == h) e.to else e.from; rects[o]?.let { Triple(e, o, it) } }
                 .filter { (_, _, o) -> o.r <= hr.l - 1f || o.l >= hr.r + 1f }
                 .groupBy { (_, _, o) -> if (o.r <= hr.l - 1f) "L" + o.r.roundToInt() else "R" + o.l.roundToInt() }
-                .toSortedMap().forEach { (k, grp) ->
+                .sortedByKey().forEach { (k, grp) ->
                     if (grp.size < busMin) return@forEach
                     val left = k.startsWith("L")
                     val edge = if (left) grp[0].third.r else grp[0].third.l
@@ -517,7 +518,7 @@ object NetGraphLayout {
                 }
         }
         val out = LinkedHashMap<String, List<Offset>>()
-        buses.groupBy { it.gl.roundToInt() }.toSortedMap().values.forEach { inGutter ->
+        buses.groupBy { it.gl.roundToInt() }.sortedByKey().values.forEach { inGutter ->
             val sorted = inGutter.sortedWith(compareBy<Bus>({ rects.getValue(it.hub).cy }, { it.hub }))
             sorted.forEachIndexed { k, b ->
                 val x = b.gl + (b.gr - b.gl) * (k + 1) / (sorted.size + 1)

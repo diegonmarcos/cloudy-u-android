@@ -402,7 +402,7 @@ fun NetGraphScreen(
             ) { id ->
                 // #1955 A rev2.1 a second tap on the same node within the double-tap time: an aggregate expands in place, any other node
                 // is zoomed to 1.5x and centred above its sheet (the first tap opened it; single taps are never delayed)
-                val now = android.os.SystemClock.uptimeMillis()
+                val now = com.diegonmarcos.cloudc3.cloud.C3Clock.uptimeMs()
                 val cid = layout.extras.aggregates[id]
                 if (lastTap.second == id && now - lastTap.first <= DOUBLE_TAP_MS) {
                     lastTap = 0L to ""

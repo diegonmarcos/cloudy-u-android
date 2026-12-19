@@ -214,7 +214,7 @@ class NetLiveState {
     var apiWhy by mutableStateOf("")
     var at by mutableStateOf(0L)
 
-    suspend fun refresh(src: FleetLive, ttlS: Int, force: Boolean = false, now: () -> Long = System::currentTimeMillis) {
+    suspend fun refresh(src: FleetLive, ttlS: Int, force: Boolean = false, now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs) {
         if (!force && at > 0 && now() - at < ttlS * 1000L) return
         when (val r = src.get(NetLive.WIREGUARD_PATH)) {
             is FleetLive.Result.Body -> {
