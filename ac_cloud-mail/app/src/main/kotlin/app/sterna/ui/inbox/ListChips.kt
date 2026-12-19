@@ -136,7 +136,7 @@ internal fun ListActionFilterChips(ui: ListViewUi, actions: ListViewActions, mod
                 dividerDrawn = true
                 VerticalDivider(Modifier.height(MailMetrics.s24).testTag(LIST_CHIPS_DIVIDER_TAG))
             }
-            val icon = @Composable { Icon(fn.chipIcon(), contentDescription = null, modifier = Modifier.size(18.dp)) }
+            val icon = @Composable { Icon(fn.chipIcon(), contentDescription = null) }
             if (fn.group == ListViewGroup.ACTIONS) {
                 AssistChip(onClick = { fn.run(actions) }, label = { Text(fn.text(ui)) }, leadingIcon = icon, modifier = Modifier.testTag(listChipTag(fn)))
             } else {
