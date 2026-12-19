@@ -84,7 +84,7 @@ class AuthRecovery2196Test {
         b.check("other") // one account's back-off never blocks another
     }
 
-    @Test fun `a request storm cannot happen: a thousand attempts in the wait are a thousand refusals and zero sends`() {
+    @Test fun `a request storm cannot happen, a thousand attempts in the wait are a thousand refusals and zero sends`() {
         var now = 0L
         val b = AuthBackoff { now }
         b.recordFailure("a")
