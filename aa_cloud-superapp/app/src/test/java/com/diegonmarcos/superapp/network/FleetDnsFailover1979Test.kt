@@ -87,6 +87,8 @@ class FleetDnsFailover1979Test {
 }
 
 /** #2184 Two fleet resolvers with failover: the declared pair leads, the failover probe passes when any answers. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class FleetDnsResolvers2184Test {
     private val d = FleetDns.decl
 
