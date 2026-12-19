@@ -27,7 +27,8 @@ import java.io.File
  *   R6 the art is drawn without a blur
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+// w411dp: the phone's width, so the seven-glyph controls row (322dp) is inside the card, as it is on the device
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h900dp")
 class MediaRepeat2205Test : KitPageHarness() {
     private val ctx get() = ApplicationProvider.getApplicationContext<Application>()
     @Before fun clean() = MediaHub.reset()
