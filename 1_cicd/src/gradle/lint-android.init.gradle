@@ -1,0 +1,21 @@
+// #2208 P1c stage C: Android Lint (lintDebug) with a CHECKED-IN, SHRINK-ONLY baseline, configured from the outside so no app
+// build file is edited (and no publish identity moves). Every Android application/library project gets
+//     lint { baseline = <LINT_BASELINE_DIR>/<project path with : as _>.xml ; abortOnError = true ; checkReleaseBuilds = false }
+// LINT_BASELINE_DIR is the app's directory under 1_cicd/src/data/lint-baselines/ (set by cloud-android-prebuild-lint-android.sh).
+// With -Dlint.baselines.continue=true Lint WRITES a missing/changed baseline and still fails the first time, which is how
+// lint-baseline-gen.yml generates it; without it, any issue not in the baseline fails the run.
+allprojects { p ->
+    p.afterEvaluate {
+        def dir = System.getenv('LINT_BASELINE_DIR')
+        if (dir && (p.plugins.hasPlugin('com.android.application') || p.plugins.hasPlugin('com.android.library'))) {
+            def name = (p.path == ':' ? 'root' : p.path.substring(1).replace(':', '_')) + '.xml'
+            p.android.lint {
+                baseline = new File(dir, name)
+                abortOnError = true
+                checkReleaseBuilds = false
+                checkDependencies = false
+                warningsAsErrors = false
+            }
+        }
+    }
+}

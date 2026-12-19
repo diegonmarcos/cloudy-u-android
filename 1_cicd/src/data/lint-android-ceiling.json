@@ -1,0 +1,1 @@
+{"_doc":"#2208 P1c stage C: the issue count of each app's checked-in Android Lint baseline (1_cicd/src/data/lint-baselines/<app>/*.xml). Written by lint-baseline-gen.yml; it only shrinks (the check fails when the baseline holds more issues, or fewer without this number being lowered)."}
