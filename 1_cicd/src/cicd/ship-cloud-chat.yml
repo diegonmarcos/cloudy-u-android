@@ -115,11 +115,27 @@ jobs:
           tools: ktlint detekt
       - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-cloud-chat.yml
+  lint_js:
+    name: "Pre-build JS/TS lint: ac_cloud-chat"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The pinned JS/TS lint tool over the app, against the shrink-only baseline (1_cicd/src/data/lint-js-baseline.json)
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh ac_cloud-chat
   # ── end LINT-MANAGED ──
   # #2181 / #2163 The jest suite of ac_cloud-chat runs BEFORE the build (same job as test-chat-jest.yml, called here).
   # It only depends on ac_cloud-chat, so a push that moved nothing there (a shared-lib edit) skips it and builds as before.
   chat_changed:
-    needs: [lint]  # lint-managed
+    needs: [lint, lint_js]  # lint-managed
     name: "Did ac_cloud-chat change (decides whether its jest suite runs first)"
     runs-on: ubuntu-latest
     outputs:

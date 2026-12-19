@@ -115,6 +115,7 @@ def render(root, cfg, tmpl, name, lines):
         return base
     app = (re.search(r"^  WORK_DIR: (\S+)", text, re.M) or [0, name])[1]
     comp = ""
+    needs = NEEDS
     if app in cfg.get("compile", {}).get("android", {}):
         comp = COMPILE.replace("@@APP@@", app)
     tmpl = tmpl.replace("@@COMPILE@@\n", comp)
@@ -132,7 +133,7 @@ def render(root, cfg, tmpl, name, lines):
         else:
             m = re.match(r"^  (\S+):\s*$", l)
             if m and m.group(1) in ids:
-                out.append(NEEDS)
+                out.append(needs)
     return out
 
 
