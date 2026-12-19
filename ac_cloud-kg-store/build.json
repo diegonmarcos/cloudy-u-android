@@ -35,6 +35,17 @@
     "log_sink_url": "",
     "log_sink_stream": "cloud-kg-store"
   },
+  "web": {
+    "_doc": "#876 Cloud KG Store as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-kg-store-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-kg-store-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "dir": "web",
+    "host": "ubuntu-latest",
+    "artifact": "Cloud-KG-Store.wasm.zip",
+    "gh_asset": "Cloud-KG-Store.wasm.zip",
+    "portal_slug": "cloud-kg-store",
+    "entry": "index.html",
+    "tester": "test-cloud-kg-store-web.sh",
+    "size_budget_mb": 20
+  },
   "release": {
     "artifact": {
       "debug": "Cloud-KG-Store.apk",

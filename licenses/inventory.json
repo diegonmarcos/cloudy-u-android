@@ -16723,7 +16723,7 @@
    "version": "^4.16.1",
    "scope": "dev",
    "licence": "MIT",
-   "licence_source": "registry.npmjs.org latest (4.20.3)",
+   "licence_source": "registry.npmjs.org latest (4.20.4)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },

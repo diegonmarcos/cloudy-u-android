@@ -217,7 +217,9 @@
    "ship-cloud-superapp-wasm.yml",
    "ship-cloud-tools-small-llms-wasm.yml",
    "ship-cloud-vault-wasm.yml",
-   "ship-cloud-wallet-wasm.yml"
+   "ship-cloud-wallet-wasm.yml",
+   "ship-cloud-kg-store-wasm.yml",
+   "ship-cloud-c3-webserver-wasm.yml"
   ]
  }
 }

@@ -248,6 +248,7 @@
    "ktlint:no-semi": 1,
    "ktlint:no-unused-imports": 2
   },
+  "ac_cloud-c3-webserver/web": {},
   "ac_cloud-calc": {
    "ktlint:no-unused-imports": 22
   },
@@ -298,6 +299,7 @@
   "ac_cloud-kg-store": {
    "ktlint:no-unused-imports": 6
   },
+  "ac_cloud-kg-store/web": {},
   "ac_cloud-mail": {
    "detekt:InstanceOfCheckForException": 19,
    "ktlint:no-unused-imports": 101
