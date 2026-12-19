@@ -1,0 +1,44 @@
+name: android-compile-env
+description: >-
+  The Android build environment of the ship workflows (JDK 17 with the Gradle cache, the Android SDK packages, Gradle 8.10.2
+  with the build cache and the cache hygiene shim) for the pre-build lint's compile stage (#2208 P1c), plus a THROWAWAY
+  keystore: the configuration phase of the fleet apps demands ANDROID_KEYSTORE_FILE to exist, and a compile-only run
+  signs and packages nothing, so no vault, no sops and no real key are touched.
+
+# PARITY. The pins below (java-version, the SDK package list, gradle-version) are the ones every ship workflow carries;
+# 1_cicd/src/scripts/test/android-compile-env-parity.test.sh fails when a ship workflow's pin differs from this file, so
+# lint and ship cannot drift apart (the ship workflows are not edited to use this action: the workflow file is a hashed
+# publish input).
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "17"
+        cache: gradle
+    - name: Set up Android SDK
+      uses: android-actions/setup-android@v3
+      with:
+        packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+    - name: Set up Gradle 8.10.2 (cached)
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        gradle-version: "8.10.2"
+    - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+      uses: ./.github/actions/gradle-cache-hygiene
+    - name: Throwaway keystore (configuration needs a file; a compile signs nothing)
+      shell: bash
+      run: |
+        set -eu
+        ks="$RUNNER_TEMP/compile-only.jks"
+        keytool -genkeypair -keystore "$ks" -storepass compileonly -keypass compileonly -alias compileonly \
+          -keyalg RSA -keysize 2048 -validity 1 -dname "CN=compile-only" >/dev/null 2>&1
+        {
+          echo "ANDROID_KEYSTORE_FILE=$ks"
+          echo "ANDROID_KEYSTORE_PASSWORD=compileonly"
+          echo "ANDROID_KEY_ALIAS=compileonly"
+          echo "ANDROID_KEY_PASSWORD=compileonly"
+          echo "BYPASS_NIX=1"
+        } >> "$GITHUB_ENV"

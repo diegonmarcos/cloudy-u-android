@@ -11,6 +11,7 @@ DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate patter
                                    lint_pending[NAME] is exempt. The list only shrinks: an entry whose job is gated now, or no
                                    longer exists, fails; the count must equal lint_pending_ceiling[NAME] (a new entry or a
                                    forgotten ceiling both go red).
+  compile --root R                 stage B: every rolled-out Android ship workflow compiles before its build or is on compile_pending (shrink-only)
   audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
   actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
                                    lint-fleet.json::actionlint_baseline (key = repo|file|message with line numbers stripped)
@@ -105,6 +106,38 @@ def coverage(cfg, root, repo):
     return bad
 
 
+def compile_coverage(cfg, root):
+    """#2208 stage B: every rolled-out ship workflow compiles before its build (declared app, injected step present) or sits on
+    compile_pending, which only shrinks (entry that is declared now, or not rolled out, is red; count must equal the ceiling)."""
+    bad = []
+    decl = cfg.get("compile", {}).get("android", {})
+    pend = cfg.get("compile_pending", {}).get("android", [])
+    for w in cfg["rollout"]["android"]:
+        src = os.path.join(root, "1_cicd/src/cicd", w)
+        if not os.path.exists(src):
+            bad.append("rollout names %s, which has no source" % w); continue
+        txt = open(src).read()
+        m = re.search(r"^  WORK_DIR: (\S+)", txt, re.M)
+        app = m.group(1) if m else None
+        has = ("cloud-android-prebuild-compile.sh %s" % app) in txt
+        if app in decl:
+            if not has:
+                bad.append("%s declares compile for %s but the lint job has no compile step (run the workflow generator)" % (w, app))
+            if w in pend:
+                bad.append("compile_pending lists %s, which compiles now: remove it" % w)
+        else:
+            if has:
+                bad.append("%s compiles but %s is not in compile.android" % (w, app))
+            if w not in pend:
+                bad.append("%s has no compile stage and is not on compile_pending" % w)
+    for w in pend:
+        if w not in cfg["rollout"]["android"]:
+            bad.append("compile_pending lists %s, which is not rolled out" % w)
+    if len(pend) != cfg.get("compile_pending_ceiling", {}).get("android"):
+        bad.append("compile_pending has %d entries but compile_pending_ceiling is %s (lower it, never raise it)" % (len(pend), cfg.get("compile_pending_ceiling", {}).get("android")))
+    return bad
+
+
 def audit(cfg, root, repo):
     rows = scan(cfg, root, repo)
     for w, j, g, lint in rows:
@@ -131,12 +164,14 @@ def norm_actionlint(repo, f):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck"):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile"):
         print(__doc__)
         return 2
     cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
     cfg = load(opt.get("--data"))
-    if cmd in ("coverage", "audit"):
+    if cmd == "compile":
+        bad = compile_coverage(cfg, opt.get("--root", "."))
+    elif cmd in ("coverage", "audit"):
         root, repo = opt.get("--root", "."), opt["--repo"]
         bad = (coverage if cmd == "coverage" else audit)(cfg, root, repo)
     else:

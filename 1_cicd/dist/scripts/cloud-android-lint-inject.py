@@ -15,6 +15,11 @@ import glob, importlib.util, json, os, re, sys, yaml
 
 BEG = "  # ── LINT-MANAGED"
 END = "  # ── end LINT-MANAGED ──"
+COMPILE = """      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+      - name: Compile the Kotlin before the build (compileDebugKotlin with the build cache; an error costs minutes here, not the whole build)
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh @@APP@@
+"""
 NEEDS = "    needs: [lint]  # lint-managed"
 
 
@@ -66,6 +71,10 @@ def render(root, cfg, tmpl, name, lines):
     if not ids or "lint" in ((yaml.safe_load(text) or {}).get("jobs") or {}):
         return base
     app = (re.search(r"^  WORK_DIR: (\S+)", text, re.M) or [0, name])[1]
+    comp = ""
+    if app in cfg.get("compile", {}).get("android", {}):
+        comp = COMPILE.replace("@@APP@@", app)
+    tmpl = tmpl.replace("@@COMPILE@@\n", comp)
     block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
     out = []
     for l in base:

@@ -1,5 +1,5 @@
 {
- "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped). scan_include names workflows that the not_build_workflow_re would skip by name but whose jobs do build (webapps-mob test.yml runs `npm run build` for both SvelteKit sites). rollout.android: the ship workflows that get the pre-build lint (cloud-android-lint-inject.py), slowest median build first (lint-build-times.json).",
+ "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped). scan_include names workflows that the not_build_workflow_re would skip by name but whose jobs do build (webapps-mob test.yml runs `npm run build` for both SvelteKit sites). rollout.android: the ship workflows that get the pre-build lint (cloud-android-lint-inject.py), slowest median build first (lint-build-times.json). compile.android: apps whose lint job also compiles the Kotlin (stage B: android-compile-env action + cloud-android-prebuild-compile.sh); every other rolled-out app is on compile_pending (a list of ship workflow files) which only shrinks, its count pinned by compile_pending_ceiling.",
  "gate_job_re": "^(meta[_-])?lint([_-]|$)",
  "not_build_workflow_re": "(^|[-_.])(test|tests|mutation|guard|probe|proof|shots|emulator|replay|parity|walk|repro|verify|audit|lint|check|refresh|sweep)([-_.]|$)",
  "build_markers": [
@@ -214,5 +214,68 @@
    "ship-lib-calc-native.yml",
    "ship-firestack-aar.yml"
   ]
+ },
+ "compile": {
+  "android": {
+   "ac_cloud-wallet": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-tasks": {
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-contacts": {
+    "task": ":app:compileDebugKotlin"
+   }
+  }
+ },
+ "compile_pending": {
+  "android": [
+   "ship-c3-morpheus.yml",
+   "ship-c3-watchdog.yml",
+   "ship-c3-watchtower.yml",
+   "ship-capital-stack-finterminal.yml",
+   "ship-cg-omniverse.yml",
+   "ship-cloud-browser.yml",
+   "ship-cloud-c3-webserver.yml",
+   "ship-cloud-c3.yml",
+   "ship-cloud-calc.yml",
+   "ship-cloud-camera.yml",
+   "ship-cloud-canvas.yml",
+   "ship-cloud-chat.yml",
+   "ship-cloud-code.yml",
+   "ship-cloud-dialer.yml",
+   "ship-cloud-drive.yml",
+   "ship-cloud-gallery.yml",
+   "ship-cloud-keyboard-libs.yml",
+   "ship-cloud-keyboard.yml",
+   "ship-cloud-kg-store.yml",
+   "ship-cloud-libs.yml",
+   "ship-cloud-mail.yml",
+   "ship-cloud-matrix.yml",
+   "ship-cloud-me.yml",
+   "ship-cloud-media-center.yml",
+   "ship-cloud-myterminal.yml",
+   "ship-cloud-nav.yml",
+   "ship-cloud-news.yml",
+   "ship-cloud-nix-on-droid.yml",
+   "ship-cloud-notes.yml",
+   "ship-cloud-office.yml",
+   "ship-cloud-search.yml",
+   "ship-cloud-shopping.yml",
+   "ship-cloud-store.yml",
+   "ship-cloud-superapp.yml",
+   "ship-cloud-superintel.yml",
+   "ship-cloud-termux.yml",
+   "ship-cloud-tools-small-llms.yml",
+   "ship-cloud-vault.yml",
+   "ship-cloud-wiki.yml",
+   "ship-firestack-aar.yml",
+   "ship-hardtech-biomed.yml",
+   "ship-hardtech-cad.yml",
+   "ship-lib-calc-native.yml"
+  ]
+ },
+ "compile_pending_ceiling": {
+  "android": 43
  }
 }
