@@ -72,6 +72,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val version = ContainersSource.version
         val now = remember(reads) { System.currentTimeMillis() }
 
+        StoresBoard.apiHostId = remember { { h: String -> Declarations.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h } }
         val vmHosts = remember(version) { StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys) }
         val vms = vmHosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }
         val flow = remember { Declarations.orchFlow }

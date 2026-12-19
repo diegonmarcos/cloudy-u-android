@@ -388,4 +388,19 @@ class StoresBoardTest {
         assertTrue(b.rows.single { it.id == "queue:-" }.reason.contains("HTTP 404"))
         assertEquals(null, StoresBoard.parseCiQueues("{\"x\":1}"))
     }
+
+    @Test
+    fun `host routes use the declared VM id the API resolves, never the alias the page carries`() {
+        val slice = FleetFixtures.slice()
+        val vm = slice.vms.first { it.alias.isNotBlank() && it.alias != it.id }
+        val old = StoresBoard.apiHostId
+        try {
+            StoresBoard.apiHostId = { h -> slice.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h }
+            assertEquals("api:/hosts/${vm.id}/installed", StoresBoard.installed(vm.alias))
+            assertEquals("api:/hosts/${vm.id}/history", StoresBoard.hostHistory(vm.alias))
+            assertEquals("api:/hosts/${vm.id}/history", StoresBoard.hostHistory(vm.id))
+            assertEquals("api:/stores/${vm.id}/state", StoresBoard.storeState(vm.alias))
+            assertEquals("an unknown host is left as it is (the API says 404 with the reason)", "api:/hosts/nope/installed", StoresBoard.installed("nope"))
+        } finally { StoresBoard.apiHostId = old }
+    }
 }
