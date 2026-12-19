@@ -28,15 +28,15 @@ class AlertsModelTest {
         val d = Alerts.decl(sections)
         assertEquals("/alerts/channels", d.source)
         assertEquals("/alerts/channels/{id}/messages", d.messages)
-        assertEquals(listOf("Channels Apps", "Channels Websites", "Channels Infra"), d.pages.map { it.label })
-        assertEquals("#2119 #2152 Alerts is ONLY the three channel pages, each listing a section", listOf("apps", "websites", "infra"), d.pages.map { it.section })
-        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra"), d.pages.map { it.id })
+        assertEquals(listOf("Channels Apps", "Channels Websites", "Channels Infra", "Channels Network", "Channels Stores", "Channels Obsv"), d.pages.map { it.label })
+        assertEquals("#2206 Alerts is ONLY the six channel pages, each listing a section", listOf("apps", "websites", "infra", "network", "stores", "obsv"), d.pages.map { it.section })
+        assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), d.pages.map { it.id })
         assertEquals("/alerts/channels/app%3Acloud-c3/messages", Alerts.messagesPath(d, "app:cloud-c3"))
     }
 
-    @Test fun obsvTabsAreHealthLogsAnalyticsAlertsInThatOrder() {
+    @Test fun obsvTabsAreAlertsHealthAnalyticsLogsInThatOrder() {
         val ops = (sections as JsonArray).map { it as JsonObject }.first { (it["id"] as JsonPrimitive).contentOrNull == "ops" }
-        assertEquals(listOf("Health", "Logs", "Analytics", "Alerts"), (ops["pages"] as JsonArray).map { ((it as JsonObject)["label"] as JsonPrimitive).contentOrNull })
+        assertEquals(listOf("Alerts", "Health", "Analytics", "Logs"), (ops["pages"] as JsonArray).map { ((it as JsonObject)["label"] as JsonPrimitive).contentOrNull })
     }
 
     @Test fun theLiveAnswerIsReadAsChannelsWithTheirTopics() {
@@ -98,5 +98,33 @@ class AlertsModelTest {
         val ids = Alerts.parseBaked(cat, "").channels.map { it.id }.toSet()
         val missing = apps.filter { "app:$it" !in ids }
         assertTrue("declared apps without an alert channel (regenerate cloudy-u-containers api/alert-channels.json): $missing", missing.isEmpty())
+    }
+
+    private fun merged(): JsonObject {
+        val cat = json.parseToJsonElement(File(dir, "data/alert_channels.json").readText()) as JsonObject
+        val layout = json.parseToJsonElement(File(dir, "data/alert_layout.json").readText())
+        return JsonObject(cat + ("layout" to layout))
+    }
+
+    /** #2206 every catalogue channel is listed on exactly one Channels page, and every page the declaration names lists only its own section. */
+    @Test fun everyChannelLandsInExactlyOneDeclaredGroup() {
+        val s = Alerts.parseBaked(merged(), "")
+        val pages = Alerts.decl(sections).pages.map { it.section }
+        assertEquals(listOf("apps", "websites", "infra", "network", "stores", "obsv"), pages)
+        s.channels.forEach { c -> assertEquals("${c.id} is on ${pages.filter { it == c.section }.size} pages (section ${c.section})", 1, pages.count { it == c.section }) }
+        assertEquals("the pages list every channel once", s.channels.size, pages.sumOf { p -> Alerts.inSection(s, p).size })
+    }
+
+    /** #2206 parity: a channel shown before the regrouping is still shown, now under the group the declared layout gives its topic. */
+    @Test fun everyLegacyInfraChannelIsStillReachableUnderItsNewGroup() {
+        val before = Alerts.parseBaked(json.parseToJsonElement(File(dir, "data/alert_channels.json").readText()) as JsonObject, "")
+        val after = Alerts.parseBaked(merged(), "")
+        assertEquals(before.channels.map { it.id }.toSet(), after.channels.map { it.id }.toSet())
+        val layout = json.parseToJsonElement(File(dir, "data/alert_layout.json").readText()) as JsonObject
+        val legacy = (layout["legacy"] as JsonObject).keys
+        Alerts.inSection(before, "infra").forEach { c -> assertTrue("${c.name} has no owner in the layout", c.name in legacy) }
+        assertEquals("Obsv > Health | Sec | Engines are its groups", setOf("Health", "Sec", "Engines"), Alerts.inSection(after, "obsv").map { it.group }.toSet())
+        assertTrue("Network lists the dns, edge and mesh channels", Alerts.inSection(after, "network").map { it.name }.containsAll(listOf("health_dns", "health_endpoints", "health_mesh")))
+        assertTrue("Infra lists only per-peer channels and the backups channel", Alerts.inSection(after, "infra").all { it.name.startsWith("c3_infra_") || it.name == "ops_backups" })
     }
 }

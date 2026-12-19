@@ -36,15 +36,15 @@ if re.search(r'"topic": "al-', cat_txt): bad.append("A3 a keyed topic is written
 b = json.load(open(os.path.join(app, "build.json")))
 ops = [s for s in b["ui"]["sections"] if s["id"] == "ops"][0]
 al = [p for p in ops["pages"] if p["id"] == "alerts"]
-if [p["label"] for p in ops["pages"]] != ["Health", "Logs", "Analytics", "Alerts"] or not al or al[0].get("source") != "/alerts/channels" \
+if [p["label"] for p in ops["pages"]] != ["Alerts", "Health", "Analytics", "Logs"] or not al or al[0].get("source") != "/alerts/channels" \
    or al[0].get("messages") != "/alerts/channels/{id}/messages" \
-   or [(p["label"], p.get("section")) for p in al[0].get("pages", [])[:3]] != [("Channels Apps", "apps"), ("Channels Websites", "websites"), ("Channels Infra", "infra")]:
-    bad.append("A4 Obsv is not Health | Logs | Analytics | Alerts with Channels Apps | Websites | Infra")
+   or [(p["label"], p.get("section")) for p in al[0].get("pages", [])] != [("Channels Apps", "apps"), ("Channels Websites", "websites"), ("Channels Infra", "infra"), ("Channels Network", "network"), ("Channels Stores", "stores"), ("Channels Obsv", "obsv")]:
+    bad.append("A4 Obsv is not Alerts | Health | Analytics | Logs with Channels Apps | Websites | Infra | Network | Stores | Obsv (#2206)")
 # A7 (#2119 move, #2155): Logs keeps only its own page; Alerts is only the three channel pages; Health is exactly Summary | Infra | Services | Containers | Engines (Metrics is deleted, its id an alias of Infra)
 logs = [p for p in ops["pages"] if p["id"] == "obs"]
 if not logs or [p["id"] for p in logs[0].get("pages", [])] != ["obs_logs"] \
-   or [p["id"] for p in al[0].get("pages", [])] != ["alerts_apps", "alerts_websites", "alerts_infra"] \
-   or [p["id"] for p in ops["pages"][0].get("pages", [])] != ["ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"]:
+   or [p["id"] for p in al[0].get("pages", [])] != ["alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"] \
+   or [p["id"] for p in [q for q in ops["pages"] if q["id"] == "ops_health"][0].get("pages", [])] != ["ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"]:
     bad.append("A7 Logs is not reduced to Logs, Health is not its five pages, or Alerts is not ONLY the three channel pages (#2152 removed Observability, Alerts, Notify; #2155 Health redesign)")
 tf = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")).read()
 sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt")).read()

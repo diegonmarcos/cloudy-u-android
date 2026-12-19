@@ -107,7 +107,7 @@ class AlertsFragment : KitComposeFragment() {
         var reads by remember { mutableStateOf(store.all()) }
         var cache by remember { mutableStateOf(client.loadCache()) }
         var snap by remember {
-            mutableStateOf(client.loadCatalogue()?.let { runCatching { Alerts.parseLive(it) }.getOrNull() }
+            mutableStateOf(client.loadCatalogue()?.let { runCatching { Alerts.parseLive(it, Alerts.layout(Declarations.alertChannels)) }.getOrNull() }
                 ?: Alerts.parseBaked(Declarations.alertChannels, ctx.getString(R.string.alerts_no_topics)))
         }
         var catalogueWhy by remember { mutableStateOf<String?>(null) }
@@ -117,7 +117,7 @@ class AlertsFragment : KitComposeFragment() {
             val force = manual; manual = false
             cache = client.loadCache()
             when (val r = live.get(Alerts.sourcePath(decl))) {
-                is FleetLive.Result.Body -> runCatching { Alerts.parseLive(r.text) }
+                is FleetLive.Result.Body -> runCatching { Alerts.parseLive(r.text, Alerts.layout(Declarations.alertChannels)) }
                     .onSuccess { snap = it; client.saveCatalogue(r.text); catalogueWhy = null }
                     .onFailure { catalogueWhy = "channel list not readable: ${it.message}" }
                 is FleetLive.Result.Failed -> catalogueWhy = r.why

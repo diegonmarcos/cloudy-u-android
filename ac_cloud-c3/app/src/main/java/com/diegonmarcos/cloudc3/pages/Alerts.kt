@@ -10,7 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * Obsv > Alerts, the catalogue half (no Android; AlertsModelTest runs it as it is): the page declaration (build.json ui.sections[ops]
- * pages[alerts]: source, messages, the three sub-pages Channels Apps | Channels Websites | Channels Infra and the two detail views channel
+ * pages[alerts]: source, messages, the sub-pages Channels Apps | Websites | Infra | Network | Stores | Obsv (#2206: placed by the declared layout) and the two detail views channel
  * and post), the channels (the live answer of c3-infra-api GET /alerts/channels?posts=0, or the baked catalogue data/alert_channels.json) and
  * the row fields. The posts themselves are read by [AlertsFeed] and shown by [AlertsReader]. The page is a channel READER: no uptime figure
  * (status, latency, HTTP, TLS, crashes) is read or drawn here; that belongs to Obsv > Health. Nothing fleet-shaped is spelled here.
@@ -22,6 +22,16 @@ object Alerts {
         val id: String, val section: String, val kind: String, val name: String, val label: String, val group: String, val desc: String, val source: String,
         val topic: String?, val rss: String?, val web: String?,
     )
+    /** #2206 where the declared layout (data/alert_layout.json, generated from notify-policy alert_layout) puts a channel: a page section and, for Obsv, the sub-group. */
+    data class Dest(val section: String, val group: String)
+    data class Layout(val channels: List<Pair<String, Dest>>, val legacy: Map<String, Dest>, val unrouted: Dest?) {
+        /** The channel's destination: its legacy topic's owner, else the layout channel of that name (a template `c3_infra_<peer>` matches by its fixed part), else the unrouted channel. */
+        fun destOf(name: String): Dest? = legacy[name]
+            ?: channels.firstOrNull { (n, _) -> n == name }?.second
+            ?: channels.firstOrNull { (n, _) -> n.contains('<') && name.startsWith(n.substringBefore('<')) }?.second
+            ?: unrouted
+        companion object { val NONE = Layout(emptyList(), emptyMap(), null) }
+    }
     data class Skipped(val id: String, val source: String, val why: String)
     data class Snapshot(val live: Boolean, val why: String?, val generatedAt: String, val channels: List<Channel>, val skipped: List<Skipped>)
 
@@ -48,22 +58,37 @@ object Alerts {
 
     fun messagesPath(d: Decl, id: String): String = d.messages.replace("{id}", java.net.URLEncoder.encode(id, "UTF-8"))
 
-    private fun channel(o: JsonObject): Channel = Channel(
-        o.s("id"), o.s("section"), o.s("kind"), o.s("name"), o.s("label").ifEmpty { o.s("name") }, o.s("group"), o.s("desc"), o.s("source"),
-        o.sn("topic"), o.sn("rss"), o.sn("web"),
-    )
+    private fun channel(o: JsonObject, layout: Layout): Channel {
+        val c = Channel(
+            o.s("id"), o.s("section"), o.s("kind"), o.s("name"), o.s("label").ifEmpty { o.s("name") }, o.s("group"), o.s("desc"), o.s("source"),
+            o.sn("topic"), o.sn("rss"), o.sn("web"),
+        )
+        // an app, a website, a web service and a Pages site keep the catalogue's section; every other channel (the ntfy topics and the c3_* channels) is placed by the layout
+        if (c.kind in listOf("app", "website", "web-service", "pages")) return c
+        val d = layout.destOf(c.name) ?: return c
+        return c.copy(section = d.section, group = d.group.ifEmpty { c.group })
+    }
+
+    /** The layout the baked catalogue carries under "layout" (see build.gradle); none when absent. */
+    fun layout(catalogue: JsonObject?): Layout {
+        val l = catalogue?.get("layout") as? JsonObject ?: return Layout.NONE
+        fun dest(o: JsonObject) = Dest(o.s("section"), o.s("group"))
+        val chans = l.a("channels").mapNotNull { it as? JsonObject }.map { it.s("channel") to dest(it) }
+        val legacy = (l["legacy"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonObject)?.let { k to dest(it) } }.toMap()
+        return Layout(chans, legacy, (l["unrouted"] as? JsonObject)?.let(::dest))
+    }
 
     private fun skipped(root: JsonObject) = root.a("skipped").mapNotNull { it as? JsonObject }.map { Skipped(it.s("id"), it.s("source"), it.s("why")) }
 
     /** c3-infra-api GET /alerts/channels. */
-    fun parseLive(body: String): Snapshot {
+    fun parseLive(body: String, layout: Layout = Layout.NONE): Snapshot {
         val root = json.parseToJsonElement(body) as JsonObject
-        return Snapshot(true, null, root.s("generated_at"), root.a("rows").mapNotNull { it as? JsonObject }.map(::channel), skipped(root))
+        return Snapshot(true, null, root.s("generated_at"), root.a("rows").mapNotNull { it as? JsonObject }.map { channel(it, layout) }, skipped(root))
     }
 
     /** The baked catalogue (no topics: those live only inside the API): every channel listed, [why] says the live read did not answer. */
     fun parseBaked(catalogue: JsonObject?, why: String): Snapshot =
-        Snapshot(false, why, "", catalogue?.a("channels").orEmpty().mapNotNull { it as? JsonObject }.map(::channel), catalogue?.let(::skipped).orEmpty())
+        layout(catalogue).let { l -> Snapshot(false, why, "", catalogue?.a("channels").orEmpty().mapNotNull { it as? JsonObject }.map { channel(it, l) }, catalogue?.let(::skipped).orEmpty()) }
 
     fun inSection(s: Snapshot, section: String): List<Channel> = s.channels.filter { it.section == section }
 

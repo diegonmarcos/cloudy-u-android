@@ -106,7 +106,7 @@ class OpsFragment : PagedFragment() {
 
     /**
      * A nested page `<page>_<view>`: the view is the rest of its id. #2155 Health is Summary | Infra | Services | Containers | Engines, one
-     * [HealthPageFragment] each; Alerts keeps Channels Apps | Channels Websites | Channels Infra (the declared page's `section`); the old ids of
+     * [HealthPageFragment] each; Alerts lists Channels Apps | Websites | Infra | Network | Stores | Obsv (the declared page's `section`, #2206); the old ids of
      * both are ui.aliases. (#2047 Network is Network > VPN > Topo, Mail is under Projects; #2105 Analytics is one console, a top page.)
      */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
@@ -118,6 +118,7 @@ class OpsFragment : PagedFragment() {
         "logs" -> OpsLogsFragment()
         "apps" -> alertsPage(leafId)
         "websites" -> alertsPage(leafId)
+        "network", "stores", "obsv" -> alertsPage(leafId)   // #2206 Channels Network | Stores | Obsv
         else -> null
     }
 

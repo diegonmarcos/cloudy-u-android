@@ -1595,6 +1595,27 @@
         "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Stores bottom tab and the old Observ tab was merged here: its Health page is Obsv > Health (#2155: Summary | Infra | Services | Containers | Engines; the old id ops_health_health is an alias of Summary), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
         "pages": [
           {
+            "id": "alerts",
+            "label": "Alerts",
+            "icon": "ic_p_c3_health",
+            "_doc": "Obsv > Alerts is a channel READER (not an uptime board: status, latency, HTTP, TLS days and crashes belong to Obsv > Health). Channels Apps | Channels Websites | Channels Infra list the Notify/RSS channels (ntfy topics: one per fleet Android app, per website, Pages site and web service, and the infra channels), latest activity first, with unread badge, last post time and last post title; search and a group filter narrow the list. The catalogue (names, groups, topics) is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts) and read from c3-infra-api GET `source` (?posts=0: the API does not read ntfy for it; mesh first, then the public c3-pvt path with the bearer; the last answer is kept on disk; data/alert_channels.json is the baked fallback and the declared-app guard test/test-c3-alert-channels.sh). The posts are read by the phone from ntfy itself (ui.ntfy.mesh_urls then public_url with the bearer): ONE batched request per 25 topics, an incremental since cursor per topic, a disk cache shown first with an as-of stamp, and a back-off that honours Retry-After on HTTP 429 (pages/AlertsFeed.kt). The detail views `views` are drawn in the page (pages/AlertsScreens.kt) through the shared back handling, never a tab row: `channel` (the channel posts, newest first, Load more; opening it marks the channel read on this device) and `post` (title, message, time, priority, tags, click and attachment links). Mark all read in the header. #2119 MOVED here from Logs, nothing removed (rule 16): the ntfy centre (Observability, now alerts_stack), the /alerts/* catalog (alerts_alerts) and Notify (alerts_notify); the old obs_* ids are ui.aliases. Metrics moved to Health; Health > Health is Probes (id unchanged) beside Ping URL | Ping IP | Probe service | Probe API and Checks.",
+            "source": "/alerts/channels",
+            "messages": "/alerts/channels/{id}/messages",
+            "views": [
+              {"id": "channels", "label": "Channels"},
+              {"id": "channel", "label": "Posts"},
+              {"id": "post", "label": "Post"}
+            ],
+            "pages": [
+              {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
+              {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
+              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_vms", "section": "infra"},
+              {"id": "alerts_network", "label": "Channels Network", "icon": "ic_p_c3_health", "section": "network"},
+              {"id": "alerts_stores", "label": "Channels Stores", "icon": "ic_p_c3_stack", "section": "stores"},
+              {"id": "alerts_obsv", "label": "Channels Obsv", "icon": "ic_p_c3_reports", "section": "obsv"}
+            ]
+          },
+          {
             "id": "ops_health",
             "label": "Health",
             "icon": "ic_p_c3_health",
@@ -1606,18 +1627,6 @@
               {"id": "ops_health_services", "label": "Services", "icon": "ic_link_tile", "sources": ["/alerts/channels"], "_doc": "Every declared app and website with its health checks (mesh and public routes), as the prober last saw it. One row per app: state, the failing backend with its URL and the reason when down (else all backends up), release freshness, crash count, last check. The detail lists EVERY per-app field the prober serves (HealthBoard.SERVICE_FIELDS: status, status_reason, status_since, last_check, latency_ms, http, tls_days, release_at, crashes, probes; not reported when absent) and every declared check (each backend with its URL, the release check, the crash-rate check). These are the per-app status fields the Alerts pages listed before #2157 made Alerts a channel reader; they live here now. Read with ?posts=0 (the states only, no ntfy read). The same state the alert report posts."},
               {"id": "ops_health_containers", "label": "Containers", "icon": "ic_p_c3_stack", "sources": ["/health/deployed/{vm}", "/v2/health/snapshot", "/v2/health/services/uptime"], "_doc": "Per VM, every declared container against docker ps: state and health, image, uptime, restarts and OOM kills in 24 h, CPU and memory share; a container that runs undeclared is listed too."},
               {"id": "ops_health_engines", "label": "Engines", "icon": "ic_robot", "sources": ["/reports/status", "/reports/runs", "/reports/data/{family}", "github:actions/workflows/{file}/runs"], "_doc": "Every report engine and test workflow (EnginesModel.ENGINES): verdict, last run, pass/warn/fail, phases and failing checks, history, and the allow-listed Run."}
-            ]
-          },
-          {
-            "id": "obs",
-            "label": "Logs",
-            "icon": "ic_p_logs",
-            "pages": [
-              {
-                "id": "obs_logs",
-                "label": "Logs",
-                "icon": "ic_p_logs"
-              }
             ]
           },
           {
@@ -1655,21 +1664,15 @@
             "daily_tools": {"matomo": ["infra.matomo.visits", "infra.matomo.actions"]}
           },
           {
-            "id": "alerts",
-            "label": "Alerts",
-            "icon": "ic_p_c3_health",
-            "_doc": "Obsv > Alerts is a channel READER (not an uptime board: status, latency, HTTP, TLS days and crashes belong to Obsv > Health). Channels Apps | Channels Websites | Channels Infra list the Notify/RSS channels (ntfy topics: one per fleet Android app, per website, Pages site and web service, and the infra channels), latest activity first, with unread badge, last post time and last post title; search and a group filter narrow the list. The catalogue (names, groups, topics) is GENERATED in cloudy-u-containers (infra-api_cloudy-c3-api gen-alert-channels.ts) and read from c3-infra-api GET `source` (?posts=0: the API does not read ntfy for it; mesh first, then the public c3-pvt path with the bearer; the last answer is kept on disk; data/alert_channels.json is the baked fallback and the declared-app guard test/test-c3-alert-channels.sh). The posts are read by the phone from ntfy itself (ui.ntfy.mesh_urls then public_url with the bearer): ONE batched request per 25 topics, an incremental since cursor per topic, a disk cache shown first with an as-of stamp, and a back-off that honours Retry-After on HTTP 429 (pages/AlertsFeed.kt). The detail views `views` are drawn in the page (pages/AlertsScreens.kt) through the shared back handling, never a tab row: `channel` (the channel posts, newest first, Load more; opening it marks the channel read on this device) and `post` (title, message, time, priority, tags, click and attachment links). Mark all read in the header. #2119 MOVED here from Logs, nothing removed (rule 16): the ntfy centre (Observability, now alerts_stack), the /alerts/* catalog (alerts_alerts) and Notify (alerts_notify); the old obs_* ids are ui.aliases. Metrics moved to Health; Health > Health is Probes (id unchanged) beside Ping URL | Ping IP | Probe service | Probe API and Checks.",
-            "source": "/alerts/channels",
-            "messages": "/alerts/channels/{id}/messages",
-            "views": [
-              {"id": "channels", "label": "Channels"},
-              {"id": "channel", "label": "Posts"},
-              {"id": "post", "label": "Post"}
-            ],
+            "id": "obs",
+            "label": "Logs",
+            "icon": "ic_p_logs",
             "pages": [
-              {"id": "alerts_apps", "label": "Channels Apps", "icon": "ic_p_c3_stack", "section": "apps"},
-              {"id": "alerts_websites", "label": "Channels Websites", "icon": "ic_link_tile", "section": "websites"},
-              {"id": "alerts_infra", "label": "Channels Infra", "icon": "ic_p_c3_health", "section": "infra"}
+              {
+                "id": "obs_logs",
+                "label": "Logs",
+                "icon": "ic_p_logs"
+              }
             ]
           }
         ]

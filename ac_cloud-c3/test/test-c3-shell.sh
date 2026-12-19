@@ -565,7 +565,7 @@ if [p["id"] for p in _apps] != ["all"] + _cp: bad.append("Apps pages are %s, not
 for _p in _apps:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
         bad.append("Apps page %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
-if pids("ops") != ["ops_health", "obs", "analytics", "alerts"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
+if pids("ops") != ["alerts", "ops_health", "analytics", "obs"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
 # #2167 Network is two rows on the shared navbar (VPN: Health | Topo | Tiers | Peers | Keys, Routing: Public | Private | DNS | Caddy); Topo (#2047) nests Hub | Mesh WG WS CF1 | Routes | Security. The full shape guard is test-c3-network-2167.sh.
 _net = secs.get("network") or {}
 if [q["id"] for q in next((q for q in _net.get("pages") or [] if q["id"] == "net"), {}).get("pages") or []] != ["net_hub", "net_wgmesh", "net_network", "net_security"] or pids("network")[:2] != ["vpn_health", "net"]: bad.append("#2167 Topo (net: Hub, Mesh WG WS CF1, Routes, Security) is not the second VPN page, just after Health")
