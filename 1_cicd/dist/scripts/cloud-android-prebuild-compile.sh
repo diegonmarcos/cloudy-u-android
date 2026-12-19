@@ -5,6 +5,7 @@
 #   task         an explicit task (e.g. :app:compileDebugKotlin); absent = the `lintCompile` task of
 #                1_cicd/src/gradle/lint-compile.init.gradle (first compile<Variant>DebugSources of every Android project)
 #   dir          the project root relative to the app dir (default .)
+#   args         extra Gradle arguments (e.g. -x :app:stageNativeProot: a task the ship stages from a prior job's artifact)
 #   variant      substring picking the debug variant the init script compiles (flavours / ABI splits)
 #   fork         a FORK APP (build.json::forks[<key>]): the ship builds it through the engine, so this reuses the engine's own
 #                steps without editing it: `./build.sh materialize-fork <key>` (the public command the ship runs), then the fork's
@@ -18,7 +19,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATA="$ROOT/1_cicd/src/data/lint-compile.json"
 BJ="$ROOT/$APP/build.json"
 q() { jq -r --arg a "$APP" "(.compile.android[\$a] // .compile.proving[\$a] // {}).$1 // empty" "$DATA"; }
-task="$(q task)"; dir="$(q dir)"; fork="$(q fork)"; variant="$(q variant)"
+task="$(q task)"; dir="$(q dir)"; fork="$(q fork)"; variant="$(q variant)"; xargs_="$(q args)"
 t0="$(date +%s)"
 if [ -n "$fork" ]; then
     fq() { jq -r --arg k "$fork" ".forks[\$k].$1 // empty" "$BJ"; }
@@ -40,7 +41,7 @@ if [ -n "$fork" ]; then
     chmod +x gradlew
     echo "── compile [$APP, fork $fork]: ./gradlew $ctask$props ──"
     # shellcheck disable=SC2086
-    ./gradlew --no-daemon --build-cache --console=plain "$ctask" $props || {
+    ./gradlew --no-daemon --build-cache --console=plain "$ctask" $props $xargs_ || {
         echo "::error title=compile before build [$APP]::the fork compile failed: the long build would have failed too"
         exit 1
     }

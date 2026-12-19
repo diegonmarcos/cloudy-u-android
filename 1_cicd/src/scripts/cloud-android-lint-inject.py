@@ -19,6 +19,10 @@ COMPILE = """      - name: Android build environment (JDK 17, SDK, Gradle with c
         with:
           app: @@APP@@
       - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh @@APP@@
 """
 NEEDS = "    needs: [lint]  # lint-managed"

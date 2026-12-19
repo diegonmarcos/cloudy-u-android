@@ -151,6 +151,10 @@ jobs:
         with:
           app: ac_cloud-wiki
       - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-wiki
   # ── end LINT-MANAGED ──
   build_and_publish:
