@@ -54,7 +54,7 @@ if declared != ['Launcher', 'Network', 'Apps', 'C3', 'Configs']: probs.append('d
 connect = [p['label'] for p in vis if p.get('group') == 'C3' and not p.get('separator')]
 if connect != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % connect)
 devp = [p['label'] for p in vis if p.get('group') == 'Dev' and not p.get('separator')]
-if devp != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: probs.append('Dev = %r' % devp)
+if devp != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: probs.append('Dev = %r' % devp)
 fleetp = [p['label'] for p in vis if p.get('group') == 'Fleet' and not p.get('separator')]
 if fleetp != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % fleetp)
 for stale in ('Device', 'Setup', 'Cloudy C3'):   # #2209 Fleet is a group again (Peer Control, Buds, Watch, Ring, Others)

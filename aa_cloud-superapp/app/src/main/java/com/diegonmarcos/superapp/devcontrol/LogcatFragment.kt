@@ -54,7 +54,7 @@ import kotlinx.coroutines.withContext
  * Configs ▸ Setup ▸ Launcher ▸ Logcat (build.json config page `logcat`): the DEDICATED Cloud SuperApp logcat. It streams this
  * app's own lines (its uid, com.diegonmarcos.superapp) ONLINE from the moment it opens, from the shared LogPipe stream, and has
  * two separate control rows: FILTERS (level, tag, search, autoscroll) and ACTIONS (clear, pause / resume, copy, export, share).
- * The all-apps / one-app reader that used to be this page is Configs ▸ Watchtower - Obsv ▸ Logcat Fleet ([FleetLogcatFragment]).
+ * The all-apps / one-app reader that used to be this page is Configs ▸ Watchtower - Obsv ▸ Logcat Fleet ([FleetLogcatHostFragment]).
  */
 class LogcatFragment : KitComposeFragment() {
     override fun palette() = LauncherPalette.kit(requireContext())

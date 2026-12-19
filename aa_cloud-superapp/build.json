@@ -249,6 +249,7 @@
         "libs:clock-tools",
         "libs:perms",
         "libs:fleetconfigs-xray",
+        "libs:fleetconfigs-logcat",
         "libs:ui-nav-bars",
         "libs:theme-background",
         "libs:datamanager",
@@ -522,6 +523,12 @@
     "libs:git-sync": {"dir": "../ab_cloud-libs-shared/libs/git-sync", "type": "library"},
     "libs:git-core": {"dir": "../ab_cloud-libs-shared/libs/git-core", "type": "library"},
     "libs:git-repos": {"dir": "../ab_cloud-libs-shared/libs/git-repos", "type": "library"},
+    "libs:fleetconfigs-logcat": {
+      "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-logcat",
+      "type": "library",
+      "depends_on": ["libs:ui-nav-bars"],
+      "comment": "#2209 P2 the fleet logcat screen (which apps, one or combined, Copy | Export | Share | Post) the SuperApp's Logcat Fleet page hosts; the same screen is Cloud C3 > Obsv > Logs > Logcat Fleet."
+    },
     "libs:fleetconfigs-xray": {
       "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-xray",
       "type": "library",
@@ -6980,6 +6987,7 @@
               "c3-watchdog",
               "tools-sep-1",
               "logcat-fleet",
+              "c3-logs",
               "kde",
               "fleet-sep-0",
               "buds",
@@ -7420,6 +7428,16 @@
             "icon": "ic_p_logs",
             "group": "Dev",
             "subgroup": ""
+          },
+          {
+            "_doc": "#2209 P2 Logcat Fleet also lives in Cloud C3 > Obsv > Logs (libs:fleetconfigs-logcat's screen, the same one the Logcat Fleet page above hosts): this entry is the SuperApp's link to it, a deep link in the Me design (extapp:<app>#page:<section>/<page>).",
+            "id": "c3-logs",
+            "label": "Obsv Logs",
+            "icon": "ic_p_logs",
+            "action": "extapp:cloud-c3#page:ops/obs_logcat",
+            "group": "Dev",
+            "subgroup": "",
+            "parent": "Device"
           },
           {
             "_doc_label": "#723 RENAMED KDE → Peer Control and moved, with WireGuard, out of Setup ▸ Apps into the new Setup ▸ Network sub-section. Only the label moved: the id stays `kde` because page:config/kde is spoken by KdeStatusNotifier and KdeConfigsPageTest, and a page id is identity, not a caption. Moved again, with C3, into the Configs ▸ Fleet group (Setup, Fleet, Observability): the id is unchanged, so page:config/kde still opens it.",

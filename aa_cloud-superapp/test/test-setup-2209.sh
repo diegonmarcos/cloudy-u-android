@@ -58,7 +58,7 @@ def check(n, bj):
             if not st or p.get('action') != st[0].get('target'): f.append('Configs page %s action %r != its quickmark tile' % (i, p.get('action')))
     elif n == 'S3':
         P = lambda g: [p['label'] for p in sec(bj, 'config')['pages'] if p.get('group') == g and not p.get('hidden') and not p.get('separator')]
-        if P('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: f.append('Dev = %r' % P('Dev'))
+        if P('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: f.append('Dev = %r' % P('Dev'))
         if P('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: f.append('Fleet = %r' % P('Fleet'))
         want = {'Apps': 'Device', 'Launcher': 'Device', 'Network': 'Device', 'Dev': 'Device', 'Fleet': 'Cloud', 'C3': 'Cloud'}
         order = []
@@ -68,7 +68,7 @@ def check(n, bj):
             if p.get('parent') != want[p['group']]: f.append('page %s parent %r != %r' % (p['id'], p.get('parent'), want[p['group']]))
             if not order or order[-1] != p['group']: order.append(p['group'])
         if order != ['Apps', 'Launcher', 'Network', 'Dev', 'Fleet', 'C3']: f.append('group order %r' % order)
-        if pages['logcat-fleet'].get('group') != 'Dev': f.append('Logcat Fleet left the SuperApp before Cloud C3 ships Obsv > Logs')
+        if pages['logcat-fleet'].get('group') != 'Dev' or pages['c3-logs'].get('action') != 'extapp:cloud-c3#page:ops/obs_logcat': f.append('Logcat Fleet left Dev or its link to Cloud C3 > Obsv > Logs is gone')
     elif n == 'S4':
         for pid, label in OLD_PAGES:
             p = pages.get(pid)

@@ -160,7 +160,7 @@ object SectionPages {
         // Configs ▸ Setup ▸ Launcher ▸ Logcat: the DEDICATED single-app logcat (this app only, online, filters apart from actions).
         sectionId == "config" && pageId == "logcat"         -> com.diegonmarcos.superapp.devcontrol.LogcatFragment.newInstance()
         // Configs ▸ Setup ▸ Watchtower - Obsv ▸ Logcat Fleet: the fleet-wide reader (multi-select apps, per-app view, export).
-        sectionId == "config" && pageId == "logcat-fleet"   -> com.diegonmarcos.superapp.devcontrol.FleetLogcatFragment.newInstance()
+        sectionId == "config" && pageId == "logcat-fleet"   -> com.diegonmarcos.superapp.devcontrol.FleetLogcatHostFragment.newInstance()
         sectionId == "config" && pageId == "wg"             -> WireGuardFragment.newInstance()
         // #740 Configs ▸ Mesh ▸ DNS — the fleet resolver, applied at the Cloud Mesh VPN.
         sectionId == "config" && pageId == "dns"            -> com.diegonmarcos.superapp.network.DnsFragment.newInstance()

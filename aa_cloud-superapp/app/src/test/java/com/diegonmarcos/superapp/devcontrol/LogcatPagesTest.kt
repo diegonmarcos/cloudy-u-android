@@ -75,15 +75,7 @@ class LogcatPagesTest {
         assertTrue(LogcatModel.shareable("x".repeat(300_000)).length < 300_000)
     }
 
-    @Test
-    fun `L5 the fleet apps come first`() {
-        val apps = FleetLogcat.order(listOf(
-            FleetLogcat.App("Zeta", "com.diegonmarcos.zeta", 1), FleetLogcat.App("Alpha", "org.other.alpha", 2),
-            FleetLogcat.App("Beta", "com.diegonmarcos.beta", 3)))
-        assertEquals(listOf("Beta", "Zeta", "Alpha"), apps.map { it.label })
-        assertTrue(apps[0].fleet)
-        assertFalse(apps[2].fleet)
-    }
+    // #2209 MOVE: L5 (the fleet apps come first) is FleetLogcatModelTest.theFleetAppsComeFirstThenAToZ in libs:fleetconfigs-logcat, which owns the fleet logcat now; LogcatFleetSwap2209Test pins the hand-over.
 
     @Test
     fun `X1 the app X-Ray keeps the app groups and drops the device-wide ones`() {

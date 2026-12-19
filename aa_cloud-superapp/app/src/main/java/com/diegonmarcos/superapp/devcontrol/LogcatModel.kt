@@ -66,37 +66,3 @@ internal object LogcatModel {
     fun shareable(text: String, cap: Int = 200_000): String =
         if (text.length <= cap) text else "[tail: last $cap of ${text.length} chars]\n" + text.takeLast(cap)
 }
-
-/** Which apps the fleet logcat can name: every installed app, the fleet's own (com.diegonmarcos.*) first. */
-internal object FleetLogcat {
-    const val FLEET_PREFIX = "com.diegonmarcos."
-
-    class App(val label: String, val pkg: String, val uid: Int) {
-        val fleet: Boolean get() = pkg.startsWith(FLEET_PREFIX)
-    }
-
-    /** Fleet apps first, then A-Z. */
-    fun order(apps: List<App>): List<App> = apps.sortedWith(compareBy({ !it.fleet }, { it.label.lowercase() }))
-
-    fun apps(ctx: android.content.Context): List<App> {
-        val pm = ctx.packageManager
-        return runCatching {
-            order(pm.getInstalledApplications(0).map { App(pm.getApplicationLabel(it).toString(), it.packageName, it.uid) })
-        }.getOrDefault(emptyList())
-    }
-
-    /**
-     * uid → that app's lines, through the plane [AboutLogcat.read] already uses: with READ_LOGS held ONE in-process read of the
-     * whole stream, split by uid; without it one shell-channel `logcat --uid` per app, which answers with the mechanism (and
-     * the one-time grant) when no Shizuku / adb channel is up. This app's own uid is always served in-process.
-     */
-    fun read(ctx: android.content.Context, uids: Set<Int>, errorsOnly: Boolean): Map<Int, String> {
-        if (uids.isEmpty()) return emptyMap()
-        val me = android.os.Process.myUid()
-        if (AboutLogcat.holdsReadLogs(ctx)) {
-            val all = LogcatModel.parse(AboutLogcat.read(ctx, AboutLogcat.SCOPE_ALL_APPS, errorsOnly))
-            return uids.associateWith { u -> LogcatModel.text(all.filter { it.uid == u }).ifBlank { "(no lines for this app in the buffer)" } }
-        }
-        return uids.associateWith { u -> AboutLogcat.read(ctx, if (u == me) AboutLogcat.SCOPE_THIS_APP else u, errorsOnly) }
-    }
-}

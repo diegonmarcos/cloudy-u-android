@@ -54,7 +54,7 @@ launcher = run('Launcher'); tools = run('C3') + run('Dev') + run('Fleet')   # #2
 dev = run('Dev'); fleet = run('Fleet'); c3run = run('C3'); cfg = [p['id'] for p in pages if p.get('group') == 'Configs' and not p.get('is_action') and not p.get('hidden') or p['id'] in next(q for q in pages if q['id'] == 'launcher-hub').get('hub_pages', []) + ['configs-sep-a']]
 if launcher != ['launcher-hub', 'launcher-sep-0', 'controls', 'panels-ui', 'app-folders', 'onehand', 'launcher-sep-1', 'notify', 'launcher-sep-2', 'launcher-configs']: print('Launcher = %r' % (launcher,)); sys.exit()
 if c3run != ['c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: print('C3 = %r' % (c3run,)); sys.exit()
-if dev != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet']: print('Dev = %r' % (dev,)); sys.exit()
+if dev != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet', 'c3-logs']: print('Dev = %r' % (dev,)); sys.exit()
 if fleet != ['kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others']: print('Fleet = %r' % (fleet,)); sys.exit()
 if cfg != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'app-about']: print('Configs = %r' % (cfg,)); sys.exit()
 ids = [p['id'] for p in pages]

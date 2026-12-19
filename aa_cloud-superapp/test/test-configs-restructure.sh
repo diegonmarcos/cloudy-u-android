@@ -32,8 +32,9 @@ KT="$APP/app/src/main/java/com/diegonmarcos/superapp"
 PAGES="$KT/launcher/SectionPages.kt"
 DEV="$KT/devcontrol/DevControlFragment.kt"
 LOG="$KT/devcontrol/LogcatFragment.kt"
-FLEET="$KT/devcontrol/FleetLogcatFragment.kt"
-for f in "$BJ" "$PAGES" "$DEV" "$LOG" "$FLEET" "$KT/devcontrol/LogcatModel.kt"; do
+FLEET="$KT/devcontrol/FleetLogcatHost.kt"
+LIBSCREEN="$APP/../ab_cloud-libs-shared/libs/fleetconfigs-logcat/src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatScreen.kt"   # #2209 MOVE: the fleet logcat screen is libs:fleetconfigs-logcat's; the SuperApp hosts it
+for f in "$BJ" "$PAGES" "$DEV" "$LOG" "$FLEET" "$LIBSCREEN" "$KT/devcontrol/LogcatModel.kt"; do
   [ -f "$f" ] || { echo "  ABORT: no such file: $f"; exit 2; }; done
 
 echo "== R1: Launcher = Quick Actions, UI, Folders, One-Hand | Notify; Perms kept its id, icon and route =="
@@ -124,13 +125,16 @@ assert re.search(r'pageId == "xray" ->\s*\n?\s*com\.diegonmarcos\.superapp\.devc
 macros = re.findall(r'^\s+macro\("([^"]+)"\)', dev, re.M)
 assert len(macros) == 14, '%d macro groups: %r' % (len(macros), macros)
 PY
-grep -qE 'pageId == "logcat-fleet" +-> .*FleetLogcatFragment' "$PAGES" && ok "config/logcat-fleet routes to FleetLogcatFragment" || bad "logcat-fleet is not routed"
-python3 - "$FLEET" <<'PY' && ok "Logcat Fleet: multi-select app picker (checkboxes), fleet shortcut, per-app view, export / copy / share / post c3-api, reader mechanism with the one-time grant" || bad "Logcat Fleet lacks the picker, per-app view, export or the reader mechanism"
+grep -qE 'pageId == "logcat-fleet" +-> .*FleetLogcatHostFragment' "$PAGES" && ok "config/logcat-fleet routes to FleetLogcatHostFragment (#2209: hosts the lib's screen)" || bad "logcat-fleet is not routed"
+python3 - "$LIBSCREEN" "$FLEET" <<'PY' && ok "Logcat Fleet: multi-select app picker (checkboxes), fleet shortcut, per-app view, export / copy / share / post c3-api, reader mechanism with the one-time grant" || bad "Logcat Fleet lacks the picker, per-app view, export or the reader mechanism"
 import re, sys
-src = open(sys.argv[1]).read()
+src = open(sys.argv[1]).read()   # #2209 MOVE: the picker, tags, export, copy, share, post and grant live in the lib's screen; the host adds the reader, the grant door and the post/export wiring
 for need in ('Checkbox(', 'logfleet:pick', 'logfleet:fleet', 'logfleet:view:', 'logfleet:act:export', 'logfleet:act:share', 'logfleet:act:copy',
-             'logfleet:act:post', 'logfleet:grant', 'logfleet:reader', 'FleetLogcat.read(', 'LogcatModel.combine('):
+             'logfleet:act:post', 'logfleet:grant', 'logfleet:reader', 'reader.holdsReadLogs(', 'reader.mechanism(', 'onGrant', 'onPost', 'onExport'):
     assert need in src, need
+host = open(sys.argv[2]).read()
+for need in ('FleetLogcatScreen(', 'SuperAppLogcatReader', 'AboutLogcat.read(', 'LogUpload.post(', 'page:config/perms', 'onGrant', 'onPost', 'onExport'):
+    assert need in host, need
 PY
 
 echo "== R5: the Agents hub (agents-watchdog, relabelled Agents); the old Watchtower ids resolve =="
@@ -183,7 +187,7 @@ gids = [g['id'] for g in sec['groups']]
 if gids != ['launcher', 'network', 'apps', 'connect', 'configs']: probs.append('group ids = %r (want the five #1943 groups; connect is labelled C3)' % gids)
 # #2209 MOVE (every entry kept): the C3 group is now C3 (the app + deep links) | Dev (X-Ray Device, Watchdog, Logcat Fleet) | Fleet (Peer Control + paired devices)
 if run('C3') != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % run('C3'))
-if run('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet']: probs.append('Dev = %r' % run('Dev'))
+if run('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: probs.append('Dev = %r' % run('Dev'))
 if run('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % run('Fleet'))
 if run('Apps') != ['Store', 'Account']: probs.append('Apps = %r' % run('Apps'))
 if 'Watchdog' not in run('Dev'): probs.append('Dev lacks Watchdog: %r' % run('Dev'))
