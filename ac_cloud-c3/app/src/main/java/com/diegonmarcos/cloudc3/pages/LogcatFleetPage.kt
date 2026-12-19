@@ -12,8 +12,7 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 
 /**
  * Obsv > Logs > Logcat Fleet (#2209, moved from the Cloud SuperApp's Setup): the fleet-wide logcat of libs:fleetconfigs-logcat. Which apps' logs, one app or combined,
- * Copy / Export / Share. This app's own lines are always readable; every other app's need READ_LOGS, granted once from a shell (`adb shell pm grant
- * com.diegonmarcos.cloudc3 android.permission.READ_LOGS`), after which they read in-process with nothing running. Nothing execs logcat on open.
+ * Copy / Export / Share. This app's own lines are always readable; every other app's need READ_LOGS, granted once from a shell (the command is shown on the page, written by libs:perms), after which they read in-process with nothing running. Nothing execs logcat on open.
  */
 class LogcatFleetFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())

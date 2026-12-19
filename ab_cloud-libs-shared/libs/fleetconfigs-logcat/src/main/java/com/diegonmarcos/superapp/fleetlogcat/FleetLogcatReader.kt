@@ -3,9 +3,10 @@ package com.diegonmarcos.superapp.fleetlogcat
 import android.content.Context
 import android.content.pm.PackageManager
 import com.diegonmarcos.superapp.devtools.LogPipe
+import com.diegonmarcos.superapp.perms.PermsShell
 
 /**
- * #2209 where the fleet logcat gets its lines. [InProcessLogcatReader] serves the app's own lines always and every app's once READ_LOGS is held (one `pm grant`, which
+ * #2209 where the fleet logcat gets its lines. [InProcessLogcatReader] serves the app's own lines always and every app's once READ_LOGS is held (one shell grant, which
  * persists); an app with a privileged shell channel (the Cloud SuperApp: Shizuku or a paired adb) passes its own reader that falls back to it. The screen never execs logcat on open.
  */
 public interface FleetLogcatReader {
@@ -24,7 +25,10 @@ public interface FleetLogcatReader {
     }
 }
 
-public class InProcessLogcatReader(private val grantHint: String = "adb shell pm grant <package> android.permission.READ_LOGS") : FleetLogcatReader {
+public class InProcessLogcatReader : FleetLogcatReader {
+    /** The one-time grant, written by libs:perms (the fleet writes grant lines in one place only). */
+    private fun grantHint(ctx: Context) = "adb shell " + PermsShell.grant(ctx.packageName, "android.permission.READ_LOGS")
+
     override fun holdsReadLogs(ctx: Context): Boolean =
         ctx.checkSelfPermission("android.permission.READ_LOGS") == PackageManager.PERMISSION_GRANTED
 
@@ -40,10 +44,10 @@ public class InProcessLogcatReader(private val grantHint: String = "adb shell pm
             return LogPipe.tail(n = 5000, uid = uid, errorsOnly = errorsOnly)
         }
         return "Reading another app's logs needs READ_LOGS, which Android will not give an app at install time. Grant it once from a shell, the grant persists:\n\n" +
-            ctx.packageName.let { grantHint.replace("<package>", it) }
+            grantHint(ctx)
     }
 
     override fun mechanism(ctx: Context): String =
         if (holdsReadLogs(ctx)) "Reader: READ_LOGS granted - in-process, every app, nothing needs to stay running."
-        else "Reader: this app's own lines only. Other apps' logs need READ_LOGS: ${grantHint.replace("<package>", ctx.packageName)}"
+        else "Reader: this app's own lines only. Other apps' logs need READ_LOGS: ${grantHint(ctx)}"
 }
