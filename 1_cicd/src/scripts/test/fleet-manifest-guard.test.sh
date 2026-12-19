@@ -140,7 +140,9 @@ JAVA
 def artifactId = {
     def digest = java.security.MessageDigest.getInstance("SHA-256")
     artifact.identity_files.each { rel ->
-        def f = file("$projectDir/../$rel")
+        def file = file("$projectDir/../$rel")
+        def link = java.nio.file.Files.isSymbolicLink(file.toPath())
+        def f = link ? [bytes: java.nio.file.Files.readSymbolicLink(file.toPath()).toString().getBytes("UTF-8")] : file
         digest.update(java.security.MessageDigest.getInstance("SHA-256").digest(f.bytes))
     }
     return digest.digest().encodeHex().toString().substring(0, 12)
@@ -458,7 +460,21 @@ for g in doc["groups"]:
         g["members"] = [a["id"] for a in doc["apps"] if a["id"].startswith("lib-")]'; }
 
 echo "Fleet manifest guard — meta-test (task #276)"
+
+# #2178 the gradle that reads identity files with f.bytes FOLLOWS a symlink while git and this guard count it by target path: the
+# companion then embeds an address the fleet row never carries (Nix-on-Droid: 084daf3f4e12 built, ac13cacd1878 declared).
+gradle_follows_symlinks() {
+    python3 - "$1/ac_cloud-term/app/build.gradle" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+s = s.replace('        def link = java.nio.file.Files.isSymbolicLink(file.toPath())\n', '')
+s = s.replace('        def f = link ? [bytes: java.nio.file.Files.readSymbolicLink(file.toPath()).toString().getBytes("UTF-8")] : file\n', '        def f = file\n')
+open(p, 'w').write(s)
+PY
+}
+
 case_is "healthy tree passes"                            0 untouched
+case_is "a gradle address that follows a symlink is CAUGHT"  1 gradle_follows_symlinks "FOLLOWS a symlink"
 case_is "own data/ override is accepted"                 0 add_valid_override
 case_is "original rootDir + empty-string defect is CAUGHT" 1 reinstate_defect
 case_is "removing the GradleException is CAUGHT"         1 drop_the_throw

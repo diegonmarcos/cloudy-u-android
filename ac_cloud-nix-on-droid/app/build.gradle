@@ -501,8 +501,13 @@ def sharedRootName() {
 def bootstrapArtifactId(art) {
     def digest = java.security.MessageDigest.getInstance("SHA-256")
     art.identity_files.each { rel ->
-        def f = new File(projectDir.parentFile, rel)
-        if (!f.isFile())
+        def file = new File(projectDir.parentFile, rel)
+        // #2178 a symlink counts by its TARGET PATH, the way git stores it and the way cloud-android-fleet-manifest-guard.py::_content_address
+        // counts it (the fleet row is versioned by that). `.bytes` follows the link, so app/src/main/cpp/patch_bootstrap_ids.py (a link into
+        // ac_cloud-termux) made this build derive 084daf3f4e12 while the row said ac13cacd1878: the companion could never match its row.
+        def link = java.nio.file.Files.isSymbolicLink(file.toPath())
+        def f = link ? [bytes: java.nio.file.Files.readSymbolicLink(file.toPath()).toString().getBytes("UTF-8")] : file
+        if (!link && !file.isFile())
             throw new GradleException("build.json::...artifact.identity_files names " + rel + ", which does not exist")
         digest.update(java.security.MessageDigest.getInstance("SHA-256").digest(f.bytes))
     }

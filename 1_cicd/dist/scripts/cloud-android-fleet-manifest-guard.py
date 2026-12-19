@@ -266,6 +266,10 @@ ARTIFACT_ID_GRADLE = (
     re.compile(r"""getInstance\("SHA-256"\)\.digest\(f\.bytes\)"""),
     re.compile(r"""substring\(0,\s*12\)"""),
 )
+# #2178 and the part of the rule python states in _content_address: a symlink counts by its TARGET PATH. Every gradle that digests
+# `f.bytes` must also read the link, or its build derives another address than the one the fleet row carries.
+ARTIFACT_ID_GRADLE_DIGEST = re.compile(r"""getInstance\("SHA-256"\)\.digest\(f\.bytes\)""")
+ARTIFACT_ID_GRADLE_LINK = re.compile(r"""readSymbolicLink""")
 SKIP_DIRS = ("z_archive", ".git", ".github")
 
 # THE #628 INVERSION, as a rule rather than a promise.  Before #628 each
@@ -598,6 +602,14 @@ def rootfs_libs(root):
 
         # The python above and the two gradle derivations must stay one rule.
         gradles = glob.glob(os.path.join(app_dir, "**", "build.gradle"), recursive=True)
+        for g in gradles:
+            text = open(g, encoding="utf-8", errors="replace").read()
+            if ARTIFACT_ID_GRADLE_DIGEST.search(text) and not ARTIFACT_ID_GRADLE_LINK.search(text):
+                failures.append(
+                    "%s derives the content address with f.bytes, which FOLLOWS a symlink, while this guard (git) counts a symlink\n"
+                    "      by its target path (_content_address): the build and the fleet row then version different bytes (the lib\n"
+                    "      embeds one address, the row carries another). Read the link with Files.readSymbolicLink, as app/build.gradle does."
+                    % os.path.relpath(g, root))
         if not any(all(pattern.search(open(g, encoding="utf-8", errors="replace").read())
                        for pattern in ARTIFACT_ID_GRADLE) for g in gradles):
             failures.append(
