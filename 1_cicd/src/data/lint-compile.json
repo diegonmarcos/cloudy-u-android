@@ -66,6 +66,22 @@
      "java": "21",
      "sdk": "platforms;android-37.0 platforms;android-37.1 build-tools;37.0.0 platform-tools"
     }
+   },
+   "ac_cloud-camera": {
+    "fork": "camera",
+    "env": {
+     "java": "17\n21\n",
+     "sdk": "platform-tools"
+    }
+   },
+   "ac_cloud-keyboard": {
+    "env": {
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125",
+     "gradle": "8.14"
+    }
+   },
+   "ac_cloud-dialer": {
+    "fork": "dialer"
    }
   },
   "proving": {
@@ -81,9 +97,6 @@
      "java": "21"
     }
    },
-   "ac_cloud-dialer": {
-    "fork": "dialer"
-   },
    "ac_cloud-mail": {
     "fork": "mail",
     "env": {
@@ -92,19 +105,6 @@
       "aarch64-linux-android",
       "x86_64-linux-android"
      ]
-    }
-   },
-   "ac_cloud-keyboard": {
-    "env": {
-     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125",
-     "gradle": "8.14"
-    }
-   },
-   "ac_cloud-camera": {
-    "fork": "camera",
-    "env": {
-     "java": "17\n21\n",
-     "sdk": "platform-tools"
     }
    }
   }
@@ -117,15 +117,12 @@
    "ship-cloud-browser.yml",
    "ship-cloud-c3-webserver.yml",
    "ship-cloud-c3.yml",
-   "ship-cloud-camera.yml",
    "ship-cloud-canvas.yml",
    "ship-cloud-chat.yml",
    "ship-cloud-code.yml",
-   "ship-cloud-dialer.yml",
    "ship-cloud-drive.yml",
    "ship-cloud-gallery.yml",
    "ship-cloud-keyboard-libs.yml",
-   "ship-cloud-keyboard.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-mail.yml",
    "ship-cloud-matrix.yml",
@@ -140,7 +137,7 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 26
+  "android": 23
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
