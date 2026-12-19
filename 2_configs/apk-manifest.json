@@ -26,6 +26,9 @@
       "application_id": "com.diegonmarcos.cloudc3",
       "description": "Diego's Cloud C3 - the fleet's command-and-control surface as its own APK, lifted out of the SuperApp's C3 section (#648). A five-tab shell drawn by the fleet's",
       "web": {
+        "kind": "none",
+        "reason": "#2203: the SvelteKit mimic in cloudy-h-webapps-mob serves /cloud-webapps/cloud-c3/ until the wasm renders the real screens from the ui module; flipped to wasm in that commit",
+        "_doc_retired": "#1320 retired: the web edition of this app is now the SvelteKit mimic in diegonmarcos/cloudy-h-webapps-mob (https://diegonmarcos.github.io/cloud-webapps/cloud-c3/), so ship-cloud-c3-wasm.yml is no longer rendered (the workflow engine renders kind wasm only). The last Kotlin/Wasm zip stays on the rolling release until the /cloud-web/ cut-over.",
         "_doc": "#876 Cloud C3 as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-c3-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-c3-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
         "dir": "web",
         "host": "ubuntu-latest",
@@ -64,6 +67,9 @@
       "application_id": "com.diegonmarcos.cloudcalc",
       "description": "Diego's Cloud Calc (#767) - an all-in-one calculator over libqalculate, the engine behind Qalculate!. Every number is computed by Cloud-Lib-Calc.apk (ab_cloud-l",
       "web": {
+        "kind": "none",
+        "reason": "#1320: the SvelteKit mimic in cloudy-h-webapps-mob serves Cloud Calc; pending shared-UI rollout (#2203)",
+        "_doc_retired": "#1320 retired: the web edition of this app is now the SvelteKit mimic in diegonmarcos/cloudy-h-webapps-mob (https://diegonmarcos.github.io/cloud-webapps/cloud-calc/), so ship-cloud-calc-wasm.yml is no longer rendered (the workflow engine renders kind wasm only). The last Kotlin/Wasm zip stays on the rolling release until the /cloud-web/ cut-over.",
         "_doc": "#876 the calculator as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-calc-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-calc-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`, then diegonmarcos.github.io is told (repository_dispatch cloud-web-refresh). The page is a mocked shell: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, Calculator > Calc is a working keypad, every other page says it lives in the Android app (no libqalculate engine on the web). The APK's own ship ignores this directory.",
         "dir": "web",
         "host": "ubuntu-latest",
@@ -91,6 +97,13 @@
         "tester": "test-camera-web.sh",
         "size_budget_mb": 20
       }
+    },
+    {
+      "name": "cloud-canvas",
+      "module": "ac_cloud-canvas",
+      "application_id": "com.diegonmarcos.cloudcanvas",
+      "description": "Cloud Canvas (#1780): Draw, a paint app on the shared Compose canvas (brush, pencil, marker, eraser, fill, shapes, line, text, eyedropper, layers, undo/redo, pi",
+      "web": null
     },
     {
       "name": "cloud-chat",
@@ -160,7 +173,8 @@
         "portal_slug": "cloud-drive",
         "entry": "index.html",
         "tester": "test-drive-web.sh",
-        "size_budget_mb": 20
+        "size_budget_mb": 20,
+        "gradle_extra": " --refresh-dependencies"
       }
     },
     {
@@ -181,9 +195,16 @@
       "web": null
     },
     {
+      "name": "cloud-kg-store",
+      "module": "ac_cloud-kg-store",
+      "application_id": "com.diegonmarcos.cloudkgstore",
+      "description": "Cloud KG Store (#1207) - the fleet's knowledge-graph store and browser, three sections on the bottom nav: Cloud (two rows of groups: Application = Binary, Web/D",
+      "web": null
+    },
+    {
       "name": "cloud-mail",
       "module": "ac_cloud-mail",
-      "application_id": null,
+      "application_id": "com.diegonmarcos.comms.mail",
       "description": null,
       "web": {
         "kind": "container",
@@ -214,6 +235,10 @@
         "portal_slug": "cloud-me",
         "entry": "index.html",
         "tester": "test-me-web.sh",
+        "_doc_inputs": "#1367 files of this app the page bakes in: the nav is build.json::ui (me-nav.json), so the wasm ship watches and hashes build.json and a nav edit regenerates the web mirror.",
+        "inputs": [
+          "build.json"
+        ],
         "size_budget_mb": 20
       }
     },
@@ -313,9 +338,9 @@
       "name": "cloud-search",
       "module": "ac_cloud-search",
       "application_id": "com.diegonmarcos.cloudsearch",
-      "description": "Diego's Cloud Search (#779) - one app for searching what a life in Germany needs, from the owner's design mockup, on the owner's mockup bottom nav: Me (personal",
+      "description": "Diego's Cloud Search (#779; renamed Cloud Research in #1162, back to Cloud Search in #1197) - one app for searching, on the shared bottom nav: Scrappers (Site F",
       "web": {
-        "_doc": "#876 Cloud Search as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-search-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-search-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+        "_doc": "#876 Cloud Search as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-search-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-search-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows sample data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
         "dir": "web",
         "host": "ubuntu-latest",
         "artifact": "Cloud-Search.wasm.zip",
@@ -325,6 +350,13 @@
         "tester": "test-search-web.sh",
         "size_budget_mb": 20
       }
+    },
+    {
+      "name": "cloud-shopping",
+      "module": "ac_cloud-shopping",
+      "application_id": "com.diegonmarcos.cloudshopping",
+      "description": "Cloud Shopping (#1473): a deals and listings browser over mock data. Navigation is ONE collapsed left side menu (libs:ui-nav-bars vertical_side_menu: the rail o",
+      "web": null
     },
     {
       "name": "cloud-store",
@@ -348,6 +380,23 @@
       "module": "aa_cloud-superapp",
       "application_id": "com.diegonmarcos.superapp",
       "description": "Diego's Cloud SuperApp — modularized monolith Android app. Single APK, gradle multi-module: app/ (launcher shell) + libs/{core,mail,cal,feed,net,ops,vault,chat}",
+      "web": {
+        "_doc": "#876 Cloud SuperApp as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-superapp-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-superapp-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+        "dir": "web",
+        "host": "ubuntu-latest",
+        "artifact": "Cloud-SuperApp.wasm.zip",
+        "gh_asset": "Cloud-SuperApp.wasm.zip",
+        "portal_slug": "cloud-superapp",
+        "entry": "index.html",
+        "tester": "test-superapp-web.sh",
+        "size_budget_mb": 20
+      }
+    },
+    {
+      "name": "cloud-superintel",
+      "module": "ac_cloud-superintel",
+      "application_id": "com.diegonmarcos.cloudsuperintel",
+      "description": "Cloud SuperIntel (SI, #1162) - the fleet's Gemini-style AI chat as its own app, now with three sections (Notebook: source-grounded Q&A with citations and an exp",
       "web": null
     },
     {
@@ -363,7 +412,7 @@
     {
       "name": "cloud-terminal-nix",
       "module": "ac_cloud-nix-on-droid",
-      "application_id": null,
+      "application_id": "cld.termux.nix",
       "description": null,
       "web": null
     },
@@ -424,6 +473,13 @@
         "tester": "test-wallet-web.sh",
         "size_budget_mb": 20
       }
+    },
+    {
+      "name": "cloud-wiki",
+      "module": "ac_cloud-wiki",
+      "application_id": "com.diegonmarcos.cloudwiki",
+      "description": "Cloud Wiki (#1778, #1867): an encyclopedia of Markdown pages. No bottom nav: a collapsed left side menu (libs:ui-nav-bars vertical_side_menu) under three parent",
+      "web": null
     }
   ]
 }

@@ -187,6 +187,7 @@
    "ship-cloud-office-wasm.yml",
    "ship-cloud-search-wasm.yml",
    "ship-cloud-store-wasm.yml",
+   "ship-cloud-superapp-wasm.yml",
    "ship-cloud-tools-small-llms-wasm.yml",
    "ship-cloud-vault-wasm.yml",
    "ship-cloud-wallet-wasm.yml"

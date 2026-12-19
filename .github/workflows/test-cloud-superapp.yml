@@ -97,6 +97,7 @@ on:
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ab_cloud-libs-shared/libs/webserver/**"
       - "ab_cloud-libs-shared/libs/wifi/**"
+      - "!aa_cloud-superapp/web/**"
 permissions:
   contents: read
 
