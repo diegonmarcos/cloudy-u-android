@@ -247,9 +247,10 @@ fun StoresBoardScreen(
     var folded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var expanded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var view by remember(b.page) { mutableStateOf<String?>(null) }
-    val byRepo = b.views.isNotEmpty() && (view ?: b.views.first().first) == "repo"
-    val shown = remember(b.rows, filter, chip, byRepo) {
-        StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }.map { if (byRepo) it.copy(group = it.meta["repo"] ?: it.state) else it })
+    val regroup = b.views.isNotEmpty() && (view ?: b.views.first().first).let { it == "repo" || it == "host" }
+    val groupKey = view ?: b.views.firstOrNull()?.first
+    val shown = remember(b.rows, filter, chip, regroup, groupKey) {
+        StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it })
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
         BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it })

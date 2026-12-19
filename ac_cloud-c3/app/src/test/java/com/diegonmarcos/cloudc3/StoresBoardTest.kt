@@ -334,7 +334,7 @@ class StoresBoardTest {
         assertEquals("one filter chip per repo", flow.commitRepos.size, b.states.size)
         assertEquals("every repo has its commit", flow.commitRepos.toSet(), b.rows.map { it.meta["repo"] }.toSet())
         b.rows.forEach { r -> assertTrue("${r.id}: the repo is on the line (${r.reason})", r.reason.startsWith(StoresBoard.short(r.meta["repo"]!!))) }
-        assertEquals(listOf("all", "repo"), b.views.map { it.first })
+        assertEquals(listOf("all", "repo", "host"), b.views.map { it.first })
         assertTrue(b.more)
     }
 
@@ -429,10 +429,26 @@ class StoresBoardTest {
     @Test
     fun `Deploys merges deployments and events, says an empty deploy log, and offers All and By host`() {
         val b = StoresBoard.deploysBoard(listOf(vm), decls, null, deployReads("[]"), emptyMap(), "k", now, held)
-        assertEquals(listOf("all", "repo"), b.views.map { it.first })
+        assertEquals(listOf("all", "repo", "host"), b.views.map { it.first })
         assertTrue(b.note, b.note.contains("deploy log empty: no events recorded by the API"))
         assertTrue(b.rows.any { it.id == "svc:oci-apps:alpha" })
         assertEquals("held", b.rows.first { it.id == "svc:oci-apps:held-one" }.state)
+    }
+
+    @Test
+    fun `Deploys By repo groups each row under its declared source repo and By host keeps the hosts`() {
+        val repos = OrchFlow.parse(File(appDir(), "data/orch_flow.json").readText()).deployRepos
+        assertEquals(setOf("container", "phone", "host", "desktop"), repos.keys)
+        val hist = """{"host":"oci-apps","items":[{"at":1797500000,"source":"nix","item":"home-manager","what":"switch","ok":false,"detail":"switch failed"},{"at":1797500100,"source":"deploy","item":"alpha","what":"pull","ok":true,"detail":""}]}"""
+        val reads = deployReads("[]") + (StoresBoard.hostHistory("oci-apps") to Read(hist, now))
+        val b = StoresBoard.deploysBoard(listOf(vm), decls, null, reads, emptyMap(), "k", now, held, repos)
+        assertEquals(repos["container"], b.rows.first { it.id == "svc:oci-apps:alpha" }.meta["repo"])
+        assertEquals(repos["host"], b.rows.first { it.id == "host:oci-apps" }.meta["repo"])
+        val ev = b.rows.filter { it.state.startsWith("event") }
+        assertEquals(repos["host"], ev.first { it.title.startsWith("home-manager") }.meta["repo"])
+        assertEquals(repos["container"], ev.first { it.title.startsWith("alpha") }.meta["repo"])
+        assertTrue("every row has a repo and a host", b.rows.all { !it.meta["repo"].isNullOrBlank() && !it.meta["host"].isNullOrBlank() })
+        assertEquals(setOf("oci-apps"), b.rows.map { it.meta["host"] }.toSet())
     }
 
     @Test

@@ -946,19 +946,29 @@ object StoresBoard {
         return Board("deployments", head, DEPLOY_STATES, rows, stamp(deploymentSources(hosts, shipKey), reads))
     }
 
-    /** #2210 The views of Deploys: the rows as grouped (host, then the event days), or one table per host (the rows' meta["repo"]). */
-    val DEPLOY_VIEWS = listOf("all" to "All", "repo" to "By host")
+    /** #2210 The views of Deploys: the rows as grouped (host, then the event days), one table per source repo (meta["repo"]) or one per host (meta["host"]). */
+    val DEPLOY_VIEWS = listOf("all" to "All", "repo" to "By repo", "host" to "By host")
     const val EMPTY_DEPLOY_LOG = "deploy log empty: no events recorded by the API"
 
     /** Deploys = the deployments rows (per host, per service) plus every deploy event; the empty deploy log is said, never a bare 0. */
-    fun deploysBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap()): Board {
+    fun deploysBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap(), deployRepos: Map<String, String> = emptyMap()): Board {
         val dep = deploymentsBoard(hosts, decls, feed, reads, phones, shipKey, now, lifecycle)
         val hist = historyBoard(hosts, reads, now)
         val hostOf = hosts.associate { it.label to it.label }
-        val depRows = dep.rows.map { it.copy(meta = it.meta + ("repo" to it.group.substringBefore("  "))) }
+        val declared = decls.map { it.name }.toSet()
+        fun repoOf(kind: String) = deployRepos[kind].orEmpty().ifBlank { "unknown repo" }
+        /** a declared container is built in the containers repo; a phone app in the android repo; anything else a deploy touches (OS, home-manager, host config) is the infra repo. */
+        fun repoFor(item: String, kind: String) = when {
+            kind == "apk" -> repoOf("phone")
+            kind == "desktop" || kind == "appimage" -> repoOf("desktop")
+            item in declared || kind == "container" -> repoOf("container")
+            else -> repoOf("host")
+        }
+        val depRows = dep.rows.map { it.copy(meta = it.meta + ("host" to it.group.substringBefore("  ")) + ("repo" to if (it.state == "host") repoOf("host") else repoFor(it.meta["item"].orEmpty().ifBlank { it.title }, it.meta["kind"].orEmpty()))) }
         val events = hist.rows.map { r ->
             val host = hostOf.keys.firstOrNull { r.reason.startsWith(it) } ?: "deploy log"
-            r.copy(group = "Events  ${r.group}", state = if (r.state == "failed") "event failed" else "event", meta = r.meta + ("repo" to host))
+            val item = r.title.substringBefore("  ").trim()
+            r.copy(group = "Events  ${r.group}", state = if (r.state == "failed") "event failed" else "event", meta = r.meta + ("host" to host) + ("repo" to repoFor(item, "")))
         }
         val logRead = reads[DEPLOYS]
         val logEmpty = logRead?.body != null && OrchFlow.parseDeploys(logRead.body).orEmpty().isEmpty()

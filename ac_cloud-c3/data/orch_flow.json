@@ -15,6 +15,8 @@
   {"id": "front",      "label": "front",      "repo": "diegonmarcos.github.io", "stages": ["sources", "workflows", "builds"]},
   {"id": "dagu",       "label": "dagu",       "dagu": true,                      "stages": ["workflows", "deploys"]}
  ],
+ "deploy_repos": {"container": "cloudy-u-containers", "phone": "cloudy-u-android", "host": "cloudy-t-infra", "desktop": "cloudy-u-desktop"},
+ "_doc_deploy_repos": "#2210 the source repo of a deploy for the Deploys By repo view: a container is built in the containers repo, a phone app in the android repo, a host (VM and home-manager config) in the infra repo, a desktop build in the desktop repo; every one is a repo of data/repos_declared.json.",
  "runs_per_repo": 30,
  "commit_repos": ["cloudy-u-android", "cloudy-t-infra", "cloudy-u-containers", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloud-me-pvt-tasks"],
  "dagu_route": "c3-dagu.diegonmarcos.com",

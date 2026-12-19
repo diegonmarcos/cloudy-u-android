@@ -136,7 +136,7 @@ class StoresBoardFragment : KitComposeFragment() {
                     val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
                     StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
                 }
-                "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDown.lifecycle())
+                "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDown.lifecycle(), flow.deployRepos)
                 "drift" -> StoresBoard.driftBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDown.lifecycle())
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
             }
