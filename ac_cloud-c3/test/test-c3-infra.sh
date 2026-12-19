@@ -164,6 +164,7 @@ generated |= {"vpn_framework.json"}                                             
 carried |= {"alert_channels.json"}   # #2119 the alert channel catalogue: a BYTE COPY of cloudy-u-containers infra-api_cloudy-c3-api/src/code/api/alert-channels.json, generated there from the fleet declarations (guarded by test-c3-alert-channels.sh: every declared app has a channel)
 carried |= {"mesh_peers.json"}   # #2167 Network > VPN > Peers: a BYTE MIRROR of cloudy-t-infra 1_cloud-configs/dist/mesh-peers.json (the mesh peer SoT), generated there, guarded by test-mesh-peers-mirror.sh
 carried |= {"vpn_framework_decl.json"}   # #2015 the VPN framework declaration (tiers, layers, row states, rows, verdict ladder, actions, page bindings): no fleet fact is typed in it, the meshes, profiles and resolvers are merged by gen_vpn_framework.py from the tunnel app's declaration and data/infra_slice.json
+carried |= {"web_shared.json"}   # #2203 the Android files the wasm page compiles as they are (names of source files, no fleet fact; held by cloud-android-web-shared-guard.py)
 for f in os.listdir(app + "/data"):
     if f.endswith(".json") and f not in generated and f not in carried:
         bad.append("data/%s is a hand-authored data file: fleet data has ONE source (cloud-infra); add a generator output or delete it" % f)
