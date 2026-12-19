@@ -12,7 +12,12 @@ on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
   repository_dispatch:
     types: [fleet-refresh-ac_cloud-nix-on-droid]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: "Bypass the publish gates (app and companion) and rebuild and republish: repairs a published asset that no longer matches its declared version (#2178)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -123,6 +128,7 @@ concurrency:
 
 env:
   WORK_DIR: ac_cloud-nix-on-droid
+  PUBLISH_GATE_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_publish && '1' || '0' }}
   FORK: nixdroid
 
 jobs:

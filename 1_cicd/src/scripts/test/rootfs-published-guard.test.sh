@@ -34,6 +34,8 @@ ok(j(mirrored=False, verified=None, tree_verified=False, local=dict(live, versio
 ok(j(mirrored=False, verified=None, tree_verified=False, sidecar="0" * 64) != [], "N3 mutant: Nix-on-Droid's built lib whose sidecar differs is red")
 ok(": > ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk.mirrored" in nix and "--no-verified-tree" in nix and "cloud-android-rootfs-published-guard.py" in nix,
    "N4 the Nix-on-Droid ship marks its mirror and runs the same guard (parity with Terminal)")
+ok("force_publish:" in nix and "PUBLISH_GATE_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_publish && '1' || '0' }}" in nix,
+   "N5 a dispatch can force the republish of a companion whose published version no longer matches the fleet row (the gate alone trusts a stamp)")
 print("== RESULT(#2178 rootfs published guard): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)
 PY
