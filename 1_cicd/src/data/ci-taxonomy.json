@@ -204,6 +204,7 @@
    "licence-guard.yml": "GUARDS/Repo rules",
    "licence-inventory-guard.yml": "SEC/Supply chain",
    "lint-baseline-gen.yml": "DATA/Generated & regen",
+   "lint-skew-probe.yml": "PIPELINE/Lint",
    "location-owner-guard.yml": "GUARDS/Repo rules",
    "log-export-guard.yml": "GUARDS/Repo rules",
    "mail-2064-mutation.yml": "TESTS/Mutation",

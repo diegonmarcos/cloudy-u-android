@@ -1,0 +1,53 @@
+name: "lint skew probe — which lint version runs the Compose/androidx lint jars without crashing (#2208 P1c stage C)"
+
+# The lintDebug stage disables the androidx Compose/lifecycle lint ids because AGP 8.7.3's lint crashes on those jars (a Kotlin
+# analysis API skew: "Found class ...KaSimpleVariableAccessCall, but interface was expected"). This probe runs an app's lintDebug
+# with a NEWER lint (-Pandroid.experimental.lint.version) and with the disabled family switched back on (LINT_KEEP_COMPOSE_CHECKS),
+# in generate mode (writes nothing that is committed) and prints whether lint crashed. When a version is clean, it is pinned in
+# lint-compile.json::lintdebug.lint_version, the disable list leaves the init script, and the baselines are regenerated.
+# Dispatch only; it publishes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "App directory, e.g. ac_cloud-contacts"
+        required: true
+        default: ac_cloud-contacts
+      lint_version:
+        description: "Lint version (AGP version + 23.0.0, e.g. 31.9.1); empty = the AGP's own"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-skew-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: "lint skew probe: ${{ inputs.app }} @ ${{ inputs.lint_version }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ inputs.app }}
+      - name: lintDebug with the Compose/androidx checks ON, generate mode
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          LINT_VERSION: ${{ inputs.lint_version }}
+          LINT_KEEP_COMPOSE_CHECKS: "1"
+        run: |
+          sh 1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh "${{ inputs.app }}" --generate | tee "$RUNNER_TEMP/probe.log" || true
+          if grep -q "Lint crashed" "$RUNNER_TEMP/probe.log"; then echo "PROBE crashed (version '${LINT_VERSION}')"; exit 1; fi
+          echo "PROBE clean (version '${LINT_VERSION}'): $(grep BASELINE-CEILING "$RUNNER_TEMP/probe.log")"

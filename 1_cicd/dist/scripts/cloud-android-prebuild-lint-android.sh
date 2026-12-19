@@ -17,6 +17,8 @@ task="$(jq -r --arg a "$APP" '(.compile.android[$a] // .compile.proving[$a] // {
 mkdir -p "$BASE"
 export LINT_BASELINE_DIR="$BASE"
 flag=""; [ "$MODE" != "--generate" ] || flag="-Dlint.baselines.continue=true"
+# LINT_VERSION (probe only): run a newer lint than the AGP's own, to find the one whose analysis API the Compose/androidx lint jars match
+[ -z "${LINT_VERSION:-}" ] || flag="$flag -Pandroid.experimental.lint.version=$LINT_VERSION"
 cd "$ROOT/$APP"
 t0="$(date +%s)"
 echo "── lint [$APP]: $task $flag ──"
