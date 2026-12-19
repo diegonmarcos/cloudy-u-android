@@ -193,7 +193,7 @@ class StoresBoardTest {
         assertEquals("failed", gha.first { it.title == "Guard" }.state)
         assertEquals("declared, never run", gha.first { it.title == "Never run" }.reason)
         assertTrue(gha.first { it.title == "Off" }.reason.startsWith("disabled"))
-        assertTrue("grouped by repo", gha.all { it.group == "cloudy-u-android" })
+        assertTrue("grouped by repo, then group and category", gha.all { it.group.startsWith("cloudy-u-android  >  ") })
         assertTrue("the Dagu DAGs follow, as declared", b.rows.any { it.id.startsWith("dagu:") })
         assertTrue("sources are the declaration, the runs and Dagu", StoresBoard.actionSources(wfIn()).map { it.second }.containsAll(listOf(StoresBoard.ghWorkflows("cloudy-u-android"), StoresBoard.ghRuns("cloudy-u-android"), StoresBoard.DAGU)))
     }

@@ -412,7 +412,7 @@ class HealthBoardTest {
 
     @Test fun `#2206 Stores reads the Ship pipeline and says why when it cannot`() {
         assertEquals(listOf(Tone.UNKNOWN), HealthBoard.storesRows(input(HealthBoard.SHIP to Read(null, 0, "403"))).map { it.tone })
-        assertEquals(listOf("Ship progress" to HealthBoard.SHIP), HealthBoard.sources(HealthBoard.STORES, emptyList()))
+        assertEquals(listOf("Ship progress" to HealthBoard.SHIP, "open alerts" to HealthBoard.OPEN), HealthBoard.sources(HealthBoard.STORES, emptyList()))
     }
 
     private val openAnswer = """{"generated_at":1800000000,"window":"168h","read_error":"","topics_read":4,"messages_read":10,"counts":{"channels":4,"open":2,"clean":1,"unread":1,"open_items":3},"channels":[

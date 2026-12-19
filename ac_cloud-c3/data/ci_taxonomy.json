@@ -177,6 +177,7 @@
    "geo-1981-collections-site.yml": "DATA/Datasets",
    "ghcr-delete-package.yml": "OPS/Scheduled maintenance",
    "ghcr-secret-scan.yml": "SEC/Secrets & leaks",
+   "artifact-public-guard.yml": "SEC/Supply chain",
    "ghcr-visibility-audit.yml": "SEC/Supply chain",
    "git-core-pit.yml": "TESTS/Mutation",
    "guard-trigger-coverage-guard.yml": "GUARDS/Repo rules",
