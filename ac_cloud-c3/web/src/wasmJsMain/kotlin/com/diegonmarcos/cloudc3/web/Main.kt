@@ -1,15 +1,10 @@
 package com.diegonmarcos.cloudc3.web
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,12 +22,13 @@ import com.diegonmarcos.superapp.bottomnav.BottomNavHost
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
+import com.diegonmarcos.cloudc3.Declarations
+import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
+import com.diegonmarcos.cloudc3.pages.FleetLiveState
+import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
 import com.diegonmarcos.fleet.web.FleetWebTheme
 import com.diegonmarcos.superapp.uikit.KitEmptyState
-import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitPalette
-import com.diegonmarcos.superapp.uikit.KitSectionHeader
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.browser.document
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -94,34 +90,20 @@ private fun NavShell(decl: NavDecl) {
                 PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                if (section?.id == "infra") MockPage()
+                if (section?.id == "infra" && pageId != null) InfraPage(pageId)
                 else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
             }
         }
     }
 }
 
-private class MockRow(val title: String, val detail: String)
-
-// Mock data only: the Android app keeps the real thing in its own store; the web page has none.
-private val MOCK_ROWS = listOf(
-    MockRow("vm-apps", "4 vCPU \u00b7 24 GB \u00b7 11 containers"),
-    MockRow("vm-mail", "2 vCPU \u00b7 12 GB \u00b7 5 containers"),
-    MockRow("vm-proxy", "1 vCPU \u00b7 1 GB \u00b7 3 containers"),
-    MockRow("vm-lab", "2 vCPU \u00b7 8 GB \u00b7 stopped"),
-)
-
-/** The first section's page: a dense list of mock data (sample data). */
+/** An Infra page: the very screen the Android app draws (InfraSectionScreen), over the declared fleet slice and the live reads of c3-infra-api. */
 @Composable
-private fun MockPage() {
-    val p = LocalKitPalette.current
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { KitSectionHeader("Infra", "${MOCK_ROWS.size} entries · sample data") }
-        items(MOCK_ROWS, key = { it.title }) { r ->
-            KitCard {
-                Text(r.title, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(r.detail, color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-            }
-        }
+private fun InfraPage(pageId: String) {
+    val live = remember { FleetLiveState() }
+    val slice = remember { Declarations.fleet }
+    LaunchedEffect(pageId) {
+        try { live.refresh(slice, WasmFleetLive) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { live.notes = live.notes + ("dns" to (e.message ?: "unreachable")) }
     }
+    InfraSectionScreen(pageId, slice, live)
 }

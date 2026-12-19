@@ -16,7 +16,7 @@ for n in names:
     if "C3Doc.%s ->" % n not in android: bad.append("the Android source has no arm for C3Doc.%s" % n)
 for f in re.findall(r'(?:text|obj)\("([a-z_0-9]+\.json)"\)', web):
     if not os.path.isfile(a + "/data/" + f): bad.append("genDocs reads data/%s which is absent" % f)
-if len(names) < 31: bad.append("C3Doc lost documents: %d" % len(names))
+if len(names) < 32: bad.append("C3Doc lost documents: %d" % len(names))
 for b in bad: print("  FAIL  " + b)
 print(("FAIL" if bad else "PASS") + "  test-c3-web-docs: %d documents" % len(names))
 sys.exit(1 if bad else 0)

@@ -34,6 +34,7 @@ fun platformDataSource(): C3DataSource = object : C3DataSource {
         C3Doc.ROUTING_DECL -> Declarations.decodeChunks(BuildConfig.ROUTING_DECL_B64)
         C3Doc.MESH_PEERS -> Declarations.decodeChunks(BuildConfig.MESH_PEERS_B64)
         C3Doc.CONTAINER_PROJECTS -> Declarations.decode(BuildConfig.CONTAINER_PROJECTS_B64)
+        C3Doc.C3_OPS_MESH_URLS -> BuildConfig.C3_OPS_MESH_URLS
         C3Doc.SERVICES_PUBLIC -> Declarations.decode(BuildConfig.SERVICES_PUBLIC_B64).ifBlank { "[]" }
         C3Doc.SERVICES_PRIVATE -> Declarations.decode(BuildConfig.SERVICES_PRIVATE_B64).ifBlank { "[]" }
         C3Doc.REPOS_DECLARED -> Declarations.decode(BuildConfig.REPOS_DECLARED_B64)

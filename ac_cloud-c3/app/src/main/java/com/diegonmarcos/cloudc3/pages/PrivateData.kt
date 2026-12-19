@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudc3.pages
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -47,4 +50,11 @@ object PrivateData {
     enum class From(val text: String) { REPO("owner's private repo"), SIDELOADED("side-loaded copy"), CACHE("cached copy") }
 
     class Loaded(val identities: List<Identity>, val from: From)
+}
+
+/** What the Public page observes: the identities, where they came from, or why they are absent (refreshed by PrivateIdentitiesState.refresh in PrivateDataLoad.kt on Android). */
+class PrivateIdentitiesState {
+    var items by mutableStateOf<List<PrivateData.Identity>>(emptyList())
+    var note by mutableStateOf<String?>(null)
+    var needsToken by mutableStateOf(false)
 }

@@ -219,7 +219,7 @@ import json, re, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
 bad = []
-live = open(rel + "/pages/FleetLive.kt", encoding="utf-8").read()
+live = open(rel + "/pages/FleetLive.kt", encoding="utf-8").read() + open(rel + "/pages/ApiFleetLive.kt", encoding="utf-8").read()   # #2207 the Android source moved to its own file
 code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", live, flags=re.S))
 if "OpsClient.get(" not in code: bad.append("FleetLive does not go through OpsClient.get (same base URL, bearer and named failures as every C3 call)")
 for banned in ("HttpURLConnection", "URL(", "okhttp", "Retrofit"):

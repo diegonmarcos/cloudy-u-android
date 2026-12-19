@@ -62,6 +62,7 @@ val genDocs by tasks.registering {
             "UI_TOPOLOGY" to JsonOutput.toJson(ui["topology"] ?: emptyMap<String, Any>()),
             "UI_PRIVATE_SOURCES" to JsonOutput.toJson(ui["private_sources"] ?: emptyMap<String, Any>()),
             "C3_OPS_BASE_URL" to ((c3Ops?.get("base_url") ?: "").toString()),
+            "C3_OPS_MESH_URLS" to (((c3Ops?.get("mesh_urls") ?: emptyList<Any>()) as List<*>).joinToString(",")),
             "INFRA_SLICE" to text("infra_slice.json"),
             "ROUTES" to text("routes.json"),
             "DECLARATIONS" to text("declarations.json"),

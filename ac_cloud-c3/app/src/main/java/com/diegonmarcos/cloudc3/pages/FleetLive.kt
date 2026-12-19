@@ -1,35 +1,11 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.content.Context
-import android.os.StatFs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.diegonmarcos.cloudc3.cloud.OpsClient
-import com.diegonmarcos.cloudc3.cloud.OpsOutcome
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
-
-/** The on-device source: [OpsClient] (same base URL, same bearer, same named failures as every other C3 call). */
-class ApiFleetLive(private val context: Context) : FleetLive {
-
-    override suspend fun get(path: String): FleetLive.Result = withContext(Dispatchers.IO) {
-        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
-        when (val r = OpsClient.get(path, bearer, path)) {
-            is OpsOutcome.Ok -> FleetLive.Result.Body(r.body)
-            is OpsOutcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))
-        }
-    }
-
-    override fun thisPhoneStorage(): String? = runCatching {
-        val s = StatFs(context.filesDir.path)
-        fun gb(b: Long) = String.format(java.util.Locale.US, "%.1f GB", b / 1_000_000_000.0)
-        "${gb(s.availableBytes)} free of ${gb(s.totalBytes)}"
-    }.getOrNull()
-}
 
 /**
  * What the pages observe. [disks] by vm id AND alias; [costs] by provider id; [dns] null until the API answered;

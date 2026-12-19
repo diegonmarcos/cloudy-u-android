@@ -39,6 +39,7 @@ enum class C3Doc {
     REPOS_DECLARED,
     SERVICES_PUBLIC,
     SERVICES_PRIVATE,
+    C3_OPS_MESH_URLS,
 }
 
 interface C3DataSource {

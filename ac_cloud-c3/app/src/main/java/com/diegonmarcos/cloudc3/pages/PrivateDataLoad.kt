@@ -1,9 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.diegonmarcos.superapp.crash.SafeEncryptedPrefs
 import java.io.File
 import java.net.HttpURLConnection
@@ -55,18 +52,12 @@ object PrivateDataLoad {
     }
 }
 
-/** What the Public page observes: the identities, where they came from, or why they are absent. */
-class PrivateIdentitiesState {
-    var items by mutableStateOf<List<PrivateData.Identity>>(emptyList())
-    var note by mutableStateOf<String?>(null)
-    var needsToken by mutableStateOf(false)
-
-    suspend fun refresh(ctx: Context, src: PrivateData.Source?) {
-        if (src == null) { note = "no private source is declared (build.json ui.private_sources)"; return }
-        withContext(Dispatchers.IO) {
-            runCatching { PrivateDataLoad.load(ctx, src) }
-                .onSuccess { items = it.identities; note = "${it.identities.size} from the ${it.from.text}"; needsToken = !PrivateDataLoad.hasToken(ctx) }
-                .onFailure { note = "unavailable: ${it.message.orEmpty()}"; needsToken = !PrivateDataLoad.hasToken(ctx) }
-        }
+/** Refreshes the Public page's identities from the owner's private repo (Android: the token and the cached copies live here). */
+suspend fun PrivateIdentitiesState.refresh(ctx: Context, src: PrivateData.Source?) {
+    if (src == null) { note = "no private source is declared (build.json ui.private_sources)"; return }
+    withContext(Dispatchers.IO) {
+        runCatching { PrivateDataLoad.load(ctx, src) }
+            .onSuccess { items = it.identities; note = "${it.identities.size} from the ${it.from.text}"; needsToken = !PrivateDataLoad.hasToken(ctx) }
+            .onFailure { note = "unavailable: ${it.message.orEmpty()}"; needsToken = !PrivateDataLoad.hasToken(ctx) }
     }
 }

@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** #2207 stage B: every document Declarations reads comes by name from the platform source and is the same text the BuildConfig blob decodes to. */
 class C3DocParityTest {
-    private val plain = setOf(C3Doc.UI_BOTTOM_NAV, C3Doc.UI_DEFAULT_SECTION, C3Doc.UI_ICON_DEFAULT, C3Doc.C3_OPS_BASE_URL)
+    private val plain = setOf(C3Doc.UI_BOTTOM_NAV, C3Doc.UI_DEFAULT_SECTION, C3Doc.UI_ICON_DEFAULT, C3Doc.C3_OPS_BASE_URL, C3Doc.C3_OPS_MESH_URLS)
 
     @Test
     fun `every document is served and each JSON document parses`() {
