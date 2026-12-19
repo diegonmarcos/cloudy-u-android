@@ -5,8 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.Declarations
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudc3.cloud.C3Http
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -14,8 +13,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * #2151 the anonymous reads of the Stores pages that no c3 API route serves: GitHub commits, commit detail (files and diff stats) and releases of the infra and
@@ -25,25 +22,11 @@ import java.net.URL
 object StoresNet {
     const val OWNER = "diegonmarcos"
     const val TTL_MS = 300_000L
-    private const val UA = "Cloud-C3"
 
     data class Reply(val code: Int, val body: String, val headers: Map<String, String>)
 
-    /** One GET; code -1 = unreachable (the exception's class is the body). Never throws. */
-    fun get(url: String, bearer: String? = null, accept: String? = null): Reply {
-        val c = URL(url).openConnection() as HttpURLConnection
-        return try {
-            c.connectTimeout = 6_000; c.readTimeout = 8_000
-            c.setRequestProperty("User-Agent", UA)
-            if (bearer != null) c.setRequestProperty("Authorization", "Bearer $bearer")
-            if (accept != null) c.setRequestProperty("Accept", accept)
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            Reply(code, text, c.headerFields.entries.filter { it.key != null }.associate { it.key!!.lowercase() to it.value.firstOrNull().orEmpty() })
-        } catch (t: Throwable) {
-            Reply(-1, t.javaClass.simpleName, emptyMap())
-        } finally { c.disconnect() }
-    }
+    /** One GET through the platform's HTTP engine ([C3Http]); code -1 = unreachable (the exception's class is the body). Never throws. */
+    private suspend fun get(url: String, bearer: String? = null, accept: String? = null): Reply = C3Http.get(url, bearer, accept)
 
     fun whyFailed(r: Reply): String = when {
         r.code == -1 -> "unreachable (${r.body})"
@@ -61,7 +44,7 @@ object StoresNet {
     private val cache = HashMap<String, Pair<Long, String>>()
 
     /** A GitHub API body: from the cache inside the TTL, else read; null body + the reason when it cannot be read and nothing is cached. */
-    private fun github(path: String, force: Boolean): Pair<String?, String> {
+    private suspend fun github(path: String, force: Boolean): Pair<String?, String> {
         val key = path
         cache[key]?.let { if (!force && com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - it.first < TTL_MS) return it.second to "" }
         // #2201 git-proxy-api first, over its declared mesh URL (no token on the mesh); api.github.com only when the proxy cannot answer
@@ -82,17 +65,17 @@ object StoresNet {
     private fun gitProxyWhy(r: Reply): String = if (r.code == -1) "unreachable (${r.body})" else "HTTP ${r.code}"
 
     /** #2201 one git-proxy-api read over the declared mesh URL (no token): the body (null when none) and the reason ("" when read). Used by the CI queues, which have no direct GitHub fallback. */
-    suspend fun gitProxyText(path: String): Pair<String?, String> = withContext(Dispatchers.IO) {
-        val base = GitProxy.meshBase(Declarations.fleetEndpoints) ?: return@withContext null to "git-proxy-api is not declared in the fleet endpoints"
+    suspend fun gitProxyText(path: String): Pair<String?, String> = run {
+        val base = GitProxy.meshBase(Declarations.fleetEndpoints) ?: return@run null to "git-proxy-api is not declared in the fleet endpoints"
         val r = get(base + path, accept = "application/json")
         if (r.code in 200..299) r.body to "" else null to "git-proxy-api: " + gitProxyWhy(r)
     }
 
     /** #2168 one anonymous GitHub read as text for the cache-first store: the body (null when none) and the reason ("" when fresh). */
-    suspend fun githubText(path: String, force: Boolean): Pair<String?, String> = withContext(Dispatchers.IO) { github(path, force) }
+    suspend fun githubText(path: String, force: Boolean): Pair<String?, String> = github(path, force)
 
     /** #2208 every release of a repo, every page (100 a page, newest first, up to [RELEASE_PAGES_MAX] pages), trimmed by [StoresBoard.trimRelease], as one JSON array: the body (null when none) and the reason ("" when whole). */
-    suspend fun allReleasesText(repo: String, force: Boolean): Pair<String?, String> = withContext(Dispatchers.IO) {
+    suspend fun allReleasesText(repo: String, force: Boolean): Pair<String?, String> = run {
         val out = mutableListOf<kotlinx.serialization.json.JsonElement>()
         var why = ""
         for (page in 1..RELEASE_PAGES_MAX) {
@@ -112,7 +95,7 @@ object StoresNet {
     data class Loaded<T>(val rows: List<T>, val error: String, val at: Long)
 
     /** The commits of every repo, newest first across them; a repo that cannot be read adds its reason, the others still show. */
-    suspend fun commits(repos: List<String> = StoresPipeline.COMMIT_REPOS, perPage: Int = 30, force: Boolean = false): Loaded<StoresPipeline.Commit> = withContext(Dispatchers.IO) {
+    suspend fun commits(repos: List<String> = StoresPipeline.COMMIT_REPOS, perPage: Int = 30, force: Boolean = false): Loaded<StoresPipeline.Commit> = run {
         val errs = mutableListOf<String>()
         val lists = repos.map { repo ->
             val (body, why) = github("/repos/$OWNER/$repo/commits?per_page=$perPage", force)
@@ -123,7 +106,7 @@ object StoresNet {
     }
 
     /** The files and diff stats of one commit. */
-    suspend fun commitDetail(repo: String, sha: String): Pair<StoresPipeline.CommitDetail?, String> = withContext(Dispatchers.IO) {
+    suspend fun commitDetail(repo: String, sha: String): Pair<StoresPipeline.CommitDetail?, String> = run {
         val (body, why) = github("/repos/$OWNER/$repo/commits/$sha", false)
         (body?.let { StoresPipeline.parseCommitDetail(it) }) to (if (body == null) why else if (StoresPipeline.parseCommitDetail(body) == null) "unreadable answer" else "")
     }
@@ -131,7 +114,7 @@ object StoresNet {
     /** The repos whose release assets make the binaries list: the Android APKs, the desktop builds and CLIs, the infra and containers repos. */
     val RELEASE_REPOS = listOf("cloudy-u-android", "cloudy-u-desktop", "cloudy-t-infra", "cloudy-u-containers")
 
-    suspend fun assets(repos: List<String> = RELEASE_REPOS, force: Boolean = false): Loaded<StoresPipeline.AssetIn> = withContext(Dispatchers.IO) {
+    suspend fun assets(repos: List<String> = RELEASE_REPOS, force: Boolean = false): Loaded<StoresPipeline.AssetIn> = run {
         val errs = mutableListOf<String>()
         val rows = repos.flatMap { repo ->
             val (body, why) = github("/repos/$OWNER/$repo/releases?per_page=10", force)
@@ -154,7 +137,7 @@ object StoresNet {
     fun orderTags(tags: List<String>): List<String> = (if ("latest" in tags) listOf("latest") else emptyList()) + tags.filter { it != "latest" }.sortedDescending()
 
     /** All tags of [image] ("diegonmarcos/svc"), up to [limit] with digest, size and created; the rest are counted. Anonymous: a private package answers its reason. */
-    suspend fun ghcrTags(image: String, limit: Int = 20): Tags = withContext(Dispatchers.IO) {
+    suspend fun ghcrTags(image: String, limit: Int = 20): Tags = run {
         runCatching {
             val token = get("$GHCR/token?service=ghcr.io&scope=repository:$image:pull").takeIf { it.code in 200..299 }?.let { (json.parseToJsonElement(it.body) as? JsonObject)?.s("token") }.orEmpty()
             if (token.isBlank()) return@runCatching Tags(image, emptyList(), 0, "private or unreadable anonymously: no pull token")
@@ -166,7 +149,7 @@ object StoresNet {
         }.getOrElse { Tags(image, emptyList(), 0, "failed: ${it.javaClass.simpleName}") }
     }
 
-    private fun manifestOf(image: String, tag: String, token: String): Tag = runCatching {
+    private suspend fun manifestOf(image: String, tag: String, token: String): Tag = runCatching {
         val m = get("$GHCR/v2/$image/manifests/$tag", token, MANIFEST_ACCEPT)
         if (m.code !in 200..299) return@runCatching Tag(tag, "", null, "")
         val digest = m.headers["docker-content-digest"].orEmpty()
