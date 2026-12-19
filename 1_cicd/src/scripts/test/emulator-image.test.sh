@@ -53,8 +53,10 @@ rc, n, out = run(9, "eof", "1"); ok(rc == 1 and n == 1, "E6 mutant: one attempt 
 for f in ("test-terminal-upgrade-unpack", "test-terminal-target-sdk", "test-terminal-fresh-install"):
     for p in ("1_cicd/src/cicd/%s.yml" % f, "1_cicd/dist/cicd/%s.yml" % f, ".github/workflows/%s.yml" % f):
         s = open(os.path.join(root, p)).read()
-        i, j = s.find("uses: ./.github/actions/emulator-image"), s.find("uses: reactivecircus/android-emulator-runner")
+        i, j = s.find("uses: ./.ci-actions/.github/actions/emulator-image"), s.find("uses: reactivecircus/android-emulator-runner")
         ok(0 < i < j, "W1 %s installs the image before the emulator" % p)
+        c = s.find("path: .ci-actions")
+        ok(0 < c < i, "W2 %s fetches the action (sparse checkout beside the workspace) before using it: a reusable test workflow has no checkout" % p)
 print("== RESULT(#2178 emulator image): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)
 PY

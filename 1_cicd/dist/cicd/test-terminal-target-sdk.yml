@@ -148,9 +148,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # #2178 the system image comes first, retried and verified: a truncated sdkmanager download ("Premature EOF") failed Ship 50499275108
+      - name: Fetch the emulator-image action (sparse, beside the workspace so the APKs and the probe stay untouched)
+        if: steps.apk.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/emulator-image
+          path: .ci-actions
       - name: Install the emulator system image (retried, verified)
         if: steps.apk.outputs.skip != 'true'
-        uses: ./.github/actions/emulator-image
+        uses: ./.ci-actions/.github/actions/emulator-image
         with:
           api-level: ${{ matrix.api-level }}
 
