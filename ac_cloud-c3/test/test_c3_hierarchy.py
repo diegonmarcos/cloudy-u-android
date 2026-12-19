@@ -69,8 +69,8 @@ class Hierarchy(unittest.TestCase):
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
-        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["ops_health", "obs", "analytics", "alerts"])  # #2119 Alerts last
-        self.assertEqual([g["id"] for g in by["ops"]["children"][3]["children"]], ["apps", "websites", "infra"])  # #2152 Alerts is only the three channel pages
+        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["alerts", "ops_health", "analytics", "obs"])  # #2206 Alerts first, Logs last
+        self.assertEqual([g["id"] for g in by["ops"]["children"][0]["children"]], ["apps", "websites", "infra", "network", "stores", "obsv"])  # #2206 Alerts is only the six channel pages
         self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["vpn_health", "net"])  # #2167 VPN row: Health | Topo | Tiers | Peers | Keys
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "routing"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)

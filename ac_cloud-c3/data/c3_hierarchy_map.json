@@ -298,7 +298,15 @@
     "obs.debug.metrics"
    ]
   },
-  "ops/ops_health/services": {
+  "ops/ops_health/network": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/stores": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/webs": {
    "api": [
     "/tests/checks",
     "/tests/probe/run",
@@ -306,7 +314,15 @@
    ],
    "mcp": []
   },
+  "ops/ops_health/apps": {
+   "api": [],
+   "mcp": []
+  },
   "ops/ops_health/containers": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/ops_health/sec": {
    "api": [],
    "mcp": []
   },
@@ -452,6 +468,18 @@
     "obs.notify.*",
     "devops.telegram.*"
    ]
+  },
+  "ops/alerts/network": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/alerts/stores": {
+   "api": [],
+   "mcp": []
+  },
+  "ops/alerts/obsv": {
+   "api": [],
+   "mcp": []
   },
   "network/vpn/net/hub": {
    "api": [],

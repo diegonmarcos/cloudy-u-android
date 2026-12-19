@@ -3115,6 +3115,63 @@
    "label": "Obsv",
    "children": [
     {
+     "id": "alerts",
+     "label": "Alerts",
+     "children": [
+      {
+       "id": "apps",
+       "label": "Channels Apps",
+       "api": [
+        "/alerts/channels",
+        "/alerts/channels/:/messages"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "websites",
+       "label": "Channels Websites",
+       "api": [
+        "/alerts/channels/:/synthetic"
+       ],
+       "mcp": []
+      },
+      {
+       "id": "infra",
+       "label": "Channels Infra",
+       "api": [
+        "/alerts/channels/probe",
+        "/alerts/*",
+        "/db/alert/*",
+        "/notify/*",
+        "/events"
+       ],
+       "mcp": [
+        "obs.db.alert_*",
+        "obs.notify.*",
+        "devops.telegram.*"
+       ]
+      },
+      {
+       "id": "network",
+       "label": "Channels Network",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores",
+       "label": "Channels Stores",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "obsv",
+       "label": "Channels Obsv",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
      "id": "ops_health",
      "label": "Health",
      "children": [
@@ -3157,8 +3214,20 @@
        ]
       },
       {
-       "id": "services",
-       "label": "Services",
+       "id": "network",
+       "label": "Network",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores",
+       "label": "Stores",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "webs",
+       "label": "Webs",
        "api": [
         "/tests/checks",
         "/tests/probe/run",
@@ -3167,8 +3236,20 @@
        "mcp": []
       },
       {
+       "id": "apps",
+       "label": "Apps",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "containers",
        "label": "Containers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "sec",
+       "label": "Sec",
        "api": [],
        "mcp": []
       },
@@ -3183,6 +3264,12 @@
        ]
       }
      ]
+    },
+    {
+     "id": "analytics",
+     "label": "Analytics",
+     "api": [],
+     "mcp": []
     },
     {
      "id": "obs",
@@ -3209,51 +3296,6 @@
         "obs.debug.docker_logs*",
         "obs.debug.db_*",
         "obs.db.prune"
-       ]
-      }
-     ]
-    },
-    {
-     "id": "analytics",
-     "label": "Analytics",
-     "api": [],
-     "mcp": []
-    },
-    {
-     "id": "alerts",
-     "label": "Alerts",
-     "children": [
-      {
-       "id": "apps",
-       "label": "Channels Apps",
-       "api": [
-        "/alerts/channels",
-        "/alerts/channels/:/messages"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "websites",
-       "label": "Channels Websites",
-       "api": [
-        "/alerts/channels/:/synthetic"
-       ],
-       "mcp": []
-      },
-      {
-       "id": "infra",
-       "label": "Channels Infra",
-       "api": [
-        "/alerts/channels/probe",
-        "/alerts/*",
-        "/db/alert/*",
-        "/notify/*",
-        "/events"
-       ],
-       "mcp": [
-        "obs.db.alert_*",
-        "obs.notify.*",
-        "devops.telegram.*"
        ]
       }
      ]
