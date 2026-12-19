@@ -29,7 +29,12 @@ on:
       - "1_cicd/src/templates/ship-wasm.yml.in"
       - "aa_cloud-superapp/test/test-superapp-web.sh"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/updater/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
 permissions:
   contents: write   # gh release upload
@@ -99,7 +104,12 @@ jobs:
           aa_cloud-superapp/test/test-superapp-web.sh
           aa_cloud-superapp/web
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/theme-background/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
+          ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/web
           EOF
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "Cloud-SuperApp.wasm.zip" --paths-from "$inputs"
@@ -220,7 +230,12 @@ jobs:
           aa_cloud-superapp/test/test-superapp-web.sh
           aa_cloud-superapp/web
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/theme-background/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
+          ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/web
           EOF
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$APP_DIR" "" --asset "Cloud-SuperApp.wasm.zip" --paths-from "$inputs"

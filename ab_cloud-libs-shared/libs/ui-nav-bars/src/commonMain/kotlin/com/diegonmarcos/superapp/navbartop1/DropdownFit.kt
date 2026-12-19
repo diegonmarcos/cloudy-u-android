@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -37,10 +36,10 @@ internal fun rememberDropdownAnchor(): DropdownAnchor = remember { DropdownAncho
 /** Records the anchor's window bottom and the window's height. */
 @Composable
 internal fun Modifier.dropdownAnchor(anchor: DropdownAnchor): Modifier {
-    val root = LocalView.current.rootView
+    val windowHeight = platformWindowHeightPx()
     return onGloballyPositioned { c ->
         anchor.bottomPx = c.boundsInWindow().bottom.roundToInt()
-        anchor.windowHeightPx = root.height
+        anchor.windowHeightPx = windowHeight()
     }
 }
 

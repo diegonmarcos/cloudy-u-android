@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -39,29 +39,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
+import com.diegonmarcos.superapp.bottomnav.NavGroup
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.NavUiDecl
+import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+import com.diegonmarcos.superapp.bottomnav.TabSurface
 import com.diegonmarcos.superapp.navbartop1.BelowAnchorFit
 import com.diegonmarcos.superapp.navbartop1.dropdownAnchor
 import com.diegonmarcos.superapp.navbartop1.dropdownBottomReservePx
 import com.diegonmarcos.superapp.navbartop1.dropdownMaxHeight
+import com.diegonmarcos.superapp.navbartop1.platformChromeBarVisibility
+import com.diegonmarcos.superapp.navbartop1.platformCurrentNavUi
 import com.diegonmarcos.superapp.navbartop1.rememberDropdownAnchor
-import androidx.compose.ui.window.PopupProperties
-import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
-import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
-import com.diegonmarcos.superapp.bottomnav.NavGroup
-import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.bottomnav.NavUiDecl
-import com.diegonmarcos.superapp.bottomnav.currentNavUi
-import com.diegonmarcos.superapp.bottomnav.NavSection
-import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import com.diegonmarcos.superapp.bottomnav.TabSurface
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 
 /** Test tags of the many-rows second row; one set per group id. */
@@ -122,7 +118,7 @@ public fun NavBarTopSecondRows(
         if (target.id != selectedId) onSelect(target)
     }
     // Clean mode (NavUiMode): the second row is GONE, its pages live in the left drawer; the pick above is still answered.
-    if (NavUiDecl.plan(currentNavUi().mode).secondRow.not()) return
+    if (NavUiDecl.plan(platformCurrentNavUi().mode).secondRow.not()) return
     val palette = when (surface) {
         TabSurface.Light -> ThemeBackground.colors(false)
         TabSurface.Dark -> ThemeBackground.colors(true)
@@ -139,7 +135,7 @@ public fun NavBarTopSecondRows(
     val measurer = rememberTextMeasurer()
     val labelWidthPx = groupLabelColumnWidth(groups.map { measurer.measure(groupIndexText(it), GroupLabelStyle, maxLines = 1, softWrap = false).size.width })
     val labelWidth = with(density) { labelWidthPx.toDp() } + SecondRowSpec.SELECTED_PAD_H * 2
-    ChromeBarVisibility(hidden = hidden) {
+    platformChromeBarVisibility(hidden) {
     Column(modifier.fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)) {
         // ONE shared surface for every group row (not a box per row).
         Column(

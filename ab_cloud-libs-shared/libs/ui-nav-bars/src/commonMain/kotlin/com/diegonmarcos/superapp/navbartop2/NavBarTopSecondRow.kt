@@ -9,21 +9,21 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -32,14 +32,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CollectionInfo
@@ -51,23 +54,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavUiDecl
-import com.diegonmarcos.superapp.bottomnav.currentNavUi
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
 import com.diegonmarcos.superapp.bottomnav.TabSurface
+import com.diegonmarcos.superapp.navbartop1.platformChromeBarVisibility
+import com.diegonmarcos.superapp.navbartop1.platformCurrentNavUi
+import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.themebg.ThemeColors
 
@@ -187,7 +187,7 @@ public fun NavBarTopSecondRow(
     hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),
 ) {
     // #1369 an app that declares nav_ui.actions = "drawer" keeps its launch pages in the Clean drawer's actions row, not here.
-    val shown = NavUiDecl.stripPages(currentNavUi(), pages)
+    val shown = NavUiDecl.stripPages(platformCurrentNavUi(), pages)
     if (shown.isEmpty()) return
     ReportShownPage(selectedId)
     val requests = LocalSubPageRequests.current
@@ -203,7 +203,7 @@ public fun NavBarTopSecondRow(
         else if (target.pages.size < 2) requests?.consume()
     }
     // Clean mode (NavUiMode): the second row is GONE, its pages live in the left drawer; the pick above is still answered.
-    if (NavUiDecl.plan(currentNavUi().mode).secondRow.not()) return
+    if (NavUiDecl.plan(platformCurrentNavUi().mode).secondRow.not()) return
     val palette = when (surface) {
         TabSurface.Light -> ThemeBackground.colors(false)
         TabSurface.Dark -> ThemeBackground.colors(true)
@@ -225,8 +225,8 @@ public fun NavBarTopSecondRow(
         if (x < scroll.value || x > scroll.value + scroll.viewportSize - lead) scroll.animateScrollTo((x - lead).coerceAtLeast(0))
     }
     val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
-    ChromeBarVisibility(hidden = hidden) {
-    BoxWithConstraints(modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)) {
+    platformChromeBarVisibility(hidden) {
+    BoxWithConstraints(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)) {
     Row(
         Modifier.fillMaxWidth()
             .testTag(SecondRowTags.STRIP)

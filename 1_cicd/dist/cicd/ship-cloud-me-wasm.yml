@@ -28,7 +28,12 @@ on:
       - "1_cicd/src/cicd/ship-cloud-me-wasm.yml"
       - "1_cicd/src/templates/ship-wasm.yml.in"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/updater/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
       - "ac_cloud-me/build.json"
       - "ac_cloud-me/test/test-me-web.sh"
@@ -97,7 +102,12 @@ jobs:
           1_cicd/src/templates/ship-wasm.yml.in
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/theme-background/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
+          ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/web
           ac_cloud-me/app
           ac_cloud-me/build.json
@@ -219,7 +229,12 @@ jobs:
           1_cicd/src/templates/ship-wasm.yml.in
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/theme-background/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/src/commonMain
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
+          ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/web
           ac_cloud-me/app
           ac_cloud-me/build.json
