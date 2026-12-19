@@ -57,7 +57,7 @@ if "ApiFleetLive(ctx)" not in hs or 'getString("b:$path"' not in hs or "fun prim
 for f in ("HealthScreens.kt", "HealthFragments.kt", "HealthReport.kt", "XrayScreens.kt", "EnginesScreens.kt", "ProbesScreens.kt"):
     if os.path.exists(os.path.join(pages, f)): bad.append("H5 the deleted source %s is back" % f)
 oc = open(os.path.join(root, "OpsClient.kt")).read()
-if "it.kind != Kind.NO_TOKEN" not in oc: bad.append("H6 OpsClient reports NO_TOKEN over the mesh's real error")
+if "it.kind != OpsKind.NO_TOKEN" not in oc: bad.append("H6 OpsClient reports NO_TOKEN over the mesh's real error")
 for x in bad: print("  FAIL  " + x)
 sys.exit(1 if bad else 0)
 PY
@@ -102,6 +102,6 @@ mutate "a page declares no sources" 'b=json.loads(rd("build.json")); del health(
 mutate "Summary declares a source of its own" 'b=json.loads(rd("build.json")); health(b)["pages"][0]["sources"]=["/health"]; wr("build.json", json.dumps(b))'
 mutate "the store keeps no copy" 'wr("HealthStore.kt", rd("HealthStore.kt").replace("getString(\"b:$path\"", "getString(\"x\""))'
 mutate "a deleted source is back" 'open(G + "/HealthScreens.kt", "w").write("")'
-mutate "OpsClient reports NO_TOKEN again" 'wr("OpsClient.kt", rd("OpsClient.kt").replace("it.kind != Kind.NO_TOKEN", "true"))'
+mutate "OpsClient reports NO_TOKEN again" 'wr("OpsClient.kt", rd("OpsClient.kt").replace("it.kind != OpsKind.NO_TOKEN", "true"))'
 
 [ "$fails" -eq 0 ] && { echo "PASS  test-c3-health"; exit 0; } || { echo "FAIL  test-c3-health: $fails"; exit 1; }

@@ -28,7 +28,7 @@ import re, sys
 model, home = (open(p).read() for p in sys.argv[1:3])
 variants = re.findall(r'(?:data class|object)\s+(\w+)\s*(?:\([^)]*\))?\s*:\s*Report\(\)', model)
 if len(variants) < 3: print("    fewer than three Report variants found: %s" % variants); sys.exit(1)
-if "FleetDown.load(" not in home: print("    Home never calls FleetDown.load"); sys.exit(1)
+if "FleetDownLoad.load(" not in home: print("    Home never calls FleetDownLoad.load"); sys.exit(1)
 miss = [v for v in variants if not re.search(r'(?:is\s+)?FleetDown\.Report\.%s\s*->' % v, home)]
 for v in miss: print("    Home has no branch for FleetDown.Report.%s" % v)
 sys.exit(1 if miss else 0)
