@@ -64,7 +64,8 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.kotlin.srcDir(copyShared.map { it.destinationDir })
+        // the shared Android files see the wasm PlatformDataSource (same package), so they join the wasm source set itself
+        wasmJsMain { kotlin.srcDir(copyShared.map { it.destinationDir }) }
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)
