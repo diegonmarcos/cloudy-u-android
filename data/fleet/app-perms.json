@@ -555,6 +555,11 @@
      "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
     },
     {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
      "id": "mail.endpoints",
      "label": "Mail endpoints",
      "why": "The mail servers' mesh and public addresses Cloud Account holds."
