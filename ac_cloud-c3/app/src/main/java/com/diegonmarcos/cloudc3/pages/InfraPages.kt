@@ -453,7 +453,7 @@ class InfraSectionFragment : KitComposeFragment() {
         }
         var down by remember { mutableStateOf<com.diegonmarcos.cloudc3.cloud.FleetDown.Report?>(null) }
         if (section == InfraSections.PROJECTS) LaunchedEffect(section) {
-            val bearer = runCatching { com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx).bearerToken }.getOrDefault("")
+            val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
             down = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.diegonmarcos.cloudc3.cloud.FleetDown.load(bearer) }
         }
         InfraSectionScreen(section, slice, live, identities = identities, down = down, measured = remember { com.diegonmarcos.cloudc3.cloud.FleetDown.declared().map { it.name }.toSet() },

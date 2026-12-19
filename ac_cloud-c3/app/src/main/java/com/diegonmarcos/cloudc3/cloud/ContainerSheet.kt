@@ -187,7 +187,7 @@ object ContainerSheet {
         var status by remember { mutableStateOf<Status?>(null) }
         var stopping by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
         var logs by remember { mutableStateOf<String?>(null) }
-        val bearer = remember { runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("") }
+        val bearer = remember { com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx) }
 
         /** Stop takes a running service away from whoever uses it, so it asks first. */
         fun confirmStop(what: String, go: () -> Unit) { stopping = what to go }

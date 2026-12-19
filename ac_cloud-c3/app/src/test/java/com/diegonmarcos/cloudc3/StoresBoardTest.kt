@@ -403,4 +403,13 @@ class StoresBoardTest {
             assertEquals("an unknown host is left as it is (the API says 404 with the reason)", "api:/hosts/nope/installed", StoresBoard.installed("nope"))
         } finally { StoresBoard.apiHostId = old }
     }
+
+    @Test
+    fun `Actions put a per-app workflow under its app and a cross-app one straight under its category`() {
+        val tax = ActionTaxonomy.parse("""{"groups":{"PIPELINE":["Ship"],"GUARDS":["Repo rules"]},"workflows":{"cloudy-u-android":{"ship-cloud-c3.yml":"PIPELINE/Ship","guard.yml":"GUARDS/Repo rules"}},"apps":{"cloudy-u-android":{"ship-cloud-c3.yml":"ac_cloud-c3"}},"dagu":{}}""")
+        val reads = mapOf(StoresBoard.ghWorkflows("cloudy-u-android") to Read(declared, now), StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now))
+        val b = StoresBoard.actionsBoard(wfIn(), reads, now, tax)
+        assertEquals("cloudy-u-android  >  Pipeline  >  Ship  >  ac_cloud-c3", b.rows.first { it.id.endsWith("ship-cloud-c3.yml") }.group)
+        assertEquals("cloudy-u-android  >  Guards  >  Repo rules", b.rows.first { it.id.endsWith("guard.yml") }.group)
+    }
 }

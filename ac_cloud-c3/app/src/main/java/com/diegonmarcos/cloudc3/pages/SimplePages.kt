@@ -78,7 +78,7 @@ class HomeFragment : KitComposeFragment() {
         var sheet by remember { mutableStateOf<ContainerSheet.Target?>(null) }
         LaunchedEffect(measureKey) {
             report = null
-            val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
+            val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
             report = withContext(Dispatchers.IO) { FleetDown.load(bearer) }
         }
 

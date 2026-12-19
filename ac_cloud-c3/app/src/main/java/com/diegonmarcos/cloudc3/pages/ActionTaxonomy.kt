@@ -17,7 +17,9 @@ object ActionTaxonomy {
         val groupWord: String get() = if (group.isEmpty()) UNCLASSIFIED else group.lowercase().replaceFirstChar { it.uppercase() }
     }
 
-    data class Taxonomy(val groups: List<Pair<String, List<String>>>, val workflows: Map<String, Map<String, String>>, val dagu: Map<String, Placed>) {
+    data class Taxonomy(val groups: List<Pair<String, List<String>>>, val workflows: Map<String, Map<String, String>>, val dagu: Map<String, Placed>, val apps: Map<String, Map<String, String>> = emptyMap()) {
+        /** The app a per-app Ship or Tests workflow belongs to (the app folder id), "" for a cross-app workflow. */
+        fun app(repo: String, file: String): String = apps[repo]?.get(file).orEmpty()
         fun workflow(repo: String, file: String): Placed = workflows[repo]?.get(file)?.let { place(it) } ?: NONE
         fun dag(file: String): Placed = dagu[file] ?: NONE
         private fun place(s: String): Placed = Placed(s.substringBefore('/'), s.substringAfter('/', ""))
@@ -41,6 +43,7 @@ object ActionTaxonomy {
             val cat = s(o?.get("category"))
             Placed(cat.substringBefore('/'), cat.substringAfter('/', ""), s(o?.get("group")))
         }
-        return Taxonomy(groups, workflows, dagu)
+        val apps = (root["apps"] as? JsonObject).orEmpty().mapValues { (_, files) -> (files as? JsonObject).orEmpty().mapValues { s(it.value) } }
+        return Taxonomy(groups, workflows, dagu, apps)
     }
 }

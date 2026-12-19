@@ -291,7 +291,7 @@ object HealthActions {
         val xray = EnginesModel.xrayRun(kind, EnginesModel.XRAY_FULL_SUBJECT, emptyList())
         val workflow = EnginesModel.dispatchArgs(e.dispatch)
         return withContext(Dispatchers.IO) {
-            val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
+            val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
             when {
                 xray != null -> say("${xray.first} (${xray.second})", OpsClient.runReport(xray.first, xray.second, bearer))
                 kind != null && EnginesModel.runBody(kind) != null -> say("${e.dir} ($kind)", OpsClient.runEngine(kind, bearer))

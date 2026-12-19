@@ -149,7 +149,7 @@ class AnalyticsFragment : KitComposeFragment() {
         val console = remember { AnalyticsConsole.parse(AnalyticsConsole.page(Declarations.uiSectionsJson)) }
         val ctx = LocalContext.current
         val endpoints = remember { Analytics.endpoints(decl, Declarations.routes) }
-        val bearer = remember { runCatching { com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx).bearerToken }.getOrDefault("") }
+        val bearer = remember { com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx) }
         val st = rememberConsoleState(console, arguments?.getString(ARG_SOURCE).orEmpty())
         val scope = rememberCoroutineScope()
         val window = st.window()

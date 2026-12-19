@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 class ApiFleetLive(private val context: Context) : FleetLive {
 
     override suspend fun get(path: String): FleetLive.Result = withContext(Dispatchers.IO) {
-        val bearer = runCatching { DaguPrefs(context).bearerToken }.getOrDefault("")
+        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
         when (val r = OpsClient.get(path, bearer, path)) {
             is OpsClient.Outcome.Ok -> FleetLive.Result.Body(r.body)
             is OpsClient.Outcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))

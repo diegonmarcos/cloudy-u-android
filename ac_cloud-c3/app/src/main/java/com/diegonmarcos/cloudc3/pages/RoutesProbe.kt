@@ -65,7 +65,7 @@ class NetProber(private val context: Context, private val timeoutMs: Int = 4000)
     }
 
     override suspend fun containersDown(): Set<String>? = withContext(Dispatchers.IO) {
-        val bearer = runCatching { DaguPrefs(context).bearerToken }.getOrDefault("")
+        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
         when (val r = runCatching { FleetDown.load(bearer) }.getOrNull()) {
             is FleetDown.Report.Measured -> r.down.values.flatten().map { it.name }.toSet()
             else -> null

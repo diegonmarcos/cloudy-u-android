@@ -343,7 +343,7 @@ object StoresBoard {
                 }
                 val placed = tax.workflow(repo, d.file)
                 rows += Row(
-                    "action:$repo:${d.file}", listOf(repo, placed.groupWord, placed.category).joinToString(GROUP_SEP), st, if (head == null || !active) Tone.NONE else stateTone(st), d.name.ifBlank { d.file }, reason, agoS(nowS, head?.startS), head?.startS ?: 0L,
+                    "action:$repo:${d.file}", listOf(repo, placed.groupWord, placed.category, tax.app(repo, d.file)).filter { it.isNotBlank() }.joinToString(GROUP_SEP), st, if (head == null || !active) Tone.NONE else stateTone(st), d.name.ifBlank { d.file }, reason, agoS(nowS, head?.startS), head?.startS ?: 0L,
                     listOf(
                         Fact("Repo", repo), Fact("Workflow file", d.file), Fact("Declared state", d.state.ifBlank { "-" }),
                         Fact("Last run", head?.let { "#${it.number}  ${dateTime(it.startS)}" } ?: "never"), Fact("Conclusion", head?.let { it.conclusion.ifBlank { it.status } } ?: "-"),

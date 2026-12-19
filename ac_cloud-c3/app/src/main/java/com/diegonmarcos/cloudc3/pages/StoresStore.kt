@@ -117,7 +117,8 @@ object StoresStore {
     private suspend fun fetchDagu(ctx: Context): Pair<String?, String?> = withContext(Dispatchers.IO) {
         val p = DaguPrefs(ctx)
         val upstream = runCatching { Declarations.routingDecl.caddy.routes.firstOrNull { it.host == Declarations.orchFlow.daguRoute }?.upstream }.getOrNull()
-        val legs = daguLegs(upstream, p.serverUrl, p.bearerToken)
+        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
+        val legs = daguLegs(upstream, p.serverUrl, bearer)
         if (legs.isEmpty()) return@withContext null to "Dagu: no route declared and not signed in"
         val why = mutableListOf<String>()
         for ((url, token) in legs) {
@@ -138,6 +139,6 @@ object StoresStore {
                 why += (if (token.isBlank()) "mesh" else "public") + ": " + (t.message ?: t.javaClass.simpleName)
             }
         }
-        null to "Dagu: " + why.joinToString("; ") + (if (p.bearerToken.isBlank()) "; the public route needs the bearer this app does not hold" else "")
+        null to "Dagu: " + why.joinToString("; ") + (if (bearer.isBlank()) "; the public route needs the bearer this app does not hold" else "")
     }
 }

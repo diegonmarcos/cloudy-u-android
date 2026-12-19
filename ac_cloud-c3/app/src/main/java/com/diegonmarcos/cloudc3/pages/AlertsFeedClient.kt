@@ -34,7 +34,7 @@ class AlertsFeedClient(private val ctx: Context) {
 
     /** One sync off the main thread; the result is persisted before it returns. */
     suspend fun sync(cache: AlertsFeed.Cache, topics: List<String>, nowS: Long, force: Boolean): AlertsFeed.SyncResult = withContext(Dispatchers.IO) {
-        val bearer = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
+        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
         val r = AlertsFeed.sync(cache, topics, legs(bearer), { leg, url -> get(leg, url, bearer) }, nowS, force)
         Log.i(TAG, "sync: ${r.requests} request(s) via ${r.leg ?: "none"}, rate limited=${r.rateLimited}")
         saveCache(r.cache)

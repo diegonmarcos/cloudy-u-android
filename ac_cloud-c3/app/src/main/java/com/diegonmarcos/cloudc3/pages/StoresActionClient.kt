@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
  * decision and its run id, is what the screen shows.
  */
 class StoresActionClient(private val ctx: Context) : StoresActions.Backend {
-    private fun bearer() = runCatching { DaguPrefs(ctx).bearerToken }.getOrDefault("")
+    private fun bearer() = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
 
     private suspend fun rpc(tool: String, host: String, item: String, dryRun: Boolean, key: String): StoresActions.Outcome = withContext(Dispatchers.IO) {
         val via = "c3-store $tool"

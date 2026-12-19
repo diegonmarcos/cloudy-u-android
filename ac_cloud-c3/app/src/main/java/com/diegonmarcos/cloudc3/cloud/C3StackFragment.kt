@@ -703,7 +703,7 @@ class C3StackFragment : KitComposeFragment() {
                     busy = true
                     status = "Dispatching $workflowFile…" to Color(0x88FFFFFF)
                     val bearer = runCatching {
-                        com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx).bearerToken
+                        com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
                     }.getOrDefault("")
                     scope.launch {
                         val outcome = withContext(Dispatchers.IO) {
