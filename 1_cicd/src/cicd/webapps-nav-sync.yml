@@ -5,8 +5,8 @@ name: "WebApps sync — a SuperApp declaration change regenerates the WebApps na
 # (e.g. #2209) stayed invisible there. Two jobs:
 #   refresh  on every push that touches the SuperApp declaration: dispatches mob's regenerate.yml, which regenerates the data and
 #            then dispatches its bump-pages (the Pages publish). Same cross-repo credential the wasm ships use
-#            (PORTAL_DISPATCH_TOKEN); there is no new secret. No token, or a token that cannot reach mob, is a red run here
-#            (a nav that cannot be refreshed must be seen), unlike the wasm ship's warning.
+#            (PORTAL_DISPATCH_TOKEN); there is no new secret. No token, or a token that cannot reach mob, is a warning here
+#            (the guard job below is what goes red when the nav stays stale).
 #   guard    every 30 minutes: the last commit on main that touched the declaration must be followed by a successful mob
 #            regenerate run and then a successful Pages deploy (diegonmarcos.github.io ship.yml) within the grace window
 #            (45 minutes); a nav older than that fails.
@@ -41,12 +41,12 @@ jobs:
           PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
         run: |
           set -eu
-          [ -n "$PORTAL_DISPATCH_TOKEN" ] || { echo "::error::PORTAL_DISPATCH_TOKEN is not set: the WebApps nav cannot be refreshed"; exit 1; }
+          [ -n "$PORTAL_DISPATCH_TOKEN" ] || { echo "::warning::PORTAL_DISPATCH_TOKEN is not set in this repo: the WebApps nav cannot be refreshed from here; the guard job goes red when it is stale"; exit 0; }
           code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/dispatches \
             -d '{"ref":"main"}')"
-          [ "$code" = 204 ] || { echo "::error::regenerate.yml dispatch answered HTTP $code (the credential cannot reach cloudy-h-webapps-mob)"; exit 1; }
+          [ "$code" = 204 ] || { echo "::warning::regenerate.yml dispatch answered HTTP $code (the credential cannot reach cloudy-h-webapps-mob); the guard job goes red when the nav is stale"; exit 0; }
           echo "regenerate dispatched for ${GITHUB_SHA}"
 
   guard:

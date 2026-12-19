@@ -1,0 +1,1 @@
+#2208 P1c stage C: the checked-in Android Lint baselines (<app>/*.xml) written by lint-baseline-gen.yml live here; an app with no issues has none. This file keeps the directory (and the check workflow's watch path) in the repo.
