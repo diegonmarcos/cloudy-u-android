@@ -334,7 +334,7 @@ class StoresBoardTest {
         assertEquals("one filter chip per repo", flow.commitRepos.size, b.states.size)
         assertEquals("every repo has its commit", flow.commitRepos.toSet(), b.rows.map { it.meta["repo"] }.toSet())
         b.rows.forEach { r -> assertTrue("${r.id}: the repo is on the line (${r.reason})", r.reason.startsWith(StoresBoard.short(r.meta["repo"]!!))) }
-        assertEquals(listOf("all", "repo", "host"), b.views.map { it.first })
+        assertEquals(listOf("all", "repo"), b.views.map { it.first })
         assertTrue(b.more)
     }
 
