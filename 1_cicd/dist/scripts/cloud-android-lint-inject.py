@@ -15,11 +15,23 @@ import glob, importlib.util, json, os, re, sys, yaml
 
 BEG = "  # ── LINT-MANAGED"
 END = "  # ── end LINT-MANAGED ──"
-COMPILE = """      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+COMPILE = """  # compile has its OWN job, parallel to the style lint: each gates the build under its own 8-minute cap
+  lint_compile:
+    name: "Pre-build compile: @@APP@@"
+    runs-on: ubuntu-latest
+    timeout-minutes: @@CAP@@
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore, nothing is signed)
         uses: ./.github/actions/android-compile-env
         with:
           app: @@APP@@
-      - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
+      - name: Compile the sources before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
@@ -115,14 +127,17 @@ def render(root, cfg, tmpl, name, lines):
         return base
     app = (re.search(r"^  WORK_DIR: (\S+)", text, re.M) or [0, name])[1]
     comp = ""
-    needs = NEEDS
+    jobs = ["lint"]
     if app in cfg.get("compile", {}).get("android", {}):
-        comp = COMPILE.replace("@@APP@@", app)
+        cap = (cfg.get("compile_timeout_minutes") or {}).get(app, 8)
+        comp = COMPILE.replace("@@APP@@", app).replace("@@CAP@@", str(cap))
+        jobs.append("lint_compile")
     tmpl = tmpl.replace("@@COMPILE@@\n", comp)
     js = ""
     if app in cfg.get("js", {}):
         js = JSJOB.replace("@@APP@@", app)
-        needs = "    needs: [lint, lint_js]  # lint-managed"
+        jobs.append("lint_js")
+    needs = "    needs: [%s]  # lint-managed" % ", ".join(jobs)
     tmpl = tmpl.replace("@@JSJOB@@\n", js)
     block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
     out = []

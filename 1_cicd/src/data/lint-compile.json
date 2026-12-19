@@ -92,15 +92,15 @@
       "x86_64-linux-android"
      ]
     }
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-gallery": {
     "fork": "gallery",
     "env": {
      "sdk": "platforms;android-37.1 platforms;android-37.0 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;37.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     }
-   },
+   }
+  },
+  "proving": {
    "ac_cloud-matrix": {
     "fork": "matrix",
     "env": {
@@ -122,7 +122,6 @@
    "ship-cloud-chat.yml",
    "ship-cloud-code.yml",
    "ship-cloud-drive.yml",
-   "ship-cloud-gallery.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-matrix.yml",
@@ -137,7 +136,7 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 22
+  "android": 21
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",

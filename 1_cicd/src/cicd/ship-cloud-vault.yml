@@ -136,11 +136,23 @@ jobs:
           tools: ktlint detekt
       - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-cloud-vault.yml
-      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+  # compile has its OWN job, parallel to the style lint: each gates the build under its own 8-minute cap
+  lint_compile:
+    name: "Pre-build compile: ac_cloud-vault"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore, nothing is signed)
         uses: ./.github/actions/android-compile-env
         with:
           app: ac_cloud-vault
-      - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
+      - name: Compile the sources before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
@@ -154,7 +166,7 @@ jobs:
   # resurrect the wrapper (note: push_oras/create_release here would overwrite
   # the fork's published latest with the WebView APK again).
   build_and_publish:
-    needs: [lint]  # lint-managed
+    needs: [lint, lint_compile]  # lint-managed
     name: "Build legacy WebView APK (${{ matrix.abi }}) — manual"
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_webview }}
     runs-on: ubuntu-latest
@@ -419,7 +431,7 @@ jobs:
   # BITWARDEN_PACKAGES_TOKEN secret exists or is needed. The env below still
   # prefers that secret if anyone ever sets one.
   build_fork_vault:
-    needs: [lint]  # lint-managed
+    needs: [lint, lint_compile]  # lint-managed
     name: "Build + publish Bitwarden fork (build-fork vault)"
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_fork }}
     outputs:
