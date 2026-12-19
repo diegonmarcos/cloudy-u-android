@@ -5,6 +5,7 @@
    "detekt:InstanceOfCheckForException": 3,
    "ktlint:no-unused-imports": 208
   },
+  "aa_cloud-superapp/web": {},
   "ab_cloud-libs-shared/keyboard-engines": {},
   "ab_cloud-libs-shared/lib-apks": {},
   "ab_cloud-libs-shared/libs/account": {
