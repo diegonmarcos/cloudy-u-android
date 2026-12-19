@@ -89,6 +89,19 @@ green shellcheck --findings "$T/sc2.json" --data "$T/b.json" && ok "shellcheck a
 green shellcheck --findings "$T/sc3.json" --data "$T/b.json" && fail "M10 a new shellcheck finding stayed green" || ok "M10 a new shellcheck finding goes red"
 green shellcheck --findings "$T/sc1.json" --data "$T/b.json" && fail "M11 a shellcheck baseline not lowered stayed green" || ok "M11 a stale shellcheck baseline goes red"
 
+# mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
+mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
+cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"
+cp "$DATA" "$T/cp/lint-fleet.json"
+python3 "$T/cp/cloud-android-lint-coverage-guard.py" drift --base "file://$T/up/" --data "$T/cp/lint-fleet.json" >/dev/null 2>&1 && ok "a byte-equal mirrored copy is green" || fail "D0 a faithful mirror went red"
+echo "# drift" >> "$T/cp/cloud-android-lint-coverage-guard.py"
+python3 "$T/cp/cloud-android-lint-coverage-guard.py" drift --base "file://$T/up/" --data "$T/cp/lint-fleet.json" >/dev/null 2>&1 && fail "D1 an edited mirror stayed green" || ok "D1 an edited guard copy goes red"
+cp "$G" "$T/cp/"; python3 - "$T/cp/lint-fleet.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["gate_job_re"] = "^never$"; json.dump(d, open(sys.argv[1], "w"))
+PY
+python3 "$T/cp/cloud-android-lint-coverage-guard.py" drift --base "file://$T/up/" --data "$T/cp/lint-fleet.json" >/dev/null 2>&1 && fail "D2 a loosened gate pattern in a mirror stayed green" || ok "D2 a shared declaration key changed in a mirror goes red"
+
 # the real tree, every repo that is checked out next to this one
 for r in cloudy-u-android; do
     [ "$r" = "$(basename "$ROOT")" ] || continue

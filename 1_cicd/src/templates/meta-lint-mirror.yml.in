@@ -1,0 +1,49 @@
+# MIRRORED from cloudy-u-android 1_cicd/src/templates/meta-lint-mirror.yml.in by cloud-android-lint-mirror.py sync (#2208 P1c).
+# Edit the template there, never this copy.
+name: "meta-lint — actionlint and the lint coverage guard (#2208 P1c)"
+
+# Stage 1 of the pre-build lint for @@REPO@@: the pipeline's own files are linted before anything is built.
+#   drift      the guard script here is byte-equal to cloudy-u-android's (the single source), shared declaration keys equal
+#   coverage   every build job has a gating lint job (a job `lint*` it needs, never continue-on-error) or sits on lint_pending,
+#              which only shrinks (@@DEST@@/lint-fleet.json)
+#   actionlint every workflow, against the shrink-only baseline of that file
+# Budget: 5 min target, 8 min hard cap (timeout-minutes), fails, never skipped.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meta-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  meta-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The guard script is the one in cloudy-u-android (byte-equal), the shared declaration keys match
+        run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py drift --data @@DEST@@/lint-fleet.json
+
+      - name: Every build job is gated by a lint job or is on the shrink-only lint-pending list
+        run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py coverage --root . --repo @@REPO@@ --data @@DEST@@/lint-fleet.json
+
+      - name: Install actionlint (pinned, sha256 verified)
+        run: |
+          set -eu
+          curl -fsSL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/actionlint.tgz" https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/actionlint.tgz" actionlint
+
+      # the embedded shellcheck and pyflakes are off: their findings depend on the runner image
+      - name: actionlint over every workflow, against its baseline
+        run: |
+          "$RUNNER_TEMP/actionlint" -shellcheck= -pyflakes= -format '{{json .}}' > "$RUNNER_TEMP/actionlint.json" || true
+          python3 @@DEST@@/cloud-android-lint-coverage-guard.py actionlint --findings "$RUNNER_TEMP/actionlint.json" --repo @@REPO@@ --data @@DEST@@/lint-fleet.json

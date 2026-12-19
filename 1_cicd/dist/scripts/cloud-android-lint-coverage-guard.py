@@ -12,6 +12,7 @@ DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate patter
                                    longer exists, fails; the count must equal lint_pending_ceiling[NAME] (a new entry or a
                                    forgotten ceiling both go red).
   compile --root R                 stage B: every rolled-out Android ship workflow compiles before its build or is on compile_pending (shrink-only)
+  drift [--base URL]               a mirrored copy: this script is byte-equal to cloudy-u-android main's and the shared keys of the data match
   audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
   actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
                                    lint-fleet.json::actionlint_baseline (key = repo|file|message with line numbers stripped)
@@ -138,6 +139,27 @@ def compile_coverage(cfg, root):
     return bad
 
 
+# keys of lint-fleet.json that every repo's mirrored copy shares byte for byte with cloudy-u-android's (the per-repo ones
+# -- lint_pending, ceilings, baselines, rollout, compile -- are that repo's own slice)
+SHARED_KEYS = ["gate_job_re", "not_build_workflow_re", "build_markers", "build_job_id_re", "inline_lint_markers", "stacks", "scan_include"]
+UPSTREAM = "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/1_cicd/src/"
+
+
+def drift(cfg, data_path, base):
+    """#2208 option 1: this repo's copy of the guard script is byte-equal to cloudy-u-android's (the single source), and its
+    lint-fleet.json shares the declaration keys. Fetches both from `base` (default: cloudy-u-android main on GitHub)."""
+    import urllib.request
+    bad = []
+    get = lambda rel: urllib.request.urlopen(base + rel, timeout=30).read()
+    if get("scripts/cloud-android-lint-coverage-guard.py") != open(os.path.abspath(__file__), "rb").read():
+        bad.append("scripts/cloud-android-lint-coverage-guard.py differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
+    up = json.loads(get("data/lint-fleet.json"))
+    for k in SHARED_KEYS:
+        if up.get(k) != cfg.get(k):
+            bad.append("lint-fleet.json key %s differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)" % k)
+    return bad
+
+
 def audit(cfg, root, repo):
     rows = scan(cfg, root, repo)
     for w, j, g, lint in rows:
@@ -164,12 +186,14 @@ def norm_actionlint(repo, f):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile"):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift"):
         print(__doc__)
         return 2
     cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
     cfg = load(opt.get("--data"))
-    if cmd == "compile":
+    if cmd == "drift":
+        bad = drift(cfg, opt.get("--data"), opt.get("--base", UPSTREAM))
+    elif cmd == "compile":
         bad = compile_coverage(cfg, opt.get("--root", "."))
     elif cmd in ("coverage", "audit"):
         root, repo = opt.get("--root", "."), opt["--repo"]
@@ -181,7 +205,8 @@ def main(a):
             for f in raw or []:
                 k = norm_actionlint(opt.get("--repo", "cloudy-u-android"), f)
                 cnt[k] = cnt.get(k, 0) + 1
-            bad = baseline(cnt, cfg["actionlint_baseline"], "actionlint")
+            repo = opt.get("--repo", "cloudy-u-android")
+            bad = baseline(cnt, {k: v for k, v in cfg["actionlint_baseline"].items() if k.startswith(repo + "|")}, "actionlint")
         else:
             for f in raw.get("comments", []):
                 k = "%s|SC%s" % (f["file"], f["code"])

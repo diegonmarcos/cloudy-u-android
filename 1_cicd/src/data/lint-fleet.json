@@ -1,5 +1,5 @@
 {
- "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped). scan_include names workflows that the not_build_workflow_re would skip by name but whose jobs do build (webapps-mob test.yml runs `npm run build` for both SvelteKit sites). rollout.android: the ship workflows that get the pre-build lint (cloud-android-lint-inject.py), slowest median build first (lint-build-times.json). compile.android: apps whose lint job also compiles the Kotlin (stage B: android-compile-env action + cloud-android-prebuild-compile.sh); every other rolled-out app is on compile_pending (a list of ship workflow files) which only shrinks, its count pinned by compile_pending_ceiling.",
+ "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped). scan_include names workflows that the not_build_workflow_re would skip by name but whose jobs do build (webapps-mob test.yml runs `npm run build` for both SvelteKit sites). rollout.android: the ship workflows that get the pre-build lint (cloud-android-lint-inject.py), slowest median build first (lint-build-times.json). compile.android: apps whose lint job also compiles the Kotlin (stage B: android-compile-env action + cloud-android-prebuild-compile.sh); every other rolled-out app is on compile_pending (a list of ship workflow files) which only shrinks, its count pinned by compile_pending_ceiling. mirror: where each other repo keeps its byte-equal copy of the coverage guard and its slice of this file (cloud-android-lint-mirror.py sync).",
  "gate_job_re": "^(meta[_-])?lint([_-]|$)",
  "not_build_workflow_re": "(^|[-_.])(test|tests|mutation|guard|probe|proof|shots|emulator|replay|parity|walk|repro|verify|audit|lint|check|refresh|sweep)([-_.]|$)",
  "build_markers": [
@@ -150,7 +150,40 @@
   "cloudy-u-desktop": 6
  },
  "actionlint_baseline": {
-  "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1
+  "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1,
+  "cloudy-t-infra|.github/workflows/alerts-synthetic-check.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/authelia-totp-rotate.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 3,
+  "cloudy-t-infra|.github/workflows/authelia-totp-rotate.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 3,
+  "cloudy-t-infra|.github/workflows/cgc-db-index.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db-index.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db-propagate.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db-propagate.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db-restore.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db-restore.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cgc-db.yml|input \"force\" is typed as string by reusable workflow \"./.github/workflows/cgc-db-index.yml\". bool value cannot be assigned": 1,
+  "cloudy-t-infra|.github/workflows/cloud-health-reports-x86-gha.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cloud-health-reports.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/cloud-health-reports.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/finterm-db-copy.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/finterm-db-copy.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/fleet-liveness-guard.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/fleet-token-rotate.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 2,
+  "cloudy-t-infra|.github/workflows/fleet-token-rotate.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 2,
+  "cloudy-t-infra|.github/workflows/health_mail_full.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/health_mail_full.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/mail_reconcile_run.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/mail_reconcile_run.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/mesh-bridge-probe.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/ship-cgc-db-seed.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/ship-cgc-db-seed.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/ship-home-manager.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/ship-home-manager.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/ship-reconcile.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
+  "cloudy-t-infra|.github/workflows/ship-reconcile.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/ship.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
+  "cloudy-t-infra|.github/workflows/ship.yml|property \"detect\" is not defined in object type {build: {outputs: {}; result: string}; deploy: {outputs: {}; result: string}}": 1,
+  "cloudy-t-infra|.github/workflows/vault-provision.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1
  },
  "shellcheck_baseline": {
   "1_cicd/src/scripts/test/configs-pages-guard.test.sh|SC1087": 25,
@@ -277,5 +310,23 @@
  },
  "compile_pending_ceiling": {
   "android": 43
+ },
+ "mirror": {
+  "cloudy-u-containers": {
+   "dest": "_shared/lint",
+   "workflow": ".github/workflows/meta-lint.yml"
+  },
+  "cloudy-h-webapps-mob": {
+   "dest": "scripts/lint",
+   "workflow": ".github/workflows/meta-lint.yml"
+  },
+  "cloudy-t-infra": {
+   "dest": "1_cicd/src/scripts/lint",
+   "workflow": "1_cicd/src/cicd/meta-lint.yml"
+  },
+  "cloudy-u-desktop": {
+   "dest": "1_cicd/src/scripts/lint",
+   "workflow": "1_cicd/src/cicd/meta-lint.yml"
+  }
  }
 }
