@@ -286,7 +286,13 @@ object FleetModel {
     }
 
     fun formatMoney(amount: Double, currency: String): String =
-        String.format(java.util.Locale.US, "%.2f", amount) + (if (currency.isBlank()) "" else " $currency")
+        twoDecimals(amount) + (if (currency.isBlank()) "" else " $currency")
+
+    /** "%.2f" with the US locale, half up, without java.util (the wasm page compiles this file). */
+    fun twoDecimals(x: Double): String {
+        val cents = kotlin.math.floor(kotlin.math.abs(x) * 100.0 + 0.5).toLong()
+        return (if (x < 0 && cents > 0) "-" else "") + (cents / 100) + "." + (cents % 100).toString().padStart(2, '0')
+    }
 
     /** The declared fallback shown until (or instead of) the live total. */
     fun declaredCost(c: Cost?): String? {

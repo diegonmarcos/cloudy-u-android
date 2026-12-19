@@ -3,8 +3,9 @@ package com.diegonmarcos.cloudc3.pages
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.diegonmarcos.cloudc3.BuildConfig
-import com.diegonmarcos.cloudc3.Declarations
+import com.diegonmarcos.cloudc3.cloud.C3Data
+import com.diegonmarcos.cloudc3.cloud.C3Doc
+import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -127,7 +128,7 @@ object ContainersSource {
         private set
 
     val bundled: ContainersModel.Catalog by lazy {
-        ContainersModel.parse(Declarations.decodeChunks(BuildConfig.CONTAINERS_DECLARED_B64)) ?: ContainersModel.EMPTY
+        ContainersModel.parse(C3Data.document(C3Doc.CONTAINERS_DECLARED)) ?: ContainersModel.EMPTY
     }
 
     fun current(): ContainersModel.Catalog = live ?: bundled

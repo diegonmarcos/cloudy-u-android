@@ -46,14 +46,22 @@ def main(root):
             for rx in (TDECL, FDECL):
                 for m in rx.finditer(c):
                     owner.setdefault(m.group(1), set()).add(rel)
+        # what the wasm page declares itself (one per target, same package and signature as the Android file) is provided
+        provided = set()
+        for kt in glob.glob(os.path.join(app, "web", "src", "**", "*.kt"), recursive=True):
+            c = code(open(kt).read())
+            for rx in (TDECL, FDECL):
+                provided |= {m.group(1) for m in rx.finditer(c)}
         for rel in listed:
             if rel not in src:
                 bad.append("H1 %s: %s is not a file of the Android sources" % (an, rel)); continue
             for m in BAD.finditer(src[rel]):
+                if m.group(0) == "@Volatile" and "import kotlin.concurrent.Volatile" in open(os.path.join(base, rel)).read():
+                    continue
                 bad.append("H2 %s/%s: not wasm-pure: %s" % (an, rel, m.group(0).strip()[:50])); break
             for w in sorted(set(re.findall(r"\b[A-Za-z_]\w*\b", src[rel]))):
                 o = owner.get(w)
-                if o and rel not in o and not (o & set(listed)):
+                if o and rel not in o and not (o & set(listed)) and w not in provided:
                     bad.append("H3 %s/%s: names %s, declared only in unlisted %s" % (an, rel, w, sorted(o)[0])); break
         g = os.path.join(app, "web", "build.gradle.kts")
         if os.path.isfile(g):

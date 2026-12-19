@@ -27,6 +27,7 @@ val genNav by tasks.registering {
             "sections" to ui["sections"],
             "bottom_nav" to ui["bottom_nav"],
             "default_section" to ui["default_section"],
+            "c3_ops" to ui["c3_ops"],
         )
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }
