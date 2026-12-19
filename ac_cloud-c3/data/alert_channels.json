@@ -35,15 +35,17 @@
   },
   "counts": {
     "apps": 61,
-    "websites": 96,
+    "websites": 97,
     "infra": 30,
-    "total": 187,
+    "c3": 37,
+    "total": 225,
     "by_kind": {
       "app": 61,
-      "web-service": 66,
+      "web-service": 67,
       "website": 25,
       "pages": 5,
-      "infra": 30
+      "infra": 30,
+      "c3-channel": 37
     }
   },
   "channels": [
@@ -195,7 +197,7 @@
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
           "via": "backend:authelia",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         },
         {
           "kind": "http",
@@ -283,7 +285,7 @@
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
           "via": "backend:authelia",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         },
         {
           "kind": "http",
@@ -984,7 +986,7 @@
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
           "via": "backend:authelia",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         },
         {
           "kind": "release",
@@ -1558,7 +1560,7 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://alerts-api.mesh.diegonmarcos.com:5050/",
+          "url": "http://alerts-api.mesh.diegonmarcos.com:5000/api/health",
           "via": "mesh-health",
           "owned": false,
           "vm": "oci-analytics"
@@ -1618,7 +1620,8 @@
       "source": "cloudy-u-containers infra-ai_cloudy-ai-embeddings-api/build.json containers.app",
       "topic_key": "svc:cloudy-ai-embeddings-api",
       "containers": [
-        "cloudy-ai-embeddings-api"
+        "cloudy-ai-embeddings-api",
+        "cloudy-ai-embeddings-front"
       ],
       "probes": [
         {
@@ -2012,7 +2015,7 @@
       "name": "cloudy-all-go-mcp",
       "label": "cloudy-all-go-mcp",
       "group": "Infra Apps",
-      "desc": "Go port of cloudy-all-mcp (fleet MCP router: list_servers, list_tools, call over stateless Streamable HTTP, mesh-first with public bearer fallback, 60 s tool cache), shadow stage: runs next to the TypeScript container on its own port and co",
+      "desc": "Go port of cloudy-all-mcp 2.0.0 (fleet MCP router: search-only surface search_tools, describe_tool, call_tool, list_servers over the embedded generated catalogue, hidden legacy list_tools/call, GET /probe, over stateless Streamable HTTP, me",
       "source": "cloudy-u-containers infra-api_cloudy-all-go-mcp/build.json containers.app",
       "topic_key": "svc:cloudy-all-go-mcp",
       "containers": [
@@ -2313,7 +2316,7 @@
           "url": "http://wireguard-mesh-ws-tunnel.mesh.diegonmarcos.com:8080/",
           "via": "derived-mesh-name",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-analytics"
         }
       ]
     },
@@ -2457,9 +2460,7 @@
         {
           "kind": "http",
           "url": "http://ntfy.mesh.diegonmarcos.com:8090/",
-          "via": "mesh-health",
-          "owned": false,
-          "vm": "oci-apps"
+          "via": "mesh-health"
         }
       ]
     },
@@ -2555,9 +2556,8 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://c3-execd.mesh.diegonmarcos.com:4187/health",
-          "via": "derived-mesh-name",
-          "owned": false,
+          "url": "http://127.0.0.1:4187/health",
+          "via": "loopback",
           "vm": "oci-apps"
         }
       ]
@@ -2637,7 +2637,7 @@
           "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
           "via": "mesh-health",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2776,10 +2776,10 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://introspect-proxy.mesh.diegonmarcos.com:4182/health",
+          "url": "http://introspect-proxy.mesh.diegonmarcos.com:4192/health",
           "via": "mesh-health",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2802,7 +2802,7 @@
           "url": "http://introspect-proxy-go.mesh.diegonmarcos.com:4186/health",
           "via": "derived-mesh-name",
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2847,7 +2847,7 @@
           "via": "derived-mesh-name",
           "held": true,
           "owned": false,
-          "vm": "gcp-proxy"
+          "vm": "oci-apps"
         }
       ]
     },
@@ -2889,7 +2889,28 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://zap.mesh.diegonmarcos.com:8086/",
+          "url": "http://zap.mesh.diegonmarcos.com:8102/",
+          "via": "mesh-health"
+        }
+      ]
+    },
+    {
+      "id": "svc:antigravity",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "antigravity",
+      "label": "antigravity",
+      "group": "Cloud Apps",
+      "desc": "#2128 Google Antigravity (agy) as a browser terminal: ttyd behind oauth2-proxy (Google provider, one allowed email). Served from Cloud Run (us-central1) until the GCP project was suspended; it runs on oci-apps again, mesh 10.0.0.6:8450. The",
+      "source": "cloudy-u-containers user-ai_antigravity/build.json containers.app",
+      "topic_key": "svc:antigravity",
+      "containers": [
+        "antigravity"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://antigravity.mesh.diegonmarcos.com:8450/ping",
           "via": "mesh-health"
         }
       ]
@@ -2934,9 +2955,8 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://cloud-me-cgc-pvt-graph-api.mesh.diegonmarcos.com:8001/",
-          "via": "derived-mesh-name",
-          "owned": false,
+          "url": "http://127.0.0.1:8001/",
+          "via": "loopback",
           "vm": "oci-apps"
         }
       ]
@@ -3026,9 +3046,8 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://cloudy-cgc-pub-graph-api.mesh.diegonmarcos.com:8002/",
-          "via": "derived-mesh-name",
-          "owned": false,
+          "url": "http://127.0.0.1:8002/",
+          "via": "loopback",
           "vm": "oci-apps"
         }
       ]
@@ -3050,9 +3069,8 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://hermes-agent.mesh.diegonmarcos.com:8642/",
-          "via": "mesh-health",
-          "owned": false,
+          "url": "http://127.0.0.1:8642/",
+          "via": "loopback",
           "vm": "oci-apps"
         }
       ]
@@ -3074,9 +3092,8 @@
       "probes": [
         {
           "kind": "http",
-          "url": "http://openclaw.mesh.diegonmarcos.com:18789/",
-          "via": "mesh-health",
-          "owned": false,
+          "url": "http://127.0.0.1:18789/",
+          "via": "loopback",
           "vm": "oci-apps"
         }
       ]
@@ -3465,8 +3482,9 @@
         },
         {
           "kind": "http",
-          "url": "http://playlist-syncer.mesh.diegonmarcos.com:8090/api/health",
+          "url": "http://playlist-syncer.mesh.diegonmarcos.com:8101/api/health",
           "via": "mesh-health",
+          "held": true,
           "owned": false,
           "vm": "oci-apps"
         }
@@ -3639,8 +3657,10 @@
         },
         {
           "kind": "http",
-          "url": "https://code-server.mesh.diegonmarcos.com:8443/",
-          "via": "mesh-health"
+          "url": "http://code-server.mesh.diegonmarcos.com:8443/",
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
         }
       ]
     },
@@ -4313,6 +4333,529 @@
       "source": "cloudy-u-containers infra-obs_ntfy/build.json",
       "topic": "infra_mail-health",
       "probes": []
+    },
+    {
+      "id": "c3:c3_infra_gcp-proxy",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_gcp-proxy",
+      "label": "gcp-proxy (vm)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer gcp-proxy.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_gcp-proxy",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_gha-runner",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_gha-runner",
+      "label": "gha-runner (device)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer gha-runner.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_gha-runner",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_health-runner",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_health-runner",
+      "label": "health-runner (device)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer health-runner.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_health-runner",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_oci-analytics",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_oci-analytics",
+      "label": "oci-analytics (hub)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer oci-analytics.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_oci-analytics",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_oci-apps",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_oci-apps",
+      "label": "oci-apps (vm)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer oci-apps.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_oci-apps",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_oci-mail",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_oci-mail",
+      "label": "oci-mail (vm)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer oci-mail.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_oci-mail",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_samsung-a37",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_samsung-a37",
+      "label": "samsung-a37 (device)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer samsung-a37.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_samsung-a37",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_surface-pro8",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_surface-pro8",
+      "label": "surface-pro8 (device)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer surface-pro8.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_surface-pro8",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_termux",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_termux",
+      "label": "termux (device)",
+      "group": "Infra",
+      "desc": "One channel per declared mesh peer: resources, journal, containers, tier1, disk, peer up/down. Errors only. Peer termux.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_termux",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_infra_backups",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_infra_backups",
+      "label": "c3_infra_backups",
+      "group": "Infra",
+      "desc": "Backups (vault borg, database dumps). Errors only.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_infra_backups",
+      "aliases": [
+        "ops_backups"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_network_dns",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_network_dns",
+      "label": "c3_network_dns",
+      "group": "Network",
+      "desc": "DNS resolution.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_network_dns",
+      "aliases": [
+        "health_dns"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_network_edge",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_network_edge",
+      "label": "c3_network_edge",
+      "group": "Network",
+      "desc": "Caddy edge: endpoints, routes.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_network_edge",
+      "aliases": [
+        "health_endpoints"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_network_mesh",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_network_mesh",
+      "label": "c3_network_mesh",
+      "group": "Network",
+      "desc": "Mesh peers and mesh DNS.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_network_mesh",
+      "aliases": [
+        "health_mesh"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_network_vpn",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_network_vpn",
+      "label": "c3_network_vpn",
+      "group": "Network",
+      "desc": "WireGuard VPN.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_network_vpn",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_digest",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_digest",
+      "label": "c3_obsv_engines_digest",
+      "group": "Obsv-Engines",
+      "desc": "The digest: only when something is open.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_digest",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_health-full",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_health-full",
+      "label": "c3_obsv_engines_health-full",
+      "group": "Obsv-Engines",
+      "desc": "c3_obsv_engines_health-full",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_health-full",
+      "aliases": [
+        "health_report_cloud-health-full-2"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_health-full-daily",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_health-full-daily",
+      "label": "c3_obsv_engines_health-full-daily",
+      "group": "Obsv-Engines",
+      "desc": "Engine report channel. Errors only (a clean report is never posted).",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_health-full-daily",
+      "aliases": [
+        "health_report_cloud-health-full-daily"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_mail-health-full",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_mail-health-full",
+      "label": "c3_obsv_engines_mail-health-full",
+      "group": "Obsv-Engines",
+      "desc": "Engine report channel. Errors only (a clean report is never posted).",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_mail-health-full",
+      "aliases": [
+        "health_report_cloud-mail-health-full"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_mail-reconcile",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_mail-reconcile",
+      "label": "c3_obsv_engines_mail-reconcile",
+      "group": "Obsv-Engines",
+      "desc": "c3_obsv_engines_mail-reconcile",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_mail-reconcile",
+      "aliases": [
+        "infra_mail-health"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_ops-reports",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_ops-reports",
+      "label": "c3_obsv_engines_ops-reports",
+      "group": "Obsv-Engines",
+      "desc": "c3_obsv_engines_ops-reports",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_ops-reports",
+      "aliases": [
+        "ops_reports"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_sec-data",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_sec-data",
+      "label": "c3_obsv_engines_sec-data",
+      "group": "Obsv-Engines",
+      "desc": "c3_obsv_engines_sec-data",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_sec-data",
+      "aliases": [
+        "health_report_cloud-sec-data-report"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_engines_sec-network",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_engines_sec-network",
+      "label": "c3_obsv_engines_sec-network",
+      "group": "Obsv-Engines",
+      "desc": "Engine report channel. Errors only (a clean report is never posted).",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_engines_sec-network",
+      "aliases": [
+        "health_report_cloud-sec-network-report"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_health",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_health",
+      "label": "c3_obsv_health",
+      "group": "Obsv-Health",
+      "desc": "The consolidated Containers / Infra / Web health report, posted ONLY when something is down; also the paging stream.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_health",
+      "aliases": [
+        "health_containers",
+        "health_resources",
+        "health_targets",
+        "logs_journal"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_sec_advisory",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_sec_advisory",
+      "label": "c3_obsv_sec_advisory",
+      "group": "Obsv-Sec",
+      "desc": "c3_obsv_sec_advisory",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_sec_advisory",
+      "aliases": [
+        "fleet_advisory"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_sec_audit",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_sec_audit",
+      "label": "c3_obsv_sec_audit",
+      "group": "Obsv-Sec",
+      "desc": "c3_obsv_sec_audit",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_sec_audit",
+      "aliases": [
+        "sec_audit"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_sec_connections",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_sec_connections",
+      "label": "c3_obsv_sec_connections",
+      "group": "Obsv-Sec",
+      "desc": "c3_obsv_sec_connections",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_sec_connections",
+      "aliases": [
+        "sec_connections"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_sec_tls",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_sec_tls",
+      "label": "c3_obsv_sec_tls",
+      "group": "Obsv-Sec",
+      "desc": "c3_obsv_sec_tls",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_sec_tls",
+      "aliases": [
+        "sec_tls"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_obsv_sec_yara",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_obsv_sec_yara",
+      "label": "c3_obsv_sec_yara",
+      "group": "Obsv-Sec",
+      "desc": "c3_obsv_sec_yara",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_obsv_sec_yara",
+      "aliases": [
+        "sec_yara"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_commits",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_commits",
+      "label": "c3_stores_commits",
+      "group": "Stores",
+      "desc": "Commits (ci_repos-commits + dev_commits).",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_commits",
+      "aliases": [
+        "ci_repos-commits",
+        "dev_commits"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_dagu",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_dagu",
+      "label": "c3_stores_dagu",
+      "group": "Stores",
+      "desc": "Dagu job failures (also the unrouted sink, tagged unrouted).",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_dagu",
+      "aliases": [
+        "ci_dagu"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_deploy-containers",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_deploy-containers",
+      "label": "c3_stores_deploy-containers",
+      "group": "Stores",
+      "desc": "Container deploys that failed.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_deploy-containers",
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_deploy-dagu",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_deploy-dagu",
+      "label": "c3_stores_deploy-dagu",
+      "group": "Stores",
+      "desc": "Dagu deploys.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_deploy-dagu",
+      "aliases": [
+        "deploy_dagu"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_gha",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_gha",
+      "label": "c3_stores_gha",
+      "group": "Stores",
+      "desc": "GitHub Actions workflow failures.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_gha",
+      "aliases": [
+        "ci_gha"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_ghcr",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_ghcr",
+      "label": "c3_stores_ghcr",
+      "group": "Stores",
+      "desc": "GHCR images.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_ghcr",
+      "aliases": [
+        "deploy_containers"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_pull-requests",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_pull-requests",
+      "label": "c3_stores_pull-requests",
+      "group": "Stores",
+      "desc": "Pull requests.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_pull-requests",
+      "aliases": [
+        "dev_pull-requests"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_releases",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_releases",
+      "label": "c3_stores_releases",
+      "group": "Stores",
+      "desc": "Releases and tags.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_releases",
+      "aliases": [
+        "dev_releases"
+      ],
+      "probes": []
+    },
+    {
+      "id": "c3:c3_stores_ship",
+      "section": "c3",
+      "kind": "c3-channel",
+      "name": "c3_stores_ship",
+      "label": "c3_stores_ship",
+      "group": "Stores",
+      "desc": "Ship runs.",
+      "source": "cloudy-t-infra notify-policy.json#alert_layout.channels",
+      "topic_key": "c3:c3_stores_ship",
+      "aliases": [
+        "deploy_ship"
+      ],
+      "probes": []
     }
   ],
   "skipped": [
@@ -4379,6 +4922,21 @@
     {
       "id": "svc:hickory-dns",
       "source": "cloudy-u-containers infra-net_hickory-dns/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:mesh-v6-shim",
+      "source": "cloudy-u-containers infra-net_mesh-v6-shim/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:mesh-v6-shim-analytics",
+      "source": "cloudy-u-containers infra-net_mesh-v6-shim-analytics/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:mesh-v6-shim-mail",
+      "source": "cloudy-u-containers infra-net_mesh-v6-shim-mail/build.json",
       "why": "no public domain and no HTTP port (not a website or web service)"
     },
     {

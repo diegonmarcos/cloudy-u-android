@@ -49,7 +49,7 @@ class Orch2137ParityTest {
         assertEquals(emptyList<String>(), unresolved(aliases))
         assertEquals(Target("stores"), C3Nav.resolve(nav, aliases, "orch"))
         assertEquals(Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "orch_dagu"))
-        assertEquals(Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "orch_flow"))
+        assertEquals(Target("stores", "stores_builds"), C3Nav.resolve(nav, aliases, "orch_flow"))
     }
 
     @Test

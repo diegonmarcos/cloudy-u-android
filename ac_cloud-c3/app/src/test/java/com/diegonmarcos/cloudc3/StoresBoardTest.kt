@@ -172,4 +172,59 @@ class StoresBoardTest {
         val board = StoresBoard.queuesBoard(noLogs, Read("x", at), at, "k")
         assertTrue(board.stamp.asOf == at)
     }
+
+    // ── #2208 Actions and Bin ───────────────────────────────────────────────
+
+    private val declared = """{"total_count":3,"workflows":[
+        {"id":1,"name":"Ship Cloud C3","path":".github/workflows/ship-cloud-c3.yml","state":"active"},
+        {"id":2,"name":"Guard","path":".github/workflows/guard.yml","state":"active"},
+        {"id":3,"name":"Never run","path":".github/workflows/never.yml","state":"active"},
+        {"id":4,"name":"Off","path":".github/workflows/off.yml","state":"disabled_manually"}]}"""
+
+    @Test
+    fun `Actions lists every DECLARED workflow per repo with the status of its last run, a never-run one and a disabled one say so`() {
+        val reads = mapOf(StoresBoard.ghWorkflows("cloudy-u-android") to Read(declared, now), StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now), StoresBoard.DAGU to Read(dagu, now))
+        val b = StoresBoard.actionsBoard(wfIn(), reads, now)
+        val gha = b.rows.filter { it.id.startsWith("action:") }
+        assertEquals(listOf("ship-cloud-c3.yml", "guard.yml", "never.yml", "off.yml").toSet(), gha.map { it.id.substringAfterLast(':') }.toSet())
+        assertEquals("running", gha.first { it.title == "Ship Cloud C3" }.state)
+        assertEquals("failed", gha.first { it.title == "Guard" }.state)
+        assertEquals("declared, never run", gha.first { it.title == "Never run" }.reason)
+        assertTrue(gha.first { it.title == "Off" }.reason.startsWith("disabled"))
+        assertTrue("grouped by repo", gha.all { it.group == "cloudy-u-android" })
+        assertTrue("the Dagu DAGs follow, as declared", b.rows.any { it.id.startsWith("dagu:") })
+        assertTrue("sources are the declaration, the runs and Dagu", StoresBoard.actionSources(wfIn()).map { it.second }.containsAll(listOf(StoresBoard.ghWorkflows("cloudy-u-android"), StoresBoard.ghRuns("cloudy-u-android"), StoresBoard.DAGU)))
+    }
+
+    @Test
+    fun `Actions with the declaration not read lists the files that ran and says why`() {
+        val b = StoresBoard.actionsBoard(wfIn(), mapOf(StoresBoard.ghWorkflows("cloudy-u-android") to Read(null, 0L, "HTTP 403"), StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now)), now)
+        val r = b.rows.first { it.id.startsWith("action:") }
+        assertTrue(r.facts.any { it.key == "Declaration" && it.value.contains("HTTP 403") })
+    }
+
+    @Test
+    fun `Bin names the artifact once, with every kind and architecture on its lines, and no sidecar is an artifact`() {
+        assertEquals("apk", StoresBoard.artifactKind("Cloud-Mail-arm64-v8a.apk"))
+        assertEquals("wasm", StoresBoard.artifactKind("Cloud-Calc.wasm.zip"))
+        assertEquals(null, StoresBoard.artifactKind("Cloud-Calc.wasm.zip.sha256"))
+        assertEquals(null, StoresBoard.artifactKind("Cloud-Calc.wasm.zip.source"))
+        assertEquals("arm64", StoresBoard.artifactArch("Cloud-Mail-arm64-v8a.apk"))
+        assertEquals("x86_64", StoresBoard.artifactArch("Cloud-Mail-x86_64.apk"))
+        assertEquals("any", StoresBoard.artifactArch("Cloud-Calc.wasm.zip"))
+        assertEquals("Cloud-Mail", StoresBoard.artifactName("Cloud-Mail-arm64-v8a.apk"))
+        assertEquals("Cloud-Mail", StoresBoard.artifactName("Cloud-Mail-x86_64.apk"))
+        assertEquals("Cloud-Calc", StoresBoard.artifactName("Cloud-Calc.wasm.zip"))
+        val rel = """[{"tag_name":"latest","name":"latest","body":"","prerelease":false,"draft":false,"published_at":"2026-12-17T10:00:00Z","html_url":"https://x","assets":[
+            {"name":"Cloud-Mail-arm64-v8a.apk","size":100,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/a"},
+            {"name":"Cloud-Mail-x86_64.apk","size":110,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/b"},
+            {"name":"Cloud-Mail-arm64-v8a.apk.sha256","size":1,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/c"},
+            {"name":"Cloud-Calc.wasm.zip","size":5,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/d"}]}]"""
+        val b = StoresBoard.binBoard(listOf("r"), mapOf(StoresBoard.releases("r") to Read(rel, now)), now)
+        assertEquals(listOf("Cloud-Calc", "Cloud-Mail"), b.rows.map { it.title })
+        val mail = b.rows.first { it.title == "Cloud-Mail" }
+        assertEquals("apk arm64 x86_64", mail.reason)
+        assertEquals(2, mail.sections.single().lines.size)
+        assertEquals("wasm any", b.rows.first { it.title == "Cloud-Calc" }.reason)
+    }
 }

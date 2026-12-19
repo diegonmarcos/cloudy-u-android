@@ -43,11 +43,11 @@ class OrchOpsReorgTest {
         // #2047 Ops > Mail is Mail-Topo under Projects > Unix > Cloudy > Services > Mail (same ids)
         "ops/mail" to "projects/mail", "ops/mail_tables" to "projects/mail_tables", "ops/mail_topology_inbound" to "projects/mail_topology_inbound",
         "ops/mail_topology_outbound" to "projects/mail_topology_outbound", "ops/mail_map" to "projects/mail_tables",
-        "ops/orch" to "stores", "ops/orch_flow" to "stores/stores_workflows",
+        "ops/orch" to "stores", "ops/orch_flow" to "stores/stores_builds",
         // #1954 what is deployed (the Service and Declared pages) is in the Containers Table; the Release page is the Graph of the one GH Releases page
         "ops/orch_service" to "projects/all_table",
         "ops/orch_infrastructure" to "projects/all_table", "ops/orch_orchestration" to "projects/all_table",
-        "ops/orch_release" to "stores/stores_release_topology", "ops/orch_agents" to "stores/stores_workflows",
+        "ops/orch_release" to "topology/topo_infra_release", "ops/orch_agents" to "stores/stores_builds",
         "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_infra", "ops/ops_health_tests" to "ops/ops_health_engines",  // #2155 Health is Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines
         "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/ops_health_infra", "ops/obs_alerts" to "ops/alerts_infra", "ops/obs_notify" to "ops/alerts_infra",
         "observ" to "ops", "observ/observability" to "ops/alerts_infra", "observ/health" to "ops/ops_health_summary",
@@ -78,8 +78,8 @@ class OrchOpsReorgTest {
             "mesh" to Target("network", "net_wgmesh"), "net_mesh" to Target("network", "net_wgmesh"), "net_wg" to Target("network", "net_wgmesh"), "net_auth" to Target("network", "net_security"),
             "net" to Target("network", "net"), "topo" to Target("network", "net"), "net_wgmesh" to Target("network", "net_wgmesh"), "net_network" to Target("network", "net_network"), "net_security" to Target("network", "net_security"),
             "net_dns" to Target("network", "rt_dns"), "vpn" to Target("network", "vpn_health"), "vpn_probes" to Target("network", "vpn_health"), "net_public_auth" to Target("network", "rt_public"), "net_public_open" to Target("network", "rt_public"), "net_c3" to Target("network", "rt_private"), "vpn_keys" to Target("network", "vpn_keys"), "vpn_tiers" to Target("network", "vpn_tiers"), "service" to Target("projects", "all_table"), "infrastructure" to Target("projects", "all_table"), "orch_infrastructure" to Target("projects", "all_table"),
-            "orchestration" to Target("projects", "all_table"), "release" to Target("stores", "stores_release_topology"), "agents" to Target("stores", "stores_workflows"),
-            "orch_service" to Target("projects", "all_table"), "orch_orchestration" to Target("projects", "all_table"), "orch_release" to Target("stores", "stores_release_topology"),
+            "orchestration" to Target("projects", "all_table"), "release" to Target("topology", "topo_infra_release"), "agents" to Target("stores", "stores_builds"),
+            "orch_service" to Target("projects", "all_table"), "orch_orchestration" to Target("projects", "all_table"), "orch_release" to Target("topology", "topo_infra_release"),
             "network" to Target("network"), "observ" to Target("ops"), "mail_map" to Target("projects", "mail_tables"), "mail" to Target("projects", "mail"), "mail_tables" to Target("projects", "mail_tables"), "services" to Target("projects"),
         )
         moved.forEach { (old, to) -> assertEquals(old, to, C3Nav.resolve(nav, aliases, old)) }
@@ -89,7 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers", "stores_releases", "stores_images", "stores_release_topology", "stores_deployments", "stores_deploy_history"), nav.section("stores")!!.pages.map { it.id })
+        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_deploy_history"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -97,18 +97,18 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("projects", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the ten #2168 pages in three groups", 10, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the nine #2208 pages in three groups", 9, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
     private fun leafIds(pages: List<com.diegonmarcos.superapp.bottomnav.NavPage>): List<String> = pages.flatMap { if (it.pages.isEmpty()) listOf(it.id) else leafIds(it.pages) }
 
     @Test
-    fun `#2168 every Stores page appears exactly once, in three groups Workflows, Releases and Deployments`() {
+    fun `#2168 every Stores page appears exactly once, in three groups Pipeline, Releases and Deployments`() {
         val st = nav.section("stores")!!
-        assertEquals(listOf("Workflows", "Releases", "Deployments"), st.groups.map { it.label })
-        assertEquals(listOf("stores_workflows", "stores_commits", "stores_queues", "stores_builds", "stores_containers"), st.groups[0].pages.map { it.id })
-        assertEquals(listOf("stores_releases", "stores_images", "stores_release_topology"), st.groups[1].pages.map { it.id })
+        assertEquals(listOf("Pipeline", "Releases", "Deployments"), st.groups.map { it.label })
+        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[0].pages.map { it.id })
+        assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[1].pages.map { it.id })
         assertEquals(listOf("stores_deployments", "stores_deploy_history"), st.groups[2].pages.map { it.id })
         assertEquals("every page is in exactly one group", st.pages.map { it.id }, st.groups.flatMap { g -> g.pages.map { it.id } })
         // a dataset (what a page shows) is on exactly one Stores page: no second page lists the same thing
@@ -120,18 +120,19 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#2168 Workflows is the first page (the pipeline lanes and the flow map moved onto it from the deleted Home), and its flow is declared`() {
-        assertEquals("stores_workflows", nav.section("stores")!!.pages.first().id)
+        assertEquals("#2208 Pipeline starts at Commits, Actions is the second page", listOf("stores_commits", "stores_workflows"), nav.section("stores")!!.pages.take(2).map { it.id })
         val flow = Declarations.orchFlow
         assertEquals(listOf("sources", "workflows", "builds", "registries", "deploys", "running"), flow.stages.map { it.id })
-        assertEquals("Home is gone, its id resolves to Workflows", Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "stores_home"))
+        assertEquals("Home is gone, its id resolves to Builds (the pipeline lanes and flow map moved there, #2208)", Target("stores", "stores_builds"), C3Nav.resolve(nav, aliases, "stores_home"))
     }
 
     @Test
     fun `#2168 the GH Releases page became Releases, its Graph is the Topology page, both ids are aliases`() {
         val pages = nav.section("stores")!!.allPages()
         assertTrue("no GH Releases page is declared", pages.none { it.id.contains("gh_release") || it.label.contains("GH Release") })
-        assertEquals(Target("stores", "stores_release_topology"), C3Nav.resolve(nav, aliases, "orch_release"))
-        assertEquals(Target("stores", "stores_release_topology"), C3Nav.resolve(nav, aliases, "release"))
+        assertEquals("#2208 the release graph left Releases and lives at Topology > Infra > Release", Target("topology", "topo_infra_release"), C3Nav.resolve(nav, aliases, "orch_release"))
+        assertEquals(Target("topology", "topo_infra_release"), C3Nav.resolve(nav, aliases, "release"))
+        assertEquals(Target("topology", "topo_infra_release"), C3Nav.resolve(nav, aliases, "stores_release_topology"))
         assertEquals(Target("stores", "stores_releases"), C3Nav.resolve(nav, aliases, "stores_gh_releases"))
         assertTrue("the Graph is the declared release topology view", Declarations.topology.view(com.diegonmarcos.cloudc3.pages.TopologyModel.RELEASE) != null)
         assertTrue("the table has the declared repos", Declarations.containerProjects.repos.isNotEmpty())

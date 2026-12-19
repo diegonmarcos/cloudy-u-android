@@ -293,6 +293,131 @@ object StoresBoard {
             WORKFLOW_STATES, all, stamp(sources, reads))
     }
 
+    // ══ Actions: the declared actions per repo with the status of each (#2208) ══════════════
+
+    fun ghWorkflows(repo: String) = "gh:/repos/$OWNER/$repo/actions/workflows?per_page=100"
+
+    /** One workflow a repo declares (GET /repos/:o/:r/actions/workflows): its name, file and GitHub's own state (active, disabled_manually, ...). */
+    data class DeclaredAction(val name: String, val file: String, val state: String)
+
+    fun parseDeclaredActions(body: String?): List<DeclaredAction>? =
+        obj(body)?.a("workflows")?.map { DeclaredAction(it.s("name"), it.s("path").substringAfterLast('/'), it.s("state")) }
+
+    fun actionSources(i: WorkflowsIn): List<Pair<String, String>> =
+        i.repos.flatMap { listOf("$it workflows" to ghWorkflows(it), "$it runs" to ghRuns(it)) } + listOf("Dagu" to DAGU)
+
+    /**
+     * Every action a pipeline repo DECLARES, grouped by repo, each with the state of its newest run (last run, conclusion, time); a declared action that never ran says so and a
+     * disabled one says that. When the declaration of a repo cannot be read, the files that did run stand in for it and the row says why. The Dagu DAGs follow, as declared.
+     */
+    fun actionsBoard(i: WorkflowsIn, reads: Map<String, Read>, now: Long): Board {
+        val nowS = now / 1000
+        val rows = mutableListOf<Row>()
+        for (repo in i.repos) {
+            val declRead = reads[ghWorkflows(repo)]
+            val declared = parseDeclaredActions(declRead?.body)
+            val byFile = parseGhRuns(reads[ghRuns(repo)]?.body).orEmpty().sortedByDescending { it.startS ?: 0L }.groupBy { it.file }
+            val items = declared ?: byFile.keys.map { DeclaredAction(it, it, "active") }
+            for (d in items) {
+                val head = byFile[d.file]?.firstOrNull()
+                val active = d.state == "active"
+                val st = if (!active || head == null) "idle" else runState(head)
+                val reason = when {
+                    !active -> "disabled (${d.state})"
+                    head == null -> "declared, never run"
+                    else -> "${head.conclusion.ifBlank { head.status }}  ${head.title.take(60)}"
+                }
+                rows += Row(
+                    "action:$repo:${d.file}", repo, st, if (head == null || !active) Tone.NONE else stateTone(st), d.name.ifBlank { d.file }, reason, agoS(nowS, head?.startS), head?.startS ?: 0L,
+                    listOf(
+                        Fact("Repo", repo), Fact("Workflow file", d.file), Fact("Declared state", d.state.ifBlank { "-" }),
+                        Fact("Last run", head?.let { "#${it.number}  ${dateTime(it.startS)}" } ?: "never"), Fact("Conclusion", head?.let { it.conclusion.ifBlank { it.status } } ?: "-"),
+                        Fact("Duration", head?.let { ShipProgress.duration(runDurationS(it, nowS)) } ?: "-"), Fact("Commit", head?.let { ShipProgress.short(it.sha) } ?: "-"),
+                    ) + (if (declared == null) listOf(Fact("Declaration", "not read (${declRead?.error ?: "reading"}): this file is listed because it ran")) else emptyList()),
+                    url = head?.url.orEmpty(),
+                )
+            }
+            if (items.isEmpty()) rows += Row("action:$repo:-", repo, "idle", Tone.NONE, repo, declRead?.error?.let { "declared actions not read: $it" } ?: if (declRead == null) "reading..." else "no declared action", facts = listOf(Fact("Repo", repo)))
+        }
+        val dagu = workflows(i, reads, now).rows.filter { it.group == "Dagu" }
+        val failing = rows.count { it.state == "failed" } + dagu.count { it.state == "failed" }
+        return Board("actions", "${rows.count { !it.id.endsWith(":-") }} declared actions in ${i.repos.size} repos, ${dagu.count { !it.id.endsWith(":-") }} Dagu DAGs${if (failing > 0) ", $failing failed" else ""}",
+            WORKFLOW_STATES, rows + dagu, stamp(actionSources(i), reads))
+    }
+
+    // ══ Bin: the binaries by name, every kind and architecture on its lines (#2208) ═════════════
+
+    val BIN_STATES = listOf("apk" to "APK", "wasm" to "Wasm", "other" to "Other")
+
+    /** One release asset read as an artifact: [name] without extension and architecture, its [kind] (apk, wasm, ...) and [arch] (x86_64, arm64, ... or any). */
+    data class Artifact(val name: String, val kind: String, val arch: String, val repo: String, val tag: String, val size: Long, val updatedS: Long?, val file: String, val url: String)
+
+    private val ARCHES = listOf(
+        "x86_64" to listOf("x86_64", "x86-64", "amd64", "x64"), "arm64" to listOf("arm64-v8a", "arm64", "aarch64"),
+        "armv7" to listOf("armeabi-v7a", "armv7", "armhf"), "x86" to listOf("i686", "x86"), "universal" to listOf("universal"),
+    )
+    private val EXTENSIONS = listOf(".wasm.zip", ".tar.gz", ".apk", ".wasm", ".aar", ".deb", ".zip", ".tgz", ".appimage", ".exe", ".msi", ".dmg")
+
+    /** The kind of an asset file, null for a sidecar (checksum, source stamp, signature) that is not an artifact. */
+    fun artifactKind(file: String): String? {
+        val f = file.lowercase()
+        return when {
+            f.endsWith(".sha256") || f.endsWith(".source") || f.endsWith(".sig") || f.endsWith(".asc") || f.endsWith(".md5") -> null
+            f.endsWith(".apk") -> "apk"
+            f.endsWith(".wasm.zip") || f.endsWith(".wasm") -> "wasm"
+            f.endsWith(".aar") -> "aar"
+            f.endsWith(".deb") -> "deb"
+            f.endsWith(".tar.gz") || f.endsWith(".tgz") -> "tar"
+            f.endsWith(".zip") -> "zip"
+            f.endsWith(".appimage") -> "appimage"
+            f.endsWith(".exe") || f.endsWith(".msi") -> "windows"
+            f.endsWith(".dmg") -> "macos"
+            else -> "file"
+        }
+    }
+
+    private fun archToken(t: String) = Regex("(^|[^a-z0-9])${Regex.escape(t)}([^a-z0-9]|$)")
+
+    fun artifactArch(file: String): String {
+        val f = file.lowercase()
+        return ARCHES.firstOrNull { (_, ts) -> ts.any { archToken(it).containsMatchIn(f) } }?.first ?: "any"
+    }
+
+    fun artifactName(file: String): String {
+        var n = file
+        EXTENSIONS.firstOrNull { n.lowercase().endsWith(it) }?.let { n = n.dropLast(it.length) }
+        ARCHES.flatMap { it.second }.forEach { t -> n = n.replace(Regex("[-_.]?${Regex.escape(t)}(?=[^A-Za-z0-9]|$)", RegexOption.IGNORE_CASE), "") }
+        return n.trim('-', '_', '.').ifBlank { file }
+    }
+
+    fun artifacts(repo: String, rels: List<Rel>): List<Artifact> = rels.flatMap { r ->
+        r.assets.mapNotNull { a ->
+            val kind = artifactKind(a.name) ?: return@mapNotNull null
+            Artifact(artifactName(a.name), kind, artifactArch(a.name), repo, r.tag, a.size, a.updatedS, a.name, a.url)
+        }
+    }
+
+    fun binBoard(loaded: List<String>, reads: Map<String, Read>, now: Long): Board {
+        val nowS = now / 1000
+        val all = loaded.flatMap { repo -> artifacts(repo, parseReleases(repo, reads[releases(repo)]?.body).orEmpty()) }
+        // one line per kind and architecture: the newest asset of that name carries it
+        val rows = all.groupBy { it.name }.map { (name, items) ->
+            val newest = items.groupBy { it.kind to it.arch }.map { (_, v) -> v.maxByOrNull { it.updatedS ?: 0L }!! }.sortedWith(compareBy({ it.kind }, { it.arch }))
+            val kinds = newest.groupBy { it.kind }.map { (k, v) -> k + " " + v.map { it.arch }.distinct().joinToString(" ") }.joinToString(" · ")
+            val first = newest.first()
+            val state = when { newest.any { it.kind == "apk" } -> "apk"; newest.any { it.kind == "wasm" } -> "wasm"; else -> "other" }
+            val at = newest.maxOf { it.updatedS ?: 0L }
+            Row("bin:$name", first.repo, state, Tone.NONE, name, kinds, agoS(nowS, at), at,
+                listOf(Fact("Name", name), Fact("Repo", newest.map { it.repo }.distinct().joinToString(", ")), Fact("Kinds", newest.map { it.kind }.distinct().joinToString(", ")),
+                    Fact("Architectures", newest.map { it.arch }.distinct().joinToString(", "))),
+                listOf(Section("Artifacts", newest.map { a -> Line(Tone.NONE, "${a.kind}  ${a.arch}  ${OrchRegistries.size(a.size)}  ${a.tag}  ${dateTime(a.updatedS)}  ${a.file}", a.url) })),
+                url = first.url)
+        }.sortedBy { it.title.lowercase() }
+        val unread = loaded.filter { reads[releases(it)]?.body == null }
+        val note = if (unread.isEmpty()) "" else "releases not read yet: ${unread.joinToString(", ")}"
+        return Board("bin", "${rows.size} binaries, ${all.size} artifacts", BIN_STATES, rows, stamp(releaseSources(loaded), reads), note = note)
+    }
+
     // ══ Commits ════════════════════════════════════════════════════════════
 
     fun commitStates(): List<Pair<String, String>> = StoresPipeline.COMMIT_REPOS.map { it.removePrefix("cloudy-") to it.removePrefix("cloudy-").replaceFirstChar { c -> c.uppercase() } }

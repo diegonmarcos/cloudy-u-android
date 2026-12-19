@@ -354,6 +354,8 @@ class HealthPageFragment : KitComposeFragment() {
     }
 }
 
-/** #2206 the alert channels the declared layout puts under Network, Stores and Obsv (the catalogue's apps and websites post their own state through the prober). */
-internal fun postChannels(): List<HealthBoard.PostChannel> =
-    Alerts.parseBaked(Declarations.alertChannels, "").channels.filter { it.section != "apps" && it.section != "websites" && it.section != "infra" }.map { HealthBoard.PostChannel(it.name, it.section, it.group) }
+/** #2206 the alert channels the declared layout puts under Network, Stores and Obsv: the c3_* channels when the catalogue carries them, else the legacy topics the layout maps there (the apps and websites post their own state through the prober). */
+internal fun postChannels(): List<HealthBoard.PostChannel> {
+    val placed = Alerts.parseBaked(Declarations.alertChannels, "").channels.filter { it.section != "apps" && it.section != "websites" && it.section != "infra" }
+    return (placed.filter { it.kind == "c3-channel" }.ifEmpty { placed }).map { HealthBoard.PostChannel(it.name, it.section, it.group) }
+}

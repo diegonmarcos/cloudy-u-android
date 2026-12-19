@@ -69,7 +69,7 @@ class C3NavTest {
         assertEquals(Target("projects", "pj-wiki-modernsc_table"), C3Nav.resolve(nav, aliases, "lib_table"))
         assertEquals(Target("projects", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "lib"))
         assertEquals(Target("projects", "pj-wiki-modernsc_topology"), C3Nav.resolve(nav, aliases, "pj-lib"))
-        assertEquals("#2168 Agents is a group of Workflows", Target("stores", "stores_workflows"), C3Nav.resolve(nav, aliases, "agents"))
+        assertEquals("#2168 Agents is a group of the Builds page (#2208)", Target("stores", "stores_builds"), C3Nav.resolve(nav, aliases, "agents"))
         assertNull(C3Nav.resolve(nav, aliases, "nope"))
         assertNull(C3Nav.resolve(nav, aliases, ""))
         assertNull(C3Nav.resolve(nav, aliases, null))

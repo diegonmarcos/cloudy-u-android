@@ -224,10 +224,6 @@
    ],
    "mcp": []
   },
-  "stores/workflows/stores_containers": {
-   "api": [],
-   "mcp": []
-  },
   "stores/releases/stores_releases": {
    "api": [
     "/updates"
@@ -244,7 +240,7 @@
    ],
    "mcp": []
   },
-  "stores/releases/stores_release_topology": {
+  "stores/releases/stores_bin": {
    "api": [],
    "mcp": []
   },

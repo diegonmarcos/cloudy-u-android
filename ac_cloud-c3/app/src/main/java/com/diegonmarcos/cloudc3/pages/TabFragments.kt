@@ -67,8 +67,8 @@ class InfraFragment : PagedFragment() {
 
 /**
  * STORES (#2168) - TWO ROWS declared in build.json (`nav_mode: horizontal_two_rows` + `groups`) and drawn by the fleet's shared
- * [com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows] (see [PagedFragment]), never a row of this app's own: Workflows | Releases | Deployments, and under
- * them Workflows | Commits | Queues | Builds | Containers, Releases | Images | Topology, Deployments | History. Every page but Topology is one [StoresBoardFragment]
+ * [com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows] (see [PagedFragment]), never a row of this app's own: Pipeline | Releases | Deployments, and under
+ * them Commits | Actions | Queue | Builds, All | Images | Bin, Deployments | History (#2208). Every page but Topology is one [StoresBoardFragment]
  * (cache first, one header whose counts are the filters, rows, a detail sheet); the page ids are `stores_*`, the old ids (Apps, Home, Agents, Dagu, Drift, Installs, ...)
  * are ui.aliases.pages.
  */
@@ -76,14 +76,13 @@ class StoresFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.storesPages
     override fun section() = Declarations.nav.section("stores")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "stores_workflows" -> StoresBoardFragment.newInstance("workflows")
         "stores_commits" -> StoresBoardFragment.newInstance("commits")
+        "stores_workflows" -> StoresBoardFragment.newInstance("actions")   // #2208 Actions (the id stays: aliases and links)
         "stores_queues" -> StoresBoardFragment.newInstance("queues")
         "stores_builds" -> StoresBoardFragment.newInstance("builds")
-        "stores_containers" -> StoresBoardFragment.newInstance("containers")
         "stores_releases" -> StoresBoardFragment.newInstance("releases")
         "stores_images" -> StoresBoardFragment.newInstance("images")
-        "stores_release_topology" -> ReleaseTopologyFragment.newInstance()
+        "stores_bin" -> StoresBoardFragment.newInstance("bin")
         "stores_deployments" -> StoresBoardFragment.newInstance("deployments")
         "stores_deploy_history" -> StoresBoardFragment.newInstance("deploy_history")
         else -> null

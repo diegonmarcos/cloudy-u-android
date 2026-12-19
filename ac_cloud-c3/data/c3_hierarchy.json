@@ -3002,11 +3002,17 @@
    "children": [
     {
      "id": "workflows",
-     "label": "Workflows",
+     "label": "Pipeline",
      "children": [
       {
+       "id": "stores_commits",
+       "label": "Commits",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "stores_workflows",
-       "label": "Workflows",
+       "label": "Actions",
        "api": [
         "/workflows",
         "/workflows/gha",
@@ -3023,14 +3029,8 @@
        ]
       },
       {
-       "id": "stores_commits",
-       "label": "Commits",
-       "api": [],
-       "mcp": []
-      },
-      {
        "id": "stores_queues",
-       "label": "Queues",
+       "label": "Queue",
        "api": [],
        "mcp": []
       },
@@ -3041,12 +3041,6 @@
         "/ship/progress"
        ],
        "mcp": []
-      },
-      {
-       "id": "stores_containers",
-       "label": "Containers",
-       "api": [],
-       "mcp": []
       }
      ]
     },
@@ -3056,7 +3050,7 @@
      "children": [
       {
        "id": "stores_releases",
-       "label": "Releases",
+       "label": "All",
        "api": [
         "/updates"
        ],
@@ -3075,8 +3069,8 @@
        "mcp": []
       },
       {
-       "id": "stores_release_topology",
-       "label": "Topology",
+       "id": "stores_bin",
+       "label": "Bin",
        "api": [],
        "mcp": []
       }

@@ -77,30 +77,32 @@ class StoresBoardFragment : KitComposeFragment() {
         val pipelineRepos = remember { flow.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct() }
         val daguPrefs = remember { DaguPrefs(ctx) }
         val wfIn = StoresBoard.WorkflowsIn(pipelineRepos, flow, agents(), daguPrefs.isLoggedIn(), Declarations.containerProjects.repos.count { it.role == "repo" })
-        val shipLimit = when (page) { "builds" -> limit; "containers" -> 12; else -> 6 }
+        val shipLimit = when (page) { "builds" -> limit; else -> 6 }
         val shipKey = StoresBoard.ship(shipLimit)
         val loadedRepos = StoresNet.RELEASE_REPOS + extraRepos
 
         val keys: List<String> = when (page) {
             "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
+            "actions" -> StoresBoard.actionSources(wfIn).map { it.second }
             "commits" -> StoresPipeline.COMMIT_REPOS.map { StoresBoard.commits(it) } + shipKey + opened
             "queues" -> listOf(shipKey)
-            "builds" -> listOf(shipKey) + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())
-            "containers" -> listOf(shipKey)
+            "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
+            "bin" -> loadedRepos.map { StoresBoard.releases(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
             "deploy_history" -> listOf(StoresBoard.DEPLOYS) + vms.map { StoresBoard.hostHistory(it) }
             else -> emptyList()
         }
-        val live = page in setOf("queues", "builds", "containers")
+        val live = page in setOf("queues", "builds")
         LaunchedEffect(page, keys, isVisible) {
             StoresStore.prime(ctx, keys)
             if (!isVisible) return@LaunchedEffect
-            if (page in setOf("containers", "deployments", "images", "workflows")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
+            if (page in setOf("deployments", "images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
             if (live) {
+                if (page == "builds") StoresStore.refresh(ctx, keys, force = false)
                 while (true) {
-                    StoresStore.refresh(ctx, keys, force = true)
+                    StoresStore.refresh(ctx, if (page == "builds") listOf(shipKey) else keys, force = true)   // the GitHub reads of Builds are not forced every poll
                     val feed = StoresStore.reads[shipKey]?.body?.let { ShipProgress.parse(it) }
                     if (feed != null) runCatching { ShipNotifier.update(ctx, feed) }
                     delay(if (feed?.runs?.any { r -> r.jobs.any { it.state == "queued" || it.state == "running" } } == true) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS)
@@ -114,11 +116,18 @@ class StoresBoardFragment : KitComposeFragment() {
         val board = remember(page, reads, version, limit, older, extraRepos.size, feed) {
             when (page) {
                 "workflows" -> StoresBoard.workflows(wfIn, reads, now)
+                "actions" -> StoresBoard.actionsBoard(wfIn, reads, now)
                 "commits" -> StoresBoard.commitsBoard(reads, feed, now)
                 "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey)
-                "builds" -> StoresBoard.buildsBoard(feed, reads[shipKey], shipKey, reads[StoresBoard.SHIP_RUNS], now, older, limit)
-                "containers" -> StoresBoard.containersBoard(catalogue(), feed, reads[shipKey], shipKey, now)
+                "builds" -> {
+                    // #2208 the per-repo history that was Workflows, as it was, then the per-service Ship builds under it
+                    val moved = StoresBoard.workflows(wfIn, reads, now)
+                    val svc = StoresBoard.buildsBoard(feed, reads[shipKey], shipKey, reads[StoresBoard.SHIP_RUNS], now, older, limit)
+                    val asWorkflowState = mapOf("building" to "running", "queued" to "queued", "failed" to "failed", "pushed" to "success")
+                    moved.copy(page = "builds", headline = moved.headline + "  ·  " + svc.headline, rows = moved.rows + svc.rows.map { it.copy(group = "Service builds", state = asWorkflowState[it.state] ?: "idle") }, more = svc.more, note = svc.note)
+                }
                 "releases" -> StoresBoard.releasesBoard(loadedRepos, declaredRepos(), reads, phones, now)
+                "bin" -> StoresBoard.binBoard(loadedRepos, reads, now)
                 "images" -> {
                     val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
                     StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)

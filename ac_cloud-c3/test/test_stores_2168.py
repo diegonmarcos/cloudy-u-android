@@ -32,13 +32,16 @@ def text(p):
 
 
 WANT_GROUPS = [
-    ("workflows", "Workflows", [("stores_workflows", "Workflows"), ("stores_commits", "Commits"), ("stores_queues", "Queues"), ("stores_builds", "Builds"), ("stores_containers", "Containers")]),
-    ("releases", "Releases", [("stores_releases", "Releases"), ("stores_images", "Images"), ("stores_release_topology", "Topology")]),
+    ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
+    ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),
     ("deployments", "Deployments", [("stores_deployments", "Deployments"), ("stores_deploy_history", "History")]),
 ]
 BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt"]
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow", "FilterChips(", "ViewerSwitch(", "TabLayout")
 DELETED = ("stores_workflow_apps", "stores_home", "stores_agents")
+# #2208 pages that left Stores, and where their content is one tap away (section, page); their ids are aliases to it
+MOVED_OUT = {"stores_workflow_apps": ("ops", "ops_health_containers"), "stores_containers": ("ops", "ops_health_containers"), "stores_release_topology": ("topology", "topo_infra_release")}
+MOVED_OUT_DATASETS = {"release_topology"}
 
 
 def blank(src):
@@ -63,7 +66,7 @@ def nav_problems(bj):
     if st.get("nav_mode") != "horizontal_two_rows":
         bad.append("S1 nav_mode is %r, not horizontal_two_rows" % st.get("nav_mode"))
     if [(g["id"], g["label"], g["pages"]) for g in st.get("groups", [])] != [(i, l, [p for p, _ in ps]) for i, l, ps in WANT_GROUPS]:
-        bad.append("S1 the groups are not Workflows (Workflows Commits Queues Builds Containers), Releases (Releases Images Topology), Deployments (Deployments History)")
+        bad.append("S1 the groups are not Pipeline (Commits Actions Queue Builds), Releases (All Images Bin), Deployments (Deployments History)")
     top = {p["id"]: p for p in st.get("pages", [])}
     if list(top) != [p for _, _, ps in WANT_GROUPS for p, _ in ps]:
         bad.append("S1 the flat page list is %s" % list(top))
@@ -78,7 +81,7 @@ def nav_problems(bj):
         if d in top:
             bad.append("S1 the deleted page %s is declared again" % d)
     for p in st.get("pages", []):
-        if p.get("label") in ("Apps", "Home", "Agents", "Dagu", "Queue", "Workflow"):
+        if p.get("label") in ("Apps", "Home", "Agents", "Dagu", "Workflow"):
             bad.append("S1 a page is labelled %s" % p["label"])
     return bad
 
@@ -110,6 +113,11 @@ def alias_problems(bj, before):
         pid = p["id"]
         if pid in declared:
             continue
+        if pid in MOVED_OUT:
+            sec, page = MOVED_OUT[pid]
+            if al.get(pid) != "%s/%s" % (sec, page) or not any(q["id"] == page for s2 in bj["ui"]["sections"] if s2["id"] == sec for q in flat(s2.get("pages", []))):
+                bad.append("S3 %s left Stores: its alias is %r, not a declared %s/%s" % (pid, al.get(pid), sec, page))
+            continue
         tgt = al.get(pid)
         if tgt is None:
             bad.append("S3 %s is neither declared nor an alias" % pid)
@@ -120,11 +128,11 @@ def alias_problems(bj, before):
             bad.append("S3 %s was deleted by owner order but is declared" % d)
         if d not in al:
             bad.append("S3 the deleted page %s has no alias" % d)
-    want = {"stores_workflow_apps": "stores_containers", "stores_home": "stores_workflows", "stores_agents": "stores_workflows", "stores_dagu": "stores_workflows",
-            "stores_workflow": "stores_workflows", "stores_workflow_queue": "stores_queues", "stores_installs": "stores_deployments", "stores_deploys": "stores_deploy_history"}
+    want = {"stores_workflow_apps": "ops/ops_health_containers", "stores_home": "stores/stores_builds", "stores_agents": "stores/stores_builds", "stores_dagu": "stores/stores_workflows",
+            "stores_workflow": "stores/stores_workflows", "stores_workflow_queue": "stores/stores_queues", "stores_installs": "stores/stores_deployments", "stores_deploys": "stores/stores_deploy_history"}
     for k, v in want.items():
-        if al.get(k) != "stores/" + v:
-            bad.append("S3 alias %s is %r, not stores/%s" % (k, al.get(k), v))
+        if al.get(k) != v:
+            bad.append("S3 alias %s is %r, not %s" % (k, al.get(k), v))
     return bad
 
 
@@ -133,14 +141,18 @@ def parity_problems(bj, before, kt_text):
     st = stores(bj)
     pages = {p["id"]: p for p in st["pages"]}
     for f in before["fields"]:
-        if f["home"] not in pages:
+        if f["home"] in MOVED_OUT:
+            sec, page = MOVED_OUT[f["home"]]
+            if not any(q["id"] == page for s2 in bj["ui"]["sections"] if s2["id"] == sec for q in flat(s2.get("pages", []))):
+                bad.append("S4 field %r of %s: its new place %s/%s is not declared" % (f["field"], f["page"], sec, page))
+        elif f["home"] not in pages:
             bad.append("S4 field %r of %s: its page %s is not declared" % (f["field"], f["page"], f["home"]))
         if f["marker"] not in kt_text:
             bad.append("S4 field %r of %s (%s) is no longer carried: %r is gone from the boards" % (f["field"], f["page"], f["home"], f["marker"]))
     have = {d for p in st["pages"] for d in p.get("datasets", [])}
     for p in before["pages"]:
         for d in p["datasets"]:
-            if not any(n in have for n in before["dataset_map"][d]):
+            if d not in MOVED_OUT_DATASETS and not any(n in have for n in before["dataset_map"][d]):
                 bad.append("S4 the dataset %s of %s is declared nowhere" % (d, p["id"]))
     seen = {}
     for p in st["pages"]:
@@ -220,7 +232,7 @@ def main():
     m_bj(lambda s, c: s.__setitem__("nav_mode", "horizontal"), "nav", "the two-row mode is dropped")
     m_bj(lambda s, c: s["groups"].reverse(), "nav", "the top row order changes")
     m_bj(lambda s, c: s["groups"][0]["pages"].reverse(), "nav", "the second row order changes")
-    m_bj(lambda s, c: s["pages"][2].__setitem__("label", "Queue"), "nav", "Queues is labelled Queue")
+    m_bj(lambda s, c: s["pages"][2].__setitem__("label", "Waiting"), "nav", "Queue is labelled Waiting")
     m_bj(lambda s, c: s["pages"].append({"id": "stores_home", "label": "Home", "icon": "ic_home", "datasets": ["x"]}), "nav", "the deleted Home page is declared again")
     m_bj(lambda s, c: s["pages"][0].__setitem__("pages", [{"id": "x", "label": "X"}]), "nav", "a page nests pages")
     m_bj(lambda s, c: c["ui"]["aliases"]["pages"].pop("stores_home"), "alias", "the Home alias is dropped")
