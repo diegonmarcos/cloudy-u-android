@@ -87,4 +87,13 @@ class ListChips2204Test {
         val controls = src("inbox/ListViewControls.kt")
         assertTrue(controls.contains("MenuSectionTitle(fn.group.label)"))
     }
+
+    @Test fun `the chips are ONE sideways-scrolling row, Actions then a divider then Filters, filters as selectable chips`() {
+        val chips = src("inbox/ListChips.kt")
+        assertTrue(chips.contains("horizontalScroll(rememberScrollState())"))
+        assertTrue(chips.contains("VerticalDivider("))
+        assertTrue(chips.contains("AssistChip(onClick = { fn.run(actions) }"))
+        assertTrue(chips.contains("FilterChip(selected = fn.name in on"))
+        assertFalse("no second strip: the shared many-rows strip is not used for the chips", chips.contains("NavBarTopSecondRows("))
+    }
 }
