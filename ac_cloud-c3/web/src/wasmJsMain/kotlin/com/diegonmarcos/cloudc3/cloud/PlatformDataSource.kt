@@ -1,6 +1,10 @@
 package com.diegonmarcos.cloudc3.cloud
 
+import com.diegonmarcos.cloudc3.web.generated.Res
 import kotlinx.coroutines.await
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.js.JsString
 import kotlin.js.Promise
 
@@ -8,19 +12,25 @@ import kotlin.js.Promise
 private external fun fetchText(url: String): Promise<JsString>
 
 /**
- * #2203 the wasm source of [C3Data]: each document is read from the declared fleet route (the C3 API base in
- * build.json::ui.c3_ops, path per document) before the first frame, then served to the shared models synchronously.
+ * #2207 the wasm source of [C3Data]: every document the shared pages read by name ([C3Doc]) comes from the bundle the page's build wrote (c3-docs.json,
+ * web/build.gradle.kts genDocs: the same build.json parts and data files app/build.gradle bakes into BuildConfig, so the two targets read the same text), preloaded
+ * before the first frame. [refreshContainers] then replaces the baked containers document with the live one from the declared fleet route, as the Android app does.
  */
 object WasmC3Data : C3DataSource {
-    /** The route each document comes from: the same paths the Android app asks (ContainersSource.refresh). */
-    private val routes = mapOf(C3Doc.CONTAINERS_DECLARED to "/configs/containers")
-    private val loaded = HashMap<C3Doc, String>()
+    private val loaded = HashMap<String, String>()
 
-    suspend fun preload(base: String) {
-        for ((doc, path) in routes) loaded[doc] = fetchText(base.trimEnd('/') + path).await<JsString>().toString()
+    suspend fun preload() {
+        val all = Json.parseToJsonElement(Res.readBytes("files/c3-docs.json").decodeToString()).jsonObject
+        for ((k, v) in all) loaded[k] = v.jsonPrimitive.content
     }
 
-    override fun document(doc: C3Doc): String = loaded[doc] ?: error("$doc was not preloaded from its declared route")
+    /** The live containers document (c3-infra-api GET /configs/containers over [base], build.json::ui.c3_ops.base_url); a failure keeps the baked one. */
+    suspend fun refreshContainers(base: String) {
+        runCatching { fetchText(base.trimEnd('/') + "/configs/containers").await<JsString>().toString() }
+            .onSuccess { loaded[C3Doc.CONTAINERS_DECLARED.name] = it }
+    }
+
+    override fun document(doc: C3Doc): String = loaded[doc.name] ?: error("$doc was not preloaded from the page's document bundle")
 }
 
 fun platformDataSource(): C3DataSource = WasmC3Data

@@ -69,6 +69,7 @@ private fun parseNav(text: String): NavDecl {
 private fun NavScreen() {
     var nav by remember { mutableStateOf<NavDecl?>(null) }
     LaunchedEffect(Unit) {
+        com.diegonmarcos.cloudc3.cloud.WasmC3Data.preload()
         nav = parseNav(Res.readBytes("files/c3-nav.json").decodeToString())
     }
     val decl = nav

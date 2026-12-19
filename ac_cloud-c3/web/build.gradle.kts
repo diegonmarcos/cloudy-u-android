@@ -32,8 +32,60 @@ val genNav by tasks.registering {
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }
 }
+// #2207 every document the shared pages read by name (C3Doc), built the way app/build.gradle bakes them into BuildConfig: the ui.* parts of build.json as
+// JsonOutput text, the data/*.json files as they are, the two composites (orch_flow + ci_taxonomy, container_projects + container_lifecycle).
+// One bundle (c3-docs.json: C3Doc name -> text) that the wasm PlatformDataSource preloads before the first frame.
+val docsJson = layout.buildDirectory.file("generated/c3-docs/c3-docs.json")
+val genDocs by tasks.registering {
+    val build = rootProject.file("../build.json")
+    val data = rootProject.file("../data")
+    inputs.file(build)
+    inputs.dir(data)
+    outputs.file(docsJson)
+    doLast {
+        val slurp = JsonSlurper()
+        val ui = (slurp.parse(build) as Map<*, *>)["ui"] as Map<*, *>
+        fun text(name: String) = java.io.File(data, name).also { check(it.exists()) { "missing data/$name" } }.readText()
+        fun obj(name: String) = slurp.parse(java.io.File(data, name))
+        fun plus(a: Any?, b: Map<String, Any?>): Any? = LinkedHashMap<String, Any?>((a as Map<String, Any?>) + b)
+        val c3Ops = ui["c3_ops"] as Map<*, *>?
+        val docs = linkedMapOf<String, String>(
+            "UI_SECTIONS" to JsonOutput.toJson(ui["sections"] ?: emptyList<Any>()),
+            "UI_BOTTOM_NAV" to ((ui["bottom_nav"] ?: emptyList<Any>()) as List<*>).joinToString(","),
+            "UI_DEFAULT_SECTION" to (ui["default_section"] ?: "").toString(),
+            "UI_ICON_DEFAULT" to (ui["icon_default"] ?: "stack").toString(),
+            "UI_EXTERNAL_APPS" to JsonOutput.toJson(ui["external_apps"] ?: emptyList<Any>()),
+            "UI_ALIASES" to JsonOutput.toJson(ui["aliases"] ?: emptyMap<String, Any>()),
+            "UI_HOME" to JsonOutput.toJson(ui["home"] ?: emptyMap<String, Any>()),
+            "UI_APPS_PAGE" to JsonOutput.toJson(ui["apps_page"] ?: emptyMap<String, Any>()),
+            "UI_TOPOLOGY" to JsonOutput.toJson(ui["topology"] ?: emptyMap<String, Any>()),
+            "UI_PRIVATE_SOURCES" to JsonOutput.toJson(ui["private_sources"] ?: emptyMap<String, Any>()),
+            "C3_OPS_BASE_URL" to ((c3Ops?.get("base_url") ?: "").toString()),
+            "INFRA_SLICE" to text("infra_slice.json"),
+            "ROUTES" to text("routes.json"),
+            "DECLARATIONS" to text("declarations.json"),
+            "CONTAINERS_DECLARED" to text("containers_declared.json"),
+            "FLEET_SLICE" to text("fleet_slice.json"),
+            "PUBLIC_IDENTITIES" to text("public_identities.json"),
+            "API_PROVIDERS" to text("api_providers.json"),
+            "OPS_MAPS" to text("ops_maps.json"),
+            "ALERT_CHANNELS" to text("alert_channels.json"),
+            "TESTS_DECLARED" to text("tests_declared.json"),
+            "ORCH_FLOW" to JsonOutput.toJson(plus(obj("orch_flow.json"), mapOf("ci_taxonomy" to obj("ci_taxonomy.json")))),
+            "MAIL_STACK" to text("mail_stack.json"),
+            "MESH_JSON" to text("mesh.json"),
+            "VPN_FRAMEWORK" to text("vpn_framework.json"),
+            "ROUTING_DECL" to text("routing_decl.json"),
+            "MESH_PEERS" to text("mesh_peers.json"),
+            "CONTAINER_PROJECTS" to JsonOutput.toJson(plus(obj("container_projects.json"), mapOf("lifecycle" to obj("container_lifecycle.json")))),
+            "REPOS_DECLARED" to text("repos_declared.json"),
+        )
+        docsJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(docs))
+    }
+}
 val copyNav by tasks.registering(Copy::class) {
     from(genNav)
+    from(genDocs)
     into(navResources.map { it.dir("files") })
 }
 
