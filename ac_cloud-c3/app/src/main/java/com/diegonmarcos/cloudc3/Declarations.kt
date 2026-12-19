@@ -3,23 +3,25 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
-import com.diegonmarcos.superapp.bottomnav.TopBarDecl
+import com.diegonmarcos.cloudc3.cloud.C3Data
+import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.cloudc3.pages.FleetModel
 import com.diegonmarcos.cloudc3.pages.RoutesTableModel
 import com.diegonmarcos.cloudc3.pages.TopologyModel
-import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * #648 THE ONE reader of the build-time declarations. app/build.gradle bakes every
  * declarative list this app renders — build.json::ui (bottom_nav + sections +
  * default_section, external_apps) — into BuildConfig; this file decodes each ONCE into
- * typed models and nothing else touches a BuildConfig blob.
+ * typed models and nothing else touches a BuildConfig blob. #2207 it reads them by name through C3Data (C3Doc), so it is shared with the wasm page.
  *
  * #868 the navigation is libs:bottomnav's [NavDecl]: ui.bottom_nav picks the bar's
  * sections, each section's `pages` are the strip PageTabsView draws over it. The
@@ -64,11 +66,11 @@ object Declarations {
 
     /** THE navigation declaration (#868): ui.bottom_nav + ui.sections + ui.default_section. */
     val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64.joinToString(""), BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        runCatching { NavDecl.parse(doc(C3Doc.UI_SECTIONS), doc(C3Doc.UI_BOTTOM_NAV), doc(C3Doc.UI_DEFAULT_SECTION)) }.getOrDefault(NavDecl.EMPTY)
     }
 
     /** #2105 ui.sections as JSON, for the pages that declare more than nav (Obsv > Analytics: its views, sources and headline KPIs). */
-    val uiSectionsJson: JsonElement? by lazy { element(decodeChunks(BuildConfig.UI_SECTIONS_B64)) }
+    val uiSectionsJson: JsonElement? by lazy { element(doc(C3Doc.UI_SECTIONS)) }
 
     /** The bar's sections, in DECLARED ORDER — the order is load-bearing, it IS the nav order. */
     val tabs: List<NavSection> get() = nav.bottomSections()
@@ -77,8 +79,8 @@ object Declarations {
     /** A section's declared pages — the strip PageTabsView draws over it. */
     fun pages(sectionId: String): List<NavPage> = nav.section(sectionId)?.pages.orEmpty()
 
-    val iconDefault: String get() = BuildConfig.UI_ICON_DEFAULT
-    val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(decode(BuildConfig.UI_EXTERNAL_APPS_B64)) }
+    val iconDefault: String get() = doc(C3Doc.UI_ICON_DEFAULT)
+    val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(doc(C3Doc.UI_EXTERNAL_APPS)) }
     val infraPages: List<NavPage> get() = pages("infra")
     val storesPages: List<NavPage> get() = pages("stores")
     val configsPages: List<NavPage> get() = pages("configs")
@@ -127,89 +129,87 @@ object Declarations {
     /** #2047 Topo's pages (Network > VPN > Topo, the former Ops > Network): the pages below the declared page `net`. */
     val topoPages: List<NavPage> get() = nav.section("network")?.allPages()?.firstOrNull { it.id == "net" }?.pages.orEmpty()
 
-    /** ui.top_bar (libs:bottomnav TopBarDecl): the shared first row. Null = the app declares none. */
-    val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }
 
     /** ui.aliases: ids that moved keep working ([C3Nav.resolve]). */
-    val aliases: Aliases by lazy { parseAliases(decode(BuildConfig.UI_ALIASES_B64)) }
+    val aliases: Aliases by lazy { parseAliases(doc(C3Doc.UI_ALIASES)) }
 
     /** ui.home (#1969): which live source feeds each Home row; the rows come from the nav declaration. */
-    val home: com.diegonmarcos.cloudc3.pages.HomeLive.Decl by lazy { com.diegonmarcos.cloudc3.pages.HomeLive.parse(decode(BuildConfig.UI_HOME_B64)) }
+    val home: com.diegonmarcos.cloudc3.pages.HomeLive.Decl by lazy { com.diegonmarcos.cloudc3.pages.HomeLive.parse(doc(C3Doc.UI_HOME)) }
 
     /** The Containers > Table rows: data/infra_slice.json::routes. */
-    val routes: List<RoutesTableModel.Row> by lazy { RoutesTableModel.parse(element(decodeChunks(BuildConfig.ROUTES_B64))) }
+    val routes: List<RoutesTableModel.Row> by lazy { RoutesTableModel.parse(element(doc(C3Doc.ROUTES))) }
 
     /** Per-container declarations for the Table's More page (data/declarations.json), keyed by container name. */
-    val declarations: JsonObject by lazy { element(decodeChunks(BuildConfig.DECLARATIONS_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val declarations: JsonObject by lazy { element(doc(C3Doc.DECLARATIONS)) as? JsonObject ?: JsonObject(emptyMap()) }
 
     /** A blob baked as base64 chunks (see app/build.gradle chunkedB64): join, then decode. */
     fun decodeChunks(chunks: Array<String>): String = decode(chunks.joinToString(""))
 
     /** ui.apps_page (the Services/Tools declaration) and the derived data/infra_slice.json. */
-    val appsCatalog: AppsCatalog.Decl by lazy { AppsCatalog.parse(decode(BuildConfig.UI_APPS_PAGE_B64)) }
+    val appsCatalog: AppsCatalog.Decl by lazy { AppsCatalog.parse(doc(C3Doc.UI_APPS_PAGE)) }
     /** ui.topology: the Ops section's five views (grouping key, metric, question, what no endpoint provides). */
-    val topology: TopologyModel.Decl by lazy { TopologyModel.parseDecl(decode(BuildConfig.UI_TOPOLOGY_B64)) }
-    val infraSlice: JsonObject by lazy { element(decode(BuildConfig.INFRA_SLICE_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
-    val opsBaseUrl: String get() = BuildConfig.C3_OPS_BASE_URL
+    val topology: TopologyModel.Decl by lazy { TopologyModel.parseDecl(doc(C3Doc.UI_TOPOLOGY)) }
+    val infraSlice: JsonObject by lazy { element(doc(C3Doc.INFRA_SLICE)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val opsBaseUrl: String get() = doc(C3Doc.C3_OPS_BASE_URL)
 
     /** The Infra section's data: data/fleet_slice.json, derived by data/gen_fleet_slice.py from the fleet's own declarations. */
-    val fleet: FleetModel.Slice by lazy { FleetModel.parse(decodeChunks(BuildConfig.FLEET_SLICE_B64)) }
+    val fleet: FleetModel.Slice by lazy { FleetModel.parse(doc(C3Doc.FLEET_SLICE)) }
 
     /** ui.private_sources (build.json): WHERE the owner's private data lives; the content is never baked (pages/PrivateData.kt). */
     val privateSources: Map<String, com.diegonmarcos.cloudc3.pages.PrivateData.Source> by lazy {
-        com.diegonmarcos.cloudc3.pages.PrivateData.parseSources(decode(BuildConfig.UI_PRIVATE_SOURCES_B64))
+        com.diegonmarcos.cloudc3.pages.PrivateData.parseSources(doc(C3Doc.UI_PRIVATE_SOURCES))
     }
 
     /** data/public_identities.json: the owner's public email addresses, declared directly (the private source can add to them). */
     val publicIdentities: List<com.diegonmarcos.cloudc3.pages.PrivateData.Identity> by lazy {
-        com.diegonmarcos.cloudc3.pages.PrivateData.parseIdentities(decode(BuildConfig.PUBLIC_IDENTITIES_B64))
+        com.diegonmarcos.cloudc3.pages.PrivateData.parseIdentities(doc(C3Doc.PUBLIC_IDENTITIES))
     }
 
     /** data/api_providers.json (#1471): the third-party API providers of Infra > APIs, with secret NAMES only. */
     val apiProviders: com.diegonmarcos.cloudc3.pages.ApiProviders.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.ApiProviders.parse(decodeChunks(BuildConfig.API_PROVIDERS_B64))
+        com.diegonmarcos.cloudc3.pages.ApiProviders.parse(doc(C3Doc.API_PROVIDERS))
     }
 
     /** data/api_providers.json::fleet_endpoints (#1718): the fleet services with their public and mesh URLs, Infra > APIs > C3 Endpoints. */
     val fleetEndpoints: com.diegonmarcos.cloudc3.pages.FleetEndpoints.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.FleetEndpoints.parse(decodeChunks(BuildConfig.API_PROVIDERS_B64))
+        com.diegonmarcos.cloudc3.pages.FleetEndpoints.parse(doc(C3Doc.API_PROVIDERS))
     }
 
     /** data/api_providers.json::mcp_catalogue (#1725): the C3 MCP servers, their tools and c3-api routes, Infra > APIs > C3 MCP. */
     val c3Mcp: com.diegonmarcos.cloudc3.pages.C3Mcp.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.C3Mcp.parse(decodeChunks(BuildConfig.API_PROVIDERS_B64))
+        com.diegonmarcos.cloudc3.pages.C3Mcp.parse(doc(C3Doc.API_PROVIDERS))
     }
 
     /** data/orch_flow.json (#1954): the Stores > Home pipeline stages and pipelines. */
     /** #2210 Group > Category of every declared action, from the CI taxonomy baked inside the orch-flow blob. */
     val ciTaxonomy: com.diegonmarcos.cloudc3.pages.ActionTaxonomy.Taxonomy by lazy {
-        com.diegonmarcos.cloudc3.pages.ActionTaxonomy.parse(runCatching { (element(decode(BuildConfig.ORCH_FLOW_B64)) as? JsonObject)?.get("ci_taxonomy")?.toString() }.getOrNull())
+        com.diegonmarcos.cloudc3.pages.ActionTaxonomy.parse(runCatching { (element(doc(C3Doc.ORCH_FLOW)) as? JsonObject)?.get("ci_taxonomy")?.toString() }.getOrNull())
     }
-    val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl by lazy { com.diegonmarcos.cloudc3.pages.OrchFlow.parse(decode(BuildConfig.ORCH_FLOW_B64)) }
+    val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl by lazy { com.diegonmarcos.cloudc3.pages.OrchFlow.parse(doc(C3Doc.ORCH_FLOW)) }
 
     /** data/ops_maps.json (#1480): the Ops maps, and the wg-mesh snapshot (data/mesh.json) the Network map reads. */
-    val opsMaps: JsonObject by lazy { element(decodeChunks(BuildConfig.OPS_MAPS_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val opsMaps: JsonObject by lazy { element(doc(C3Doc.OPS_MAPS)) as? JsonObject ?: JsonObject(emptyMap()) }
     /** #2119 the alert channel catalogue (data/alert_channels.json, generated in cloudy-u-containers), Obsv > Alerts' fallback. */
-    val alertChannels: JsonObject? by lazy { element(decodeChunks(BuildConfig.ALERT_CHANNELS_B64)) as? JsonObject }
+    val alertChannels: JsonObject? by lazy { element(doc(C3Doc.ALERT_CHANNELS)) as? JsonObject }
     /** #2152 data/tests_declared.json: every declared test (scripts, workflows, API suites) Health > Tests lists. */
-    val testsDeclared: JsonObject by lazy { element(decodeChunks(BuildConfig.TESTS_DECLARED_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val testsDeclared: JsonObject by lazy { element(doc(C3Doc.TESTS_DECLARED)) as? JsonObject ?: JsonObject(emptyMap()) }
     /** data/mail_stack.json (#1926): the Ops > Mail tables and the two declared topologies with their probe bindings. */
     val mailStack: com.diegonmarcos.cloudc3.pages.MailStack.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.MailStack.parseDecl(decode(BuildConfig.MAIL_STACK_B64))
+        com.diegonmarcos.cloudc3.pages.MailStack.parseDecl(doc(C3Doc.MAIL_STACK))
     }
-    val meshJson: JsonObject by lazy { element(decode(BuildConfig.MESH_JSON_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val meshJson: JsonObject by lazy { element(doc(C3Doc.MESH_JSON)) as? JsonObject ?: JsonObject(emptyMap()) }
     /** data/vpn_framework.json (#2015, generated by data/gen_vpn_framework.py): the 3-tier VPN framework Network > VPN renders. */
-    val vpnFramework: JsonObject by lazy { element(decodeChunks(BuildConfig.VPN_FRAMEWORK_B64)) as? JsonObject ?: JsonObject(emptyMap()) }
+    val vpnFramework: JsonObject by lazy { element(doc(C3Doc.VPN_FRAMEWORK)) as? JsonObject ?: JsonObject(emptyMap()) }
 
     /** data/routing_decl.json (#2167, generated by data/gen_routing_decl.py): the DNS and Caddy declarations Network > Routing shows and stages edits against. */
-    val routingDecl: com.diegonmarcos.cloudc3.pages.DeclEdit.Decl by lazy { com.diegonmarcos.cloudc3.pages.DeclEdit.parse(decodeChunks(BuildConfig.ROUTING_DECL_B64)) }
+    val routingDecl: com.diegonmarcos.cloudc3.pages.DeclEdit.Decl by lazy { com.diegonmarcos.cloudc3.pages.DeclEdit.parse(doc(C3Doc.ROUTING_DECL)) }
 
     /** data/mesh_peers.json (#2167): the mesh peer SoT mirror, read through [com.diegonmarcos.cloudc3.pages.VpnPeers] (the one provider of Network > VPN > Peers). */
-    val meshPeers: com.diegonmarcos.cloudc3.pages.VpnPeers.Decl by lazy { com.diegonmarcos.cloudc3.pages.VpnPeers.parse(decodeChunks(BuildConfig.MESH_PEERS_B64)) }
+    val meshPeers: com.diegonmarcos.cloudc3.pages.VpnPeers.Decl by lazy { com.diegonmarcos.cloudc3.pages.VpnPeers.parse(doc(C3Doc.MESH_PEERS)) }
 
     /** data/container_projects.json: which project each container belongs to (Containers sub-pages). */
     val containerProjects: com.diegonmarcos.cloudc3.pages.ContainerProjects.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.ContainerProjects.parse(decode(BuildConfig.CONTAINER_PROJECTS_B64), decode(BuildConfig.REPOS_DECLARED_B64)).let { d ->
+        com.diegonmarcos.cloudc3.pages.ContainerProjects.parse(doc(C3Doc.CONTAINER_PROJECTS), doc(C3Doc.REPOS_DECLARED)).let { d ->
             d.copy(hostIds = com.diegonmarcos.cloudc3.pages.ContainerHosts.derive(fleet, com.diegonmarcos.cloudc3.pages.ContainersSource.bundled, d.vm.hostOrder).map { it.id })  // #1971 derived, not typed
         }
     }
@@ -225,8 +225,12 @@ object Declarations {
 
     // ── parsing ───────────────────────────────────────────────────────────
 
+    /** #2207 one document by name from the platform source (the Android build bakes them, the wasm page reads them from its declared routes). */
+    private fun doc(d: C3Doc): String = C3Data.document(d)
+
+    @OptIn(ExperimentalEncodingApi::class)
     fun decode(b64: String): String =
-        if (b64.isBlank()) "" else runCatching { String(Base64.getDecoder().decode(b64), Charsets.UTF_8) }.getOrDefault("")
+        if (b64.isBlank()) "" else runCatching { Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(b64.filterNot { it.isWhitespace() }).decodeToString() }.getOrDefault("")
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

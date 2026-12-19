@@ -54,7 +54,7 @@ if not all(re.search(r'^\s*"%s" -> (if \(parentId == HealthBoard\.PARENT\) Healt
    or re.search(r"Color\(0x|FontFamily\.Monospace", sc):
     bad.append("A5 the Alerts sub-pages are not dispatched to AlertsFragment, or the page does not draw with libs:ops components only")
 g = open(os.path.join(app, "app/build.gradle")).read()
-d = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")).read()
+d = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")).read() + open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt")).read()   # #2207 Declarations asks C3Doc, the Android source decodes the BuildConfig blob
 if 'buildConfigField "String[]", "ALERT_CHANNELS_B64", alertChannelsB64Array' not in g or "BuildConfig.ALERT_CHANNELS_B64" not in d:
     bad.append("A6 the catalogue copy is not baked and decoded")
 feed = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")).read() if os.path.exists(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")) else ""
@@ -74,10 +74,10 @@ if check "$A" "$R/aa_cloud-superapp/data/constellation-fleet.json"; then echo " 
 
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mutate() {  # name, python edit over the copy at $T/app (+ $T/fleet.json)
-  rm -rf "$T/app" && mkdir -p "$T/app/data" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages"
+  rm -rf "$T/app" && mkdir -p "$T/app/data" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud"
   cp "$A/data/alert_channels.json" "$T/app/data/"; cp "$A/build.json" "$A/app/build.gradle" "$T/app/" 2>/dev/null
   mkdir -p "$T/app/app" && cp "$A/app/build.gradle" "$T/app/app/build.gradle"
-  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"
+  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"; cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud/"
   cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
   cp "$R/aa_cloud-superapp/data/constellation-fleet.json" "$T/fleet.json"
   python3 - "$T" <<PY

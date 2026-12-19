@@ -46,7 +46,7 @@ fun C3Chrome(
     onAccount: () -> Unit,
     onConfigs: () -> Unit,
     aiPanel: @Composable (close: () -> Unit) -> Unit,
-    decl: TopBarDecl? = Declarations.topBar,
+    decl: TopBarDecl? = C3AndroidDecl.topBar,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {

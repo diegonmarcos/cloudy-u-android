@@ -187,7 +187,7 @@ bad = []
 gradle = open(app + "/app/build.gradle", encoding="utf-8").read()
 if not re.search(r'buildConfigField\s+"String\[\]",\s*"FLEET_SLICE_B64"', gradle): bad.append("app/build.gradle never bakes FLEET_SLICE_B64 - the five pages would decode an empty slice (#276)")
 if "fleet_slice.json" not in gradle: bad.append("app/build.gradle does not read data/fleet_slice.json")
-if "BuildConfig.FLEET_SLICE_B64" not in open(rel + "/Declarations.kt", encoding="utf-8").read(): bad.append("Declarations.fleet does not decode BuildConfig.FLEET_SLICE_B64")
+if "BuildConfig.FLEET_SLICE_B64" not in open(rel + "/cloud/PlatformDataSource.kt", encoding="utf-8").read() or "C3Doc.FLEET_SLICE" not in open(rel + "/Declarations.kt", encoding="utf-8").read(): bad.append("Declarations.fleet does not decode BuildConfig.FLEET_SLICE_B64")
 sl = json.load(open(app + "/data/fleet_slice.json", encoding="utf-8"))
 if sl.get("_meta", {}).get("generated_by") != "data/gen_fleet_slice.py": bad.append("fleet_slice.json does not name its generator")
 for k in ("providers", "vms", "serverless", "electronics", "domains"):

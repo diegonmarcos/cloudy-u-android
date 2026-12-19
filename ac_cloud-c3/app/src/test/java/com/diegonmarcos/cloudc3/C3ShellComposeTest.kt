@@ -79,7 +79,7 @@ class C3ShellComposeTest {
 
     @Test
     fun `the first row is the shared top bar, declared in build json`() {
-        val decl = Declarations.topBar
+        val decl = C3AndroidDecl.topBar
         assertTrue("ui.top_bar must be baked", decl != null)
         assertTrue(decl!!.drawer && decl.ai)
         assertEquals(listOf("account", "configs"), decl.settings)

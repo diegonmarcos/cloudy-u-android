@@ -6,7 +6,38 @@ package com.diegonmarcos.cloudc3.cloud
  * found through [platformDataSource]: this app declares it in PlatformDataSource.kt (BuildConfig), the wasm page
  * declares the same function in web/src/wasmJsMain (the declared fleet routes, data/routing_decl.json).
  */
-enum class C3Doc { CONTAINERS_DECLARED }
+/** [text] of every document is the DECODED text (the build-time documents of app/build.gradle, or what the wasm page reads from its declared route). */
+enum class C3Doc {
+    CONTAINERS_DECLARED,
+    UI_SECTIONS,
+    UI_BOTTOM_NAV,
+    UI_DEFAULT_SECTION,
+    UI_ICON_DEFAULT,
+    UI_EXTERNAL_APPS,
+    UI_ALIASES,
+    UI_HOME,
+    ROUTES,
+    DECLARATIONS,
+    UI_APPS_PAGE,
+    UI_TOPOLOGY,
+    INFRA_SLICE,
+    C3_OPS_BASE_URL,
+    FLEET_SLICE,
+    UI_PRIVATE_SOURCES,
+    PUBLIC_IDENTITIES,
+    API_PROVIDERS,
+    ORCH_FLOW,
+    OPS_MAPS,
+    ALERT_CHANNELS,
+    TESTS_DECLARED,
+    MAIL_STACK,
+    MESH_JSON,
+    VPN_FRAMEWORK,
+    ROUTING_DECL,
+    MESH_PEERS,
+    CONTAINER_PROJECTS,
+    REPOS_DECLARED,
+}
 
 interface C3DataSource {
     /** The document's JSON text. */
