@@ -507,8 +507,12 @@ def cloudRootfsAssetsDir = file("$projectDir/src/main/assets/${cloudRootfs.asset
 def cloudRootfsId = {
     def digest = java.security.MessageDigest.getInstance("SHA-256")
     cloudRootfsArtifact.identity_files.each { rel ->
-        def f = file("$projectDir/../$rel")
-        if (!f.isFile()) throw new GradleException("rootfs.json::artifact.identity_files names ${rel}, which does not exist")
+        def file = file("$projectDir/../$rel")
+        // #2178 a symlink counts by its TARGET PATH (git, and cloud-android-fleet-manifest-guard.py::_content_address that versions the fleet row);
+        // `.bytes` would follow the link and the build would derive another address than the row carries.
+        def link = java.nio.file.Files.isSymbolicLink(file.toPath())
+        def f = link ? [bytes: java.nio.file.Files.readSymbolicLink(file.toPath()).toString().getBytes("UTF-8")] : file
+        if (!link && !file.isFile()) throw new GradleException("rootfs.json::artifact.identity_files names ${rel}, which does not exist")
         digest.update(java.security.MessageDigest.getInstance("SHA-256").digest(f.bytes))
     }
     return digest.digest().encodeHex().toString().substring(0, 12)
