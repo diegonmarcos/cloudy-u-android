@@ -75,5 +75,20 @@ open(p,'w').write(s)
 PY
 expect red "real tree, $ship cancels in progress"
 
+# the dispatched nav walk is grouped per `apps` input: an unrelated push never cancels it, a newer dispatch of the same apps does
+python3 - "$ROOT/.github/workflows/test-nav-runtime.yml" <<'PY' && ok "the nav runtime walk's group is per dispatched apps (push runs keep the ref group)" || fail "the nav runtime walk group does not separate dispatched apps from pushes"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1]))
+g = d["concurrency"]["group"]
+sys.exit(0 if ("inputs.apps" in g and "workflow_dispatch" in g and "github.ref" in g and d["concurrency"]["cancel-in-progress"] is True) else 1)
+PY
+cp "$ROOT/.github/workflows/test-nav-runtime.yml" "$T/.github/workflows/test-nav-runtime.yml"
+sed -i "s/format('dispatch-{0}', inputs.apps)/format('dispatch-{0}', github.ref)/" "$T/.github/workflows/test-nav-runtime.yml"
+python3 - "$T/.github/workflows/test-nav-runtime.yml" <<'PY' && fail "mutant: a dispatch group keyed by ref stayed accepted" || ok "mutant: a dispatch group keyed by ref (killed by any push) is caught"
+import sys, yaml
+g = yaml.safe_load(open(sys.argv[1]))["concurrency"]["group"]
+sys.exit(0 if "inputs.apps" in g else 1)
+PY
+
 [ "$FAILURES" -eq 0 ] && { echo "cancel-superseded-guard.test: all green"; exit 0; }
 echo "cancel-superseded-guard.test: $FAILURES failure(s)"; exit 1

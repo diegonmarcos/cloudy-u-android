@@ -67,8 +67,10 @@ permissions:
 # matrix and the queue starved the account's hosted runners for hours (#1198).
 # A manual dispatch gets its own group (run_id) and is never cancelled by a push.
 # A newer push to the same ref supersedes this check run: the older commit's run is cancelled, so waiting runs never starve the runner pool.
+# A DISPATCHED walk (one app, e.g. ac_cloud-mail: 9-18 minutes) has its own group per `apps` input: it is cancelled only by a newer
+# dispatch of the same apps, never by an unrelated push (runs 50471876557, 50472808065, 50460008615, 50461521252 were killed by pushes).
 concurrency:
-  group: test-nav-runtime-${{ github.ref }}
+  group: test-nav-runtime-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.apps) || format('push-{0}', github.ref) }}
   cancel-in-progress: true
 
 jobs:

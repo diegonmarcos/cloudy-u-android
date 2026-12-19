@@ -660,6 +660,21 @@ def main():
                 gap("P5 no applicationId, so the app has no key in %s" % DATASET_REL)
             elif perms_ok:
                 dataset[pkg] = entry_of(perms)
+            # #2178 companion library APKs the app ships (release.companions[]: the rootfs wrappers): each is a real declaration
+            # keyed by its own package, with NO grants, a stated why, and a manifest that must really request nothing.
+            for c in (perms.get("companions") or []) if perms_ok else []:
+                cpkg, cwhy, cdir = c.get("package"), c.get("why"), c.get("module_dir")
+                if not cpkg or not cwhy or not cdir:
+                    gap("P5 perms.companions entry needs package, module_dir and why: %r" % (c,))
+                    continue
+                cman = os.path.join(app_dir, cdir, "src/main/AndroidManifest.xml")
+                cperms = manifest_perms(read(cman))[0] if os.path.exists(cman) else None
+                if cperms is None:
+                    gap("P5 companion %s: no manifest at %s" % (cpkg, os.path.relpath(cman, ROOT)))
+                elif cperms:
+                    gap("P5 companion %s declares no grants but %s requests %s" % (cpkg, os.path.relpath(cman, ROOT), ", ".join(sorted(cperms))))
+                else:
+                    dataset[cpkg] = {"needs": [], "first_run": "libs:perms", "helpers": [], "why": cwhy}
         gen = ((bj.get("ui") or {}).get("general") or {}).get("perms")
         if isinstance(gen, list):
             listed = {p for e in gen for p in e.get("permissions", [])}
