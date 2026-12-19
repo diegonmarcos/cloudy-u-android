@@ -14,8 +14,8 @@ import kotlinx.serialization.json.put
  * #2201 the Stores GitHub reads (commits, every release with every asset, runs) go through git-proxy-api over its declared mesh URL
  * (data/api_providers.json fleet_endpoints id git-proxy-api; the mesh needs no token), never anonymous api.github.com first. The service answers a
  * PROJECTION of GitHub's bodies; this object maps each projection back to the GitHub shape the board parsers already read (StoresPipeline,
- * StoresBoard), so the pages are unchanged. GitProxyParityTest holds what every mapped field carries. A commit author's login is not in the projection (the author name is);
- * a releases answer without asset digests (the projection of an older service) is not used and GitHub is read instead.
+ * StoresBoard), so the pages are unchanged. GitProxyParityTest holds what every mapped field carries (a commit's author_login, a release's body and an asset's
+ * digest included). GitHub is read only when the proxy cannot answer.
  */
 object GitProxy {
     const val SERVICE_ID = "git-proxy-api"
@@ -57,13 +57,11 @@ object GitProxy {
                 val cut = all.drop((call.page - 1) * call.perPage).take(call.perPage)
                 buildJsonArray { cut.forEach { c -> add(buildJsonObject {
                     put("sha", c.s("sha")); put("html_url", c.s("html_url"))
+                    c.s("author_login").takeIf { it.isNotBlank() }?.let { l -> put("author", buildJsonObject { put("login", l) }) }
                     put("commit", buildJsonObject { put("message", c.s("message")); put("author", buildJsonObject { put("name", c.s("author")); put("date", c.s("date")) }) })
                 }) } }.toString()
             }
             "releases" -> {
-                // the board reads each asset's digest and each release's notes: an answer from a service version whose projection carries no digest on any asset is not used (GitHub is read instead)
-                val assets = o.a("releases").flatMap { it.a("assets") }
-                if (assets.isNotEmpty() && assets.none { it.containsKey("digest") }) return@runCatching null
                 val cut = o.a("releases").drop((call.page - 1) * call.perPage).take(call.perPage)
                 buildJsonArray { cut.forEach { r -> add(buildJsonObject {
                     r.copy(this, "tag_name", "name", "draft", "prerelease", "target_commitish", "created_at", "published_at", "html_url", "id", "body")

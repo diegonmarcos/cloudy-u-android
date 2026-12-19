@@ -35,12 +35,13 @@ class GitProxyParityTest {
         val body = """{"repo":"o/r","commits":[
           {"sha":"aaaaaaa1","message":"one\n\nbody","author":"Ann","date":"2026-12-19T10:11:12Z","html_url":"https://x/1"},
           {"sha":"bbbbbbb2","message":"two","author":"Bob","date":"2026-12-19T10:00:00Z","html_url":"https://x/2"},
-          {"sha":"ccccccc3","message":"three","author":"Cy","date":"2026-12-18T10:00:00Z","html_url":"https://x/3"}],"depth":3,"count":3}"""
+          {"sha":"ccccccc3","message":"three","author":"","author_login":"cyrus","date":"2026-12-18T10:00:00Z","html_url":"https://x/3"}],"depth":3,"count":3}"""
         val p1 = StoresPipeline.parseCommits("r", GitProxy.asGithub(GitProxy.route("/repos/o/r/commits?per_page=2")!!, body)!!)!!
         assertEquals(listOf("aaaaaaa1", "bbbbbbb2"), p1.map { it.sha })
         assertEquals(StoresPipeline.Commit("r", "aaaaaaa1", "one", "Ann", java.time.Instant.parse("2026-12-19T10:11:12Z").epochSecond, "https://x/1"), p1[0])
         val p2 = StoresPipeline.parseCommits("r", GitProxy.asGithub(GitProxy.route("/repos/o/r/commits?per_page=2&page=2")!!, body)!!)!!
         assertEquals(listOf("ccccccc3"), p2.map { it.sha })
+        assertEquals("cyrus", p2[0].author)   // no author name: the login (author_login) is the author, as on GitHub
     }
 
     private val releases = """{"repo":"o/r","releases":[
@@ -61,12 +62,6 @@ class GitProxyParityTest {
         assertEquals(listOf("sha256:abc", "sha256:def"), rows.map { it.digest })
         // and the trimmed form the cache keeps
         assertNotNull(StoresBoard.trimRelease((kotlinx.serialization.json.Json.parseToJsonElement(gh) as kotlinx.serialization.json.JsonArray).first()))
-    }
-
-    @Test
-    fun `a releases answer from a service that does not carry asset digests is not used`() {
-        val old = releases.replace(Regex(",\"digest\":\"[^\"]*\""), "").replace("\"digest\":\"sha256:def\",", "")
-        assertNull(GitProxy.asGithub(GitProxy.route("/repos/o/r/releases?per_page=100")!!, old))
     }
 
     @Test
