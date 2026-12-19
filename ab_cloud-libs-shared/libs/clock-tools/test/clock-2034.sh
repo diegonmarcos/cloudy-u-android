@@ -129,7 +129,7 @@ def t5_assets(f):
     if 'contentDescription = "World map' not in f["earth"]: bad.append("the map has no description")
     return bad
 
-ROWS = "WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }"
+ROWS = "WorldTable.rows(home, zones, ref, coords = { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) })"
 
 def t6_row_sun(f):
     # follow-up: a row's day bar uses the point the map pins (host place, else the bundled zone table), the 06-18 h
@@ -164,7 +164,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m16-spanish-missing", "t5_offline_assets", "strings_es", '    <string name="clock_earth_auto_rotate">Girar solo</string>\n', ""),
     ("m18-spins-backwards", "t4_globe", "earth", "yaw.snapTo(yaw.value - (t - last) / 1e9f * 6f)", "yaw.snapTo(yaw.value + (t - last) / 1e9f * 6f)"),
     ("m17-textures-gone", "t5_offline_assets", "binaries", A + "earth-night.jpg", ""),
-    ("m19-rows-host-only", "t6_row_sun", "world", ROWS, "WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }"),
+    ("m19-rows-host-only", "t6_row_sun", "world", ROWS, "WorldTable.rows(home, zones, ref, coords = { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } })"),
     ("m20-rows-ignore-table-update", "t6_row_sun", "world", "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {", "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {"),
 ]
 
