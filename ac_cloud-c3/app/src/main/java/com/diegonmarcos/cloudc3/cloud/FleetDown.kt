@@ -80,10 +80,11 @@ object FleetDown {
         lifecycle: Map<String, Lifecycle> = emptyMap(),
     ): Report {
         if (declared.isEmpty()) return Report.NothingDeclared
-        val byVm = declared.groupBy { it.vm }.toSortedMap()
-        val down = sortedMapOf<String, List<Down>>()
-        val held = sortedMapOf<String, List<Held>>()
-        val blind = sortedMapOf<String, String>()
+        val grouped = declared.groupBy { it.vm }
+        val byVm = grouped.keys.sorted().associateWith { grouped.getValue(it) }
+        val down = linkedMapOf<String, List<Down>>()
+        val held = linkedMapOf<String, List<Held>>()
+        val blind = linkedMapOf<String, String>()
         val httpFailures = mutableListOf<OpsOutcome.Failed>()
 
         for ((vm, boxes) in byVm) {
