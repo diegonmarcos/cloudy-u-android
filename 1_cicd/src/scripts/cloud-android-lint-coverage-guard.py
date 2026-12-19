@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""cloud-android-lint-coverage-guard -- #2208 P1c: every build job has a gating lint job, or is on the shrink-only list.
+
+DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate pattern, lint_pending, baselines)
+
+  coverage --root R --repo NAME    finds every BUILD JOB in R/.github/workflows (a job whose steps match a build marker of
+                                   lint-fleet.json::build_markers, or whose id matches build_job_id_re, in a workflow not matching `not_build_workflow_re`) and
+                                   fails when one has no GATING LINT JOB: a job (same workflow) whose id matches `gate_job_re`,
+                                   without continue-on-error, that the build job needs (transitively). A build job on
+                                   lint_pending[NAME] is exempt. The list only shrinks: an entry whose job is gated now, or no
+                                   longer exists, fails; the count must equal lint_pending_ceiling[NAME] (a new entry or a
+                                   forgotten ceiling both go red).
+  audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
+  actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
+                                   lint-fleet.json::actionlint_baseline (key = repo|file|message with line numbers stripped)
+  shellcheck --findings F          same for `shellcheck -f json1` output, key = file|SCcode, against shellcheck_baseline
+
+Every baseline only shrinks: a finding above its count is new (red); a count above the findings is stale (red, lower it).
+EXIT  0 ok - 1 a violation - 2 usage
+"""
+import glob, json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "..", "data", "lint-fleet.json")
+
+
+def load(path=None):
+    return json.load(open(path or DATA))
+
+
+def need_list(v):
+    return [v] if isinstance(v, str) else list(v or [])
+
+
+def closure(jobs, j, seen=None):
+    seen = seen if seen is not None else set()
+    for n in need_list(jobs[j].get("needs")):
+        if n in jobs and n not in seen:
+            seen.add(n)
+            closure(jobs, n, seen)
+    return seen
+
+
+def job_text(job):
+    import yaml
+    return yaml.dump(job)
+
+
+def is_gate(cfg, jid, job):
+    if not re.search(cfg["gate_job_re"], jid):
+        return False
+    if job.get("continue-on-error") in (True, "true"):
+        return False
+    steps = job.get("steps") or []
+    # a gate whose every step is continue-on-error gates nothing
+    if steps and all(s.get("continue-on-error") in (True, "true") for s in steps):
+        return False
+    return True
+
+
+def scan(cfg, root):
+    """-> [(workflow, job, build?, gated?, inline linters)] for every build job under root."""
+    import yaml
+    out = []
+    mark = re.compile("|".join(cfg["build_markers"]), re.I)
+    inline = re.compile("|".join(cfg["inline_lint_markers"]), re.I)
+    skip = re.compile(cfg["not_build_workflow_re"])
+    for f in sorted(glob.glob(os.path.join(root, ".github/workflows/*.yml"))):
+        wf = os.path.basename(f)
+        if skip.search(wf):
+            continue
+        try:
+            y = yaml.safe_load(open(f))
+        except Exception as e:
+            raise SystemExit("%s: unparsable workflow (%s)" % (wf, e))
+        jobs = (y or {}).get("jobs") or {}
+        for jid, job in jobs.items():
+            txt = job_text(job)
+            if not mark.search(txt) and not re.search(cfg["build_job_id_re"], jid):
+                continue
+            gates = [g for g in closure(jobs, jid) if is_gate(cfg, g, jobs[g])]
+            lint = sorted(set(m.lower() for m in inline.findall(txt)))
+            out.append((wf, jid, bool(gates), lint))
+    return out
+
+
+def coverage(cfg, root, repo):
+    bad = []
+    pend = list(cfg["lint_pending"].get(repo, []))
+    ceil = cfg["lint_pending_ceiling"].get(repo, 0)
+    found = {"%s::%s" % (w, j): g for w, j, g, _ in scan(cfg, root)}
+    for k, g in sorted(found.items()):
+        if not g and k not in pend:
+            bad.append("%s: build job %s has no gating lint job (job id matching %s, no continue-on-error, in its needs) and is not on lint_pending" % (repo, k, cfg["gate_job_re"]))
+    for k in pend:
+        if k not in found:
+            bad.append("%s: lint_pending entry %s is not a build job any more: remove it" % (repo, k))
+        elif found[k]:
+            bad.append("%s: lint_pending entry %s is gated now: remove it (the list only shrinks)" % (repo, k))
+    if len(pend) != len(set(pend)):
+        bad.append("%s: lint_pending has a duplicate entry" % repo)
+    if len(pend) != ceil:
+        bad.append("%s: lint_pending has %d entries but lint_pending_ceiling is %d (lower the ceiling to the list, never raise it)" % (repo, len(pend), ceil))
+    return bad
+
+
+def audit(cfg, root, repo):
+    rows = scan(cfg, root)
+    for w, j, g, lint in rows:
+        pend = "%s::%s" % (w, j) in cfg["lint_pending"].get(repo, [])
+        print("%s\t%s::%s\t%s\t%s" % (repo, w, j, "gate" if g else ("inline-lint" if lint else "none"), ",".join(lint)) + ("\tpending" if pend else ""))
+    return []
+
+
+def baseline(findings, base, what):
+    bad = []
+    for k in sorted(set(findings) | set(base)):
+        n, b = findings.get(k, 0), base.get(k, 0)
+        if n > b:
+            bad.append("%s: %d new finding(s) over the baseline (%d): %s" % (what, n - b, b, k))
+        elif n < b:
+            bad.append("%s: baseline %d is stale, now %d: lower it (baselines only shrink): %s" % (what, b, n, k))
+    return bad
+
+
+def norm_actionlint(repo, f):
+    msg = re.sub(r"\b(line|col)\s*\d+", "", f["message"])
+    msg = re.sub(r"\d+", "N", msg) if "label" not in msg else msg
+    return "%s|%s|%s" % (repo, f["filepath"], msg[:160])
+
+
+def main(a):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck"):
+        print(__doc__)
+        return 2
+    cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
+    cfg = load(opt.get("--data"))
+    if cmd in ("coverage", "audit"):
+        root, repo = opt.get("--root", "."), opt["--repo"]
+        bad = (coverage if cmd == "coverage" else audit)(cfg, root, repo)
+    else:
+        raw = json.load(open(opt["--findings"]))
+        cnt = {}
+        if cmd == "actionlint":
+            for f in raw or []:
+                k = norm_actionlint(opt.get("--repo", "cloudy-u-android"), f)
+                cnt[k] = cnt.get(k, 0) + 1
+            bad = baseline(cnt, cfg["actionlint_baseline"], "actionlint")
+        else:
+            for f in raw.get("comments", []):
+                k = "%s|SC%s" % (f["file"], f["code"])
+                cnt[k] = cnt.get(k, 0) + 1
+            bad = baseline(cnt, cfg["shellcheck_baseline"], "shellcheck")
+    for b in bad:
+        print("FAIL", b)
+    if not bad and cmd != "audit":
+        print("ok", cmd)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

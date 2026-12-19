@@ -1,0 +1,60 @@
+name: "meta-lint — actionlint, shellcheck and the lint coverage guard (#2208 P1c)"
+
+# Stage 1 of the pre-build lint (Fable design 2026-12-19): the pipeline's own files are linted before anything is built.
+#   actionlint   every generated workflow, against the shrink-only baseline in 1_cicd/src/data/lint-fleet.json
+#   shellcheck   the CI scripts (errors only, pinned 0.12.0.1), against the shrink-only baseline in the same file
+#   coverage     every build job has a gating lint job (a job `lint*` it needs, never continue-on-error) or sits on
+#                lint_pending, which only shrinks; its tester plants one mutant per way a build escapes its lint
+# build.json schema, gitleaks and workflow render drift are the existing guards named in lint-fleet.json::meta_lint_existing.
+# Budget: 5 min target, 8 min hard cap (timeout-minutes), fails, never skipped.
+
+on:
+  push:
+    # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
+    paths:
+      - ".github/actions/**"
+      - ".github/workflows/**"
+      - "1_cicd/src/**"
+      - "1_cicd/src/cicd/meta-lint.yml"
+    # ── end MANAGED-GUARD-TRIGGERS ──
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: meta-lint-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  meta-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The coverage guard goes red on each way a build job escapes its lint or a baseline grows
+        run: bash 1_cicd/src/scripts/test/lint-coverage-guard.test.sh
+
+      - name: Every build job is gated by a lint job or is on the shrink-only lint-pending list
+        run: python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py coverage --root . --repo cloudy-u-android
+
+      - name: Install actionlint (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: actionlint
+
+      - name: actionlint over every workflow, against its baseline
+        run: |
+          actionlint -format '{{json .}}' > "$RUNNER_TEMP/actionlint.json" || true
+          python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py actionlint --findings "$RUNNER_TEMP/actionlint.json" --repo cloudy-u-android
+
+      - name: shellcheck over the CI scripts (errors), against its baseline
+        run: |
+          pip install --quiet shellcheck-py==0.12.0.1
+          git ls-files '1_cicd/src/scripts/*.sh' '1_cicd/src/actions/*.sh' | xargs shellcheck -S error -f json1 > "$RUNNER_TEMP/shellcheck.json" || true
+          python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py shellcheck --findings "$RUNNER_TEMP/shellcheck.json"

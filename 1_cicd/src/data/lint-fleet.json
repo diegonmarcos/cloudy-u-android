@@ -1,0 +1,199 @@
+{
+ "_doc": "#2208 P1c THE ONE FLEET LINT DECLARATION (Fable design 2026-12-19). Pre-build lint for every build job in cloudy-u-android, cloudy-u-containers, cloudy-t-infra, cloudy-h-webapps-mob, cloudy-u-desktop. It lives HERE, not in a per-app build.json: build.json is hashed into the APK identity, so a lint key there would republish every app. Stages: meta-lint (actionlint, shellcheck, this coverage guard; build.json schema, gitleaks and workflow render drift are the existing guards named in meta_lint_existing) then a per-stack lint job that every build job needs, then build. Lint never continue-on-error. Coverage guard (cloud-android-lint-coverage-guard.py): every build job has a gating lint job or sits on lint_pending, which only shrinks (a gated entry, a vanished job or a count that differs from lint_pending_ceiling is red). Baselines (actionlint, shellcheck, later detekt and Android Lint) only shrink too. Budget per lint job: 5 min target, 8 min hard cap (timeout-minutes: 8, fails, never skipped).",
+ "gate_job_re": "^(meta[_-])?lint([_-]|$)",
+ "not_build_workflow_re": "(^|[-_.])(test|tests|mutation|guard|probe|proof|shots|emulator|replay|parity|walk|repro|verify|audit|lint|check|refresh|sweep)([-_.]|$)",
+ "build_markers": [
+  "gradlew? (-[^\\n]*)?(assemble|bundle|publish)",
+  "cloud-android-publish-gate\\.sh",
+  "cloud-android-build-apk-engine",
+  "publish-ghcr",
+  "docker/build-push-action",
+  "docker (buildx )?build",
+  "nix(-| )build",
+  "cargo (ndk )?build",
+  "go build",
+  "npm run build",
+  "vite build",
+  "wasm-pack",
+  "build-bootstrap\\.sh",
+  "scripts/ship\\.sh"
+ ],
+ "inline_lint_markers": [
+  "ktlint",
+  "detekt",
+  "lintDebug",
+  "clippy",
+  "cargo fmt",
+  "eslint",
+  "svelte-check",
+  "tsc --noEmit",
+  "staticcheck",
+  "go vet",
+  "ruff",
+  "mypy",
+  "hadolint",
+  "statix",
+  "nix flake check",
+  "shellcheck",
+  "actionlint"
+ ],
+ "stacks": {
+  "android": {
+   "lint": [
+    "ktlint",
+    "detekt",
+    "compileDebugKotlin (config + build cache)",
+    "lintDebug with a shrink-only baseline"
+   ],
+   "budget_min": {
+    "target": 5,
+    "hard_cap": 8
+   },
+   "scope": "lib-usage fan-out map (1_cicd/src/data/lib-usage.json)"
+  },
+  "rust": {
+   "lint": [
+    "cargo clippy -D warnings",
+    "cargo fmt --check"
+   ]
+  },
+  "nix": {
+   "lint": [
+    "nix flake check --no-build",
+    "statix"
+   ]
+  },
+  "ts": {
+   "lint": [
+    "tsc --noEmit",
+    "eslint",
+    "svelte-check"
+   ]
+  },
+  "go": {
+   "lint": [
+    "go vet",
+    "staticcheck"
+   ]
+  },
+  "python": {
+   "lint": [
+    "ruff",
+    "mypy"
+   ]
+  },
+  "docker": {
+   "lint": [
+    "hadolint"
+   ]
+  }
+ },
+ "meta_lint_existing": {
+  "build.json schema": "flake-build-json-guard.yml, build-json-links-guard.yml (cloudy-u-containers); per-app build.json guards (cloudy-u-android)",
+  "gitleaks": "leak-scan.yml (every repo)",
+  "workflow render drift": "generated-up-to-date.yml (cloudy-u-android)"
+ },
+ "lint_pending": {
+  "cloudy-u-android": [
+   "build-engines-16k.yml::build-go",
+   "build-engines-16k.yml::build-unison",
+   "build-engines-16k.yml::publish",
+   "build-nixdroid-bootstrap.yml::build",
+   "build-unison-static.yml::build-arm64",
+   "screenshot-baseline.yml::publish",
+   "ship-c3-morpheus.yml::build_and_publish",
+   "ship-c3-watchdog.yml::build_and_publish",
+   "ship-c3-watchtower.yml::build_and_publish",
+   "ship-capital-stack-finterminal.yml::build_and_publish",
+   "ship-cg-omniverse.yml::build_and_publish",
+   "ship-cloud-browser-wasm.yml::build_and_publish",
+   "ship-cloud-browser.yml::build_and_publish",
+   "ship-cloud-c3-webserver.yml::build_and_publish",
+   "ship-cloud-c3.yml::build_and_publish",
+   "ship-cloud-calc.yml::build_and_publish",
+   "ship-cloud-camera-wasm.yml::build_and_publish",
+   "ship-cloud-camera.yml::build",
+   "ship-cloud-canvas.yml::build_and_publish",
+   "ship-cloud-chat.yml::build_and_publish",
+   "ship-cloud-code-wasm.yml::build_and_publish",
+   "ship-cloud-code.yml::build_and_publish",
+   "ship-cloud-contacts.yml::build_and_publish",
+   "ship-cloud-dialer-wasm.yml::build_and_publish",
+   "ship-cloud-dialer.yml::build_and_publish",
+   "ship-cloud-drive-wasm.yml::build_and_publish",
+   "ship-cloud-drive.yml::build_and_publish",
+   "ship-cloud-gallery.yml::build_and_publish",
+   "ship-cloud-keyboard-libs.yml::build_and_publish",
+   "ship-cloud-keyboard.yml::build_and_publish",
+   "ship-cloud-kg-store.yml::build_and_publish",
+   "ship-cloud-libs.yml::build_and_publish",
+   "ship-cloud-mail.yml::build_and_publish",
+   "ship-cloud-matrix.yml::build_and_publish",
+   "ship-cloud-me-wasm.yml::build_and_publish",
+   "ship-cloud-me.yml::build_and_publish",
+   "ship-cloud-media-center.yml::build_and_publish",
+   "ship-cloud-myterminal-wasm.yml::build_and_publish",
+   "ship-cloud-myterminal.yml::build_and_publish",
+   "ship-cloud-nav-wasm.yml::build_and_publish",
+   "ship-cloud-nav.yml::build_and_publish",
+   "ship-cloud-news-wasm.yml::build_and_publish",
+   "ship-cloud-news.yml::build_and_publish",
+   "ship-cloud-nix-on-droid.yml::build_and_publish",
+   "ship-cloud-nix-on-droid.yml::build_stamp",
+   "ship-cloud-notes-wasm.yml::build_and_publish",
+   "ship-cloud-notes.yml::build_and_publish",
+   "ship-cloud-notes.yml::sync_server",
+   "ship-cloud-notes.yml::web_image",
+   "ship-cloud-office-wasm.yml::build_and_publish",
+   "ship-cloud-office.yml::build_and_publish",
+   "ship-cloud-search-wasm.yml::build_and_publish",
+   "ship-cloud-search.yml::build_and_publish",
+   "ship-cloud-shopping.yml::build_and_publish",
+   "ship-cloud-store-wasm.yml::build_and_publish",
+   "ship-cloud-store.yml::build_and_publish",
+   "ship-cloud-superapp.yml::build_and_publish",
+   "ship-cloud-superintel.yml::build_and_publish",
+   "ship-cloud-tasks.yml::build_and_publish",
+   "ship-cloud-termux.yml::build_and_publish",
+   "ship-cloud-termux.yml::build_stamp",
+   "ship-cloud-tools-small-llms-wasm.yml::build_and_publish",
+   "ship-cloud-tools-small-llms.yml::build_and_publish",
+   "ship-cloud-vault-wasm.yml::build_and_publish",
+   "ship-cloud-vault.yml::build_and_publish",
+   "ship-cloud-vault.yml::build_fork_vault",
+   "ship-cloud-wallet-wasm.yml::build_and_publish",
+   "ship-cloud-wallet.yml::build_and_publish",
+   "ship-cloud-wiki.yml::build_and_publish",
+   "ship-firestack-aar.yml::build_and_publish",
+   "ship-garmin-watchface.yml::build_and_publish",
+   "ship-hardtech-biomed.yml::build_and_publish",
+   "ship-hardtech-cad.yml::build_and_publish",
+   "ship-lib-calc-native.yml::build_and_publish",
+   "ship-termux-boot.yml::build"
+  ],
+  "cloudy-u-containers": [
+   "cloud-run-images.yml::image"
+  ],
+  "cloudy-t-infra": [
+   "mirror-hermes-image.yml::mirror",
+   "ship-reports.yml::build",
+   "ship-reports.yml::manifest",
+   "ship.yml::build"
+  ]
+ },
+ "lint_pending_ceiling": {
+  "cloudy-u-android": 75,
+  "cloudy-u-containers": 1,
+  "cloudy-t-infra": 4
+ },
+ "actionlint_baseline": {
+  "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1
+ },
+ "shellcheck_baseline": {
+  "1_cicd/src/scripts/test/configs-pages-guard.test.sh|SC1087": 25,
+  "1_cicd/src/scripts/cloud-android-ship-lib.sh|SC2148": 1,
+  "1_cicd/src/actions/install-pinned-tools/install.sh|SC1073": 1,
+  "1_cicd/src/actions/install-pinned-tools/install.sh|SC1072": 1
+ },
+ "build_job_id_re": "^build([_-]|$)"
+}

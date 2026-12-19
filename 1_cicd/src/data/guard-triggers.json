@@ -337,6 +337,14 @@
         "1_cicd/src/scripts/test/fleet-private-materialise.test.sh",
         "1_cicd/src/templates/**"
       ]
+    },
+    "meta-lint.yml": {
+      "_doc": "#2208 P1c: lints every generated workflow (actionlint), the CI scripts (shellcheck) and checks that every build job has a gating lint job; its inputs are the generated workflows, the actions and 1_cicd/src.",
+      "paths": [
+        ".github/workflows/**",
+        ".github/actions/**",
+        "1_cicd/src/**"
+      ]
     }
   }
 }

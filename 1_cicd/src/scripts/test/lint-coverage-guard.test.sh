@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# #2208 P1c lint coverage guard: proves it goes red on each way a build job escapes its pre-build lint, or the
+# shrink-only lists grow, then holds the real tree to it. python3 (pyyaml), bash only; no network.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+G="$ROOT/1_cicd/src/scripts/cloud-android-lint-coverage-guard.py"
+DATA="$ROOT/1_cicd/src/data/lint-fleet.json"
+FAILURES=0
+ok()   { printf 'ok     %s\n' "$1"; }
+fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+green() { python3 "$G" "$@" >/dev/null 2>&1; }
+
+# a fixture repo: one ship workflow, build job `build` (docker build), data with an empty pending list
+mk() { # $1 = name, $2 = jobs yaml
+    mkdir -p "$T/$1/.github/workflows"
+    printf 'name: x\non: push\njobs:\n%s' "$2" > "$T/$1/.github/workflows/ship-x.yml"
+}
+BUILD='  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker build .
+'
+LINT='  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: hadolint Dockerfile
+'
+data() { # $1 = out, $2 = pending json list, $3 = ceiling
+    python3 - "$DATA" "$1" "$2" "$3" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d["lint_pending"] = {"r": json.loads(sys.argv[3])}
+d["lint_pending_ceiling"] = {"r": int(sys.argv[4])}
+json.dump(d, open(sys.argv[2], "w"))
+PY
+}
+cov() { green coverage --root "$T/$1" --repo r --data "$2"; }
+
+data "$T/d0.json" '[]' 0
+mk gated "$LINT$(printf '%s' "$BUILD" | sed 's/^  build:/  build:\n    needs: lint/')"
+cov gated "$T/d0.json" && ok "a build job that needs a gating lint job is green" || fail "a gated build job went red"
+
+mk bare "$BUILD"
+cov bare "$T/d0.json" && fail "M1 a build job with no lint stayed green" || ok "M1 a build job with no lint and not pending goes red"
+
+mk unneeded "$LINT$BUILD"
+cov unneeded "$T/d0.json" && fail "M2 a lint job the build does not need stayed green" || ok "M2 a lint job the build does not need goes red"
+
+mk coe "$(printf '%s' "$LINT" | sed 's/^    runs-on: ubuntu-latest/    runs-on: ubuntu-latest\n    continue-on-error: true/')$(printf '%s' "$BUILD" | sed 's/^  build:/  build:\n    needs: lint/')"
+cov coe "$T/d0.json" && fail "M3 a continue-on-error lint stayed green" || ok "M3 a lint job with continue-on-error gates nothing: red"
+
+mk trans "$LINT  mid:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+$(printf '%s' "$BUILD" | sed 's/^  build:/  build:\n    needs: mid/')"
+cov trans "$T/d0.json" && ok "a gate reached through another job's needs counts" || fail "a transitive gate went red"
+
+data "$T/d1.json" '["ship-x.yml::build"]' 1
+cov bare "$T/d1.json" && ok "a pending build job is green" || fail "a pending build job went red"
+cov gated "$T/d1.json" && fail "M4 a pending entry that is gated now stayed green" || ok "M4 a stale pending entry (gated now) goes red"
+data "$T/d2.json" '["ship-x.yml::build","ship-x.yml::gone"]' 2
+cov bare "$T/d2.json" && fail "M5 a pending entry for a vanished job stayed green" || ok "M5 a pending entry for a vanished job goes red"
+data "$T/d3.json" '["ship-x.yml::build"]' 5
+cov bare "$T/d3.json" && fail "M6 a raised ceiling stayed green" || ok "M6 a ceiling that differs from the list goes red"
+data "$T/d4.json" '[]' 1
+cov gated "$T/d4.json" && fail "M7 a ceiling above an empty list stayed green" || ok "M7 a ceiling not lowered after the list shrank goes red"
+
+# baselines: actionlint and shellcheck only shrink
+python3 - "$DATA" "$T/b.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d["actionlint_baseline"] = {"r|a.yml|boom": 1}
+d["shellcheck_baseline"] = {"a.sh|SC2086": 2}
+json.dump(d, open(sys.argv[2], "w"))
+PY
+echo '[{"message":"boom","filepath":"a.yml","line":3,"column":1}]' > "$T/al1.json"
+echo '[]' > "$T/al0.json"
+echo '[{"message":"boom","filepath":"a.yml","line":3},{"message":"new","filepath":"a.yml","line":4}]' > "$T/al2.json"
+green actionlint --findings "$T/al1.json" --repo r --data "$T/b.json" && ok "actionlint at its baseline is green (line numbers do not matter)" || fail "actionlint at baseline went red"
+green actionlint --findings "$T/al2.json" --repo r --data "$T/b.json" && fail "M8 a new actionlint finding stayed green" || ok "M8 a new actionlint finding goes red"
+green actionlint --findings "$T/al0.json" --repo r --data "$T/b.json" && fail "M9 a fixed actionlint finding left in the baseline stayed green" || ok "M9 a stale actionlint baseline entry goes red"
+echo '{"comments":[{"file":"a.sh","code":2086},{"file":"a.sh","code":2086}]}' > "$T/sc2.json"
+echo '{"comments":[{"file":"a.sh","code":2086},{"file":"a.sh","code":2086},{"file":"a.sh","code":2086}]}' > "$T/sc3.json"
+echo '{"comments":[{"file":"a.sh","code":2086}]}' > "$T/sc1.json"
+green shellcheck --findings "$T/sc2.json" --data "$T/b.json" && ok "shellcheck at its baseline is green" || fail "shellcheck at baseline went red"
+green shellcheck --findings "$T/sc3.json" --data "$T/b.json" && fail "M10 a new shellcheck finding stayed green" || ok "M10 a new shellcheck finding goes red"
+green shellcheck --findings "$T/sc1.json" --data "$T/b.json" && fail "M11 a shellcheck baseline not lowered stayed green" || ok "M11 a stale shellcheck baseline goes red"
+
+# the real tree, every repo that is checked out next to this one
+for r in cloudy-u-android; do
+    [ "$r" = "$(basename "$ROOT")" ] || continue
+    green coverage --root "$ROOT" --repo "$r" && ok "$r: every build job is gated or on lint_pending, the list matches its ceiling" || fail "$r: coverage guard is red on the real tree"
+done
+[ "$FAILURES" -eq 0 ] || { echo "$FAILURES failure(s)"; exit 1; }
+echo "all ok"

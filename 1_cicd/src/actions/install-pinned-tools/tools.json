@@ -9,5 +9,11 @@
     "url": "https://github.com/getsops/sops/releases/download/v3.9.4/sops-v3.9.4.linux.amd64",
     "sha256": "5488e32bc471de7982ad895dd054bbab3ab91c417a118426134551e9626e4e85",
     "check": "--version"
+  },
+  "actionlint": {
+    "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz",
+    "sha256": "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757",
+    "tar_member": "actionlint",
+    "check": "-version"
   }
 }
