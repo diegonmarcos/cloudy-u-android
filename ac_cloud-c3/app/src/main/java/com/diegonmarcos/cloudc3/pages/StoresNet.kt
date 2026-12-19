@@ -63,7 +63,7 @@ object StoresNet {
     /** A GitHub API body: from the cache inside the TTL, else read; null body + the reason when it cannot be read and nothing is cached. */
     private fun github(path: String, force: Boolean): Pair<String?, String> {
         val key = path
-        cache[key]?.let { if (!force && System.currentTimeMillis() - it.first < TTL_MS) return it.second to "" }
+        cache[key]?.let { if (!force && com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - it.first < TTL_MS) return it.second to "" }
         // #2201 git-proxy-api first, over its declared mesh URL (no token on the mesh); api.github.com only when the proxy cannot answer
         var proxyWhy = ""
         val call = GitProxy.route(path)
@@ -71,11 +71,11 @@ object StoresNet {
         if (call != null && base != null) {
             val p = get(base + call.path, accept = "application/json")
             val mapped = if (p.code in 200..299) GitProxy.asGithub(call, p.body) else null
-            if (mapped != null) { cache[key] = System.currentTimeMillis() to mapped; return mapped to "" }
+            if (mapped != null) { cache[key] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() to mapped; return mapped to "" }
             proxyWhy = "git-proxy-api: " + (if (p.code in 200..299) "unreadable answer" else gitProxyWhy(p)) + "; "
         }
         val r = get("https://api.github.com$path", accept = "application/vnd.github+json")
-        if (r.code in 200..299) { cache[key] = System.currentTimeMillis() to r.body; return r.body to "" }
+        if (r.code in 200..299) { cache[key] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() to r.body; return r.body to "" }
         return cache[key]?.second to proxyWhy + whyFailed(r) + (if (cache[key] != null) ", showing the last answer" else "")
     }
 
@@ -119,7 +119,7 @@ object StoresNet {
             if (why.isNotBlank()) errs += "$repo: $why"
             body?.let { StoresPipeline.parseCommits(repo, it) }.orEmpty()
         }
-        Loaded(StoresPipeline.mergeCommits(lists), errs.joinToString("; "), System.currentTimeMillis())
+        Loaded(StoresPipeline.mergeCommits(lists), errs.joinToString("; "), com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())
     }
 
     /** The files and diff stats of one commit. */
@@ -138,7 +138,7 @@ object StoresNet {
             if (why.isNotBlank()) errs += "$repo: $why"
             body?.let { StoresPipeline.parseAssets(repo, it) }.orEmpty()
         }
-        Loaded(rows, errs.joinToString("; "), System.currentTimeMillis())
+        Loaded(rows, errs.joinToString("; "), com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())
     }
 
     // ── GHCR ──────────────────────────────────────────────────────────────

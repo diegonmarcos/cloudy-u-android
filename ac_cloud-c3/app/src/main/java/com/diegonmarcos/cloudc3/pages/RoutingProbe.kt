@@ -31,8 +31,8 @@ interface RoutingIo {
 
 object SystemRoutingIo : RoutingIo {
     override suspend fun probe(row: Row, timeoutMs: Int): Raw = withContext(Dispatchers.IO) {
-        val started = System.currentTimeMillis()
-        fun elapsed() = System.currentTimeMillis() - started
+        val started = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
+        fun elapsed() = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - started
         val proto = row.protocol
         if (proto == "udp") return@withContext Raw(null, ms = 0, error = "udp: no handshake to measure, not probed", tcpOnly = true)
         if (proto == "tcp" || proto == "none" || proto.isBlank()) {
@@ -80,7 +80,7 @@ class RoutingProbeStore {
      * Probe EVERY row of [rows] with at most [parallelism] requests in flight and [timeoutMs] per request; [done] / [total] are the progress.
      * A result is kept per row key as it arrives, so the table fills while the run goes.
      */
-    suspend fun run(rows: List<Row>, io: RoutingIo, parallelism: Int = 12, timeoutMs: Int = 6000, now: () -> Long = System::currentTimeMillis) {
+    suspend fun run(rows: List<Row>, io: RoutingIo, parallelism: Int = 12, timeoutMs: Int = 6000, now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs) {
         if (running.value) return
         running.value = true
         done.value = 0
@@ -103,7 +103,7 @@ class RoutingProbeStore {
     }
 
     /** Re-test one row (the sheet's button). */
-    suspend fun retest(row: Row, io: RoutingIo, timeoutMs: Int = 6000, now: () -> Long = System::currentTimeMillis) {
+    suspend fun retest(row: Row, io: RoutingIo, timeoutMs: Int = 6000, now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs) {
         results[row.key] = RoutingModel.result(io.probe(row, timeoutMs), now())
         asOfMs.value = now()
     }

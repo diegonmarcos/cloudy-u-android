@@ -144,7 +144,7 @@ object RoutingModel {
         else -> Observed.DOWN
     }
 
-    fun tlsDays(notAfterMs: Long?, nowMs: Long): Int? = notAfterMs?.let { Math.floorDiv(it - nowMs, 86_400_000L).toInt() }
+    fun tlsDays(notAfterMs: Long?, nowMs: Long): Int? = notAfterMs?.let { (it - nowMs).floorDiv(86_400_000L).toInt() }
 
     fun result(raw: Raw, nowMs: Long): Result {
         if (raw.tcpOnly) return Result(null, raw.ms, null, if (raw.error.isBlank()) Observed.NONE else Observed.DOWN, raw.error, nowMs, note = if (raw.error.isBlank()) "tcp port open (no HTTP asked)" else "")

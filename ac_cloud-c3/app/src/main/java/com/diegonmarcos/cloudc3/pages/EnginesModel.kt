@@ -203,7 +203,7 @@ object EnginesModel {
 
     data class Fresh(val family: String, val ok: Boolean, val lastModified: String, val ageHours: Int?, val stale: Boolean, val error: String)
     data class Run(val runner: String, val id: String, val status: String, val conclusion: String, val createdAt: String, val updatedAt: String, val event: String) {
-        val seconds: Long? get() = runCatching { (java.time.Instant.parse(updatedAt).toEpochMilli() - java.time.Instant.parse(createdAt).toEpochMilli()) / 1000 }.getOrNull()
+        val seconds: Long? get() = runCatching { (kotlin.time.Instant.parse(updatedAt).toEpochMilliseconds() - kotlin.time.Instant.parse(createdAt).toEpochMilliseconds()) / 1000 }.getOrNull()
     }
 
     /** One check of a phase: [status] is pass | warn | fail | info; [fields] are the check's own evidence fields, every one of them. */
@@ -324,7 +324,7 @@ object EnginesModel {
             })
         }
         val all = phases.flatMap { it.checks }
-        val dur = runCatching { java.time.Instant.parse(r.finished).toEpochMilli() - java.time.Instant.parse(r.started).toEpochMilli() }.getOrNull()
+        val dur = runCatching { kotlin.time.Instant.parse(r.finished).toEpochMilliseconds() - kotlin.time.Instant.parse(r.started).toEpochMilliseconds() }.getOrNull()
         val extra = buildList<Pair<String, String>> {
             add("report" to "status ${r.status} · engine ${r.engine} ${r.engineVersion} · run ${r.runId} · ${r.runner} · ${r.vantage}" + if (r.subject.isNotBlank()) " · ${r.subject}" else "")
             if (r.summary.isNotEmpty()) add("summary" to r.summary.entries.joinToString("  ") { "${it.key} ${it.value}" })
@@ -385,7 +385,7 @@ object EnginesModel {
     fun durationText(ms: Long?): String = when {
         ms == null -> "duration n/a"
         ms < 1000 -> "$ms ms"
-        else -> String.format(java.util.Locale.US, "%.1f s", ms / 1000.0)
+        else -> com.diegonmarcos.cloudc3.cloud.C3Fmt.fixed(ms / 1000.0, 1) + " s"
     }
 
     fun runSeconds(r: Run): String = r.seconds?.let { "${it}s" } ?: "n/a"

@@ -120,9 +120,9 @@ object GhcrClient {
 
     suspend fun row(p: OrchRegistries.Pkg): OrchRegistries.GhcrRow {
         val key = "${p.owner}/${p.name}"
-        cache[key]?.let { if (System.currentTimeMillis() - it.first < TTL) return it.second }
+        cache[key]?.let { if (com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - it.first < TTL) return it.second }
         val r = withContext(Dispatchers.IO) { runCatching { read(p) }.getOrElse { OrchRegistries.GhcrRow(p.name, emptyList(), "private", "-") } }
-        cache[key] = System.currentTimeMillis() to r
+        cache[key] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() to r
         return r
     }
 

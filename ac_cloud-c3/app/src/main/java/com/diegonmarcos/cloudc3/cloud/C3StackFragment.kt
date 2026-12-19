@@ -207,7 +207,7 @@ class C3StackFragment : KitComposeFragment() {
             filterPage = stackId
             readIds = StackFilters.readKeys(ctx, filterPage)
             visitSeenAt = StackFilters.lastSeen(ctx, filterPage)
-            StackFilters.markSeen(ctx, filterPage, System.currentTimeMillis())
+            StackFilters.markSeen(ctx, filterPage, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())
             archiveOpen = StackFilters.selected(ctx, filterPage, yesNo(FILTER_ARCHIVE_OPEN)) == "yes"
             archived = panels.filter { it.kind == "notification_center" }
                 .flatMap { ntfyTopics(it) }.filterTo(HashSet()) { isArchived(ctx, it) }
@@ -432,7 +432,7 @@ class C3StackFragment : KitComposeFragment() {
             return listOf(FeedItem.Empty("No repos declared. Add a `repos: [{owner, repo, label}]` array to the panel."))
         }
         val perRepo = panel.limit.takeIf { it > 0 } ?: 1
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val results = coroutineScope {
             panel.repos.mapIndexed { i, ref ->
                 // Stagger the fan-out: a dozen repos hitting either API at once beats up
@@ -475,7 +475,7 @@ class C3StackFragment : KitComposeFragment() {
             return listOf(FeedItem.Empty("No repos declared. Add a `repos` array to the panel."))
         }
         val limit = panel.limit.takeIf { it > 0 } ?: 5
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val results = coroutineScope {
             panel.repos.mapIndexed { i, ref ->
                 async { delay(i * GitHubFeed.STAGGER_MS)
@@ -522,7 +522,7 @@ class C3StackFragment : KitComposeFragment() {
             return listOf(FeedItem.Empty("No repos declared. Add a `repos` array to the panel."))
         }
         val limit = panel.limit.takeIf { it > 0 } ?: 30
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val results = coroutineScope {
             panel.repos.mapIndexed { i, ref ->
                 async { delay(i * GitHubFeed.STAGGER_MS)
@@ -587,7 +587,7 @@ class C3StackFragment : KitComposeFragment() {
     private suspend fun daguRunsFeed(ctx: Context, panel: Stacks.StackPanel): List<FeedItem> {
         val limit = panel.limit.takeIf { it > 0 } ?: 5
         val prefs = com.diegonmarcos.superapp.ops.dagu.DaguPrefs(ctx)
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val outcome = withContext(Dispatchers.IO) {
             runCatching { DaguRunsFeedLoad.recentRuns(prefs.serverUrl, prefs.bearerToken, limit) }
         }
@@ -951,7 +951,7 @@ class C3StackFragment : KitComposeFragment() {
             return if (result.rows.isEmpty()) GroupState("silent ${NtfyCatalog.pollWindow()} · publisher?", SIGNAL_WARN)
                    else GroupState("nothing new", Color(0x88FFFFFF))
         }
-        return GroupState("${rows.size} · ${ago(System.currentTimeMillis() - rows.first().ts)}", SIGNAL_OK)
+        return GroupState("${rows.size} · ${ago(com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - rows.first().ts)}", SIGNAL_OK)
     }
 
     /**
@@ -1166,7 +1166,7 @@ class C3StackFragment : KitComposeFragment() {
                         Text(r.title, color = if (unread) Color(0xFFF2E9FF) else Color(0xBBE9D8FD), fontSize = 13.sp,
                             fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(ago(System.currentTimeMillis() - r.ts), color = Color(0x77FFFFFF), fontSize = 10.sp,
+                        Text(ago(com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - r.ts), color = Color(0x77FFFFFF), fontSize = 10.sp,
                             modifier = Modifier.padding(start = 8.dp))
                     }
                     if (r.text.isNotBlank()) {

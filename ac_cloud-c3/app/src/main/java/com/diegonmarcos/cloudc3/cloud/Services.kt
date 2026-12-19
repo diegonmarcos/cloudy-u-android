@@ -1,8 +1,10 @@
 package com.diegonmarcos.cloudc3.cloud
 
-import android.util.Base64
-import com.diegonmarcos.cloudc3.BuildConfig
-import org.json.JSONArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * #648 the declared service estate, MOVED from the SuperApp's Sections.kt rather than
@@ -44,60 +46,29 @@ object Services {
     private var cachedPub: List<PublicService>? = null
     private var cachedPriv: List<PrivateService>? = null
 
-    /** data/services_public.json — containers with a caddy proxy.domain. */
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    private fun JsonObject.str(k: String, fallback: String = ""): String = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: fallback
+
+    /** An EMPTY blob would render an empty table that looks exactly like a working one (the #276 shape): a blank or unreadable document yields no rows and the page's own count line then states zero. */
+    private fun rows(doc: C3Doc): List<JsonObject> =
+        runCatching { (json.parseToJsonElement(C3Data.document(doc)) as JsonArray).map { it as JsonObject } }.getOrDefault(emptyList())
+
+    /** data/services_public.json: containers with a caddy proxy.domain. */
     fun publicServices(): List<PublicService> {
         cachedPub?.let { return it }
-        val json = decode(BuildConfig.SERVICES_PUBLIC_B64)
-        val arr = JSONArray(json)
-        val out = mutableListOf<PublicService>()
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            out.add(
-                PublicService(
-                    name = o.optString("name", ""),
-                    service = o.optString("service", ""),
-                    vm = o.optString("vm", ""),
-                    publicUrl = o.optString("public_url", ""),
-                    auth = o.optString("auth", ""),
-                    privateDns = o.optString("private_dns", ""),
-                    category = o.optString("category", ""),
-                ),
-            )
-        }
-        cachedPub = out.sortedBy { it.name }
+        cachedPub = rows(C3Doc.SERVICES_PUBLIC).map { o ->
+            PublicService(o.str("name"), o.str("service"), o.str("vm"), o.str("public_url"), o.str("auth"), o.str("private_dns"), o.str("category"))
+        }.sortedBy { it.name }
         return cachedPub!!
     }
 
-    /** data/services_private.json — no public proxy. */
+    /** data/services_private.json: no public proxy. */
     fun privateServices(): List<PrivateService> {
         cachedPriv?.let { return it }
-        val json = decode(BuildConfig.SERVICES_PRIVATE_B64)
-        val arr = JSONArray(json)
-        val out = mutableListOf<PrivateService>()
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            out.add(
-                PrivateService(
-                    name = o.optString("name", ""),
-                    service = o.optString("service", ""),
-                    vm = o.optString("vm", ""),
-                    privateDns = o.optString("private_dns", ""),
-                    protocol = o.optString("protocol", "tcp"),
-                    category = o.optString("category", ""),
-                    dbEngine = o.optString("db_engine", ""),
-                ),
-            )
-        }
-        cachedPriv = out.sortedBy { it.name }
+        cachedPriv = rows(C3Doc.SERVICES_PRIVATE).map { o ->
+            PrivateService(o.str("name"), o.str("service"), o.str("vm"), o.str("private_dns"), o.str("protocol", "tcp"), o.str("category"), o.str("db_engine"))
+        }.sortedBy { it.name }
         return cachedPriv!!
     }
-
-    /**
-     * An EMPTY blob would render an empty table that looks exactly like a working one —
-     * the #276 shape — so a blank bake yields an empty JSON array here and the page's own
-     * count line then states zero instead of quietly drawing nothing.
-     */
-    private fun decode(b64: String): String =
-        if (b64.isBlank()) "[]"
-        else runCatching { String(Base64.decode(b64, Base64.NO_WRAP)) }.getOrDefault("[]")
 }

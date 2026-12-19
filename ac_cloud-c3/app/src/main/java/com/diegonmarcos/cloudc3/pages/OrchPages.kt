@@ -70,9 +70,9 @@ class OrchLiveState {
     var at by mutableStateOf(0L)
 
     suspend fun refresh(ctx: Context, force: Boolean = false) {
-        if (loading || (!force && at > 0 && System.currentTimeMillis() - at < TTL_MS)) return
+        if (loading || (!force && at > 0 && com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - at < TTL_MS)) return
         loading = true
-        try { inputs = OrchLive.load(ctx.applicationContext, Declarations.orchFlow, DEPLOY_LIMIT); at = System.currentTimeMillis() } finally { loading = false }
+        try { inputs = OrchLive.load(ctx.applicationContext, Declarations.orchFlow, DEPLOY_LIMIT); at = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() } finally { loading = false }
     }
 
     companion object {
@@ -116,7 +116,7 @@ object OrchLive {
         OrchFlow.Inputs(
             runs = runs.map { it.await() }.toMap(), releases = rels.map { it.await() }.toMap(),
             dagu = dagu.await(), deploys = deploys.await(), running = running.await(),
-            reposDeclared = Declarations.containerProjects.repos.size, ghcrPackages = pkgs, nowMs = System.currentTimeMillis(),
+            reposDeclared = Declarations.containerProjects.repos.size, ghcrPackages = pkgs, nowMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs(),
         )
     }
 }

@@ -88,7 +88,7 @@ object StoresBoard {
         else -> "not read"
     }
 
-    fun clock(ms: Long): String = if (ms <= 0) "-" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+    fun clock(ms: Long): String = if (ms <= 0) "-" else com.diegonmarcos.cloudc3.cloud.C3Clock.hm(ms, com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs)
 
     fun agoMs(now: Long, ms: Long): String {
         if (ms <= 0) return "never"
@@ -139,7 +139,7 @@ object StoresBoard {
     fun commit(repo: String, sha: String) = "gh:/repos/$OWNER/$repo/commits/$sha"
     fun releases(repo: String) = "gh:/repos/$OWNER/$repo/releases?per_page=10"
     /** The id the c3 API knows a VM by: the /hosts/:host routes resolve only the declared ids of its config (oci-E2-f_0), never the alias (oci-mail) the pages carry, so every host route maps through here (the fragment sets it from data/fleet_slice.json). */
-    @Volatile var apiHostId: (String) -> String = { it }
+    var apiHostId: (String) -> String = { it }
     fun installed(host: String) = "api:/hosts/${apiHostId(host)}/installed"
     fun hostHistory(host: String) = "api:/hosts/${apiHostId(host)}/history"
     fun storeState(host: String) = "api:/stores/${apiHostId(host)}/state"
@@ -995,7 +995,7 @@ object StoresBoard {
 
     fun historyBoard(hosts: List<StoresPipeline.Host>, reads: Map<String, Read>, now: Long): Board {
         val nowS = now / 1000
-        val day = { s: Long -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(s * 1000)) }
+        val day = { s: Long -> com.diegonmarcos.cloudc3.cloud.C3Clock.dMonY(s * 1000) }
         val deploys = OrchFlow.parseDeploys(reads[DEPLOYS]?.body ?: "").orEmpty().map { d ->
             Row("deploy:${d.tsMillis}:${d.service}:${d.step}", day(d.tsMillis / 1000), if (d.ok) "ok" else "failed", if (d.ok) Tone.OK else Tone.BAD, "${d.service}  ${d.step}".trim(),
                 (d.output.lineSequence().firstOrNull().orEmpty()).take(110), ShipProgress.duration(d.durationMs / 1000), d.tsMillis / 1000,

@@ -17,7 +17,6 @@ import com.diegonmarcos.cloudc3.pages.VpnModel
 import com.diegonmarcos.cloudc3.pages.VpnPeers
 import com.diegonmarcos.cloudc3.pages.VpnReport
 import java.io.File
-import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
@@ -42,7 +41,7 @@ class ReportExportTest {
     private val entries = ContainersModel.parse(File(dir, "data/containers_declared.json").readText())!!.entries
     private val peers = VpnPeers.parse(File(dir, "data/mesh_peers.json").readText())
     private val now = 1_800_000_000_000L
-    private val utc = TimeZone.getTimeZone("UTC")
+    private val utc: (Long) -> Long = { 0L }
 
     private fun input(vararg reads: Pair<String, Read>) = HealthBoard.In(vms, entries, reads.toMap(), now, peers)
     private fun ok(body: String, ageMs: Long = 60_000) = Read(body, now - ageMs)

@@ -99,7 +99,7 @@ class ShipProgressTest {
     @Test
     fun `duration and date follow the Cloud Store figures`() {
         assertEquals("40s", ShipProgress.duration(40)); assertEquals("12m 40s", ShipProgress.duration(760)); assertEquals("1h 02m 05s", ShipProgress.duration(3725)); assertEquals("-", ShipProgress.duration(null))
-        assertEquals("16 Dec 2026 01:23", ShipProgress.dateTime(1_797_384_180, java.util.TimeZone.getTimeZone("UTC")).let { if (it.startsWith("16 Dec 2026")) "16 Dec 2026 01:23" else it })
+        assertEquals("16 Dec 2026 01:23", ShipProgress.dateTime(1_797_384_180) { 0L }.let { if (it.startsWith("16 Dec 2026")) "16 Dec 2026 01:23" else it })
         assertNotNull(ShipProgress.short("abcdef0123"))
     }
 }

@@ -127,7 +127,7 @@ internal fun PageHeader(summary: String, errors: List<String>, loading: Boolean,
     }
 }
 
-private fun nowS() = System.currentTimeMillis() / 1000
+private fun nowS() = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000
 
 // ── Workflow > Commits ────────────────────────────────────────────────────
 

@@ -70,7 +70,7 @@ class TopologyLiveState {
     private var loadedAt = 0L
 
     suspend fun refresh(slice: FleetModel.Slice, src: FleetLive, runs: suspend () -> Pair<List<TopologyModel.Run>, String?>, force: Boolean = false) {
-        if (!force && System.currentTimeMillis() - loadedAt < TTL_MS && live.deployed.isNotEmpty()) return
+        if (!force && com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - loadedAt < TTL_MS && live.deployed.isNotEmpty()) return
         coroutineScope {
             val vms = slice.vms.filter { it.wgIp != null }
             val dep = vms.map { v -> async { v to src.get("/health/deployed/${v.id}") } }
@@ -87,7 +87,7 @@ class TopologyLiveState {
             val (r, note) = runsJob.await()
             live = TopologyModel.Live(deployed, disks, r, note)
         }
-        loadedAt = System.currentTimeMillis()
+        loadedAt = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
     }
 
     companion object {

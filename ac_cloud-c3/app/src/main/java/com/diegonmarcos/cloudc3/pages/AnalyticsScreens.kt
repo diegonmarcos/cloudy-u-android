@@ -329,7 +329,7 @@ class AnalyticsFragment : KitComposeFragment() {
             if (src.rowsTool.isNotBlank()) {
                 val counted = if (src.countersTool.isBlank()) null else get(src.countersTool, buildJsonObject { put("idSite", site); put("lastMinutes", decl.realtimeMinutes) })
                 val (rows, why) = get(src.rowsTool, buildJsonObject { put("idSite", site); put("period", "day"); put("date", LocalDate.now().toString()) })
-                val now = System.currentTimeMillis() / 1000
+                val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000
                 val visits = Analytics.visits(rows)
                 val active = Analytics.realtime(visits, now, decl.realtimeMinutes)
                 val counters = AnalyticsConsole.counters(counted?.first)

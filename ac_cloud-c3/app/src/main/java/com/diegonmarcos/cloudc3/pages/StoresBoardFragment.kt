@@ -71,7 +71,7 @@ class StoresBoardFragment : KitComposeFragment() {
         var signIn by remember { mutableStateOf(false) }
         val reads = StoresStore.reads
         val version = ContainersSource.version
-        val now = remember(reads) { System.currentTimeMillis() }
+        val now = remember(reads) { com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() }
 
         StoresBoard.apiHostId = remember { { h: String -> Declarations.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h } }
         val vmHosts = remember(version) { StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys) }

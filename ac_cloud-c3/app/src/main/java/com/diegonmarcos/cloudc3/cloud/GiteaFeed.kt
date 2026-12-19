@@ -57,7 +57,7 @@ object GiteaFeed {
      *  rate-limit accounting Gitea's mesh-local API has no need of. */
     private suspend fun fetchCached(ctx: Context, key: String, url: String): String? {
         val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val ts = sp.getLong("$key.ts", 0L)
         if (now - ts < TTL_MS) {
             sp.getString("$key.body", null)?.let { return it }

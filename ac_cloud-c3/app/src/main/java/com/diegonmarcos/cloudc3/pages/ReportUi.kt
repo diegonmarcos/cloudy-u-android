@@ -65,7 +65,7 @@ class ReportController(
     private val build: suspend () -> String,
     private val copyText: (String) -> Boolean,
     private val saveText: (name: String, text: String) -> Unit,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs,
 ) {
     var busy by mutableStateOf(false)
         private set

@@ -37,6 +37,8 @@ enum class C3Doc {
     MESH_PEERS,
     CONTAINER_PROJECTS,
     REPOS_DECLARED,
+    SERVICES_PUBLIC,
+    SERVICES_PRIVATE,
 }
 
 interface C3DataSource {

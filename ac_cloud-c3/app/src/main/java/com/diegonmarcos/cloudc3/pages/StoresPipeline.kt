@@ -39,7 +39,7 @@ object StoresPipeline {
     private fun JsonObject.a(k: String) = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
     /** ISO 8601 ("2026-12-16T08:25:12Z") to epoch seconds; null when blank or unreadable. */
-    fun isoS(t: String): Long? = if (t.isBlank()) null else runCatching { java.time.Instant.parse(t).epochSecond }.getOrNull()
+    fun isoS(t: String): Long? = if (t.isBlank()) null else runCatching { kotlin.time.Instant.parse(t).epochSeconds }.getOrNull()
 
     /** "12s ago", "3m ago", "5h ago", "2d ago"; "-" when unknown. */
     fun ago(atS: Long?, nowS: Long): String {

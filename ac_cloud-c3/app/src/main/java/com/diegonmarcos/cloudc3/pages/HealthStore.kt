@@ -56,7 +56,7 @@ object HealthStore {
     }
 
     private fun put(ctx: Context, path: String, body: String?, error: String?) {
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val prev = reads[path]
         // a fresh answer; a kept answer that came with a failure (the feed's own stale copy); or no answer, where the previous copy stays
         val next = when {
@@ -71,7 +71,7 @@ object HealthStore {
 
     /** Ask every source of [paths] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
     suspend fun refresh(ctx: Context, paths: List<String>, force: Boolean) {
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val due = paths.filter { force || now - (answered[it] ?: 0L) >= TTL_MS }
         if (due.isEmpty()) return
         running += 1

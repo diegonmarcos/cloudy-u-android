@@ -75,12 +75,12 @@ class ShipLiveState {
     val active: Boolean get() = feed?.runs?.any { r -> r.jobs.any { it.state == "queued" || it.state == "running" } } == true
 
     suspend fun refresh(ctx: Context, force: Boolean = false) {
-        if (loading || (!force && at > 0 && System.currentTimeMillis() - at < MIN_GAP_MS)) return
+        if (loading || (!force && at > 0 && com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - at < MIN_GAP_MS)) return
         loading = true
         try {
             when (val r = ApiFleetLive(ctx.applicationContext).get("/ship/progress?limit=$LIMIT")) {
                 is FleetLive.Result.Body -> ShipProgress.parse(r.text)?.let {
-                    feed = it; error = ""; at = System.currentTimeMillis()
+                    feed = it; error = ""; at = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
                     ShipNotifier.update(ctx.applicationContext, it)
                 } ?: run { error = "unreadable answer from /ship/progress" }
                 is FleetLive.Result.Failed -> error = r.why
@@ -175,7 +175,7 @@ fun ShipBuildsScreen(feed: ShipProgress.Feed?, error: String, loading: Boolean, 
     var workflow by remember { mutableStateOf("all") }
     var window by remember { mutableStateOf("all") }
     val entries = feed?.let { StoresPipeline.buildEntries(it) }.orEmpty()
-    val timed = StoresPipeline.filterBuilds(entries, "all", query, workflow, window, System.currentTimeMillis() / 1000).map { it.row }
+    val timed = StoresPipeline.filterBuilds(entries, "all", query, workflow, window, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000).map { it.row }
     val slotWait = if (query.isBlank() && workflow == "all" && window == "all") rows.filter { Regex("^\\d+ more").containsMatchIn(it.service) } else emptyList()
     val shown = (slotWait + timed).filter {
         when (filter) {

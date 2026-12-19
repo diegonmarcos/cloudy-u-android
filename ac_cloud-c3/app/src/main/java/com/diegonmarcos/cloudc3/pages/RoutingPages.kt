@@ -193,7 +193,7 @@ private fun matches(filter: String, row: RoutingModel.Row, r: RoutingModel.Resul
 @Composable
 fun ProbeTablePage(
     kind: RoutingModel.Kind, rows: List<RoutingModel.Row>, store: RoutingProbeStore, io: RoutingIo, autoRunWhenNever: Boolean = true,
-    now: () -> Long = System::currentTimeMillis, topology: (Map<String, RoutingModel.Result>) -> List<TopoLayer>,
+    now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs, topology: (Map<String, RoutingModel.Result>) -> List<TopoLayer>,
 ) {
     val p = LocalKitPalette.current
     val scope = rememberCoroutineScope()
@@ -297,7 +297,7 @@ class PipelineState {
             } ?: "the c3 API answered no Ship run"
             is FleetLive.Result.Failed -> "not read: ${r.why}"
         }
-        atMs = System.currentTimeMillis()
+        atMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         busy = false
     }
 
@@ -378,7 +378,7 @@ class DnsLiveStore {
                 val hit = api.filter { it.name.equals(name, true) && it.type.equals(r.type, true) }.map { it.content }
                 answers[r.id] = hit; why.remove(r.id)
             }
-            asOf.value = System.currentTimeMillis()
+            asOf.value = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         } finally {
             running.value = false
         }
@@ -422,7 +422,7 @@ internal suspend fun routingReport(ctx: Context): String {
     awaitIdle(live.running)
     if (live.asOf.value == 0L) refreshDnsLive(ctx, decl.dns, live)
     return RoutingReport.build(RoutingReport.In(
-        System.currentTimeMillis(), decl, VpnFramework.parse(Declarations.vpnFramework),
+        com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs(), decl, VpnFramework.parse(Declarations.vpnFramework),
         pub, RoutingProbeStore.publicStore.results.toMap(), RoutingProbeStore.publicStore.asOfMs.value,
         priv, RoutingProbeStore.privateStore.results.toMap(), RoutingProbeStore.privateStore.asOfMs.value,
         live.answers.toMap(), live.why.toMap(), live.asOf.value, live.apiWhy.value,
@@ -462,7 +462,7 @@ internal fun DnsPage(decl: DeclEdit.Decl, ctx: Context) {
             Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV).testTag(RoutingTags.HEADER)) {
                 Text("DNS declarations: ${dns.zones.size} zones, ${dns.records.size} records (${dns.records.count { it.origin == "declared" }} declared, ${dns.records.count { it.origin == "derived" }} derived by the engine)", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold)
                 Text("sources: " + decl.sources.entries.joinToString(", ") { "${it.key} ${it.value.take(8)}" }, color = p.textSecondary, fontSize = KitStoreRow.caption)
-                Text(if (live.running.value) "reading live answers..." else "live answers as of ${RoutingModel.ago(live.asOf.value, System.currentTimeMillis())}; drift ${nDrift}, not read ${drifts.values.count { it == DeclEdit.Drift.NOT_READ }}" , color = if (nDrift > 0) KitStoreRow.UPDATE else p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(RoutingTags.STAMP))
+                Text(if (live.running.value) "reading live answers..." else "live answers as of ${RoutingModel.ago(live.asOf.value, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())}; drift ${nDrift}, not read ${drifts.values.count { it == DeclEdit.Drift.NOT_READ }}" , color = if (nDrift > 0) KitStoreRow.UPDATE else p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(RoutingTags.STAMP))
                 if (live.apiWhy.value.isNotBlank()) Text(live.apiWhy.value, color = KitStoreRow.UPDATE, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(RoutingTags.ERRORS))
                 Text("Edits stage the diff of the declaration; nothing touches the live server.", color = p.textSecondary, fontSize = KitStoreRow.caption)
                 Row { RButton(if (live.running.value) "reading" else "Refresh live", RoutingTags.RUN, enabled = !live.running.value) { scope.launch { refreshLive() } } }
@@ -651,7 +651,7 @@ internal fun CaddyPage(decl: DeclEdit.Decl, ctx: Context) {
             Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV).testTag(RoutingTags.HEADER)) {
                 Text("Caddy declarations: ${caddy.routes.size} routes on ${caddy.routes.map { it.host }.distinct().size} hosts, ${caddy.gates.size} gate entries", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold)
                 Text("sources: " + decl.sources.entries.joinToString(", ") { "${it.key} ${it.value.take(8)}" }, color = p.textSecondary, fontSize = KitStoreRow.caption)
-                Text(if (store.running.value) "probing ${store.done.value} of ${store.total.value}..." else "live status as of ${RoutingModel.ago(store.asOfMs.value, System.currentTimeMillis())} (from this phone: a mesh-only route answers 403 off the mesh)", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(RoutingTags.STAMP))
+                Text(if (store.running.value) "probing ${store.done.value} of ${store.total.value}..." else "live status as of ${RoutingModel.ago(store.asOfMs.value, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())} (from this phone: a mesh-only route answers 403 off the mesh)", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(RoutingTags.STAMP))
                 Text("Edits stage the diff of the declaration; nothing touches the live server.", color = p.textSecondary, fontSize = KitStoreRow.caption)
                 Row {
                     RButton(if (store.running.value) "running" else "Refresh live", RoutingTags.RUN, enabled = !store.running.value) { scope.launch { store.run(probeRows, SystemRoutingIo) } }

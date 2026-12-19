@@ -123,7 +123,7 @@ class AlertsFragment : KitComposeFragment() {
                 is FleetLive.Result.Failed -> catalogueWhy = r.why
             }
             val topics = snap.channels.mapNotNull { it.topic }
-            if (topics.isNotEmpty()) cache = client.sync(cache, topics, System.currentTimeMillis() / 1000, force).cache
+            if (topics.isNotEmpty()) cache = client.sync(cache, topics, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000, force).cache
         }
         // a page that stays open keeps reading, at a pace the floor and the back-off bound
         LaunchedEffect(Unit) { while (true) { delay(120_000); refresh++ } }
@@ -131,9 +131,9 @@ class AlertsFragment : KitComposeFragment() {
             catalogueWhy?.let { if (snap.live) "$it (showing the last channel list)" else it },
             cache.lastError?.let { if (cache.posts.isEmpty()) it else "$it (showing cached posts)" },
         ).joinToString("\n").ifEmpty { null }
-        AlertsBody(section, snap, cache, reads, System.currentTimeMillis() / 1000, error,
-            onOpenChannel = { c -> reads = AlertsReader.markRead(reads, c, cache, System.currentTimeMillis() / 1000).also { store.save(it) } },
-            onMarkAllRead = { reads = AlertsReader.markAllRead(reads, snap.channels, cache, System.currentTimeMillis() / 1000).also { store.save(it) } },
+        AlertsBody(section, snap, cache, reads, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000, error,
+            onOpenChannel = { c -> reads = AlertsReader.markRead(reads, c, cache, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000).also { store.save(it) } },
+            onMarkAllRead = { reads = AlertsReader.markAllRead(reads, snap.channels, cache, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000).also { store.save(it) } },
             onRefresh = { manual = true; refresh++ })
     }
 

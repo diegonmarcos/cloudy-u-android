@@ -290,7 +290,7 @@ class VpnFragment : KitComposeFragment() {
      * unless [force] (Run all). Its mesh report feeds every row bound to it from ONE call, at most one per declared interval.
      */
     private suspend fun refresh(ctx: Context, st: VpnLiveState, force: Boolean = false) {
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         when (val r = ApiFleetLive(ctx).get(NetLive.WIREGUARD_PATH)) {
             is FleetLive.Result.Body -> NetLive.parseWireguard(r.text).let { st.wg = it; st.wgWhy = if (it == null) "unreadable answer" else "" }
             is FleetLive.Result.Failed -> { st.wg = null; st.wgWhy = r.why }
@@ -309,7 +309,7 @@ class VpnFragment : KitComposeFragment() {
             withContext(Dispatchers.IO) { VpnDevice.readTunnelDns(ctx, decl, now) }.let { st.tunnel = it.first; st.tunnelWhy = it.second }
         // the mesh report: an explicit Run always asks, with the path MTU; an automatic refresh asks without it, within the declared interval
         askReport(ctx, st, explicit = force)
-        st.nowMs = System.currentTimeMillis()
+        st.nowMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val readings = st.readings()
         val transfers = VpnFramework.transfers(VpnFramework.peers(decl, Declarations.meshJson, readings))
         if (st.wg != null) { st.prevTransfers = st.lastTransfers; st.lastTransfers = transfers }
@@ -327,7 +327,7 @@ class VpnFragment : KitComposeFragment() {
      * once per declared interval. Main thread; the call itself is on the IO dispatcher.
      */
     private suspend fun askReport(ctx: Context, st: VpnLiveState, explicit: Boolean) {
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val plan = VpnFramework.reportPlan(decl, now, st.reportAskedMs, explicit, st.reportRunMs, st.reportInFlight)
         if (plan.what == VpnFramework.ReportDo.QUEUE) st.reportRunQueued = true
         if (!plan.ask) return
@@ -337,7 +337,7 @@ class VpnFragment : KitComposeFragment() {
         try {
             withContext(Dispatchers.IO) { VpnDevice.readMeshReport(ctx, decl, now, plan.pathMtu) }.let { st.report = it.first; st.reportWhy = it.second }
         } finally { st.reportInFlight = null }
-        st.nowMs = System.currentTimeMillis()
+        st.nowMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         if (st.reportRunQueued) { st.reportRunQueued = false; askReport(ctx, st, explicit = true) }
     }
 
@@ -359,7 +359,7 @@ class VpnFragment : KitComposeFragment() {
                 st.running = true
                 val done = withContext(Dispatchers.IO) { ids.map { VpnProbes.run(it, mesh, st.wg, cfg, VpnProbes.SystemIo) } }
                 st.probes = st.probes.filter { old -> done.none { it.id == old.id } } + done
-                st.probesAtMs = System.currentTimeMillis()
+                st.probesAtMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
                 st.running = false
                 refresh(app, st, force = true)
             }
@@ -393,7 +393,7 @@ class VpnFragment : KitComposeFragment() {
         // the report of all VPN pages: loads what has not been read yet (or keeps the cached readings, aged against now), then reads exactly what the pages read
         val report = rememberReport(VpnReport.KIND) {
             if (st.nowMs == 0L) refresh(app, st)
-            VpnReport.build(VpnReport.In(decl, st.readings().copy(nowMs = System.currentTimeMillis()), st.baseline, st.prevTransfers, mesh, cfg, Declarations.meshPeers, st.recon, st.reconWhy))
+            VpnReport.build(VpnReport.In(decl, st.readings().copy(nowMs = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()), st.baseline, st.prevTransfers, mesh, cfg, Declarations.meshPeers, st.recon, st.reconWhy))
         }
         VpnScreen(view, mesh, cfg, st.wg, st.wgWhy, st.probes, st.running,
             onRun = { runProbes(cfg.probes) },

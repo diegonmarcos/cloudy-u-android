@@ -1,9 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * The ONE Markdown report helper of Cloud C3 (#2155 Health, #2167 VPN and Routing): a small builder every report goes through, so the three reports
@@ -16,12 +12,12 @@ object ReportMd {
     const val MIME = "text/markdown"
 
     /** health-report-20261217-1405.md: the kind, then the local time to the minute. */
-    fun fileName(kind: String, nowMs: Long, zone: TimeZone = TimeZone.getDefault()): String =
-        "$kind-report-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).apply { timeZone = zone }.format(Date(nowMs)) + ".md"
+    fun fileName(kind: String, nowMs: Long, offsetMs: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs): String =
+        "$kind-report-" + com.diegonmarcos.cloudc3.cloud.C3Clock.compactStamp(nowMs, offsetMs) + ".md"
 
     /** 2026-12-17 14:05:09 (local time), or "never" for 0. */
-    fun stamp(ms: Long, zone: TimeZone = TimeZone.getDefault()): String =
-        if (ms <= 0L) "never" else SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = zone }.format(Date(ms))
+    fun stamp(ms: Long, offsetMs: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs): String =
+        if (ms <= 0L) "never" else com.diegonmarcos.cloudc3.cloud.C3Clock.ymdHms(ms, offsetMs)
 
     /** A value on one line: line breaks become single spaces, the ends are trimmed; blank is "-". */
     fun one(s: String?): String = s.orEmpty().replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim().ifBlank { "-" }

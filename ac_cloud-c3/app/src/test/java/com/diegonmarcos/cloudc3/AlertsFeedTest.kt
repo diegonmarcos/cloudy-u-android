@@ -203,7 +203,7 @@ class AlertsFeedTest {
     }
 
     @Test fun asOfIsTheClockOfTheLastGoodRead() {
-        assertEquals("10:00", AlertsReader.asOf(1765706400L, java.util.TimeZone.getTimeZone("UTC")))
+        assertEquals("10:00", AlertsReader.asOf(1765706400L) { 0L })
         assertNull(AlertsReader.asOf(null))
     }
 }

@@ -116,7 +116,7 @@ class HostLiveState {
                     is FleetLive.Result.Body -> PhoneStoreReport.parse(s.text)?.let { next[h] = it } ?: errs.add("$h: unreadable state")
                     is FleetLive.Result.Failed -> errs.add("$h: ${s.why}")
                 }
-                phones = next; phoneAt = System.currentTimeMillis(); phoneError = errs.joinToString("; ")
+                phones = next; phoneAt = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs(); phoneError = errs.joinToString("; ")
             }
         }
     }
@@ -124,7 +124,7 @@ class HostLiveState {
     /** The Installed answer of one VM host (memory from docker stats); one SSH probe on the API, cached there 30 s. */
     suspend fun refreshInstalled(ctx: Context, host: String) {
         when (val r = ApiFleetLive(ctx.applicationContext).get("/hosts/$host/installed")) {
-            is FleetLive.Result.Body -> StoresHostApi.parseInstalled(r.text)?.let { installed[host] = it; installedError.remove(host); installedAt[host] = System.currentTimeMillis() } ?: run { installedError[host] = "/hosts/$host/installed: unreadable answer" }
+            is FleetLive.Result.Body -> StoresHostApi.parseInstalled(r.text)?.let { installed[host] = it; installedError.remove(host); installedAt[host] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() } ?: run { installedError[host] = "/hosts/$host/installed: unreadable answer" }
             is FleetLive.Result.Failed -> installedError[host] = "/hosts/$host/installed: ${r.why}"
         }
     }

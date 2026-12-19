@@ -98,10 +98,7 @@ object AlertsFeed {
         val h = header?.trim().orEmpty()
         if (h.isEmpty()) return null
         h.toLongOrNull()?.let { return it.coerceAtLeast(0) }
-        return runCatching {
-            val f = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("GMT") }
-            (f.parse(h)!!.time / 1000 - nowS).coerceAtLeast(0)
-        }.getOrNull()
+        return com.diegonmarcos.cloudc3.cloud.C3Clock.parseHttpDate(h)?.let { (it / 1000 - nowS).coerceAtLeast(0) }
     }
 
     /** The wait after a 429: the server's Retry-After when it sent one, else 30 s doubling per consecutive failure; never more than an hour. */
@@ -244,7 +241,5 @@ object AlertsReader {
     fun page(posts: List<AlertsFeed.Post>, shown: Int): Pair<List<AlertsFeed.Post>, Boolean> = posts.sortedByDescending { it.time }.let { it.take(shown) to (it.size > shown) }
 
     /** "as of HH:MM" in [zone] (the device's by default). */
-    fun asOf(epochS: Long?, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String? = epochS?.let {
-        java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).apply { timeZone = zone }.format(java.util.Date(it * 1000))
-    }
+    fun asOf(epochS: Long?, offsetMs: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs): String? = epochS?.let { com.diegonmarcos.cloudc3.cloud.C3Clock.hm(it * 1000, offsetMs) }
 }

@@ -105,8 +105,8 @@ object ShipProgress {
         else -> "${s / 3600}h ${(s % 3600 / 60).toString().padStart(2, '0')}m ${(s % 60).toString().padStart(2, '0')}s"
     }
 
-    fun dateTime(epochS: Long?, tz: java.util.TimeZone = java.util.TimeZone.getDefault()): String =
-        if (epochS == null || epochS <= 0) "-" else java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.ENGLISH).also { it.timeZone = tz }.format(java.util.Date(epochS * 1000))
+    fun dateTime(epochS: Long?, offsetMs: (Long) -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs): String =
+        if (epochS == null || epochS <= 0) "-" else com.diegonmarcos.cloudc3.cloud.C3Clock.dMonYHm(epochS * 1000, offsetMs)
 
     fun short(sha: String) = sha.take(7)
 

@@ -48,7 +48,7 @@ object StoresStore {
     }
 
     private fun put(ctx: Context, key: String, body: String?, error: String?) {
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val next = StoresBoard.keep(reads[key], body, error, now)
         reads = reads + (key to next)
         answered[key] = now
@@ -58,7 +58,7 @@ object StoresStore {
     /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
     suspend fun refresh(ctx: Context, keys: List<String>, force: Boolean) {
         val app = ctx.applicationContext
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val due = keys.distinct().filter { force || now - (answered[it] ?: 0L) >= TTL_MS }
         if (due.isEmpty()) return
         running += 1

@@ -74,6 +74,6 @@ class StoresActionClient(private val ctx: Context) : StoresActions.Backend {
     suspend fun run(r: StoresActions.Request, dryRun: Boolean): StoresActions.Outcome = when (r.kind) {
         StoresActions.Kind.STOP, StoresActions.Kind.START -> container(r, dryRun)
         StoresActions.Kind.INSTALL_VIA_STORE -> handOff(r, dryRun)
-        else -> StoresActions.run(r, dryRun, this, "c3-${r.kind.id}-${r.hostId}-${r.item}-${System.currentTimeMillis() / 1000}")
+        else -> StoresActions.run(r, dryRun, this, "c3-${r.kind.id}-${r.hostId}-${r.item}-${com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000}")
     }
 }

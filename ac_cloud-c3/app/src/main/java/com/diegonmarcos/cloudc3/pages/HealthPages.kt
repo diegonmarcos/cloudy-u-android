@@ -325,14 +325,14 @@ class HealthPageFragment : KitComposeFragment() {
         }
         val reads = HealthStore.reads
         val version = ContainersSource.version
-        val now = remember(reads) { System.currentTimeMillis() }
+        val now = remember(reads) { com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() }
         val board = remember(page, reads, version) { HealthBoard.build(page, HealthBoard.In(vms, ContainersSource.current().entries, reads, now, Declarations.meshPeers, postChannels())) }
         // the report of all five pages: loads what is not loaded (or keeps the cached copy, marked with its as-of), then reads exactly what the pages read
         val report = rememberReport(HealthReport.KIND) {
             val all = HealthBoard.sources(HealthBoard.SUMMARY, vms.map { it.id }).map { it.second }
             HealthStore.prime(ctx, all)
             HealthStore.refresh(ctx, all, force = false)
-            HealthReport.build(HealthBoard.In(vms, ContainersSource.current().entries, HealthStore.reads, System.currentTimeMillis(), Declarations.meshPeers, postChannels()))
+            HealthReport.build(HealthBoard.In(vms, ContainersSource.current().entries, HealthStore.reads, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs(), Declarations.meshPeers, postChannels()))
         }
         HealthPageScreen(
             HealthPageUi(board, now, HealthStore.busy, if (page == HealthBoard.ENGINES) HealthStore.note else ""),

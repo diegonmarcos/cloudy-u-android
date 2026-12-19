@@ -80,6 +80,8 @@ val genDocs by tasks.registering {
             "MESH_PEERS" to text("mesh_peers.json"),
             "CONTAINER_PROJECTS" to JsonOutput.toJson(plus(obj("container_projects.json"), mapOf("lifecycle" to obj("container_lifecycle.json")))),
             "REPOS_DECLARED" to text("repos_declared.json"),
+            "SERVICES_PUBLIC" to text("services_public.json"),
+            "SERVICES_PRIVATE" to text("services_private.json"),
         )
         docsJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(docs))
     }

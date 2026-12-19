@@ -36,9 +36,9 @@ interface Prober {
 class NetProber(private val context: Context, private val timeoutMs: Int = 4000) : Prober {
 
     override suspend fun probe(leg: Leg, target: String): LegResult = withContext(Dispatchers.IO) {
-        val started = System.currentTimeMillis()
+        val started = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         fun result(status: Status, dns: String = "", http: Int? = null, error: String = "") =
-            LegResult(leg, status, target, dns, http, System.currentTimeMillis() - started, error, System.currentTimeMillis())
+            LegResult(leg, status, target, dns, http, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() - started, error, com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs())
         val url = runCatching { URL(target) }.getOrNull() ?: return@withContext result(Status.DOWN, error = "not a URL: $target")
         val dns = try {
             val addrs = InetAddress.getAllByName(url.host)
@@ -87,7 +87,7 @@ class RoutesProbeStore {
      * than [ProbeModel.DEFAULT_TTL_MS] is kept unless [force]. The fleet API's down list is asked once per run and
      * turns those rows RED; the whole run is then judged for off-mesh ([ProbeModel.applyMeshVerdict]).
      */
-    suspend fun run(rows: List<RoutesTableModel.Row>, prober: Prober, force: Boolean, parallelism: Int = 8, now: () -> Long = System::currentTimeMillis) {
+    suspend fun run(rows: List<RoutesTableModel.Row>, prober: Prober, force: Boolean, parallelism: Int = 8, now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs) {
         if (running.value) return
         running.value = true
         try {
@@ -121,7 +121,7 @@ class RoutesProbeStore {
     }
 
     /** Re-test one row (the sheet's button): its legs only, fresh. */
-    suspend fun retest(row: RoutesTableModel.Row, prober: Prober, now: () -> Long = System::currentTimeMillis) {
+    suspend fun retest(row: RoutesTableModel.Row, prober: Prober, now: () -> Long = com.diegonmarcos.cloudc3.cloud.C3Clock::nowMs) {
         val fresh = ProbeModel.legsOf(row).map { (leg, target) -> leg to prober.probe(leg, target) }.toMap()
         val old = results[row.key] ?: RowProbe()
         results[row.key] = old.copy(legs = old.legs + fresh)

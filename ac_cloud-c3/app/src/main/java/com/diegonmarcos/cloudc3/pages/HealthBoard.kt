@@ -152,7 +152,7 @@ object HealthBoard {
 
     // ── text ────────────────────────────────────────────────────────────────
 
-    fun clock(ms: Long): String = if (ms <= 0) "-" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
+    fun clock(ms: Long): String = if (ms <= 0) "-" else com.diegonmarcos.cloudc3.cloud.C3Clock.hm(ms, com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs)
 
     /** "just now", "5m ago", "3h ago", "2d ago" between [ms] and [now]. */
     fun ago(now: Long, ms: Long): String {
@@ -164,9 +164,9 @@ object HealthBoard {
     /** A span as "45s", "5m", "3h", "2d". */
     fun span(seconds: Long): String = when { seconds < 60 -> "${seconds}s"; seconds < 3600 -> "${seconds / 60}m"; seconds < 86_400 -> "${seconds / 3600}h"; else -> "${seconds / 86_400}d" }
 
-    fun pct(v: Double): String = (if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.1f", v)) + "%"
+    fun pct(v: Double): String = (if (v % 1.0 == 0.0) v.toLong().toString() else com.diegonmarcos.cloudc3.cloud.C3Fmt.fixed(v, 1)) + "%"
 
-    private fun iso(t: String): Long = runCatching { java.time.Instant.parse(t).toEpochMilli() }.getOrDefault(0L)
+    private fun iso(t: String): Long = runCatching { kotlin.time.Instant.parse(t).toEpochMilliseconds() }.getOrDefault(0L)
     private fun why(r: Read?): String = when { r == null -> "reading..."; r.error != null -> r.error; else -> "the answer is not readable" }
 
     // ── counts, filter, grouping ────────────────────────────────────────────

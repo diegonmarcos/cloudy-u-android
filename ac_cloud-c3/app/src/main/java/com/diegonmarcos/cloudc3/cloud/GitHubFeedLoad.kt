@@ -56,7 +56,7 @@ object GitHubFeedLoad {
      *  stale instead of passing them off as current. */
     private suspend fun fetchCached(ctx: Context, key: String, url: String): Fetched {
         val sp = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val ts  = sp.getLong("$key.ts", 0L)
         if (now - ts < TTL_MS) {
             val cached = sp.getString("$key.body", null)
