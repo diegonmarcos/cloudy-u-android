@@ -1,0 +1,18 @@
+// #2208 P1c stage B: one lifecycle task, `lintCompile`, in every Android project. It depends on the FIRST (alphabetical, or the
+// one whose name contains -PlintVariant) compile<Variant>DebugSources task of the project: Kotlin AND Java sources of one debug
+// variant, so an app needs no per-app task name (flavours and ABI splits included). Used as
+//     gradle -I 1_cicd/src/gradle/lint-compile.init.gradle lintCompile
+// from the app's project root by cloud-android-prebuild-compile.sh when an app declares no explicit task.
+allprojects { p ->
+    p.afterEvaluate {
+        if (p.plugins.hasPlugin('com.android.application') || p.plugins.hasPlugin('com.android.library')) {
+            def want = (System.getProperty('lintVariant') ?: '').toLowerCase()
+            p.tasks.register('lintCompile') {
+                dependsOn({
+                    def names = p.tasks.names.findAll { it ==~ /compile[A-Za-z0-9]*DebugSources/ && it.toLowerCase().contains(want) }.sort()
+                    names.isEmpty() ? [] : [names.first()]
+                })
+            }
+        }
+    }
+}

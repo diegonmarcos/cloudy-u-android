@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# #2208 P1c stage B: the lint job's compile environment (1_cicd/src/actions/android-compile-env/action.yml) carries the same
-# toolchain pins as the ship workflows, so a compile that passes in lint is the compile the ship runs; and the compile-stage
-# coverage rule (every rolled-out ship workflow compiles or is on the shrink-only compile_pending) is proven red by mutants.
+# #2208 P1c stage B: the toolchain pins the lint job's compile environment uses for an app (the action's defaults overlaid by
+# 1_cicd/src/data/lint-compile.json::compile.android[app].env) are pins that app's ship workflow carries, so a compile that
+# passes in lint is the compile the ship runs; and the compile-stage coverage rule (every rolled-out ship workflow compiles or is
+# on the shrink-only compile_pending) is proven red by mutants.
 # python3 (pyyaml), bash only; no network.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -12,65 +13,65 @@ ok()   { printf 'ok     %s\n' "$1"; }
 fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
-# ── parity: every ship workflow of an app that compiles in lint carries the action's pins ──
+# ── parity: the effective pin of every compiling app is a pin its ship workflow sets up ──
 OUT="$(python3 - "$S" <<'PY'
-import glob, sys, yaml
+import glob, json, re, sys, yaml
 S = sys.argv[1]
-act = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))["runs"]["steps"]
-pins = {}
-for st in act:
-    u = st.get("uses", "")
-    if u.startswith("actions/setup-java"):
-        pins["java"] = str(st["with"]["java-version"])
-    if u.startswith("android-actions/setup-android"):
-        pins["sdk"] = st["with"]["packages"]
-    if u.startswith("gradle/actions/setup-gradle"):
-        pins["gradle"] = st["with"]["gradle-version"]
-import json, re
-cfg = json.load(open(S + "/data/lint-fleet.json"))
+act = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))
+script = act["runs"]["steps"][0]["run"]
+default = {"java": "17", "gradle": "8.10.2",
+           "sdk": re.search(r"\.sdk // \"([^\"]*)\"", script).group(1)}
+comp = json.load(open(S + "/data/lint-compile.json"))["compile"]["android"]
 bad = 0; n = 0
 for f in sorted(glob.glob(S + "/cicd/ship-*.yml")):
-    m = re.search(r"^  WORK_DIR: (\S+)", open(f).read(), re.M)
-    if not m or m.group(1) not in cfg["compile"]["android"]:
-        continue   # only the apps whose lint job compiles must match the action's pins
-    y = yaml.safe_load(open(f))
-    for jid, job in (y.get("jobs") or {}).items():
+    t = open(f).read()
+    m = re.search(r"^  WORK_DIR: (\S+)", t, re.M)
+    if not m or m.group(1) not in comp:
+        continue
+    env = comp[m.group(1)].get("env", {})
+    eff = {k: str(env.get(k, default[k])) for k in default}
+    seen = {"java": set(), "sdk": set(), "gradle": set()}
+    for job in (yaml.safe_load(t).get("jobs") or {}).values():
         for st in job.get("steps") or []:
-            u = st.get("uses", "")
-            w = st.get("with") or {}
-            for key, use, field in (("java", "actions/setup-java", "java-version"), ("sdk", "android-actions/setup-android", "packages"), ("gradle", "gradle/actions/setup-gradle", "gradle-version")):
-                if u.startswith(use) and field in w:
-                    n += 1
-                    if str(w[field]) != pins[key]:
-                        bad += 1
-                        print("DIFF %s %s: %s=%r, the compile env pins %r" % (f.split("/")[-1], jid, field, w[field], pins[key]))
+            u, w = st.get("uses", ""), st.get("with") or {}
+            if u.startswith("actions/setup-java") and "java-version" in w:
+                seen["java"].add(str(w["java-version"]).split()[0])
+            if u.startswith("android-actions/setup-android") and "packages" in w:
+                seen["sdk"].add(str(w["packages"]).strip())
+            if u.startswith("gradle/actions/setup-gradle") and "gradle-version" in w:
+                seen["gradle"].add(str(w["gradle-version"]))
+    for k, v in eff.items():
+        n += 1
+        if seen[k] and v not in seen[k]:
+            bad += 1
+            print("DIFF %s %s: lint uses %r, the ship sets up %r" % (f.split("/")[-1], k, v, sorted(seen[k])))
 print("checked %d pins, %d differ" % (n, bad))
 sys.exit(1 if bad else 0)
 PY
 )"; RC=$?
-echo "$OUT" | tail -3
-[ "$RC" -eq 0 ] && ok "the compile environment pins JDK, SDK packages and the build tool exactly as every ship workflow does" || fail "P1 a ship workflow's toolchain pin differs from android-compile-env"
+echo "$OUT" | tail -4
+[ "$RC" -eq 0 ] && ok "every compiling app's JDK, SDK packages and build tool are pins its ship workflow sets up" || fail "P1 a compile-env pin differs from the ship workflow's"
 
 # the check workflow's matrix is the declaration
 python3 - "$S" <<'PY' && ok "prebuild-compile-check.yml compiles exactly the apps compile.android declares" || fail "P2 the check workflow's matrix differs from compile.android"
 import json, sys, yaml
 S = sys.argv[1]
 m = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["strategy"]["matrix"]["app"]
-sys.exit(0 if sorted(m) == sorted(json.load(open(S + "/data/lint-fleet.json"))["compile"]["android"]) else 1)
+sys.exit(0 if sorted(m) == sorted(json.load(open(S + "/data/lint-compile.json"))["compile"]["android"]) else 1)
 PY
 
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step
     mkdir -p "$T/$1/1_cicd/src/cicd" "$T/$1/1_cicd/src/data"
     printf 'env:\n  WORK_DIR: ac_cloud-a\n%s' "$([ "$6" = yes ] && echo '# cloud-android-prebuild-compile.sh ac_cloud-a')" > "$T/$1/1_cicd/src/cicd/ship-a.yml"
-    python3 - "$S/data/lint-fleet.json" "$T/$1/1_cicd/src/data/lint-fleet.json" "$2" "$3" "$4" "$5" <<'PY'
+    python3 - "$S/data/lint-fleet.json" "$T/$1/1_cicd/src/data/lint-fleet.json" "$T/$1/1_cicd/src/data/lint-compile.json" "$2" "$3" "$4" "$5" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-d["rollout"] = {"android": json.loads(sys.argv[3])}
-d["compile_pending"] = {"android": json.loads(sys.argv[4])}
-d["compile_pending_ceiling"] = {"android": int(sys.argv[5])}
-d["compile"] = {"android": {a: {"task": ":app:compileDebugKotlin"} for a in json.loads(sys.argv[6])}}
+d["rollout"] = {"android": json.loads(sys.argv[4])}
 json.dump(d, open(sys.argv[2], "w"))
+json.dump({"compile": {"android": {a: {} for a in json.loads(sys.argv[7])}},
+           "compile_pending": {"android": json.loads(sys.argv[5])},
+           "compile_pending_ceiling": {"android": int(sys.argv[6])}}, open(sys.argv[3], "w"))
 PY
 }
 chk() { python3 "$G" compile --root "$T/$1" --data "$T/$1/1_cicd/src/data/lint-fleet.json" >/dev/null 2>&1; }

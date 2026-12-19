@@ -153,6 +153,12 @@ jobs:
           tools: ktlint detekt
       - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-cloud-notes.yml
+      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-notes
+      - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-notes
   # ── end LINT-MANAGED ──
   # Phase 0 (cloud-notes-hybrid) storage round trip. Runs on every trigger (never
   # behind the publish gate: a storage regression must be red even when no APK

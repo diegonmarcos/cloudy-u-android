@@ -16,7 +16,9 @@ BEG = "  # ── LINT-MANAGED"
 END = "  # ── end LINT-MANAGED ──"
 COMPILE = """      - name: Android build environment (JDK 17, SDK, Gradle with cache; throwaway keystore, nothing is signed)
         uses: ./.github/actions/android-compile-env
-      - name: Compile the Kotlin before the build (compileDebugKotlin with the build cache; an error costs minutes here, not the whole build)
+        with:
+          app: @@APP@@
+      - name: Compile the Kotlin before the build (debug sources with the build cache; an error costs minutes here, not the whole build)
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh @@APP@@
 """
 NEEDS = "    needs: [lint]  # lint-managed"
@@ -92,6 +94,9 @@ def main(a):
         print(__doc__); return 2
     root = a[1]
     cfg = json.load(open(os.path.join(root, "1_cicd/src/data/lint-fleet.json")))
+    cp = os.path.join(root, "1_cicd/src/data/lint-compile.json")
+    if os.path.exists(cp):
+        cfg.update(json.load(open(cp)))
     tmpl = open(os.path.join(root, "1_cicd/src/templates/_lint.yml.in")).read()
     bad = 0
     for f in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):

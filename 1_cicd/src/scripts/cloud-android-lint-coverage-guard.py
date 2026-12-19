@@ -110,6 +110,8 @@ def coverage(cfg, root, repo):
 
 
 def compile_coverage(cfg, root):
+    cfg = dict(cfg)
+    cfg.update(json.load(open(os.path.join(root, "1_cicd/src/data/lint-compile.json"))))
     """#2208 stage B: every rolled-out ship workflow compiles before its build (declared app, injected step present) or sits on
     compile_pending, which only shrinks (entry that is declared now, or not rolled out, is red; count must equal the ceiling)."""
     bad = []
