@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {Database, Q} from '@nozbe/watermelondb';
+import {fireEvent} from '@testing-library/react-native';
 import React from 'react';
 import {Alert} from 'react-native';
 
@@ -62,7 +63,7 @@ describe('components/channel_list/categories/header', () => {
                 hasChannels={true}
             />,
         );
-        wrapper.getByTestId(`channel_list.category_header.${category.type}.collapsed.${category.collapsed}`).props.onLongPress();
+        fireEvent(wrapper.getByTestId(`channel_list.category_header.${category.type}.collapsed.${category.collapsed}`), 'longPress');
         const buttons = alert.mock.calls[0][2]!;
         expect(buttons.map((b) => b.text)).toEqual(['Mark all read', 'All Mute', 'All Unmute', 'Cancel']);
         buttons[0].onPress!();
