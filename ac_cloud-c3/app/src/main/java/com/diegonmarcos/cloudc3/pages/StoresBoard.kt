@@ -137,7 +137,7 @@ object StoresBoard {
     fun commits(repo: String, page: Int = 1, size: Int = 30) = "gh:/repos/$OWNER/$repo/commits?per_page=$size" + (if (page > 1) "&page=$page" else "")
     fun commit(repo: String, sha: String) = "gh:/repos/$OWNER/$repo/commits/$sha"
     fun releases(repo: String) = "gh:/repos/$OWNER/$repo/releases?per_page=10"
-    /** The id the c3 API knows a VM by: GET /hosts/:host/* resolves only the declared ids of its config (oci-E2-f_0), never the alias (oci-mail) the pages carry, so every host route maps through here (the fragment sets it from data/fleet_slice.json). */
+    /** The id the c3 API knows a VM by: the /hosts/:host routes resolve only the declared ids of its config (oci-E2-f_0), never the alias (oci-mail) the pages carry, so every host route maps through here (the fragment sets it from data/fleet_slice.json). */
     @Volatile var apiHostId: (String) -> String = { it }
     fun installed(host: String) = "api:/hosts/${apiHostId(host)}/installed"
     fun hostHistory(host: String) = "api:/hosts/${apiHostId(host)}/history"
