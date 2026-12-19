@@ -87,7 +87,7 @@ class StoresBoardFragment : KitComposeFragment() {
             "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
             "actions" -> StoresBoard.actionSources(wfIn).map { it.second }
             "commits" -> commitRepos.flatMap { r -> (1..commitPages).map { StoresBoard.commits(r, it, flow.commitPageSize) } } + shipKey + opened
-            "queues" -> listOf(shipKey)
+            "queues" -> listOf(shipKey, StoresBoard.CI_QUEUES)
             "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
             "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
@@ -120,7 +120,7 @@ class StoresBoardFragment : KitComposeFragment() {
                 "workflows" -> StoresBoard.workflows(wfIn, reads, now)
                 "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
                 "commits" -> StoresBoard.commitsBoard(reads, feed, now, commitRepos, commitPages, flow.commitPageSize, flow.commitPagesMax)
-                "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey)
+                "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey, reads[StoresBoard.CI_QUEUES])
                 "builds" -> {
                     // #2208 the per-repo history that was Workflows, as it was, then the per-service Ship builds under it
                     val moved = StoresBoard.workflows(wfIn, reads, now)

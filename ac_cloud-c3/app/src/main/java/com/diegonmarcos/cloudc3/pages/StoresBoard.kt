@@ -499,7 +499,69 @@ object StoresBoard {
 
     val QUEUE_STATES = listOf("running" to "Running", "queued" to "Queued")
 
-    fun queuesBoard(ship: ShipProgress.Feed?, read: Read?, now: Long, key: String): Board {
+    const val CI_QUEUES = "api:/ci/queues"
+
+    /** One lane (a concurrency group) of a queue. */
+    data class CiLane(val group: String, val running: Int, val queued: Int)
+    data class CiJob(val name: String, val status: String, val runner: String, val labels: List<String>)
+    data class CiRun(val id: Long, val number: Long, val name: String, val title: String, val status: String, val createdS: Long, val startedS: Long, val waitS: Long, val lane: String, val labels: List<String>, val jobs: List<CiJob>, val url: String)
+    data class CiRunner(val name: String, val status: String, val busy: Boolean, val labels: List<String>)
+    /** One runner queue of GET /ci/queues (c3-api, which holds the GitHub token): a repo's GitHub-hosted queue, the self-hosted runner, or Dagu. */
+    data class CiQueue(val id: String, val kind: String, val label: String, val repo: String, val runner: CiRunner?, val running: Int, val queued: Int, val oldestWaitS: Long, val lanes: List<CiLane>, val runs: List<CiRun>)
+    data class CiQueues(val readError: String, val queues: List<CiQueue>)
+
+    fun parseCiQueues(body: String?): CiQueues? {
+        val o = obj(body) ?: return null
+        if (!o.containsKey("queues")) return null
+        fun strs(x: JsonObject, k: String) = (x[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        return CiQueues(o.s("read_error"), o.a("queues").map { q ->
+            CiQueue(q.s("id"), q.s("kind"), q.s("label").ifBlank { q.s("id") }, q.s("repo"),
+                (q["runner"] as? JsonObject)?.let { r -> CiRunner(r.s("name"), r.s("status"), r.b("busy"), strs(r, "labels")) },
+                (q.l("running") ?: 0L).toInt(), (q.l("queued") ?: 0L).toInt(), q.l("oldest_wait_s") ?: 0L,
+                q.a("lanes").map { CiLane(it.s("group"), (it.l("running") ?: 0L).toInt(), (it.l("queued") ?: 0L).toInt()) },
+                q.a("runs").map { r -> CiRun(r.l("id") ?: 0L, r.l("number") ?: 0L, r.s("name"), r.s("title"), r.s("status"), r.l("created_at") ?: 0L, r.l("started_at") ?: 0L, r.l("wait_s") ?: 0L, r.s("lane"), strs(r, "labels"),
+                    r.a("jobs").map { j -> CiJob(j.s("name"), j.s("status"), j.s("runner_name"), strs(j, "labels")) }, r.s("url")) })
+        })
+    }
+
+    val QUEUE_STATES_ALL = listOf("running" to "Running", "queued" to "Queued", "idle" to "Idle")
+
+    /**
+     * EACH runner queue (GET /ci/queues): per repo the GitHub-hosted queue unfolding into its concurrency lanes, the self-hosted runner (online / busy / idle, the job it runs) and the Dagu queue,
+     * one summary line each (running, queued, the oldest wait) and the runs under it; then the Ship jobs of GET /ship/progress as their own group. Without the answer it says why.
+     */
+    fun queuesBoard(ship: ShipProgress.Feed?, read: Read?, now: Long, key: String, ci: Read? = null): Board {
+        val base = shipQueueBoard(ship, read, now, key)
+        val parsed = ci?.body?.let { parseCiQueues(it) }
+        val rows = mutableListOf<Row>()
+        if (parsed != null) for (q in parsed.queues) {
+            val state = when { q.running > 0 -> "running"; q.queued > 0 -> "queued"; else -> "idle" }
+            val runner = q.runner?.let { r -> "${r.name} ${if (!r.status.equals("online", true)) "offline" else if (r.busy) "busy" else "idle"}" }
+            rows += Row("queue:${q.id}", "Queues", state, when (state) { "running" -> Tone.OK; "queued" -> Tone.WARN; else -> Tone.NONE }, q.label,
+                listOfNotNull("${q.running} running, ${q.queued} queued", if (q.oldestWaitS > 0) "oldest wait ${ShipProgress.duration(q.oldestWaitS)}" else null, runner).joinToString("  -  "),
+                "", 0L,
+                listOfNotNull(Fact("Kind", q.kind), q.repo.takeIf { it.isNotBlank() }?.let { Fact("Repo", it) }, runner?.let { Fact("Runner", it + "  " + q.runner!!.labels.joinToString(",")) }),
+                listOf(Section("Lanes", q.lanes.map { l -> Line(if (l.running > 0) Tone.OK else if (l.queued > 0) Tone.WARN else Tone.NONE, "${l.group}  ${l.running} running, ${l.queued} queued") }.ifEmpty { listOf(Line(Tone.NONE, "no lane has a run")) })),
+                meta = mapOf("repo" to q.repo))
+            for (r in q.runs) {
+                val run = r.status == "in_progress"
+                rows += Row("qrun:${q.id}:${r.id}", q.label + (if (r.lane.isNotBlank()) "  >  ${r.lane}" else ""), if (run) "running" else "queued", if (run) Tone.OK else Tone.WARN,
+                    "#${r.number}  ${r.name.ifBlank { r.title }}", listOf(r.title.take(70), r.labels.joinToString(","), if (r.waitS > 0) "waited ${ShipProgress.duration(r.waitS)}" else "").filter { it.isNotBlank() }.joinToString("  -  "),
+                    if (r.waitS > 0) "waited ${ShipProgress.duration(r.waitS)}" else "", r.createdS,
+                    listOf(Fact("Queue", q.label), Fact("Lane", r.lane.ifBlank { "-" }), Fact("Status", r.status), Fact("Runner labels", r.labels.joinToString(", ").ifBlank { "-" }), Fact("Created", dateTime(r.createdS)), Fact("Started", dateTime(r.startedS.takeIf { it > 0 }))),
+                    listOf(Section("Jobs", r.jobs.map { j -> Line(if (j.status == "in_progress") Tone.OK else Tone.WARN, "${j.name}  ${j.status}  ${j.runner.ifBlank { j.labels.joinToString(",") }}") }.ifEmpty { listOf(Line(Tone.NONE, "no job read")) })), url = r.url, meta = mapOf("repo" to q.repo))
+            }
+        } else rows += Row("queue:-", "Queues", "idle", Tone.NONE, "Runner queues", "not read: ${ci?.error ?: if (ci == null) "reading..." else "no answer"}", facts = listOf(Fact("Source", "c3-infra-api GET /ci/queues")))
+        val ship = base.rows.map { it.copy(group = "Ship (c3 API feed)") }
+        val running = parsed?.queues?.sumOf { it.running } ?: 0
+        val queued = parsed?.queues?.sumOf { it.queued } ?: 0
+        val head = if (parsed == null) base.headline else "${parsed.queues.size} queues, $running running, $queued queued" + (if (ship.isNotEmpty()) ", ${ship.size} Ship jobs" else "")
+        val st = stamp(listOf("/ci/queues" to CI_QUEUES, "/ship/progress" to key), mapOf(key to (read ?: Read(null, 0L)), CI_QUEUES to (ci ?: Read(null, 0L))))
+        return base.copy(headline = head, states = QUEUE_STATES_ALL, rows = rows + ship, foldable = true, stamp = if (read == null || ci == null) st.copy(pending = true) else st,
+            note = parsed?.readError?.takeIf { it.isNotBlank() }?.let { "the queue read was partial: $it" } ?: base.note)
+    }
+
+    fun shipQueueBoard(ship: ShipProgress.Feed?, read: Read?, now: Long, key: String): Board {
         val nowS = now / 1000
         val q = StoresPipeline.queue(ship, nowS)
         val rows = q.map { x ->

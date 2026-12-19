@@ -349,4 +349,43 @@ class StoresBoardTest {
         val two = StoresBoard.commitsBoard(reads, null, now, listOf("cloudy-u-android", "cloud-me-pvt-tasks"), 2)
         assertEquals("a commit on two pages is one row", 3, two.rows.count { it.meta["repo"] == "cloudy-u-android" })
     }
+
+    // ── #2210 Queue: each runner queue ──────────────────────────────────────
+
+    private fun ciRuns(repo: String, n: Int, status: String, lane: String) = (1..n).joinToString(",") { k ->
+        """{"id":${repo.hashCode().toLong().and(0xffff) * 1000 + k},"number":$k,"name":"Ship $repo","title":"run $k","status":"$status","created_at":1797507000,"started_at":${if (status == "in_progress") 1797507100 else 0},"wait_s":${k * 60},"lane":"$lane","labels":["ubuntu-latest"],"jobs":[{"name":"build","status":"$status","runner_name":"","labels":["ubuntu-latest"]}],"url":"https://x/$repo/$k"}"""
+    }
+
+    private val ciAnswer = """{"generated_at":1797507300,"read_error":"","queues":[
+        {"id":"gh:cloudy-u-android","kind":"github","label":"cloudy-u-android (GitHub-hosted)","repo":"cloudy-u-android","runner":null,"running":2,"queued":120,"oldest_wait_s":7200,
+         "lanes":[{"group":"ship-cloud-mail","running":1,"queued":60},{"group":"wg-runner","running":1,"queued":60}],
+         "runs":[${ciRuns("cloudy-u-android", 2, "in_progress", "ship-cloud-mail")},${ciRuns("cloudy-u-android", 120, "queued", "wg-runner")}]},
+        {"id":"gh:cloudy-t-infra","kind":"github","label":"cloudy-t-infra (GitHub-hosted)","repo":"cloudy-t-infra","runner":null,"running":0,"queued":0,"oldest_wait_s":0,"lanes":[],"runs":[]},
+        {"id":"self:oci-apps","kind":"self-hosted","label":"oci-apps runner","repo":"","runner":{"name":"gha-runner","status":"online","busy":true,"labels":["self-hosted","oci-apps"]},"running":1,"queued":3,"oldest_wait_s":300,"lanes":[{"group":"deploy-oci-apps","running":1,"queued":3}],
+         "runs":[${ciRuns("cloudy-u-containers", 1, "in_progress", "deploy-oci-apps")},${ciRuns("cloudy-u-containers", 3, "queued", "deploy-oci-apps")}]},
+        {"id":"dagu","kind":"dagu","label":"Dagu","repo":"","runner":null,"running":0,"queued":0,"oldest_wait_s":0,"lanes":[],"runs":[]}]}"""
+
+    @Test
+    fun `Queue lists EACH runner queue with running, queued and the oldest wait, unfolding to its lanes and runs`() {
+        val b = StoresBoard.queuesBoard(null, Read("x", now), now, "k", Read(ciAnswer, now))
+        val q = b.rows.filter { it.id.startsWith("queue:") }.associateBy { it.id }
+        assertEquals(setOf("queue:gh:cloudy-u-android", "queue:gh:cloudy-t-infra", "queue:self:oci-apps", "queue:dagu"), q.keys)
+        assertEquals("running", q.getValue("queue:gh:cloudy-u-android").state)
+        assertTrue(q.getValue("queue:gh:cloudy-u-android").reason, q.getValue("queue:gh:cloudy-u-android").reason.startsWith("2 running, 120 queued  -  oldest wait "))
+        assertEquals("idle", q.getValue("queue:gh:cloudy-t-infra").state)
+        assertTrue("the self-hosted runner shows busy", q.getValue("queue:self:oci-apps").reason.contains("gha-runner busy"))
+        assertEquals(2, q.getValue("queue:gh:cloudy-u-android").sections.single().lines.size)
+        val runs = b.rows.filter { it.id.startsWith("qrun:gh:cloudy-u-android") }
+        assertEquals("every run of the queue is a row (more than one page)", 122, runs.size)
+        assertEquals(setOf("cloudy-u-android (GitHub-hosted)  >  ship-cloud-mail", "cloudy-u-android (GitHub-hosted)  >  wg-runner"), runs.map { it.group }.toSet())
+        assertTrue(b.foldable)
+        assertEquals("4 queues, 3 running, 123 queued", b.headline)
+    }
+
+    @Test
+    fun `Queue without the runner-queue answer says why and keeps the Ship rows`() {
+        val b = StoresBoard.queuesBoard(null, Read("x", now), now, "k", Read(null, 0L, "HTTP 404"))
+        assertTrue(b.rows.single { it.id == "queue:-" }.reason.contains("HTTP 404"))
+        assertEquals(null, StoresBoard.parseCiQueues("{\"x\":1}"))
+    }
 }
