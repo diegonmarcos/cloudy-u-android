@@ -169,6 +169,9 @@ def drift(cfg, data_path, base):
         for r, m in loc["workflows"].items():
             if upt["workflows"].get(r) != m:
                 bad.append("ci-taxonomy.json workflows of %s differ from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)" % r)
+        for r, m in loc.get("apps", {}).items():
+            if upt.get("apps", {}).get(r) != m:
+                bad.append("ci-taxonomy.json apps of %s differ from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)" % r)
         if "dagu" in loc and loc["dagu"] != upt.get("dagu"):
             bad.append("ci-taxonomy.json dagu block differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
     return bad
@@ -200,6 +203,11 @@ def taxonomy(path, root, repo):
             bad.append("%s: ci-taxonomy.json declares %s, which is not a workflow here any more: remove it" % (repo, f))
         if c not in valid:
             bad.append("%s: %s has unknown category %r (valid: GROUP/Category from ci-taxonomy.json::groups)" % (repo, f, c))
+    for f, a in sorted(t.get("apps", {}).get(repo, {}).items()):
+        if f not in decl:
+            bad.append("%s: ci-taxonomy.json::apps names %s, which is not a declared workflow" % (repo, f))
+        elif not os.path.isdir(os.path.join(root, a)):
+            bad.append("%s: ci-taxonomy.json::apps maps %s to %s, which is not an app folder" % (repo, f, a))
     dags = os.path.join(root, "infra-obs_dagu/src/dags")
     if os.path.isdir(dags) and repo == "cloudy-u-containers":
         dd = t.get("dagu", {})

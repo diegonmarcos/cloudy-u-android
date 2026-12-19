@@ -46,6 +46,8 @@ def main(a):
         tax = json.load(open(os.path.join(HERE, "..", "data", "ci-taxonomy.json")))
         sl = {"_doc": "MIRRORED slice of cloudy-u-android 1_cicd/src/data/ci-taxonomy.json by cloud-android-lint-mirror.py sync (#2210). Edit the source there, never this copy.",
               "groups": tax["groups"], "workflows": {repo: tax["workflows"].get(repo, {})}}
+        if tax.get("apps", {}).get(repo):
+            sl["apps"] = {repo: tax["apps"][repo]}
         if repo == "cloudy-u-containers":
             sl["dagu"] = tax["dagu"]
         want["ci-taxonomy.json"] = (json.dumps(sl, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode()

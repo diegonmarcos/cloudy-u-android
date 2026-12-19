@@ -117,6 +117,13 @@ tax '"a.yml":"PIPELINE/Build","a.yml":"OPS/Dagu jobs"' '"ops_x.yaml":{"category"
 tax '"a.yml":"PIPELINE/Build","gone.yml":"PIPELINE/Build"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X4 an entry for a deleted workflow stayed green" || ok "X4 a stale entry goes red"
 tax '"a.yml":"PIPELINE/Build"' ''; txg && fail "X5 a Dagu DAG with no entry stayed green" || ok "X5 a Dagu DAG with no category goes red"
 
+# taxonomy apps map: the app id must be an existing folder, the workflow a declared one
+mkdir -p "$T/tx/ac_cloud-x"
+tax2() { printf '{"groups":{"PIPELINE":["Build"],"OPS":["Dagu jobs"]},"workflows":{"cloudy-u-containers":{"a.yml":"PIPELINE/Build"}},"dagu":{"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}},"apps":{"cloudy-u-containers":{%s}}}' "$1" > "$T/tx.json"; }
+tax2 '"a.yml":"ac_cloud-x"'; txg && ok "an app id that is a folder is green" || fail "X6 a valid app id went red"
+tax2 '"a.yml":"ac_cloud-nope"'; txg && fail "X7 an unknown app id stayed green" || ok "X7 an app id that is no folder goes red"
+tax2 '"gone.yml":"ac_cloud-x"'; txg && fail "X8 an app for an undeclared workflow stayed green" || ok "X8 an app entry for an undeclared workflow goes red"
+
 # mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
 mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
 cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"
