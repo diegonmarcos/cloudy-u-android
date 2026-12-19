@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.7.3" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.7.3">
+
+    <issue
+        id="ObsoleteLintCustomCheck"
+        message="Library lint checks reference invalid APIs; these checks **will be skipped**!&#xA;&#xA;Lint found an issue registry (`androidx.compose.ui.lint.UiIssueRegistry`)&#xA;which contains some references to invalid API:&#xA;org.jetbrains.kotlin.analysis.api.resolution.KaCompoundAccessCall#getCompoundOperation(): org.jetbrains.kotlin.analysis.api.resolution.KaCompoundOperation&#xA;(Referenced from androidx/compose/ui/lint/SuspiciousModifierThenDetectorKt.class)&#xA;&#xA;Therefore, this lint check library is **not** included&#xA;in analysis. This affects the following lint checks:&#xA;`UnnecessaryComposedModifier`&#xA;`LocalContextConfigurationRead`&#xA;`LocalContextResourcesRead`&#xA;`ConfigurationScreenWidthHeight`&#xA;`ModifierFactoryExtensionFunction`&#xA;`ModifierFactoryReturnType`&#xA;`ModifierFactoryUnreferencedReceiver`&#xA;`ModifierNodeInspectableProperties`&#xA;`ModifierParameter`&#xA;`MultipleAwaitPointerEventScopes`&#xA;`ReturnFromAwaitPointerEventScope`&#xA;`SuspiciousCompositionLocalModifierRead`&#xA;`SuspiciousModifierThen`&#xA;&#xA;To use this lint check, upgrade to a more recent version&#xA;of the library.">
+        <location
+            file="build/intermediates/lint-cache/lintReportDebug/migrated-jars/androidx.compose.ui.lint.UiIssueRegistry-f9190702a83f7028..jar"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;ComposeUnstableCollections&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;ComposeUnstableCollections&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;ConflictingOnColor&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;ConflictingOnColor&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;LifecycleCurrentStateInsideOnLifecycleChanged&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;LifecycleCurrentStateInsideOnLifecycleChanged&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;NonNullableMutableLiveData&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;NonNullableMutableLiveData&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;TestManifestGradleConfiguration&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;TestManifestGradleConfiguration&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;UnusedMaterialScaffoldPaddingParameter&quot;. Did you mean &apos;UnusedMaterial3ScaffoldPaddingParameter&apos; (Scaffold content should use the padding provided as a lambda parameter) ?">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;UnusedMaterialScaffoldPaddingParameter&quot;. Did you mean &apos;UnusedMaterial3ScaffoldPaddingParameter&apos; (Scaffold content should use the padding provided as a lambda parameter) ?">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;UnusedNavigationArgument&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;UnusedNavigationArgument&quot;">
+        <location
+            file="build.gradle"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        set(v) { sp.edit().putString(PROJECTS, v.encode()).commit() }"
+        errorLine2="                                                           ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksPrefs.kt"
+            line="46"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 34, or core library desugaring (current min is 26): `java.time.LocalDate#ofInstant`"
+        errorLine1="        val today = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone)"
+        errorLine2="                              ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/Notes.kt"
+            line="170"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="AppLinkUrlError"
+        message="At least one `host` must be specified"
+        errorLine1="                &lt;data android:scheme=&quot;content&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="110"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="IntentFilterUniqueDataAttributes"
+        message="Consider splitting data tag into multiple tags with individual attributes to avoid confusion"
+        errorLine1="                &lt;data android:scheme=&quot;content&quot; android:host=&quot;com.android.calendar&quot; android:pathPrefix=&quot;/time&quot; />"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="93"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="RedundantLabel"
+        message="Redundant label can be removed"
+        errorLine1="            android:label=&quot;@string/app_name&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="50"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="            ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->"
+        errorLine2="                                ~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/agents/DriveScreenshotFeed.kt"
+            line="52"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->"
+        errorLine2="                                    ~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/links/Links.kt"
+            line="58"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        context.contentResolver.query(uri, null, null, null, null)?.use { c ->"
+        errorLine2="                                ~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/agent/MailSource.kt"
+            line="78"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `InputStream` should be freed up after use with `#close()`"
+        errorLine1="            return contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText().take(MAX_ICS) }"
+        errorLine2="                                   ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/MainActivity.kt"
+            line="109"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        db.rawQuery(&quot;SELECT task_id, tag_id FROM task_tags&quot;, null).use { c ->"
+        errorLine2="           ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="34"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        db.rawQuery(&quot;SELECT id, task_id, kind, uri, label FROM attachments ORDER BY position&quot;, null).use { c ->"
+        errorLine2="           ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="38"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        db.rawQuery(&quot;SELECT id, name, color FROM tags WHERE name = ? COLLATE NOCASE&quot;, arrayOf(n)).use { c ->"
+        errorLine2="           ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="139"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="            if (rawQuery(&quot;SELECT 1 FROM meta WHERE key = ?&quot;, arrayOf(marker)).use { it.moveToFirst() }) continue"
+        errorLine2="                ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="236"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="    override fun agentConfig(): AgentConfig = db.rawQuery("
+        errorLine2="                                                 ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="259"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="    fun proposals(status: ProposalStatus = ProposalStatus.PENDING): List&lt;Proposal> = db.rawQuery("
+        errorLine2="                                                                                        ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="312"
+            column="89"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        return db.rawQuery(sql, if (column == null) null else arrayOf(value)).use { it.moveToFirst(); it.getInt(0) }"
+        errorLine2="                  ~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudagenda/data/TasksRepository.kt"
+            line="360"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
+        <location
+            file="src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        &lt;item name=&quot;android:statusBarColor&quot; tools:targetApi=&quot;lollipop&quot;>@android:color/transparent&lt;/item>"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/themes.xml"
+            line="4"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        &lt;item name=&quot;android:navigationBarColor&quot; tools:targetApi=&quot;lollipop&quot;>@android:color/transparent&lt;/item>"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/themes.xml"
+            line="5"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        &lt;item name=&quot;android:windowDrawsSystemBarBackgrounds&quot; tools:targetApi=&quot;lollipop&quot;>true&lt;/item>"
+        errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/themes.xml"
+            line="6"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.ic_launcher_background` appears to be unused"
+        errorLine1="    &lt;color name=&quot;ic_launcher_background&quot;>#0E7490&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/ic_launcher_background.xml"
+            line="3"
+            column="12"/>
+    </issue>
+
+</issues>
