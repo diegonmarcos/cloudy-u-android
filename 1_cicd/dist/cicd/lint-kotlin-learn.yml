@@ -1,0 +1,53 @@
+name: "lint learn — write the ktlint + detekt baseline of the named ship workflows (#2208 P1c rollout)"
+
+# Rolling the pre-build lint out to another ship workflow starts from its CURRENT findings: they are written once into
+# 1_cicd/src/data/lint-baselines.json (shrink-only from then on) and the workflow joins lint-fleet.json::rollout.android in a second
+# commit. Dispatch only; it commits the baseline file and nothing else, and publishes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      workflows:
+        description: "Comma-separated ship workflow files, e.g. ship-cloud-news-wasm.yml,ship-cloud-store-wasm.yml"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lint-kotlin-learn
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Install ktlint and detekt (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: ktlint detekt
+      - name: Write the baselines
+        env:
+          WORKFLOWS: ${{ inputs.workflows }}
+        run: |
+          set -eu
+          for w in $(echo "$WORKFLOWS" | tr ',' ' '); do
+            python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --update --workflow "1_cicd/src/cicd/$w"
+          done
+      - name: Commit the baselines
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 1_cicd/src/data/lint-baselines.json
+          if git diff --cached --quiet; then echo "baselines unchanged"; exit 0; fi
+          git commit -q -m "#2208 lint baselines learned for ${{ inputs.workflows }} (lint-kotlin-learn.yml)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_0172rQF2sCRHaeMtr1E7pzQ8"
+          git pull --rebase origin main
+          git push origin HEAD:main
