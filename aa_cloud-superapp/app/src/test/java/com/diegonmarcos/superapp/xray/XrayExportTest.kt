@@ -88,9 +88,10 @@ class XrayExportTest {
         // external Watchdog launch (it declares an action), the Agents hub (hub_sections) and the layout separators. The
         // UI-tree order no longer reflects the X-Ray walk order (the pages split across two groups), so compare as a SET;
         // XrayTree.PAGES is the X-Ray-internal walk order, still the one source of truth for what is walked.
+        // #2209 MOVE: X-Ray Device and Logcat Fleet are Dev pages now (were the C3 group)
         val pages = find(root)!!.getJSONArray("pages")
         val declared = (0 until pages.length()).map { pages.getJSONObject(it) }
-            .filter { it.optString("group") in setOf("Dev", "Configs")   // #2209 MOVE: X-Ray Device and Logcat Fleet are Dev pages (were the C3 group) && it.optString("action").isEmpty() && it.optString("redirect").isEmpty() &&   // #2159 a redirect tile (Profile -> the Account page) is a launch tile, not a diagnostic page; #1943 Profiling merged into C3: Peer Control (kde) shares the group but is no diagnostic page
+            .filter { it.optString("group") in setOf("Dev", "Configs") && it.optString("action").isEmpty() && it.optString("redirect").isEmpty() &&   // #2159 a redirect tile (Profile -> the Account page) is a launch tile, not a diagnostic page; #1943 Profiling merged into C3: Peer Control (kde) shares the group but is no diagnostic page
                 it.getString("id") != "kde" && !it.optBoolean("separator", false) && !it.has("hub_sections") }
             .map { it.getString("id") }
         assertEquals(XrayTree.PAGES.toSet(), declared.toSet())

@@ -464,9 +464,9 @@ want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet
         'X-Ray Device[ic_monitor_heart]', 'Watchdog[ic_watchtower]', '|[None]', 'Logcat Fleet[ic_p_logs]', 'Obsv Logs[ic_p_c3_reports]',
         'P:CLOUD',
         'H:FLEET',
-        'Peer Control[ic_hub]', '|[None]', 'Buds[ic_bluetooth]', 'Watch[ic_watchtower]', 'Ring[ic_p_accounts]', 'Others[ic_apps]',
+        'Peer Control[ic_hub]', '|[None]', 'Buds[ic_qs_music]', 'Watch[ic_p_health_activity]', 'Ring[ic_p_health_vitals]', 'Others[ic_p_more]',
         'H:C3',   # #1943 Connect renamed C3; #2209 now the app + its deep links (the Configs group left this page: it is the Launcher page's second section, T2 / test-setup-launcher-configs-c3-1943.sh)
-        'Cloudy C3[ic_cloud_control]', '|[None]', 'Cloud-Infra[ic_p_sol_cloud]', 'Cloud-Network[ic_wg]', 'Cloud-Projects[ic_link_tile]', 'Cloud-Topology[ic_hub]', 'Cloud-Stores[ic_storefront]', 'Cloud-Obsv[ic_monitor_heart]',
+        'Cloudy C3[ic_cloud_control]', '|[None]', 'Cloud-Infra[ic_p_sol_cloud]', 'Cloud-Network[ic_p_wg_status]', 'Cloud-Projects[ic_link_tile]', 'Cloud-Topology[ic_p_c3_stack]', 'Cloud-Stores[ic_p_c3_workflows]', 'Cloud-Obsv[ic_solutions]',
         'H:ACTIONS',
         'Update All[ic_system_update]', 'KDE Connect[ic_devices]', 'Animations[ic_animation]', 'Sync Clipboard[ic_copy]', 'Saving Mode[ic_settings]', 'Focus Mode[ic_nav_dnd]']
 if out == want: print('OK')
