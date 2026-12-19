@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.cloudc3.pages.OrchFlow
 import com.diegonmarcos.cloudc3.pages.ShipProgress
 import com.diegonmarcos.cloudc3.pages.StoresBoard
+import com.diegonmarcos.cloudc3.pages.StoresStore
 import com.diegonmarcos.cloudc3.pages.StoresBoard.Read
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -256,5 +257,14 @@ class StoresBoardTest {
         assertEquals(40, b.count("wasm"))
         kinds.filter { it != "apk" }.forEach { k -> assertEquals("one $k line", 1, b.count(k)) }
         assertEquals("every line is under a state of the filters", b.rows.size, b.states.sumOf { b.count(it.first) })
+    }
+
+    @Test
+    fun `Dagu is read mesh first with no token, then the public server with the bearer the app already holds - never a new credential`() {
+        assertEquals(listOf("http://10.0.0.6:8070" to ""), StoresStore.daguLegs("10.0.0.6:8070", "https://dagu.example.org", ""))
+        assertEquals(listOf("http://10.0.0.6:8070" to "", "https://dagu.example.org" to "tok"), StoresStore.daguLegs("10.0.0.6:8070", "https://dagu.example.org", "tok"))
+        assertEquals("no route declared and no bearer: nothing to try", emptyList<Pair<String, String>>(), StoresStore.daguLegs(null, "https://dagu.example.org", ""))
+        val decl = com.diegonmarcos.cloudc3.pages.DeclEdit.parse(File(appDir(), "data/routing_decl.json").readText())
+        assertTrue("the Dagu route is declared with a mesh upstream", decl.caddy.routes.any { it.host == StoresStore.DAGU_ROUTE_HOST && it.upstream.isNotBlank() })
     }
 }

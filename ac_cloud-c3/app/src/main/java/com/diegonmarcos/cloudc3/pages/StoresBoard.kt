@@ -254,8 +254,9 @@ object StoresBoard {
             )
         } else rows += Row("dagu:-", "Dagu", "idle", Tone.NONE, "Dagu", when {
             dRead == null -> "reading..."
+            dRead.error != null -> "not read: ${dRead.error}"
             !i.daguSignedIn -> "not signed in: open this row to sign in"
-            else -> "not read: ${dRead.error ?: "no answer"}"
+            else -> "not read: no answer"
         }, facts = listOf(Fact("Source", "Dagu"), Fact("Signed in", if (i.daguSignedIn) "yes" else "no")), action = "Sign in to Dagu")
         // order: groups by their most recent run, rows by recency; the moved groups (Pipeline, Agents) come last
         val ordered = rows.sortedByDescending { it.atS }.let { all ->

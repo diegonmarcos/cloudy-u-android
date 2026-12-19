@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
+import com.diegonmarcos.cloudc3.Declarations
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -108,24 +109,37 @@ object StoresStore {
     }
 
     /** The Dagu DAG list with each DAG's last run and the recent runs, as one JSON object; needs the Dagu sign-in (DaguPrefs). */
+    /** #2208 the host the fleet declares for Dagu (data/routing_decl.json caddy route c3-dagu): its mesh upstream is the first leg, tried with NO token (the server trusts the WireGuard source). */
+    const val DAGU_ROUTE_HOST = "c3-dagu.diegonmarcos.com"
+
+    /** The legs to read Dagu from, mesh first with no bearer, then the public server with the bearer the app already holds (when it holds one). */
+    fun daguLegs(upstream: String?, publicUrl: String, bearer: String): List<Pair<String, String>> =
+        listOfNotNull(upstream?.takeIf { it.isNotBlank() }?.let { "http://$it" to "" }, publicUrl.takeIf { it.isNotBlank() && bearer.isNotBlank() }?.let { it to bearer })
+
     private suspend fun fetchDagu(ctx: Context): Pair<String?, String?> = withContext(Dispatchers.IO) {
-        try {
-            val p = DaguPrefs(ctx)
-            if (!p.isLoggedIn()) return@withContext null to "Dagu: not signed in"
-            val dags = DaguClient(ctx, p.serverUrl, p.bearerToken).listDags().dags
-            val runs = runCatching { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.recentRuns(p.serverUrl, p.bearerToken, 50) }.getOrDefault(emptyList())
-            val body = buildJsonObject {
-                put("dags", JsonArray(dags.map { d ->
-                    buildJsonObject {
-                        put("name", JsonPrimitive(d.name)); put("file", JsonPrimitive(d.fileName)); put("schedule", JsonPrimitive(d.schedule)); put("description", JsonPrimitive(d.description))
-                        d.lastRun?.let { r -> put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) }
-                    }
-                }))
-                put("runs", JsonArray(runs.map { r -> buildJsonObject { put("name", JsonPrimitive(r.name)); put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) } }))
-            }.toString()
-            body to null
-        } catch (t: Throwable) {
-            null to (t.message ?: t.javaClass.simpleName)
+        val p = DaguPrefs(ctx)
+        val upstream = runCatching { Declarations.routingDecl.caddy.routes.firstOrNull { it.host == DAGU_ROUTE_HOST }?.upstream }.getOrNull()
+        val legs = daguLegs(upstream, p.serverUrl, p.bearerToken)
+        if (legs.isEmpty()) return@withContext null to "Dagu: no route declared and not signed in"
+        val why = mutableListOf<String>()
+        for ((url, token) in legs) {
+            try {
+                val dags = DaguClient(ctx, url, token).listDags().dags
+                val runs = runCatching { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.recentRuns(url, token, 50) }.getOrDefault(emptyList())
+                val body = buildJsonObject {
+                    put("dags", JsonArray(dags.map { d ->
+                        buildJsonObject {
+                            put("name", JsonPrimitive(d.name)); put("file", JsonPrimitive(d.fileName)); put("schedule", JsonPrimitive(d.schedule)); put("description", JsonPrimitive(d.description))
+                            d.lastRun?.let { r -> put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) }
+                        }
+                    }))
+                    put("runs", JsonArray(runs.map { r -> buildJsonObject { put("name", JsonPrimitive(r.name)); put("status", JsonPrimitive(r.status)); put("startedMs", JsonPrimitive(r.startedAtMs)); put("finishedMs", JsonPrimitive(r.finishedAtMs)) } }))
+                }.toString()
+                return@withContext body to null
+            } catch (t: Throwable) {
+                why += (if (token.isBlank()) "mesh" else "public") + ": " + (t.message ?: t.javaClass.simpleName)
+            }
         }
+        null to "Dagu: " + why.joinToString("; ") + (if (p.bearerToken.isBlank()) "; the public route needs the bearer this app does not hold" else "")
     }
 }
