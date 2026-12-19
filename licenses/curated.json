@@ -934,10 +934,6 @@
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
   },
-  "ac_cloud-c3-webserver/web/gradle/wrapper/gradle-wrapper.jar": {
-   "licence": "Apache-2.0",
-   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
-  },
   "aa_cloud-superapp/web/gradle/wrapper/gradle-wrapper.jar": {
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"

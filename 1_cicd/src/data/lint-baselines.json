@@ -248,7 +248,6 @@
    "ktlint:no-semi": 1,
    "ktlint:no-unused-imports": 2
   },
-  "ac_cloud-c3-webserver/web": {},
   "ac_cloud-calc": {
    "ktlint:no-unused-imports": 22
   },
