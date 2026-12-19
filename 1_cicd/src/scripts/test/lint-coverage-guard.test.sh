@@ -96,6 +96,16 @@ green hadolint --findings "$T/h1.json" --baseline "$T/hb.json" --data "$DATA" &&
 green hadolint --findings "$T/h2.json" --baseline "$T/hb.json" --data "$DATA" && fail "M12 a new hadolint finding stayed green" || ok "M12 a new hadolint finding goes red"
 green hadolint --findings "$T/h0.json" --baseline "$T/hb.json" --data "$DATA" && fail "M13 a stale hadolint baseline stayed green" || ok "M13 a stale hadolint baseline goes red"
 
+# rust: clippy + fmt counts against a repo-local shrink-only baseline
+echo '{"_doc":"x","clippy|clippy::too_many_arguments":1,"fmt|diff-hunks":2}' > "$T/rb.json"
+echo '{"reason":"compiler-message","message":{"level":"warning","code":{"code":"clippy::too_many_arguments"}}}' > "$T/rc1.json"
+printf '{"reason":"compiler-message","message":{"level":"warning","code":{"code":"clippy::too_many_arguments"}}}\n{"reason":"compiler-message","message":{"level":"warning","code":{"code":"clippy::needless_return"}}}\n' > "$T/rc2.json"
+printf 'Diff in a.rs:1:\nDiff in b.rs:2:\n' > "$T/rf2.txt"; printf 'Diff in a.rs:1:\n' > "$T/rf1.txt"; printf 'Diff in a.rs:1:\nDiff in b.rs:2:\nDiff in c.rs:3:\n' > "$T/rf3.txt"
+green rust --clippy "$T/rc1.json" --fmt "$T/rf2.txt" --baseline "$T/rb.json" --data "$DATA" && ok "rust at its baseline is green" || fail "rust at baseline went red"
+green rust --clippy "$T/rc2.json" --fmt "$T/rf2.txt" --baseline "$T/rb.json" --data "$DATA" && fail "M14 a new clippy lint stayed green" || ok "M14 a new clippy lint goes red"
+green rust --clippy "$T/rc1.json" --fmt "$T/rf3.txt" --baseline "$T/rb.json" --data "$DATA" && fail "M15 a new fmt diff stayed green" || ok "M15 a new rustfmt diff goes red"
+green rust --clippy "$T/rc1.json" --fmt "$T/rf1.txt" --baseline "$T/rb.json" --data "$DATA" && fail "M16 a stale fmt baseline stayed green" || ok "M16 a fixed fmt diff left in the baseline goes red"
+
 # mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
 mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
 cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"

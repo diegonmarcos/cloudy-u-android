@@ -12,6 +12,7 @@ DECLARATION  1_cicd/src/data/lint-fleet.json (stacks, build markers, gate patter
                                    forgotten ceiling both go red).
   compile --root R                 stage B: every rolled-out Android ship workflow compiles before its build or is on compile_pending (shrink-only)
   hadolint --findings F --baseline B   `hadolint -f json` output against a shrink-only {file|DLcode: count} baseline
+  rust --clippy F --fmt F --baseline B   cargo clippy json lines + cargo fmt --check output against a shrink-only {clippy|code, fmt|diff-hunks: count} baseline
   drift [--base URL]               a mirrored copy: this script is byte-equal to cloudy-u-android main's and the shared keys of the data match
   audit --root R --repo NAME       prints one line per build job: gate | inline-lint (linters inside the build job, not a gate) | none
   actionlint --findings F          compares `actionlint -format '{{json .}}'` output (F) with the shrink-only baseline
@@ -186,7 +187,7 @@ def norm_actionlint(repo, f):
 
 
 def main(a):
-    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift", "hadolint"):
+    if len(a) < 2 or a[0] not in ("coverage", "audit", "actionlint", "shellcheck", "compile", "drift", "hadolint", "rust"):
         print(__doc__)
         return 2
     cmd, opt = a[0], dict(zip(a[1::2], a[2::2]))
@@ -206,6 +207,22 @@ def main(a):
             cnt[k] = cnt.get(k, 0) + 1
         base = json.load(open(opt["--baseline"]))
         bad = baseline(cnt, {k: v for k, v in base.items() if not k.startswith("_")}, "hadolint")
+    elif cmd == "rust":
+        # cargo clippy --message-format=json (lines) and cargo fmt --check (text) against a repo-local shrink-only baseline
+        cnt = {}
+        for l in open(opt["--clippy"]):
+            try:
+                m = json.loads(l)
+            except ValueError:
+                continue
+            if m.get("reason") == "compiler-message" and (m["message"].get("code") or {}).get("code") and m["message"]["level"] in ("warning", "error"):
+                k = "clippy|%s" % m["message"]["code"]["code"]
+                cnt[k] = cnt.get(k, 0) + 1
+        hunks = sum(1 for l in open(opt["--fmt"]) if l.startswith("Diff in "))
+        if hunks:
+            cnt["fmt|diff-hunks"] = hunks
+        base = json.load(open(opt["--baseline"]))
+        bad = baseline(cnt, {k: v for k, v in base.items() if not k.startswith("_")}, "rust")
     else:
         raw = json.load(open(opt["--findings"]))
         cnt = {}

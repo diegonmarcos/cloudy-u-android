@@ -8,7 +8,7 @@
   "cloud-android-build-apk-engine",
   "publish-ghcr",
   "docker/build-push-action",
-  "docker (buildx )?build",
+  "docker (buildx )?build\\b",
   "nix(-| )build",
   "cargo (ndk )?build",
   "go build",
@@ -122,9 +122,7 @@
   ],
   "cloudy-u-containers": [],
   "cloudy-t-infra": [
-   "mirror-hermes-image.yml::mirror",
    "ship-reports.yml::build",
-   "ship-reports.yml::manifest",
    "ship.yml::build"
   ],
   "cloudy-h-webapps-mob": [
@@ -132,10 +130,8 @@
    "test.yml::test"
   ],
   "cloudy-u-desktop": [
-   "c3-store.yml::build",
    "ship-builders.yml::build-amd64",
    "ship-builders.yml::build-arm64",
-   "ship-builders.yml::manifest",
    "ship-cloud-terminal.yml::build",
    "ship-my-konsole-iso.yml::build-slim-iso"
   ]
@@ -143,9 +139,9 @@
  "lint_pending_ceiling": {
   "cloudy-u-android": 24,
   "cloudy-u-containers": 0,
-  "cloudy-t-infra": 4,
+  "cloudy-t-infra": 2,
   "cloudy-h-webapps-mob": 2,
-  "cloudy-u-desktop": 6
+  "cloudy-u-desktop": 4
  },
  "actionlint_baseline": {
   "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1,
