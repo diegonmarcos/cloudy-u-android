@@ -62,6 +62,16 @@ m = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compil
 _c = json.load(open(S + "/data/lint-compile.json"))["compile"]; sys.exit(0 if sorted(m) == sorted(list(_c["android"]) + list(_c.get("proving", {}))) else 1)
 PY
 
+# the per-app cap override declared once, mirrored in the check workflow's timeout expression, never above 15 and never for another app
+python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix 15, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
+import json, re, sys, yaml
+S = sys.argv[1]
+t = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["timeout-minutes"]
+d = {k: v for k, v in json.load(open(S + "/data/lint-compile.json"))["compile_timeout_minutes"].items() if not k.startswith("_")}
+w = json.loads(re.search(r"fromJSON\('(.*?)'\)", t).group(1))
+sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15} and t.endswith("|| 8 }}") else 1)
+PY
+
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step
     mkdir -p "$T/$1/1_cicd/src/cicd" "$T/$1/1_cicd/src/data"

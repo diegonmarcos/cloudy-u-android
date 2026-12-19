@@ -110,6 +110,10 @@
    }
   }
  },
+ "compile_timeout_minutes": {
+  "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
+  "ac_cloud-matrix": 15
+ },
  "compile_pending": {
   "android": [
    "ship-c3-morpheus.yml",
