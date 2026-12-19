@@ -124,6 +124,22 @@
       "1_cicd/src/cicd/ship-cloud-wallet-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
     ],
+    "ac_cloud-superintel/web": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
+      "ac_cloud-superintel/test/test-cloud-superintel-web.sh",
+      "1_cicd/src/cicd/ship-cloud-superintel-wasm.yml",
+      "1_cicd/src/templates/ship-wasm.yml.in"
+    ],
+    "ac_cloud-canvas/web": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
+      "ac_cloud-canvas/test/test-cloud-canvas-web.sh",
+      "1_cicd/src/cicd/ship-cloud-canvas-wasm.yml",
+      "1_cicd/src/templates/ship-wasm.yml.in"
+    ],
     "ac_cloud-kg-store/web": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",

@@ -3,7 +3,7 @@
  "summary": {
   "asset": {
    "CC-BY-3.0": 90,
-   "Apache-2.0": 84,
+   "Apache-2.0": 85,
    "MIT": 84,
    "OFL-1.1": 50,
    "NOASSERTION": 34,
@@ -3869,6 +3869,14 @@
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)",
    "within_upstream_module": "gallery"
+  },
+  "asset:ac_cloud-kg-store/web/gradle/wrapper/gradle-wrapper.jar": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-kg-store/web/gradle/wrapper/gradle-wrapper.jar"
+   ],
+   "licence": "Apache-2.0",
+   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
   },
   "asset:ac_cloud-mail/app/src/main/res/font/google_sans_flex.ttf": {
    "kind": "asset",
@@ -9401,6 +9409,7 @@
     "ac_cloud-code/web/build.gradle.kts",
     "ac_cloud-dialer/web/build.gradle.kts",
     "ac_cloud-drive/web/build.gradle.kts",
+    "ac_cloud-kg-store/web/build.gradle.kts",
     "ac_cloud-me/web/build.gradle.kts",
     "ac_cloud-myterminal/web/build.gradle.kts",
     "ac_cloud-nav/web/build.gradle.kts",

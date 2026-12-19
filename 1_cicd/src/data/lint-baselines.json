@@ -261,6 +261,7 @@
   "ac_cloud-canvas": {
    "ktlint:no-unused-imports": 6
   },
+  "ac_cloud-canvas/web": {},
   "ac_cloud-chat": {
    "detekt:GlobalCoroutineUsage": 1,
    "detekt:PrintStackTrace": 58,
@@ -354,6 +355,7 @@
   "ac_cloud-superintel": {
    "ktlint:no-unused-imports": 2
   },
+  "ac_cloud-superintel/web": {},
   "ac_cloud-tasks": {
    "ktlint:no-unused-imports": 9
   },
