@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.configs
 
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,12 +30,11 @@ import kotlinx.coroutines.withContext
  * #2209 Configs > Cloud > Fleet > Buds | Watch | Ring | Others (pages `config/buds`, `config/watch`, `config/ring`, `config/others`):
  * the paired Bluetooth devices of one kind with connection, battery and last seen, read from Android ([BtDevices.read] over the
  * status strip's [com.diegonmarcos.superapp.network.BtLinks]). A declared empty state when none is paired; BLUETOOTH_CONNECT is the
- * `bt_connect` entry of build.json perms.needs, asked here when missing. One fragment, the kind is its argument.
+ * `bt_connect` entry of build.json perms.needs; when missing the tile opens the Perms page on it (libs:perms owns asking, #1515). One fragment, the kind is its argument.
  */
 class BtDevicesFragment : KitComposeFragment() {
 
     private var state by mutableStateOf<BtDevices.State?>(null)
-    private val askBluetooth = registerForActivityResult(ActivityResultContracts.RequestPermission()) { state = null }
 
     private val kind: BtDevices.Kind get() = BtDevices.Kind.values().firstOrNull { it.id == arguments?.getString(ARG_KIND) } ?: BtDevices.Kind.OTHERS
 
@@ -56,7 +54,7 @@ class BtDevicesFragment : KitComposeFragment() {
             when (val s = state) {
                 null -> Unit
                 BtDevices.State.NeedsPermission -> KitSelectableTile("Allow Bluetooth", "Nearby devices (Bluetooth) is not granted, so the paired list cannot be read. Tap to ask.", false,
-                    onClick = { askBluetooth.launch(android.Manifest.permission.BLUETOOTH_CONNECT) }, modifier = Modifier.testTag(KitTags.tile("btdevices:grant")))
+                    onClick = { com.diegonmarcos.superapp.perms.PermsLink.open(ctx, "Bluetooth devices: ${kind.title}", listOf("bt_connect")) }, modifier = Modifier.testTag(KitTags.tile("btdevices:grant")))
                 BtDevices.State.AdapterOff -> KitSelectableTile("Bluetooth is off", "Turn Bluetooth on to list ${kind.title.lowercase()}.", false, onClick = {}, modifier = Modifier.testTag(KitTags.tile("btdevices:off")))
                 is BtDevices.State.Ready -> {
                     val rows = BtDevices.of(kind, s.devices)
