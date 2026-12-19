@@ -94,16 +94,7 @@
   "workflow render drift": "generated-up-to-date.yml (cloudy-u-android)"
  },
  "lint_pending": {
-  "cloudy-u-android": [
-   "build-engines-16k.yml::build-go",
-   "build-engines-16k.yml::build-unison",
-   "build-engines-16k.yml::publish",
-   "build-nixdroid-bootstrap.yml::build",
-   "build-unison-static.yml::build-arm64",
-   "screenshot-baseline.yml::publish",
-   "ship-garmin-watchface.yml::build_and_publish",
-   "ship-termux-boot.yml::build"
-  ],
+  "cloudy-u-android": [],
   "cloudy-u-containers": [],
   "cloudy-t-infra": [],
   "cloudy-h-webapps-mob": [],
@@ -113,7 +104,7 @@
   ]
  },
  "lint_pending_ceiling": {
-  "cloudy-u-android": 8,
+  "cloudy-u-android": 0,
   "cloudy-u-containers": 0,
   "cloudy-t-infra": 0,
   "cloudy-h-webapps-mob": 0,
@@ -231,6 +222,14 @@
    "ship-cloud-tools-small-llms-wasm.yml",
    "ship-cloud-vault-wasm.yml",
    "ship-cloud-wallet-wasm.yml"
+  ],
+  "workflow": [
+   "build-engines-16k.yml",
+   "build-nixdroid-bootstrap.yml",
+   "build-unison-static.yml",
+   "screenshot-baseline.yml",
+   "ship-garmin-watchface.yml",
+   "ship-termux-boot.yml"
   ]
  },
  "mirror": {

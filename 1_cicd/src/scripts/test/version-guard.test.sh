@@ -168,6 +168,22 @@ ok(not boot_on_rule(cfg, re.sub(r"^apply from: \{.*?\}\(\)\n", "", boot, count=1
    "F3 mutation goes red: the rule script is not applied")
 ok(not boot_on_rule(cfg, boot.replace('"cloud-unix-termux-boot_v" + fleetVersionName', '"cloud-unix-termux-boot_v" + variant.versionName')),
    "F3 mutation goes red: the APK file name carries the versionName's space")
+# #2178 Cloud Terminal and Cloud Nix-on-Droid computed versionCode in MINUTES (their own cloudVersionCode) while the rule counts
+# rule.tick_seconds: the second commit of a minute got the published code and Ship Cloud Terminal 50475559888 failed "versionCode
+# 3507499 is not greater than the published 3507499". Both now count the rule's ticks, read from version-floor.json.
+def fork_on_rule(g):
+    return ("FLEET_SOURCE_TIME" in g and "COMMS_BUILD_TIMESTAMP" in g and "version-floor.json" in g and "tick_seconds" in g
+            and "floorDiv(java.time.Duration.between(base, built).getSeconds(), tick)" in g and "toMinutes" not in g)
+for app in ("ac_cloud-termux", "ac_cloud-nix-on-droid"):
+    g = open(os.path.join(root, app, "build.gradle")).read()
+    ok(fork_on_rule(g), "G1 %s counts the fleet rule's ticks (seconds), never minutes" % app)
+    ok(not fork_on_rule(g.replace("getSeconds(), tick)", "toMinutes(), tick)")), "G1 mutation goes red: %s counts minutes again" % app)
+    ok(not fork_on_rule(g.replace("tick_seconds", "tick_minutes")), "G1 mutation goes red: %s ignores the declared tick" % app)
+    ok(not fork_on_rule(g.replace("FLEET_SOURCE_TIME", "X_TIME")), "G1 mutation goes red: %s ignores the source commit time" % app)
+# the arithmetic of that gradle, for two commits of one minute (the failing case of Ship 50475559888)
+t1, t2 = D(2026, 12, 19, 10, 19, 7), D(2026, 12, 19, 10, 19, 55)
+ok(code_at(cfg, t2)[0] > code_at(cfg, t1)[0], "G2 two commits of one minute (10:19:07, 10:19:55) get rising codes under the rule the forks now apply")
+ok(code_at(cfg, t1)[0] > 3507499, "G2 the first code of the new rule is above the 3507499 the minute rule published")
 print()
 print("== RESULT(#2049 fleet version guard): %s ==" % ("held" if fails == 0 else "%d check(s) failed" % fails))
 sys.exit(1 if fails else 0)

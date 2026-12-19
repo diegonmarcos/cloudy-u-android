@@ -44,14 +44,19 @@ def run_blocks(root, wf):
                     yield jid, i, sh.split()[0], EXPR.sub("GHAEXPR", st["run"])
 
 
+BLOCKS = [0]
+
+
 def shellcheck(root, wf, binary):
     cnt = {}
+    BLOCKS[0] = 0
     with tempfile.TemporaryDirectory() as t:
         names = {}
         for jid, i, sh, body in run_blocks(root, wf):
             p = os.path.join(t, "%s__%d.sh" % (re.sub(r"[^A-Za-z0-9_-]", "_", jid), i))
             open(p, "w").write("#!/usr/bin/env %s\n%s\n" % (sh, body))
             names[p] = jid
+            BLOCKS[0] += 1
         if not names:
             return cnt
         r = subprocess.run([binary, "-S", "error", "-f", "json1"] + sorted(names), capture_output=True, text=True)
@@ -91,7 +96,8 @@ def main(a):
         key = os.path.basename(wf)
         cnt = scan(root, wf, opt)
         if a[0] == "update":
-            base[key] = dict(sorted(cnt.items())); continue
+            base[key] = dict(sorted(cnt.items()))
+            print("learned %s: %d inline script block(s) shellchecked, %d findings" % (key, BLOCKS[0], sum(cnt.values()))); continue
         b = base.get(key)
         if b is None:
             bad.append("%s: no baseline entry (run update and commit lint-workflow-baselines.json)" % key); continue
@@ -103,7 +109,7 @@ def main(a):
                 print("::warning::%s: baseline %d for %s is stale, now %d: run update (the daily ratchet fails on it)" % (key, c, k, n))
             elif n < c:
                 bad.append("%s: baseline %d for %s is stale, now %d: run update (baselines only shrink)" % (key, c, k, n))
-        print("scanned %s: %d findings, baseline %d" % (key, sum(cnt.values()), sum(b.values())))
+        print("scanned %s: %d inline script block(s) shellchecked, %d findings, baseline %d" % (key, BLOCKS[0], sum(cnt.values()), sum(b.values())))
     if a[0] == "update":
         json.dump(base, open(BASE, "w"), indent=1, sort_keys=True); open(BASE, "a").write("\n")
         print("baseline updated for %d workflow(s)" % len(wfs)); return 0

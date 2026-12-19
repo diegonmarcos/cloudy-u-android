@@ -24,7 +24,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ── LINT-MANAGED: injected by cloud-android-lint-inject.py from 1_cicd/src/templates/_lint-wf.yml.in; edit that, never this block ──
+  # #2208 P1c: actionlint + shellcheck over this workflow and its inline scripts (a build with no source language of its own), before the
+  # build. The build job needs it; it never continues on error; 8 minutes is the hard cap (target 5). Not part of the
+  # publish identity (cloud-android-source-identity.sh drops this block), so adding it republishes nothing.
+  lint:
+    name: "Pre-build lint (actionlint + shellcheck): 1_cicd/src/cicd/build-nixdroid-bootstrap.yml"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install actionlint (pinned, sha256 verified)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: actionlint
+      - name: Install shellcheck (pinned)
+        run: pip install --quiet shellcheck-py==0.12.0.1
+      - name: Lint the workflow and its inline scripts against the shrink-only baseline (1_cicd/src/data/lint-workflow-baselines.json)
+        run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint-workflow.py check --warn-stale --workflow 1_cicd/src/cicd/build-nixdroid-bootstrap.yml
+  # ── end LINT-MANAGED ──
   build:
+    needs: [lint]  # lint-managed
     name: "Bootstrap zip (${{ matrix.arch }})"
     strategy:
       fail-fast: false

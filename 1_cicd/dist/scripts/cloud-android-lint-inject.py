@@ -196,7 +196,9 @@ def main(a):
         cfg.update(json.load(open(cp)))
     tmpl = open(os.path.join(root, "1_cicd/src/templates/_lint.yml.in")).read()
     bad = 0
-    for f in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):
+    files = set(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml")))
+    files |= {os.path.join(root, "1_cicd/src/cicd", w) for w in cfg["rollout"].get("workflow", [])}
+    for f in sorted(files):
         old = open(f).read()
         _l = render(root, cfg, tmpl, os.path.basename(f), old.split("\n")[:-1] if old.endswith("\n") else old.split("\n"))
         new = "\n".join(vault_block(root, cfg, os.path.basename(f), _l)) + "\n"
