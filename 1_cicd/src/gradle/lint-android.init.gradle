@@ -15,6 +15,9 @@ allprojects { p ->
                 checkReleaseBuilds = false
                 checkDependencies = false
                 warningsAsErrors = false
+                // Compose's RememberInCompositionDetector crashes lint itself (IncompatibleClassChangeError against the Kotlin analysis API
+                // of AGP's lint, run 50487938888): a tool crash, not a finding. Every other check stays on.
+                disable.add('RememberInComposition')
             }
         }
     }
