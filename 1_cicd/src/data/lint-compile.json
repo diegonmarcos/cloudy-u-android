@@ -52,9 +52,7 @@
    },
    "ac_cloud-me": {
     "task": ":app:compileDebugKotlin"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-termux": {
     "fork": "termux",
     "args": "-x :app:stageNativeProot -x :app:stageRootfsPayload -x :app:verifyCloudRootfs"
@@ -62,17 +60,19 @@
    "ac_cloud-nix-on-droid": {
     "fork": "nixdroid"
    },
-   "ac_cloud-gallery": {
-    "fork": "gallery",
-    "env": {
-     "sdk": "platforms;android-37.1 platforms;android-37.0 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;37.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;29.0.14033849 cmake;3.31.6"
-    }
-   },
    "ac_cloud-vault": {
     "fork": "vault",
     "env": {
      "java": "21",
      "sdk": "platforms;android-37.0 platforms;android-37.1 build-tools;37.0.0 platform-tools"
+    }
+   }
+  },
+  "proving": {
+   "ac_cloud-gallery": {
+    "fork": "gallery",
+    "env": {
+     "sdk": "platforms;android-37.1 platforms;android-37.0 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;37.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;29.0.14033849 cmake;3.31.6"
     }
    },
    "ac_cloud-matrix": {
@@ -106,18 +106,15 @@
    "ship-cloud-media-center.yml",
    "ship-cloud-myterminal.yml",
    "ship-cloud-nav.yml",
-   "ship-cloud-nix-on-droid.yml",
    "ship-cloud-notes.yml",
    "ship-cloud-office.yml",
    "ship-cloud-superapp.yml",
-   "ship-cloud-termux.yml",
-   "ship-cloud-vault.yml",
    "ship-firestack-aar.yml",
    "ship-lib-calc-native.yml"
   ]
  },
  "compile_pending_ceiling": {
-  "android": 29
+  "android": 26
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
