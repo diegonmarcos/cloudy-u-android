@@ -117,7 +117,18 @@ def compile_coverage(cfg, root):
     bad = []
     decl = cfg.get("compile", {}).get("android", {})
     pend = cfg.get("compile_pending", {}).get("android", [])
+    # Kotlin/Wasm pages: the build job's wasmJsBrowserDistribution IS the compile and there are no Android sources for a
+    # compileDebugKotlin; the declaration names them with its reason and they must not also be pending or compiled.
+    na = (cfg.get("compile_not_applicable") or {}).get("android", [])
+    for w in na:
+        if w not in cfg["rollout"]["android"]:
+            bad_na = "compile_not_applicable lists %s, which is not rolled out" % w
+            bad.append(bad_na)
+        if w in pend or w in [x for x in decl]:
+            bad.append("compile_not_applicable lists %s, which is also pending or declared" % w)
     for w in cfg["rollout"]["android"]:
+        if w in na:
+            continue
         src = os.path.join(root, "1_cicd/src/cicd", w)
         if not os.path.exists(src):
             bad.append("rollout names %s, which has no source" % w); continue
