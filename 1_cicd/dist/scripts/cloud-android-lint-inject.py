@@ -26,6 +26,23 @@ COMPILE = """      - name: Android build environment (JDK 17, SDK, Gradle with c
           GITHUB_ACTOR: ${{ github.actor }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh @@APP@@
 """
+JSJOB = """  lint_js:
+    name: "Pre-build JS/TS lint: @@APP@@"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The pinned JS/TS lint tool over the app, against the shrink-only baseline (1_cicd/src/data/lint-js-baseline.json)
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh @@APP@@
+"""
 NEEDS = "    needs: [lint]  # lint-managed"
 
 
@@ -101,6 +118,11 @@ def render(root, cfg, tmpl, name, lines):
     if app in cfg.get("compile", {}).get("android", {}):
         comp = COMPILE.replace("@@APP@@", app)
     tmpl = tmpl.replace("@@COMPILE@@\n", comp)
+    js = ""
+    if app in cfg.get("js", {}):
+        js = JSJOB.replace("@@APP@@", app)
+        needs = "    needs: [lint, lint_js]  # lint-managed"
+    tmpl = tmpl.replace("@@JSJOB@@\n", js)
     block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
     out = []
     for l in base:
@@ -119,6 +141,9 @@ def main(a):
         print(__doc__); return 2
     root = a[1]
     cfg = json.load(open(os.path.join(root, "1_cicd/src/data/lint-fleet.json")))
+    jp = os.path.join(root, "1_cicd/src/data/lint-js-rollout.json")
+    if os.path.exists(jp):
+        cfg.update(json.load(open(jp)))
     cp = os.path.join(root, "1_cicd/src/data/lint-compile.json")
     if os.path.exists(cp):
         cfg.update(json.load(open(cp)))

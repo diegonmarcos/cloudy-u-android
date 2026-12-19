@@ -1,0 +1,1 @@
+{"_doc":"#2208 P1c: the JS/TS lint apps promoted into their ship lint job (lint_js, a job parallel to the style lint). An app is added here only after prebuild-js-lint-check.yml is green for it with its learned baseline.","js":{}}

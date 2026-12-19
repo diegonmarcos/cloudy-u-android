@@ -20,4 +20,5 @@
       - name: Lint the app and its libs against the shrink-only baseline (1_cicd/src/data/lint-baselines.json)
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow @@WORKFLOW@@
 @@COMPILE@@
+@@JSJOB@@
   # ── end LINT-MANAGED ──
