@@ -108,8 +108,13 @@ const rd = M.buildRequest({ chat, fleet, storage: store, agent: direct, model: "
 const dd = JSON.parse(rd.body);
 out(rd.url === chat.direct.url && rd.auth === "openrouter" && !("authorization" in rd.headers) && !/Bearer/.test(JSON.stringify(rd)), "the direct backend asks the plugin to add the token; the page holds none");
 out(dd.model === "anthropic/claude-opus-5.5" && dd.reasoning?.effort === "max" && dd.messages[0].role !== "system", "OpenRouter: the picked model, effort max, no permission instruction");
+// The not-deployed case is PLANTED, not read from the live fleet: OpenClaw is deployed now (#2178), so reading it made this assertion
+// fail the day the fleet fixed the thing the test asserts about. The same fleet with OpenClaw marked undeployed always exercises it.
+const fleetNoClaw = { ...fleet, agents: fleet.agents.map((a) => (a.id === "openclaw" ? { ...a, deployed: false } : a)) };
+const clawOff = M.resolveAgents(chat, fleetNoClaw, null).find((a) => a.id === "openclaw");
+out(clawOff && !clawOff.available && clawOff.reason === "not deployed", "planted: an undeployed OpenClaw is shown disabled (not deployed)");
 let threw = false;
-try { M.buildRequest({ chat, fleet, storage: store, agent: claw, model: "", effort: "low", mode: "ask", session, reasoning, health }); } catch { threw = true; }
+try { M.buildRequest({ chat, fleet, storage: store, agent: clawOff, model: "", effort: "low", mode: "ask", session, reasoning, health }); } catch { threw = true; }
 out(threw, "a not-deployed agent cannot be sent to");
 const audio = M.toContent("", [{ name: "v.wav", mime: "audio/wav", size: 10, base64: "UklGRg==" }]);
 out(audio[0].type === "input_audio" && audio[0].input_audio.format === "wav", "a voice message goes as input_audio (wav)");
