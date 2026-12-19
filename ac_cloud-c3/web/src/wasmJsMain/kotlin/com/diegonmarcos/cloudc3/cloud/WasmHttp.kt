@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.cloud
 
-import com.diegonmarcos.cloudc3.pages.StoresNet
 import kotlinx.coroutines.await
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -14,9 +13,9 @@ private external fun fetchReply(url: String, bearer: String, accept: String): Pr
 
 /** #2207 the wasm engine of [C3Http]: fetch; an unreachable or blocked request is code -1 with the error name as the body, like the Android client. */
 fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
-    override suspend fun get(url: String, bearer: String?, accept: String?): StoresNet.Reply {
+    override suspend fun get(url: String, bearer: String?, accept: String?): C3Reply {
         val j = Json.parseToJsonElement(fetchReply(url, bearer.orEmpty(), accept.orEmpty()).await<JsString>().toString()).jsonObject
         val hs = (j["headers"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content }
-        return StoresNet.Reply(j.getValue("code").jsonPrimitive.content.toInt(), j.getValue("body").jsonPrimitive.content, hs)
+        return C3Reply(j.getValue("code").jsonPrimitive.content.toInt(), j.getValue("body").jsonPrimitive.content, hs)
     }
 }

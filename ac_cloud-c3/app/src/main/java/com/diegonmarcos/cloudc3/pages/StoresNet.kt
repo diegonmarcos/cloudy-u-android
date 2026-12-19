@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3Http
+import com.diegonmarcos.cloudc3.cloud.C3Reply
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -23,12 +24,10 @@ object StoresNet {
     const val OWNER = "diegonmarcos"
     const val TTL_MS = 300_000L
 
-    data class Reply(val code: Int, val body: String, val headers: Map<String, String>)
-
     /** One GET through the platform's HTTP engine ([C3Http]); code -1 = unreachable (the exception's class is the body). Never throws. */
-    private suspend fun get(url: String, bearer: String? = null, accept: String? = null): Reply = C3Http.get(url, bearer, accept)
+    private suspend fun get(url: String, bearer: String? = null, accept: String? = null): C3Reply = C3Http.get(url, bearer, accept)
 
-    fun whyFailed(r: Reply): String = when {
+    fun whyFailed(r: C3Reply): String = when {
         r.code == -1 -> "unreachable (${r.body})"
         r.code == 403 || r.code == 429 -> "GitHub's anonymous rate limit (60 requests per hour) is spent"
         else -> "HTTP ${r.code}"
@@ -62,7 +61,7 @@ object StoresNet {
         return cache[key]?.second to proxyWhy + whyFailed(r) + (if (cache[key] != null) ", showing the last answer" else "")
     }
 
-    private fun gitProxyWhy(r: Reply): String = if (r.code == -1) "unreachable (${r.body})" else "HTTP ${r.code}"
+    private fun gitProxyWhy(r: C3Reply): String = if (r.code == -1) "unreachable (${r.body})" else "HTTP ${r.code}"
 
     /** #2201 one git-proxy-api read over the declared mesh URL (no token): the body (null when none) and the reason ("" when read). Used by the CI queues, which have no direct GitHub fallback. */
     suspend fun gitProxyText(path: String): Pair<String?, String> = run {
