@@ -30,6 +30,7 @@ if [ -n "$fork" ]; then
     ( cd "$ROOT/$APP" && chmod +x build.sh && BYPASS_NIX=1 FORK="$fork" ./build.sh materialize-fork "$fork" )
     # the compile twin of the ship's task: the last path segment assemble<X> -> compile<X>Sources
     ctask="$(printf '%s' "$ftask" | sed -E 's/(^|:)assemble([^:]*)$/\1compile\2Sources/')"
+    [ -z "$task" ] || ctask="$task"   # an explicit task in the declaration wins over the derived twin
     props=""
     for kv in $(jq -r --arg k "$fork" '.forks[$k].build.gradle_props // {} | to_entries[] | select(.key | startswith("_") | not) | "\(.key)=\(.value)"' "$BJ" | tr ' ' '_'); do
         v="${kv#*=}"

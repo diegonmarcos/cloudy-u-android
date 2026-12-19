@@ -42,7 +42,9 @@ for f in sorted(glob.glob(S + "/cicd/ship-*.yml")):
                 seen["gradle"].add(str(w["gradle-version"]))
     for k, v in eff.items():
         n += 1
-        if seen[k] and v not in seen[k]:
+        # the sdk pin may be a SUBSET of the ship's package list (lint compiles sources: no NDK/CMake needed, a shorter install)
+        ok_sub = k == "sdk" and any(set(v.split()) <= set(x.split()) for x in seen[k])
+        if seen[k] and v not in seen[k] and not ok_sub:
             bad += 1
             print("DIFF %s %s: lint uses %r, the ship sets up %r" % (f.split("/")[-1], k, v, sorted(seen[k])))
 print("checked %d pins, %d differ" % (n, bad))
