@@ -63,6 +63,7 @@ class StoresBoardFragment : KitComposeFragment() {
         // what the page asks for on top of its fixed sources: more build history, repos loaded on demand, the sources of rows that were opened
         var limit by remember { mutableStateOf(StoresBoard.SHIP_LIMITS.first()) }
         var older by remember { mutableStateOf(false) }
+        var commitPages by remember { mutableStateOf(1) }   // #2210 Commits: the pages of each repo read so far, a page more on every Load more
         val extraRepos = remember { mutableStateListOf<String>() }
         val opened = remember { mutableStateListOf<String>() }
         var note by remember { mutableStateOf("") }
@@ -76,6 +77,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val flow = remember { Declarations.orchFlow }
         val pipelineRepos = remember { flow.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct() }
         val daguPrefs = remember { DaguPrefs(ctx) }
+        val commitRepos = remember { flow.commitRepos.ifEmpty { StoresPipeline.COMMIT_REPOS } }
         val wfIn = StoresBoard.WorkflowsIn(pipelineRepos, flow, agents(), daguPrefs.isLoggedIn(), Declarations.containerProjects.repos.count { it.role == "repo" })
         val shipLimit = when (page) { "builds" -> limit; else -> 6 }
         val shipKey = StoresBoard.ship(shipLimit)
@@ -84,7 +86,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val keys: List<String> = when (page) {
             "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
             "actions" -> StoresBoard.actionSources(wfIn).map { it.second }
-            "commits" -> StoresPipeline.COMMIT_REPOS.map { StoresBoard.commits(it) } + shipKey + opened
+            "commits" -> commitRepos.flatMap { r -> (1..commitPages).map { StoresBoard.commits(r, it, flow.commitPageSize) } } + shipKey + opened
             "queues" -> listOf(shipKey)
             "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
@@ -113,11 +115,11 @@ class StoresBoardFragment : KitComposeFragment() {
         val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
         val feed = remember(feedBody) { feedBody?.let { ShipProgress.parse(it) } }
         val phones = remember(reads[StoresBoard.PHONES]?.body) { StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body) }
-        val board = remember(page, reads, version, limit, older, extraRepos.size, feed) {
+        val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages) {
             when (page) {
                 "workflows" -> StoresBoard.workflows(wfIn, reads, now)
                 "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
-                "commits" -> StoresBoard.commitsBoard(reads, feed, now)
+                "commits" -> StoresBoard.commitsBoard(reads, feed, now, commitRepos, commitPages, flow.commitPageSize, flow.commitPagesMax)
                 "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey)
                 "builds" -> {
                     // #2208 the per-repo history that was Workflows, as it was, then the per-service Ship builds under it
@@ -147,6 +149,7 @@ class StoresBoardFragment : KitComposeFragment() {
             ui = ui,
             onRefresh = { refreshNow() },
             onMore = {
+                if (page == "commits") { commitPages += 1; return@StoresBoardScreen }
                 val next = StoresBoard.SHIP_LIMITS.firstOrNull { it > limit }
                 if (next != null) limit = next else older = true
             },

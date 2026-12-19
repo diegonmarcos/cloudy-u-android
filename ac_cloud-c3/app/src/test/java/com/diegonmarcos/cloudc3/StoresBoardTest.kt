@@ -313,4 +313,40 @@ class StoresBoardTest {
         val missing = files.filter { tax.workflow("cloudy-u-android", it).unclassified }
         assertEquals("workflows with no taxonomy entry (never shown as Other)", emptyList<String>(), missing)
     }
+
+    // ── #2210 Commits: every declared repo, the repo on every line, All | By repo, paging ──
+
+    private fun commitsJson(vararg shas: String) = "[" + shas.joinToString(",") { sh ->
+        """{"sha":"${sh.padEnd(40, '0')}","html_url":"https://x/$sh","commit":{"message":"title $sh","author":{"name":"A","date":"2026-12-19T10:00:00Z"}}}"""
+    } + "]"
+
+    @Test
+    fun `Commits reads every declared repo, each line names its repo and By repo groups by it`() {
+        val flow = OrchFlow.parse(File(appDir(), "data/orch_flow.json").readText())
+        val declaredRepos = (kotlinx.serialization.json.Json.parseToJsonElement(File(appDir(), "data/repos_declared.json").readText()) as kotlinx.serialization.json.JsonObject)["repos"]
+            .let { it as kotlinx.serialization.json.JsonArray }.map { ((it as kotlinx.serialization.json.JsonObject)["name"] as kotlinx.serialization.json.JsonPrimitive).content }.toSet()
+        assertTrue("the declared commit repos are the owner's six", flow.commitRepos.containsAll(listOf("cloudy-u-android", "cloudy-t-infra", "cloudy-u-containers", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloud-me-pvt-tasks")))
+        assertEquals("every commit repo is a repo of the registry", emptyList<String>(), flow.commitRepos.filter { it !in declaredRepos })
+        val reads = flow.commitRepos.associate { StoresBoard.commits(it, 1, flow.commitPageSize) to Read(commitsJson(it.take(3) + "aaa"), now) }
+        val b = StoresBoard.commitsBoard(reads, null, now, flow.commitRepos, 1, flow.commitPageSize, flow.commitPagesMax)
+        assertEquals("one filter chip per repo", flow.commitRepos.size, b.states.size)
+        assertEquals("every repo has its commit", flow.commitRepos.toSet(), b.rows.map { it.meta["repo"] }.toSet())
+        b.rows.forEach { r -> assertTrue("${r.id}: the repo is on the line (${r.reason})", r.reason.startsWith(StoresBoard.short(r.meta["repo"]!!))) }
+        assertEquals(listOf("all", "repo"), b.views.map { it.first })
+        assertTrue(b.more)
+    }
+
+    @Test
+    fun `a repo the read could not see says so on its own row, and paging adds pages without repeating a commit`() {
+        val reads = mapOf(
+            StoresBoard.commits("cloud-me-pvt-tasks") to Read(null, 0L, "HTTP 404"),
+            StoresBoard.commits("cloudy-u-android", 1) to Read(commitsJson("a1", "a2"), now),
+            StoresBoard.commits("cloudy-u-android", 2) to Read(commitsJson("a2", "a3"), now),
+        )
+        val one = StoresBoard.commitsBoard(reads, null, now, listOf("cloudy-u-android", "cloud-me-pvt-tasks"), 1)
+        assertEquals(2, one.rows.count { it.meta["repo"] == "cloudy-u-android" })
+        assertTrue(one.rows.single { it.id == "commit:cloud-me-pvt-tasks:-" }.reason.contains("HTTP 404"))
+        val two = StoresBoard.commitsBoard(reads, null, now, listOf("cloudy-u-android", "cloud-me-pvt-tasks"), 2)
+        assertEquals("a commit on two pages is one row", 3, two.rows.count { it.meta["repo"] == "cloudy-u-android" })
+    }
 }

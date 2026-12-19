@@ -57,6 +57,8 @@ object StoresBoard {
         val chips: List<Pair<String, String>> = emptyList(),
         /** #2210 the group headers fold and each group shows its first [FOLD_LIMIT] rows, then "+ N more". */
         val foldable: Boolean = false,
+        /** #2210 view modes (id, word): "repo" regroups the rows by meta["repo"] into one table per repo; the first is the default (rows as given). */
+        val views: List<Pair<String, String>> = emptyList(),
     ) {
         fun count(state: String) = rows.count { it.state == state }
         fun chipCount(chip: String) = rows.count { it.meta["chip"] == chip }
@@ -132,7 +134,7 @@ object StoresBoard {
     const val DAGU = "dagu"
     const val PHONES = "phones"
     const val DEPLOYS = "api:/db/deploy/history?limit=100"
-    fun commits(repo: String) = "gh:/repos/$OWNER/$repo/commits?per_page=30"
+    fun commits(repo: String, page: Int = 1, size: Int = 30) = "gh:/repos/$OWNER/$repo/commits?per_page=$size" + (if (page > 1) "&page=$page" else "")
     fun commit(repo: String, sha: String) = "gh:/repos/$OWNER/$repo/commits/$sha"
     fun releases(repo: String) = "gh:/repos/$OWNER/$repo/releases?per_page=10"
     fun installed(host: String) = "api:/hosts/$host/installed"
@@ -449,12 +451,21 @@ object StoresBoard {
 
     // ══ Commits ════════════════════════════════════════════════════════════
 
-    fun commitStates(): List<Pair<String, String>> = StoresPipeline.COMMIT_REPOS.map { it.removePrefix("cloudy-") to it.removePrefix("cloudy-").replaceFirstChar { c -> c.uppercase() } }
+    fun short(repo: String) = repo.removePrefix("cloudy-")
 
-    fun commitsBoard(reads: Map<String, Read>, ship: ShipProgress.Feed?, now: Long): Board {
+    fun commitStates(repos: List<String> = StoresPipeline.COMMIT_REPOS): List<Pair<String, String>> = repos.map { short(it) to short(it).replaceFirstChar { c -> c.uppercase() } }
+
+    /** The views of the Commits page: one list of every commit (each line names its repo), or one table per repo. */
+    val COMMIT_VIEWS = listOf("all" to "All", "repo" to "By repo")
+
+    /** Every repo's commits (the pages [1..pages] of each, newest first, a commit once), one row each; a repo the read could not see says why on its own row. */
+    fun commitsBoard(reads: Map<String, Read>, ship: ShipProgress.Feed?, now: Long, repos: List<String> = StoresPipeline.COMMIT_REPOS, pages: Int = 1, size: Int = 30, pagesMax: Int = 5): Board {
         val nowS = now / 1000
-        val rows = StoresPipeline.COMMIT_REPOS.flatMap { repo ->
-            StoresPipeline.parseCommits(repo, reads[commits(repo)]?.body ?: "").orEmpty().map { c ->
+        val rows = repos.flatMap { repo ->
+            val cs = (1..pages).flatMap { pg -> StoresPipeline.parseCommits(repo, reads[commits(repo, pg, size)]?.body ?: "").orEmpty() }.distinctBy { it.sha }
+            val rd = reads[commits(repo, 1, size)]
+            if (cs.isEmpty() && rd != null && rd.body == null) listOf(Row("commit:$repo:-", "", short(repo), Tone.NONE, repo, "not read: ${rd.error ?: "no answer"}", facts = listOf(Fact("Repo", repo), Fact("Reason", rd.error ?: "no answer")), meta = mapOf("repo" to repo)))
+            else cs.map { c ->
                 val runs = StoresPipeline.runsOf(c, ship)
                 val det = reads[commit(repo, c.sha)]
                 val cd = StoresPipeline.parseCommitDetail(det?.body ?: "")
@@ -465,7 +476,7 @@ object StoresBoard {
                     else -> Tone.NONE
                 }
                 Row(
-                    "commit:$repo:${c.short}", "", repo.removePrefix("cloudy-"), tone, c.title.ifBlank { "(no title)" }, "${c.short}  ${c.author.ifBlank { "unknown author" }}", agoS(nowS, c.atS), c.atS ?: 0L,
+                    "commit:$repo:${c.short}", "", short(repo), tone, c.title.ifBlank { "(no title)" }, "${short(repo)}  ${c.short}  ${c.author.ifBlank { "unknown author" }}", agoS(nowS, c.atS), c.atS ?: 0L,
                     listOf(Fact("Commit", c.sha), Fact("Repo", repo), Fact("Author", c.author.ifBlank { "unknown" }), Fact("Time", dateTime(c.atS)), Fact("Built by", if (runs.isEmpty()) "no Ship run in the recent runs" else runs.joinToString { "#${it.number} ${it.conclusion.ifBlank { it.status }}" })),
                     listOf(
                         Section("Files", when {
@@ -480,8 +491,8 @@ object StoresBoard {
                 )
             }
         }.sortedByDescending { it.atS }
-        val src = StoresPipeline.COMMIT_REPOS.map { "$it commits" to commits(it) }
-        return Board("commits", "Commits  ${rows.size}", commitStates(), rows, stamp(src, reads))
+        val src = repos.flatMap { r -> (1..pages).map { pg -> "$r commits" + (if (pg > 1) " p$pg" else "") to commits(r, pg, size) } }
+        return Board("commits", "Commits  ${rows.count { !it.id.endsWith(":-") }} in ${repos.size} repos", commitStates(repos), rows, stamp(src, reads), more = pages < pagesMax, views = COMMIT_VIEWS)
     }
 
     // ══ Queues ═════════════════════════════════════════════════════════════

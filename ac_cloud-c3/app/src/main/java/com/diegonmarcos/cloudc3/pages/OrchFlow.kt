@@ -21,7 +21,11 @@ object OrchFlow {
 
     data class Stage(val id: String, val label: String, val from: List<String>, val open: String)
     data class Pipeline(val id: String, val label: String, val repo: String, val dagu: Boolean, val stages: List<String>)
-    data class Decl(val stages: List<Stage>, val pipelines: List<Pipeline>, val runsPerRepo: Int, val staleAfterMin: Int)
+    data class Decl(
+        val stages: List<Stage>, val pipelines: List<Pipeline>, val runsPerRepo: Int, val staleAfterMin: Int,
+        /** #2210 the repos the Commits page reads, the commits a page and how many pages "Load more" may add. */
+        val commitRepos: List<String> = emptyList(), val commitPageSize: Int = 30, val commitPagesMax: Int = 5,
+    )
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -34,6 +38,7 @@ object OrchFlow {
             o.objs("stages").map { Stage(it.s("id"), it.s("label"), it.list("from"), it.s("open")) },
             o.objs("pipelines").map { Pipeline(it.s("id"), it.s("label"), it.s("repo"), it.s("dagu") == "true", it.list("stages")) },
             o.s("runs_per_repo").toIntOrNull() ?: 30, o.s("stale_after_minutes").toIntOrNull() ?: 1440,
+            o.list("commit_repos"), o.s("commit_page_size").toIntOrNull() ?: 30, o.s("commit_pages_max").toIntOrNull() ?: 5,
         )
     }
 

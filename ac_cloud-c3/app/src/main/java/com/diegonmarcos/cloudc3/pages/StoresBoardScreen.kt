@@ -58,6 +58,7 @@ object StoresBoardTags {
     const val DETAIL_OPEN = "stores_detail_open"
     const val DETAIL_CLOSE = "stores_detail_close"
     fun filter(state: String?) = "stores_filter_${state ?: "all"}"
+    fun view(id: String) = "stores_view_$id"
     fun chip(id: String?) = "stores_chip_${id ?: "all"}"
     fun row(id: String) = "stores_row_$id"
     fun dot(id: String) = "stores_dot_$id"
@@ -113,7 +114,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -134,6 +135,10 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.gap)) {
             CountPill("All ${b.states.sumOf { b.count(it.first) }}", filter == null, StoresBoardTags.filter(null)) { onFilter(null) }
             b.states.forEach { (id, word) -> CountPill("$word ${b.count(id)}", filter == id, StoresBoardTags.filter(id)) { onFilter(if (filter == id) null else id) } }
+        }
+        // #2210 the view modes (All | By repo)
+        if (b.views.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
+            b.views.forEach { (id, word) -> CountPill(word, (view ?: b.views.first().first) == id, StoresBoardTags.view(id)) { onView(id) } }
         }
         // #2210 the group chips (Pipeline, Tests, Guards, ...) under the state chips
         if (b.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
@@ -241,9 +246,13 @@ fun StoresBoardScreen(
     var chip by remember(b.page) { mutableStateOf<String?>(null) }
     var folded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var expanded by remember(b.page) { mutableStateOf(setOf<String>()) }
-    val shown = remember(b.rows, filter, chip) { StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }) }
+    var view by remember(b.page) { mutableStateOf<String?>(null) }
+    val byRepo = b.views.isNotEmpty() && (view ?: b.views.first().first) == "repo"
+    val shown = remember(b.rows, filter, chip, byRepo) {
+        StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }.map { if (byRepo) it.copy(group = it.meta["repo"] ?: it.state) else it })
+    }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it })
+        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }

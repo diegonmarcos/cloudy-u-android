@@ -16,6 +16,10 @@
   {"id": "dagu",       "label": "dagu",       "dagu": true,                      "stages": ["workflows", "deploys"]}
  ],
  "runs_per_repo": 30,
+ "commit_repos": ["cloudy-u-android", "cloudy-t-infra", "cloudy-u-containers", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloud-me-pvt-tasks"],
+ "commit_page_size": 30,
+ "commit_pages_max": 5,
+ "_doc_commits": "#2210 Stores > Pipeline > Commits reads these repos (each one a repo of data/repos_declared.json), commit_page_size commits a page, a page more on every Load more up to commit_pages_max. A private repo the anonymous GitHub read cannot see says so on its own row.",
  "stale_after_minutes": 1440,
  "status_rules": {"bad": "the newest run of any workflow failed", "warn": "a run is in progress, or the newest run is older than stale_after_minutes", "unknown": "the source could not be read (the stage prints why, never a zero)"}
 }
