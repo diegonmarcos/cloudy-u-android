@@ -148,7 +148,10 @@ def testsDeclaredB64Array = chunkedB64(testsDeclaredFile)
 // #1954 Stores > Home: the declared pipeline flow (stages, pipelines); the live status of each stage is folded from the Stores sources.
 def orchFlowFile = file("../data/orch_flow.json")
 if (!orchFlowFile.exists()) throw new GradleException("missing data/orch_flow.json - Stores > Home would bake empty")
-def orchFlowB64 = orchFlowFile.bytes.encodeBase64().toString()
+// #2210 the CI taxonomy (data/ci_taxonomy.json, a byte copy of 1_cicd/src/data/ci-taxonomy.json) rides inside this bake under "ci_taxonomy": one BuildConfig field.
+def ciTaxonomyFile = file("../data/ci_taxonomy.json")
+if (!ciTaxonomyFile.exists()) throw new GradleException("missing data/ci_taxonomy.json - Stores > Actions could not group its actions")
+def orchFlowB64 = groovy.json.JsonOutput.toJson(new groovy.json.JsonSlurper().parse(orchFlowFile) + [ci_taxonomy: new groovy.json.JsonSlurper().parse(ciTaxonomyFile)]).bytes.encodeBase64().toString()
 // #1926 Ops > Mail Tables and Topology-Inbound/Outbound: the declared tables, graphs and probe bindings.
 def mailStackFile = file("../data/mail_stack.json")
 if (!mailStackFile.exists()) throw new GradleException("missing data/mail_stack.json - Ops > Mail Tables and the two topologies would bake empty")

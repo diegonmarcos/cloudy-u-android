@@ -53,8 +53,13 @@ object StoresBoard {
     /** A built page. [states] are the header counts in order (id to word); [more] = a "Load more" is offered; [note] is a line under the header (a degraded source named). */
     data class Board(
         val page: String, val headline: String, val states: List<Pair<String, String>>, val rows: List<Row>, val stamp: Stamp, val more: Boolean = false, val note: String = "",
+        /** #2210 a second chip row under the state chips: (id, word); a row is in a chip when its meta["chip"] is the id. */
+        val chips: List<Pair<String, String>> = emptyList(),
+        /** #2210 the group headers fold and each group shows its first [FOLD_LIMIT] rows, then "+ N more". */
+        val foldable: Boolean = false,
     ) {
         fun count(state: String) = rows.count { it.state == state }
+        fun chipCount(chip: String) = rows.count { it.meta["chip"] == chip }
     }
 
     /** The answer to keep after a refresh: a fresh body replaces the copy; a failed refresh keeps the previous copy (and its time) with the real error, never a blank. */
@@ -312,7 +317,10 @@ object StoresBoard {
      * Every action a pipeline repo DECLARES, grouped by repo, each with the state of its newest run (last run, conclusion, time); a declared action that never ran says so and a
      * disabled one says that. When the declaration of a repo cannot be read, the files that did run stand in for it and the row says why. The Dagu DAGs follow, as declared.
      */
-    fun actionsBoard(i: WorkflowsIn, reads: Map<String, Read>, now: Long): Board {
+    const val FOLD_LIMIT = 12
+    const val GROUP_SEP = "  >  "
+
+    fun actionsBoard(i: WorkflowsIn, reads: Map<String, Read>, now: Long, tax: ActionTaxonomy.Taxonomy = ActionTaxonomy.EMPTY): Board {
         val nowS = now / 1000
         val rows = mutableListOf<Row>()
         for (repo in i.repos) {
@@ -329,23 +337,33 @@ object StoresBoard {
                     head == null -> "declared, never run"
                     else -> "${head.conclusion.ifBlank { head.status }}  ${head.title.take(60)}"
                 }
+                val placed = tax.workflow(repo, d.file)
                 rows += Row(
-                    "action:$repo:${d.file}", repo, st, if (head == null || !active) Tone.NONE else stateTone(st), d.name.ifBlank { d.file }, reason, agoS(nowS, head?.startS), head?.startS ?: 0L,
+                    "action:$repo:${d.file}", listOf(repo, placed.groupWord, placed.category).joinToString(GROUP_SEP), st, if (head == null || !active) Tone.NONE else stateTone(st), d.name.ifBlank { d.file }, reason, agoS(nowS, head?.startS), head?.startS ?: 0L,
                     listOf(
                         Fact("Repo", repo), Fact("Workflow file", d.file), Fact("Declared state", d.state.ifBlank { "-" }),
                         Fact("Last run", head?.let { "#${it.number}  ${dateTime(it.startS)}" } ?: "never"), Fact("Conclusion", head?.let { it.conclusion.ifBlank { it.status } } ?: "-"),
                         Fact("Duration", head?.let { ShipProgress.duration(runDurationS(it, nowS)) } ?: "-"), Fact("Commit", head?.let { ShipProgress.short(it.sha) } ?: "-"),
                     ) + (if (declared == null) listOf(Fact("Declaration", "not read (${declRead?.error ?: "reading"}): this file is listed because it ran")) else emptyList()),
-                    url = head?.url.orEmpty(),
+                    url = head?.url.orEmpty(), meta = mapOf("chip" to chipId(placed)),
                 )
             }
             if (items.isEmpty()) rows += Row("action:$repo:-", repo, "idle", Tone.NONE, repo, declRead?.error?.let { "declared actions not read: $it" } ?: if (declRead == null) "reading..." else "no declared action", facts = listOf(Fact("Repo", repo)))
         }
-        val dagu = workflows(i, reads, now).rows.filter { it.group == "Dagu" }
+        val dagu = workflows(i, reads, now).rows.filter { it.group == "Dagu" }.map { r ->
+            val placed = tax.dag(r.meta["dagu_file"].orEmpty().ifBlank { r.id.removePrefix("dagu:") })
+            r.copy(group = listOf("Dagu", placed.groupWord, placed.category).joinToString(GROUP_SEP) + (if (placed.sub.isNotBlank()) "  ·  ${placed.sub}" else ""), meta = r.meta + ("chip" to chipId(placed)))
+        }
         val failing = rows.count { it.state == "failed" } + dagu.count { it.state == "failed" }
         return Board("actions", "${rows.count { !it.id.endsWith(":-") }} declared actions in ${i.repos.size} repos, ${dagu.count { !it.id.endsWith(":-") }} Dagu DAGs${if (failing > 0) ", $failing failed" else ""}",
-            WORKFLOW_STATES, rows + dagu, stamp(actionSources(i), reads))
+            WORKFLOW_STATES, rows + dagu, stamp(actionSources(i), reads), chips = actionChips(tax, rows + dagu), foldable = true)
     }
+
+    fun chipId(p: ActionTaxonomy.Placed) = if (p.unclassified) "unclassified" else p.group
+
+    /** The group chips: the groups the taxonomy declares in its order, then Unclassified only when an action has no entry. */
+    fun actionChips(tax: ActionTaxonomy.Taxonomy, rows: List<Row>): List<Pair<String, String>> =
+        tax.groupIds.map { it to it.lowercase().replaceFirstChar { c -> c.uppercase() } } + (if (rows.any { it.meta["chip"] == "unclassified" }) listOf("unclassified" to ActionTaxonomy.UNCLASSIFIED) else emptyList())
 
     // ══ Bin: the binaries by name, every kind and architecture on its lines (#2208) ═════════════
 

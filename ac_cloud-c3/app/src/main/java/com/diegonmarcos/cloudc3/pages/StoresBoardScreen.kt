@@ -58,6 +58,7 @@ object StoresBoardTags {
     const val DETAIL_OPEN = "stores_detail_open"
     const val DETAIL_CLOSE = "stores_detail_close"
     fun filter(state: String?) = "stores_filter_${state ?: "all"}"
+    fun chip(id: String?) = "stores_chip_${id ?: "all"}"
     fun row(id: String) = "stores_row_$id"
     fun dot(id: String) = "stores_dot_$id"
     fun group(name: String) = "stores_group_$name"
@@ -112,7 +113,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -134,15 +135,20 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
             CountPill("All ${b.states.sumOf { b.count(it.first) }}", filter == null, StoresBoardTags.filter(null)) { onFilter(null) }
             b.states.forEach { (id, word) -> CountPill("$word ${b.count(id)}", filter == id, StoresBoardTags.filter(id)) { onFilter(if (filter == id) null else id) } }
         }
+        // #2210 the group chips (Pipeline, Tests, Guards, ...) under the state chips
+        if (b.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
+            CountPill("All groups", chip == null, StoresBoardTags.chip(null)) { onChip(null) }
+            b.chips.forEach { (id, word) -> CountPill("$word ${b.chipCount(id)}", chip == id, StoresBoardTags.chip(id)) { onChip(if (chip == id) null else id) } }
+        }
     }
 }
 
 @Composable
-private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>) {
+private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>, fold: Boolean = false, folded: Boolean = false, onToggle: () -> Unit = {}) {
     val p = LocalKitPalette.current
     val counts = states.mapNotNull { (id, word) -> rows.count { it.state == id }.takeIf { it > 0 }?.let { "$it ${word.lowercase()}" } }.joinToString("  ")
-    Row(Modifier.fillMaxWidth().background(p.surfaceSelected).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group)), verticalAlignment = Alignment.CenterVertically) {
-        Text(group, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().background(p.surfaceSelected).then(if (fold) Modifier.clickable(onClick = onToggle) else Modifier).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group)), verticalAlignment = Alignment.CenterVertically) {
+        Text((if (fold) (if (folded) "+ " else "- ") else "") + group, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(counts, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1)
     }
 }
@@ -232,15 +238,24 @@ fun StoresBoardScreen(
     val b = ui.board
     var filter by remember(b.page) { mutableStateOf<String?>(null) }
     var open by remember(b.page) { mutableStateOf<String?>(null) }
-    val shown = remember(b.rows, filter) { StoresBoard.grouped(StoresBoard.filter(b.rows, filter)) }
+    var chip by remember(b.page) { mutableStateOf<String?>(null) }
+    var folded by remember(b.page) { mutableStateOf(setOf<String>()) }
+    var expanded by remember(b.page) { mutableStateOf(setOf<String>()) }
+    val shown = remember(b.rows, filter, chip) { StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }) }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh)
+        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             shown.forEach { (group, rows) ->
-                if (group.isNotBlank()) item { GroupHeader(group, rows, b.states) }
-                items(rows.size) { n ->
+                if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }
+                val hidden = b.foldable && group in folded
+                val cap = if (b.foldable && group !in expanded) StoresBoard.FOLD_LIMIT else rows.size
+                if (!hidden) items(minOf(cap, rows.size)) { n ->
                     val r = rows[n]
                     StoresRowView(r) { open = r.id; onOpenRow(r) }
+                }
+                if (!hidden && rows.size > cap) item {
+                    Text("+ ${rows.size - cap} more", color = LocalKitPalette.current.accent, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = expanded + group }.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group) + ":more"))
                 }
             }
             if (shown.isEmpty()) item {

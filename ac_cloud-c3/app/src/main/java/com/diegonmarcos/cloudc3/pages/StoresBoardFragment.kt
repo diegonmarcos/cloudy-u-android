@@ -116,7 +116,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val board = remember(page, reads, version, limit, older, extraRepos.size, feed) {
             when (page) {
                 "workflows" -> StoresBoard.workflows(wfIn, reads, now)
-                "actions" -> StoresBoard.actionsBoard(wfIn, reads, now)
+                "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
                 "commits" -> StoresBoard.commitsBoard(reads, feed, now)
                 "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey)
                 "builds" -> {

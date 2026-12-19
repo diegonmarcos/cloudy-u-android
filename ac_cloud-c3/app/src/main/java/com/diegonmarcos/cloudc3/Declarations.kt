@@ -181,6 +181,10 @@ object Declarations {
     }
 
     /** data/orch_flow.json (#1954): the Stores > Home pipeline stages and pipelines. */
+    /** #2210 Group > Category of every declared action, from the CI taxonomy baked inside the orch-flow blob. */
+    val ciTaxonomy: com.diegonmarcos.cloudc3.pages.ActionTaxonomy.Taxonomy by lazy {
+        com.diegonmarcos.cloudc3.pages.ActionTaxonomy.parse(runCatching { (element(decode(BuildConfig.ORCH_FLOW_B64)) as? JsonObject)?.get("ci_taxonomy")?.toString() }.getOrNull())
+    }
     val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl by lazy { com.diegonmarcos.cloudc3.pages.OrchFlow.parse(decode(BuildConfig.ORCH_FLOW_B64)) }
 
     /** data/ops_maps.json (#1480): the Ops maps, and the wg-mesh snapshot (data/mesh.json) the Network map reads. */

@@ -1,0 +1,55 @@
+{
+  "groups": {
+    "PIPELINE": [
+      "Lint",
+      "Build",
+      "Ship",
+      "Deploy",
+      "Release"
+    ],
+    "TESTS": [
+      "Unit & contract",
+      "Emulator & walk",
+      "Mutation",
+      "Live probes"
+    ],
+    "GUARDS": [
+      "Repo rules"
+    ],
+    "SEC": [
+      "Secrets & leaks",
+      "Supply chain",
+      "Access"
+    ],
+    "DATA": [
+      "Generated & regen",
+      "Datasets"
+    ],
+    "OPS": [
+      "Scheduled maintenance",
+      "Dagu jobs"
+    ]
+  },
+  "workflows": {
+    "cloudy-u-android": {
+      "ship-cloud-c3.yml": "PIPELINE/Ship",
+      "guard.yml": "GUARDS/Repo rules",
+      "never.yml": "TESTS/Mutation",
+      "off.yml": "SEC/Access"
+    }
+  },
+  "dagu": {
+    "ops_git-sync.yaml": {
+      "category": "OPS/Dagu jobs",
+      "group": "ops"
+    },
+    "backup.yaml": {
+      "category": "OPS/Scheduled maintenance",
+      "group": "backup"
+    },
+    "never.yaml": {
+      "category": "OPS/Scheduled maintenance",
+      "group": "misc"
+    }
+  }
+}

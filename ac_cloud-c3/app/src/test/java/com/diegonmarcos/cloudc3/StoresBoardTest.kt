@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.cloudc3.pages.ActionTaxonomy
 import com.diegonmarcos.cloudc3.pages.OrchFlow
 import com.diegonmarcos.cloudc3.pages.ShipProgress
 import com.diegonmarcos.cloudc3.pages.StoresBoard
@@ -266,5 +267,50 @@ class StoresBoardTest {
         assertEquals("no route declared and no bearer: nothing to try", emptyList<Pair<String, String>>(), StoresStore.daguLegs(null, "https://dagu.example.org", ""))
         val decl = com.diegonmarcos.cloudc3.pages.DeclEdit.parse(File(appDir(), "data/routing_decl.json").readText())
         assertTrue("the Dagu route is declared with a mesh upstream", decl.caddy.routes.any { it.host == StoresStore.DAGU_ROUTE_HOST && it.upstream.isNotBlank() })
+    }
+
+    // ── #2210 Actions by Group > Category ───────────────────────────────────
+
+    private val taxFixture by lazy { ActionTaxonomy.parse(File(appDir(), "app/src/test/resources/actions/ci-taxonomy-fixture.json").readText()) }
+
+    @Test
+    fun `Actions are grouped Repo - Group - Category from the declared taxonomy, each action exactly once, with a group chip row`() {
+        val reads = mapOf(StoresBoard.ghWorkflows("cloudy-u-android") to Read(declared, now), StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now), StoresBoard.DAGU to Read(dagu, now))
+        val b = StoresBoard.actionsBoard(wfIn(), reads, now, taxFixture)
+        assertTrue(b.foldable)
+        val ship = b.rows.first { it.id == "action:cloudy-u-android:ship-cloud-c3.yml" }
+        assertEquals("cloudy-u-android  >  Pipeline  >  Ship", ship.group)
+        assertEquals("PIPELINE", ship.meta["chip"])
+        assertEquals("cloudy-u-android  >  Guards  >  Repo rules", b.rows.first { it.title == "Guard" }.group)
+        assertEquals("cloudy-u-android  >  Tests  >  Mutation", b.rows.first { it.title == "Never run" }.group)
+        assertEquals("cloudy-u-android  >  Sec  >  Access", b.rows.first { it.title == "Off" }.group)
+        val d = b.rows.first { it.id == "dagu:ops_git-sync.yaml" }
+        assertEquals("Dagu  >  Ops  >  Dagu jobs  ·  ops", d.group)
+        assertEquals("OPS", d.meta["chip"])
+        assertEquals("a Dagu row keeps its Run now action", "Run now", d.action)
+        assertEquals("the chips are the declared groups in order", listOf("PIPELINE", "TESTS", "GUARDS", "SEC", "DATA", "OPS"), b.chips.map { it.first })
+        assertEquals("every action is in exactly one chip", b.rows.filter { it.id != "dagu:-" && !it.id.endsWith(":-") }.size, b.chips.sumOf { b.chipCount(it.first) })
+        assertEquals("no row appears twice", b.rows.size, b.rows.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `an action with no taxonomy entry reads Unclassified with its own chip - never Other`() {
+        val reads = mapOf(StoresBoard.ghWorkflows("cloudy-u-android") to Read(declared, now), StoresBoard.ghRuns("cloudy-u-android") to Read(ghRuns, now))
+        val b = StoresBoard.actionsBoard(wfIn(), reads, now, ActionTaxonomy.EMPTY)
+        assertTrue(b.rows.filter { it.id.startsWith("action:") }.all { it.group.endsWith("Unclassified") })
+        assertEquals(listOf("unclassified"), b.chips.map { it.first })
+    }
+
+    @Test
+    fun `the taxonomy copy is byte-equal to the CI declaration and every workflow of this repo is classified once it has landed`() {
+        val root = appDir().parentFile
+        val src = File(root, "1_cicd/src/data/ci-taxonomy.json")
+        val copy = File(appDir(), "data/ci_taxonomy.json")
+        if (!src.isFile) { assertTrue("the copy is the groups-only placeholder until 1_cicd/src/data/ci-taxonomy.json lands", ActionTaxonomy.parse(copy.readText()).workflows.isEmpty()); return }
+        assertEquals("data/ci_taxonomy.json must be a byte copy of 1_cicd/src/data/ci-taxonomy.json", src.readText(), copy.readText())
+        val tax = ActionTaxonomy.parse(copy.readText())
+        val files = File(root, "1_cicd/src/cicd").listFiles { f -> f.name.endsWith(".yml") }.orEmpty().map { it.name }
+        val missing = files.filter { tax.workflow("cloudy-u-android", it).unclassified }
+        assertEquals("workflows with no taxonomy entry (never shown as Other)", emptyList<String>(), missing)
     }
 }
