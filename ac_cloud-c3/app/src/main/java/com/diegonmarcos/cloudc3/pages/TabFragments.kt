@@ -112,13 +112,16 @@ class OpsFragment : PagedFragment() {
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
         "summary" -> HealthPageFragment.newInstance(HealthBoard.SUMMARY)
         "infra" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.INFRA) else alertsPage(leafId)
-        "services" -> HealthPageFragment.newInstance(HealthBoard.SERVICES)
+        "network" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.NETWORK) else alertsPage(leafId)
+        "stores" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.STORES) else alertsPage(leafId)
+        "apps" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.APPS) else alertsPage(leafId)
+        "webs" -> HealthPageFragment.newInstance(HealthBoard.WEBS)
+        "sec" -> HealthPageFragment.newInstance(HealthBoard.SEC)
         "containers" -> HealthPageFragment.newInstance(HealthBoard.CONTAINERS)
         "engines" -> HealthPageFragment.newInstance(HealthBoard.ENGINES)
         "logs" -> OpsLogsFragment()
-        "apps" -> alertsPage(leafId)
         "websites" -> alertsPage(leafId)
-        "network", "stores", "obsv" -> alertsPage(leafId)   // #2206 Channels Network | Stores | Obsv
+        "obsv" -> alertsPage(leafId)   // #2206 Channels Obsv
         else -> null
     }
 

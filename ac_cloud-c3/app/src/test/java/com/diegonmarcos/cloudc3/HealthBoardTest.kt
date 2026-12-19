@@ -122,7 +122,7 @@ class HealthBoardTest {
             channel("app:up", "apps", "up"), channel("app:down", "apps", "down", why, since = now - 7_200_000), channel("web:new", "websites", "unknown"),
             channel("web:cert", "websites", "up", tls = 3), channel("infra:topic", "infra", "down", "a message topic"),
         )
-        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)))
+        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)), HealthBoard.APPS) + HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)), HealthBoard.WEBS)
         assertEquals("only apps and websites are services", listOf("svc:app:up", "svc:app:down", "svc:web:new", "svc:web:cert"), rows.map { it.id })
         assertEquals(Tone.UP, row(rows, "svc:app:up").tone)
         assertEquals("all backends up", row(rows, "svc:app:up").reason)
@@ -137,7 +137,7 @@ class HealthBoardTest {
         assertEquals(listOf("Apps", "Apps", "Websites", "Websites"), rows.map { it.group })
         assertTrue(down.facts.any { it.key == "Backend news" && it.value == "http http://news.mesh.example.org:3019/health" })
         // flipping the one field flips the one row
-        val healed = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(channels(channel("app:down", "apps", "up")))))
+        val healed = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(channels(channel("app:down", "apps", "up")))), HealthBoard.APPS)
         assertEquals(Tone.UP, healed.single().tone)
     }
 
@@ -148,7 +148,7 @@ class HealthBoardTest {
             channel("app:bad", "apps", "down", why, since = now - 3_600_000, release = "2026-12-01T10:00:00Z", crashes = 7),
             channel("app:bare", "apps", "unknown"),
         )
-        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)))
+        val rows = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to ok(body)), HealthBoard.APPS)
         // parity: the per-app fields of the removed Alerts columns and detail (status, status_reason, status_since, last_check, latency_ms, http, tls_days, release_at, crashes, probes)
         assertEquals(listOf("status", "status_reason", "status_since", "last_check", "latency_ms", "http", "tls_days", "release_at", "crashes", "probes"), HealthBoard.SERVICE_FIELDS.map { it.first })
         rows.forEach { r -> HealthBoard.SERVICE_FIELDS.forEach { (field, fact) -> assertTrue("${r.id} lost $field ($fact)", r.facts.any { it.key == fact && it.value.isNotBlank() }) } }
@@ -183,7 +183,7 @@ class HealthBoardTest {
     @Test fun `an app with a down backend is red on Services and on Summary, and the counts include it`() {
         val why = "backend:news http://news.mesh.example.org:3019/health: connection refused"
         val i = input(HealthBoard.CHANNELS to ok(channels(channel("app:bad", "apps", "down", why, since = now - 60_000), channel("app:ok", "apps", "up"))))
-        val services = HealthBoard.build(HealthBoard.SERVICES, i)
+        val services = HealthBoard.build(HealthBoard.APPS, i)
         assertEquals(Tone.DOWN, services.tone)
         assertEquals(1, services.counts[Tone.DOWN])
         assertEquals(Tone.DOWN, services.rows.first { it.id == "svc:app:bad" }.tone)
@@ -191,19 +191,19 @@ class HealthBoardTest {
         assertEquals(Tone.DOWN, summary.tone)
         assertEquals("Down", summary.headline)
         assertEquals(1, summary.counts[Tone.DOWN])
-        assertEquals(Tone.DOWN, summary.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.SERVICES) }.tone)
+        assertEquals(Tone.DOWN, summary.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.APPS) }.tone)
         val problem = summary.rows.first { it.id == "svc:app:bad" }
         assertEquals(Tone.DOWN, problem.tone)
-        assertEquals(HealthBoard.SERVICES, problem.page)
+        assertEquals(HealthBoard.APPS, problem.page)
         assertTrue(problem.reason, problem.reason.startsWith(why))
         // the backend answers again: nothing is red any more
         val healed = input(HealthBoard.CHANNELS to ok(channels(channel("app:bad", "apps", "up"), channel("app:ok", "apps", "up"))))
         assertEquals(0, HealthBoard.build(HealthBoard.SUMMARY, healed).counts[Tone.DOWN])
-        assertEquals(Tone.UP, HealthBoard.build(HealthBoard.SERVICES, healed).tone)
+        assertEquals(Tone.UP, HealthBoard.build(HealthBoard.APPS, healed).tone)
     }
 
     @Test fun `Services - not read is one row that says why, and the probe line names the run and its source`() {
-        val none = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to Read(null, 0, "NETWORK: mesh unreachable")))
+        val none = HealthBoard.serviceRows(input(HealthBoard.CHANNELS to Read(null, 0, "NETWORK: mesh unreachable")), HealthBoard.APPS)
         assertEquals(listOf(Tone.UNKNOWN), none.map { it.tone })
         assertTrue(none.single().reason.contains("NETWORK: mesh unreachable"))
         assertEquals("", HealthBoard.probeLine(input()))
@@ -306,8 +306,8 @@ class HealthBoardTest {
     }
 
     @Test fun `the stamp is the oldest answer shown, reading while nothing answered, not read when everything failed`() {
-        assertEquals("reading...", HealthBoard.stampText(HealthBoard.stamp(HealthBoard.SERVICES, input()), now))
-        val failed = HealthBoard.stamp(HealthBoard.SERVICES, input(HealthBoard.CHANNELS to Read(null, 0, "403")))
+        assertEquals("reading...", HealthBoard.stampText(HealthBoard.stamp(HealthBoard.APPS, input()), now))
+        val failed = HealthBoard.stamp(HealthBoard.APPS, input(HealthBoard.CHANNELS to Read(null, 0, "403")))
         assertEquals("not read", HealthBoard.stampText(failed, now))
         assertEquals(listOf("prober: 403"), failed.errors)
         val two = HealthBoard.stamp(HealthBoard.CONTAINERS, input(HealthBoard.SNAPSHOT to ok("{}", 30_000), HealthBoard.SVC_UPTIME to ok("{}", 900_000)))
@@ -329,13 +329,13 @@ class HealthBoardTest {
         val s = HealthBoard.build(HealthBoard.SUMMARY, i)
         assertEquals(Tone.DOWN, s.tone)
         assertEquals("Down", s.headline)
-        assertEquals(HealthBoard.AREAS.map { HealthBoard.areaRowId(it) }, s.rows.take(4).map { it.id })
-        assertEquals(HealthBoard.AREAS, s.rows.take(4).map { it.page })
+        assertEquals(HealthBoard.AREAS.map { HealthBoard.areaRowId(it) }, s.rows.take(HealthBoard.AREAS.size).map { it.id })
+        assertEquals(HealthBoard.AREAS, s.rows.take(HealthBoard.AREAS.size).map { it.page })
         val all = HealthBoard.AREAS.flatMap { HealthBoard.areaRows(it, i) }
         assertEquals("the header counts every row of the four areas", HealthBoard.counts(all), s.counts)
         assertEquals(Tone.DOWN, s.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.INFRA) }.tone)
         assertEquals("nothing was read for Engines", Tone.UNKNOWN, s.rows.first { it.id == HealthBoard.areaRowId(HealthBoard.ENGINES) }.tone)
-        val problems = s.rows.drop(4)
+        val problems = s.rows.drop(HealthBoard.AREAS.size)
         assertEquals("the VM, its unhealthy container, the app", 3, problems.size)
         assertTrue("only what is down or degraded now", problems.all { it.tone == Tone.DOWN || it.tone == Tone.WARN })
         assertEquals("the VM comes before its containers and the service", "vm:${vm.id}", problems.first().id)
@@ -343,7 +343,7 @@ class HealthBoardTest {
         assertEquals("Infra · ${vm.alias}", problems.first().title)
         val order = problems.filter { it.tone == Tone.DOWN }.map { HealthBoard.AREAS.indexOf(it.page) }
         assertEquals(order.sorted(), order)
-        assertTrue(problems.any { it.id == "svc:app:down" && it.page == HealthBoard.SERVICES && it.since == now - 60_000 })
+        assertTrue(problems.any { it.id == "svc:app:down" && it.page == HealthBoard.APPS && it.since == now - 60_000 })
         assertTrue(s.probe, s.probe.contains("apps 1 up, 1 down"))
         // the one down VM heals: the verdict is whatever is still down, not a fixed word
         val healed = HealthBoard.build(HealthBoard.SUMMARY, input(HealthBoard.SNAPSHOT to ok(snapshot(true))))
@@ -381,5 +381,37 @@ class HealthBoardTest {
         val mcp = mine.values.flatMap { (it as JsonObject)["mcp"]!!.jsonArray.map { a -> (a as JsonPrimitive).content } }
         listOf("obs.health.cloud*", "obs.health.*", "obs.debug.metrics", "obs.debug.test").forEach { assertTrue("$it is still owned", it in mcp) }
         assertFalse((Json.parseToJsonElement(File(dir, "data/c3_hierarchy_map.json").readText()).jsonObject["catalog_pages"] as JsonArray).any { (it as JsonPrimitive).content.startsWith("ops/${HealthBoard.PARENT}") })
+    }
+
+    // ── #2206 the nine pages ─────────────────────────────────────────────────
+
+    @Test fun `#2206 Services parity - every app and website row of the old Services page is on Apps or on Webs, once`() {
+        val i = input(HealthBoard.CHANNELS to ok(channels(channel("app:a", "apps", "up"), channel("app:b", "apps", "down", "x"), channel("web:c", "websites", "up"))))
+        assertEquals(listOf("svc:app:a", "svc:app:b"), HealthBoard.areaRows(HealthBoard.APPS, i).map { it.id })
+        assertEquals(listOf("svc:web:c"), HealthBoard.areaRows(HealthBoard.WEBS, i).map { it.id })
+        assertTrue(HealthBoard.areaRows(HealthBoard.APPS, i).all { it.page == HealthBoard.APPS } && HealthBoard.areaRows(HealthBoard.WEBS, i).all { it.page == HealthBoard.WEBS })
+    }
+
+    @Test fun `#2206 Infra is the peer hosts only and the WireGuard mesh rows are on Network`() {
+        assertTrue(HealthBoard.areaRows(HealthBoard.INFRA, input()).all { it.page == HealthBoard.INFRA && !it.id.startsWith("mesh") })
+        assertTrue(HealthBoard.areaRows(HealthBoard.NETWORK, input()).any { it.id == "mesh" && it.page == HealthBoard.NETWORK })
+    }
+
+    @Test fun `#2206 a check with no state route is listed per alert channel as not read, never up or down`() {
+        val i = input().copy(channels = listOf(
+            HealthBoard.PostChannel("health_dns", "network", ""), HealthBoard.PostChannel("c3_obsv_sec_tls", "obsv", "Sec"),
+            HealthBoard.PostChannel("c3_obsv_health", "obsv", "Health"), HealthBoard.PostChannel("ci_gha", "stores", "ci")))
+        assertEquals(listOf("chan:health_dns"), HealthBoard.areaRows(HealthBoard.NETWORK, i).filter { it.id.startsWith("chan:") }.map { it.id })
+        assertEquals(listOf("chan:c3_obsv_sec_tls"), HealthBoard.areaRows(HealthBoard.SEC, i).map { it.id })
+        assertTrue(HealthBoard.areaRows(HealthBoard.STORES, i).any { it.id == "chan:ci_gha" })
+        listOf(HealthBoard.NETWORK, HealthBoard.SEC, HealthBoard.STORES).forEach { p ->
+            assertTrue("$p never claims a state it was not given", HealthBoard.areaRows(p, i).filter { it.id.startsWith("chan:") }.all { it.tone == Tone.UNKNOWN })
+        }
+        assertEquals("a Sec page with no declared channel still says so", listOf("sec"), HealthBoard.areaRows(HealthBoard.SEC, input()).map { it.id })
+    }
+
+    @Test fun `#2206 Stores reads the Ship pipeline and says why when it cannot`() {
+        assertEquals(listOf(Tone.UNKNOWN), HealthBoard.storesRows(input(HealthBoard.SHIP to Read(null, 0, "403"))).map { it.tone })
+        assertEquals(listOf("Ship progress" to HealthBoard.SHIP), HealthBoard.sources(HealthBoard.STORES, emptyList()))
     }
 }

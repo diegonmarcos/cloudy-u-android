@@ -30,20 +30,24 @@ import kotlinx.serialization.json.longOrNull
 object HealthBoard {
     const val SUMMARY = "summary"
     const val INFRA = "infra"
-    const val SERVICES = "services"
+    const val NETWORK = "network"
+    const val STORES = "stores"
+    const val WEBS = "webs"
+    const val APPS = "apps"
+    const val SEC = "sec"
     const val CONTAINERS = "containers"
     const val ENGINES = "engines"
 
-    /** The five sub-pages in the declared order; the declared page id is [pageId]. */
-    val PAGES = listOf(SUMMARY, INFRA, SERVICES, CONTAINERS, ENGINES)
+    /** The nine sub-pages in the declared order (#2206); the declared page id is [pageId]. */
+    val PAGES = listOf(SUMMARY, INFRA, NETWORK, STORES, WEBS, APPS, CONTAINERS, SEC, ENGINES)
 
-    /** The four areas, most fundamental first: the order a problem is ranked in on Summary (a VM explains its containers, a container its service). */
-    val AREAS = listOf(INFRA, CONTAINERS, SERVICES, ENGINES)
+    /** The eight areas, most fundamental first: the order a problem is ranked in on Summary (a VM explains its containers, a container its service). */
+    val AREAS = listOf(INFRA, NETWORK, CONTAINERS, STORES, WEBS, APPS, SEC, ENGINES)
 
     /** The declared parent page (build.json ui.sections[ops] pages[ops_health]). */
     const val PARENT = "ops_health"
     fun pageId(page: String) = "${PARENT}_$page"
-    fun label(page: String) = when (page) { SUMMARY -> "Summary"; INFRA -> "Infra"; SERVICES -> "Services"; CONTAINERS -> "Containers"; ENGINES -> "Engines"; else -> page }
+    fun label(page: String) = when (page) { SUMMARY -> "Summary"; INFRA -> "Infra"; NETWORK -> "Network"; STORES -> "Stores"; WEBS -> "Webs"; APPS -> "Apps"; SEC -> "Sec"; CONTAINERS -> "Containers"; ENGINES -> "Engines"; else -> page }
 
     /** Worst first (the sort order). [word] is what the header, the filter and the detail sheet print. */
     enum class Tone(val id: String, val word: String) { DOWN("down", "Down"), WARN("warn", "Degraded"), UNKNOWN("unknown", "Not read"), UP("up", "Up") }
@@ -75,7 +79,12 @@ object HealthBoard {
         val vms: List<FleetModel.Vm>, val entries: List<ContainersModel.Entry>, val reads: Map<String, Read>, val now: Long,
         /** The mesh peer SoT (data/mesh_peers.json): who is declared, under which hub. Empty = the mesh rows name peers by address only. */
         val peers: VpnPeers.Decl = VpnPeers.Decl(),
+        /** #2206 the alert channels the layout declares (data/alert_layout.json placed by Alerts): the checks that post to them and have no API state route are listed "not read". */
+        val channels: List<PostChannel> = emptyList(),
     )
+
+    /** An alert channel by name, with the Obsv > Alerts page section and sub-group the declared layout puts it in. */
+    data class PostChannel(val name: String, val section: String, val group: String)
 
     /** A built page: [rows] in display order (grouped by [Row.group]), [counts] of the fleet behind it, [headline] the verdict or the page name. */
     data class Board(val page: String, val rows: List<Row>, val counts: Map<Tone, Int>, val stamp: Stamp, val headline: String, val tone: Tone, val probe: String = "")
@@ -88,6 +97,7 @@ object HealthBoard {
     const val VM_UPTIME = "/v2/health/uptime?hours=24"
     const val SVC_UPTIME = "/v2/health/services/uptime?hours=24"
     const val WIREGUARD = "/security/wireguard"
+    const val SHIP = "/ship/progress?limit=30"
     const val REPORTS = "/reports/status"
     const val RUNS = "/reports/runs"
     const val GITHUB = "github:"
@@ -102,7 +112,10 @@ object HealthBoard {
     /** Every source of a page as (label, path); Summary reads the four areas' sources and none of its own. */
     fun sources(page: String, vmIds: List<String>): List<Pair<String, String>> = when (page) {
         INFRA -> listOf("VM poller" to SNAPSHOT, "VM uptime" to VM_UPTIME) + vmIds.map { "disk of $it" to disk(it) } + listOf("WireGuard" to WIREGUARD)
-        SERVICES -> listOf("prober" to CHANNELS)
+        NETWORK -> listOf("WireGuard" to WIREGUARD)
+        STORES -> listOf("Ship progress" to SHIP)
+        WEBS, APPS -> listOf("prober" to CHANNELS)
+        SEC -> emptyList()
         CONTAINERS -> vmIds.map { "docker ps of $it" to deployed(it) } + listOf("VM poller" to SNAPSHOT, "container uptime" to SVC_UPTIME)
         ENGINES -> listOf("report status" to REPORTS, "report runs" to RUNS) +
             EnginesModel.ENGINES.mapNotNull { it.family }.distinct().map { "report $it" to report(it) } + WORKFLOWS.map { "workflow $it" to github(it) }
@@ -300,14 +313,15 @@ object HealthBoard {
                 snap?.at?.takeIf { it.isNotBlank() }?.let { add(Fact("Poller tick", it + (snap?.ageS?.let { a -> " (${span(a)} old)" } ?: ""))) }
             })
         }
-        return vmRows + meshRows(i)
+        val wgRead = i.reads[WIREGUARD]
+        return vmRows + peerRows(i, wgRead?.body?.let { NetLive.parseWireguard(it) }, wgRead)
     }
 
-    /** One row per VM that reported its WireGuard peers, then every declared peer BY NAME under its hub ([peerRows]). A stale link to another VM degrades the row; a sleeping phone or laptop does not. */
+    /** Network: one row per VM that reported its WireGuard peers (the declared peers BY NAME under their hub are Infra, [peerRows]). A stale link to another VM degrades the row; a sleeping phone or laptop does not. */
     fun meshRows(i: In): List<Row> {
         val read = i.reads[WIREGUARD]
         val wg = read?.body?.let { NetLive.parseWireguard(it) }
-        val head = if (wg == null) listOf(Row("mesh", INFRA, Tone.UNKNOWN, "WireGuard peers", "not read: ${why(read)}", group = MESH)) else wg.map { v ->
+        val head = if (wg == null) listOf(Row("mesh", NETWORK, Tone.UNKNOWN, "WireGuard peers", "not read: ${why(read)}", group = MESH)) else wg.map { v ->
             val peers = v.peers.map { p ->
                 val ip = p.allowedIps.firstOrNull().orEmpty()
                 Triple(p, ip, NetLive.handshakeAgeS(p.latestHandshake))
@@ -329,12 +343,12 @@ object HealthBoard {
                 else -> "$freshN of ${peers.size} peers with a fresh handshake"
             }
             val newest = peers.mapNotNull { it.third }.minOrNull()
-            Row("mesh:${v.vm}", INFRA, tone, v.vm, reason, newest?.let { span(it) }.orEmpty(), MESH,
+            Row("mesh:${v.vm}", NETWORK, tone, v.vm, reason, newest?.let { span(it) }.orEmpty(), MESH,
                 listOf(Fact("Peers", "${peers.size} ($freshN fresh, handshake within ${HANDSHAKE_FRESH_S / 60} min)")) + peers.map { (p, ip, age) ->
                     Fact(peerLabel(i.peers, ip, p), listOf(age?.let { "handshake ${span(it)} ago" } ?: "no handshake", p.endpoint.ifBlank { "no endpoint" }, p.transfer).filter { it.isNotBlank() }.joinToString(" · "))
                 })
         }
-        return head + peerRows(i, wg, read)
+        return head
     }
 
     // ── the mesh peers by name, under their hub ─────────────────────────────
@@ -473,10 +487,10 @@ object HealthBoard {
     /** "release 3d ago" from the prober's release time, the raw value when it is not a time. */
     private fun releaseText(at: String, now: Long): String = iso(at).let { t -> if (t > 0) "${at.take(10)} (${ago(now, t)})" else at }
 
-    fun serviceRows(i: In): List<Row> {
+    fun serviceRows(i: In, page: String): List<Row> {
         val read = i.reads[CHANNELS]
-        val snap = services(i) ?: return listOf(Row("services", SERVICES, Tone.UNKNOWN, "Apps and websites", "not read: ${why(read)}"))
-        return SERVICE_SECTIONS.flatMap { (section, group) ->
+        val snap = services(i) ?: return listOf(Row("services:$page", page, Tone.UNKNOWN, if (page == APPS) "Apps" else "Websites", "not read: ${why(read)}"))
+        return SERVICE_SECTIONS.filter { it.first == (if (page == APPS) "apps" else "websites") }.flatMap { (section, group) ->
             snap.rows.filter { it.section == section }.map { c ->
                 val tls = c.tlsDays
                 val tone = when {
@@ -502,7 +516,7 @@ object HealthBoard {
                     checked > 0 -> clock(checked)
                     else -> ""
                 }
-                Row("svc:${c.id}", SERVICES, tone, c.label, reason, metric, group, buildList<Fact> {
+                Row("svc:${c.id}", page, tone, c.label, reason, metric, group, buildList<Fact> {
                     add(Fact("State", "${tone.word} (prober: ${c.status})"))
                     add(Fact("Reason", c.reason ?: if (tone == Tone.UP || tone == Tone.WARN) "none: every check passed" else NOT_REPORTED))
                     add(Fact("In this state since", if (since > 0) "${clock(since)} (${ago(i.now, since)})" else NOT_REPORTED))
@@ -674,10 +688,66 @@ object HealthBoard {
 
     fun areaRows(page: String, i: In): List<Row> = when (page) {
         INFRA -> infraRows(i)
-        SERVICES -> serviceRows(i)
+        NETWORK -> meshRows(i) + notReadRows(i, page, "network", null)
+        STORES -> storesRows(i) + notReadRows(i, page, "stores", null)
+        WEBS, APPS -> serviceRows(i, page)
         CONTAINERS -> containerRows(i)
+        SEC -> notReadRows(i, page, "obsv", "Sec").ifEmpty { listOf(Row("sec", SEC, Tone.UNKNOWN, "Security checks", "not read: the alert layout declares no c3_obsv_sec_* channel")) }
         ENGINES -> engineRows(i)
         else -> emptyList()
+    }
+
+    const val CHANNELS_GROUP = "Alert channels"
+
+    /**
+     * #2206 One row per alert channel the layout declares for [section] (and Obsv sub-[group]): the check that posts to it has no API route that serves its
+     * state, so it is "not read", never up and never down; the row names the channel it posts to when it fails (errors only, resolved in place).
+     */
+    fun notReadRows(i: In, page: String, section: String, group: String?): List<Row> =
+        i.channels.filter { it.section == section && (group == null || it.group == group) }.sortedBy { it.name }.map { c ->
+            Row("chan:${c.name}", page, Tone.UNKNOWN, c.name, "not read: no API route serves this check's state; it posts to ${c.name} when it fails", "", CHANNELS_GROUP,
+                listOf(Fact("Alert channel", c.name), Fact("Posts", "only on an error; a recovery resolves the original post in place")))
+        }
+
+    const val BUILDS = "Builds"
+    const val INSTALLS = "Installs"
+
+    /** #2206 Stores: every service build and every VM install of GET /ship/progress; a failed build, a failed or refused install is red (what posts to c3_stores_ship / c3_stores_gha). */
+    fun storesRows(i: In): List<Row> {
+        val read = i.reads[SHIP]
+        val feed = read?.body?.let { ShipProgress.parse(it) }
+            ?: return listOf(Row("ship", STORES, Tone.UNKNOWN, "Ship pipeline", "not read: ${why(read)}", group = BUILDS))
+        val builds = ShipProgress.buildRows(feed).map { b ->
+            val tone = when (b.state) {
+                ShipProgress.BuildState.FAILED -> Tone.DOWN
+                ShipProgress.BuildState.NOT_SEEN -> Tone.UNKNOWN
+                else -> Tone.UP
+            }
+            val reason = listOf(b.state.label, b.failedStep, b.reason).filter { it.isNotBlank() }.joinToString(" · ")
+            Row("build:${b.service}", STORES, tone, b.service, reason, if (b.runNumber > 0) "#${b.runNumber}" else "", BUILDS, buildList<Fact> {
+                add(Fact("State", b.state.label))
+                add(Fact("VM", b.vm))
+                add(Fact("Times", ShipProgress.timesLine(b)))
+                add(Fact("Last success", ShipProgress.lastSuccessLine(b.lastSuccess)))
+                if (b.failedStep.isNotBlank()) add(Fact("Failed at", b.failedStep))
+                b.errorLines.take(MAX_CHECKS).forEach { add(Fact("Error", it)) }
+            }, 0L, b.runUrl)
+        }
+        val installs = ShipProgress.vmRows(feed, i.vms.map { it.id }).map { v ->
+            val tone = when (v.state) {
+                ShipProgress.VmState.FAILED, ShipProgress.VmState.REFUSED -> Tone.DOWN
+                ShipProgress.VmState.IDLE -> Tone.UNKNOWN
+                else -> Tone.UP
+            }
+            val reason = listOf(v.state.label) + v.refusals.map { it.reason }
+            Row("install:${v.vm}", STORES, tone, v.vm, reason.filter { it.isNotBlank() }.joinToString(" · "), v.deployedSha.take(7), INSTALLS, buildList<Fact> {
+                add(Fact("State", v.state.label))
+                add(Fact("Deployed", v.deployedSha.ifBlank { NOT_REPORTED }))
+                add(Fact("Main", v.mainSha.ifBlank { NOT_REPORTED }))
+                v.refusals.forEach { add(Fact("Refused", "${it.kind}: ${it.reason}")) }
+            })
+        }
+        return builds + installs
     }
 
     const val AREAS_GROUP = "Areas"
@@ -705,7 +775,7 @@ object HealthBoard {
     fun build(page: String, i: In): Board {
         if (page != SUMMARY) {
             val rows = areaRows(page, i)
-            return Board(page, rows, counts(rows), stamp(page, i), label(page), toneOf(rows), if (page == SERVICES) probeLine(i) else "")
+            return Board(page, rows, counts(rows), stamp(page, i), label(page), toneOf(rows), if (page == WEBS || page == APPS) probeLine(i) else "")
         }
         val per = AREAS.associateWith { areaRows(it, i) }
         val all = per.values.flatten()

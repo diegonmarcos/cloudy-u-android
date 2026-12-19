@@ -100,7 +100,7 @@ class HealthPagesComposeTest {
     }
 
     @Test fun `a refresh in flight says so and a page with no failed source prints no error`() {
-        show(board(HealthBoard.SERVICES, listOf(up)), busy = true)
+        show(board(HealthBoard.APPS, listOf(up)), busy = true)
         compose.onNodeWithTag(HealthPageTags.REFRESH).assertTextEquals("Refreshing...")
         compose.onNodeWithTag(HealthPageTags.ERRORS).assertDoesNotExist()
         compose.onNodeWithTag(HealthPageTags.NOTE).assertDoesNotExist()

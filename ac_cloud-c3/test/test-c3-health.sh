@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #2155 Obsv > Health is exactly five declared sub-pages: Summary | Infra | Services | Containers | Engines. Declaration, dispatch, aliases, sources.
+# #2155 / #2206 Obsv > Health is exactly nine declared sub-pages: Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines. Declaration, dispatch, aliases, sources.
 #   H1  Health declares the five pages in that order with those labels, nothing nested under them, and no page of the old report (Checks, Uptime, Probes, Tests, Metrics, Ping/Probe tools)
 #   H2  OpsFragment dispatches each of the five to HealthPageFragment (one fragment, the page picks the view) and dispatches none of the deleted fragments
 #   H3  every old Health page id stays in ui.aliases.pages and resolves to one of the five; `health` opens Summary
@@ -20,9 +20,9 @@ bad = []
 b = json.load(open(os.path.join(root, "build.json")))
 ops = [s for s in b["ui"]["sections"] if s["id"] == "ops"][0]
 h = [p for p in ops["pages"] if p["id"] == "ops_health"][0]
-views = ["summary", "infra", "services", "containers", "engines"]
-if [p["id"] for p in h["pages"]] != ["ops_health_" + v for v in views] or [p["label"] for p in h["pages"]] != ["Summary", "Infra", "Services", "Containers", "Engines"]:
-    bad.append("H1 Health does not declare Summary | Infra | Services | Containers | Engines, in that order")
+views = ["summary", "infra", "network", "stores", "webs", "apps", "containers", "sec", "engines"]
+if [p["id"] for p in h["pages"]] != ["ops_health_" + v for v in views] or [p["label"] for p in h["pages"]] != ["Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines"]:
+    bad.append("H1 Health does not declare Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines, in that order")
 if any(p.get("pages") for p in h["pages"]): bad.append("H1 a page is nested under a Health sub-page")
 tf = open(os.path.join(root, "TabFragments.kt")).read()
 for v in views:
@@ -31,11 +31,11 @@ if re.search(r'HealthDebugFragment|UptimeFragment|ProbeRunsFragment|XrayFragment
 al = b["ui"]["aliases"]["pages"]
 now = ["ops/ops_health_" + v for v in views]
 old = ["health", "obs_metrics", "ops_health_checks", "ops_health_uptime", "ops_health_health", "ops_health_tests", "ops_health_metrics",
-       "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api"] + \
+       "ops_health_probe_url", "ops_health_probe_ip", "ops_health_probe_svc", "ops_health_probe_api", "ops_health_services"] + \
       ["ops_health_checks_" + x for x in ("summary", "table", "lights", "containers", "vms", "mesh", "more", "profile", "cause")] + \
       ["ops_health_tests_" + x for x in ("declared", "engines", "full", "vms", "services", "suites")]
 for o in old:
-    if al.get(o) not in now: bad.append("H3 %s does not resolve to one of the five Health pages" % o)
+    if al.get(o) not in now: bad.append("H3 %s does not resolve to one of the nine Health pages" % o)
 if al.get("health") != "ops/ops_health_summary": bad.append("H3 the health alias does not open Summary")
 hb = open(os.path.join(root, "HealthBoard.kt")).read()
 code = re.sub(r"/\*.*?\*/", "", hb, flags=re.S)
@@ -44,7 +44,7 @@ for p in h["pages"]:
     if p["id"] == "ops_health_summary":
         if src: bad.append("H4 Summary declares sources of its own")
         continue
-    if not src: bad.append("H4 %s declares no sources" % p["id"]); continue
+    if src is None: bad.append("H4 %s declares no sources" % p["id"]); continue
     for s in src:
         lit = s.split("{")[0]
         if lit.startswith("github:"):
@@ -84,11 +84,11 @@ $2
 PY
   if check "$T/r" "$T/pages" >/dev/null; then echo "  HOLLOW  $1 (stayed green)"; fails=$((fails+1)); else echo "  RED     $1"; fi
 }
-mutate "Infra and Services swap places" 'b=json.loads(rd("build.json")); h=health(b); h["pages"][1],h["pages"][2]=h["pages"][2],h["pages"][1]; wr("build.json", json.dumps(b))'
+mutate "Infra and Network swap places" 'b=json.loads(rd("build.json")); h=health(b); h["pages"][1],h["pages"][2]=h["pages"][2],h["pages"][1]; wr("build.json", json.dumps(b))'
 mutate "a sixth page (Metrics) comes back" 'b=json.loads(rd("build.json")); health(b)["pages"].append({"id":"ops_health_metrics","label":"Metrics"}); wr("build.json", json.dumps(b))'
 mutate "a Ping page comes back" 'b=json.loads(rd("build.json")); health(b)["pages"].append({"id":"ops_health_probe_ip","label":"Ping IP"}); wr("build.json", json.dumps(b))'
 mutate "a page is renamed" 'b=json.loads(rd("build.json")); health(b)["pages"][0]["label"]="Overview"; wr("build.json", json.dumps(b))'
-mutate "views are nested under Engines" 'b=json.loads(rd("build.json")); health(b)["pages"][4]["pages"]=[{"id":"ops_health_engines_suites","label":"Suites"}]; wr("build.json", json.dumps(b))'
+mutate "views are nested under Engines" 'b=json.loads(rd("build.json")); health(b)["pages"][8]["pages"]=[{"id":"ops_health_engines_suites","label":"Suites"}]; wr("build.json", json.dumps(b))'
 mutate "Summary loses its dispatch" 'wr("TabFragments.kt", rd("TabFragments.kt").replace("\"summary\" -> HealthPageFragment.newInstance(HealthBoard.SUMMARY)", "\"summary\" -> null"))'
 mutate "Infra is dispatched to the Alerts page only" 'wr("TabFragments.kt", rd("TabFragments.kt").replace("if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.INFRA) else alertsPage(leafId)", "alertsPage(leafId)"))'
 mutate "a deleted fragment is dispatched again" 'wr("TabFragments.kt", rd("TabFragments.kt").replace("        \"logs\" -> OpsLogsFragment()", "        \"uptime\" -> UptimeFragment.newInstance()\n        \"logs\" -> OpsLogsFragment()"))'
@@ -96,7 +96,7 @@ mutate "the health alias is lost" 'wr("build.json", rd("build.json").replace("\"
 mutate "an old page id loses its alias" 'b=json.loads(rd("build.json")); del b["ui"]["aliases"]["pages"]["ops_health_tests"]; wr("build.json", json.dumps(b))'
 mutate "an old page id resolves outside Health" 'b=json.loads(rd("build.json")); b["ui"]["aliases"]["pages"]["ops_health_uptime"]="ops/obs_logs"; wr("build.json", json.dumps(b))'
 mutate "Infra reads another route" 'wr("HealthBoard.kt", rd("HealthBoard.kt").replace("\"/v2/health/snapshot\"", "\"/x/snapshot\""))'
-mutate "Services reads another route" 'wr("HealthBoard.kt", rd("HealthBoard.kt").replace("\"/alerts/channels?posts=0\"", "\"/x/channels\""))'
+mutate "Webs reads another route" 'wr("HealthBoard.kt", rd("HealthBoard.kt").replace("\"/alerts/channels?posts=0\"", "\"/x/channels\""))'
 mutate "Containers stops reading docker ps" 'wr("HealthBoard.kt", rd("HealthBoard.kt").replace("\"/health/deployed/$vmId\"", "\"/x/$vmId\""))'
 mutate "a page declares no sources" 'b=json.loads(rd("build.json")); del health(b)["pages"][3]["sources"]; wr("build.json", json.dumps(b))'
 mutate "Summary declares a source of its own" 'b=json.loads(rd("build.json")); health(b)["pages"][0]["sources"]=["/health"]; wr("build.json", json.dumps(b))'

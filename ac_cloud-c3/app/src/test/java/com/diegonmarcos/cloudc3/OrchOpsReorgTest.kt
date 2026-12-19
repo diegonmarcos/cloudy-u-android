@@ -48,7 +48,7 @@ class OrchOpsReorgTest {
         "ops/orch_service" to "projects/all_table",
         "ops/orch_infrastructure" to "projects/all_table", "ops/orch_orchestration" to "projects/all_table",
         "ops/orch_release" to "stores/stores_release_topology", "ops/orch_agents" to "stores/stores_workflows",
-        "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_infra", "ops/ops_health_tests" to "ops/ops_health_engines",  // #2155 Health is Summary | Infra | Services | Containers | Engines
+        "ops/ops_health" to "ops/ops_health", "ops/ops_health_uptime" to "ops/ops_health_infra", "ops/ops_health_tests" to "ops/ops_health_engines",  // #2155 Health is Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines
         "ops/obs" to "ops/obs", "ops/obs_logs" to "ops/obs_logs", "ops/obs_metrics" to "ops/ops_health_infra", "ops/obs_alerts" to "ops/alerts_infra", "ops/obs_notify" to "ops/alerts_infra",
         "observ" to "ops", "observ/observability" to "ops/alerts_infra", "observ/health" to "ops/ops_health_summary",
         "observ/dagu" to "stores/stores_workflows", "observ/mesh" to "network/net_wgmesh",
@@ -186,8 +186,8 @@ class OrchOpsReorgTest {
     fun `Health sits beside Uptime and Tests, WG Mesh is under Topo, and the Observability group is labelled Logs`() {
         val ops = nav.section("ops")!!
         assertEquals("#2047 Ops is labelled Obsv", "Obsv", ops.label)
-        assertEquals("#2155 Health is Summary | Infra | Services | Containers | Engines",
-            listOf("ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"),
+        assertEquals("#2155 Health is Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines",
+            listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"),
             ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
         assertEquals("Summary", ops.pages.first { it.id == "ops_health" }.pages.first().label)
         val topo = nav.section("network")!!.pages.first { it.id == "net" }

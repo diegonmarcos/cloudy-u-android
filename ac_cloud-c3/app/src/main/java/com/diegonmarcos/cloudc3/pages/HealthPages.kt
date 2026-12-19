@@ -326,13 +326,13 @@ class HealthPageFragment : KitComposeFragment() {
         val reads = HealthStore.reads
         val version = ContainersSource.version
         val now = remember(reads) { System.currentTimeMillis() }
-        val board = remember(page, reads, version) { HealthBoard.build(page, HealthBoard.In(vms, ContainersSource.current().entries, reads, now, Declarations.meshPeers)) }
+        val board = remember(page, reads, version) { HealthBoard.build(page, HealthBoard.In(vms, ContainersSource.current().entries, reads, now, Declarations.meshPeers, postChannels())) }
         // the report of all five pages: loads what is not loaded (or keeps the cached copy, marked with its as-of), then reads exactly what the pages read
         val report = rememberReport(HealthReport.KIND) {
             val all = HealthBoard.sources(HealthBoard.SUMMARY, vms.map { it.id }).map { it.second }
             HealthStore.prime(ctx, all)
             HealthStore.refresh(ctx, all, force = false)
-            HealthReport.build(HealthBoard.In(vms, ContainersSource.current().entries, HealthStore.reads, System.currentTimeMillis(), Declarations.meshPeers))
+            HealthReport.build(HealthBoard.In(vms, ContainersSource.current().entries, HealthStore.reads, System.currentTimeMillis(), Declarations.meshPeers, postChannels()))
         }
         HealthPageScreen(
             HealthPageUi(board, now, HealthStore.busy, if (page == HealthBoard.ENGINES) HealthStore.note else ""),
@@ -353,3 +353,7 @@ class HealthPageFragment : KitComposeFragment() {
         fun newInstance(page: String) = HealthPageFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }
+
+/** #2206 the alert channels the declared layout puts under Network, Stores and Obsv (the catalogue's apps and websites post their own state through the prober). */
+internal fun postChannels(): List<HealthBoard.PostChannel> =
+    Alerts.parseBaked(Declarations.alertChannels, "").channels.filter { it.section != "apps" && it.section != "websites" && it.section != "infra" }.map { HealthBoard.PostChannel(it.name, it.section, it.group) }

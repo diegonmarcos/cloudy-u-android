@@ -49,11 +49,11 @@ class ObsvNavShapeTest {
     private fun ids(o: JsonObject) = kids(o).map { it["id"]!!.jsonPrimitive.content }
 
     @Test
-    fun `Health is exactly Summary, Infra, Services, Containers, Engines - declared in that order, nothing nested, each dispatched`() {
+    fun `Health is exactly Summary, Infra, Network, Stores, Webs, Apps, Containers, Sec, Engines - declared in that order, nothing nested, each dispatched`() {
         val health = kids(ops()).first { it["id"]!!.jsonPrimitive.content == HealthBoard.PARENT }
-        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_services", "ops_health_containers", "ops_health_engines"), ids(health))
+        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"), ids(health))
         assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, ids(health))
-        assertEquals(listOf("Summary", "Infra", "Services", "Containers", "Engines"), kids(health).map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines"), kids(health).map { it["label"]!!.jsonPrimitive.content })
         assertEquals(HealthBoard.PAGES.map { HealthBoard.label(it) }, kids(health).map { it["label"]!!.jsonPrimitive.content })
         assertTrue("no page nests under a Health sub-page", kids(health).all { kids(it).isEmpty() })
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
@@ -61,7 +61,7 @@ class ObsvNavShapeTest {
     }
 
     @Test
-    fun `the old Health page ids resolve to one of the five`() {
+    fun `the old Health page ids resolve to one of the nine`() {
         val aliases = Json.parseToJsonElement(File(appDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject["aliases"]!!.jsonObject["pages"]!!.jsonObject
         val now = HealthBoard.PAGES.map { "ops/" + HealthBoard.pageId(it) }
         val old = listOf("health", "ops_health_checks", "ops_health_checks_summary", "ops_health_checks_table", "ops_health_checks_lights", "ops_health_checks_containers", "ops_health_checks_vms",
