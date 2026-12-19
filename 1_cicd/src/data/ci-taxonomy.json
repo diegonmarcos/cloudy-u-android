@@ -77,6 +77,7 @@
    "mesh-bridge-probe.yml": "TESTS/Live probes",
    "meta-lint.yml": "PIPELINE/Lint",
    "mirror-hermes-image.yml": "PIPELINE/Release",
+   "nix-lint-check.yml": "PIPELINE/Lint",
    "readme-check.yml": "GUARDS/Repo rules",
    "ship-cgc-db-seed.yml": "PIPELINE/Deploy",
    "ship-gen-configs.yml": "DATA/Generated & regen",
