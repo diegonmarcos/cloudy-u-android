@@ -487,18 +487,17 @@ interface EmailDao {
      * Oldest cached row that is its thread's newest within the mailbox (anchor for the next older
      */
     @Query(
-        "SELECT id FROM emails e WHERE accountId = :accountId AND mailboxId = :mailboxId " +
-            "AND sortKey = (SELECT MAX(sortKey) FROM emails WHERE accountId = :accountId " +
-            "AND mailboxId = :mailboxId AND COALESCE(threadId, id) = COALESCE(e.threadId, e.id)) " +
-            "ORDER BY sortKey ASC LIMIT 1",
+        // #2196 ONE grouped pass over the mailbox's rows (its (accountId, mailboxId) index range), not a correlated MAX per row: the
+        // correlated form is quadratic and ran for 750 s over a 1.9 GB store. The bare `id` is the row holding the group's MAX(sortKey).
+        "SELECT id FROM (SELECT id, MAX(sortKey) AS sk FROM emails WHERE accountId = :accountId AND mailboxId = :mailboxId " +
+            "GROUP BY COALESCE(threadId, id)) ORDER BY sk ASC LIMIT 1",
     )
     suspend fun oldestRepresentativeEmailId(accountId: String, mailboxId: String): String?
 
-    /** Cached thread-representative row count for the mailbox (the collapsed list's length). */
+    /** Cached thread-representative row count for the mailbox (the collapsed list's length): one row per thread, one grouped pass (#2196). */
     @Query(
-        "SELECT COUNT(*) FROM emails e WHERE accountId = :accountId AND mailboxId = :mailboxId " +
-            "AND sortKey = (SELECT MAX(sortKey) FROM emails WHERE accountId = :accountId " +
-            "AND mailboxId = :mailboxId AND COALESCE(threadId, id) = COALESCE(e.threadId, e.id))",
+        "SELECT COUNT(*) FROM (SELECT 1 FROM emails WHERE accountId = :accountId AND mailboxId = :mailboxId " +
+            "GROUP BY COALESCE(threadId, id))",
     )
     suspend fun representativeCountForMailbox(accountId: String, mailboxId: String): Int
 
