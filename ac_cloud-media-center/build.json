@@ -128,6 +128,11 @@
     "vault_keystore": "Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks",
     "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
   },
+  "web": {
+    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+    "kind": "none",
+    "reason": "a Tauri 2 shell whose one webview already shows its seven static web pages (music, videos, gallery, books, feed, movies, documentaries); there is no Compose UI to compile to Kotlin/Wasm"
+  },
   "release": {
     "_doc": "Per-APK distribution, same data-driven block as every app here; build.sh oras-push and gh-release read it.",
     "artifact": {

@@ -1054,6 +1054,11 @@
     "vault_keystore": "Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks",
     "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
   },
+  "web": {
+    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+    "kind": "none",
+    "reason": "its own native guard (test-c3-webserver-native.sh K2) allows Kotlin only under build.json::native.kotlin.dir and its suite needs the cloudy-u-linux checkout only its APK ship provides, so a web/ wasm root cannot ship beside it; the web UI it serves is already web (cloud-u-linux da_my-webserver)"
+  },
   "release": {
     "_doc": "Per-APK distribution, same data-driven block as every app here; build.sh oras-push and gh-release read it.",
     "artifact": {

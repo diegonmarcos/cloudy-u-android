@@ -267,7 +267,11 @@
       "module": "ac_cloud-media-center",
       "application_id": "com.diegonmarcos.cloudmediacenter",
       "description": "The fleet's media hub, as an APK, in Rust and static web only: a Tauri 2 app whose one webview shows seven mobile-first pages — music, videos, gallery, books, f",
-      "web": null
+      "web": {
+        "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+        "kind": "none",
+        "reason": "a Tauri 2 shell whose one webview already shows its seven static web pages (music, videos, gallery, books, feed, movies, documentaries); there is no Compose UI to compile to Kotlin/Wasm"
+      }
     },
     {
       "name": "cloud-myterminal",
@@ -444,14 +448,22 @@
       "module": "ac_cloud-nix-on-droid",
       "application_id": "cld.termux.nix",
       "description": null,
-      "web": null
+      "web": {
+        "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+        "kind": "none",
+        "reason": "a native Nix-on-Droid userland and terminal (PTY over the device's processes and rootfs); there is no browser equivalent"
+      }
     },
     {
       "name": "cloud-terminal-termux",
       "module": "ac_cloud-termux",
       "application_id": null,
       "description": null,
-      "web": null
+      "web": {
+        "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+        "kind": "none",
+        "reason": "a native Linux userland and terminal emulator (PTY over the device's processes and rootfs); there is no browser equivalent"
+      }
     },
     {
       "name": "cloud-tools-small-llms",

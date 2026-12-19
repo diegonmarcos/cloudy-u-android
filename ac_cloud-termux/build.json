@@ -190,6 +190,11 @@
     ],
     "_doc_binds": "enter.sh binds each stage file (relative to the login's own directory, the #644 cloud-store idiom) onto its guest path; install-in-rootfs.sh creates the mountpoints so proot's file-bind always lands."
   },
+  "web": {
+    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+    "kind": "none",
+    "reason": "a native Linux userland and terminal emulator (PTY over the device's processes and rootfs); there is no browser equivalent"
+  },
   "release": {
     "ghcr": {
       "_doc": "PUBLIC on first build. Published arm64-only (the canonical phone image) so the two ABI jobs cannot collide on `latest`; x86_64 ships via the release asset only. step_oras_push creates an ABSENT package with GITHUB_TOKEN (GHCR_CREATE_TOKEN), which links it to THIS public repo and is born public; _ghcr_gate_public anon-pulls after and auto-deletes if it ever comes out private, so the store falls through to the public release rather than waiting on an unreachable mirror. The old `cloud-terminal` package was linked to cloud-infra-desktop and so 403'd every cloud-u-android push; it was deleted 2026-09-02 to free the name.",

@@ -1,4 +1,9 @@
 {
+  "web": {
+    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+    "kind": "none",
+    "reason": "a shared library set (the Cloud Libs), not an installable app: it has no screens of its own; its wasm-safe sources already reach every page through ab_cloud-libs-shared/web (web.json libs)"
+  },
   "_doc": "Shared-library config root. ab_cloud-libs-shared/ holds the modules that several apps compile by reference, so the config those modules read when the CONSUMING app declares none of its own has to live here too - not in one of the consumers. libs/voice/build.gradle reads ${rootDir}/build.json first and falls back to this file; before the modules moved out of aa_cloud-superapp/libs/ that fallback landed on aa_cloud-superapp/build.json, which is exactly the app-is-a-library-for-another-app coupling the move removed. This is NOT an app: no modules, no signing, no workflow.",
   "ui": {
     "_doc": "Only the slices the shared modules read through their `../../build.json` fallback. Before the consolidation that path was aa_cloud-superapp/build.json, so a lib built by a repo with no `ui` of its own (ab_cloud-libs) picked up superapp's values. The modules live here now, so the defaults do too — copied, not emptied, so a standalone lib APK bakes exactly what it baked before. Covers libs:maps (from ac_cloud-nav) as well as the superapp-owned blocks: maps is built by lib-apks too, and a null `ui` there threw on ui.maps_providers.",
