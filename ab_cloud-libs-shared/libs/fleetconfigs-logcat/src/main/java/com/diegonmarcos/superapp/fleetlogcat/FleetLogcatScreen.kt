@@ -126,20 +126,20 @@ public fun FleetLogcatScreen(
 
     Column(modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(reader.mechanism(ctx), color = if (held) c.accentOnIsland else c.inkDim, fontSize = 11.sp, modifier = Modifier.testTag(FleetLogcatScreenTags.READER))
-        if (!held && onGrant != null) Chip("Grant all-app logs", c, FleetLogcatScreenTags.GRANT, true) { onGrant(); held = reader.holdsReadLogs(ctx) }
+        if (!held && onGrant != null) LogChip("Grant all-app logs", c, FleetLogcatScreenTags.GRANT, true, onClick = { onGrant(); held = reader.holdsReadLogs(ctx) })
 
         Column(Modifier.fillMaxWidth().testTag(FleetLogcatScreenTags.APPS), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Apps - ${selected.size} selected", color = c.ink, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Pick apps", c, FleetLogcatScreenTags.PICK, false) { ensureApps { picking = true } }
-                Chip("Fleet apps", c, FleetLogcatScreenTags.FLEET, false) { ensureApps { selected = apps.filter { it.fleet }.map { it.pkg }.toSet() } }
-                Chip("This app", c, FleetLogcatScreenTags.THIS, false) { selected = setOf(ctx.packageName); ensureApps() }
-                Chip("Clear selection", c, FleetLogcatScreenTags.NONE, false) { selected = emptySet(); logs = emptyMap(); view = VIEW_ALL }
+                LogChip("Pick apps", c, FleetLogcatScreenTags.PICK, false, onClick = { ensureApps { picking = true } })
+                LogChip("Fleet apps", c, FleetLogcatScreenTags.FLEET, false, onClick = { ensureApps { selected = apps.filter { it.fleet }.map { it.pkg }.toSet() } })
+                LogChip("This app", c, FleetLogcatScreenTags.THIS, false, onClick = { selected = setOf(ctx.packageName); ensureApps() })
+                LogChip("Clear selection", c, FleetLogcatScreenTags.NONE, false, onClick = { selected = emptySet(); logs = emptyMap(); view = VIEW_ALL })
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (pkg in selected.sorted()) {
                     val label = apps.firstOrNull { it.pkg == pkg }?.label ?: pkg
-                    Chip("$label  x", c, FleetLogcatScreenTags.chip(pkg), false) { selected = selected - pkg; logs = logs - pkg; if (view == pkg) view = VIEW_ALL }
+                    LogChip("$label  x", c, FleetLogcatScreenTags.chip(pkg), false, onClick = { selected = selected - pkg; logs = logs - pkg; if (view == pkg) view = VIEW_ALL })
                 }
             }
         }
@@ -147,25 +147,25 @@ public fun FleetLogcatScreen(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("View", color = c.ink, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("All logs", c, "logfleet:level:all", !errorsOnly) { errorsOnly = false }
-                Chip("Errors", c, "logfleet:level:err", errorsOnly) { errorsOnly = true }
+                LogChip("All logs", c, "logfleet:level:all", !errorsOnly, onClick = { errorsOnly = false })
+                LogChip("Errors", c, "logfleet:level:err", errorsOnly, onClick = { errorsOnly = true })
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Combined", c, FleetLogcatScreenTags.view(""), view == VIEW_ALL) { view = VIEW_ALL }
-                for (a in chosenApps) Chip(a.label, c, FleetLogcatScreenTags.view(a.pkg), view == a.pkg) { view = a.pkg }
+                LogChip("Combined", c, FleetLogcatScreenTags.view(""), view == VIEW_ALL, onClick = { view = VIEW_ALL })
+                for (a in chosenApps) LogChip(a.label, c, FleetLogcatScreenTags.view(a.pkg), view == a.pkg, onClick = { view = a.pkg })
             }
         }
 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip("Load", c, FleetLogcatScreenTags.LOAD, true) { ensureApps { load() } }
-            Chip("Copy", c, FleetLogcatScreenTags.COPY, false) { copy(ctx, exportText()) }
-            if (onExport != null) Chip("Export", c, FleetLogcatScreenTags.EXPORT, false) { onExport(exportText(), exportName()) }
-            Chip("Share", c, FleetLogcatScreenTags.SHARE, false) { share(ctx, exportText()) }
-            if (onPost != null) Chip("Post c3-api", c, FleetLogcatScreenTags.POST, false) {
+            LogChip("Load", c, FleetLogcatScreenTags.LOAD, true, onClick = { ensureApps { load() } })
+            LogChip("Copy", c, FleetLogcatScreenTags.COPY, false, onClick = { copy(ctx, exportText()) })
+            if (onExport != null) LogChip("Export", c, FleetLogcatScreenTags.EXPORT, false, onClick = { onExport(exportText(), exportName()) })
+            LogChip("Share", c, FleetLogcatScreenTags.SHARE, false, onClick = { share(ctx, exportText()) })
+            if (onPost != null) LogChip("Post c3-api", c, FleetLogcatScreenTags.POST, false, onClick = {
                 val body = exportText()
                 status = "Sending..."
                 scope.launch { status = withContext(Dispatchers.IO) { onPost(body) } }
-            }
+            })
         }
 
         Text(status, color = c.inkDim, fontSize = 11.sp, modifier = Modifier.testTag(FleetLogcatScreenTags.STATUS))
@@ -192,7 +192,7 @@ private fun lineColor(level: Char, c: ThemeColors): Color = when (level) {
 }
 
 @Composable
-private fun Chip(label: String, c: ThemeColors, tag: String, on: Boolean, onClick: () -> Unit) {
+private fun LogChip(label: String, c: ThemeColors, tag: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(
         label,
