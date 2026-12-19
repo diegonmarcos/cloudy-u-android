@@ -17,7 +17,10 @@ mkdir -p "$BASE"
 export LINT_BASELINE_DIR="$BASE"
 flag=""; [ "$MODE" != "--generate" ] || flag="-Dlint.baselines.continue=true"
 # LINT_VERSION (probe only): run a newer lint than the AGP's own, to find the one whose analysis API the Compose/androidx lint jars match
-[ -z "${LINT_VERSION:-}" ] || flag="$flag -Pandroid.experimental.lint.version=$LINT_VERSION"
+# the lint version: lint-compile.json::lintdebug.lint_version (the Compose/androidx lint jars need a newer Kotlin analysis API than the
+# AGP's own lint carries: AGP 8.7.3's 31.7.3 crashed on them, 31.11.0 does not, probe run 50494402142); LINT_VERSION overrides (probe)
+lv="${LINT_VERSION:-$(jq -r '.lintdebug.lint_version // empty' "$ROOT/1_cicd/src/data/lint-compile.json")}"
+[ -z "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
 cd "$ROOT/$APP"
 t0="$(date +%s)"
 echo "── lint [$APP]: $task $flag ──"

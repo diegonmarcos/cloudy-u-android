@@ -15,28 +15,6 @@ allprojects { p ->
                 checkReleaseBuilds = false
                 checkDependencies = false
                 warningsAsErrors = false
-                if (!System.getenv('LINT_KEEP_COMPOSE_CHECKS')) {
-                    // Compose's RememberInCompositionDetector crashes lint itself (IncompatibleClassChangeError against the Kotlin analysis API
-                    // of AGP's lint, run 50487938888): a tool crash, not a finding. Every other check stays on.
-                    // (the whole androidx.compose.runtime lint family: the same skew crashes FrequentlyChangingValue and its siblings.)
-                    ['RememberInComposition', 'FrequentlyChangingValue', 'AutoboxingStateCreation', 'AutoboxingStateValueProperty',
-                     'CoroutineCreationDuringComposition', 'FlowOperatorInvokedInComposition', 'ProduceStateDoesNotAssignValue',
-                     'StateFlowValueCalledInComposition', 'OpaqueUnitKey', 'UnrememberedMutableState', 'ComposableNaming',
-                     'ComposableLambdaParameterNaming', 'ComposableLambdaParameterPosition', 'CompositionLocalNaming',
-                     'ModifierFactoryExtensionFunction', 'ModifierFactoryReturnType', 'ModifierFactoryUnreferencedReceiver',
-                     'ModifierParameter', 'ModifierNodeInspectableProperties', 'MultipleAwaitPointerEventScopes',
-                     'ComposeUnstableCollections', 'UnnecessaryComposedModifier', 'UnrememberedAnimatable',
-                     'UnrememberedMutableInteractionSource', 'UnusedBoxWithConstraintsScope', 'UnusedMaterial3ScaffoldPaddingParameter',
-                     'UnusedMaterialScaffoldPaddingParameter', 'ComposableDestinationInComposeScope', 'ComposableNavGraphInComposeScope',
-                     'LocalContextConfigurationRead', 'LocalContextResourcesRead', 'ReturnFromAwaitPointerEventScope',
-                     'SuspiciousModifierThen', 'ConflictingOnColor',
-                     // the androidx lifecycle / fragment / activity / navigation lint jars (same Kotlin analysis API skew)
-                     'NonNullableMutableLiveData', 'NullSafeMutableLiveData', 'FragmentLiveDataObserve', 'RepeatOnLifecycleWrongUsage',
-                     'UnsafeRepeatOnLifecycleDetector', 'FragmentBackPressedCallback', 'FragmentAddMenuProvider', 'DialogFragmentCallbacksDetector',
-                     'UseRequireInsteadOfGet', 'FragmentTagUsage', 'InvalidFragmentVersionForActivityResult', 'EmptyNavDeepLink',
-                     'WrongNavigateRouteType', 'DeepLinkInActivityDestination', 'TestManifestGradleConfiguration', 'CoroutineCreationDuringComposition',
-                     'LifecycleCurrentStateInsideOnLifecycleChanged', 'UnusedNavigationArgument', 'InvalidNavigation'].each { disable.add(it) }
-                }
             }
         }
     }

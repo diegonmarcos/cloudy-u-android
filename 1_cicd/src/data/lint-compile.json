@@ -151,6 +151,7 @@
    "ac_cloud-contacts",
    "ac_cloud-tasks",
    "ac_cloud-wallet"
-  ]
+  ],
+  "lint_version": "31.11.0"
  }
 }

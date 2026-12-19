@@ -386,7 +386,9 @@
         "1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh",
         "1_cicd/src/gradle/lint-android.init.gradle",
         "1_cicd/src/data/lint-android-ceiling.json",
-        "1_cicd/src/data/lint-baselines/**"
+        "1_cicd/src/data/lint-baselines/**",
+        "1_cicd/src/data/lint-compile.json",
+        "1_cicd/src/scripts/test/lintdebug-skew.test.sh"
       ]
     }
   }

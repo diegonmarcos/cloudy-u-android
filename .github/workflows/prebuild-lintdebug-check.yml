@@ -11,8 +11,10 @@ on:
       - "1_cicd/src/cicd/prebuild-lintdebug-check.yml"
       - "1_cicd/src/data/lint-android-ceiling.json"
       - "1_cicd/src/data/lint-baselines/**"
+      - "1_cicd/src/data/lint-compile.json"
       - "1_cicd/src/gradle/lint-android.init.gradle"
       - "1_cicd/src/scripts/cloud-android-prebuild-lint-android.sh"
+      - "1_cicd/src/scripts/test/lintdebug-skew.test.sh"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   schedule:
@@ -43,6 +45,8 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The Compose/androidx lint family stays enabled and the newer lint is pinned (lintdebug-skew test)
+        run: bash 1_cicd/src/scripts/test/lintdebug-skew.test.sh
       - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
         uses: ./.github/actions/android-compile-env
         with:
