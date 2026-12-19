@@ -493,6 +493,20 @@ jobs:
       # ── end MANAGED-PUBLISH-GUARD ──
 
 
+      - name: Mirror the already-released companion to GHCR when the package is absent (#2178)
+        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') == '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pkg=cloud-lib-rootfs-termux
+          tok="$(curl -sS "https://ghcr.io/token?scope=repository:diegonmarcos/$pkg:pull" | jq -r '.token // ""' || true)"
+          code=000
+          [ -z "$tok" ] || code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.oci.image.manifest.v1+json' "https://ghcr.io/v2/diegonmarcos/$pkg/manifests/latest" || true)"
+          if [ "$code" = 200 ]; then echo "$pkg is already anonymously pullable"; exit 0; fi
+          mkdir -p ac_cloud-termux/dist
+          gh release download latest -p Cloud-Lib-Rootfs-Termux.apk -D ac_cloud-termux/dist --clobber
+
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
         if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') != '' }}
         continue-on-error: true
