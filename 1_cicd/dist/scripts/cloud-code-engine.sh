@@ -270,9 +270,14 @@ step_publish_fork() {
   command -v oras >/dev/null 2>&1 || die "publish-fork: oras not on PATH"
   local creds=()
   [ -n "${GH_TOKEN:-}" ] && creds=(--username diegonmarcos --password "$GH_TOKEN")
-  ( cd "$DIST_DIR" && oras push "${creds[@]}" "$ref" "$ASSET:$media" --artifact-type "$media" ) \
-    || die "publish-fork: oras push failed"
-  log "publish-fork: OK $ref ← $ASSET"
+  # #2178: a ref with no tag pushes an UNTAGGED manifest, and the fleet manifest fetches :latest (anonymous 404 on
+  # cloud-code). Tag it latest + sha, like every other fork.
+  local tag sha="${GITHUB_SHA:-unknown}"
+  for tag in latest "sha-${sha:0:8}"; do
+    ( cd "$DIST_DIR" && oras push "${creds[@]}" "$ref:$tag" "$ASSET:$media" --artifact-type "$media" ) \
+      || die "publish-fork: oras push $ref:$tag failed"
+  done
+  log "publish-fork: OK $ref:latest ← $ASSET"
 }
 
 # ── gh-release-fork: rolling GitHub Release ───────────────────────────

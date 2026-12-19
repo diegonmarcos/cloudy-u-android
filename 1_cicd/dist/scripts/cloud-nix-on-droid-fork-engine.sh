@@ -321,6 +321,36 @@ _build_companions() {
 # Publish every companion this job actually built. A companion missing from
 # dist/ was skipped by its own gate, which is the mechanism working, so it is
 # reported and stepped over rather than treated as a failure.
+# #2178 (owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io): the companion APK (cloud-lib-<id>) was
+# only a release asset, so its fleet-declared GHCR image never existed and an anonymous registry fetch got 403. Push it to
+# ghcr.io/<namespace>/cloud-lib-<id>, created with GITHUB_TOKEN (GHCR_CREATE_TOKEN) so the package links to THIS public repo
+# and is born public, then _ghcr_gate_public proves an anonymous pull. The release asset above is the required channel, so a
+# registry failure is reported loudly (anonymous-fetch tester + this log) and never fails the publish of the owner's APK.
+_ghcr_push_companion() {
+  local id="$1" asset="$2" registry namespace media_type image abi suffix ref
+  registry="$(_json '.release.ghcr.registry')"; namespace="$(_json '.release.ghcr.namespace')"
+  media_type="$(_json '.release.ghcr.media_type')"
+  if [ -z "$registry" ] || [ -z "$namespace" ] || ! command -v oras >/dev/null 2>&1; then
+    errlog "companion[$id]: GHCR push skipped (registry/namespace unset or oras not on PATH) - the registry channel stays empty"; return 0
+  fi
+  image="cloud-lib-$id"
+  abi="${COMMS_BUNDLE_ABI:-arm64-v8a}"; suffix=""; [ "$abi" = "arm64-v8a" ] || suffix="-$abi"
+  local creds=()
+  if [ -n "${GHCR_CREATE_TOKEN:-}" ] && command -v gh >/dev/null 2>&1 \
+     && ! gh api "/user/packages/container/${image}" >/dev/null 2>&1; then
+    log "ghcr: ${image} does not exist - creating it with GITHUB_TOKEN so it inherits the repo"
+    creds=(--username "${GITHUB_ACTOR:-diegonmarcos}" --password "${GHCR_CREATE_TOKEN}")
+  fi
+  ref="$registry/$namespace/$image:latest${suffix}"
+  log "companion[$id]: oras push $ref"
+  if ( cd "$DIST_DIR" && in_nix oras push "${creds[@]}" "$ref" "$asset:$media_type" --artifact-type "$media_type" ); then
+    _ghcr_gate_public "$namespace" "$image" "latest${suffix}" "$registry"
+  else
+    errlog "companion[$id]: oras push $ref FAILED - the release asset is published, the registry channel is not"
+  fi
+  return 0
+}
+
 _publish_companions() {
   local key="$1" tag="$2" id asset
   while IFS= read -r id; do
@@ -333,6 +363,7 @@ _publish_companions() {
     fi
     log "gh-release-fork[$key]: upload companion $asset → $tag"
     _publish_release_asset "$tag" "$DIST_DIR/$asset"
+    _ghcr_push_companion "$id" "$asset"
     _companion_stamp "$id" "$asset"
   done < <(_companion_ids)
 }

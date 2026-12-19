@@ -4,10 +4,10 @@ name: "Ship → Cloud Nix-on-Droid (build + attach to GH Release)"
 # Engine: 1_cicd/src/scripts/cloud-nix-on-droid-fork-engine.sh (copied as ac_cloud-nix-on-droid/build.sh).
 # Per-app build.json at ac_cloud-nix-on-droid/build.json.
 #
-# NO GHCR STEP, unlike the comms forks. A GHCR package is owned by the account
-# rather than the repository and is created private whatever it was pushed
-# from, so publishing here would put a private APK in a public repo. The GH
-# Release asset IS the repo, so it is public by construction.
+# GHCR (#2178, owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io): the APK and the rootfs companion are
+# also pushed to ghcr.io/diegonmarcos/cloud-nixdroid and cloud-lib-rootfs-nixdroid. An absent package is created with
+# GITHUB_TOKEN (GHCR_CREATE_TOKEN), which links it to this public repo so it is born public; the engine's _ghcr_gate_public
+# proves an anonymous pull. The GH Release stays the required channel.
 
 on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
@@ -116,6 +116,7 @@ on:
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write   # gh release upload
+  packages: write   # ghcr push (oras): #2178 every artifact of a public repo is public on ghcr.io
 
 concurrency:
   group: ship-cloud-nix-on-droid-${{ github.ref }}
@@ -265,11 +266,11 @@ jobs:
         run: |
           sudo apt-get update -y && sudo apt-get install -y jq
 
-      - name: Install sops (pinned, sha256-checked, fails at the download)
+      - name: Install ORAS + sops (pinned, sha256-checked, fails at the download)
         if: steps.gate.outputs.skip != 'true'
         uses: ./.github/actions/install-pinned-tools
         with:
-          tools: sops
+          tools: oras sops
 
       # #595 -- bakeBootstrap (invoked by the gradle build below) shells out to
       # bake_default_packages.py, which realizes git/nodejs_22/claude-code from
@@ -362,6 +363,23 @@ jobs:
 
       # Rolling 'latest': /releases/latest/download/cloud-nixdroid.apk is the
       # stable install URL the constellation points at.
+      - name: Login to GHCR
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" \
+            | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publish fork APK to GHCR (public)
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: ${{ env.WORK_DIR }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_CREATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          BYPASS_NIX: "1"
+          GITHUB_SHA: ${{ github.sha }}
+        run: ./build.sh publish-fork "$FORK"
+
       - name: Publish APK to rolling 'latest' release (stable install URL)
         id: publish
         # `success()` removed, not lost: GitHub applies it implicitly to any `if:`
@@ -375,6 +393,8 @@ jobs:
         env:
           BYPASS_NIX: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_CREATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_SHA: ${{ github.sha }}
         run: ./build.sh gh-release-fork "$FORK"
 

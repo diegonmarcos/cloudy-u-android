@@ -201,7 +201,13 @@ while IFS=$'\t' read -r id registry namespace image release_url; do
     reg="$(ghcr_status "$registry" "$namespace" "$image")"
   fi
 
-  if [ "$rel" = "200" ] || [ "$reg" = "200" ]; then
+  if [ "${REGISTRY_STRICT:-}" = "1" ] && [ "$reg" != "skip" ] && [ "$reg" != "200" ] && [ "$REG_FATAL" = "yes" ]; then
+    # #2178, owner rule: every artifact built from a PUBLIC repo is PUBLIC on ghcr.io. The ship-path run (default) keeps the
+    # registry advisory because a package is created BY the publish this tester precedes; the standalone guard
+    # (artifact-public-guard.yml, REGISTRY_STRICT=1) judges the registry channel as fatal. Never set it from the ship path.
+    bad "$id — registry $reg: a declared GHCR image is not anonymously pullable (release $rel); private or never pushed"
+    UNREACHABLE="$UNREACHABLE $id"
+  elif [ "$rel" = "200" ] || [ "$reg" = "200" ]; then
     # Installable. Say which channels answered, so a silently-degraded app is
     # visible before it becomes the app with no channels left.
     if [ "$rel" = "200" ] && [ "$reg" = "200" ]; then
