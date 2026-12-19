@@ -48,14 +48,26 @@ if [ -n "$fork" ]; then
     echo "compile stage [$APP]: $(( $(date +%s) - t0 )) s"
     exit 0
 fi
+cd "$ROOT/$APP"
+# prepare: shell commands run in the app dir before the build tool (a Node/React Native app: npm ci, patch-package ...)
+prep="$(jq -r --arg a "$APP" '(.compile.android[$a] // .compile.proving[$a] // {}).prepare // [] | .[]' "$DATA")"
+if [ -n "$prep" ]; then
+    printf '%s\n' "$prep" | while IFS= read -r cmd; do
+        echo "── prepare [$APP]: $cmd ──"
+        sh -c "$cmd" || { echo "::error title=compile before build [$APP]::the prepare step failed: $cmd"; exit 1; }
+    done
+fi
 cd "$ROOT/$APP/${dir:-.}"
+# the project's own wrapper when it prepared one (a React Native app pins its Gradle)
+BUILDTOOL=gradle
+{ [ -n "$prep" ] && [ -x ./gradlew ]; } && BUILDTOOL=./gradlew
 if [ -n "$task" ]; then
     set -- "$task"
 else
     set -- -I "$ROOT/1_cicd/src/gradle/lint-compile.init.gradle" "-DlintVariant=$variant" lintCompile
 fi
 echo "── compile [$APP]: $* ──"
-gradle --no-daemon --build-cache --console=plain "$@" || {
+$BUILDTOOL --no-daemon --build-cache --console=plain "$@" || {
     echo "::error title=compile before build [$APP]::the compile failed: the long build would have failed too"
     exit 1
 }
