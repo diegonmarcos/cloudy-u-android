@@ -378,7 +378,7 @@
   },
   {
    "app": "ac_cloud-nix-on-droid",
-   "package": "cld.termux",
+   "package": "cld.termux.nix",
    "label": "cloud-terminal-nix",
    "needs": [
     "notifications",

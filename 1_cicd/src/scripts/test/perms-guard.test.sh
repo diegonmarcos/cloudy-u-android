@@ -76,6 +76,12 @@ r="$(mk)"; jset "$r/ac_cloud-termux/build.json" 'd["perms"]["needs"]=[]'; sed -i
 r="$(mk)"; sed -i 's#<queries><package android:name="cld.termux" /></queries>##' "$r/$A/AndroidManifest.xml"; expect "P4 no <queries> for the helper (its state is unreadable) is red" 1 "$r"
 r="$(mk)"; printf 'class S { val a = "cld.termux.sharedstore" }\n' > "$r/$A/java/a/S.kt"; : > "$r/$A/java/a/A.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["helpers"]=[]; d["perms"]["needs"]=[]'; sed -i 's#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />##' "$r/$A/AndroidManifest.xml"; regen "$r"; expect "P4 opening the shared-store provider without the helper is red" 1 "$r"
 r="$(mk)"; jset "$r/data/fleet/app-perms.json" 'd["apps"]["com.x.a"]["needs"]=[]'; expect "P5 a stale app-perms dataset entry is red" 1 "$r"
+# #2178 a companion library APK is declared (package + why + module) and must really request nothing
+mkc() { local r; r="$(mk)"; mkdir -p "$r/ac_cloud-a/rootfs-lib/src/main"; echo '<manifest><application android:hasCode="false"/></manifest>' > "$r/ac_cloud-a/rootfs-lib/src/main/AndroidManifest.xml"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["companions"]=[{"package":"com.x.a.lib","module_dir":"rootfs-lib","why":"payload carrier, no grants"}]'; echo "$r"; }
+r="$(mkc)"; python3 "$GUARD" "$r" --write >/dev/null; expect "P5 a declared companion with no permissions is green and keyed by its package" 0 "$r"
+r="$(mkc)"; python3 "$GUARD" "$r" --write >/dev/null; jset "$r/data/fleet/app-perms.json" 'del d["apps"]["com.x.a.lib"]'; expect "P5 a companion missing from the dataset is red" 1 "$r"
+r="$(mkc)"; echo '<manifest><uses-permission android:name="android.permission.INTERNET"/><application/></manifest>' > "$r/ac_cloud-a/rootfs-lib/src/main/AndroidManifest.xml"; python3 "$GUARD" "$r" --write >/dev/null; expect "P5 a companion that requests a permission while declared grant-free is red" 1 "$r"
+r="$(mkc)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["companions"][0].pop("why")'; python3 "$GUARD" "$r" --write >/dev/null; expect "P5 a companion without a why is red" 1 "$r"
 r="$(mk)"; : > "$r/data/fleet/app-perms.json"; expect "P5 an emptied app-perms dataset is red" 1 "$r"
 r="$(mk)"; rm "$r/data/fleet/app-perms.json"; expect "P5 a missing app-perms dataset is red" 1 "$r"
 r="$(mk)"; jset "$r/data/fleet/app-perms.json" 'del d["apps"]["com.x.a"]'; expect "P5 an app missing from the dataset is red" 1 "$r"

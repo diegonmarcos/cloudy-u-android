@@ -106,6 +106,11 @@
      "id": "cred.*",
      "label": "App credentials",
      "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
     }
    ]
   },
@@ -243,6 +248,18 @@
      "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
     }
    ]
+  },
+  "com.diegonmarcos.cloudlib.rootfsnixdroid": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "why": "A rootfs payload carrier APK (assets only, hasCode=false): it requests no permission and is bound by the app, never opened, so it has nothing to grant."
+  },
+  "com.diegonmarcos.cloudlib.rootfstermux": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "why": "A rootfs payload carrier APK (assets only, hasCode=false): it requests no permission and is bound by the app, never opened, so it has nothing to grant."
   },
   "com.diegonmarcos.cloudme": {
    "needs": [
