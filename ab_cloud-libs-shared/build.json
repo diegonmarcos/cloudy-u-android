@@ -3145,7 +3145,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-20",
+        "pricing_as_of": "2026-12-21",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -3177,8 +3177,8 @@
             "open": true,
             "params_b": 26,
             "quant": ["bf16", "fp4", "fp8", "int4", "nvfp4"],
-            "trained_for": ["academia", "marketing", "roleplay", "trivia"],
-            "prompt": 0.0562, "completion": 0.1688,
+            "trained_for": ["academia", "marketing", "roleplay", "translation", "trivia"],
+            "prompt": 0.075, "completion": 0.225,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -3188,7 +3188,7 @@
             "params_b": 27,
             "quant": ["fp8"],
             "trained_for": [],
-            "prompt": 0.08, "completion": 0.45,
+            "prompt": 0.08, "completion": 0.16,
             "note": "Ranked for marketing/SEO only; light and predictable on short rewrites."
           },
           {
@@ -3216,7 +3216,7 @@
             "open": true,
             "params_b": 235,
             "quant": ["fp8"],
-            "prompt": 0.09, "completion": 0.55,
+            "prompt": 0.14, "completion": 0.8,
             "note": "Largest parameter count here; served only at fp8."
           },
           {
@@ -3233,7 +3233,7 @@
             "name": "DeepSeek V4 Flash 0731",
             "open": true,
             "quant": ["fp32", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "finance", "health", "marketing", "marketing/seo", "roleplay", "technology", "translation"],
+            "trained_for": ["academia", "health", "marketing", "marketing/seo", "roleplay", "technology", "translation"],
             "prompt": 0.06, "completion": 0.18,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
@@ -3260,7 +3260,7 @@
             "name": "Kimi K2.5",
             "open": true,
             "quant": ["int4"],
-            "prompt": 0.5, "completion": 2.5,
+            "prompt": 0.6, "completion": 3,
             "note": "Open-weight int4 row for long-context rewriting; succeeds Kimi K2 0905."
           },
           {

@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-20",
+        "pricing_as_of": "2026-12-21",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -207,10 +207,11 @@
               "academia",
               "marketing",
               "roleplay",
+              "translation",
               "trivia"
             ],
-            "prompt": 0.0562,
-            "completion": 0.1688,
+            "prompt": 0.075,
+            "completion": 0.225,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -223,7 +224,7 @@
             ],
             "trained_for": [],
             "prompt": 0.08,
-            "completion": 0.45,
+            "completion": 0.16,
             "note": "Ranked for marketing/SEO only; light and predictable on short rewrites."
           },
           {
@@ -268,8 +269,8 @@
             "quant": [
               "fp8"
             ],
-            "prompt": 0.09,
-            "completion": 0.55,
+            "prompt": 0.14,
+            "completion": 0.8,
             "note": "Largest parameter count here; served only at fp8."
           },
           {
@@ -299,7 +300,6 @@
             ],
             "trained_for": [
               "academia",
-              "finance",
               "health",
               "marketing",
               "marketing/seo",
@@ -359,8 +359,8 @@
             "name": "Kimi K2.5",
             "open": true,
             "quant": ["int4"],
-            "prompt": 0.5,
-            "completion": 2.5,
+            "prompt": 0.6,
+            "completion": 3,
             "note": "Open-weight int4 row for long-context rewriting; succeeds Kimi K2 0905."
           },
           {
