@@ -267,7 +267,7 @@
   "ac_cloud-chat": 15,
   "ac_cloud-code": 10,
   "ac_cloud-notes": 10,
-  "ac_cloud-office": 15
+  "ac_cloud-office": 10
  },
  "compile_pending": {
   "android": [
@@ -355,7 +355,7 @@
   },
   "ac_cloud-office": {
    "why": "LibreOffice Online fork: the pinned upstream .git is seeded once by office-clone-seed.yml (ten-minute fetch, outside the gate); the compile then restores it by revision and fails with 'seed the cache' when it is missing. Override probe at 15 minutes (Fable/coordinator 2026-12-22); promote only if it fits. The seeded cache was evicted within 30 minutes (check run 51188985971: 'seed the cache', the gate message works) and the cold fetch is only about 2m41 (seed run 51184463946), so the cache is opportunistic (require=false) and the cold fetch must fit",
-   "ceiling_minutes": 15,
+   "ceiling_minutes": 10,
    "warm_seconds": [
     487
    ]
