@@ -1,0 +1,2498 @@
+diff --git a/1_cicd/src/scripts/cloud-android-web-root.py b/1_cicd/src/scripts/cloud-android-web-root.py
+index 3118be006d..1814a323b8 100644
+--- a/1_cicd/src/scripts/cloud-android-web-root.py
++++ b/1_cicd/src/scripts/cloud-android-web-root.py
+@@ -7,7 +7,9 @@ reads, so the wasm compiles the app's own source:
+     libs:platform (+ libs:ui-kit, which it draws with) and the android-shim. The lib list is the module map, never a typed list.
+   - R: one object per namespace (the app's, and each module with res/) from the real res/values*, res/drawable, res/raw and the app gradle's resValue
+     lines; ids are unique across them; the table behind stringResource/colorResource/painterResource/... (vector drawables become ImageVectors).
+-  - BuildConfig: the fields the app gradle declares, each derived by ab_cloud-libs-shared/web/web-root/buildconfig.json (a field not listed there fails).
++  - BuildConfig: the fields the app gradle declares, each derived by ab_cloud-libs-shared/web/web-root/buildconfig.json (a field not listed there fails);
++    a lib's own BuildConfig (e.g. libs:ui-nav-bars' FLEET_CONFIGS_B64) the same way, for each lib whose shared sources name it. The app's String fields
++    are also installed in ShimHost.buildConfig: what the Android side reads of the host app's BuildConfig by reflection, the browser side reads there.
+   - the document bundle: the assets the published (debug) APK packs (main + debug source sets of the app and its modules) and build.json::web.docs.
+   - Main.kt: the host that calls build.json::web.entry (the app's AppRoot), the one function MainActivity calls too.
+ 
+@@ -19,9 +21,13 @@ USAGE
+   cloud-android-web-root.py render <app-dir> <out-dir>   write the web root (refuses on any error above)
+   cloud-android-web-root.py inputs <app-dir>             the repo paths the wasm is built from (the wasm job hashes and watches these)
+   cloud-android-web-root.py audit  [<app-dir> ...]       G6 only, for every shared app when none is named; exit 1 on a private input
++  cloud-android-web-root.py libgen <out-dir> <lib-dir>... R, the resource table and each lib's BuildConfig for a web root that compiles shared libs
++                                                         without an app (ab_cloud-libs-shared/web/fleet-ui, the hand-written shells' composite)
+ ROOT is found upward from this script (.git). EXIT 0 ok - 1 refused - 2 usage
+ """
+ import base64, glob, json, os, re, shutil, subprocess, sys, xml.etree.ElementTree as ET
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import cloud_android_fleet_configs as fleet_configs  # noqa: E402  (#2216 FLEET_CONFIGS_B64, derived as libs:ui-nav-bars' gradle does)
+ from datetime import datetime, timezone
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+@@ -461,19 +467,28 @@ def short_sha(root):
+     return (os.environ.get("GITHUB_SHA") or git(root, "rev-parse", "--short=8", "HEAD"))[:8]
+ 
+ 
+-def buildconfig(root, app, cfg):
+-    """(package, [(type, name, kotlin literal)]) for the app module's BuildConfig."""
+-    app_dir = dict(module_dirs(root, app))["app"]
++def buildconfig(root, app, cfg, module_dir=None):
++    """(package, [(type, name, kotlin literal)]) for the BuildConfig of the app module, or of the lib at [module_dir] (an Android library's
++    BuildConfig: DEBUG, LIBRARY_PACKAGE_NAME, BUILD_TYPE and its declared fields). [app] None: a lib compiled without an app (libgen)."""
++    is_app = module_dir is None
++    app_dir = dict(module_dirs(root, app))["app"] if is_app else module_dir
+     g = os.path.join(root, app_dir, "build.gradle")
+     text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
+     text = re.sub(r"(?m)^\s*//.*$", "", text)
+     cat = load(os.path.join(root, TEMPLATE, "buildconfig.json"))["fields"]
+-    ns = namespace_of(root, app_dir) or (cfg.get("android") or {}).get("application_id")
+-    code, vname = version(root, cfg)
+-    fields = [("Boolean", "DEBUG", "true"), ("String", "APPLICATION_ID", kotlin_str((cfg.get("android") or {}).get("application_id") or ns)),
+-              ("String", "BUILD_TYPE", kotlin_str("debug")), ("Int", "VERSION_CODE", str(code)), ("String", "VERSION_NAME", kotlin_str(vname))]
++    if is_app:
++        ns = namespace_of(root, app_dir) or (cfg.get("android") or {}).get("application_id")
++        code, vname = version(root, cfg)
++        fields = [("Boolean", "DEBUG", "true"), ("String", "APPLICATION_ID", kotlin_str((cfg.get("android") or {}).get("application_id") or ns)),
++                  ("String", "BUILD_TYPE", kotlin_str("debug")), ("Int", "VERSION_CODE", str(code)), ("String", "VERSION_NAME", kotlin_str(vname))]
++    else:
++        ns = namespace_of(root, app_dir)
++        if not ns:
++            raise Refused("%s: its shared sources name BuildConfig but its gradle declares no namespace" % app_dir)
++        code, vname = None, None
++        fields = [("Boolean", "DEBUG", "true"), ("String", "LIBRARY_PACKAGE_NAME", kotlin_str(ns)), ("String", "BUILD_TYPE", kotlin_str("debug"))]
+     types = {"String": "String", "int": "Int", "boolean": "Boolean", "long": "Long"}
+-    for m in re.finditer(r'buildConfigField\s*\(?\s*"(\w+)"\s*,\s*"(\w+)"', text):
++    for m in re.finditer(r"""buildConfigField\s*\(?\s*['"](\w+)['"]\s*,\s*['"](\w+)['"]""", text):
+         typ, name = m.group(1), m.group(2)
+         if typ not in types:
+             raise Refused("%s: BuildConfig.%s has type %s (String, int, boolean, long are generated)" % (g, name, typ))
+@@ -486,11 +501,18 @@ def buildconfig(root, app, cfg):
+             v = short_sha(root)
+         elif src == "build_timestamp":
+             v = source_time(root).strftime("%Y-%m-%d %H:%M:%S UTC")
+-        elif src == "version_name":
++        elif src == "version_name" and is_app:
+             v = vname
+-        elif src == "version_code":
++        elif src == "version_code" and is_app:
+             v = code
+-        elif src == "build_json":
++        elif src == "fleet_configs":
++            # the CONSUMING app's Configs declaration (libs/ui-nav-bars/fleet-configs.gradle), public inputs only (G6); '' with no app, as the gradle
++            app_file = os.path.join(root, app, "build.json") if app else None
++            if app_file and '"configs_pages"' not in open(app_file, encoding="utf-8").read():
++                app_file = None
++            v = fleet_configs.b64(app_file, os.path.join(root, "ab_cloud-libs-shared/libs"), os.environ.get("GITHUB_SHA") or short_sha(root),
++                                  source_time(root), public_only=True)
++        elif src == "build_json" and cfg is not None:
+             v = dig(cfg, spec["path"])
+             if v is None and "default_path" in spec:
+                 v = dig(cfg, spec["default_path"])
+@@ -513,6 +535,35 @@ def buildconfig(root, app, cfg):
+     return ns, fields
+ 
+ 
++def lib_buildconfigs(root, dirs, app=None, cfg=None):
++    """[(package, fields)] for every lib in [dirs] whose src/commonMain or src/wasmJsMain names BuildConfig (that lib's own, in its package)."""
++    out = []
++    for d in dirs:
++        names = False
++        for ss in ("commonMain", "wasmJsMain"):
++            for dp, _, fn in os.walk(os.path.join(root, d, "src", ss)):
++                for f in fn:
++                    if f.endswith(".kt") and re.search(r"\bBuildConfig\b", code_text(open(os.path.join(dp, f), encoding="utf-8", errors="replace").read())):
++                        names = True
++        if names:
++            out.append(buildconfig(root, app, cfg, module_dir=d))
++    return out
++
++
++def code_text(text):
++    """Kotlin with comments and string literals blanked: what the compiler reads as names."""
++    text = re.sub(r"//[^\n]*|/\*.*?\*/", " ", text, flags=re.S)
++    return re.sub(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"', '""', text)
++
++
++def write_buildconfig(path, ns, fields, origin):
++    with open(path, "w") as f:
++        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py from %s (#2216 S3).\npackage %s\n\nobject BuildConfig {\n" % (origin, ns))
++        for kt, name, lit in fields:
++            f.write("    const val %s: %s = %s\n" % (name, kt, lit))
++        f.write("}\n")
++
++
+ # ── render ───────────────────────────────────────────────────────────────────
+ 
+ def referenced(root, app, typ):
+@@ -543,12 +594,18 @@ def render(root, app, out):
+     gen = os.path.join(out, "src/generated/kotlin")
+     shutil.rmtree(out, ignore_errors=True)
+     os.makedirs(gen)
+-    # BuildConfig of the app module
+-    with open(os.path.join(gen, "BuildConfig.kt"), "w") as f:
+-        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py from %s/build.json and its gradle (#2216 S3).\npackage %s\n\nobject BuildConfig {\n" % (app, app_ns))
+-        for kt, name, lit in fields:
+-            f.write("    const val %s: %s = %s\n" % (name, kt, lit))
+-        f.write("}\n")
++    # BuildConfig of the app module, and of each lib whose shared sources name its own
++    write_buildconfig(os.path.join(gen, "BuildConfig.kt"), app_ns, fields, "%s/build.json and its gradle" % app)
++    for lns, lfields in lib_buildconfigs(root, [d for n, d in module_dirs(root, app) if n != "app"], app, cfg):
++        if lns == app_ns:
++            raise Refused("a lib's namespace %s equals the app's: two BuildConfig objects in one package" % lns)
++        write_buildconfig(os.path.join(gen, "BuildConfig_%s.kt" % lns.replace(".", "_")), lns, lfields, "the gradle of the %s lib" % lns)
++    # the host app's String fields, for the code that reads the host's BuildConfig by name on Android (reflection) and here from ShimHost
++    with open(os.path.join(gen, "GeneratedBuildConfig.kt"), "w") as f:
++        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py (#2216 S3): the host app's BuildConfig String fields, by name.\n"
++                "package com.diegonmarcos.fleet.webroot\n\nimport com.diegonmarcos.fleet.shim.ShimHost\n\n"
++                "internal fun installBuildConfig() {\n    ShimHost.buildConfig.putAll(mapOf(%s))\n}\n"
++                % ", ".join("%s to %s.BuildConfig.%s" % (kotlin_str(n), app_ns, n) for kt, n, _ in fields if kt == "String"))
+     # R per namespace + the table
+     next_id = 0x7f000001
+     ids = {}
+@@ -665,6 +722,55 @@ object GeneratedResources : ResourceTable {
+         app, len(source_dirs(root, app)), sum(len(v) for v in table.values()), len(res), len(fields), len(bundle["assets"]), len(bundle["docs"]), out))
+ 
+ 
++def libgen(root, out, lib_dirs):
++    """R per lib namespace, the resource table (FleetUiResources, installed by nobody: the shells' hosts never draw a moved page) and each lib's
++    BuildConfig, for fleet-ui: a wasm build that compiles shared libs' sources without an app. The same generators as render, so the two agree."""
++    shutil.rmtree(out, ignore_errors=True)
++    os.makedirs(out)
++    res = {}
++    for d in lib_dirs:
++        rdir = os.path.join(root, d, "src", "main", "res")
++        if not os.path.isdir(rdir):
++            continue
++        ns = namespace_of(root, d)
++        if not ns:
++            raise Refused("%s has res/ but its gradle declares no namespace" % d)
++        vals = res.setdefault(ns, {t: {} for t in RES_TYPES})
++        for t, m in read_values(rdir, d).items():
++            vals[t].update(m)
++    next_id = 0x7f000001
++    strings = []
++    for rns in sorted(res):
++        with open(os.path.join(out, "R_%s.kt" % rns.replace(".", "_")), "w") as f:
++            f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py libgen from the res/ of the %s lib (#2216 S3).\npackage %s\n\n" % (rns, rns))
++            f.write("@Suppress(\"ClassName\", \"ObjectPropertyName\")\nobject R {\n")
++            for t in ("string", "plurals", "array", "color", "dimen", "integer", "bool"):
++                items = res[rns][t]
++                if not items:
++                    continue
++                f.write("    object %s {\n" % t)
++                for n in sorted(items):
++                    f.write("        const val %s: Int = 0x%08x\n" % (n, next_id))
++                    if t == "string":
++                        strings.append((next_id, items[n]))
++                    next_id += 1
++                f.write("    }\n")
++            f.write("}\n")
++    with open(os.path.join(out, "FleetUiResources.kt"), "w") as f:
++        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py libgen (#2216 S3): the strings of the libs fleet-ui compiles.\n"
++                "package com.diegonmarcos.fleet.web\n\n"
++                "import androidx.compose.ui.graphics.vector.ImageVector\nimport com.diegonmarcos.fleet.shim.Dimen\nimport com.diegonmarcos.fleet.shim.ResourceTable\n\n"
++                "object FleetUiResources : ResourceTable {\n    private val strings: Map<Int, String> = mapOf(%s)\n"
++                "    override fun string(id: Int): String? = strings[id]\n    override fun plurals(id: Int): Map<String, String>? = null\n"
++                "    override fun stringArray(id: Int): List<String>? = null\n    override fun color(id: Int): Long? = null\n    override fun dimen(id: Int): Dimen? = null\n"
++                "    override fun integer(id: Int): Int? = null\n    override fun bool(id: Int): Boolean? = null\n    override fun drawable(id: Int): ImageVector? = null\n"
++                "    override fun raw(id: Int): ByteArray? = null\n    override fun name(id: Int): String? = null\n}\n"
++                % ", ".join("0x%08x to %s" % (i, kotlin_str(v)) for i, v in strings))
++    for lns, lfields in lib_buildconfigs(root, lib_dirs):
++        write_buildconfig(os.path.join(out, "BuildConfig_%s.kt" % lns.replace(".", "_")), lns, lfields, "the gradle of the %s lib (no consuming app)" % lns)
++    print("libgen: %d lib(s), %d namespace(s) with res -> %s" % (len(lib_dirs), len(res), out))
++
++
+ def inputs(root, app):
+     """The repo paths the wasm of a shared app is built from: the publish gate hashes them, the ship workflow watches them."""
+     cfg = load(os.path.join(root, app, "build.json"))
+@@ -702,12 +808,15 @@ def shared_apps(root):
+ 
+ def main(argv):
+     root = repo_root()
+-    if not argv or argv[0] not in ("render", "inputs", "audit"):
++    if not argv or argv[0] not in ("render", "inputs", "audit", "libgen"):
+         print(__doc__); return 2
+     try:
+         if argv[0] == "render" and len(argv) == 3:
+             render(root, argv[1].rstrip("/"), os.path.abspath(argv[2]))
+             return 0
++        if argv[0] == "libgen" and len(argv) >= 2:
++            libgen(root, os.path.abspath(argv[1]), [os.path.relpath(os.path.abspath(d), root) if os.path.isabs(d) else d.rstrip("/") for d in argv[2:]])
++            return 0
+         if argv[0] == "inputs" and len(argv) == 2:
+             print("\n".join(inputs(root, argv[1].rstrip("/"))))
+             return 0
+diff --git a/1_cicd/src/scripts/cloud_android_fleet_configs.py b/1_cicd/src/scripts/cloud_android_fleet_configs.py
+new file mode 100644
+index 0000000000..96fe0f4dc5
+--- /dev/null
++++ b/1_cicd/src/scripts/cloud_android_fleet_configs.py
+@@ -0,0 +1,166 @@
++#!/usr/bin/env python3
++"""cloud_android_fleet_configs -- #2216 the Configs General / About declaration of an app, derived exactly as libs/ui-nav-bars/fleet-configs.gradle does.
++
++The Android build bakes it as libs:ui-nav-bars' BuildConfig.FLEET_CONFIGS_B64 (base64 of one JSON object) from the CONSUMING app's build.json and the
++public fleet declarations; FleetConfigs.kt decodes it. The generated web root (cloud-android-web-root.py) bakes the same field from the same inputs
++through this module, so the wasm Configs pages show what the APK shows.
++
++The one difference is G6 (nothing private in a public page): the gradle also reads two fleet-private files (fleet-private-data/perms-catalogue.json for
++the permission labels and kinds, fleet-private-data/fleet-config.json for the data-store list). A public wasm never carries them: [derive] with
++public_only=True reads neither, so a permission shows its id where the APK shows its label, and the data-store list is empty. Every other field is
++the gradle's, key for key, in the gradle's order.
++
++A change to one is a change to both (the two are read side by side; web-root.test.sh checks the generated field decodes to this object's keys).
++"""
++import base64, json, os, re
++from datetime import datetime, timezone
++
++
++def _load(path):
++    try:
++        return json.load(open(path, encoding="utf-8"))
++    except (OSError, ValueError):
++        return None
++
++
++def app_build_json(start_dir):
++    """The nearest build.json at or above [start_dir] that carries `configs_pages` (fcAppBuildJson)."""
++    d = os.path.realpath(start_dir)
++    while True:
++        f = os.path.join(d, "build.json")
++        if os.path.isfile(f) and '"configs_pages"' in open(f, encoding="utf-8").read():
++            return f
++        up = os.path.dirname(d)
++        if up == d:
++            return None
++        d = up
++
++
++def _bgnet_jobs(app, libs_dir):
++    jobs = {}
++
++    def add(lst, origin):
++        for j in (lst if isinstance(lst, list) else []):
++            if not isinstance(j, dict):
++                continue
++            jid = j.get("id") or ""
++            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", jid):
++                continue
++            num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
++            jobs[jid] = {"id": jid, "metered": j.get("metered") or "never", "budget_mb_per_day": num(j.get("metered_budget_mb_per_day")),
++                         "run_mb": num(j.get("unmetered_budget_mb_per_run")), "max_attempts": num(j.get("max_attempts")),
++                         "store": j.get("store") or "", "why": j.get("why") or "", "origin": j.get("lib") or origin}
++    core = _load(os.path.join(libs_dir, "core", "bgnet-jobs.json"))
++    if core is not None:
++        add(core.get("jobs"), "lib")
++    bn = app.get("background_network")
++    add(bn.get("jobs") if isinstance(bn, dict) else None, "app")
++    return list(jobs.values())
++
++
++def derive(app_file, libs_dir, sha, build_date, public_only=True):
++    """The JSON object fleetConfigsB64 encodes, for the app whose build.json is [app_file] (None: the gradle's '' case, returned as None)."""
++    if app_file is None:
++        return None
++    app = _load(app_file) or {}
++    app_dir_abs = os.path.dirname(app_file)
++    repo = os.path.dirname(app_dir_abs)
++    sibling = lambda d: _load(os.path.join(repo, d, "build.json"))
++    decl = _load(os.path.join(repo, "aa_cloud-superapp/data/fleet-endpoints.json")) or {}
++    services = ((decl.get("fleet_endpoints") or {}).get("services")) or []
++    cp = app.get("configs_pages") or {}
++    about = dict(cp.get("about") or {})
++    backends = []
++    for b in about.get("backends") or []:
++        s = next((x for x in services if x.get("id") == b.get("id")), None) or {}
++        mesh = ""
++        if s.get("mesh_dns"):
++            mesh = "%s://%s%s%s" % (s.get("mesh_scheme") or "http", s["mesh_dns"], (":%s" % s["mesh_port"]) if s.get("mesh_port") else "", s.get("mesh_path") or "")
++        backends.append({"id": b.get("id"), "why": b.get("why") or "", "kind": s.get("kind") or "", "mesh": mesh})
++    about["backends"] = backends
++    app_dir = os.path.basename(app_dir_abs)
++    about["repo"] = "https://github.com/diegonmarcos/cloudy-u-android/tree/main/" + app_dir
++    curated = _load(os.path.join(repo, "licenses/curated.json"))
++    cdirs = (curated or {}).get("directories") or {}
++    about["license"] = ((cdirs.get(app_dir) or {}).get("licence") or "") if curated is not None else ""
++    ws_port = ((sibling("ac_cloud-c3-webserver") or {}).get("runtime") or {}).get("port")
++    about["crash"] = "http://127.0.0.1:%s/__app__/api/crashes" % ws_port if ws_port else ""
++    dbg = _load(os.path.join(app_dir_abs, "debug-api.json"))
++    ports = (dbg or {}).get("ports") or {}
++    port = ports.get((app.get("android") or {}).get("application_id") or "") or (list(ports.values())[0] if len(ports) == 1 else None)
++    about["debug"] = "http://127.0.0.1:%s/" % port if port else ""
++    spec = _load(os.path.join(repo, "1_cicd/src/data/configs-pages.json")) or {}
++    catalogue = [] if public_only else ((_load(os.path.join(repo, "fleet-private-data/perms-catalogue.json")) or {}).get("entries") or [])
++
++    def perm_why(pid):
++        return ((cp.get("about") or {}).get("perms_why") or {}).get(pid) or (spec.get("perm_why") or {}).get(pid) or ""
++
++    def perm_use(pid, helper):
++        e = next((x for x in catalogue if x.get("id") == pid), None) or {}
++        return {"id": pid, "label": e.get("label") or pid, "kind": e.get("kind") or "", "why": perm_why(pid), "helper": helper}
++    perms = app.get("perms") or {}
++    about["perms"] = [perm_use(p, "") for p in perms.get("needs") or []] + \
++        [perm_use(p, h.get("label") or h.get("pkg") or "") for h in perms.get("helpers") or [] for p in h.get("needs") or []]
++    fc_app = None
++    if not public_only:
++        fc = _load(os.path.join(repo, "fleet-private-data/fleet-config.json")) or {}
++        fc_app = next((a for a in (fc.get("apps") or {}).values() if a.get("module") == app_dir), None)
++    about["stores"] = [{"id": it.get("id") or "", "path": it.get("path") or "", "class": it.get("class") or "", "doc": it.get("doc") or ""}
++                       for it in ((fc_app or {}).get("items") or [])]
++    modules = set((app.get("modules") or {}).keys())
++    about["diagnostics"] = [v for k, v in (spec.get("diagnostics") or {}).items() if not k.startswith("_") and (k in modules or k == "libs:crash")]
++    cur = (cdirs.get(app_dir) or {}) if curated is not None else {}
++    about["origin"] = (spec.get("origin_label") or {}).get(cur.get("kind") or "") or (cur.get("kind") or "")
++    about["upstream"] = ("%s%s" % (cur["upstream_module"], (" (%s)" % cur["what"]) if cur.get("what") else "")) if cur.get("upstream_module") else ""
++    about["credits"] = (cp.get("about") or {}).get("credits") or ""
++    related = []
++    for r in (cp.get("about") or {}).get("related") or []:
++        b = sibling(r.get("app")) or {}
++        related.append({"app": r.get("app"), "name": b.get("display_name") or b.get("name") or r.get("app"),
++                        "pkg": (b.get("android") or {}).get("application_id") or "", "why": r.get("why") or ""})
++    about["related"] = related
++    about["support"] = "https://github.com/diegonmarcos/cloudy-u-android/issues"
++    for k in ("perms_why", "what"):
++        about.pop(k, None)
++    if not about.get("description"):
++        about["description"] = (cp.get("about") or {}).get("what") or ""
++    rel = app.get("release") or {}
++    assets = {}
++    for v in (rel.get("variants") if isinstance(rel.get("variants"), list) else []):
++        if v.get("gh_asset") and v.get("abis"):
++            assets[v["abis"][0]] = v["gh_asset"]
++    if not assets and (rel.get("gh_release") or {}).get("asset_name"):
++        assets["*"] = rel["gh_release"]["asset_name"]
++    bn = app.get("background_network") if isinstance(app.get("background_network"), dict) else {}
++    stores = bn.get("stores") if isinstance(bn.get("stores"), list) else []
++    android = app.get("android") or {}
++    return {
++        "app": app_dir,
++        "name": app.get("display_name") or app.get("name") or "",
++        "version": android.get("version_name") or "",
++        "version_code": android.get("version_code") or 0,
++        "sha": (sha or "local")[:12],
++        "build_date": build_date,
++        "application_id": android.get("application_id") or "",
++        "store_pkg": ((sibling("ac_cloud-store") or {}).get("android") or {}).get("application_id") or "",
++        "superapp_pkg": ((sibling("aa_cloud-superapp") or {}).get("android") or {}).get("application_id") or "",
++        "general": cp.get("general") or {},
++        "about": about,
++        "agents": [{"id": a.get("id") or "", "name": a.get("name") or "", "kind": a.get("kind") or "", "trigger": a.get("trigger") or "",
++                    "summary": a.get("summary") or ""} for a in (app.get("fleet_agents") if isinstance(app.get("fleet_agents"), list) else []) if isinstance(a, dict)],
++        "cache_stores": [{"id": st.get("id") or "", "label": st.get("label") or "", "path": st.get("path") or "", "what": st.get("what") or "",
++                          "refetch_cost": st.get("refetch_cost") or "", "invalidation": st.get("invalidation") or "",
++                          "survives_update": st["survives_update"] if isinstance(st.get("survives_update"), bool) else True}
++                         for st in stores if isinstance(st, dict)],
++        "update": {"repo": "diegonmarcos/cloudy-u-android", "tag": (rel.get("gh_release") or {}).get("rolling_tag") or "latest", "assets": assets},
++        "bgnet_jobs": _bgnet_jobs(app, libs_dir),
++    }
++
++
++def b64(app_file, libs_dir, sha, when=None, public_only=True):
++    """FLEET_CONFIGS_B64 as the gradle writes it ('' when no consuming app declares configs_pages)."""
++    when = when or datetime.now(timezone.utc)
++    obj = derive(app_file, libs_dir, sha, when.strftime("%Y-%m-%d %H:%M UTC"), public_only)
++    if obj is None:
++        return ""
++    return base64.b64encode(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).decode()
+diff --git a/1_cicd/src/scripts/test/web-root.test.sh b/1_cicd/src/scripts/test/web-root.test.sh
+index cbf62b1726..c569f21fd1 100755
+--- a/1_cicd/src/scripts/test/web-root.test.sh
++++ b/1_cicd/src/scripts/test/web-root.test.sh
+@@ -11,7 +11,7 @@ FIX=ab_cloud-libs-shared/web/web-root/fixture
+ 
+ stage() {
+     rm -rf "$T/t"; mkdir -p "$T/t/.git" "$T/t/1_cicd/src/scripts" "$T/t/1_cicd/src/data" "$T/t/ab_cloud-libs-shared/web" "$T/t/ab_cloud-libs-shared/libs" "$T/t/fleet-private-data"
+-    cp "$ROOT/1_cicd/src/scripts/cloud-android-web-root.py" "$T/t/1_cicd/src/scripts/"
++    cp "$ROOT/1_cicd/src/scripts/cloud-android-web-root.py" "$ROOT/1_cicd/src/scripts/cloud_android_fleet_configs.py" "$T/t/1_cicd/src/scripts/"
+     cp "$ROOT/1_cicd/src/data/version-floor.json" "$ROOT/1_cicd/src/data/fleet-private-paths.json" "$T/t/1_cicd/src/data/"
+     cp -r "$ROOT/ab_cloud-libs-shared/web/web-root" "$ROOT/ab_cloud-libs-shared/web/android-shim" "$ROOT/ab_cloud-libs-shared/web/gradle" "$T/t/ab_cloud-libs-shared/web/"
+     cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
+similarity index 75%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
+index bfdd5df579..c0ea1c2e04 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
+@@ -1,12 +1,6 @@
+ package com.diegonmarcos.superapp.bottomnav
+ 
+-import android.app.Activity
+-import android.app.AlarmManager
+-import android.app.PendingIntent
+ import android.content.Context
+-import android.content.ContextWrapper
+-import android.content.Intent
+-import androidx.activity.ComponentActivity
+ 
+ /**
+  * #1842 THE Url-Uri dropdown of every app's top bar: the far-left control of the first row, automatic (an app that declares
+@@ -99,57 +93,29 @@ public fun urlUriModel(sections: List<NavSection>, currentSectionId: String?, de
+     return UrlUriModel(pages, tools)
+ }
+ 
+-/** The platform actions of the Tools group. */
++/** The platform actions of the Tools group (#2216: each one is a platform twin, UrlUriAndroid.kt / UrlUriWasm.kt). */
+ public object UrlUriSystem {
+-    private fun activity(ctx: Context): Activity? {
+-        var c: Context? = ctx
+-        while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
+-        return null
+-    }
+-
+     /** What the system Back does now (the host's BackHandlers run first). */
+-    public fun back(ctx: Context) {
+-        val a = activity(ctx) ?: return
+-        if (a is ComponentActivity) a.onBackPressedDispatcher.onBackPressed() else a.finish()
+-    }
++    public fun back(ctx: Context): Unit = platformUrlUriBack(ctx)
+ 
+     /** Send the app to the background (the task stays, the launcher shows). */
+-    public fun toBackground(ctx: Context) { activity(ctx)?.moveTaskToBack(true) }
++    public fun toBackground(ctx: Context): Unit = platformUrlUriToBackground(ctx)
+ 
+     /** Remove the task and end the process: the next launch is cold. */
+-    public fun forceClose(ctx: Context) {
+-        activity(ctx)?.finishAndRemoveTask()
+-        android.os.Process.killProcess(android.os.Process.myPid())
+-    }
++    public fun forceClose(ctx: Context): Unit = platformUrlUriForceClose(ctx)
+ 
+     /** Close the process and launch the app again (an alarm a moment later: the new task starts after this process is gone). */
+-    public fun restart(ctx: Context) {
+-        val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return
+-        val pi = PendingIntent.getActivity(ctx, RESTART_REQUEST, launch, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+-        (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.set(AlarmManager.RTC, System.currentTimeMillis() + RESTART_DELAY_MS, pi)
+-        forceClose(ctx)
+-    }
+-
+-    private const val RESTART_REQUEST = 1842
+-    private const val RESTART_DELAY_MS = 400L
++    public fun restart(ctx: Context): Unit = platformUrlUriRestart(ctx)
+ }
+ 
+ /**
+  * What the Url-Uri dropdown reads of the HOST app's build.json without the app passing anything (so every app has it by default):
+- * the app's own generated BuildConfig, found by name. A field the app does not bake answers blank / empty, never a crash.
++ * the app's own generated BuildConfig, found by name ([platformHostBuildConfigField]: reflection on Android, the generated host's table in the
++ * browser). A field the app does not bake answers blank / empty, never a crash.
+  */
+ public object UrlUriBuildConfig {
+-    private fun buildConfig(ctx: Context): Class<*>? {
+-        val names = LinkedHashSet<String>()
+-        names += ctx.packageName.removeSuffix(".debug")
+-        var pkg = (ctx as? Activity ?: generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity })?.javaClass?.name?.substringBeforeLast('.', "") ?: ""
+-        while (pkg.isNotEmpty()) { names += pkg; pkg = pkg.substringBeforeLast('.', "") }
+-        return names.firstNotNullOfOrNull { runCatching { Class.forName("$it.BuildConfig") }.getOrNull() }
+-    }
+-
+     /** The string constant [name] of the host's BuildConfig; blank when absent. */
+-    public fun field(ctx: Context, name: String): String =
+-        runCatching { buildConfig(ctx)?.getField(name)?.get(null) as? String }.getOrNull().orEmpty()
++    public fun field(ctx: Context, name: String): String = platformHostBuildConfigField(ctx, name)
+ 
+     /** `build.json::ui.url_uri` as plain JSON text in the field UI_URL_URI (an app that passes the declaration itself does not need it). */
+     public fun decl(ctx: Context): UrlUriDecl = UrlUriDecl.parse(field(ctx, "UI_URL_URI"))
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriAndroid.kt
+new file mode 100644
+index 0000000000..7671029ef4
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriAndroid.kt
+@@ -0,0 +1,50 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import android.app.Activity
++import android.app.AlarmManager
++import android.app.PendingIntent
++import android.content.Context
++import android.content.ContextWrapper
++import android.content.Intent
++import androidx.activity.ComponentActivity
++
++/* #2216 the Android side of the Url-Uri platform twins declared by UrlUri.kt (commonMain): the Activity, the task and the process. */
++
++private fun activity(ctx: Context): Activity? {
++    var c: Context? = ctx
++    while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
++    return null
++}
++
++internal fun platformUrlUriBack(ctx: Context) {
++    val a = activity(ctx) ?: return
++    if (a is ComponentActivity) a.onBackPressedDispatcher.onBackPressed() else a.finish()
++}
++
++internal fun platformUrlUriToBackground(ctx: Context) { activity(ctx)?.moveTaskToBack(true) }
++
++internal fun platformUrlUriForceClose(ctx: Context) {
++    activity(ctx)?.finishAndRemoveTask()
++    android.os.Process.killProcess(android.os.Process.myPid())
++}
++
++internal fun platformUrlUriRestart(ctx: Context) {
++    val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return
++    val pi = PendingIntent.getActivity(ctx, RESTART_REQUEST, launch, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
++    (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.set(AlarmManager.RTC, System.currentTimeMillis() + RESTART_DELAY_MS, pi)
++    platformUrlUriForceClose(ctx)
++}
++
++private const val RESTART_REQUEST = 1842
++private const val RESTART_DELAY_MS = 400L
++
++private fun hostBuildConfig(ctx: Context): Class<*>? {
++    val names = LinkedHashSet<String>()
++    names += ctx.packageName.removeSuffix(".debug")
++    var pkg = (ctx as? Activity ?: generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity })?.javaClass?.name?.substringBeforeLast('.', "") ?: ""
++    while (pkg.isNotEmpty()) { names += pkg; pkg = pkg.substringBeforeLast('.', "") }
++    return names.firstNotNullOfOrNull { runCatching { Class.forName("$it.BuildConfig") }.getOrNull() }
++}
++
++internal fun platformHostBuildConfigField(ctx: Context, name: String): String =
++    runCatching { hostBuildConfig(ctx)?.getField(name)?.get(null) as? String }.getOrNull().orEmpty()
+diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriWasm.kt
+new file mode 100644
+index 0000000000..1fd94e3858
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriWasm.kt
+@@ -0,0 +1,21 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import android.content.Context
++import com.diegonmarcos.fleet.shim.ShimHost
++import kotlinx.browser.window
++
++/*
++ * #2216 the browser side of the Url-Uri platform twins declared by UrlUri.kt (commonMain). Back is the browser's Back (the page's BackHandlers run
++ * first, as the system Back runs the Activity's); a page cannot be sent behind the launcher; force close closes the tab where the browser allows it;
++ * restart reloads the page (a cold start of the same app). The host app's BuildConfig is the generated host's table.
++ */
++
++internal fun platformUrlUriBack(ctx: Context) { window.history.back() }
++
++internal fun platformUrlUriToBackground(ctx: Context) {}
++
++internal fun platformUrlUriForceClose(ctx: Context) { window.close() }
++
++internal fun platformUrlUriRestart(ctx: Context) { window.location.reload() }
++
++internal fun platformHostBuildConfigField(ctx: Context, name: String): String = ShimHost.buildConfig[name].orEmpty()
+diff --git a/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt b/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt
+index 8d4863bd72..53fdea5639 100644
+--- a/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt
++++ b/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt
+@@ -349,4 +349,15 @@ public object UiIcons {
+ 
+     @Composable
+     public fun painter(name: String): Painter = rememberVectorPainter(vector(name))
++
++    /**
++     * #2216 a Material FILLED glyph by its Compose name (`Icons.Filled.<name>`), for the chrome that draws one directly (the first row's AI /
++     * Profile / Configs, the Configs pages' section marks). The platform seam `filledGlyph(name)`: Android answers androidx.compose.material.icons.filled
++     * (the same object the code named before, so the APK draws the same pixels); the wasm page answers the same glyph's path data (the extended icon
++     * set is not a wasm dependency). A name the seam does not hold fails on both targets alike.
++     */
++    public fun filled(name: String): ImageVector = filledGlyph(name)
++
++    /** #2216 `Icons.AutoMirrored.Filled.<name>`: mirrored in a right-to-left layout, as Material's auto-mirrored set. */
++    public fun filledMirrored(name: String): ImageVector = filledMirroredGlyph(name)
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/FilledAndroid.kt b/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/FilledAndroid.kt
+new file mode 100644
+index 0000000000..962b2c2f4b
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-icons/src/main/kotlin/com/diegonmarcos/superapp/uiicons/FilledAndroid.kt
+@@ -0,0 +1,45 @@
++package com.diegonmarcos.superapp.uiicons
++
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.automirrored.filled.*
++import androidx.compose.material.icons.filled.*
++import androidx.compose.ui.graphics.vector.ImageVector
++
++/** #2216 the Android side of the filled-glyph seam declared in UiIcons.kt ([UiIcons.filled]): the androidx.compose.material.icons object itself, so the APK draws what it drew before. */
++internal fun filledGlyph(name: String): ImageVector = when (name) {
++    "Storage" -> Icons.Filled.Storage
++    "AutoAwesome" -> Icons.Filled.AutoAwesome
++    "ArrowDropDown" -> Icons.Filled.ArrowDropDown
++    "AccountCircle" -> Icons.Filled.AccountCircle
++    "Security" -> Icons.Filled.Security
++    "MoreVert" -> Icons.Filled.MoreVert
++    "Menu" -> Icons.Filled.Menu
++    "Tune" -> Icons.Filled.Tune
++    "Storefront" -> Icons.Filled.Storefront
++    "Star" -> Icons.Filled.Star
++    "Settings" -> Icons.Filled.Settings
++    "Notifications" -> Icons.Filled.Notifications
++    "Lock" -> Icons.Filled.Lock
++    "Link" -> Icons.Filled.Link
++    "Language" -> Icons.Filled.Language
++    "Info" -> Icons.Filled.Info
++    "Hub" -> Icons.Filled.Hub
++    "History" -> Icons.Filled.History
++    "Dashboard" -> Icons.Filled.Dashboard
++    "Code" -> Icons.Filled.Code
++    "Cloud" -> Icons.Filled.Cloud
++    "Build" -> Icons.Filled.Build
++    "BugReport" -> Icons.Filled.BugReport
++    "BatteryChargingFull" -> Icons.Filled.BatteryChargingFull
++    "Apps" -> Icons.Filled.Apps
++    "Add" -> Icons.Filled.Add
++    else -> throw IllegalArgumentException("UiIcons.filled: no Material filled glyph $name in the seam (add it to FilledAndroid.kt and FilledWasm.kt)")
++}
++
++/** #2216 the Android side of [UiIcons.filledMirrored]: Icons.AutoMirrored.Filled. */
++internal fun filledMirroredGlyph(name: String): ImageVector = when (name) {
++    "ViewQuilt" -> Icons.AutoMirrored.Filled.ViewQuilt
++    "MenuBook" -> Icons.AutoMirrored.Filled.MenuBook
++    "ArrowBack" -> Icons.AutoMirrored.Filled.ArrowBack
++    else -> throw IllegalArgumentException("UiIcons.filledMirrored: no auto-mirrored glyph $name in the seam (add it to FilledAndroid.kt and FilledWasm.kt)")
++}
+diff --git a/ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/FilledWasm.kt b/ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/FilledWasm.kt
+new file mode 100644
+index 0000000000..4aed6d4c69
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/FilledWasm.kt
+@@ -0,0 +1,58 @@
++package com.diegonmarcos.superapp.uiicons
++
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.graphics.vector.addPathNodes
++import androidx.compose.ui.unit.dp
++
++/*
++ * #2216 the wasm side of the filled-glyph seam declared in UiIcons.kt ([UiIcons.filled], [UiIcons.filledMirrored]): the Material FILLED glyphs the chrome asks for,
++ * as the path data of the Material Icons set (materialicons/24px, the set androidx.compose.material.icons.filled is generated from; fetched from the
++ * @material-design-icons/svg 0.14.13 package), one list entry per shape. Generated by libs/ui-icons/tools/filled-wasm.py.
++ */
++
++private val FILLED: Map<String, List<String>> = mapOf(
++    "Storage" to listOf("M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"),
++    "AutoAwesome" to listOf("m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"),
++    "ArrowDropDown" to listOf("m7 10 5 5 5-5z"),
++    "AccountCircle" to listOf("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20z"),
++    "Security" to listOf("M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"),
++    "MoreVert" to listOf("M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"),
++    "Menu" to listOf("M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"),
++    "Tune" to listOf("M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"),
++    "Storefront" to listOf("m21.9 8.89-1.05-4.37c-.22-.9-1-1.52-1.91-1.52H5.05c-.9 0-1.69.63-1.9 1.52L2.1 8.89c-.24 1.02-.02 2.06.62 2.88.08.11.19.19.28.29V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-6.94c.09-.09.2-.18.28-.28.64-.82.87-1.87.62-2.89zm-2.99-3.9 1.05 4.37c.1.42.01.84-.25 1.17-.14.18-.44.47-.94.47-.61 0-1.14-.49-1.21-1.14L16.98 5l1.93-.01zM13 5h1.96l.54 4.52c.05.39-.07.78-.33 1.07-.22.26-.54.41-.95.41-.67 0-1.22-.59-1.22-1.31V5zM8.49 9.52 9.04 5H11v4.69c0 .72-.55 1.31-1.29 1.31-.34 0-.65-.15-.89-.41a1.42 1.42 0 0 1-.33-1.07zm-4.45-.16L5.05 5h1.97l-.58 4.86c-.08.65-.6 1.14-1.21 1.14-.49 0-.8-.29-.93-.47-.27-.32-.36-.75-.26-1.17zM5 19v-6.03c.08.01.15.03.23.03.87 0 1.66-.36 2.24-.95.6.6 1.4.95 2.31.95.87 0 1.65-.36 2.23-.93.59.57 1.39.93 2.29.93.84 0 1.64-.35 2.24-.95.58.59 1.37.95 2.24.95.08 0 .15-.02.23-.03V19H5z"),
++    "Star" to listOf("M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"),
++    "Settings" to listOf("M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"),
++    "Notifications" to listOf("M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"),
++    "Lock" to listOf("M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"),
++    "Link" to listOf("M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"),
++    "Language" to listOf("M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"),
++    "Info" to listOf("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"),
++    "Hub" to listOf("M8.4 18.2c.38.5.6 1.12.6 1.8 0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3c.44 0 .85.09 1.23.26l1.41-1.77a4.504 4.504 0 0 1-1.09-3.69l-2.03-.68A2.997 2.997 0 0 1 0 9.5c0-1.66 1.34-3 3-3s3 1.34 3 3c0 .07 0 .14-.01.21l2.03.68a4.468 4.468 0 0 1 3.22-2.32V5.91A3.018 3.018 0 0 1 9 3c0-1.66 1.34-3 3-3s3 1.34 3 3c0 1.4-.96 2.57-2.25 2.91v2.16c1.4.23 2.58 1.11 3.22 2.32L18 9.71V9.5c0-1.66 1.34-3 3-3s3 1.34 3 3-1.34 3-3 3c-1.06 0-1.98-.55-2.52-1.37l-2.03.68a4.49 4.49 0 0 1-1.09 3.69l1.41 1.77c.38-.18.79-.27 1.23-.27 1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3c0-.68.22-1.3.6-1.8l-1.41-1.77c-1.35.75-3.01.76-4.37 0L8.4 18.2z"),
++    "History" to listOf("M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"),
++    "Dashboard" to listOf("M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"),
++    "Code" to listOf("M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"),
++    "Cloud" to listOf("M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"),
++    "Build" to listOf("m22.7 19-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"),
++    "BugReport" to listOf("M20 8h-2.81a5.985 5.985 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5c-.49 0-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"),
++    "BatteryChargingFull" to listOf("M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z"),
++    "Apps" to listOf("M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"),
++    "Add" to listOf("M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"),
++    "ViewQuilt" to listOf("M21 5v6.5H9.33V5H21zm-6.33 14v-6.5H9.33V19h5.34zm1-6.5V19H21v-6.5h-5.33zM8.33 19V5H3v14h5.33z"),
++    "MenuBook" to listOf("M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z", "M17.5 10.5c.88 0 1.73.09 2.5.26V9.24c-.79-.15-1.64-.24-2.5-.24-1.7 0-3.24.29-4.5.83v1.66c1.13-.64 2.7-.99 4.5-.99zM13 12.49v1.66c1.13-.64 2.7-.99 4.5-.99.88 0 1.73.09 2.5.26V11.9c-.79-.15-1.64-.24-2.5-.24-1.7 0-3.24.3-4.5.83zm4.5 1.84c-1.7 0-3.24.29-4.5.83v1.66c1.13-.64 2.7-.99 4.5-.99.88 0 1.73.09 2.5.26v-1.52c-.79-.16-1.64-.24-2.5-.24z"),
++    "ArrowBack" to listOf("M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"),
++)
++
++private val CACHE = HashMap<String, ImageVector>()
++
++private fun glyph(name: String, mirrored: Boolean, what: String): ImageVector = CACHE.getOrPut((if (mirrored) "m:" else "") + name) {
++    val paths = FILLED[name] ?: throw IllegalArgumentException("UiIcons.$what: no Material filled glyph $name in the seam (add it to FilledAndroid.kt and FilledWasm.kt)")
++    val b = ImageVector.Builder(name = "Filled.$name", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = mirrored)
++    paths.forEach { b.addPath(pathData = addPathNodes(it), fill = SolidColor(Color.Black)) }
++    b.build()
++}
++
++internal fun filledGlyph(name: String): ImageVector = glyph(name, false, "filled")
++
++internal fun filledMirroredGlyph(name: String): ImageVector = glyph(name, true, "filledMirrored")
+diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt b/ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt
+rename to ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
+similarity index 70%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
+index d133fc4493..a374bb235c 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
+@@ -16,21 +17,6 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.automirrored.filled.MenuBook
+-import androidx.compose.material.icons.automirrored.filled.ViewQuilt
+-import androidx.compose.material.icons.filled.Apps
+-import androidx.compose.material.icons.filled.BugReport
+-import androidx.compose.material.icons.filled.Build
+-import androidx.compose.material.icons.filled.Cloud
+-import androidx.compose.material.icons.filled.Code
+-import androidx.compose.material.icons.filled.Hub
+-import androidx.compose.material.icons.filled.Info
+-import androidx.compose.material.icons.filled.Lock
+-import androidx.compose.material.icons.filled.History
+-import androidx.compose.material.icons.filled.Security
+-import androidx.compose.material.icons.filled.Star
+-import androidx.compose.material.icons.filled.Storefront
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -41,17 +27,13 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+-import androidx.core.graphics.drawable.toBitmap
+ import com.diegonmarcos.superapp.themebg.ThemeColors
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.withContext
+ 
+ /**
+  * Configs > About: the app in full. Hand-written per app in build.json::configs_pages.about (tagline, description,
+@@ -66,33 +48,33 @@ public fun FleetAboutPage(decl: FleetConfigsDecl, c: ThemeColors) {
+     val ctx = LocalContext.current
+     val a = decl.about
+     var releases by remember { mutableStateOf(FleetReleases.cached()) }
+-    LaunchedEffect(decl.app) { if (releases == null) releases = withContext(Dispatchers.IO) { FleetReleases.load(decl) } }
++    LaunchedEffect(decl.app) { if (releases == null) releases = FleetReleases.load(decl) }
+     Column(
+         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+         verticalArrangement = Arrangement.spacedBy(12.dp),
+     ) {
+-        val icon = remember(ctx) { runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }.getOrNull() }
+-        val label = decl.name.ifBlank { ctx.applicationInfo.loadLabel(ctx.packageManager).toString() }
++        val icon = platformAppIcon()
++        val label = decl.name.ifBlank { platformAppLabel(ctx) }
+         Row(Modifier.fillMaxWidth().padding(top = 4.dp).testTag(FleetConfigsTags.about("header")), verticalAlignment = Alignment.CenterVertically) {
+             if (icon != null) Image(icon, contentDescription = label, modifier = Modifier.size(76.dp).clip(RoundedCornerShape(20.dp)))
+             Column(Modifier.padding(start = 14.dp)) {
+                 Text(label, color = c.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag(FleetConfigsTags.about("name")))
+                 if (a.tagline.isNotBlank()) Text(a.tagline, color = c.ink, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.testTag(FleetConfigsTags.about("tagline")))
+-                Text("Version ${installedVersion(ctx, decl)}  ·  ${decl.sha.ifBlank { "local" }}", color = c.inkDim, fontSize = 12.sp,
++                Text("Version ${platformInstalledVersion(ctx, decl)}  ·  ${decl.sha.ifBlank { "local" }}", color = c.inkDim, fontSize = 12.sp,
+                     fontFamily = FontFamily.Monospace, modifier = Modifier.testTag(FleetConfigsTags.about("version")))
+             }
+         }
+-        SectionCard("What it does", Icons.Filled.Info, c, Modifier.testTag(FleetConfigsTags.about("what"))) { Body(a.description, c) }
+-        SectionCard("Features", Icons.Filled.Star, c, Modifier.testTag(FleetConfigsTags.about("features"))) {
++        SectionCard("What it does", UiIcons.filled("Info"), c, Modifier.testTag(FleetConfigsTags.about("what"))) { Body(a.description, c) }
++        SectionCard("Features", UiIcons.filled("Star"), c, Modifier.testTag(FleetConfigsTags.about("features"))) {
+             a.features.forEach { f -> Bullet(f, c) }
+         }
+-        SectionCard("Screens", Icons.AutoMirrored.Filled.ViewQuilt, c, Modifier.testTag(FleetConfigsTags.about("screens"))) {
++        SectionCard("Screens", UiIcons.filledMirrored("ViewQuilt"), c, Modifier.testTag(FleetConfigsTags.about("screens"))) {
+             a.screens.forEach { s -> Term(s.name, s.what, c) }
+         }
+-        SectionCard("How to use it", Icons.AutoMirrored.Filled.MenuBook, c, Modifier.testTag(FleetConfigsTags.about("guide"))) {
++        SectionCard("How to use it", UiIcons.filledMirrored("MenuBook"), c, Modifier.testTag(FleetConfigsTags.about("guide"))) {
+             a.guide.forEachIndexed { i, g -> Row { Text("${i + 1}.  ", color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold); Body(g, c) } }
+         }
+-        SectionCard("Data and privacy", Icons.Filled.Lock, c, Modifier.testTag(FleetConfigsTags.about("privacy"))) {
++        SectionCard("Data and privacy", UiIcons.filled("Lock"), c, Modifier.testTag(FleetConfigsTags.about("privacy"))) {
+             Body(a.privacy, c)
+             if (a.stores.isNotEmpty()) {
+                 Sub("What it stores on the phone", c)
+@@ -103,14 +85,14 @@ public fun FleetAboutPage(decl: FleetConfigsDecl, c: ThemeColors) {
+             Sub("Crash and analytics libraries", c)
+             if (a.diagnostics.isEmpty()) Body("None linked.", c) else a.diagnostics.forEach { Bullet(it, c) }
+         }
+-        SectionCard("Permissions", Icons.Filled.Security, c, Modifier.testTag(FleetConfigsTags.about("perms"))) {
++        SectionCard("Permissions", UiIcons.filled("Security"), c, Modifier.testTag(FleetConfigsTags.about("perms"))) {
+             if (a.perms.isEmpty()) Body("This app asks for no runtime or special permission.", c)
+             a.perms.forEach { p ->
+                 Term(p.label + (if (p.helper.isNotBlank()) "  ·  held by ${p.helper}" else "") + "  ·  ${p.kind}", p.why.ifBlank { "Declared in build.json::perms." }, c)
+             }
+             Text("Grant or revoke them in Configs ▸ General ▸ Perms.", color = c.inkDim, fontSize = 11.sp)
+         }
+-        SectionCard("Backend services", Icons.Filled.Cloud, c, Modifier.testTag(FleetConfigsTags.about("backends"))) {
++        SectionCard("Backend services", UiIcons.filled("Cloud"), c, Modifier.testTag(FleetConfigsTags.about("backends"))) {
+             if (a.backends.isEmpty()) Body("None. This app talks to no fleet service; everything it shows lives on the phone.", c)
+             a.backends.forEach { b ->
+                 Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+@@ -122,33 +104,33 @@ public fun FleetAboutPage(decl: FleetConfigsDecl, c: ThemeColors) {
+             Text("Mesh URLs answer only inside the private mesh (WireGuard); off the mesh the app falls back to the public, signed-in route.",
+                 color = c.inkDim, fontSize = 11.sp)
+         }
+-        SectionCard("Related fleet apps", Icons.Filled.Hub, c, Modifier.testTag(FleetConfigsTags.about("related"))) {
++        SectionCard("Related fleet apps", UiIcons.filled("Hub"), c, Modifier.testTag(FleetConfigsTags.about("related"))) {
+             a.related.forEach { r ->
+                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                     Column(Modifier.weight(1f)) {
+                         Text(r.name.ifBlank { r.app }, color = c.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                         Text(r.why, color = c.inkDim, fontSize = 12.sp)
+                     }
+-                    if (r.pkg.isNotBlank()) ActionButton("Open", c, "fleetcfg_related_${r.app}") { launchApp(ctx, r.pkg) }
++                    if (r.pkg.isNotBlank()) ActionButton("Open", c, "fleetcfg_related_${r.app}") { platformLaunchApp(ctx, r.pkg) }
+                 }
+             }
+         }
+-        SectionCard("Build", Icons.Filled.Build, c, Modifier.testTag(FleetConfigsTags.about("build"))) {
+-            KeyValue("Version", installedVersion(ctx, decl), c)
++        SectionCard("Build", UiIcons.filled("Build"), c, Modifier.testTag(FleetConfigsTags.about("build"))) {
++            KeyValue("Version", platformInstalledVersion(ctx, decl), c)
+             KeyValue("Build sha", decl.sha.ifBlank { "local" }, c)
+             KeyValue("Build date", decl.buildDate.ifBlank { "unknown" }, c)
+             KeyValue("Package", ctx.packageName, c)
+-            val pi = remember(ctx) { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull() }
+-            if (pi != null) KeyValue("Installed", java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date(pi.lastUpdateTime)), c)
++            val installedAt = remember(ctx) { platformInstalledAt(ctx) }
++            if (installedAt != null) KeyValue("Installed", installedAt, c)
+         }
+-        SectionCard("Source and licence", Icons.Filled.Code, c, Modifier.testTag(FleetConfigsTags.about("repo"))) {
++        SectionCard("Source and licence", UiIcons.filled("Code"), c, Modifier.testTag(FleetConfigsTags.about("repo"))) {
+             Link(a.repo, c) { open(ctx, a.repo) }
+             KeyValue("Licence", FleetConfigs.licenceLabel(a.license), c)
+             if (a.origin.isNotBlank()) KeyValue("Origin", a.origin, c)
+             if (a.upstream.isNotBlank()) KeyValue("Upstream", a.upstream, c)
+             if (a.credits.isNotBlank()) { Sub("Credits", c); Body(a.credits, c) }
+         }
+-        SectionCard("Changelog", Icons.Filled.History, c, Modifier.testTag(FleetConfigsTags.about("changelog"))) {
++        SectionCard("Changelog", UiIcons.filled("History"), c, Modifier.testTag(FleetConfigsTags.about("changelog"))) {
+             val r = releases
+             when {
+                 r == null -> Text("Loading the release notes…", color = c.inkDim, fontSize = 12.sp)
+@@ -156,22 +138,22 @@ public fun FleetAboutPage(decl: FleetConfigsDecl, c: ThemeColors) {
+                 else -> ReleaseNotes(r.notes.take(8), c)
+             }
+         }
+-        SectionCard("Support and debug", Icons.Filled.BugReport, c, Modifier.testTag(FleetConfigsTags.about("debug"))) {
++        SectionCard("Support and debug", UiIcons.filled("BugReport"), c, Modifier.testTag(FleetConfigsTags.about("debug"))) {
+             KeyValue("Report a problem", "", c)
+             Link(a.support, c) { open(ctx, a.support) }
+             KeyValue("Crash reports (on this phone)", "", c)
+             Link(a.crash, c) { open(ctx, a.crash) }
+             KeyValue("Debug API (on this phone)", "", c)
+             Link(a.debug, c) { open(ctx, a.debug) }
+-            ActionButton("App info", c, "fleetcfg_about_appinfo") { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
++            platformAppInfoAction(c, "fleetcfg_about_appinfo")
+         }
+-        SectionCard("Cloud Store", Icons.Filled.Storefront, c, Modifier.testTag(FleetConfigsTags.about("store"))) {
++        SectionCard("Cloud Store", UiIcons.filled("Storefront"), c, Modifier.testTag(FleetConfigsTags.about("store"))) {
+             Body(FleetConfigs.STORE_TEXT, c)
+-            ActionButton("Open Cloud Store", c, FleetConfigsTags.OPEN_STORE) { launchApp(ctx, decl.storePkg) }
++            ActionButton("Open Cloud Store", c, FleetConfigsTags.OPEN_STORE) { platformLaunchApp(ctx, decl.storePkg) }
+         }
+-        SectionCard("Cloud SuperApp", Icons.Filled.Apps, c, Modifier.testTag(FleetConfigsTags.about("superapp"))) {
++        SectionCard("Cloud SuperApp", UiIcons.filled("Apps"), c, Modifier.testTag(FleetConfigsTags.about("superapp"))) {
+             Body(FleetConfigs.SUPERAPP_TEXT, c)
+-            ActionButton("Open Cloud SuperApp", c, FleetConfigsTags.OPEN_SUPERAPP) { launchApp(ctx, decl.superappPkg) }
++            ActionButton("Open Cloud SuperApp", c, FleetConfigsTags.OPEN_SUPERAPP) { platformLaunchApp(ctx, decl.superappPkg) }
+         }
+         Spacer(Modifier.height(24.dp))
+     }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
+similarity index 98%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
+index 2461ac2fd7..bd7eba7853 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
+@@ -184,7 +184,7 @@ public object FleetConfigs {
+     public val current: FleetConfigsDecl by lazy { decode(BuildConfig.FLEET_CONFIGS_B64) }
+ 
+     public fun decode(b64: String): FleetConfigsDecl =
+-        if (b64.isBlank()) EMPTY else runCatching { parse(String(java.util.Base64.getDecoder().decode(b64), Charsets.UTF_8)) }.getOrDefault(EMPTY)
++        if (b64.isBlank()) EMPTY else runCatching { parse(platformBase64Decode(b64).decodeToString()) }.getOrDefault(EMPTY)
+ 
+     public fun parse(json: String): FleetConfigsDecl {
+         val o = JSONObject(json)
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+similarity index 94%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+index bd1c29f66a..f4ae27e3ac 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+@@ -1,7 +1,7 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
+ import androidx.compose.runtime.Composable
+-import java.util.concurrent.CopyOnWriteArrayList
++import kotlin.concurrent.Volatile
+ 
+ /**
+  * #1443 Opt-in Configs tabs beyond the three the lib draws for every app (General | Perms | About).
+@@ -29,17 +29,18 @@ public data class FleetConfigsTab(
+ 
+ /** The registry of opted-in Configs tabs. Thread-safe: libs register off the main thread from their init providers. */
+ public object FleetConfigsExtensions {
+-    private val tabs = CopyOnWriteArrayList<FleetConfigsTab>()
++    // #2216 copy-on-write as CopyOnWriteArrayList was (a reader always sees one whole immutable list), with the write under the platform lock
++    // (platformLocked: synchronized on Android, where libs register from their init providers off the main thread; the browser has one thread)
++    @Volatile private var tabs: List<FleetConfigsTab> = emptyList()
+ 
+     /** Register [tab], or replace a tab already registered under the same id (idempotent across repeated process inits). */
+     public fun register(tab: FleetConfigsTab) {
+         if (FleetConfigsPage.entries.any { it.id == tab.id }) return  // never shadow a base page
+-        tabs.removeAll { it.id == tab.id }
+-        tabs.add(tab)
++        platformLocked(this) { tabs = tabs.filterNot { it.id == tab.id } + tab }
+     }
+ 
+     /** The opted-in tabs, in registration order (the order they are drawn between Perms and About). */
+-    public fun all(): List<FleetConfigsTab> = tabs.toList()
++    public fun all(): List<FleetConfigsTab> = tabs
+ 
+     /**
+      * The opted-in tab with [id], or null. #2031 `cache` always answers: the tab an app registered under that id (its richer page),
+@@ -67,7 +68,7 @@ public object FleetConfigsExtensions {
+     public const val CACHE_LABEL: String = "Cache & Data"
+     public const val CACHE_ICON: String = "storage"
+ 
+-    private val genericCache = FleetConfigsTab(CACHE_ID, CACHE_LABEL, CACHE_ICON) { dark -> FleetCachePage(dark) }
++    private val genericCache = FleetConfigsTab(CACHE_ID, CACHE_LABEL, CACHE_ICON) { dark -> platformCachePage(dark) }
+ 
+     /**
+      * True once a host passed a strip that declares its own `cache` page through [withTail]. Kept as snapshot state too, so a
+@@ -169,7 +170,7 @@ public object FleetConfigsExtensions {
+ 
+     /** Test seam only: drop every registration. */
+     public fun clearForTest() {
+-        tabs.clear()
++        platformLocked(this) { tabs = emptyList() }
+         customXray = null
+         setHostDrawsCache(false)
+     }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
+similarity index 69%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
+index 6c19f86060..89b3ee2cd8 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
+@@ -1,17 +1,8 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
+-import android.app.NotificationManager
+-import android.content.Context
+-import android.content.Intent
+-import android.content.pm.ApplicationInfo
+-import android.content.pm.PackageInfo
+-import android.content.pm.PackageManager
+-import android.content.pm.PermissionInfo
+-import android.net.Uri
++import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import android.os.Build
+-import android.os.Environment
+-import android.os.PowerManager
+-import android.provider.Settings
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.ScrollState
+ import androidx.compose.foundation.background
+@@ -36,24 +27,6 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+-import androidx.compose.material.icons.filled.Apps
+-import androidx.compose.material.icons.filled.BatteryChargingFull
+-import androidx.compose.material.icons.filled.BugReport
+-import androidx.compose.material.icons.filled.Cloud
+-import androidx.compose.material.icons.filled.Code
+-import androidx.compose.material.icons.filled.Dashboard
+-import androidx.compose.material.icons.filled.Info
+-import androidx.compose.material.icons.filled.Language
+-import androidx.compose.material.icons.filled.Lock
+-import androidx.compose.material.icons.filled.Notifications
+-import androidx.compose.material.icons.filled.Security
+-import androidx.compose.material.icons.filled.Star
+-import androidx.compose.material.icons.filled.Storage
+-import androidx.compose.material.icons.filled.Storefront
+-import androidx.compose.material.icons.filled.SystemUpdate
+-import androidx.compose.material.icons.filled.Tune
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+@@ -61,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateMapOf
+-import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.mutableStateOf
+@@ -71,7 +43,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.graphics.Brush
+-import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.layout.positionInParent
+@@ -82,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+@@ -91,16 +61,11 @@ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.window.Dialog
+ import androidx.compose.ui.window.DialogProperties
+-import androidx.core.app.NotificationManagerCompat
+-import androidx.core.graphics.drawable.toBitmap
+ import com.diegonmarcos.superapp.navbartop2.NavUiConfigCard
+ import com.diegonmarcos.superapp.themebg.ThemeBackground
+ import com.diegonmarcos.superapp.themebg.ThemeColors
+-import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+-import kotlinx.coroutines.withContext
+-import java.io.File
+ 
+ /**
+  * The shared Configs pages, in the order of their tabs on the top nav (#1439: every app's Configs starts General | Perms | About;
+@@ -138,13 +103,13 @@ public object FleetConfigsTags {
+ public fun fleetConfigsEntryLabel(p: FleetConfigsPage): String = "Configs ▸ " + p.label
+ 
+ internal fun sectionIcon(id: String): ImageVector = when (id) {
+-    "perms" -> Icons.Filled.Security
+-    "battery" -> Icons.Filled.BatteryChargingFull
+-    "storage" -> Icons.Filled.Storage
+-    "notifications" -> Icons.Filled.Notifications
+-    "ui" -> Icons.Filled.Dashboard
+-    "language" -> Icons.Filled.Language
+-    else -> Icons.Filled.Tune
++    "perms" -> UiIcons.filled("Security")
++    "battery" -> UiIcons.filled("BatteryChargingFull")
++    "storage" -> UiIcons.filled("Storage")
++    "notifications" -> UiIcons.filled("Notifications")
++    "ui" -> UiIcons.filled("Dashboard")
++    "language" -> UiIcons.filled("Language")
++    else -> UiIcons.filled("Tune")
+ }
+ 
+ /**
+@@ -176,7 +141,7 @@ public fun FleetConfigsScreen(
+         val titleScope = rememberCoroutineScope()
+         Column(
+             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.top, c.bottom)))
+-                .semantics { testTagsAsResourceId = true }.testTag(FleetConfigsTags.pageTag(shown))
++                .platformTestTagsAsResourceId().testTag(FleetConfigsTags.pageTag(shown))
+                 .statusBarsPadding().navigationBarsPadding(),
+         ) {
+             Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+@@ -184,7 +149,7 @@ public fun FleetConfigsScreen(
+                     Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onDismiss)
+                         .semantics { contentDescription = "Back" }.testTag(FleetConfigsTags.BACK),
+                     contentAlignment = Alignment.Center,
+-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = c.ink) }
++                ) { Icon(UiIcons.filledMirrored("ArrowBack"), contentDescription = null, tint = c.ink) }
+                 Text(
+                     shownExtra?.let { "Configs ▸ " + it.label } ?: fleetConfigsEntryLabel(shownBase ?: FleetConfigsPage.General),
+                     Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp))
+@@ -230,12 +195,8 @@ public fun FleetGeneralPage(
+     val sections = decl.general
+     // The storage sizes feed both Storage's rows and its header state, so they are read once here (and again after Clear cache).
+     var cleared by remember { mutableIntStateOf(0) }
+-    val sizes by produceState(Pair(-1L, -1L), cleared) {
+-        value = withContext(Dispatchers.IO) { Pair(dirSize(File(ctx.applicationInfo.dataDir)), dirSize(ctx.cacheDir) + dirSize(ctx.externalCacheDir)) }
+-    }
+-    val perms = com.diegonmarcos.superapp.perms.rememberAppPerms(tick)
+-    val granted = perms.items.count { it.state == com.diegonmarcos.superapp.perms.PermState.GRANTED }
+-    val total = perms.items.count { it.state != com.diegonmarcos.superapp.perms.PermState.NOT_APPLICABLE }
++    val sizes = platformStorageSizes(cleared)
++    val (granted, total) = platformPermsCounts(tick)
+     val states = remember(tick, dark, sizes, granted, total, decl) { GeneralState.all(ctx, decl, dark, granted, total, sizes.first) }
+     Column(
+         Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 10.dp),
+@@ -249,11 +210,11 @@ public fun FleetGeneralPage(
+                 if (s.note.isNotBlank()) Body(s.note, c)
+                 when (s.id) {
+                     FleetConfigs.UPDATE_SECTION -> UpdateSection(decl, c)
+-                    "battery" -> BatterySection(c, tick)
+-                    "storage" -> StorageSection(c, tick, sizes) { cleared++ }
+-                    "notifications" -> NotificationsSection(c, tick)
++                    "battery" -> platformBatterySection(c, tick)
++                    "storage" -> platformStorageSection(c, tick, sizes) { cleared++ }
++                    "notifications" -> platformNotificationsSection(c, tick)
+                     "ui" -> NavUiConfigCard(dark = dark)
+-                    "language" -> LanguageSection(c, tick)
++                    "language" -> platformLanguageSection(c, tick)
+                     FleetConfigs.APP_SECTION -> ActionButton("Open ${decl.name.ifBlank { "app" }} configs", c, FleetConfigsTags.OPEN_APP_CONFIGS, onAppConfigs)
+                 }
+             }
+@@ -322,7 +283,7 @@ public fun isFleetConfigsPage(id: String?): Boolean =
+ @Composable
+ public fun FleetConfigsPageBody(id: String, dark: Boolean = true, onAppConfigs: () -> Unit = {}, modifier: Modifier = Modifier) {
+     val c = ThemeBackground.colors(dark)
+-    Box(modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag(FleetConfigsTags.pageTag(id))) {
++    Box(modifier.fillMaxSize().platformTestTagsAsResourceId().testTag(FleetConfigsTags.pageTag(id))) {
+         when (id) {
+             FleetConfigsPage.General.id -> FleetGeneralPage(FleetConfigs.current, dark, c, onAppConfigs = onAppConfigs)
+             FleetConfigsPage.Perms.id -> FleetPermsPage(c)
+@@ -340,90 +301,11 @@ public fun FleetConfigsPageBody(id: String, dark: Boolean = true, onAppConfigs:
+ public fun FleetPermsPage(c: ThemeColors) {
+     var tick by remember { mutableIntStateOf(0) }
+     LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } }
+-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { PermsSection(c, tick) }
++    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { platformPermsSection(c, tick) }
+ }
+ 
+ // ── sections of General ─────────────────────────────────────────────────────────────────────────────────────────
+ 
+-@Composable
+-private fun PermsSection(c: ThemeColors, tick: Int) {
+-    val ctx = LocalContext.current
+-    // #1360 the ONE shared section (libs:perms): every grant this app declares in build.json::perms (its own and its
+-    // helper apps'), live state, Grant / Open per row and Grant all. Never a second list here.
+-    // #1372 the lib draws the install-time grants too (Granted at install), so no count line here.
+-    com.diegonmarcos.superapp.perms.AppPermsSection(tick, com.diegonmarcos.superapp.perms.PermsStyle(ink = c.ink, dim = c.inkDim, accent = c.accent))
+-    ActionButton("App info", c, "fleetcfg_open_perms") { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
+-}
+-
+-@Composable
+-private fun BatterySection(c: ThemeColors, tick: Int) {
+-    val ctx = LocalContext.current
+-    val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+-    val unrestricted = remember(tick) { pm.isIgnoringBatteryOptimizations(ctx.packageName) }
+-    StatusRow(if (unrestricted) "Unrestricted: not battery optimised" else "Battery optimised: Android may stop background work", unrestricted, c)
+-    if (Build.VERSION.SDK_INT >= 28) {
+-        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+-        val restricted = remember(tick) { am.isBackgroundRestricted }
+-        StatusRow(if (restricted) "Background use restricted" else "Background use allowed", !restricted, c)
+-    }
+-    ActionButton(if (unrestricted) "Battery settings" else "Allow unrestricted battery", c, "fleetcfg_open_battery") {
+-        // #1360 the exemption request (package-scoped when the manifest allows it) and its fallbacks live in libs:perms.
+-        com.diegonmarcos.superapp.perms.Perms.catalogue(ctx).byId("battery_opt")?.let { com.diegonmarcos.superapp.perms.PermsSettings.open(ctx, it) }
+-    }
+-}
+-
+-@Composable
+-private fun StorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
+-    val ctx = LocalContext.current
+-    KeyValue("App data", if (sizes.first < 0) "…" else human(sizes.first), c)
+-    KeyValue("Cache", if (sizes.second < 0) "…" else human(sizes.second), c)
+-    val backup = (ctx.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP) != 0
+-    StatusRow(if (backup) "Android backup allowed" else "Android backup off for this app", backup, c)
+-    Text("Settings and app state are part of the phone profile Cloud Account backs up to, and restores from, the private vault repository.",
+-        color = c.inkDim, fontSize = 10.sp)
+-    if (requested(ctx).contains("android.permission.MANAGE_EXTERNAL_STORAGE") && Build.VERSION.SDK_INT >= 30) {
+-        val all = remember(tick) { runCatching { Environment.isExternalStorageManager() }.getOrDefault(false) }   // a JVM screenshot host has no volume list
+-        StatusRow("All-files access", all, c)
+-        if (!all) ActionButton("Allow all-files access", c, "fleetcfg_open_allfiles") {
+-            com.diegonmarcos.superapp.perms.Perms.catalogue(ctx).byId("all_files")?.let { com.diegonmarcos.superapp.perms.PermsSettings.open(ctx, it) }
+-        }
+-    }
+-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+-        ActionButton("Clear cache", c, "fleetcfg_clear_cache") {
+-            ctx.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+-            ctx.externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
+-            onCleared()
+-        }
+-        ActionButton("Storage settings", c, "fleetcfg_open_storage") { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
+-    }
+-}
+-
+-@Composable
+-private fun NotificationsSection(c: ThemeColors, tick: Int) {
+-    val ctx = LocalContext.current
+-    val on = remember(tick) { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+-    val channels = remember(tick) { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels }
+-    StatusRow(if (on) "Notifications allowed" else "Notifications blocked", on, c)
+-    if (channels.isEmpty()) Text("No notification channel created yet.", color = c.inkDim, fontSize = 10.sp)
+-    channels.forEach { ch -> StatusRow(ch.name.toString(), ch.importance != NotificationManager.IMPORTANCE_NONE, c) }
+-    ActionButton("Notification settings", c, "fleetcfg_open_notifications") {
+-        com.diegonmarcos.superapp.perms.PermsPages.open(ctx, com.diegonmarcos.superapp.perms.PermsPages.notificationsIntent(ctx.packageName))
+-    }
+-}
+-
+-@Composable
+-private fun LanguageSection(c: ThemeColors, tick: Int) {
+-    val ctx = LocalContext.current
+-    val current = remember(tick) {
+-        val app = if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
+-        if (app.isNotBlank()) app else "System default (" + ctx.resources.configuration.locales[0].displayName + ")"
+-    }
+-    KeyValue("App language", current, c)
+-    ActionButton("Change language", c, "fleetcfg_open_language") {
+-        com.diegonmarcos.superapp.perms.PermsPages.open(ctx, com.diegonmarcos.superapp.perms.PermsPages.languageIntent(ctx.packageName))
+-    }
+-}
+-
+ 
+ /** Update: what is installed, Check for updates against the app's Cloud Store release, the latest build, Update, release notes. */
+ @Composable
+@@ -432,7 +314,7 @@ private fun UpdateSection(decl: FleetConfigsDecl, c: ThemeColors) {
+     val scope = rememberCoroutineScope()
+     var state by remember { mutableStateOf(FleetReleases.cached()) }
+     var checking by remember { mutableStateOf(false) }
+-    val installed = remember(ctx) { installedVersion(ctx, decl) }
++    val installed = remember(ctx) { platformInstalledVersion(ctx, decl) }
+     KeyValue("Installed", installed, c)
+     KeyValue("Build", decl.sha.ifBlank { "local" } + if (decl.buildDate.isNotBlank()) "  ·  ${decl.buildDate}" else "", c)
+     val st = state
+@@ -448,7 +330,7 @@ private fun UpdateSection(decl: FleetConfigsDecl, c: ThemeColors) {
+     }
+     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+         ActionButton("Check for updates", c, "fleetcfg_update_check") {
+-            if (!checking) { checking = true; scope.launch { state = withContext(Dispatchers.IO) { FleetReleases.load(decl, force = true) }; checking = false } }
++            if (!checking) { checking = true; scope.launch { state = FleetReleases.load(decl, force = true); checking = false } }
+         }
+         ActionButton("Update", c, "fleetcfg_update_open_store") { FleetReleases.openStore(ctx, decl) }
+     }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt
+similarity index 68%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt
+index e6adc91ee5..2f07942a7f 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt
+@@ -1,16 +1,9 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
+-import android.app.NotificationManager
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import android.content.Context
+ import android.content.Intent
+-import android.content.pm.ApplicationInfo
+-import android.content.pm.PackageInfo
+-import android.content.pm.PackageManager
+ import android.net.Uri
+-import android.os.Build
+-import android.os.Environment
+-import android.os.PowerManager
+-import android.provider.Settings
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+@@ -34,23 +27,6 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+-import androidx.compose.material.icons.filled.Apps
+-import androidx.compose.material.icons.filled.BatteryChargingFull
+-import androidx.compose.material.icons.filled.BugReport
+-import androidx.compose.material.icons.filled.Cloud
+-import androidx.compose.material.icons.filled.Code
+-import androidx.compose.material.icons.filled.Dashboard
+-import androidx.compose.material.icons.filled.Info
+-import androidx.compose.material.icons.filled.Language
+-import androidx.compose.material.icons.filled.Lock
+-import androidx.compose.material.icons.filled.Notifications
+-import androidx.compose.material.icons.filled.Security
+-import androidx.compose.material.icons.filled.Star
+-import androidx.compose.material.icons.filled.Storage
+-import androidx.compose.material.icons.filled.Storefront
+-import androidx.compose.material.icons.filled.Tune
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+@@ -58,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateMapOf
+-import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+@@ -67,7 +42,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.graphics.Brush
+-import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.layout.positionInParent
+@@ -78,23 +52,17 @@ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.window.Dialog
+ import androidx.compose.ui.window.DialogProperties
+-import androidx.core.app.NotificationManagerCompat
+-import androidx.core.graphics.drawable.toBitmap
+ import com.diegonmarcos.superapp.navbartop2.NavUiConfigCard
+ import com.diegonmarcos.superapp.themebg.ThemeBackground
+ import com.diegonmarcos.superapp.themebg.ThemeColors
+-import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+-import kotlinx.coroutines.withContext
+-import java.io.File
+ 
+ // ── building blocks ─────────────────────────────────────────────────────────────────────────────────────────────
+ 
+@@ -155,21 +123,7 @@ internal fun ActionButton(label: String, c: ThemeColors, tag: String, onClick: (
+     )
+ }
+ 
+-// ── device state ────────────────────────────────────────────────────────────────────────────────────────────────
+-
+-internal fun packageInfo(ctx: Context): PackageInfo? =
+-    runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS) }.getOrNull()
+-
+-internal fun requested(ctx: Context): List<String> = packageInfo(ctx)?.requestedPermissions?.toList().orEmpty()
+-
+-/** "1.4.0 (12)": the declared version, or for a fork without android.* the installed package's. */
+-internal fun installedVersion(ctx: Context, decl: FleetConfigsDecl): String {
+-    val pi = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
+-    val name = decl.version.ifBlank { pi?.versionName.orEmpty() }.ifBlank { "?" }
+-    @Suppress("DEPRECATION") val code = if (decl.versionCode > 0) decl.versionCode.toLong()
+-        else if (pi == null) 0L else if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+-    return if (code > 0) "$name ($code)" else name
+-}
++// ── shared helpers (#2216: the device reads are platform twins, FleetConfigsPlatformAndroid.kt / FleetConfigsPlatformWasm.kt) ────────────────────────────────────────────────────────────────────────────────────────────────
+ 
+ /** Release notes: date, short sha and the first line of each commit that changed the app. */
+ @Composable
+@@ -190,27 +144,10 @@ internal fun open(ctx: Context, intent: Intent) {
+     runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+ }
+ 
+-/** Opens a fleet app; when it is not installed, the fleet's release page (where Cloud Store itself installs from). */
+-internal fun launchApp(ctx: Context, pkg: String) {
+-    val launch = if (pkg.isBlank()) null else ctx.packageManager.getLaunchIntentForPackage(pkg)
+-    if (launch != null) open(ctx, launch) else open(ctx, "https://github.com/diegonmarcos/cloudy-u-android/releases/latest")
+-}
+-
+-internal fun dirSize(f: File?): Long {
+-    if (f == null || !f.exists()) return 0L
+-    var total = 0L
+-    var seen = 0
+-    f.walkTopDown().onEnter { !java.nio.file.Files.isSymbolicLink(it.toPath()) }.forEach {
+-        if (it.isFile) total += it.length()
+-        if (++seen > 200_000) return total
+-    }
+-    return total
+-}
+-
+ internal fun human(bytes: Long): String {
+     val units = listOf("B", "KB", "MB", "GB")
+     var v = bytes.toDouble()
+     var u = 0
+     while (v >= 1024 && u < units.lastIndex) { v /= 1024; u++ }
+-    return if (u == 0) "$bytes B" else String.format(java.util.Locale.ROOT, "%.1f %s", v, units[u])
++    return if (u == 0) "$bytes B" else platformFixed1(v) + " " + units[u]
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt
+similarity index 67%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt
+index 7d6ad7c329..55935bb41d 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt
+@@ -1,9 +1,6 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
+-import android.app.NotificationManager
+ import android.content.Context
+-import android.os.PowerManager
+-import androidx.core.app.NotificationManagerCompat
+ 
+ /**
+  * #1852 The LIVE state each Configs > General entry shows next to its name (in the index chip and in the card header): perms granted/total,
+@@ -38,24 +35,17 @@ internal object GeneralState {
+     fun all(ctx: Context, decl: FleetConfigsDecl, dark: Boolean, granted: Int, total: Int, dataBytes: Long): Map<String, String> {
+         val out = LinkedHashMap<String, String>()
+         out["perms"] = perms(granted, total)
+-        out[FleetConfigs.UPDATE_SECTION] = update(installedVersion(ctx, decl), FleetReleases.cached(), decl.sha)
+-        out["battery"] = runCatching {
+-            battery((ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName))
+-        }.getOrDefault("")
++        out[FleetConfigs.UPDATE_SECTION] = update(platformInstalledVersion(ctx, decl), FleetReleases.cached(), decl.sha)
++        out["battery"] = platformBatteryState(ctx)
+         out["storage"] = storage(dataBytes)
+-        out["notifications"] = runCatching {
+-            val ch = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels
+-            notifications(NotificationManagerCompat.from(ctx).areNotificationsEnabled(), ch.size, ch.count { it.importance != NotificationManager.IMPORTANCE_NONE })
+-        }.getOrDefault("")
++        out["notifications"] = platformNotificationsState(ctx)
+         out["ui"] = theme(dark)
+         out["language"] = language(ctx)
+         out[FleetConfigs.APP_SECTION] = decl.name.ifBlank { "app" }
+         return out
+     }
+ 
++
+     /** The language tag the app runs in, or the system default's name. */
+-    fun language(ctx: Context): String {
+-        val app = if (android.os.Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
+-        return if (app.isNotBlank()) app else ctx.resources.configuration.locales[0].toLanguageTag()
+-    }
++    fun language(ctx: Context): String = platformLanguageTag(ctx)
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
+similarity index 59%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
+index 47020ac077..f83b1a590a 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
+@@ -1,12 +1,8 @@
+ package com.diegonmarcos.superapp.fleetconfigs
+ 
+ import android.content.Context
+-import android.content.Intent
+-import android.os.Build
+-import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
+ import org.json.JSONArray
+-import java.net.HttpURLConnection
+-import java.net.URL
++import kotlin.concurrent.Volatile
+ 
+ /** One entry of the release notes: a commit that changed this app's folder. */
+ public data class ReleaseNote(val sha: String, val date: String, val title: String)
+@@ -22,26 +18,29 @@ public data class ReleaseState(val latestSha: String, val latestDate: String, va
+ /**
+  * Configs ▸ General ▸ Update and About ▸ Changelog read the same two public facts, the way Cloud Store does: the `.source`
+  * sidecar (read by BuiltFrom, the one reader) CI publishes next to every APK on the rolling release (`<apk sha256> <commit sha>`, so the latest build's commit),
+- * and the commits that touched the app's folder (the release notes). Plain HTTPS over Android's resolver; one fetch per
+- * process unless the user asks again.
++ * and the commits that touched the app's folder (the release notes). Plain HTTPS (the platform twins: Android's resolver, the browser's
++ * fetch); one fetch per process unless the user asks again.
+  */
+ public object FleetReleases {
+     @Volatile private var cached: ReleaseState? = null
+ 
+     public fun cached(): ReleaseState? = cached
+ 
+-    /** Blocking: call off the main thread. */
+-    public fun load(decl: FleetConfigsDecl, force: Boolean = false): ReleaseState {
++    /**
++     * #2216 the published build and the release notes, fetched off the main thread by the platform (Android: the blocking reads on the IO
++     * dispatcher; the browser: fetch). One fetch per process unless [force].
++     */
++    public suspend fun load(decl: FleetConfigsDecl, force: Boolean = false): ReleaseState {
+         if (!force) cached?.let { return it }
+         val u = decl.update
+-        val asset = u.asset(Build.SUPPORTED_ABIS.toList())
++        val asset = u.asset(platformSupportedAbis())
+         var err = ""
+         val latest = if (asset.isBlank()) { err = "This app declares no release asset."; "" } else
+-            BuiltFrom.fetchReleaseCommit("https://github.com/${u.repo}/releases/download/${u.tag}/$asset")
++            platformReleaseCommit("https://github.com/${u.repo}/releases/download/${u.tag}/$asset")
+                 ?: run { err = "Could not read the release's source commit."; "" }
+         val notes = if (u.appDir.isBlank()) emptyList() else runCatching {
+-            parseNotes(get("https://api.github.com/repos/${u.repo}/commits?path=${u.appDir}&per_page=10"))
+-        }.getOrElse { if (err.isEmpty()) err = "Could not load the release notes: ${it.message ?: it.javaClass.simpleName}"; emptyList() }
++            parseNotes(platformHttpGet("https://api.github.com/repos/${u.repo}/commits?path=${u.appDir}&per_page=10"))
++        }.getOrElse { if (err.isEmpty()) err = "Could not load the release notes: ${it.message ?: it::class.simpleName}"; emptyList() }
+         val date = notes.firstOrNull { latest.isNotBlank() && it.sha.startsWith(latest.take(12)) }?.date.orEmpty()
+         return ReleaseState(latest, date, notes, err).also { cached = it }
+     }
+@@ -58,24 +57,5 @@ public object FleetReleases {
+     }
+ 
+     /** Update: Cloud Store's Phone page (installed apps and their updates); its release page when the Store is not installed. */
+-    public fun openStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
+-        val i = Intent("${decl.storePkg}.OPEN").setPackage(decl.storePkg).putExtra("tab", "phone").putExtra("package", ctx.packageName)
+-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+-        if (decl.storePkg.isNotBlank() && runCatching { ctx.startActivity(i) }.isSuccess) return true
+-        return runCatching {
+-            ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}"))
+-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+-        }.isSuccess
+-    }
+-
+-    private fun get(url: String): String {
+-        val c = URL(url).openConnection() as HttpURLConnection
+-        c.connectTimeout = 8000; c.readTimeout = 10000; c.instanceFollowRedirects = true
+-        c.setRequestProperty("Accept", "application/vnd.github+json")
+-        c.setRequestProperty("User-Agent", "cloud-fleet-configs")
+-        try {
+-            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
+-            return c.inputStream.bufferedReader().use { it.readText() }
+-        } finally { c.disconnect() }
+-    }
++    public fun openStore(ctx: Context, decl: FleetConfigsDecl): Boolean = platformOpenStore(ctx, decl)
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+similarity index 99%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+index c2f69748f3..071bac3239 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.navbarbottom
+ 
++import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
+ import android.content.Context
+ import androidx.compose.animation.core.Animatable
+ import androidx.compose.animation.core.CubicBezierEasing
+@@ -75,7 +76,6 @@ import androidx.compose.ui.semantics.collectionInfo
+ import androidx.compose.ui.semantics.collectionItemInfo
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+@@ -268,7 +268,7 @@ public fun NavBarBottom(
+     ChromeBarVisibility(hidden = hidden) {
+     Box(
+         // the bar exposes its tags as resource ids wherever it is hosted (the runtime nav walk, cloud-android-nav-walk.py, reads them)
+-        modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth()
++        modifier.platformTestTagsAsResourceId().fillMaxWidth()
+             .windowInsetsPadding(bottomNavInsets().only(WindowInsetsSides.Bottom))
+             .padding(bottom = if (clean) tokens.cleanBottomMargin else BottomSpec.BOTTOM_MARGIN, start = BottomSpec.SIDE_GUTTER, end = BottomSpec.SIDE_GUTTER),
+         contentAlignment = Alignment.BottomCenter,
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt
+similarity index 81%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt
+index b82637eb10..abe2139f18 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.navbartop1
+ 
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Box
+@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.size
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.Menu
+ import androidx.compose.material3.Icon
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+@@ -18,7 +17,6 @@ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import com.diegonmarcos.superapp.bottomnav.AppTopBarController
+ import com.diegonmarcos.superapp.bottomnav.AppTopBarLabels
+ import com.diegonmarcos.superapp.bottomnav.navTopRowFill
+@@ -33,7 +31,7 @@ import com.diegonmarcos.superapp.themebg.ThemeColors
+ @Composable
+ public fun NavBarTopCleanRow(colors: ThemeColors, labels: AppTopBarLabels, controller: AppTopBarController, modifier: Modifier = Modifier, leading: (@Composable () -> Unit)? = null) {
+     Row(
+-        modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().height(TopFirstRowSpec.HEIGHT).background(navTopRowFill()).testTag(TopFirstRowTags.ROW),
++        modifier.platformTestTagsAsResourceId().fillMaxWidth().height(TopFirstRowSpec.HEIGHT).background(navTopRowFill()).testTag(TopFirstRowTags.ROW),
+         verticalAlignment = Alignment.CenterVertically,
+     ) {
+         leading?.invoke()
+@@ -41,6 +39,6 @@ public fun NavBarTopCleanRow(colors: ThemeColors, labels: AppTopBarLabels, contr
+             Modifier.size(TopFirstRowSpec.ICON_TARGET).testTag(CleanDrawerTags.MENU)
+                 .clickable(role = Role.Button) { controller.openDrawer() }.semantics { contentDescription = labels.menu },
+             contentAlignment = Alignment.Center,
+-        ) { Icon(Icons.Filled.Menu, contentDescription = null, tint = colors.ink, modifier = Modifier.size(TopFirstRowSpec.ICON)) }
++        ) { Icon(UiIcons.filled("Menu"), contentDescription = null, tint = colors.ink, modifier = Modifier.size(TopFirstRowSpec.ICON)) }
+     }
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
+similarity index 97%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
+index 099406dfdc..2132726939 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.navbartop1
+ 
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.horizontalScroll
+@@ -26,11 +27,6 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.AccountCircle
+-import androidx.compose.material.icons.filled.AutoAwesome
+-import androidx.compose.material.icons.filled.ArrowDropDown
+-import androidx.compose.material.icons.filled.MoreVert
+ import androidx.compose.material3.Surface
+ import androidx.compose.ui.unit.IntOffset
+ import androidx.compose.ui.unit.IntRect
+@@ -63,7 +59,6 @@ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontWeight
+@@ -279,7 +274,7 @@ public fun NavBarTopFirstRow(
+     var open by remember { mutableStateOf(false) }
+     val nav = remember(appName, title, hierarchy, sections, leaf) { titleNav(appName, title, hierarchy, sections, leaf) }
+     Row(
+-        modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().height(TopFirstRowSpec.HEIGHT).testTag(TopFirstRowTags.ROW),
++        modifier.platformTestTagsAsResourceId().fillMaxWidth().height(TopFirstRowSpec.HEIGHT).testTag(TopFirstRowTags.ROW),
+         verticalAlignment = Alignment.CenterVertically,
+     ) {
+         leading?.invoke()
+@@ -299,7 +294,7 @@ public fun NavBarTopFirstRow(
+                     if (onTitleClick != null) {
+                         Text(title, color = colors.onIsland, fontSize = TopFirstRowSpec.TITLE_SP.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start)
+                         Icon(
+-                            Icons.Filled.ArrowDropDown, contentDescription = labels.drawer, tint = colors.onIsland,
++                            UiIcons.filled("ArrowDropDown"), contentDescription = labels.drawer, tint = colors.onIsland,
+                             modifier = Modifier.size(TopFirstRowSpec.ICON).clickable(role = Role.Button) { open = true }.testTag(TopFirstRowTags.MORE),
+                         )
+                     } else {
+@@ -314,7 +309,7 @@ public fun NavBarTopFirstRow(
+                     properties = PopupProperties(focusable = true),
+                 ) {
+                   // The popup is its own window: the runtime nav walk (cloud-android-nav-walk.py) finds the entries by tag.
+-                  Box(Modifier.semantics { testTagsAsResourceId = true }) {
++                  Box(Modifier.platformTestTagsAsResourceId()) {
+                   Surface(
+                     // contentColor: a page's own rows (the `extra` slot) inherit the on-surface ink, never the window's dark default.
+                     color = colors.island, contentColor = NavTokens().dropdownOnSurface, shape = RoundedCornerShape(12.dp), shadowElevation = 8.dp,
+@@ -402,15 +397,15 @@ public fun NavBarTopFirstRow(
+             }
+         }
+         Row(Modifier.width(TopFirstRowSpec.SLOT), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+-            PlainIcon(Icons.Filled.AutoAwesome, labels.ai, TopFirstRowTags.AI, colors, onAi)
++            PlainIcon(UiIcons.filled("AutoAwesome"), labels.ai, TopFirstRowTags.AI, colors, onAi)
+             if (avatar != null) {
+                 Box(
+                     Modifier.size(TopFirstRowSpec.ICON_TARGET).testTag(TopFirstRowTags.PROFILE)
+                         .clickable(role = Role.Button, onClick = onProfile).semantics { contentDescription = labels.account },
+                     contentAlignment = Alignment.Center,
+                 ) { avatar() }
+-            } else PlainIcon(Icons.Filled.AccountCircle, labels.account, TopFirstRowTags.PROFILE, colors, onProfile)
+-            PlainIcon(Icons.Filled.MoreVert, labels.configs, TopFirstRowTags.CONFIGS, colors, onConfigs)
++            } else PlainIcon(UiIcons.filled("AccountCircle"), labels.account, TopFirstRowTags.PROFILE, colors, onProfile)
++            PlainIcon(UiIcons.filled("MoreVert"), labels.configs, TopFirstRowTags.CONFIGS, colors, onConfigs)
+         }
+     }
+ }
+@@ -560,7 +555,7 @@ public fun NavBarTopFirstRowScaffold(
+             onAccount = onAccount,
+             onConfigs = onConfigs,
+             // Every test tag under the scaffold (the bars and the page) is a resource id for UiAutomator: the runtime nav walk reads them.
+-            modifier = modifier.semantics { testTagsAsResourceId = true },
++            modifier = modifier.platformTestTagsAsResourceId(),
+             controller = controller,
+             labels = labels,
+             onAi = onAi,
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt
+similarity index 90%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt
+index 06cd42ed58..c239404d5a 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.navbartop1
+ 
++import com.diegonmarcos.superapp.uiicons.UiIcons
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+@@ -12,12 +13,6 @@ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.AccountCircle
+-import androidx.compose.material.icons.filled.Add
+-import androidx.compose.material.icons.filled.ArrowDropDown
+-import androidx.compose.material.icons.filled.AutoAwesome
+-import androidx.compose.material.icons.filled.Settings
+ import androidx.compose.material3.DropdownMenu
+ import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.Icon
+@@ -104,9 +99,9 @@ public fun ColumnScope.CleanDrawerContent(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             for (a in model.actions) when (a) {
+-                NavQuickAction.Ai -> ActionIcon(Icons.Filled.AutoAwesome, labels.ai, CleanDrawerTags.action(a), rowHeight) { close(); onAi() }
+-                NavQuickAction.Profile -> ActionIcon(Icons.Filled.AccountCircle, labels.account, CleanDrawerTags.action(a), rowHeight) { close(); onProfile() }
+-                NavQuickAction.Settings -> ActionIcon(Icons.Filled.Settings, labels.configs, CleanDrawerTags.action(a), rowHeight) { close(); onConfigs() }
++                NavQuickAction.Ai -> ActionIcon(UiIcons.filled("AutoAwesome"), labels.ai, CleanDrawerTags.action(a), rowHeight) { close(); onAi() }
++                NavQuickAction.Profile -> ActionIcon(UiIcons.filled("AccountCircle"), labels.account, CleanDrawerTags.action(a), rowHeight) { close(); onProfile() }
++                NavQuickAction.Settings -> ActionIcon(UiIcons.filled("Settings"), labels.configs, CleanDrawerTags.action(a), rowHeight) { close(); onConfigs() }
+             }
+         }
+         DrawerRow.AppActions -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(CleanDrawerTags.APP_ACTIONS)) {
+@@ -121,7 +116,7 @@ public fun ColumnScope.CleanDrawerContent(
+                 verticalAlignment = Alignment.CenterVertically,
+                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+             ) {
+-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
++                Icon(UiIcons.filled("Add"), contentDescription = null, modifier = Modifier.size(20.dp))
+                 Text(e.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+             }
+         }
+@@ -172,7 +167,7 @@ private fun UrlBarDropdown(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             Text(face, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
++            Icon(UiIcons.filled("ArrowDropDown"), contentDescription = null)
+         }
+         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+             for (e in entries) DropdownMenuItem(
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt
+similarity index 94%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt
+index cb6ea33302..781e0695b0 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt
+@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.ArrowDropDown
+-import androidx.compose.material.icons.filled.Link
+ import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.Surface
+@@ -35,7 +32,6 @@ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+@@ -93,8 +89,8 @@ public fun UrlUriDropdown(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             Box(Modifier.size(TopFirstRowSpec.ICON_TARGET), contentAlignment = Alignment.Center) {
+-                Icon(Icons.Filled.Link, contentDescription = null, tint = colors.ink, modifier = Modifier.size(TopFirstRowSpec.ICON_RIGHT))
+-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.ink, modifier = Modifier.align(Alignment.BottomEnd).size(TopFirstRowSpec.ICON_RIGHT))
++                Icon(UiIcons.filled("Link"), contentDescription = null, tint = colors.ink, modifier = Modifier.size(TopFirstRowSpec.ICON_RIGHT))
++                Icon(UiIcons.filled("ArrowDropDown"), contentDescription = null, tint = colors.ink, modifier = Modifier.align(Alignment.BottomEnd).size(TopFirstRowSpec.ICON_RIGHT))
+             }
+         }
+         if (open) Popup(
+@@ -102,7 +98,7 @@ public fun UrlUriDropdown(
+             onDismissRequest = { open = false },
+             properties = PopupProperties(focusable = true),
+         ) {
+-            Box(Modifier.semantics { testTagsAsResourceId = true }) {
++            Box(Modifier.platformTestTagsAsResourceId()) {
+                 Surface(
+                     color = colors.island, contentColor = NavTokens().dropdownOnSurface, shape = RoundedCornerShape(12.dp), shadowElevation = 8.dp,
+                     modifier = Modifier.width(TopFirstRowSpec.DROPDOWN_WIDTH).heightIn(max = dropdownMaxHeight(anchor)).testTag(UrlUriTags.DROPDOWN),
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt
+similarity index 99%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt
+index f85caa7fa4..e914a7ed48 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.superapp.navbartop2
+ 
++import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
+ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.core.animateDpAsState
+ import androidx.compose.animation.expandHorizontally
+@@ -49,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.role
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.semantics.testTagsAsResourceId
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextOverflow
+@@ -136,7 +136,7 @@ public fun NavSideMenu(
+     val width by animateDpAsState(if (rail) SideMenuSpec.RAIL_WIDTH else SideMenuSpec.EXPANDED_WIDTH, label = "sidemenu_width")
+     val items = remember(section) { sideMenuItems(section) }
+     // The caller's modifier (and so its tag: DOCK / OVERLAY) sits on a wrapper, so the menu keeps its own MENU tag on the column.
+-    Box(modifier.semantics { testTagsAsResourceId = true }) {
++    Box(modifier.platformTestTagsAsResourceId()) {
+     Column(
+         Modifier.width(width).fillMaxHeight()
+             .padding(start = SideMenuSpec.SIDE, top = SideMenuSpec.SIDE, bottom = SideMenuSpec.SIDE)
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt
+new file mode 100644
+index 0000000000..d5f4e8a65b
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt
+@@ -0,0 +1,266 @@
++package com.diegonmarcos.superapp.fleetconfigs
++
++import android.app.NotificationManager
++import android.content.Context
++import android.content.Intent
++import android.content.pm.ApplicationInfo
++import android.content.pm.PackageInfo
++import android.content.pm.PackageManager
++import android.os.Build
++import android.os.Environment
++import android.os.PowerManager
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.core.app.NotificationManagerCompat
++import androidx.core.graphics.drawable.toBitmap
++import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
++import com.diegonmarcos.superapp.themebg.ThemeColors
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import java.io.File
++import java.net.HttpURLConnection
++import java.net.URL
++
++/*
++ * #2216 the Android side of the Configs platform twins (the browser side: src/wasmJsMain/.../FleetConfigsPlatformWasm.kt). Every body here is the
++ * code the Configs pages ran before they moved to src/commonMain, moved verbatim: the APK reads the same device state and opens the same
++ * settings screens. G7 (cloud-android-web-parity-guard.py) holds the two files to the same signatures.
++ */
++
++/** A write the Configs registries make from any thread: under the JVM monitor of [lock]. */
++internal fun <T> platformLocked(lock: Any, block: () -> T): T = synchronized(lock, block)
++
++/** FLEET_CONFIGS_B64 and the other baked blobs: java.util.Base64, as before. */
++internal fun platformBase64Decode(b64: String): ByteArray = java.util.Base64.getDecoder().decode(b64)
++
++/** "1.5" of human(): String.format with Locale.ROOT, as before. */
++internal fun platformFixed1(v: Double): String = String.format(java.util.Locale.ROOT, "%.1f", v)
++
++internal fun packageInfo(ctx: Context): PackageInfo? =
++    runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS) }.getOrNull()
++
++internal fun requested(ctx: Context): List<String> = packageInfo(ctx)?.requestedPermissions?.toList().orEmpty()
++
++/** "1.4.0 (12)": the declared version, or for a fork without android.* the installed package's. */
++internal fun platformInstalledVersion(ctx: Context, decl: FleetConfigsDecl): String {
++    val pi = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
++    val name = decl.version.ifBlank { pi?.versionName.orEmpty() }.ifBlank { "?" }
++    @Suppress("DEPRECATION") val code = if (decl.versionCode > 0) decl.versionCode.toLong()
++        else if (pi == null) 0L else if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
++    return if (code > 0) "$name ($code)" else name
++}
++
++
++/** Opens a fleet app; when it is not installed, the fleet's release page (where Cloud Store itself installs from). */
++internal fun platformLaunchApp(ctx: Context, pkg: String) {
++    val launch = if (pkg.isBlank()) null else ctx.packageManager.getLaunchIntentForPackage(pkg)
++    if (launch != null) open(ctx, launch) else open(ctx, "https://github.com/diegonmarcos/cloudy-u-android/releases/latest")
++}
++
++
++internal fun dirSize(f: File?): Long {
++    if (f == null || !f.exists()) return 0L
++    var total = 0L
++    var seen = 0
++    f.walkTopDown().onEnter { !java.nio.file.Files.isSymbolicLink(it.toPath()) }.forEach {
++        if (it.isFile) total += it.length()
++        if (++seen > 200_000) return total
++    }
++    return total
++}
++
++
++/** GeneralState's battery word for this app (General > Battery); blank when the getter fails. */
++internal fun platformBatteryState(ctx: Context): String =
++    runCatching {
++            GeneralState.battery((ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName))
++        }.getOrDefault("")
++
++/** GeneralState's notifications words (General > Notifications); blank when the getter fails. */
++internal fun platformNotificationsState(ctx: Context): String =
++    runCatching {
++            val ch = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels
++            GeneralState.notifications(NotificationManagerCompat.from(ctx).areNotificationsEnabled(), ch.size, ch.count { it.importance != NotificationManager.IMPORTANCE_NONE })
++        }.getOrDefault("")
++
++/** The language tag the app runs in, or the system default's tag (GeneralState.language). */
++internal fun platformLanguageTag(ctx: Context): String {
++    val app = if (android.os.Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
++    return if (app.isNotBlank()) app else ctx.resources.configuration.locales[0].toLanguageTag()
++}
++/** Update: Cloud Store's Phone page (installed apps and their updates); its release page when the Store is not installed. */
++internal fun platformOpenStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
++    val i = Intent("${decl.storePkg}.OPEN").setPackage(decl.storePkg).putExtra("tab", "phone").putExtra("package", ctx.packageName)
++        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++    if (decl.storePkg.isNotBlank() && runCatching { ctx.startActivity(i) }.isSuccess) return true
++    return runCatching {
++        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}"))
++            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++    }.isSuccess
++}
++
++/** The GitHub REST read of the release notes (blocking: run on the IO dispatcher by [platformHttpGet]). */
++private fun releasesGet(url: String): String {
++    val c = URL(url).openConnection() as HttpURLConnection
++    c.connectTimeout = 8000; c.readTimeout = 10000; c.instanceFollowRedirects = true
++    c.setRequestProperty("Accept", "application/vnd.github+json")
++    c.setRequestProperty("User-Agent", "cloud-fleet-configs")
++    try {
++        if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
++        return c.inputStream.bufferedReader().use { it.readText() }
++    } finally { c.disconnect() }
++}
++
++// ── the sections of Configs > General that read and open the phone's own settings (moved verbatim from FleetConfigsPages.kt) ──
++
++@Composable
++internal fun platformPermsSection(c: ThemeColors, tick: Int) {
++    val ctx = LocalContext.current
++    // #1360 the ONE shared section (libs:perms): every grant this app declares in build.json::perms (its own and its
++    // helper apps'), live state, Grant / Open per row and Grant all. Never a second list here.
++    // #1372 the lib draws the install-time grants too (Granted at install), so no count line here.
++    com.diegonmarcos.superapp.perms.AppPermsSection(tick, com.diegonmarcos.superapp.perms.PermsStyle(ink = c.ink, dim = c.inkDim, accent = c.accent))
++    ActionButton("App info", c, "fleetcfg_open_perms") { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
++}
++
++@Composable
++internal fun platformBatterySection(c: ThemeColors, tick: Int) {
++    val ctx = LocalContext.current
++    val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
++    val unrestricted = remember(tick) { pm.isIgnoringBatteryOptimizations(ctx.packageName) }
++    StatusRow(if (unrestricted) "Unrestricted: not battery optimised" else "Battery optimised: Android may stop background work", unrestricted, c)
++    if (Build.VERSION.SDK_INT >= 28) {
++        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
++        val restricted = remember(tick) { am.isBackgroundRestricted }
++        StatusRow(if (restricted) "Background use restricted" else "Background use allowed", !restricted, c)
++    }
++    ActionButton(if (unrestricted) "Battery settings" else "Allow unrestricted battery", c, "fleetcfg_open_battery") {
++        // #1360 the exemption request (package-scoped when the manifest allows it) and its fallbacks live in libs:perms.
++        com.diegonmarcos.superapp.perms.Perms.catalogue(ctx).byId("battery_opt")?.let { com.diegonmarcos.superapp.perms.PermsSettings.open(ctx, it) }
++    }
++}
++
++@Composable
++internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
++    val ctx = LocalContext.current
++    KeyValue("App data", if (sizes.first < 0) "…" else human(sizes.first), c)
++    KeyValue("Cache", if (sizes.second < 0) "…" else human(sizes.second), c)
++    val backup = (ctx.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP) != 0
++    StatusRow(if (backup) "Android backup allowed" else "Android backup off for this app", backup, c)
++    Text("Settings and app state are part of the phone profile Cloud Account backs up to, and restores from, the private vault repository.",
++        color = c.inkDim, fontSize = 10.sp)
++    if (requested(ctx).contains("android.permission.MANAGE_EXTERNAL_STORAGE") && Build.VERSION.SDK_INT >= 30) {
++        val all = remember(tick) { runCatching { Environment.isExternalStorageManager() }.getOrDefault(false) }   // a JVM screenshot host has no volume list
++        StatusRow("All-files access", all, c)
++        if (!all) ActionButton("Allow all-files access", c, "fleetcfg_open_allfiles") {
++            com.diegonmarcos.superapp.perms.Perms.catalogue(ctx).byId("all_files")?.let { com.diegonmarcos.superapp.perms.PermsSettings.open(ctx, it) }
++        }
++    }
++    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++        ActionButton("Clear cache", c, "fleetcfg_clear_cache") {
++            ctx.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
++            ctx.externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
++            onCleared()
++        }
++        ActionButton("Storage settings", c, "fleetcfg_open_storage") { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
++    }
++}
++
++@Composable
++internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
++    val ctx = LocalContext.current
++    val on = remember(tick) { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
++    val channels = remember(tick) { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels }
++    StatusRow(if (on) "Notifications allowed" else "Notifications blocked", on, c)
++    if (channels.isEmpty()) Text("No notification channel created yet.", color = c.inkDim, fontSize = 10.sp)
++    channels.forEach { ch -> StatusRow(ch.name.toString(), ch.importance != NotificationManager.IMPORTANCE_NONE, c) }
++    ActionButton("Notification settings", c, "fleetcfg_open_notifications") {
++        com.diegonmarcos.superapp.perms.PermsPages.open(ctx, com.diegonmarcos.superapp.perms.PermsPages.notificationsIntent(ctx.packageName))
++    }
++}
++
++@Composable
++internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
++    val ctx = LocalContext.current
++    val current = remember(tick) {
++        val app = if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
++        if (app.isNotBlank()) app else "System default (" + ctx.resources.configuration.locales[0].displayName + ")"
++    }
++    KeyValue("App language", current, c)
++    ActionButton("Change language", c, "fleetcfg_open_language") {
++        com.diegonmarcos.superapp.perms.PermsPages.open(ctx, com.diegonmarcos.superapp.perms.PermsPages.languageIntent(ctx.packageName))
++    }
++}
++
++// ── About ───────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** The launcher icon of this app, as the About header draws it. */
++@Composable
++internal fun platformAppIcon(): ImageBitmap? {
++    val ctx = LocalContext.current
++    return remember(ctx) { runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }.getOrNull() }
++}
++
++/** The app's label when its declaration names none (a fork). */
++internal fun platformAppLabel(ctx: Context): String = ctx.applicationInfo.loadLabel(ctx.packageManager).toString()
++
++/** When this package was last installed or updated ("yyyy-MM-dd HH:mm"), or null. */
++internal fun platformInstalledAt(ctx: Context): String? =
++    runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
++        ?.let { pi -> java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date(pi.lastUpdateTime)) }
++
++/** About > Support and debug: the system App info screen of this app (libs:perms builds the intent). */
++@Composable
++internal fun platformAppInfoAction(c: ThemeColors, tag: String) {
++    val ctx = LocalContext.current
++    ActionButton("App info", c, tag) { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
++}
++
++// ── General ─────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** App data and cache sizes for General > Storage, re-read after Clear cache ([cleared]); -1 while reading. */
++@Composable
++internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
++    val ctx = LocalContext.current
++    val sizes by produceState(Pair(-1L, -1L), cleared) {
++        value = withContext(Dispatchers.IO) { Pair(dirSize(File(ctx.applicationInfo.dataDir)), dirSize(ctx.cacheDir) + dirSize(ctx.externalCacheDir)) }
++    }
++    return sizes
++}
++
++/** (granted, applicable) of the grants this app declares (libs:perms), for General's Perms state. */
++@Composable
++internal fun platformPermsCounts(tick: Int): Pair<Int, Int> {
++    val perms = com.diegonmarcos.superapp.perms.rememberAppPerms(tick)
++    val granted = perms.items.count { it.state == com.diegonmarcos.superapp.perms.PermState.GRANTED }
++    val total = perms.items.count { it.state != com.diegonmarcos.superapp.perms.PermState.NOT_APPLICABLE }
++    return granted to total
++}
++
++/** Configs > Cache & Data (#2031): Android's storage figures, the app's folders, its WebView site storage (FleetCachePage). */
++@Composable
++internal fun platformCachePage(dark: Boolean) {
++    FleetCachePage(dark)
++}
++
++// ── Update ──────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** The ABIs this phone runs, best first: which release asset is "this app" (decl.update.asset). */
++internal fun platformSupportedAbis(): List<String> = Build.SUPPORTED_ABIS.toList()
++
++/** The build commit of the published APK (its .source sidecar, BuiltFrom the one reader), off the main thread. */
++internal suspend fun platformReleaseCommit(url: String): String? = withContext(Dispatchers.IO) { BuiltFrom.fetchReleaseCommit(url) }
++
++/** A GitHub REST read (the release notes), off the main thread. */
++internal suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
++
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt
+new file mode 100644
+index 0000000000..d303f6f946
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt
+@@ -0,0 +1,181 @@
++@file:OptIn(ExperimentalEncodingApi::class)
++
++package com.diegonmarcos.superapp.fleetconfigs
++
++import android.content.Context
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.graphics.ImageBitmap
++import com.diegonmarcos.fleet.platform.FleetFmt
++import com.diegonmarcos.fleet.platform.FleetPlatform
++import com.diegonmarcos.fleet.platform.KitUnavailable
++import com.diegonmarcos.fleet.platform.get
++import com.diegonmarcos.superapp.themebg.ThemeColors
++import kotlinx.browser.document
++import kotlinx.coroutines.await
++import kotlinx.coroutines.launch
++import kotlin.io.encoding.Base64
++import kotlin.io.encoding.ExperimentalEncodingApi
++import kotlin.js.JsString
++import kotlin.js.Promise
++
++/*
++ * #2216 the browser side of the Configs platform twins (the Android side: src/main/.../FleetConfigsPlatformAndroid.kt; G7 holds the signatures equal).
++ * What a browser really has is read from the browser (the language, the notification permission, the site's storage use, the release over fetch);
++ * what exists only on the phone (Android's permission grants, battery optimisation, the app's data folders and backup flag, its Cache & Data
++ * figures, the system App info screen) draws the ONE shared KitUnavailable with the reason declared in [FleetConfigsWebUnavailable].
++ */
++
++/** The Configs sections a browser cannot have, and why: the declaration the wasm twins draw (KitUnavailable). */
++internal object FleetConfigsWebUnavailable {
++    const val PERMS = "Android permission grants belong to the installed app on the phone; a browser page holds none."
++    const val BATTERY = "Battery optimisation is an Android setting of the installed app; a browser page has no battery policy."
++    const val STORAGE = "App data, cache and Android backup are the installed app's folders on the phone; the browser keeps only this site's storage."
++    const val CACHE = "Cache & Data measures the installed app's folders and WebView storage on the phone (Android's storage figures)."
++}
++
++/** One thread in a browser page: the write needs no monitor. */
++internal fun <T> platformLocked(lock: Any, block: () -> T): T = block()
++
++/** The baked blobs: kotlin.io.encoding.Base64 (the standard alphabet java.util.Base64.getDecoder reads). */
++internal fun platformBase64Decode(b64: String): ByteArray = Base64.decode(b64)
++
++/** "%.1f" in the root locale: libs:platform's FleetFmt.fixed (half up, as String.format). */
++internal fun platformFixed1(v: Double): String = FleetFmt.fixed(v, 1)
++
++/** The declared version: a browser page has no installed package to ask (a fork's page shows "?"). */
++internal fun platformInstalledVersion(ctx: Context, decl: FleetConfigsDecl): String {
++    val name = decl.version.ifBlank { "?" }
++    val code = decl.versionCode.toLong()
++    return if (code > 0) "$name ($code)" else name
++}
++
++/** A fleet app is not installed in a browser: the fleet's release page, where the APK's own fallback goes too. */
++internal fun platformLaunchApp(ctx: Context, pkg: String) {
++    open(ctx, "https://github.com/diegonmarcos/cloudy-u-android/releases/latest")
++}
++
++/** No battery policy in a browser: no state word (the section draws its KitUnavailable). */
++internal fun platformBatteryState(ctx: Context): String = ""
++
++@JsFun("() => (typeof Notification === 'undefined') ? 'unsupported' : Notification.permission")
++private external fun jsNotificationPermission(): String
++
++@JsFun("() => (typeof Notification === 'undefined') ? Promise.resolve('unsupported') : Notification.requestPermission()")
++private external fun jsRequestNotifications(): Promise<JsString>
++
++@JsFun("() => navigator.language || ''")
++private external fun jsLanguage(): String
++
++@JsFun("() => (navigator.storage && navigator.storage.estimate) ? navigator.storage.estimate().then(e => String(e.usage || 0)) : Promise.resolve('-1')")
++private external fun jsStorageUsage(): Promise<JsString>
++
++/** The browser's notification permission for this page, in GeneralState's words (no channels on the web). */
++internal fun platformNotificationsState(ctx: Context): String = GeneralState.notifications(jsNotificationPermission() == "granted", 0, 0)
++
++/** The page's language: the browser's. */
++internal fun platformLanguageTag(ctx: Context): String = jsLanguage()
++
++/** Update: Cloud Store is the phone's app store; the page opens the release page the Store installs from (the APK's own fallback). */
++internal fun platformOpenStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
++    open(ctx, "https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}")
++    return true
++}
++
++// ── the sections of Configs > General ──────────────────────────────────────────────────────────────────────────
++
++@Composable
++internal fun platformPermsSection(c: ThemeColors, tick: Int) {
++    KitUnavailable(null, FleetConfigsWebUnavailable.PERMS)
++}
++
++@Composable
++internal fun platformBatterySection(c: ThemeColors, tick: Int) {
++    KitUnavailable(null, FleetConfigsWebUnavailable.BATTERY)
++}
++
++@Composable
++internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
++    KeyValue("Site storage", if (sizes.first < 0) "…" else human(sizes.first), c)
++    KitUnavailable(null, FleetConfigsWebUnavailable.STORAGE)
++}
++
++@Composable
++internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
++    val scope = rememberCoroutineScope()
++    var asked by remember { mutableIntStateOf(0) }
++    val perm = remember(tick, asked) { jsNotificationPermission() }
++    StatusRow(
++        when (perm) { "granted" -> "Notifications allowed"; "unsupported" -> "This browser has no notifications"; else -> "Notifications blocked" },
++        perm == "granted", c,
++    )
++    if (perm == "default") ActionButton("Allow notifications", c, "fleetcfg_open_notifications") {
++        scope.launch { runCatching { jsRequestNotifications().await<JsString>() }; asked++ }
++    }
++}
++
++@Composable
++internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
++    KeyValue("App language", "Browser default (" + jsLanguage().ifBlank { "unknown" } + ")", c)
++    Body("The page follows the browser's language settings.", c)
++}
++
++// ── About ───────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** The launcher icon is the installed app's: a page draws its header without it. */
++@Composable
++internal fun platformAppIcon(): ImageBitmap? = null
++
++/** The page's own title (the generated host's index.html names the app). */
++internal fun platformAppLabel(ctx: Context): String = document.title
++
++/** A page is not installed: no install time. */
++internal fun platformInstalledAt(ctx: Context): String? = null
++
++/** No system App info screen in a browser: nothing to open. */
++@Composable
++internal fun platformAppInfoAction(c: ThemeColors, tag: String) {}
++
++// ── General ─────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** This site's storage use (navigator.storage.estimate), and no separate cache figure (-1: not measured). */
++@Composable
++internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
++    val sizes by produceState(Pair(-1L, -1L), cleared) {
++        value = Pair(runCatching { jsStorageUsage().await<JsString>().toString().toLong() }.getOrDefault(-1L), -1L)
++    }
++    return sizes
++}
++
++/** No Android grants on a page: none declared here (the Perms tab draws its KitUnavailable). */
++@Composable
++internal fun platformPermsCounts(tick: Int): Pair<Int, Int> = 0 to 0
++
++/** Configs > Cache & Data: Android's storage figures of the installed app. */
++@Composable
++internal fun platformCachePage(dark: Boolean) {
++    KitUnavailable("Cache & Data", FleetConfigsWebUnavailable.CACHE)
++}
++
++// ── Update ──────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** The phone build the fleet publishes first (arm64-v8a): the release asset whose commit the page compares. */
++internal fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
++
++/** The `.source` sidecar of the release asset over fetch; line 2 is the commit (BuiltFrom.commitFromSidecar's rule). Null on any failure. */
++internal suspend fun platformReleaseCommit(url: String): String? = runCatching {
++    val r = FleetPlatform.current.http.get("$url.source")
++    if (!r.ok) null else r.body.lines().getOrNull(1)?.trim()?.lowercase()?.takeIf { Regex("^[0-9a-f]{40}$").matches(it) }
++}.getOrNull()
++
++/** A GitHub REST read over fetch. */
++internal suspend fun platformHttpGet(url: String): String {
++    val r = FleetPlatform.current.http.get(url, accept = "application/vnd.github+json")
++    if (!r.ok) error("HTTP ${r.code}")
++    return r.body
++}
+diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
+similarity index 100%
+rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
+rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
+index daeefa1245..5ff3387615 100644
+--- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
+@@ -15,4 +15,10 @@ object ShimHost {
+ 
+     /** The app's assets (debug + main source sets, as the published debug APK packs them), path -> bytes; preloaded by the host. */
+     val assets = HashMap<String, ByteArray>()
++
++    /**
++     * The host app's BuildConfig String fields by name, installed by the generated host: what Android code reads of the HOST app's BuildConfig by
++     * reflection (`Class.forName("<pkg>.BuildConfig")`, e.g. libs:bottomnav's UrlUriBuildConfig) its browser twin reads here.
++     */
++    val buildConfig = HashMap<String, String>()
+ }
+diff --git a/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts b/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
+index c9dcc2ce1f..9c033a655c 100644
+--- a/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
++++ b/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
+@@ -4,7 +4,11 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+ // fleet-ui: the wasm compile of every shared lib's pure-Compose sources. The lib list is data:
+ // ab_cloud-libs-shared/web/web.json::libs. Each entry <lib> contributes
+ // ../libs/<lib>/src/commonMain/kotlin to wasmJsMain, the same directory the Android lib
+-// build adds with `android.sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'`.
++// build adds with `android.sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'`, and its
++// src/wasmJsMain/kotlin (#2216: the browser twins of the lib's platform*() seams sit next to the lib).
++// #2216 a lib's commonMain may name what the generated web root provides (the android-shim's names, the lib's own R and BuildConfig): this
++// build compiles the same android-shim and libs:platform, and generates R / BuildConfig for its libs with the generator the app roots use
++// (1_cicd/src/scripts/cloud-android-web-root.py libgen), so a lib reads the same on every wasm root.
+ plugins {
+     alias(libs.plugins.kotlin.multiplatform)
+     alias(libs.plugins.kotlin.compose)
+@@ -16,6 +20,20 @@ group = "com.diegonmarcos.fleet"
+ @Suppress("UNCHECKED_CAST")
+ val webLibs: List<String> = (JsonSlurper().parse(file("../web.json")) as Map<String, Any?>)["libs"] as List<String>
+ 
++// R, the resource table and each lib's BuildConfig of the web.json libs, generated (never committed) before the compile.
++val libGenDir = layout.buildDirectory.dir("generated/libgen/kotlin")
++val repoRoot = rootDir.resolve("../..").canonicalFile
++val libGen = tasks.register<Exec>("fleetLibGen") {
++    val libDirs = webLibs.map { "ab_cloud-libs-shared/libs/$it" }
++    inputs.files(webLibs.map { fileTree("../../libs/$it") { include("build.gradle", "src/main/res/**", "src/commonMain/**", "src/wasmJsMain/**") } })
++    inputs.file("../../../1_cicd/src/scripts/cloud-android-web-root.py")
++    inputs.file("../../../1_cicd/src/scripts/cloud_android_fleet_configs.py")
++    inputs.file("../web-root/buildconfig.json")
++    outputs.dir(libGenDir)
++    workingDir = repoRoot
++    commandLine(listOf("python3", "1_cicd/src/scripts/cloud-android-web-root.py", "libgen", libGenDir.get().asFile.absolutePath) + libDirs)
++}
++
+ kotlin {
+     @OptIn(ExperimentalWasmDsl::class)
+     wasmJs {
+@@ -28,7 +46,16 @@ kotlin {
+         // functions the platform defines (libs/<lib>/src/commonMain/.../NavPlatform.kt names them,
+         // src/wasmJsMain/ here defines them), and common code may not see a platform declaration.
+         wasmJsMain {
+-            webLibs.forEach { kotlin.srcDir("../../libs/$it/src/commonMain/kotlin") }
++            webLibs.forEach { lib ->
++                kotlin.srcDir("../../libs/$lib/src/commonMain/kotlin")
++                if (file("../../libs/$lib/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../../libs/$lib/src/wasmJsMain/kotlin")
++            }
++            if ("platform" !in webLibs) {
++                kotlin.srcDir("../../libs/platform/src/commonMain/kotlin")
++                kotlin.srcDir("../../libs/platform/src/wasmJsMain/kotlin")
++            }
++            kotlin.srcDir("../android-shim/src/wasmJsMain/kotlin")
++            kotlin.srcDir(libGen)
+         }
+         commonMain {
+             dependencies {
+diff --git a/ab_cloud-libs-shared/web/web-root/Main.kt.in b/ab_cloud-libs-shared/web/web-root/Main.kt.in
+index ffe9490cab..71fa61ff30 100644
+--- a/ab_cloud-libs-shared/web/web-root/Main.kt.in
++++ b/ab_cloud-libs-shared/web/web-root/Main.kt.in
+@@ -46,6 +46,7 @@ private fun startRoute(): String? = window.location.hash.removePrefix("#").takeI
+ 
+ fun main() {
+     ShimResources.install(GeneratedResources, "@APP_PACKAGE@")
++    installBuildConfig()
+     MainScope().launch {
+         val bundle = Json.parseToJsonElement(Res.readBytes("files/app-bundle.json").decodeToString()).jsonObject
+         val docs = bundle["docs"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }
+diff --git a/ab_cloud-libs-shared/web/web-root/buildconfig.json b/ab_cloud-libs-shared/web/web-root/buildconfig.json
+index d300e53173..e125405a50 100644
+--- a/ab_cloud-libs-shared/web/web-root/buildconfig.json
++++ b/ab_cloud-libs-shared/web/web-root/buildconfig.json
+@@ -1,5 +1,5 @@
+ {
+-  "_doc": "#2216 S3 how the generated web root derives each BuildConfig field an app's gradle declares (buildConfigField \"<type>\", \"<NAME>\", ...), from the SAME inputs the Android build reads. cloud-android-web-root.py refuses a field that is not listed here (a new field is declared once here, for the whole fleet, never per app) and a field whose source is under a fleet-private path (1_cicd/src/data/fleet-private-paths.json, guard G6): the wasm is served from public Pages. from: build_json (a path into <app>/build.json; encode json_b64 = base-64 of the compact JSON, csv = comma-joined list, string = the value as text), git_short_sha, build_timestamp, version_name, version_code. The standard fields (DEBUG, APPLICATION_ID, BUILD_TYPE, VERSION_CODE, VERSION_NAME) are always generated.",
++  "_doc": "#2216 S3 how the generated web root derives each BuildConfig field an app's gradle declares (buildConfigField \"<type>\", \"<NAME>\", ...), from the SAME inputs the Android build reads. cloud-android-web-root.py refuses a field that is not listed here (a new field is declared once here, for the whole fleet, never per app) and a field whose source is under a fleet-private path (1_cicd/src/data/fleet-private-paths.json, guard G6): the wasm is served from public Pages. from: build_json (a path into <app>/build.json; encode json_b64 = base-64 of the compact JSON, csv = comma-joined list, string = the value as text), git_short_sha, build_timestamp, version_name, version_code (app module only), fleet_configs (libs:ui-nav-bars: the consuming app's Configs declaration as libs/ui-nav-bars/fleet-configs.gradle derives it, public inputs only: 1_cicd/src/scripts/cloud_android_fleet_configs.py). A lib's own BuildConfig is generated the same way when its shared sources name it (DEBUG, LIBRARY_PACKAGE_NAME, BUILD_TYPE and its declared fields). The standard fields (DEBUG, APPLICATION_ID, BUILD_TYPE, VERSION_CODE, VERSION_NAME) are always generated.",
+   "fields": {
+     "GIT_SHORT_SHA": {"from": "git_short_sha"},
+     "BUILD_TIMESTAMP": {"from": "build_timestamp"},
+@@ -7,6 +7,7 @@
+     "LOG_SINK_STREAM": {"from": "build_json", "path": "diagnostics.log_sink_stream", "encode": "string", "default_path": "name"},
+     "UI_SECTIONS_B64": {"from": "build_json", "path": "ui.sections", "encode": "json_b64"},
+     "UI_BOTTOM_NAV": {"from": "build_json", "path": "ui.bottom_nav", "encode": "csv"},
+-    "UI_DEFAULT_SECTION": {"from": "build_json", "path": "ui.default_section", "encode": "string", "default_path": "ui.bottom_nav.0"}
++    "UI_DEFAULT_SECTION": {"from": "build_json", "path": "ui.default_section", "encode": "string", "default_path": "ui.bottom_nav.0"},
++    "FLEET_CONFIGS_B64": {"from": "fleet_configs"}
+   }
+ }
+diff --git a/ab_cloud-libs-shared/web/web-root/fixture/build.json b/ab_cloud-libs-shared/web/web-root/fixture/build.json
+index 747b10b707..6f262c969d 100644
+--- a/ab_cloud-libs-shared/web/web-root/fixture/build.json
++++ b/ab_cloud-libs-shared/web/web-root/fixture/build.json
+@@ -2,9 +2,68 @@
+   "_doc": "#2216 the generated web root's own proof: a fixture app (never shipped, no APK) whose AppRoot names every kind of Android name the android-shim provides and every generated input (R of strings, plurals, colors, dimens, a gradient vector drawable; BuildConfig fields; resValue; an asset). wasm-platform-compile.yml renders it with 1_cicd/src/scripts/cloud-android-web-root.py and compiles it, so a change to the shim, libs:platform, the template or the generator is proven before any app's wasm depends on it.",
+   "name": "web-root-fixture",
+   "display_name": "Web Root Fixture",
+-  "android": {"application_id": "com.diegonmarcos.webrootfixture", "version_name": "0.1.0-dev"},
+-  "diagnostics": {"log_sink_url": "", "log_sink_stream": "web-root-fixture"},
+-  "web": {"kind": "wasm", "shared": true, "entry": "com.diegonmarcos.webrootfixture.AppRoot", "docs": {"ui": "build.json::ui"}},
+-  "modules": {"app": {"type": "application", "depends_on": []}},
+-  "ui": {"bottom_nav": ["main"], "default_section": "main", "sections": [{"id": "main", "label": "Main", "icon": "home", "pages": [{"id": "home", "label": "Home", "icon": "home"}]}]}
++  "android": {
++    "application_id": "com.diegonmarcos.webrootfixture",
++    "version_name": "0.1.0-dev"
++  },
++  "diagnostics": {
++    "log_sink_url": "",
++    "log_sink_stream": "web-root-fixture"
++  },
++  "web": {
++    "kind": "wasm",
++    "shared": true,
++    "entry": "com.diegonmarcos.webrootfixture.AppRoot",
++    "docs": {
++      "ui": "build.json::ui"
++    }
++  },
++  "modules": {
++    "app": {
++      "type": "application",
++      "depends_on": [
++        "libs:ui-nav-bars",
++        "libs:bottomnav",
++        "libs:ui-icons",
++        "libs:theme-background"
++      ]
++    },
++    "_doc": "#2216 L1 the fixture compiles the shared chrome libs as an app that links them does (their src/commonMain + src/wasmJsMain, R and BuildConfig): the wasm side of every lib batch is proven here before the push that ships it.",
++    "libs:ui-nav-bars": {
++      "dir": "../../../libs/ui-nav-bars",
++      "type": "library"
++    },
++    "libs:bottomnav": {
++      "dir": "../../../libs/bottomnav",
++      "type": "library"
++    },
++    "libs:ui-icons": {
++      "dir": "../../../libs/ui-icons",
++      "type": "library"
++    },
++    "libs:theme-background": {
++      "dir": "../../../libs/theme-background",
++      "type": "library"
++    }
++  },
++  "ui": {
++    "bottom_nav": [
++      "main"
++    ],
++    "default_section": "main",
++    "sections": [
++      {
++        "id": "main",
++        "label": "Main",
++        "icon": "home",
++        "pages": [
++          {
++            "id": "home",
++            "label": "Home",
++            "icon": "home"
++          }
++        ]
++      }
++    ]
++  }
+ }
