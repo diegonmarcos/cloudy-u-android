@@ -20,6 +20,13 @@ interface Http {
 
     /** [body] null = GET. Throws on a transport failure (no route, timeout, TLS). */
     fun send(url: String, token: String?, body: String?, timeoutMs: Int): Response
+
+    /**
+     * #2217 the same call with extra request [headers] (the C3 ML Routing gateway's X-C3-Service attribution). A
+     * transport that cannot carry headers keeps its [send]; [UrlHttp] sends them. [token] null = no Authorization.
+     */
+    fun sendWith(url: String, token: String?, body: String?, timeoutMs: Int, headers: Map<String, String>): Response =
+        send(url, token, body, timeoutMs)
 }
 
 /**
@@ -29,12 +36,16 @@ interface Http {
 interface EngineKeyedHttp : Http
 
 object UrlHttp : Http {
-    override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response {
+    override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response =
+        sendWith(url, token, body, timeoutMs, emptyMap())
+
+    override fun sendWith(url: String, token: String?, body: String?, timeoutMs: Int, headers: Map<String, String>): Http.Response {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = timeoutMs
             c.readTimeout = timeoutMs
             c.setRequestProperty("Accept", "application/json")
+            for ((k, v) in headers) c.setRequestProperty(k, v)
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
                 c.requestMethod = "POST"

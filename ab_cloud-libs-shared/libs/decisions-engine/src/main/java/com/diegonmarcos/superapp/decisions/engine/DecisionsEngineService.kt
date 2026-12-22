@@ -26,6 +26,8 @@ import java.io.InputStream
  * #1801 CONTRACT 3: relay (an app's own request body to a declared provider endpoint, the key added here) and keys
  * (which keys are held: presence and last four characters, never a key), and import (the one-time migration of a
  * former reader's own copy into the key book; the engine's key wins).
+ * #2217 CONTRACT 4: a relay use tries its declared providers in order (the C3 ML Routing gateway first, keyless on its
+ * mesh name, with the use's X-C3-Service); the answer and the journal line name the provider that served the call.
  *
  * A PUBLISHED CONTRACT: [methodNames] may only grow; an answer that changes shape ships under a new method
  * name and a higher CONTRACT in the manifest.

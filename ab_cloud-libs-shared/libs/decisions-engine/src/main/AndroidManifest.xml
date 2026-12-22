@@ -10,12 +10,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <application>
+    <!-- #2217 network_security_config: https everywhere; cleartext only for the C3 ML Routing gateway's mesh name. -->
+    <application android:networkSecurityConfig="@xml/network_security_config">
         <!-- Guarded by the constellation's signature-level permission: only APKs signed
              with the Cloud key can bind it. The action is how the handshaking client FINDS
              the service, and CONTRACT is the version it reads through PackageManager
              before binding. #1799 contract 2 adds image (a picture and a prompt in, a picture out).
-             #1801 contract 3 adds relay (an app's own provider request, the key added here) and keys. -->
+             #1801 contract 3 adds relay (an app's own provider request, the key added here) and keys.
+             #2217 contract 4: a relay use tries its providers in order (the C3 ML Routing gateway first). -->
         <service
             android:name="com.diegonmarcos.superapp.decisions.engine.DecisionsEngineService"
             android:exported="true"
@@ -25,7 +27,7 @@
             </intent-filter>
             <meta-data
                 android:name="com.diegonmarcos.cloud.engine.CONTRACT"
-                android:value="3" />
+                android:value="4" />
         </service>
 
         <!-- #1801 the AI keys screen: the one place the fleet's provider keys are entered, revealed or cleared,

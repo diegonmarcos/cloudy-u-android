@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2217 Cloud-Lib-Decisions-Engine: HTTPS everywhere except the C3 ML Routing gateway on the WireGuard mesh (the relay
+     provider c3ml, keyless, http on its mesh name: WireGuard encrypts the hop). The provider keys only ever travel over
+     https (RelayProvider.addressOk refuses a keyed provider on http). The mesh host is generated from
+     aa_cloud-superapp/data/fleet-endpoints.json by 1_cicd/src/scripts/cloud-android-fleet-nsc.py (fleet-nsc.json). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">c3-ml-routing-api.mesh.diegonmarcos.com</domain>
+        <!-- END fleet-mesh-cleartext -->
+    </domain-config>
+</network-security-config>

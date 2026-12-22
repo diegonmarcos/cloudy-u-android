@@ -154,7 +154,7 @@ class DispatcherTest {
         assertTrue(u.getBoolean("consent"))
         assertFalse(JSONObject(di.status(self)).getJSONObject("image").getJSONObject("uses").getJSONObject("canvas_enhance").getBoolean("allowed_for_app"))
         assertFalse(JSONObject(d.status(canvas)).has("image"))
-        assertEquals(3, s.getInt("contract"))
+        assertEquals(4, s.getInt("contract"))
     }
 
     @Test fun theManifestDeclaresTheContractThePolicyServes() {

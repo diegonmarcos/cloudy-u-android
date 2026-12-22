@@ -15,6 +15,17 @@
     "health": "/health"
    },
    {
+     "id": "c3-ml-routing-api",
+     "kind": "ai",
+     "source": "cloudy-u-containers/infra-ai_c3-ml-routing-api/build.json",
+     "_doc": "#2217 the C3 ML Routing gateway (Rust, WireGuard-only on oci-apps): OpenAI-compatible POST /v1/chat/completions (SSE), POST /v1/decisions, GET /v1/key and GET /v1/models in OpenRouter's shapes, POST /v1/route to the local tiny experts, POST /v1/train. Every call names X-C3-Service (a declared service id); every cap starts at 0 USD, so a refused call answers over_budget and the Decisions Engine falls through to the direct provider. The Decisions Engine relay provider c3ml (decisions.json) dials this mesh address with no key; the public path /ai/ml behind cloudy-ai-api comes with slice G5.",
+     "mesh_dns": "c3-ml-routing-api.mesh.diegonmarcos.com",
+     "mesh_port": 4190,
+     "mesh_scheme": "http",
+     "policy": "mesh_only",
+     "health": "/health"
+   },
+   {
     "id": "embeddings-api",
     "kind": "ai",
     "source": "cloud-u-containers/infra-ai_embeddings-api/build.json",

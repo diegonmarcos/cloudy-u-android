@@ -88,8 +88,10 @@ class Policy private constructor(
     val relayProblem: String? = null,
 ) {
     companion object {
-        /** #1799 2: the image method. #1801 3: relay and keys (the engine holds the provider key). Matches the service's CONTRACT meta-data. */
-        const val CONTRACT = 3
+        /** #1799 2: the image method. #1801 3: relay and keys (the engine holds the provider key). #2217 4: a relay use names
+         *  its providers in order (the C3 ML Routing gateway first), the answer and the journal name the provider. Matches
+         *  the service's CONTRACT meta-data. */
+        const val CONTRACT = 4
 
         /** [d] is the whole decisions.json document. */
         fun parse(d: JSONObject): Policy {
