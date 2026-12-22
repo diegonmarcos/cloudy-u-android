@@ -214,14 +214,17 @@ similarity index 100%
 rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
 rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
 diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-similarity index 84%
+similarity index 83%
 rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
 rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-index 19124759b7..af16466f73 100644
+index 19124759b7..2c6666281a 100644
 --- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
 +++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-@@ -23,7 +23,8 @@ import com.diegonmarcos.cloudshopping.R
+@@ -21,9 +21,11 @@ import androidx.compose.ui.res.stringResource
+ import com.diegonmarcos.cloudshopping.Decl
+ import com.diegonmarcos.cloudshopping.R
  import com.diegonmarcos.cloudshopping.ShopStore
++import com.diegonmarcos.cloudshopping.platformOpenFleetConfigs
  import com.diegonmarcos.superapp.bottomnav.islandEntries
  import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 -import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
@@ -230,7 +233,7 @@ index 19124759b7..af16466f73 100644
  import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
  import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
  import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
-@@ -50,18 +51,21 @@ object Tags {
+@@ -50,18 +52,22 @@ object Tags {
   * shows (its filter tabs and rows) is assets/shop/shop.json, drawn by [ShopPage].
   */
  @Composable
@@ -238,7 +241,8 @@ index 19124759b7..af16466f73 100644
 +fun ShopShell(start: String? = null) {
      val ctx = LocalContext.current
 -    val data = remember { ShopStore.load(ctx.applicationContext) }
-+    val data = remember { ShopStore.load(LocalAppPlatform.current.docs) }
++    val docs = LocalAppPlatform.current.docs
++    val data = remember { ShopStore.load(docs) }
      val nav = Decl.nav
      val shop = nav.section(Decl.SECTION_SHOP) ?: return
      val groupOf = remember { Decl.groupOf() }
@@ -255,7 +259,7 @@ index 19124759b7..af16466f73 100644
  
      Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
          NavBarTopFirstRowScaffold(
-@@ -71,7 +75,7 @@ fun ShopShell() {
+@@ -71,7 +77,7 @@ fun ShopShell() {
              sections = nav.sections,
              onNavigate = { e -> section = Decl.SECTION_SHOP; if (e.depth > 0) page = e.id },
              onAccount = rememberAccountLauncher(),
