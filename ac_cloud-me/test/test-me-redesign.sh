@@ -202,7 +202,8 @@ for r, _, fs in os.walk(os.path.join(MAIN, "res")):
 
 # the lib's side menu opens by tap: no drag / swipe API in the top bar that draws it
 lib_bar = os.path.join(libs, "bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt")
-lib_row = os.path.join(libs, "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt")
+lib_row = os.path.join(libs, "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt")  # #2216 moved to src/commonMain
+if not os.path.exists(lib_row): lib_row = lib_row.replace("/src/commonMain/", "/src/main/")
 for lib_bar in (lib_bar, lib_row):
   if os.path.exists(lib_bar):
     m = re.search(r"detectHorizontalDragGestures|detectDragGestures|\bswipeable\b|\banchoredDraggable\b|\bdraggable\b|GestureDetector|gesturesEnabled", code(lib_bar))

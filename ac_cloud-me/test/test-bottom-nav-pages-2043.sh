@@ -60,7 +60,7 @@ L = "ab_cloud-libs-shared/libs/"
 m = R(L + "bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt")
 for need in ("TURN_FRACTION: Float = 0.18f", "RUBBER_BAND: Float = 3f", "return (current + step).coerceIn(0, count - 1)", "if (pages.size < 2 || pages.any { it.isEmpty() }) return null"):
     if need not in m: E("P4", "NavBarPages lost %r" % need)
-n = R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")
+n = R(L + "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") or R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")  # #2216 moved to src/commonMain
 if "pages: List<List<String>> = emptyList()," not in n: E("P4", "NavBarBottom does not take the pages (default none)")
 gate = n.find("val groups = NavBarPages.group(entries.map { it.id }, pages)"); row = n.find("val cell = BottomSpec.cellWidth(maxWidth, entries.size)")
 if gate < 0 or row < 0 or gate > row: E("P4", "NavBarBottom does not choose the paged bar before today's one row")
@@ -93,7 +93,8 @@ mut() { # name, expected key, python edit (argv[1] = the copied app dir; its par
   cp "$APP/build.json" "$T/r/ac_cloud-me/"; cp "$APP/app/build.gradle" "$T/r/ac_cloud-me/app/"
   cp "$APP/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt" "$APP/app/src/main/java/com/diegonmarcos/cloudme/MeBottomNav.kt" "$T/r/ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/"
   for f in ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt \
-           ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
+           ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
+ ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
            ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages2043Test.kt \
            ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottomPages2043Test.kt \
            ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudme/MeBottomNavPages2043Test.kt \
@@ -104,6 +105,7 @@ mut() { # name, expected key, python edit (argv[1] = the copied app dir; its par
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));U=d["ui"];P=U["bottom_nav_paging"]["pages"];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 ED='import sys,os;p=os.path.join(sys.argv[1],"%s");s=open(p,encoding="utf-8").read();'
+NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt; [ -f "$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" ] || NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt   # #2216 NavBarBottom.kt moved to src/commonMain
 WS=';open(p,"w",encoding="utf-8").write(s)'
 mut "a section on two pages" P1 "${BJ}P[0].append('llc');$WB"
 mut "a section on no page" P1 "${BJ}P[1].remove('llc');$WB"
@@ -119,9 +121,9 @@ mut "Sections ignores the pages" P3 "$(printf "$ED" app/src/main/java/com/diegon
 mut "the bar is drawn without its pages" P3 "$(printf "$ED" app/src/main/java/com/diegonmarcos/cloudme/MeBottomNav.kt)s=s.replace('pages = Sections.bottomPages()','')$WS"
 mut "a short drag turns the page" P4 "$(printf "$ED" ../ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('= 0.18f','= 0.01f')$WS"
 mut "a single page draws the indicator" P4 "$(printf "$ED" ../ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('pages.size < 2','pages.size < 1')$WS"
-mut "the indicator gets a page counter" P4 "$(printf "$ED" ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('repeat(count) { i ->','Text(\"1/2\"); repeat(count) { i ->')$WS"
-mut "the row rests where the finger left it" P4 "$(printf "$ED" ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('pos.animateTo(target.toFloat(), settleSpec)','Unit')$WS"
-mut "the shown page is forgotten" P4 "$(printf "$ED" ../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('store.write(key, target)','Unit')$WS"
+mut "the indicator gets a page counter" P4 "$(printf "$ED" $NBB)s=s.replace('repeat(count) { i ->','Text(\"1/2\"); repeat(count) { i ->')$WS"
+mut "the row rests where the finger left it" P4 "$(printf "$ED" $NBB)s=s.replace('pos.animateTo(target.toFloat(), settleSpec)','Unit')$WS"
+mut "the shown page is forgotten" P4 "$(printf "$ED" $NBB)s=s.replace('store.write(key, target)','Unit')$WS"
 mut "a measured test is dropped" P5 "$(printf "$ED" ../ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottomPages2043Test.kt)s=s.replace('the page shown is remembered when the bar comes back','x')$WS"
 mut "a mutation leg is dropped" P5 "$(printf "$ED" ../.github/workflows/bottomnav-pages-2043-mutation.yml)s=s.replace('no-remember','x')$WS"
 echo "$PASS passed, $FAIL failed"; [ "$FAIL" -eq 0 ]

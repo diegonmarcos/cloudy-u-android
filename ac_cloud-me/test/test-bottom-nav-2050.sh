@@ -49,7 +49,7 @@ for need in ("val names: List<String> = emptyList()", "val wrap: Boolean = true"
 d = R(L + "bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt")
 if "fun barIds(): List<String>" not in d or "public fun bottomSections(): List<NavSection> = barIds()" not in d or "fun bottomPageNames()" not in d:
     E("Q4", "NavDecl does not let a valid paged bar hold more than 8 ids, or does not give the page names")
-n = R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")
+n = R(L + "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") or R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")  # #2216 moved to src/commonMain
 for need in ("pageNames: List<String> = emptyList(),", "wrap: Boolean = false,", "val expandable = names.any { it.isNotBlank() }",
              "NavBarPages.expandSettle(", "NavBarPages.rowOffset(p, shownPos, count, wrap)", "testTag(BottomTags.EXPANDED)", "testTag(BottomTags.pageName(p))",
              "R.string.navbar_bottom_show_pages", "R.string.navbar_bottom_page_n",
@@ -80,6 +80,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FILES="ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MeBottomNav.kt
  ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt
  ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt
+ ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
  ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
  ab_cloud-libs-shared/libs/ui-nav-bars/src/main/res/values/strings.xml ab_cloud-libs-shared/libs/ui-nav-bars/src/main/res/values-es/strings.xml
  ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages2050Test.kt
@@ -95,6 +96,7 @@ WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 ED='import sys,os;p=os.path.join(sys.argv[1],"%s");s=open(p,encoding="utf-8").read();'
 WS=';open(p,"w",encoding="utf-8").write(s)'
 LB=../ab_cloud-libs-shared/libs
+NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt; [ -f "$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" ] || NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt   # #2216 NavBarBottom.kt moved to src/commonMain
 mut "the Vault page is merged into Buro" Q1 "${BJ}G['pages'][1]+=G['pages'].pop(2);G['names'].pop(2);$WB"
 mut "the Vault page is named Secrets" Q1 "${BJ}G['names'][2]='Secrets';$WB"
 mut "the pages stop wrapping" Q1 "${BJ}G['wrap']=False;$WB"
@@ -105,8 +107,8 @@ mut "the bar is drawn without wrap" Q3 "$(printf "$ED" app/src/main/java/com/die
 mut "a swipe past the last page stops" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('if (wrap) return ((current + step) % count + count) % count','')$WS"
 mut "a wrapping bar gets the rubber band back" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt)s=s.replace('val pastEnd = !wrap &&','val pastEnd =')$WS"
 mut "a paged bar is cut to eight again" Q4 "$(printf "$ED" $LB/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt)s=s.replace('public fun bottomSections(): List<NavSection> = barIds()','public fun bottomSections(): List<NavSection> = bottomNav.take(MAX_BOTTOM).mapNotNull { index[it] }')$WS"
-mut "the swipe-up handle is gone" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('if (expandable) handle(Modifier.align(Alignment.TopCenter))','')$WS"
-mut "a bar without names expands" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt)s=s.replace('val expandable = names.any { it.isNotBlank() }','val expandable = true')$WS"
+mut "the swipe-up handle is gone" Q4 "$(printf "$ED" $NBB)s=s.replace('if (expandable) handle(Modifier.align(Alignment.TopCenter))','')$WS"
+mut "a bar without names expands" Q4 "$(printf "$ED" $NBB)s=s.replace('val expandable = names.any { it.isNotBlank() }','val expandable = true')$WS"
 mut "the Spanish string is missing" Q4 "$(printf "$ED" $LB/ui-nav-bars/src/main/res/values-es/strings.xml)s=s.replace('navbar_bottom_page_n','x')$WS"
 mut "a measured test is dropped" Q5 "$(printf "$ED" $LB/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom2050Test.kt)s=s.replace('without names a swipe up changes nothing','x')$WS"
 mut "a mutation leg is dropped" Q5 "$(printf "$ED" ../.github/workflows/bottomnav-2050-mutation.yml)s=s.replace('me-no-wrap)','x)')$WS"

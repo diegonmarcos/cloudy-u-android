@@ -25,8 +25,8 @@ F = {
     'index': (ROOT, 'packages/frontend/component/src/theme/index.ts'),
     'build': (ROOT, 'build.json'),
     'navui': (REPO, 'ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt'),
-    'drawer': (REPO, 'ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt'),
-    'scaffold': (REPO, 'ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt'),
+    'drawer': (REPO, next((x for x in ('ab_cloud-libs-shared/libs/ui-nav-bars/src/%s/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt' % ss for ss in ('commonMain', 'main')) if os.path.exists(os.path.join(REPO, x))), 'ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt')),  # #2216 moved to src/commonMain
+    'scaffold': (REPO, next((x for x in ('ab_cloud-libs-shared/libs/ui-nav-bars/src/%s/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt' % ss for ss in ('commonMain', 'main')) if os.path.exists(os.path.join(REPO, x))), 'ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt')),  # #2216 moved to src/commonMain
     'strip': (REPO, 'ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt'),
     'activity': (ROOT, 'packages/frontend/apps/android/App/app/src/main/java/app/cloudnotes/pro/MainActivity.kt'),
     'shell': (ROOT, 'packages/frontend/apps/android/App/app/src/main/java/app/cloudnotes/pro/NotesShell.kt'),
