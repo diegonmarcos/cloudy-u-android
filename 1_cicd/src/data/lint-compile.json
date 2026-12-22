@@ -143,21 +143,7 @@
     "task": ":app:compileDebugKotlin"
    }
   },
-  "proving": {
-   "ac_cloud-chat": {
-    "dir": "android",
-    "env": {
-     "node": "20",
-     "sdk": "platform-tools"
-    },
-    "prepare": [
-     "npm ci --ignore-scripts",
-     "node_modules/.bin/patch-package",
-     "bash scripts/postinstall.sh"
-    ],
-    "task": ":app:compileDebugKotlin"
-   }
-  }
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
@@ -187,7 +173,8 @@
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
+  "ac_cloud-chat": "a React Native app: npm ci 45 s + Gradle configuration of ~60 React Native projects about 4 min + the compile; cancelled at the 8-minute cap in compile check run 51133367139 (compile still running at 8m18s). Needs an owner decision on a per-app cap override (as matrix has 15 min); not raised here"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
@@ -195,7 +182,8 @@
    "ac_cloud-contacts",
    "ac_cloud-tasks",
    "ac_cloud-wallet",
-   "ac_cloud-news"
+   "ac_cloud-news",
+   "ac_cloud-wiki"
   ],
   "lint_version": "8.11.0"
  },
