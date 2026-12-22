@@ -87,11 +87,11 @@ jobs:
         run: |
           set -eu
           # Cloud C3 > Projects is generated from Cloud Me's Lnktree Projects row (ui.projects_nav, pj- -> prj-). T5 accepts
-          # those tabs only as the exact (mapped id, label) Cloud Me declares: give prj-capital another app-like label and
+          # those tabs only as the exact (mapped id, label) Cloud Me declares (#2219: an area is a row, `groups[]`, of the Projects section): give prj-capital another app-like label and
           # require T5 to go red on it.
           git checkout -- .
           bash aa_cloud-superapp/test/test-app-names-pattern.sh >/dev/null
-          jq '(.ui.sections[] | select(.id=="projects") | .pages[] | select(.id=="prj-capital")) |= (.label = "🔬 Hardtech")' ac_cloud-c3/build.json > /tmp/c3-build.json
+          jq '(.ui.sections[] | select(.id=="projects") | .groups[] | select(.id=="prj-capital")) |= (.label = "🔬 Hardtech")' ac_cloud-c3/build.json > /tmp/c3-build.json
           mv /tmp/c3-build.json ac_cloud-c3/build.json
           if out="$(bash aa_cloud-superapp/test/test-app-names-pattern.sh)"; then
             echo "::error::test-app-names-pattern.sh passed with prj-capital labelled '🔬 Hardtech' - the generated project-tab exemption is not exact"
