@@ -15,6 +15,20 @@ allprojects { p ->
                 checkReleaseBuilds = false
                 checkDependencies = false
                 warningsAsErrors = false
+                // the app's own report is all this stage reads (one baseline per app): no html/xml/sarif files to write
+                htmlReport = false
+                xmlReport = false
+                sarifReport = false
+            }
+            // SPEED (tasks lint_android ran 7m55 under an 8-minute cap): with checkDependencies=false the app's lint reads the libraries'
+            // lint MODELS, never their analysis, and the libraries have no baseline of their own, so analysing every shared lib was pure cost
+            // (81 lint tasks). Their analysis and report tasks are switched off; the models stay.
+            if (p.plugins.hasPlugin('com.android.library')) {
+                p.tasks.configureEach { t ->
+                    if (t.name in ['lintAnalyzeDebug', 'lintReportDebug', 'lintDebug', 'lintAnalyzeRelease', 'lintReportRelease', 'lintVitalAnalyzeRelease', 'lintVitalReportRelease']) {
+                        t.enabled = false
+                    }
+                }
             }
         }
     }
