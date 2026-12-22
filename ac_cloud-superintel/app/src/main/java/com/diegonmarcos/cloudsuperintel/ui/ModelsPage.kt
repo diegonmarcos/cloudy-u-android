@@ -161,34 +161,68 @@ private fun headOf(col: String): String = when (col) {
 /** The dense table: a sticky-looking head row and one row per model, one horizontal scroller for the whole block; a tap opens the full text of a row. */
 @Composable
 private fun MetaTable(rows: List<OrRow>, theme: AiTheme) {
+    val baked = stringResource(R.string.or_baked)
+    DenseTable(
+        cols = OpenRouterModels.COLUMNS,
+        head = { headOf(it) },
+        width = ::widthOf,
+        ids = rows.map { it.model.id },
+        cell = { i, col -> OpenRouterModels.cell(rows[i].model, col) + if (col == "id" && !rows[i].live) " ·$baked" else "" },
+        mono = { col -> col != "name" && col != "description" && col != "supported_parameters" && col != "modality" },
+        strong = { col -> col == "id" || col == "name" },
+        bold = { col -> col == "name" },
+        clamp2 = { col -> col == "description" || col == "supported_parameters" },
+        theme = theme,
+        headTag = ModelsTags.HEAD,
+        rowTag = ModelsTags.ROW,
+    )
+}
+
+/**
+ * #2217 the Models tables' one layout (the model catalogue and Models > Specialists Lite / Tiny): head row, zebra rows, one
+ * horizontal scroller, tap a row to expand its text. [cell] gives row [i]'s text for a column; the column predicates pick
+ * the monospace, primary-colour, bold and two-line columns.
+ */
+@Composable
+internal fun DenseTable(
+    cols: List<String>,
+    head: @Composable (String) -> String,
+    width: (String) -> Dp,
+    ids: List<String>,
+    cell: (Int, String) -> String,
+    mono: (String) -> Boolean,
+    strong: (String) -> Boolean,
+    bold: (String) -> Boolean,
+    clamp2: (String) -> Boolean,
+    theme: AiTheme,
+    headTag: String,
+    rowTag: String,
+) {
     val c = theme.colors
     val t = theme.type
     val m = theme.metrics
-    val cols = OpenRouterModels.COLUMNS
     var open by remember { mutableStateOf<String?>(null) }
     val shape = RoundedCornerShape(m.cardRadius)
     Box(Modifier.fillMaxWidth().clip(shape).border(m.hairline, c.tileBorder, shape)) {
         Column(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(Modifier.background(c.chatBar).testTag(ModelsTags.HEAD)) {
+            Row(Modifier.background(c.chatBar).testTag(headTag)) {
                 cols.forEach { col ->
-                    Text(headOf(col), Modifier.width(widthOf(col)).padding(horizontal = m.gap, vertical = m.gap), color = c.accent, style = t.style(t.small, FontWeight.Bold), maxLines = 1)
+                    Text(head(col), Modifier.width(width(col)).padding(horizontal = m.gap, vertical = m.gap), color = c.accent, style = t.style(t.small, FontWeight.Bold), maxLines = 1)
                 }
             }
-            rows.forEachIndexed { i, r ->
-                val expanded = open == r.model.id
+            ids.forEachIndexed { i, id ->
+                val expanded = open == id
                 Row(
                     Modifier.background(if (i % 2 == 0) c.field.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent)
-                        .clickable { open = if (expanded) null else r.model.id }.testTag(ModelsTags.ROW + r.model.id),
+                        .clickable { open = if (expanded) null else id }.testTag(rowTag + id),
                 ) {
                     cols.forEach { col ->
-                        val text = OpenRouterModels.cell(r.model, col)
-                        val mono = col != "name" && col != "description" && col != "supported_parameters" && col != "modality"
                         Text(
-                            text + if (col == "id" && !r.live) " ·" + stringResource(R.string.or_baked) else "",
-                            Modifier.width(widthOf(col)).padding(horizontal = m.gap, vertical = m.small),
-                            color = if (col == "id" || col == "name") c.text else c.text2,
-                            style = t.style(t.small, if (col == "name") FontWeight.SemiBold else FontWeight.Normal).let { if (mono) it.copy(fontFamily = FontFamily.Monospace) else it },
-                            maxLines = if (expanded) Int.MAX_VALUE else if (col == "description" || col == "supported_parameters") 2 else 1,
+                            cell(i, col),
+                            Modifier.width(width(col)).padding(horizontal = m.gap, vertical = m.small),
+                            color = if (strong(col)) c.text else c.text2,
+                            style = t.style(t.small, if (bold(col)) FontWeight.SemiBold else FontWeight.Normal).let { if (mono(col)) it.copy(fontFamily = FontFamily.Monospace) else it },
+                            maxLines = if (expanded) Int.MAX_VALUE else if (clamp2(col)) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

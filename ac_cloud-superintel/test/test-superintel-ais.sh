@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-superintel-ais - the API page, the Context section and the Cost window of Cloud SuperIntel (#1499, regrouped by #1854), statically.
-#   A1  the bottom nav is Notebook, CGCs, SI, Models, Context; Models has Agents, Models, Tasks, API; Context has Plugins, MCP-KG, MCP-Tools, Hooks, Skills; Cost is no section (it is the top-right window); assets/ai/pages.json holds exactly those page ids plus `cost`
+#   A1  the bottom nav is Notebook, CGCs, SI, Models, Context; Models has Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API; Context has Plugins, MCP-KG, MCP-Tools, Hooks, Skills; Cost is no section (it is the top-right window); assets/ai/pages.json holds exactly those page ids plus `cost`
 #   A2  APIs: the four owner rows in order, every field, SAMPLE labelled, masked tokens, no token field, the real rows and the token only from the private store
 #   A3  no real-secret-shaped value anywhere in the app tree (tokens, keys, bearer, private key blocks)
 #   A4  Cost reads the SAME source as the SuperApp Notify AI badge: libs:ai-usage's AiUsageClient/AiUsageModel, the badge's declared base among Cost's bases,
@@ -33,7 +33,7 @@ def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
 
 # A1
 if bj["ui"]["bottom_nav"] != ["notebook", "topics", "si", "models", "context"]: bad.append("A1 the bottom nav must be Notebook, Topics, SI, Models, Context")
-if [p["id"] for p in sec("models")["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "apis"]: bad.append("A1 Models must have Agents, Models, Tasks, API in that order")
+if [p["id"] for p in sec("models")["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis"]: bad.append("A1 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API in that order")  # #2217
 if [p["id"] for p in sec("context")["pages"]] != ["plugins", "mcp_kg", "mcp", "hooks", "skills", "cgcs"]: bad.append("A1 Context must have Plugins, MCP-KG, MCP-Tools, Hooks, Skills, CGCs in that order")
 if any(s["id"] == "cost" for s in bj["ui"]["sections"]): bad.append("A1 Cost is the top-right window, not a section: the Cost section must be gone")
 pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]

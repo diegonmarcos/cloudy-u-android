@@ -78,4 +78,26 @@
         <item quantity="one">%d voto</item>
         <item quantity="other">%d votos</item>
     </plurals>
+    <!-- #2217 Modelos > Especialistas Lite / Tiny -->
+    <string name="sp_col_name">Nombre</string>
+    <string name="sp_col_state">Estado</string>
+    <string name="sp_col_task">Tarea</string>
+    <string name="sp_col_size">Tamaño</string>
+    <string name="sp_col_runtime">Motor</string>
+    <string name="sp_col_licence">Licencia</string>
+    <string name="sp_col_source">Origen</string>
+    <string name="sp_col_id">Id</string>
+    <string name="sp_col_description">Descripción</string>
+    <string name="sp_state_installed">Instalado</string>
+    <string name="sp_state_not_installed">No instalado</string>
+    <string name="sp_state_gateway_ready">Listo en la pasarela</string>
+    <string name="sp_state_gateway_missing">Aún no está en la pasarela</string>
+    <string name="sp_state_disabled">Desactivado</string>
+    <string name="sp_state_reference">Referencia</string>
+    <string name="sp_source_gateway">Pasarela</string>
+    <string name="sp_source_store">Tienda</string>
+    <string name="sp_lite_intro">Especialistas Lite: de unos 5 a 200 MB, los modelos pequeños que este teléfono puede ejecutar cuando la pasarela C3 ML Routing no responde.</string>
+    <string name="sp_tiny_intro">Especialistas Tiny: menos de unos 2 MB o código puro, las alternativas locales más pequeñas a la pasarela C3 ML Routing.</string>
+    <string name="sp_gateway_known">Filas de la pasarela C3 ML Routing (se guarda la última respuesta para cuando no responda).</string>
+    <string name="sp_gateway_unknown">La pasarela C3 ML Routing aún no ha respondido: solo se listan las filas de la Tienda.</string>
 </resources>

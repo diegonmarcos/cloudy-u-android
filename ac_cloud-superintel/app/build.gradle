@@ -114,6 +114,8 @@ android {
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""
         buildConfigField "String", "EMBED_API_URL",      "\"${fleetMeshUrl('embeddings-api')}\""
+        // #2217 the C3 ML Routing gateway's mesh base URL (Models > Specialists read its /v1/experts), same declaration.
+        buildConfigField "String", "ML_ROUTING_URL",     "\"${fleetMeshUrl('c3-ml-routing-api')}\""
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

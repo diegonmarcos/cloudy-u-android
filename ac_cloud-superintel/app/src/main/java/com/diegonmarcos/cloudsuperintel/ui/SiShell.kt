@@ -219,6 +219,9 @@ fun SiShell() {
                                 Decl.PAGE_TOOLS_MODELS -> ModelsPage(chat, theme, onClose = { open(Decl.SECTION_SI, forumPersona) }, modifier = Modifier.fillMaxSize())
                                 Decl.PAGE_TOOLS_PICKERS -> AgentsPage(chat, theme, Modifier.fillMaxSize())
                                 Decl.PAGE_TOOLS_TASKS -> AiTaskCatalogue(chat, theme, composerDecl, Modifier.fillMaxSize())
+                                // #2217 the small models this phone can run locally when the C3 ML Routing gateway is off, per tier.
+                                Decl.PAGE_SPECIALISTS_LITE -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.LITE, theme, Modifier.fillMaxSize())
+                                Decl.PAGE_SPECIALISTS_TINY -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.TINY, theme, Modifier.fillMaxSize())
                                 "perms", "agents", "cache", "logcat", "xray" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
                                 Decl.PAGE_MODELS -> TextPage(R.string.models_title, stringResource(R.string.models_body)) { AiSettingsPickers(chat, theme) }
                                 Decl.PAGE_BACKEND -> TextPage(R.string.backend_title, stringResource(R.string.backend_body) + "\n\n" + stringResource(R.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))

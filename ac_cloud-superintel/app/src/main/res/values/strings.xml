@@ -214,4 +214,26 @@
     <string name="or_col_params">supported parameters</string>
     <string name="or_col_created">created</string>
     <string name="or_col_description">description</string>
+    <!-- #2217 Models > Specialists Lite / Tiny -->
+    <string name="sp_col_name">Name</string>
+    <string name="sp_col_state">State</string>
+    <string name="sp_col_task">Task</string>
+    <string name="sp_col_size">Size</string>
+    <string name="sp_col_runtime">Runtime</string>
+    <string name="sp_col_licence">Licence</string>
+    <string name="sp_col_source">Source</string>
+    <string name="sp_col_id">Id</string>
+    <string name="sp_col_description">Description</string>
+    <string name="sp_state_installed">Installed</string>
+    <string name="sp_state_not_installed">Not installed</string>
+    <string name="sp_state_gateway_ready">Ready on the gateway</string>
+    <string name="sp_state_gateway_missing">Not on the gateway yet</string>
+    <string name="sp_state_disabled">Switched off</string>
+    <string name="sp_state_reference">Reference</string>
+    <string name="sp_source_gateway">Gateway</string>
+    <string name="sp_source_store">Store</string>
+    <string name="sp_lite_intro">Lite specialists: about 5 to 200 MB, the small models this phone can run locally when the C3 ML Routing gateway is off.</string>
+    <string name="sp_tiny_intro">Tiny specialists: under about 2 MB or pure code, the smallest local fallbacks for the C3 ML Routing gateway.</string>
+    <string name="sp_gateway_known">Gateway rows from the C3 ML Routing gateway (the last answer is kept for when it does not answer).</string>
+    <string name="sp_gateway_unknown">The C3 ML Routing gateway has not answered yet: only the Store rows are listed.</string>
 </resources>

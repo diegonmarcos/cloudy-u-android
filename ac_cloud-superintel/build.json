@@ -335,6 +335,18 @@
             "pages": []
           },
           {
+            "id": "specialists_lite",
+            "label": "Specialists Lite",
+            "icon": "memory",
+            "pages": []
+          },
+          {
+            "id": "specialists_tiny",
+            "label": "Specialists Tiny",
+            "icon": "memory",
+            "pages": []
+          },
+          {
             "id": "apis",
             "label": "API",
             "icon": "api",
@@ -344,9 +356,9 @@
         "groups": [
           {
             "id": "agents_models_tasks",
-            "label": "Agents, Models, Tasks",
+            "label": "Agents, Models, Tasks, Specialists",
             "icon": "memory",
-            "pages": ["tools_pickers", "tools_models", "tools_tasks"]
+            "pages": ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny"]
           },
           {
             "id": "api",

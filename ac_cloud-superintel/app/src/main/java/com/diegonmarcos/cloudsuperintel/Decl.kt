@@ -34,6 +34,8 @@ object Decl {
     const val PAGE_TOOLS_MODELS = "tools_models"
     const val PAGE_TOOLS_PICKERS = "tools_pickers"
     const val PAGE_TOOLS_TASKS = "tools_tasks"
+    const val PAGE_SPECIALISTS_LITE = "specialists_lite"
+    const val PAGE_SPECIALISTS_TINY = "specialists_tiny"
     const val PAGE_MODELS = "models"
     const val PAGE_BACKEND = "backend"
     const val PAGE_ABOUT = "about"

@@ -1,0 +1,173 @@
+{
+ "_doc": "#2217 A6 gate (a)1: the Cloud Store's Lite-ML (libs-l-ml, 15) and Tiny-ML (libs-t-ml, 9) rows as the Store draws them on 2026-12-22 (label, description, installable, from aa_cloud-superapp/data/constellation-fleet.json). Models > Specialists Lite / Tiny must carry every one unchanged (SpecialistsTest) before the Store tabs are retired; rule 16: nothing lost.",
+ "rows": [
+  {
+   "id": "lib-ml-l-image-mlkit",
+   "group": "libs-l-ml",
+   "label": "cloud-lib-ml-l-image-mlkit",
+   "description": "",
+   "installable": true
+  },
+  {
+   "id": "lib-ml-l-sound-yamnet",
+   "group": "libs-l-ml",
+   "label": "cloud-lib-ml-l-sound-yamnet",
+   "description": "",
+   "installable": true
+  },
+  {
+   "id": "lib-ml-l-image-google-ml-kit",
+   "group": "libs-l-ml",
+   "label": "Ref: Google ML Kit",
+   "description": "Everyday mobile vision: barcodes, body pose tracking, optical character recognition.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-image-mediapipe",
+   "group": "libs-l-ml",
+   "label": "Ref: MediaPipe",
+   "description": "Dense tracking: 3D face mesh, finger joints for sign language, full-body movement.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-image-yolov8-nano",
+   "group": "libs-l-ml",
+   "label": "Ref: YOLOv8 Nano",
+   "description": "Real-time object detection with bounding boxes in a live video stream.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-image-paddleocr-mobile",
+   "group": "libs-l-ml",
+   "label": "Ref: PaddleOCR Mobile",
+   "description": "Compressed OCR for dense documents, receipts and curved text, multilingual.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-voice-whisper-cpp-tiny",
+   "group": "libs-l-ml",
+   "label": "Ref: whisper.cpp Tiny",
+   "description": "CPU-optimised speech-to-text: accurate offline long-form transcription.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-voice-vosk-small",
+   "group": "libs-l-ml",
+   "label": "Ref: Vosk Small",
+   "description": "Continuous low-latency speech recognition for live dictation and voice commands.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-voice-kitten-tts",
+   "group": "libs-l-ml",
+   "label": "Ref: Kitten TTS",
+   "description": "Ultra-light text-to-speech under 25MB: realistic local voices, no GPU.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-text-fasttext",
+   "group": "libs-l-ml",
+   "label": "Ref: fastText",
+   "description": "Fast text classification and language identification (sentiment, spam filtering).",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-text-all-minilm-l6-v2",
+   "group": "libs-l-ml",
+   "label": "Ref: all-MiniLM-L6-v2",
+   "description": "Sentence embeddings for local semantic search by meaning.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-text-spacy-core-sm",
+   "group": "libs-l-ml",
+   "label": "Ref: spaCy core sm",
+   "description": "NLP pipeline parsing grammar and extracting entities (names, organisations, dates).",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-text-mobilebert",
+   "group": "libs-l-ml",
+   "label": "Ref: MobileBERT",
+   "description": "Compressed BERT for language understanding, e.g. answer highlighting in a local document.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-tabular-xgboost",
+   "group": "libs-l-ml",
+   "label": "Ref: XGBoost",
+   "description": "Gradient boosting for predicting numerical outcomes and classifying structured data.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-l-tabular-lightgbm",
+   "group": "libs-l-ml",
+   "label": "Ref: LightGBM",
+   "description": "Microsoft's fast XGBoost alternative: ranking, recommendation, predictive modelling on limited hardware.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-image-ultra-light-face-detector",
+   "group": "libs-t-ml",
+   "label": "Ref: Ultra-Light Face Detector",
+   "description": "Face presence and location in a camera feed at near-zero battery drain (smart doorbells).",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-image-mobilefacenet",
+   "group": "libs-t-ml",
+   "label": "Ref: MobileFaceNet",
+   "description": "Facial feature extraction for identity verification and biometric unlock on low-power devices.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-voice-porcupine",
+   "group": "libs-t-ml",
+   "label": "Ref: Porcupine",
+   "description": "Wake-word engine: continuous custom trigger phrases, no cloud audio.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-voice-silero-vad",
+   "group": "libs-t-ml",
+   "label": "Ref: Silero VAD",
+   "description": "Voice activity detection: is a human speaking, or is it background noise.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-voice-sherpa-onnx-kws",
+   "group": "libs-t-ml",
+   "label": "Ref: sherpa-onnx KWS",
+   "description": "Offline open-vocabulary keyword spotter: tiny speech recognition trained to trigger on specific words.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-text-cld3",
+   "group": "libs-t-ml",
+   "label": "Ref: CLD3",
+   "description": "Google Compact Language Detector: which language is this string written in.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-sensor-tflite-micro",
+   "group": "libs-t-ml",
+   "label": "Ref: TFLite Micro",
+   "description": "Core engine for basic ML on microcontrollers (step counting, heart arrhythmia detection).",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-sensor-edge-impulse",
+   "group": "libs-t-ml",
+   "label": "Ref: Edge Impulse",
+   "description": "Turns continuous sensor data (accelerometer, machine vibration) into gesture and mechanical-anomaly models.",
+   "installable": false
+  },
+  {
+   "id": "lib-ml-t-tabular-scikit-learn",
+   "group": "libs-t-ml",
+   "label": "Ref: scikit-learn (microcontroller export)",
+   "description": "Classical algorithms (decision trees) exported for microcontrollers: predictive tasks on structured data.",
+   "installable": false
+  }
+ ]
+}

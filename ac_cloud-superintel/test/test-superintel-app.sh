@@ -86,7 +86,7 @@ if re.search(r"\b(LazyColumn|BasicTextField|OutlinedTextField)\b", shell): bad.a
 # B8 the AI tooling #1563 had dropped must stay (rule 16: never remove): the Models section (was Tools, #1854) on the bottom nav, the sessions rail and the
 # composer's tooling on the SI tab. A regression here is red, so the chat can never again replace the AI tools with a bare composer.
 if "models" not in bj["ui"]["bottom_nav"]: bad.append("B8 the Models section left the bottom nav")
-if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "apis"]: bad.append("B8 Models must have Agents, Models, Tasks, API")
+if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis"]: bad.append("B8 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API")  # #2217 the two Specialists pages come right after Tasks
 if "ModelsPage(" not in shell or "AiModelCatalogue(" not in code(os.path.join(kt, "ui/ModelsPage.kt")): bad.append("B8 the Models page is not the model catalogue with the OpenRouter table")
 if "windows = windows" not in shell or "siWindows(" not in shell: bad.append("B8 SiShell does not give the composer's top bar the Cost, Context and Files windows")
 for need in ("AiTaskCatalogue(", "AiSettingsPickers(", "AiAttachHost(", "ForumSessions(", "ForumTools(", "sessions = ForumSessions", "tools = ForumTools"):

@@ -1,0 +1,140 @@
+package com.diegonmarcos.cloudsuperintel
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * #2217 slice A3: Models > Specialists Lite and Specialists Tiny, the small models this phone can run (or will run)
+ * locally as the fallback when the C3 ML Routing gateway is off. One table per tier, rows merged from two declared
+ * sources and nothing restated here:
+ *  1. the gateway's experts (GET /v1/experts, its data/models.json): every row with device=true, with its tier, task,
+ *     size, runtime and licence; the state is the gateway's (ready, not_installed, disabled) until the runtime install
+ *     puts the file on this phone;
+ *  2. EVERY member of the Cloud Store groups libs-l-ml (Lite-ML, 15) and libs-t-ml (Tiny-ML, 9) of
+ *     constellation-fleet.json, with the Store's own label, description and installable flag: the two real lib APKs
+ *     show whether they are installed; the reference rows stay reference rows (nothing to install). The Store's tabs are
+ *     retired only after store-ml-parity.json proves all 24 are here unchanged (slice A6).
+ * The last gateway answer is kept on disk, so the pages still list the gateway rows when it does not answer.
+ */
+object Specialists {
+    const val LITE = "lite"
+    const val TINY = "tiny"
+
+    /** The Store groups and the tier each one is. */
+    val STORE_GROUPS: Map<String, String> = linkedMapOf("libs-l-ml" to LITE, "libs-t-ml" to TINY)
+
+    enum class State(val wire: String) { INSTALLED("installed"), NOT_INSTALLED("not_installed"), GATEWAY_READY("gateway_ready"), GATEWAY_MISSING("gateway_not_installed"), DISABLED("disabled"), REFERENCE("reference") }
+
+    data class Row(
+        val id: String,
+        val label: String,
+        val description: String,
+        val tier: String,
+        val task: String,
+        val bytes: Long?,
+        val runtime: String,
+        val licence: String,
+        val state: State,
+        /** gateway | store */
+        val source: String,
+        val installable: Boolean,
+        val pkg: String?,
+        val asset: String?,
+        val group: String?,
+    )
+
+    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+
+    /** The gateway's device experts as rows (`experts` = the GET /v1/experts answer, or null when none is known). */
+    fun gatewayRows(experts: JSONObject?): List<Row> = experts?.optJSONArray("experts").objects().filter { it.optBoolean("device") }.map { e ->
+        val state = when (e.optString("state")) {
+            "ready" -> State.GATEWAY_READY
+            "disabled" -> State.DISABLED
+            else -> State.GATEWAY_MISSING
+        }
+        Row(
+            id = e.getString("id"), label = e.optString("label", e.getString("id")), description = e.optString("task"),
+            tier = e.optString("tier"), task = e.optString("task"),
+            bytes = if (e.has("declared_bytes")) e.optLong("declared_bytes") else if (e.has("bytes_on_disk")) e.optLong("bytes_on_disk") else null,
+            runtime = e.optString("runtime"), licence = e.optString("licence"), state = state, source = "gateway",
+            installable = e.optString("runtime") == "onnx", pkg = null, asset = null, group = null,
+        )
+    }
+
+    /** Every member of the two Store groups, in the Store's order, with the Store's label, description and installable flag. */
+    fun storeRows(fleet: JSONObject, installed: (String) -> Boolean): List<Row> {
+        val groups = fleet.optJSONArray("groups").objects().associateBy { it.optString("id") }
+        val catalogue = fleet.optJSONArray("catalogue").objects().associateBy { it.optString("id") }
+        val apps = fleet.optJSONArray("apps").objects().associateBy { it.optString("id") }
+        val out = ArrayList<Row>()
+        for ((gid, tier) in STORE_GROUPS) {
+            val g = groups[gid] ?: continue
+            val members = g.optJSONArray("members") ?: continue
+            for (i in 0 until members.length()) {
+                val id = members.optString(i)
+                val c = catalogue[id]
+                val a = apps[id]
+                val installable = c?.optBoolean("installable", a != null) ?: (a != null && !a.optBoolean("blocked"))
+                val pkg = a?.optString("package")?.takeIf { it.isNotBlank() }
+                val state = when {
+                    !installable -> State.REFERENCE
+                    pkg != null && installed(pkg) -> State.INSTALLED
+                    else -> State.NOT_INSTALLED
+                }
+                out += Row(
+                    id = id, label = c?.optString("label")?.takeIf { it.isNotBlank() } ?: a?.optString("label").orEmpty(),
+                    description = c?.optString("description")?.takeIf { it.isNotBlank() } ?: a?.optString("description").orEmpty(),
+                    tier = tier, task = "", bytes = null, runtime = if (a != null) "lib apk" else "reference", licence = "",
+                    state = state, source = "store", installable = installable, pkg = pkg, asset = a?.optString("asset")?.takeIf { it.isNotBlank() }, group = gid,
+                )
+            }
+        }
+        return out
+    }
+
+    /** The rows of one tier: the gateway's first, then the Store's. */
+    fun page(tier: String, experts: JSONObject?, fleet: JSONObject?, installed: (String) -> Boolean): List<Row> =
+        (gatewayRows(experts) + (fleet?.let { storeRows(it, installed) } ?: emptyList())).filter { it.tier == tier }
+
+    /** The gateway's /v1/experts over the mesh (the base URL baked from the fleet declaration), else null. */
+    fun fetchExperts(base: String, connectMs: Int = 3000, readMs: Int = 8000): JSONObject? {
+        if (base.isBlank()) return null
+        return runCatching {
+            val c = URL(base.trimEnd('/') + "/v1/experts").openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = connectMs; c.readTimeout = readMs
+                c.setRequestProperty("Accept", "application/json")
+                c.setRequestProperty("X-C3-Service", "si-engine")
+                if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
+            } finally { c.disconnect() }
+        }.getOrNull()
+    }
+
+    private fun cacheFile(ctx: Context) = File(ctx.filesDir, "specialists-experts.json")
+
+    /** Live answer (kept on disk), else the last one kept, else null. Call off the main thread. */
+    fun experts(ctx: Context, base: String = BuildConfig.ML_ROUTING_URL): JSONObject? {
+        val live = fetchExperts(base)
+        if (live != null) {
+            runCatching { cacheFile(ctx).writeText(live.toString()) }
+            return live
+        }
+        return runCatching { JSONObject(cacheFile(ctx).readText()) }.getOrNull()
+    }
+
+    fun installed(ctx: Context): (String) -> Boolean = { pkg ->
+        runCatching { ctx.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
+    }
+
+    /** Human size, binary units, as the Store prints it. */
+    fun size(bytes: Long?): String = when {
+        bytes == null -> ""
+        bytes == 0L -> "0"
+        bytes < 1024L * 1024L -> "%.0f KB".format(bytes / 1024.0)
+        else -> "%.1f MB".format(bytes / 1048576.0)
+    }
+}
