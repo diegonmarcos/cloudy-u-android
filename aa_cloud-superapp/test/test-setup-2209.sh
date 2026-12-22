@@ -22,7 +22,12 @@ sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
 grp = lambda bj, t: [g for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == t]
 lab = lambda g: [t['label'] for t in g['tiles']]
 # every page of ac_cloud-c3 (section/page), and its aliases (the old ids still spoken)
-C3_PAGES = {s['id'] + '/' + p['id'] for s in c3bj['ui']['sections'] for p in s.get('pages', [])}
+def _walk(prefix, pages):
+    for p in pages:
+        yield prefix + '/' + p['id']
+        yield from _walk(prefix + '/' + p['id'], p.get('pages', []))
+# the DECLARED tree of ac_cloud-c3 (#2218 nests pages: network/net_health/vpn_health): section/page and every nested path
+C3_PAGES = {x for s in c3bj['ui']['sections'] for x in _walk(s['id'], s.get('pages', []))}
 # the Setup + Launcher pages of the layout before #2209 (id, label): all must still be declared on the Configs page
 OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('panels-ui', 'UI'), ('app-folders', 'Folders'), ('onehand', 'One-Hand'), ('notify', 'Notify'),
              ('ng-firewall', 'NG Firewall'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('dns', 'DNS'), ('wg', 'VPN'), ('firewall', 'Firewall'), ('os-perms', 'OS Perms'),

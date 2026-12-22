@@ -3820,7 +3820,7 @@
                 "id": "setup-c3-network",
                 "label": "Cloud - Network",
                 "icon": "ic_p_wg_tunnels",
-                "target": "extapp:cloud-c3#page:network/vpn_health"
+                "target": "extapp:cloud-c3#page:network/net_health/vpn_health"
               },
               {
                 "_doc": "#2209 Cloud C3 Projects.",
@@ -7524,11 +7524,11 @@
             "parent": "Cloud"
           },
           {
-            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page network/vpn_health (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
+            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page network/net_health/vpn_health (#2218 moved VPN Health under Network > Home > Health; the Me deep-link design: extapp:<app>#page:<section>/<page>).",
             "id": "c3-network",
             "label": "Cloud-Network",
             "icon": "ic_p_wg_status",
-            "action": "extapp:cloud-c3#page:network/vpn_health",
+            "action": "extapp:cloud-c3#page:network/net_health/vpn_health",
             "group": "C3",
             "subgroup": "",
             "parent": "Cloud"
