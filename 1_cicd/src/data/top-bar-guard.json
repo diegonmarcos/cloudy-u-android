@@ -6,7 +6,7 @@
   "owner_must_hold": [
     {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt", "needles": ["fun AppTopBarScaffold(", "fun AppTopBar(", "fun TopBarDrawer(", "class AppTopBarController"]},
     {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/TopBarDecl.kt", "needles": ["class TopBarDecl(", "fun fromBuildConfig("]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt", "needles": ["fun rememberAccountLauncher(", "cloudaccount"]}
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt", "needles": ["fun rememberAccountLauncher(", "cloudaccount"]}
   ],
   "scan_prefixes": ["aa_", "ab_", "ac_"],
   "_doc_scan_prefixes": "A top-level directory starting with any of these may be an app. It is checked when its build.json::ui declares top_bar, whichever app that is: a new app that declares the bar is held to the rules the day it does.",
