@@ -49,6 +49,20 @@ runs:
         gradle-version: ${{ steps.cfg.outputs.gradle }}
     - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
       uses: ./.github/actions/gradle-cache-hygiene
+    - name: Dependency resolution retries with backoff (Maven Central 429 when many jobs resolve at once)
+      shell: bash
+      run: |
+        set -eu
+        # Gradle's own repository retry, on DEPENDENCY RESOLUTION only (HTTP 429/5xx, timeouts): up to 10 attempts, the wait doubling from
+        # 1 s. Compile failures are never retried. The Gradle dependency cache (setup-gradle above, keyed on the build files and lockfiles)
+        # is what makes most resolutions local in the first place.
+        mkdir -p "$HOME/.gradle"
+        {
+          echo "systemProp.org.gradle.internal.repository.max.retries=10"
+          echo "systemProp.org.gradle.internal.repository.initial.backoff=1000"
+          echo "systemProp.org.gradle.internal.http.connectionTimeout=60000"
+          echo "systemProp.org.gradle.internal.http.socketTimeout=120000"
+        } >> "$HOME/.gradle/gradle.properties"
     - name: Node
       if: steps.cfg.outputs.node != ''
       uses: actions/setup-node@v4

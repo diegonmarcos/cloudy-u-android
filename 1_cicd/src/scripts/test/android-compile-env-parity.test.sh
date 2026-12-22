@@ -101,6 +101,11 @@ for b in bad: print("       " + b)
 sys.exit(1 if bad else 0)
 PY
 
+# the compile jobs resolve dependencies with Gradle's own retry and backoff (a Maven Central 429 must not fail a compile), and cache them
+A="$S/actions/android-compile-env/action.yml"
+{ grep -q "org.gradle.internal.repository.max.retries=10" "$A" && grep -q "org.gradle.internal.repository.initial.backoff" "$A" && grep -q "gradle/actions/setup-gradle" "$A"; } \
+    && ok "P5 the compile environment retries dependency resolution with backoff and restores the Gradle cache" || fail "P5 the compile environment lost its resolution retry or its Gradle cache"
+
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step
     mkdir -p "$T/$1/1_cicd/src/cicd" "$T/$1/1_cicd/src/data"
