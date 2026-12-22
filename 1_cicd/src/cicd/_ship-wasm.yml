@@ -6,6 +6,11 @@ name: "Ship (reusable) → an app's Kotlin/Wasm, the same app as its APK (#2216)
 # (1_cicd/src/scripts/cloud-android-web-root.py: no app carries a web project), and it publishes ONLY when the parity job is green. The APK publish
 # never waits for it.
 #
+# The parity gate has two halves: the static one (lint_parity: G1 declared pages routed, G2, G5, G6, G7) and the runtime one (parity_android, parity_wasm,
+# parity: G1 every page resolved, G3 equal semantics dumps, G4 pictures within 2%; cloud-android-web-parity-run.py). The publish needs both.
+# PROBE: wasm-platform-compile.yml calls this with patch_path (a wip patch under 1_cicd/src/data/wip/, applied in each job, nothing committed back) and
+# publish false, so a flip is built and held to parity on main + the patch before the one push that ships it.
+#
 # Steps reused from ship-wasm.yml.in (the shell pages' workflow, which keeps serving the apps that have not flipped): the publish gate, JDK, Gradle,
 # wasmJsBrowserDistribution, the Playwright install, the testers, the package, the release upload, the source stamp; the portal and WebApps
 # notifications are sent by the #2220 fleet-signal action (same bytes as before while the fleet switch is off).
@@ -33,6 +38,16 @@ on:
         description: "build.json::web.size_budget_mb"
         required: true
         type: number
+      patch_path:
+        description: "Probe only: a patch under 1_cicd/src/data/wip/ applied on top of the commit in every job (empty = the commit as is)"
+        required: false
+        type: string
+        default: ""
+      publish:
+        description: "Probe only: false builds and checks everything and publishes nothing"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write   # release assets (cloud-android-release-swap.sh)
@@ -42,11 +57,13 @@ env:
   WEB_ROOT: ${{ github.workspace }}/../web-root
 
 jobs:
-  build:
-    name: "Build Kotlin/Wasm from the app's own source (${{ inputs.app_name }})"
-    needs: [lint_parity]
+  # The identity is the git trees of what the wasm is built from (cloud-android-web-root.py inputs: the app's commonMain, wasmJsMain, res, assets,
+  # build.json and gradle, every module's commonMain / wasmJsMain / res / assets, the shared web root, the generator, this workflow), compared with the
+  # <asset>.source sidecar on the release, exactly as the APK gate does it. A probe never skips.
+  gate:
+    name: "Publish gate: is the wasm source unchanged since the release (${{ inputs.app_name }})"
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     outputs:
       skip: ${{ steps.gate.outputs.skip }}
     steps:
@@ -56,49 +73,60 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
-
-      # The identity is the git trees of what the wasm is built from (cloud-android-web-root.py inputs: the app's commonMain, wasmJsMain, res, assets,
-      # build.json and gradle, every module's commonMain / wasmJsMain / res / assets, the shared web root, the generator, this workflow), compared with the
-      # <asset>.source sidecar on the release, exactly as the APK gate does it.
       - name: Publish gate (skip when source unchanged)
         id: gate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATCH_PATH: ${{ inputs.patch_path }}
         run: |
           set -euo pipefail
+          if [ -n "$PATCH_PATH" ]; then echo "probe ($PATCH_PATH): never skipped"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           python3 1_cicd/src/scripts/cloud-android-web-root.py inputs "$APP_DIR" > "$RUNNER_TEMP/web-inputs.txt"
           cat "$RUNNER_TEMP/web-inputs.txt"
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "${{ inputs.asset }}" --paths-from "$RUNNER_TEMP/web-inputs.txt"
 
+  build:
+    name: "Build Kotlin/Wasm from the app's own source (${{ inputs.app_name }})"
+    needs: [gate, lint_parity]
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
+
       - name: Render the web root (generated from the app's build.json, res/ and module map; G6 refuses any fleet-private input)
-        if: steps.gate.outputs.skip != 'true'
         run: python3 1_cicd/src/scripts/cloud-android-web-root.py render "$APP_DIR" "$WEB_ROOT"
 
       - name: Set up JDK 17
-        if: steps.gate.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle (cached)
-        if: steps.gate.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@v6
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
-        if: steps.gate.outputs.skip != 'true'
         uses: ./.github/actions/gradle-cache-hygiene
       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
 
       - name: Build (wasmJsBrowserDistribution)
-        if: steps.gate.outputs.skip != 'true'
         env:
           YARN_IGNORE_PATH: "1"
         run: cd "$WEB_ROOT" && ./gradlew wasmJsBrowserDistribution --no-daemon --console=plain
 
       - name: Install Playwright Chromium (only when a tester of this app drives it)
-        if: steps.gate.outputs.skip != 'true'
         run: |
           set -euo pipefail
           grep -rqi playwright "$APP_DIR/test" 2>/dev/null || { echo "no tester of $APP_DIR uses Playwright"; exit 0; }
@@ -109,7 +137,6 @@ jobs:
           echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
 
       - name: "Test → the page's dist (contents, size budget, no android in the glue)"
-        if: steps.gate.outputs.skip != 'true'
         env:
           CLOUD_WEB_REQUIRE_DIST: "1"
           CLOUD_WEB_DIST: ${{ github.workspace }}/../web-root/build/dist/wasmJs/productionExecutable
@@ -123,7 +150,6 @@ jobs:
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "$APP_DIR"
 
       - name: Package ${{ inputs.asset }}
-        if: steps.gate.outputs.skip != 'true'
         run: |
           set -euo pipefail
           dist="$WEB_ROOT/build/dist/wasmJs/productionExecutable"
@@ -134,7 +160,6 @@ jobs:
           ls -l "$asset"
 
       - name: Keep the packaged wasm for the publish job
-        if: steps.gate.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: wasm-${{ inputs.app_name }}
@@ -155,15 +180,177 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
       - name: "G1 G2 G5 G7: same pages, no Android-only screen, no stand-in text, every twin"
         run: python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py --app "$APP_DIR"
       - name: "G6: nothing from a fleet-private path in the public page"
         run: python3 1_cicd/src/scripts/cloud-android-web-root.py audit "$APP_DIR"
 
+  # #2216 3.2 THE PARITY GATE, runtime half. The app's ONE AppRoot opens at every declared leaf page of build.json::ui on the parity fixture
+  # (cloud-android-web-parity-run.py fixture: the app's documents and <app>/test/fixtures), on both targets, at 412 x 915 dp / density 2.625:
+  # Robolectric + Roborazzi in the app's own Gradle root (parity_android, through parity.init.gradle: no APK build file is edited) and Compose
+  # Multiplatform ui-test in headless Chrome in the generated web root (parity_wasm). Both dump the semantics with the ONE shared dumper (libs:platform
+  # ParitySemantics). `parity` compares: G1 every page resolved and marked, G3 equal dumps, G4 at most 2% changed pixels; the declared differences of
+  # build.json::web (unavailable, private_labels) are checked as such. Both picture sets and the diffs are one artifact per run.
+  parity_android:
+    name: "Parity, Android half: every page under Robolectric (${{ inputs.app_name }})"
+    needs: [gate, lint_parity]
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ inputs.app_dir }}
+      - name: Render the Android parity test and the fixture
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py android "$APP_DIR" "$RUNNER_TEMP/parity-src"
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py fixture "$APP_DIR" "$RUNNER_TEMP/parity-fixture.txt"
+      # ── MANAGED-ROBOLECTRIC-CACHE: injected by cloud-android-robolectric-cache.py ──
+      # Robolectric downloads android-all from Maven Central at TEST time, into ~/.m2 (no build
+      # cache holds it). Restored here so the unit step fetches nothing; keyed on the app's declared
+      # Robolectric versions and SDK levels. Edit 1_cicd/src/scripts/cloud-android-robolectric-cache.py
+      # and 1_cicd/src/actions/robolectric-cache/action.yml, never this block.
+      - name: Cache Robolectric android-all (fetched from Maven Central at test time)
+        uses: ./.github/actions/robolectric-cache
+      # ── end MANAGED-ROBOLECTRIC-CACHE ──
+      - name: Every page of AppRoot under Robolectric (semantics dump + Roborazzi picture)
+        env:
+          FLEET_PARITY_TEST_SRC: ${{ runner.temp }}/parity-src
+          FLEET_PARITY_OUT: ${{ runner.temp }}/parity-android
+          FLEET_PARITY_FIXTURE: ${{ runner.temp }}/parity-fixture.txt
+        run: |
+          set -euo pipefail
+          dir="$(jq -r --arg a "$APP_DIR" '(.compile.android[$a] // .compile.proving[$a] // {}).dir // "."' 1_cicd/src/data/lint-compile.json)"
+          cd "$APP_DIR/$dir"
+          gradle --no-daemon --build-cache --console=plain --init-script "$GITHUB_WORKSPACE/ab_cloud-libs-shared/web/web-root/parity/parity.init.gradle" \
+            :app:testDebugUnitTest --tests 'com.diegonmarcos.fleet.parity.generated.FleetParityTest'
+          ls -l "$FLEET_PARITY_OUT"
+      - name: Keep the Android half
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-android-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/parity-android/
+          retention-days: 7
+
+  parity_wasm:
+    name: "Parity, browser half: every page in headless Chrome (${{ inputs.app_name }})"
+    needs: [gate, lint_parity]
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
+      - name: Render the web root, the browser parity test and the fixture
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-web-root.py render "$APP_DIR" "$WEB_ROOT"
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py wasm "$APP_DIR" "$WEB_ROOT" "http://127.0.0.1:8765"
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py fixture "$APP_DIR" "$RUNNER_TEMP/parity-fixture.txt"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle (cached)
+        uses: gradle/actions/setup-gradle@v6
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Every page of AppRoot in headless Chrome (semantics dump + captured picture, posted to the job's receiver)
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/parity-wasm"
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py receive "$out" 8765 "$RUNNER_TEMP/parity-fixture.txt" \
+            "$WEB_ROOT/src/generated/composeResources/files/app-bundle.json" > "$RUNNER_TEMP/receiver.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/fixture >/dev/null 2>&1 && break; sleep 0.5; done
+          (cd "$WEB_ROOT" && ./gradlew wasmJsBrowserTest -PfleetParity --no-daemon --console=plain) || { tail -50 "$RUNNER_TEMP/receiver.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/receiver.log"
+          ls -l "$out"
+      - name: Keep the browser half
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-wasm-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/parity-wasm/
+          retention-days: 7
+
+  parity:
+    name: "Parity: same pages, same semantics, same picture (${{ inputs.app_name }})"
+    needs: [parity_android, parity_wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
+      - name: The Android half
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-android-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/parity-android/
+      - name: The browser half
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-wasm-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/parity-wasm/
+      - name: "G1 G3 G4: every page resolved on both, equal semantics, pictures within 2% (declared differences checked as such)"
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet numpy==2.2.1 pillow==11.1.0
+          python3 1_cicd/src/scripts/cloud-android-web-parity-run.py compare "$APP_DIR" "$RUNNER_TEMP/parity-android" "$RUNNER_TEMP/parity-wasm" "$RUNNER_TEMP/parity-report"
+      - name: Both picture sets, the diffs and the report (one artifact per run)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-report-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/parity-report/
+          retention-days: 14
+
   publish:
     name: "Publish the wasm (${{ inputs.app_name }})"
-    needs: [build, lint_parity]
-    if: needs.build.outputs.skip != 'true'
+    needs: [gate, build, lint_parity, parity]
+    if: needs.gate.outputs.skip != 'true' && inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

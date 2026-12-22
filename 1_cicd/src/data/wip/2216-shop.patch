@@ -1,34 +1,5 @@
-diff --git a/1_cicd/src/data/lib-usage.json b/1_cicd/src/data/lib-usage.json
-index 71c66762f6..887a75cd74 100644
---- a/1_cicd/src/data/lib-usage.json
-+++ b/1_cicd/src/data/lib-usage.json
-@@ -944,20 +944,14 @@
-    "fleetconfigs-agents":{"sources":1,"used":"all"},
-    "fleetconfigs-logcat":{"sources":7,"used":["src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogExport.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatPage.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatTab.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/LogcatFilter.kt"]},
-    "fleetconfigs-xray":{"sources":10,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/fleetxray/FleetXrayExport.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayPage.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayProbes.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayTab.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayBenchmarks.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayFileExport.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayPerf.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayPerfSection.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayProfiler.kt"]},
-+   "location-client":{"sources":1,"used":[]},
-    "perms":{"sources":35,"used":["src/main/java/com/diegonmarcos/superapp/perms/AdbGrant.kt","src/main/java/com/diegonmarcos/superapp/perms/AppPerms.kt","src/main/java/com/diegonmarcos/superapp/perms/AppPermsSection.kt","src/main/java/com/diegonmarcos/superapp/perms/DevVerifier.kt","src/main/java/com/diegonmarcos/superapp/perms/DevVerifierFlow.kt","src/main/java/com/diegonmarcos/superapp/perms/GrantRetry.kt","src/main/java/com/diegonmarcos/superapp/perms/ManifestPerms.kt","src/main/java/com/diegonmarcos/superapp/perms/PermCatalogue.kt","src/main/java/com/diegonmarcos/superapp/perms/Perms.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsActions.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsActivity.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsFirstRun.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsGate.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsGrant.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsRequest.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsStateProvider.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsTagNs.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsToolbar.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsUi.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsUsb.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsView.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsWifiScan.kt","src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt"],"reads":{"resources":[],"assets":["manifest-perm-reasons.json"]}},
-+   "platform":{"sources":19,"used":[]},
-    "theme-background":{"sources":1,"used":"all"},
-    "ui-icons":{"sources":2,"used":"all"},
-    "ui-kit":{"sources":16,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitButtons.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitComponents.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitSearchBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitStoreRow.kt"]},
--   "ui-nav-bars":{"sources":30,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/DropdownFit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/SecondRowIcons.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt","src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"],"reads":{"resources":["values/fleetcfg_cache_actions","values/fleetcfg_cache_age","values/fleetcfg_cache_android","values/fleetcfg_cache_android_app","values/fleetcfg_cache_android_cache","values/fleetcfg_cache_android_data","values/fleetcfg_cache_android_note","values/fleetcfg_cache_by_folder","values/fleetcfg_cache_cancel","values/fleetcfg_cache_clear","values/fleetcfg_cache_clear_confirm","values/fleetcfg_cache_clear_note","values/fleetcfg_cache_cleared","values/fleetcfg_cache_copied","values/fleetcfg_cache_copy_failed","values/fleetcfg_cache_copy_md","values/fleetcfg_cache_data_by_folder","values/fleetcfg_cache_data_use","values/fleetcfg_cache_data_use_all","values/fleetcfg_cache_data_use_last_refusal","values/fleetcfg_cache_data_use_month","values/fleetcfg_cache_data_use_none","values/fleetcfg_cache_data_use_note","values/fleetcfg_cache_data_use_runs","values/fleetcfg_cache_data_use_split","values/fleetcfg_cache_data_use_today","values/fleetcfg_cache_data_use_undeclared","values/fleetcfg_cache_empty","values/fleetcfg_cache_entries","values/fleetcfg_cache_error","values/fleetcfg_cache_export","values/fleetcfg_cache_files","values/fleetcfg_cache_invalidation","values/fleetcfg_cache_last","values/fleetcfg_cache_measured","values/fleetcfg_cache_measuring","values/fleetcfg_cache_more","values/fleetcfg_cache_newest","values/fleetcfg_cache_reading","values/fleetcfg_cache_refetch","values/fleetcfg_cache_remeasure","values/fleetcfg_cache_rule_allowed","values/fleetcfg_cache_rule_attempts","values/fleetcfg_cache_rule_budget","values/fleetcfg_cache_rule_never","values/fleetcfg_cache_rule_run","values/fleetcfg_cache_rule_store","values/fleetcfg_cache_rule_user_only","values/fleetcfg_cache_share_csv","values/fleetcfg_cache_share_json","values/fleetcfg_cache_site_clear","values/fleetcfg_cache_site_clear_confirm","values/fleetcfg_cache_site_cleared","values/fleetcfg_cache_sites","values/fleetcfg_cache_sites_none","values/fleetcfg_cache_store_clear","values/fleetcfg_cache_store_clear_confirm","values/fleetcfg_cache_store_clear_note","values/fleetcfg_cache_store_clear_warn","values/fleetcfg_cache_store_cleared","values/fleetcfg_cache_store_last","values/fleetcfg_cache_store_last_none","values/fleetcfg_cache_store_not_offered_open","values/fleetcfg_cache_store_not_offered_top","values/fleetcfg_cache_store_not_offered_webview","values/fleetcfg_cache_store_result_failed","values/fleetcfg_cache_store_result_ok","values/fleetcfg_cache_store_result_refused","values/fleetcfg_cache_stores","values/fleetcfg_cache_stores_none","values/fleetcfg_cache_survives_no","values/fleetcfg_cache_survives_yes","values/fleetcfg_cache_timeout","values/fleetcfg_cache_undeclared","values/fleetcfg_cache_undeclared_title","values/navbar_bottom_page_n","values/navbar_bottom_show_one_page","values/navbar_bottom_show_pages"],"assets":[]}}
--  }},
--  "ac_cloud-shopping/web": {"workflows":["ship-cloud-shopping-wasm.yml"],"mapped":true,"libs":{
--   "bottomnav":{"sources":15,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/TopBarDecl.kt"]},
--   "fleetconfigs-xray":{"sources":1,"used":[]},
--   "theme-background":{"sources":1,"used":[]},
--   "ui-icons":{"sources":1,"used":[]},
--   "ui-kit":{"sources":8,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitButtons.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitComponents.kt"]},
--   "ui-nav-bars":{"sources":5,"used":[]},
--   "updater":{"sources":1,"used":[]}
-+   "ui-nav-bars":{"sources":30,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/DropdownFit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/SecondRowIcons.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt","src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"],"reads":{"resources":["values/fleetcfg_cache_actions","values/fleetcfg_cache_age","values/fleetcfg_cache_android","values/fleetcfg_cache_android_app","values/fleetcfg_cache_android_cache","values/fleetcfg_cache_android_data","values/fleetcfg_cache_android_note","values/fleetcfg_cache_by_folder","values/fleetcfg_cache_cancel","values/fleetcfg_cache_clear","values/fleetcfg_cache_clear_confirm","values/fleetcfg_cache_clear_note","values/fleetcfg_cache_cleared","values/fleetcfg_cache_copied","values/fleetcfg_cache_copy_failed","values/fleetcfg_cache_copy_md","values/fleetcfg_cache_data_by_folder","values/fleetcfg_cache_data_use","values/fleetcfg_cache_data_use_all","values/fleetcfg_cache_data_use_last_refusal","values/fleetcfg_cache_data_use_month","values/fleetcfg_cache_data_use_none","values/fleetcfg_cache_data_use_note","values/fleetcfg_cache_data_use_runs","values/fleetcfg_cache_data_use_split","values/fleetcfg_cache_data_use_today","values/fleetcfg_cache_data_use_undeclared","values/fleetcfg_cache_empty","values/fleetcfg_cache_entries","values/fleetcfg_cache_error","values/fleetcfg_cache_export","values/fleetcfg_cache_files","values/fleetcfg_cache_invalidation","values/fleetcfg_cache_last","values/fleetcfg_cache_measured","values/fleetcfg_cache_measuring","values/fleetcfg_cache_more","values/fleetcfg_cache_newest","values/fleetcfg_cache_reading","values/fleetcfg_cache_refetch","values/fleetcfg_cache_remeasure","values/fleetcfg_cache_rule_allowed","values/fleetcfg_cache_rule_attempts","values/fleetcfg_cache_rule_budget","values/fleetcfg_cache_rule_never","values/fleetcfg_cache_rule_run","values/fleetcfg_cache_rule_store","values/fleetcfg_cache_rule_user_only","values/fleetcfg_cache_share_csv","values/fleetcfg_cache_share_json","values/fleetcfg_cache_site_clear","values/fleetcfg_cache_site_clear_confirm","values/fleetcfg_cache_site_cleared","values/fleetcfg_cache_sites","values/fleetcfg_cache_sites_none","values/fleetcfg_cache_store_clear","values/fleetcfg_cache_store_clear_confirm","values/fleetcfg_cache_store_clear_note","values/fleetcfg_cache_store_clear_warn","values/fleetcfg_cache_store_cleared","values/fleetcfg_cache_store_last","values/fleetcfg_cache_store_last_none","values/fleetcfg_cache_store_not_offered_open","values/fleetcfg_cache_store_not_offered_top","values/fleetcfg_cache_store_not_offered_webview","values/fleetcfg_cache_store_result_failed","values/fleetcfg_cache_store_result_ok","values/fleetcfg_cache_store_result_refused","values/fleetcfg_cache_stores","values/fleetcfg_cache_stores_none","values/fleetcfg_cache_survives_no","values/fleetcfg_cache_survives_yes","values/fleetcfg_cache_timeout","values/fleetcfg_cache_undeclared","values/fleetcfg_cache_undeclared_title","values/navbar_bottom_page_n","values/navbar_bottom_show_one_page","values/navbar_bottom_show_pages"],"assets":[]}},
-+   "web-core":{"sources":14,"used":[]}
-   }},
-   "ac_cloud-store": {"workflows":["ship-cloud-store.yml"],"mapped":true,"libs":{
-    "ai":{"sources":28,"used":["src/main/kotlin/com/diegonmarcos/superapp/ai/AiAttachUi.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiAttachments.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiBackend.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiCatalogue.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiChatState.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiConfig.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiContext.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiDesign.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiFleetChat.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiHost.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiMarkdown.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiModel.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiModelTabs.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiProtocol.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiServed.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiSessions.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiTool.kt"],"reads":{"resources":[],"assets":["ai/ai-catalogue.json","ai/ai-design.json","ai/ai-tasks.json","ai/model-tabs.json","ai/models-snapshot.json","ai/protocol-cases.json"]}},
 diff --git a/1_cicd/src/data/test-coverage.json b/1_cicd/src/data/test-coverage.json
-index dbf5a1323d..95f0f38a2b 100644
+index dbf5a13..95f0f38 100644
 --- a/1_cicd/src/data/test-coverage.json
 +++ b/1_cicd/src/data/test-coverage.json
 @@ -47,7 +47,6 @@
@@ -40,7 +11,7 @@ index dbf5a1323d..95f0f38a2b 100644
      "ac_cloud-superintel/web": "#876 NEW (Cloud SuperIntel as a Kotlin/Wasm page, shipped alone by ship-cloud-superintel-wasm.yml). Its tester is ac_cloud-superintel/test/test-cloud-superintel-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
      "ac_cloud-canvas/web": "#876 NEW (Cloud Canvas as a Kotlin/Wasm page, shipped alone by ship-cloud-canvas-wasm.yml). Its tester is ac_cloud-canvas/test/test-cloud-canvas-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
 diff --git a/1_cicd/src/data/web-shell-remaining.json b/1_cicd/src/data/web-shell-remaining.json
-index 1693aa0c62..014b3a0496 100644
+index 1693aa0..014b3a0 100644
 --- a/1_cicd/src/data/web-shell-remaining.json
 +++ b/1_cicd/src/data/web-shell-remaining.json
 @@ -19,7 +19,6 @@
@@ -77,7 +48,7 @@ index 1693aa0c62..014b3a0496 100644
    "web_shared_files_max": 85
  }
 diff --git a/1_cicd/src/scripts/cloud-android-nav-shape-guard.py b/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
-index 1ba7fde24a..6025a314ec 100644
+index 1ba7fde..6025a31 100644
 --- a/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
 +++ b/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
 @@ -268,7 +268,8 @@ def module_dirs(root, app):
@@ -100,7 +71,7 @@ index 1ba7fde24a..6025a314ec 100644
      for t in tops:
          kt += list(walk(t, (".kt", ".java")))
 diff --git a/aa_cloud-superapp/data/lib-consumers.json b/aa_cloud-superapp/data/lib-consumers.json
-index 51044ff6e4..bb14d5777a 100644
+index 51044ff..bb14d57 100644
 --- a/aa_cloud-superapp/data/lib-consumers.json
 +++ b/aa_cloud-superapp/data/lib-consumers.json
 @@ -97,7 +97,7 @@
@@ -130,8 +101,159 @@ index 51044ff6e4..bb14d5777a 100644
  {"category":"web","class":"logic","compiled_by":["aa_cloud-superapp"],"description":"The HTTP serving engine, free of every other fleet dependency.","engines":[],"id":"webserver","ml":false,"ships":"static"},
  {"category":"system","class":"gui","compiled_by":["aa_cloud-superapp","ac_cloud-calc"],"description":"The Wi-Fi analyzer: scans within the throttle, AP list with vendor / security / standard / RTT / MLO, channel graph and rating per regulatory plan, the connected link, network tools (ping, traceroute, DNS, port scan, LAN discovery, throughput, RTT, locator), heatmap and exports, and the WiFi page, shared by the SuperApp and Cloud Calc.","engines":[],"id":"wifi","ml":false,"ships":"static"},
  {"category":"editors","class":"logic","compiled_by":["ac_cloud-keyboard"],"description":"Cloud Writer's pure logic (routing, OpenRouter wire, Listen segmenter, Markdown tools, document store), plain JVM.","engines":[],"id":"writer-core","ml":false,"primary":"ac_cloud-keyboard","ships":"static"},
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParityFixture.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParityFixture.kt
+new file mode 100644
+index 0000000..dcf0026
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParityFixture.kt
+@@ -0,0 +1,44 @@
++package com.diegonmarcos.fleet.platform
++
++import kotlin.io.encoding.Base64
++import kotlin.io.encoding.ExperimentalEncodingApi
++
++/**
++ * #2216 G3 the parity fixture, read by the SAME function on both targets: 1_cicd/src/scripts/cloud-android-web-parity-run.py writes one bundle from
++ * the app's documents (build.json::web.docs, the files the page and the APK both carry) and its recorded replies (<app>/test/fixtures/replies.json),
++ * and the Robolectric run and the browser run both build their [FixtureAppPlatform] from it, so the two semantics dumps are of identical data.
++ *
++ * Format (line based, every value base64 so no payload can break a record):
++ *   fleet-parity-fixture/1
++ *   D <document name> <base64 text>
++ *   R <base64 url> <code> <base64 body>
++ *   K <base64 store> <base64 key> <base64 value>
++ */
++object ParityFixture {
++    const val FORMAT = "fleet-parity-fixture/1"
++
++    class Bundle(val docs: Map<String, String>, val replies: Map<String, FleetReply>, val kv: Map<String, Map<String, String>>) {
++        fun platform(): FixtureAppPlatform = FixtureAppPlatform(replies = replies, docs = MapDocs(docs), kvInitial = kv)
++    }
++
++    @OptIn(ExperimentalEncodingApi::class)
++    private fun b64(s: String): String = Base64.decode(s).decodeToString()
++
++    fun parse(text: String): Bundle {
++        val lines = text.split('\n').map { it.trimEnd('\r') }.filter { it.isNotEmpty() }
++        require(lines.firstOrNull() == FORMAT) { "parity fixture: first line must be $FORMAT, got ${lines.firstOrNull()}" }
++        val docs = LinkedHashMap<String, String>()
++        val replies = LinkedHashMap<String, FleetReply>()
++        val kv = LinkedHashMap<String, MutableMap<String, String>>()
++        for ((i, line) in lines.drop(1).withIndex()) {
++            val f = line.split(' ')
++            when {
++                f[0] == "D" && f.size == 3 -> docs[f[1]] = b64(f[2])
++                f[0] == "R" && f.size == 4 -> replies[b64(f[1])] = FleetReply(f[2].toInt(), b64(f[3]))
++                f[0] == "K" && f.size == 4 -> kv.getOrPut(b64(f[1])) { LinkedHashMap() }[b64(f[2])] = b64(f[3])
++                else -> error("parity fixture: line ${i + 2} is not a D/R/K record: ${line.take(60)}")
++            }
++        }
++        return Bundle(docs, replies, kv)
++    }
++}
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParitySemantics.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParitySemantics.kt
+new file mode 100644
+index 0000000..ba69e60
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/ParitySemantics.kt
+@@ -0,0 +1,95 @@
++package com.diegonmarcos.fleet.platform
++
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.SemanticsPropertyKey
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.state.ToggleableState
++
++/**
++ * #2216 G1 which declared page the router drew. The app's ONE router marks the container of the page it resolved with the build.json::ui page id
++ * ([fleetPage]); the runtime parity job opens AppRoot at every declared leaf page on both targets and requires this mark with that id. A property of
++ * its own (not a test tag), so it sits on a node that already carries the app's test tag.
++ */
++val FleetPageKey = SemanticsPropertyKey<String>("FleetPage")
++
++/** Marks the node that holds the page [id] the router resolved (guard G1 reads it on both targets). */
++fun Modifier.fleetPage(id: String): Modifier = semantics { this[FleetPageKey] = id }
++
++/**
++ * #2216 G3 THE ONE semantics dumper, compiled into both parity runs (Robolectric on the Android side, Compose Multiplatform ui-test in the browser): the
++ * same function reads the same tree on both, so the two dumps are comparable line for line. A line per node that carries something a user perceives
++ * or a test drives (test tag, page mark, role, text, editable text, content description, state description, heading, selected, toggle state,
++ * disabled), in tree order, indented by the number of such ancestors. Nodes without any of those (layout wrappers, which differ by platform) are
++ * transparent. Bounds are left out on purpose: Android and the browser rasterise text differently, so positions are G4's (the image compare), not G3's.
++ */
++object ParitySemantics {
++    const val FORMAT = "fleet-parity-semantics/1"
++
++    fun dump(root: SemanticsNode): String {
++        val out = StringBuilder(FORMAT).append('\n')
++        walk(root, 0, out)
++        return out.toString()
++    }
++
++    /** The page id of the [FleetPageKey] marks in [root], in tree order (G1: exactly one, equal to the page the run asked for). */
++    fun pages(root: SemanticsNode): List<String> {
++        val found = mutableListOf<String>()
++        fun visit(n: SemanticsNode) {
++            n.config.getOrNull(FleetPageKey)?.let { found += it }
++            n.children.forEach { visit(it) }
++        }
++        visit(root)
++        return found
++    }
++
++    private fun walk(node: SemanticsNode, depth: Int, out: StringBuilder) {
++        val line = line(node)
++        val next = if (line != null) {
++            repeat(depth) { out.append("  ") }
++            out.append(line).append('\n')
++            depth + 1
++        } else depth
++        node.children.forEach { walk(it, next, out) }
++    }
++
++    private fun line(node: SemanticsNode): String? {
++        val c = node.config
++        val parts = mutableListOf<String>()
++        c.getOrNull(FleetPageKey)?.let { parts += "page=" + esc(it) }
++        c.getOrNull(SemanticsProperties.TestTag)?.let { parts += "tag=" + esc(it) }
++        c.getOrNull(SemanticsProperties.Role)?.let { parts += "role=" + roleName(it) }
++        c.getOrNull(SemanticsProperties.Heading)?.let { parts += "heading" }
++        c.getOrNull(SemanticsProperties.Text)?.takeIf { it.isNotEmpty() }?.let { t -> parts += "text=" + t.joinToString(" | ") { esc(it.text) } }
++        c.getOrNull(SemanticsProperties.EditableText)?.let { parts += "edit=" + esc(it.text) }
++        c.getOrNull(SemanticsProperties.ContentDescription)?.takeIf { it.isNotEmpty() }?.let { d -> parts += "desc=" + d.joinToString(" | ") { esc(it) } }
++        c.getOrNull(SemanticsProperties.StateDescription)?.let { parts += "state=" + esc(it) }
++        c.getOrNull(SemanticsProperties.Selected)?.let { parts += if (it) "selected" else "unselected" }
++        c.getOrNull(SemanticsProperties.ToggleableState)?.let { parts += "toggle=" + toggleName(it) }
++        c.getOrNull(SemanticsProperties.Disabled)?.let { parts += "disabled" }
++        return if (parts.isEmpty()) null else parts.joinToString(" ")
++    }
++
++    private fun roleName(r: Role): String = when (r) {
++        Role.Button -> "button"
++        Role.Checkbox -> "checkbox"
++        Role.Switch -> "switch"
++        Role.RadioButton -> "radio"
++        Role.Tab -> "tab"
++        Role.Image -> "image"
++        Role.DropdownList -> "dropdown"
++        else -> r.toString().lowercase()
++    }
++
++    private fun toggleName(s: ToggleableState): String = when (s) {
++        ToggleableState.On -> "on"
++        ToggleableState.Off -> "off"
++        ToggleableState.Indeterminate -> "indeterminate"
++    }
++
++    /** One line per node: newlines and backslashes are escaped, so a multi-line text cannot fake a node. */
++    private fun esc(s: String): String = s.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
++}
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
-index 8eab10101d..6241bee265 100644
+index 8eab101..6241bee 100644
 --- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
 @@ -38,7 +38,9 @@ class ChromeScrollGuardTest {
@@ -146,7 +268,7 @@ index 8eab10101d..6241bee265 100644
              dir = dir.parentFile
          }
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
-index efec7c478a..1bef141a2d 100644
+index efec7c4..1bef141 100644
 --- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
 +++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
 @@ -1,15 +1,13 @@
@@ -167,7 +289,7 @@ index efec7c478a..1bef141a2d 100644
  
      fun v(tag: String?, msg: String): Int = out("V", tag, msg, null)
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
-index b7ab160ae2..c8098b2b75 100644
+index b7ab160..c8098b2 100644
 --- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
 +++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
 @@ -5,11 +5,7 @@ import androidx.compose.runtime.DisposableEffect
@@ -200,7 +322,7 @@ index b7ab160ae2..c8098b2b75 100644
  }
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt
 new file mode 100644
-index 0000000000..28c2d6ae18
+index 0000000..28c2d6a
 --- /dev/null
 +++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt
 @@ -0,0 +1,22 @@
@@ -227,7 +349,7 @@ index 0000000000..28c2d6ae18
 +@JsFun("(h) => { window.removeEventListener('popstate', h); if (history.state && history.state.fleetBack) history.back(); }")
 +internal external fun shimDisarm(h: JsAny)
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
-index 53a6104b33..2122ee9daf 100644
+index 53a6104..2122ee9 100644
 --- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
 +++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
 @@ -13,8 +13,6 @@ typealias LinkedHashMap<K, V> = kotlin.collections.LinkedHashMap<K, V>
@@ -263,8 +385,262 @@ index 53a6104b33..2122ee9daf 100644
          fun fromString(name: String): UUID {
              require(SHAPE.matches(name)) { "Invalid UUID string: $name" }
              val p = name.split('-'); val w = intArrayOf(8, 4, 4, 4, 12)
+diff --git a/ab_cloud-libs-shared/web/gradle/libs.versions.toml b/ab_cloud-libs-shared/web/gradle/libs.versions.toml
+index d0f0d8b..ef83ca9 100644
+--- a/ab_cloud-libs-shared/web/gradle/libs.versions.toml
++++ b/ab_cloud-libs-shared/web/gradle/libs.versions.toml
+@@ -14,6 +14,8 @@ compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-m
+ compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+ compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
+ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
++# #2216 G1/G3/G4 the browser half of the runtime parity job (runSkikoComposeUiTest, captureToImage) in the generated web root's src/wasmJsTest.
++compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
+ compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
+ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.10.0" }
+ # #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run in headless Chrome by the foundation root (web/foundation).
+diff --git a/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in b/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
+index 064ab7b..02e2297 100644
+--- a/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
++++ b/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
+@@ -18,7 +18,12 @@ kotlin {
+             commonWebpackConfig {
+                 outputFileName = "@APP_NAME@.js"
+             }
+-            testTask { enabled = false }
++            // #2216 G1/G3/G4 the browser half of the runtime parity job: only the parity job passes -PfleetParity (and renders src/wasmJsTest through
++            // cloud-android-web-parity-run.py wasm); the dist build never runs a test
++            testTask {
++                enabled = providers.gradleProperty("fleetParity").isPresent
++                useKarma { useChromeHeadless() }
++            }
+         }
+         binaries.executable()
+     }
+@@ -35,6 +40,11 @@ kotlin {
+             implementation(libs.compose.resources)
+             implementation(libs.kotlinx.serialization.json)
+         }
++        wasmJsTest.dependencies {
++            implementation(kotlin("test"))
++            implementation(libs.compose.ui.test)
++            implementation(libs.kotlinx.coroutines.test)
++        }
+     }
+ }
+ 
+diff --git a/ab_cloud-libs-shared/web/web-root/parity/AndroidParityTest.kt.in b/ab_cloud-libs-shared/web/web-root/parity/AndroidParityTest.kt.in
+new file mode 100644
+index 0000000..b76d327
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/web-root/parity/AndroidParityTest.kt.in
+@@ -0,0 +1,57 @@
++// GENERATED by 1_cicd/src/scripts/cloud-android-web-parity-run.py from ab_cloud-libs-shared/web/web-root/parity/AndroidParityTest.kt.in for @APP_DIR@
++// (#2216 G1 G3 G4, the Android half). Never committed: the parity job of _ship-wasm.yml renders it into the job's work directory and adds it to the
++// app's unit tests through parity.init.gradle. One run per declared leaf page of build.json::ui: the app's ONE root composable (@ENTRY@, the function
++// MainActivity hosts) opens at that page on the parity fixture, under Robolectric at the fixed viewport (412 x 915 dp, 420 dpi = density 2.625); the
++// shared dumper (libs:platform ParitySemantics) writes the semantics dump and Roborazzi the picture. The browser half does the same in headless Chrome.
++package com.diegonmarcos.fleet.parity.generated
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.test.junit4.createComposeRule
++import androidx.compose.ui.test.onRoot
++import com.diegonmarcos.fleet.platform.FleetPlatform
++import com.diegonmarcos.fleet.platform.LocalAppPlatform
++import com.diegonmarcos.fleet.platform.ParityFixture
++import com.diegonmarcos.fleet.platform.ParitySemantics
++import com.github.takahirom.roborazzi.captureRoboImage
++import java.io.File
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++@Config(sdk = [35], qualifiers = "w412dp-h915dp-port-420dpi")
++class FleetParityTest(private val page: String) {
++    companion object {
++        @JvmStatic
++        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++        fun pages(): List<Array<Any>> = listOf(@PAGES@).map { arrayOf<Any>(it) }
++    }
++
++    @get:Rule
++    val rule = createComposeRule()
++
++    @Test
++    fun page() {
++        val out = File(System.getProperty("fleet.parity.out") ?: error("fleet.parity.out is not set (parity.init.gradle)")).also { it.mkdirs() }
++        val fixture = File(System.getProperty("fleet.parity.fixture") ?: error("fleet.parity.fixture is not set (parity.init.gradle)")).readText()
++        val platform = ParityFixture.parse(fixture).platform()
++        FleetPlatform.install(platform)
++        rule.setContent {
++            CompositionLocalProvider(LocalAppPlatform provides platform) {
++                Box(Modifier.fillMaxSize()) { @ENTRY@(platform, page) }
++            }
++        }
++        rule.waitForIdle()
++        val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
++        File(out, "$page.sem").writeText(ParitySemantics.dump(root))
++        File(out, "$page.pages").writeText(ParitySemantics.pages(root).joinToString("\n"))
++        rule.onRoot().captureRoboImage(File(out, "$page.png").absolutePath)
++    }
++}
+diff --git a/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in b/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in
+new file mode 100644
+index 0000000..c1238d4
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in
+@@ -0,0 +1,88 @@
++@file:OptIn(ExperimentalTestApi::class, ExperimentalEncodingApi::class)
++@file:Suppress("DEPRECATION")
++
++// GENERATED by 1_cicd/src/scripts/cloud-android-web-parity-run.py from ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in for @APP_DIR@
++// (#2216 G1 G3 G4, the browser half). Never committed: the parity job of _ship-wasm.yml renders it into the generated web root's src/wasmJsTest and
++// runs `wasmJsBrowserTest` (Compose Multiplatform ui-test in headless Chrome). One test per declared leaf page of build.json::ui: the app's ONE root
++// composable (@ENTRY@, the function the web host calls) opens at that page on the parity fixture, at the same viewport as the Robolectric run
++// (1082 x 2402 px at density 2.625 = 412 x 915 dp); the shared dumper (libs:platform ParitySemantics) dumps the semantics and the root is captured.
++// The fixture comes from, and the results go to, the job's local receiver (cloud-android-web-parity-run.py receive): a browser test writes no files.
++// Same test dispatcher behaviour as the Android half's createComposeRule (the v1 API: effects run eagerly).
++package com.diegonmarcos.fleet.parity.generated
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.toPixelMap
++import androidx.compose.ui.test.ExperimentalTestApi
++import androidx.compose.ui.test.captureToImage
++import androidx.compose.ui.test.onRoot
++import androidx.compose.ui.test.runSkikoComposeUiTest
++import androidx.compose.ui.unit.Density
++import com.diegonmarcos.fleet.platform.FleetPlatform
++import com.diegonmarcos.fleet.platform.LocalAppPlatform
++import com.diegonmarcos.fleet.platform.ParityFixture
++import com.diegonmarcos.fleet.platform.ParitySemantics
++import com.diegonmarcos.fleet.shim.ShimHost
++import com.diegonmarcos.fleet.shim.ShimResources
++import com.diegonmarcos.fleet.webroot.GeneratedResources
++import com.diegonmarcos.fleet.webroot.installBuildConfig
++import kotlin.io.encoding.Base64
++import kotlin.io.encoding.ExperimentalEncodingApi
++import kotlin.js.Promise
++import kotlin.test.Test
++import kotlinx.coroutines.await
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++
++private const val RECEIVER = "@RECEIVER@"
++
++@JsFun("(url) => fetch(url).then(r => { if (!r.ok) throw new Error('GET ' + url + ': ' + r.status); return r.text(); })")
++private external fun parityGet(url: String): Promise<JsString>
++
++@JsFun("(url, body) => fetch(url, { method: 'POST', body: body }).then(r => { if (!r.ok) throw new Error('POST ' + url + ': ' + r.status); return null; })")
++private external fun parityPost(url: String, body: String): Promise<JsAny?>
++
++private suspend fun get(path: String): String = parityGet("$RECEIVER/$path").await<JsString>().toString()
++private suspend fun post(path: String, body: String) { parityPost("$RECEIVER/$path", body).await<JsAny?>() }
++
++/** The same document and asset bundle the page itself installs (Main.kt), served by the receiver from the generated root. */
++private suspend fun installHost() {
++    ShimResources.install(GeneratedResources, "@APP_PACKAGE@")
++    installBuildConfig()
++    val bundle = Json.parseToJsonElement(get("app-bundle.json")).jsonObject
++    bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }
++}
++
++private fun page(id: String) = runSkikoComposeUiTest(size = Size(@WIDTH_PX@f, @HEIGHT_PX@f), density = Density(@DENSITY@f)) {
++    installHost()
++    val platform = ParityFixture.parse(get("fixture")).platform()
++    FleetPlatform.install(platform)
++    setContent {
++        CompositionLocalProvider(LocalAppPlatform provides platform) {
++            Box(Modifier.fillMaxSize()) { @ENTRY@(platform, id) }
++        }
++    }
++    awaitIdle()
++    val root = onRoot(useUnmergedTree = true).fetchSemanticsNode()
++    post("$id.sem", ParitySemantics.dump(root))
++    post("$id.pages", ParitySemantics.pages(root).joinToString("\n"))
++    val px = onRoot().captureToImage().toPixelMap()
++    val rgba = ByteArray(px.width * px.height * 4)
++    var o = 0
++    for (y in 0 until px.height) for (x in 0 until px.width) {
++        val argb = px.buffer[px.bufferOffset + y * px.stride + x]   // PixelMap holds ARGB_8888 ints
++        rgba[o++] = (argb shr 16).toByte()
++        rgba[o++] = (argb shr 8).toByte()
++        rgba[o++] = argb.toByte()
++        rgba[o++] = (argb ushr 24).toByte()
++    }
++    post("$id.rgba", "${px.width} ${px.height} " + Base64.encode(rgba))
++}
++
++class FleetParityTest {
++@TESTS@
++}
+diff --git a/ab_cloud-libs-shared/web/web-root/parity/karma-parity.js b/ab_cloud-libs-shared/web/web-root/parity/karma-parity.js
+new file mode 100644
+index 0000000..8018bc4
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/web-root/parity/karma-parity.js
+@@ -0,0 +1,6 @@
++// #2216 G1/G3/G4 copied into the generated web root's karma.config.d by cloud-android-web-parity-run.py wasm (the parity job only): a page test renders
++// the whole app at 1082 x 2402 px and posts its dump and pixels to the job's receiver, far longer than Mocha's and Karma's default limits.
++config.set({ browserNoActivityTimeout: 900000, browserDisconnectTimeout: 900000, browserDisconnectTolerance: 0, captureTimeout: 300000, pingTimeout: 900000 });
++config.client = config.client || {};
++config.client.mocha = Object.assign(config.client.mocha || {}, { timeout: 900000 });
++config.client.captureConsole = true;
+diff --git a/ab_cloud-libs-shared/web/web-root/parity/parity.init.gradle b/ab_cloud-libs-shared/web/web-root/parity/parity.init.gradle
+new file mode 100644
+index 0000000..a4045d0
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/web-root/parity/parity.init.gradle
+@@ -0,0 +1,36 @@
++// #2216 G3/G4 the Android half of the runtime parity job (_ship-wasm.yml, job parity_android), applied with `--init-script` to the app's OWN Gradle
++// root so the APK build files are never edited: adds the generated FleetParityTest (cloud-android-web-parity-run.py android) to :app's unit tests,
++// with the Robolectric / Roborazzi / Compose ui-test versions of the shared-lib screenshot baseline (ab_cloud-libs-shared/ui-baseline/shots), and
++// passes the fixture and the output directory. Only the parity job uses it; the APK ship never does.
++def genDir = System.getenv('FLEET_PARITY_TEST_SRC') ?: { throw new GradleException('FLEET_PARITY_TEST_SRC is not set') }()
++def outDir = System.getenv('FLEET_PARITY_OUT') ?: { throw new GradleException('FLEET_PARITY_OUT is not set') }()
++def fixture = System.getenv('FLEET_PARITY_FIXTURE') ?: { throw new GradleException('FLEET_PARITY_FIXTURE is not set') }()
++
++allprojects { p ->
++    if (p.path != ':app') return
++    p.plugins.withId('com.android.application') {
++        p.android.sourceSets.test.java.srcDir(genDir)
++        p.android.testOptions.unitTests.includeAndroidResources = true
++        p.android.testOptions.unitTests.all { t ->
++            t.systemProperty 'fleet.parity.out', outDir
++            t.systemProperty 'fleet.parity.fixture', fixture
++            t.systemProperty 'roborazzi.test.record', 'true'
++            t.systemProperty 'robolectric.graphicsMode', 'NATIVE'
++            // #2050 Robolectric fetches android-all itself; the fleet asks Google's Maven Central mirror (cloud-android-maven-mirror-guard.py)
++            t.systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
++            t.systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
++            t.maxHeapSize = '3g'
++            t.testLogging { events 'failed', 'standardOut'; exceptionFormat 'full' }
++        }
++        p.dependencies {
++            testImplementation platform('androidx.compose:compose-bom:2025.11.01')
++            testImplementation 'androidx.compose.ui:ui-test-junit4'
++            testImplementation 'androidx.compose.ui:ui-test-manifest'
++            debugImplementation 'androidx.compose.ui:ui-test-manifest'
++            testImplementation 'junit:junit:4.13.2'
++            testImplementation 'org.robolectric:robolectric:4.16.1'
++            testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.43.0'
++            testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.43.0'
++        }
++    }
++}
 diff --git a/ac_cloud-shopping/app/build.gradle b/ac_cloud-shopping/app/build.gradle
-index 46bb78fe0f..afa54e71ee 100644
+index 46bb78f..afa54e7 100644
 --- a/ac_cloud-shopping/app/build.gradle
 +++ b/ac_cloud-shopping/app/build.gradle
 @@ -134,6 +134,9 @@ android {
@@ -288,7 +664,7 @@ index 46bb78fe0f..afa54e71ee 100644
      implementation 'androidx.compose.ui:ui'
 diff --git a/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt
 new file mode 100644
-index 0000000000..d5a23183dd
+index 0000000..e1e4779
 --- /dev/null
 +++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt
 @@ -0,0 +1,19 @@
@@ -303,7 +679,7 @@ index 0000000000..d5a23183dd
 +
 +/**
 + * #2216 S2 THE root of Cloud Shopping on both targets: MainActivity calls it with the Android platform, the generated web host with the browser's
-+ * (build.json::web.entry). [start] is a section id to open first (the page's #hash), else the declared default.
++ * (build.json::web.entry). [start] is the build.json::ui page id to open first (the page's #hash, every page of the parity run), else the declared default.
 + */
 +@Composable
 +fun AppRoot(platform: AppPlatform, start: String?) {
@@ -319,7 +695,7 @@ diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/
 similarity index 98%
 rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Shop.kt
 rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Shop.kt
-index 5fb6d5c090..0cc8c27810 100644
+index 5fb6d5c..0cc8c27 100644
 --- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Shop.kt
 +++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Shop.kt
 @@ -1,5 +1,6 @@
@@ -340,7 +716,7 @@ index 5fb6d5c090..0cc8c27810 100644
  }
 diff --git a/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt
 new file mode 100644
-index 0000000000..8bc0e6e513
+index 0000000..8bc0e6e
 --- /dev/null
 +++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt
 @@ -0,0 +1,17 @@
@@ -370,13 +746,13 @@ similarity index 100%
 rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
 rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
 diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-similarity index 83%
+similarity index 76%
 rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
 rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-index 19124759b7..2c6666281a 100644
+index 1912475..530c7a5 100644
 --- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
 +++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
-@@ -21,9 +21,11 @@ import androidx.compose.ui.res.stringResource
+@@ -21,9 +21,12 @@ import androidx.compose.ui.res.stringResource
  import com.diegonmarcos.cloudshopping.Decl
  import com.diegonmarcos.cloudshopping.R
  import com.diegonmarcos.cloudshopping.ShopStore
@@ -385,11 +761,12 @@ index 19124759b7..2c6666281a 100644
  import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 -import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
 +import com.diegonmarcos.fleet.platform.LocalAppPlatform
++import com.diegonmarcos.fleet.platform.fleetPage
 +import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
  import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
  import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
  import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
-@@ -50,18 +52,22 @@ object Tags {
+@@ -50,18 +53,25 @@ object Tags {
   * shows (its filter tabs and rows) is assets/shop/shop.json, drawn by [ShopPage].
   */
  @Composable
@@ -403,8 +780,12 @@ index 19124759b7..2c6666281a 100644
      val shop = nav.section(Decl.SECTION_SHOP) ?: return
      val groupOf = remember { Decl.groupOf() }
 -    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_SHOP) }
-+    var section by rememberSaveable { mutableStateOf(start?.takeIf { s -> nav.section(s) != null } ?: nav.default()?.id ?: Decl.SECTION_SHOP) }
-     var page by rememberSaveable { mutableStateOf<String?>(null) }
+-    var page by rememberSaveable { mutableStateOf<String?>(null) }
++    // #2216 S2 the ONE router: [start] is a page id of build.json::ui, a section without pages (search) or a page of the shop section (the parity run
++    // opens every one of them; the page's #hash too)
++    val startPage = start?.takeIf { s -> shop.allPages().any { it.id == s } }
++    var section by rememberSaveable { mutableStateOf(start?.takeIf { s -> nav.section(s) != null } ?: startPage?.let { Decl.SECTION_SHOP } ?: nav.default()?.id ?: Decl.SECTION_SHOP) }
++    var page by rememberSaveable { mutableStateOf(startPage) }
      val searching = section == Decl.SECTION_SEARCH
      val pageId = page?.takeIf { p -> shop.allPages().any { it.id == p } } ?: shop.pages.first().id
      val entries = nav.islandEntries().map { if (data.bottomLabels) it else it.copy(label = "") }
@@ -415,7 +796,7 @@ index 19124759b7..2c6666281a 100644
  
      Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
          NavBarTopFirstRowScaffold(
-@@ -71,7 +77,7 @@ fun ShopShell() {
+@@ -71,7 +81,7 @@ fun ShopShell() {
              sections = nav.sections,
              onNavigate = { e -> section = Decl.SECTION_SHOP; if (e.depth > 0) page = e.id },
              onAccount = rememberAccountLauncher(),
@@ -424,8 +805,17 @@ index 19124759b7..2c6666281a 100644
              dark = true,
          ) {
              NavBarBottomHost(
+@@ -84,7 +94,7 @@ fun ShopShell() {
+                 NavSectionLayout(
+                     shop, if (searching) null else pageId,
+                     onSelect = { section = Decl.SECTION_SHOP; page = it.id },
+-                    modifier = Modifier.fillMaxSize().testTag(Tags.MENU),
++                    modifier = Modifier.fillMaxSize().testTag(Tags.MENU).fleetPage(if (searching) Decl.SECTION_SEARCH else pageId),
+                 ) {
+                     ShopPage(data, groupOf, shop, if (searching) null else pageId)
+                 }
 diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
-index 590fd2a245..9d10f1c118 100644
+index 590fd2a..9d10f1c 100644
 --- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
 +++ b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
 @@ -3,15 +3,28 @@ package com.diegonmarcos.cloudshopping
@@ -463,7 +853,7 @@ index 590fd2a245..9d10f1c118 100644
  }
 diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt
 deleted file mode 100644
-index afa168c61f..0000000000
+index afa168c..0000000
 --- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt
 +++ /dev/null
 @@ -1,14 +0,0 @@
@@ -483,7 +873,7 @@ index afa168c61f..0000000000
 -}
 diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt
 new file mode 100644
-index 0000000000..46b7799dc4
+index 0000000..46b7799
 --- /dev/null
 +++ b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt
 @@ -0,0 +1,11 @@
@@ -500,7 +890,7 @@ index 0000000000..46b7799dc4
 +}
 diff --git a/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt b/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt
 new file mode 100644
-index 0000000000..c9cdca591f
+index 0000000..c9cdca5
 --- /dev/null
 +++ b/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt
 @@ -0,0 +1,6 @@
@@ -511,7 +901,7 @@ index 0000000000..c9cdca591f
 +/** #2216 the browser twin: a page has no Configs activity; false = the shell draws the same Configs screen in place. */
 +internal fun platformOpenFleetConfigs(ctx: Context): Boolean = false
 diff --git a/ac_cloud-shopping/build.json b/ac_cloud-shopping/build.json
-index c33c5fcf75..63cfe74587 100644
+index c33c5fc..63cfe74 100644
 --- a/ac_cloud-shopping/build.json
 +++ b/ac_cloud-shopping/build.json
 @@ -36,16 +36,17 @@
@@ -554,7 +944,7 @@ index c33c5fcf75..63cfe74587 100644
        "dir": "../ab_cloud-libs-shared/libs/core",
        "type": "library"
 diff --git a/ac_cloud-shopping/test/test-cloud-shopping-web.sh b/ac_cloud-shopping/test/test-cloud-shopping-web.sh
-index 9ddf18f101..3abd35267b 100755
+index 9ddf18f..3abd352 100755
 --- a/ac_cloud-shopping/test/test-cloud-shopping-web.sh
 +++ b/ac_cloud-shopping/test/test-cloud-shopping-web.sh
 @@ -1,5 +1,6 @@
@@ -675,7 +1065,7 @@ index 9ddf18f101..3abd35267b 100755
  mutant "android.* in the glue"          'printf "var c = \"android.content.Context\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"
  mutant "androidx.fragment in the glue"  'printf "var c = \"androidx.fragment.app.Fragment\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"
 diff --git a/ac_cloud-shopping/test/test-shopping-app.sh b/ac_cloud-shopping/test/test-shopping-app.sh
-index f4a68b5a04..666c58b4db 100755
+index f4a68b5..666c58b 100755
 --- a/ac_cloud-shopping/test/test-shopping-app.sh
 +++ b/ac_cloud-shopping/test/test-shopping-app.sh
 @@ -28,7 +28,7 @@ def code(p):
@@ -734,7 +1124,7 @@ index f4a68b5a04..666c58b4db 100755
  [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }
 diff --git a/ac_cloud-shopping/web/.gitignore b/ac_cloud-shopping/web/.gitignore
 deleted file mode 100644
-index 9cda37a34f..0000000000
+index 9cda37a..0000000
 --- a/ac_cloud-shopping/web/.gitignore
 +++ /dev/null
 @@ -1,6 +0,0 @@
@@ -746,7 +1136,7 @@ index 9cda37a34f..0000000000
 -kotlin-js-store/
 diff --git a/ac_cloud-shopping/web/build.gradle.kts b/ac_cloud-shopping/web/build.gradle.kts
 deleted file mode 100644
-index 571df5415b..0000000000
+index 571df54..0000000
 --- a/ac_cloud-shopping/web/build.gradle.kts
 +++ /dev/null
 @@ -1,73 +0,0 @@
@@ -825,7 +1215,7 @@ index 571df5415b..0000000000
 -}
 diff --git a/ac_cloud-shopping/web/gradle.properties b/ac_cloud-shopping/web/gradle.properties
 deleted file mode 100644
-index ff0ecaafbe..0000000000
+index ff0ecaa..0000000
 --- a/ac_cloud-shopping/web/gradle.properties
 +++ /dev/null
 @@ -1,6 +0,0 @@
@@ -1602,7 +1992,7 @@ Mi07c5C&+LA2gVWY(f|Me
 
 diff --git a/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties b/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties
 deleted file mode 100644
-index d4081da476..0000000000
+index d4081da..0000000
 --- a/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties
 +++ /dev/null
 @@ -1,7 +0,0 @@
@@ -1615,7 +2005,7 @@ index d4081da476..0000000000
 -zipStorePath=wrapper/dists
 diff --git a/ac_cloud-shopping/web/gradlew b/ac_cloud-shopping/web/gradlew
 deleted file mode 100755
-index 23d15a9367..0000000000
+index 23d15a9..0000000
 --- a/ac_cloud-shopping/web/gradlew
 +++ /dev/null
 @@ -1,251 +0,0 @@
@@ -1872,7 +2262,7 @@ index 23d15a9367..0000000000
 -exec "$JAVACMD" "$@"
 diff --git a/ac_cloud-shopping/web/gradlew.bat b/ac_cloud-shopping/web/gradlew.bat
 deleted file mode 100644
-index 5eed7ee845..0000000000
+index 5eed7ee..0000000
 --- a/ac_cloud-shopping/web/gradlew.bat
 +++ /dev/null
 @@ -1,94 +0,0 @@
@@ -1972,7 +2362,7 @@ index 5eed7ee845..0000000000
 -:omega
 diff --git a/ac_cloud-shopping/web/settings.gradle.kts b/ac_cloud-shopping/web/settings.gradle.kts
 deleted file mode 100644
-index 9fa9ffe6b6..0000000000
+index 9fa9ffe..0000000
 --- a/ac_cloud-shopping/web/settings.gradle.kts
 +++ /dev/null
 @@ -1,51 +0,0 @@
@@ -2029,7 +2419,7 @@ index 9fa9ffe6b6..0000000000
 -includeBuild("../../ab_cloud-libs-shared/web")
 diff --git a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt b/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt
 deleted file mode 100644
-index fffb81b562..0000000000
+index fffb81b..0000000
 --- a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt
 +++ /dev/null
 @@ -1,55 +0,0 @@
@@ -2090,7 +2480,7 @@ index fffb81b562..0000000000
 -}
 diff --git a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt b/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt
 deleted file mode 100644
-index 118e386daf..0000000000
+index 118e386..0000000
 --- a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt
 +++ /dev/null
 @@ -1,117 +0,0 @@
@@ -2213,7 +2603,7 @@ index 118e386daf..0000000000
 -}
 diff --git a/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html b/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html
 deleted file mode 100644
-index b135740865..0000000000
+index b135740..0000000
 --- a/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html
 +++ /dev/null
 @@ -1,13 +0,0 @@
