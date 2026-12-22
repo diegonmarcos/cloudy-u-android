@@ -142,7 +142,7 @@ class Home2182Test {
         for (s in nav.sections.filter { it.id != "home" }) {
             val tiles = g.first { it.id == s.id }.groups.flatMap { it.tiles }.associateBy { it.page }
             for (top in s.pages) for (p in listOf(top) + top.pages) {
-                val shown = if (s.id == "projects") chipOf(p) else p
+                val shown = if (s.id == "projects" || s.id == "containers") chipOf(p) else p
                 val t = tiles[p.id] ?: error("${s.id}/${p.id} has no tile")
                 assertEquals("${p.id} icon", shown.icon, t.icon)
                 if (shown.emojiOnly) assertTrue("${p.id} emoji_only draws its emoji", t.emoji.isNotBlank() && shown.label.startsWith(t.emoji)) else assertEquals("", t.emoji)

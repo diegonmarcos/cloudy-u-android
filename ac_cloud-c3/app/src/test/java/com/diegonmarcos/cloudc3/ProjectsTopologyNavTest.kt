@@ -86,13 +86,13 @@ class ProjectsTopologyNavTest {
     }
 
     @Test
-    fun `old Containers ids and aliases resolve into Projects, Topology is its own section`() {
-        assertEquals(Target("projects"), C3Nav.resolve(nav, aliases, "containers"))
+    fun `old Containers ids resolve into the hidden Containers section, Topology is its own section`() {
+        assertEquals(Target("containers"), C3Nav.resolve(nav, aliases, "containers"))
         assertEquals(Target("topology"), C3Nav.resolve(nav, aliases, "topology"))
         before["containers"]!!.jsonObject["pages"]!!.jsonArray.forEach { p ->
             val id = p.jsonObject["id"]!!.jsonPrimitive.content
-            assertEquals("old id $id", "projects", C3Nav.resolve(nav, aliases, id)?.section)
-            assertEquals("old id ${id}_table", "projects", C3Nav.resolve(nav, aliases, "${id}_table")?.section)
+            assertEquals("old id $id", "containers", C3Nav.resolve(nav, aliases, id)?.section)
+            assertEquals("old id ${id}_table", "containers", C3Nav.resolve(nav, aliases, "${id}_table")?.section)
         }
         before["aliases"]!!.jsonObject["pages"]!!.jsonObject.forEach { (old, tgt) ->
             val got = C3Nav.resolve(nav, aliases, old)

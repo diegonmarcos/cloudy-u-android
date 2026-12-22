@@ -259,9 +259,11 @@ object ProjectsHome {
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
         val out = LinkedHashMap<String, ProjBanners.Entry>()
         val secs = org.json.JSONArray(sectionsJson)
-        // #2219 the banner of an area is declared on its ROW (the generated `groups` of the section), an area is no page any more
-        for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray("groups")?.let { ps ->
-            for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
+        // #2219 the banner of an area is declared on its ROW (the generated `groups` of the section), an area is no page any more; Repos keeps its own page banner
+        for (key in listOf("groups", "pages")) {
+            for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray(key)?.let { ps ->
+                for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
+            }
         }
         return out
     }

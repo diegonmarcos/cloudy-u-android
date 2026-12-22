@@ -53,7 +53,7 @@ class HierarchyTest {
     @Test
     fun `the hierarchy has the sections of the app in the app's order`() {
         // #2171 the API tree keeps /containers: the hierarchy splits the Projects section into Projects (Docs) and Containers (Apps), see gen_c3_hierarchy.split_sections
-        val declared = ui["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }.flatMap { if (it == "projects") listOf("projects", "containers") else listOf(it) }
+        val declared = ui["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }.flatMap { listOf(it) }
         assertEquals(declared, hierarchy["sections"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content })
         assertEquals(ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content }, hierarchy["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
