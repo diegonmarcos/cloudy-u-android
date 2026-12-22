@@ -43,13 +43,12 @@ class Home2182Test {
     }
     private fun flat(p: NavPage): List<NavPage> = listOf(p) + p.pages.flatMap { flat(it) }
     private fun chipOf(p: NavPage) = ProjectIcons.chip(p, docs, projectOf)
-    private fun grid() = HomeGrid.sections(nav) { sec, p -> if (sec == "projects") chipOf(p) else p }
+    private fun grid() = HomeGrid.sections(nav) { sec, p -> if (sec == "projects" || sec == "containers") chipOf(p) else p }
 
     // ── P1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
     fun `Apps by Proj draws the Docs chip of every project and every category`() {
-        val appsIds = projects.groups.filter { it.id.startsWith("apps_") }.flatMap { g -> g.pages.map { it.id } }.toSet()
-        val apps = projects.pages.filter { it.id in appsIds }.flatMap { flat(it) }
+        val apps = nav.section("containers")!!.pages.flatMap { flat(it) }   // #2219 the Apps pages are the hidden containers section's
         val leaves = docs.flatMap { it.pages }.filter { projectOf(it.id).isNotBlank() }
         assertTrue("Docs declares ${leaves.size} projects", leaves.size >= 20)
         for (leaf in leaves) {

@@ -359,7 +359,8 @@ class HealthBoardTest {
 
     @Test fun `each page reads the routes build_json declares for it, Summary only the four areas'`() {
         val health = opsPages().first { it["id"]!!.jsonPrimitive.content == HealthBoard.PARENT }["pages"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, health.map { it["id"]!!.jsonPrimitive.content })
+        // #2219 Apps by Proj and Apps by Host (the former Containers rows) are the last two Health pages: they host AppsFragment and are no health board
+        assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, health.map { it["id"]!!.jsonPrimitive.content }.filter { !it.startsWith("ops_health_apps_") })
         HealthBoard.AREAS.forEach { a ->
             val declared = health.first { it["id"]!!.jsonPrimitive.content == HealthBoard.pageId(a) }["sources"]!!.jsonArray.map { it.jsonPrimitive.content }
             assertEquals("the sources of $a", declared, HealthBoard.declaredSources(a))
@@ -373,7 +374,7 @@ class HealthBoardTest {
     /** DATA parity of the deleted pages: every API route their hierarchy nodes owned is owned by one of the five pages, and the old nodes are gone. */
     @Test fun `the routes of the deleted Health pages are still owned by the five`() {
         val nodes = Json.parseToJsonElement(File(dir, "data/c3_hierarchy_map.json").readText()).jsonObject["nodes"]!!.jsonObject
-        val mine = nodes.filterKeys { it.startsWith("ops/${HealthBoard.PARENT}/") }
+        val mine = nodes.filterKeys { it.startsWith("ops/${HealthBoard.PARENT}/") && !it.startsWith("ops/${HealthBoard.PARENT}/apps_") }
         assertEquals(HealthBoard.PAGES.map { "ops/${HealthBoard.PARENT}/$it" }.toSet(), mine.keys)
         val api = mine.values.flatMap { (it as JsonObject)["api"]!!.jsonArray.map { a -> (a as JsonPrimitive).content } }
         listOf("/health", "/health/tier3/:", "/stream/health", "/up/:", "/v2/*", "/slo", "/profiling/*", "/metrics/*", "/tests/checks", "/tests/probe/run", "/tests/probe/targets", "/tests/*")

@@ -190,7 +190,7 @@ class OrchOpsReorgTest {
         val ops = nav.section("ops")!!
         assertEquals("#2047 Ops is labelled Obsv", "Obsv", ops.label)
         assertEquals("#2155 Health is Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines",
-            listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"),
+            listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"),   // #2219 + Apps by Proj | Apps by Host
             ops.pages.first { it.id == "ops_health" }.pages.map { it.id })
         assertEquals("Summary", ops.pages.first { it.id == "ops_health" }.pages.first().label)
         val topo = nav.section("network")!!.pages.first { it.id == "net" }

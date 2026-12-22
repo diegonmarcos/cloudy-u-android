@@ -91,12 +91,26 @@ internal fun navViewNames(id: String): Set<String> =
  * PROJECTS (#2047; was Services, #2012) - the Cloud Me > Proj top rows over the fleet: every page of the generated tree resolves by its
  * declared `kind` (ProjectsNav). The former Services pages are Unix > Cloudy > Services, same ids, each Containers > Table the same
  * Containers Table over the same nav_views rows ([navViewTable]); the former Ops > Mail is Mail-Topo under its Mail service.
+ * #2219 Apps by Proj and Apps by Host are no rows of this tab any more: they are [AppsFragment], hosted by Obsv > Health.
  */
 class ProjectsFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.projectsPages
-    /** #2171 THREE rows (Docs | Apps by Proj | Apps by Host) declared in build.json as nav_mode + groups, drawn by the shared NavBarTopSecondRows. */
+    /** #2171 the rows are declared in build.json as nav_mode + groups, drawn by the shared NavBarTopSecondRows; #2219 Home and one row per area (the Apps rows moved to Obsv > Health, [AppsFragment]). */
     override fun section() = Declarations.nav.section("projects")
-    /** #2182 the Apps by Proj rows draw each project's Docs chip (ProjectIcons), the one icon source. */
+    override fun pageFragment(pageId: String): Fragment? = projectsBody(pageId)
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = projectsBody(leafId)
+}
+
+/**
+ * APPS (#2219) - Apps by Proj and Apps by Host, the two last rows of the Projects tab, MOVED to Obsv > Health: the former Containers tab's body, unchanged (All, one page per
+ * category and project with Topology | Table, one page per VM; the project, category and host choices filter together). The pages are the hidden `containers` section's
+ * (build.json), drawn by the shared rows; [rows] "proj" or "host" shows one of the two rows (the two Health pages), blank shows both (a deep link to the section).
+ */
+class AppsFragment : PagedFragment() {
+    private val rowsArg: String get() = arguments?.getString(ARG_ROWS).orEmpty()
+    override fun pages(): List<NavPage> = Declarations.appsPages
+    override fun section() = Declarations.nav.section("containers")?.let { s -> s.copy(groups = s.groups.filter { g -> rowsArg.isBlank() || g.id == "apps_$rowsArg" }) }
+    /** #2182 the Apps rows draw each project's Docs chip (ProjectIcons), the one icon source. */
     override fun rowsSection(section: com.diegonmarcos.superapp.bottomnav.NavSection) = section.copy(
         pages = section.pages.map { ProjectIcons.chip(it) },
         groups = section.groups.map { g -> g.copy(pages = g.pages.map { ProjectIcons.chip(it) }) },
@@ -111,7 +125,7 @@ class ProjectsFragment : PagedFragment() {
     private var vmSel by androidx.compose.runtime.mutableStateOf("")
     private var viewSel by androidx.compose.runtime.mutableStateOf("topology")
 
-    override fun ownBody(): Boolean = selectedTop?.let { it !in Declarations.projectsDocsIds } == true
+    override fun ownBody(): Boolean = true
 
     override fun onSelected(id: String?) {
         val st = ProjectsApps.decode(Declarations.containerProjects, Declarations.appsAllId, Declarations.appsCategoryLabels, id.orEmpty()) ?: return
@@ -124,7 +138,6 @@ class ProjectsFragment : PagedFragment() {
     override fun onGroupPick(page: NavPage): Boolean {
         val decl = Declarations.containerProjects
         if (!decl.isVmPage(page.id)) return false
-        if (!ownBody()) openPage(Declarations.appsAllId)
         vmSel = if (page.id == decl.vm.prefix + decl.vm.all) "" else page.id
         return true
     }
@@ -171,6 +184,12 @@ class ProjectsFragment : PagedFragment() {
                 (if (topology) C3StackFragment.newInstance(C3StackFragment.STACK_TOPOLOGY, scope) else RoutesTableFragment.newInstance(scope))
             }
         }
+    }
+
+    companion object {
+        private const val ARG_ROWS = "apps_rows"
+        /** [rows] "proj" or "host" shows that row alone (Obsv > Health), blank both. */
+        fun newInstance(rows: String = "") = AppsFragment().apply { arguments = Bundle().apply { putString(ARG_ROWS, rows) } }
     }
 }
 

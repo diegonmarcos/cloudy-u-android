@@ -60,11 +60,10 @@ class HierarchyTest {
 
     /** #2171 the pages a hierarchy section stands for: Projects = its Docs row, Containers = the Apps pages (a category page's projects hoisted, its `_all` view dropped). */
     private fun appPagesOf(nav: NavDecl, id: String): List<NavPage> {
-        val projects = nav.section("projects")!!
-        val docs = projects.groups.first { it.id == "docs" }.pages.map { it.id }.toSet()
+        // #2219 the Apps pages are the hidden `containers` section's own pages
         return when (id) {
-            "projects" -> projects.pages.filter { it.id in docs }
-            "containers" -> projects.pages.filter { it.id !in docs }.flatMap { p -> if (p.id.startsWith("cat-")) p.pages.filterNot { it.id.endsWith("_all") } else listOf(p) }
+            "projects" -> nav.section("projects")!!.pages
+            "containers" -> nav.section("containers")!!.pages.flatMap { p -> if (p.id.startsWith("cat-")) p.pages.filterNot { it.id.endsWith("_all") } else listOf(p) }
             else -> nav.section(id)!!.pages
         }
     }

@@ -68,12 +68,10 @@ PY
 # d2 <app dir> : nav
 d2() { python3 - "$1" <<'PY'
 import json, sys
-def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
-    s = next(x for x in ui["sections"] if x["id"] == "projects")
-    docs = {i for g in s["groups"] if not g["id"].startswith("apps_") for i in g["pages"]}   # #2219 the Docs rows are Home and one row per area; only apps_* are Apps rows
+def apps(ui):  # #2219 the Apps pages are the hidden containers section's own pages (Obsv > Health hosts them), a category page holding its projects
+    s = next(x for x in ui["sections"] if x["id"] == "containers")
     out = []
     for p in s["pages"]:
-        if p["id"] in docs: continue
         if p["id"].startswith("cat-"): out += [q for q in p["pages"] if not q["id"].endswith("_all")]
         else: out.append(p)
     return out
@@ -113,12 +111,10 @@ PY
 # d3 <app dir> : strip == mapping
 d3() { python3 - "$1" <<'PY'
 import json, re, sys
-def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
-    s = next(x for x in ui["sections"] if x["id"] == "projects")
-    docs = {i for g in s["groups"] if not g["id"].startswith("apps_") for i in g["pages"]}   # #2219 the Docs rows are Home and one row per area; only apps_* are Apps rows
+def apps(ui):  # #2219 the Apps pages are the hidden containers section's own pages (Obsv > Health hosts them), a category page holding its projects
+    s = next(x for x in ui["sections"] if x["id"] == "containers")
     out = []
     for p in s["pages"]:
-        if p["id"] in docs: continue
         if p["id"].startswith("cat-"): out += [q for q in p["pages"] if not q["id"].endswith("_all")]
         else: out.append(p)
     return out
@@ -437,10 +433,10 @@ append() { printf '%s\n' "$2" >> "$1"; }
 m_kt_project()   { append "$1/$KT/pages/TabFragments.kt" 'val projectsTyped = listOf("Hardtech_CAD", "Capital_PM")'; }
 m_kt_platform()  { append "$1/$KT/pages/InfraPages.kt" 'val platformsTyped = listOf("Google Firebase")'; }
 m_kt_prefix()    { append "$1/$KT/pages/ContainerProjects.kt" 'val folderTyped = "user-fin_"'; }
-m_no_switch()    { pyjson "$1/build.json" 'next(p for p in next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"] if p["id"]=="all")["pages"].pop()'; }
-m_agents_back()  { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"].append({"id":"agents","label":"Agents","icon":"ic_robot"})'; }
+m_no_switch()    { pyjson "$1/build.json" 'next(p for p in next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"] if p["id"]=="all")["pages"].pop()'; }
+m_agents_back()  { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"agents","label":"Agents","icon":"ic_robot"})'; }
 m_no_agents()    { pyjson "$1/build.json" 'o=next(s for s in d["ui"]["sections"] if s["id"]=="stores"); o["pages"]=[x for x in o["pages"] if x["id"]!="stores_workflows"]'; }
-m_extra_page()   { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="projects")["pages"].append({"id":"ghost","label":"Ghost","icon":"ic_p_c3_stack","pages":[{"id":"ghost_topology","label":"Topology","icon":"ic_p_c3_stack"},{"id":"ghost_table","label":"Table","icon":"ic_link_tile"}]})'; }
+m_extra_page()   { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"ghost","label":"Ghost","icon":"ic_p_c3_stack","pages":[{"id":"ghost_topology","label":"Topology","icon":"ic_p_c3_stack"},{"id":"ghost_table","label":"Table","icon":"ic_link_tile"}]})'; }
 m_platform_gone(){ pyjson "$1/data/fleet_slice.json" 'd["hosting"]=d["hosting"][1:]'; }
 m_lists_ctrs()   { append "$1/$KT/pages/InfraPages.kt" 'val x = slice.serverless'; }
 m_email_json()   { pyjson "$1/build.json" 'd["description"]=d.get("description","")+" mail someone"+"@"+"gmail.com"'; }

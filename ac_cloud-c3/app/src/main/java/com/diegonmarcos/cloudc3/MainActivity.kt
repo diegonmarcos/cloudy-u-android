@@ -39,6 +39,7 @@ import com.diegonmarcos.cloudc3.pages.InfraFragment
 import com.diegonmarcos.cloudc3.pages.StoresFragment
 import com.diegonmarcos.cloudc3.pages.NetworkFragment
 import com.diegonmarcos.cloudc3.pages.OpsFragment
+import com.diegonmarcos.cloudc3.pages.AppsFragment
 import com.diegonmarcos.cloudc3.pages.ProjectsFragment
 import com.diegonmarcos.cloudc3.pages.PagedFragment
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
@@ -196,6 +197,7 @@ class MainActivity : AppCompatActivity(),
             "infra" -> InfraFragment()
             "network" -> NetworkFragment()
             "projects" -> ProjectsFragment()
+            "containers" -> AppsFragment()   // #2219 the hidden Containers section (Apps by Proj | Apps by Host): a deep link opens it whole, Obsv > Health hosts one row of it in each of its two pages
             "topology" -> TopologyFragment()
             "stores" -> StoresFragment()
             "home" -> HomeFragment()

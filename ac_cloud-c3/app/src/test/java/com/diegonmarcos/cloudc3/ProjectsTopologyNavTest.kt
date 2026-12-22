@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,29 +43,34 @@ class ProjectsTopologyNavTest {
         assertEquals(listOf("infra", "network", "projects", "home", "topology", "stores", "ops"), nav.bottomNav)
         assertEquals(listOf("Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"), nav.bottomSections().map { it.label })
         assertEquals("the baseline slot was Containers", "containers", before["bottom_nav"]!!.jsonArray[4].jsonPrimitive.content)
-        assertTrue("no Containers section", nav.section("containers") == null)
+        assertFalse("the Containers section is no bottom tab (#2219: hidden, hosted by Obsv > Health)", "containers" in nav.bottomNav)
     }
 
     @Test
-    fun `Projects has the three rows Docs, Apps by Proj and Apps by Host`() {
-        val s = nav.section("projects")!!
+    fun `Projects has the Docs rows and the hidden Containers section has Apps by Proj and Apps by Host`() {
+        val p = nav.section("projects")!!
+        assertEquals(SecondRowMode.ManyRows, p.rows)
+        val oldPages = before["projects"]!!.jsonObject["pages"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("#2219 Home and one row per area", listOf("Home") + oldPages.filter { it["pages"] != null }.map { it["label"]!!.jsonPrimitive.content }, p.groups.map { it.label })
+        val wantDocs = oldPages.filter { it["pages"] == null }.map { it["id"]!!.jsonPrimitive.content } + oldPages.filter { it["pages"] != null }.flatMap { a -> a["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content } }
+        assertEquals("the Docs rows hold today's Projects pages: Home | Repos, then each area's projects", wantDocs, p.groups.flatMap { g -> g.pages.map { it.id } })
+        val s = nav.section("containers")!!
         assertEquals(SecondRowMode.ManyRows, s.rows)
-        assertEquals(listOf("Docs", "Apps by Proj", "Apps by Host"), s.groups.map { it.label })
-        assertEquals("Docs are today's Projects pages, same order", ids(before["projects"]!!.jsonObject["pages"]!!.jsonArray), s.groups[0].pages.map { it.id })
+        assertEquals(listOf("Apps by Proj", "Apps by Host"), s.groups.map { it.label })
         val cats = before["categories"]!!.jsonArray.map { it.jsonPrimitive.content }
-        assertEquals(listOf("all") + cats.map { "cat-" + it.lowercase() }, s.groups[1].pages.map { it.id })
-        assertEquals(listOf("All") + cats, s.groups[1].pages.map { it.label })
+        assertEquals(listOf("all") + cats.map { "cat-" + it.lowercase() }, s.groups[0].pages.map { it.id })
+        assertEquals(listOf("All") + cats, s.groups[0].pages.map { it.label })
         val vm = before["containers"]!!.jsonObject["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content.startsWith("vm-") }
-        assertEquals(vm.map { it["id"]!!.jsonPrimitive.content }, s.groups[2].pages.map { it.id })
-        assertEquals(vm.map { it["label"]!!.jsonPrimitive.content }, s.groups[2].pages.map { it.label })
+        assertEquals(vm.map { it["id"]!!.jsonPrimitive.content }, s.groups[1].pages.map { it.id })
+        assertEquals(vm.map { it["label"]!!.jsonPrimitive.content }, s.groups[1].pages.map { it.label })
         val named = s.groups.flatMap { g -> g.pages.map { it.id } }
         assertEquals("every top page is in exactly one row (no invented fourth row)", s.pages.map { it.id }.sorted(), named.sorted())
-        assertEquals("rowGroups is exactly the declared rows", 3, s.rowGroups().size)
+        assertEquals("rowGroups is exactly the declared rows", 2, s.rowGroups().size)
     }
 
     @Test
     fun `every page of today's Containers and Projects is still declared with its label and icon`() {
-        val have = nav.section("projects")!!.pages.flatMap { flat(it) }.associateBy { it.id }
+        val have = (nav.section("projects")!!.pages + nav.section("containers")!!.pages).flatMap { flat(it) }.associateBy { it.id }
         fun walk(o: JsonObject, what: String) {
             val id = o["id"]!!.jsonPrimitive.content
             val p = have[id]
@@ -110,7 +116,7 @@ class ProjectsTopologyNavTest {
         val named = s.groups.flatMap { g -> g.pages.map { it.id } }
         assertEquals(s.pages.map { it.id }.sorted(), named.sorted())
         assertEquals(named.size, named.toSet().size)
-        val hosts = nav.section("projects")!!.groups[2].pages.map { it.id.removePrefix("vm-") }.filter { it != "all" }
+        val hosts = nav.section("containers")!!.groups[1].pages.map { it.id.removePrefix("vm-") }.filter { it != "all" }
         assertEquals("one Topology map per Apps by Host page", hosts, s.groups[4].pages.drop(1).map { it.id.removePrefix("topo_host_") })
     }
 }

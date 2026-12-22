@@ -94,29 +94,30 @@ def check(app):
         bad.append("N1 bottom nav is %s, not %s (Topology in the slot Containers had)" % (ui["bottom_nav"], want_nav))
     if fx["bottom_nav"][4] != "containers" or ui["bottom_nav"][4:5] != ["topology"]:
         bad.append("N1 slot 5 of the bottom nav is not Topology (baseline slot was Containers)")
-    if "containers" in secs or "containers" in ui["bottom_nav"]:
-        bad.append("N1 the Containers section still exists")
+    if "containers" in ui["bottom_nav"]:
+        bad.append("N1 the Containers tab is on the bottom nav again (#2219 it is a hidden section hosted by Obsv > Health)")
     if [secs[i]["label"] for i in ui["bottom_nav"] if i in secs] != ["Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"]:
         bad.append("N1 bottom nav labels are %s" % [secs[i]["label"] for i in ui["bottom_nav"] if i in secs])
 
-    # N2
+    # N2 (#2219) the Projects tab has the Docs rows only: Home (Home | Repos) and one row per area of today's Projects pages, each holding that area's projects. The Apps rows
+    # (Apps by Proj, Apps by Host) are the hidden `containers` section's: its pages are the former Containers tab's, hosted by Obsv > Health
     pj = secs["projects"]
-    if pj.get("nav_mode") != "horizontal_two_rows":
-        bad.append("N2 Projects is not nav_mode horizontal_two_rows")
+    cn = secs["containers"]
+    for name, sec in (("Projects", pj), ("Containers", cn)):
+        if sec.get("nav_mode") != "horizontal_two_rows":
+            bad.append("N2 %s is not nav_mode horizontal_two_rows" % name)
     all_groups = pj.get("groups") or []
-    # #2219 the Docs rows are Home (Home | Repos) and one row per area of today's Projects pages, each holding that area's projects; the Apps rows follow
-    docs_rows = [g for g in all_groups if not g["id"].startswith("apps_")]
-    groups = [{"id": "docs", "label": "Docs", "pages": [i for g in docs_rows for i in g["pages"]]}] + [g for g in all_groups if g["id"].startswith("apps_")]
     want_rows = [("home", "Home")] + [(p["id"], p["label"]) for p in fx["projects"]["pages"] if p.get("pages")]
-    if [(g["id"], g["label"]) for g in docs_rows] != want_rows:
-        bad.append("N2 the Docs rows are %s, not Home and one per area %s" % ([(g["id"], g["label"]) for g in docs_rows], want_rows))
-    if [(g["id"], g["label"]) for g in groups] != [("docs", "Docs"), ("apps_proj", "Apps by Proj"), ("apps_host", "Apps by Host")]:
-        bad.append("N2 Projects rows are %s, not Docs rows | Apps by Proj | Apps by Host" % [(g["id"], g["label"]) for g in all_groups])
+    if [(g["id"], g["label"]) for g in all_groups] != want_rows:
+        bad.append("N2 the Projects rows are %s, not Home and one per area %s" % ([(g["id"], g["label"]) for g in all_groups], want_rows))
+    want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
+    if [i for g in all_groups for i in g["pages"]] != want_docs:
+        bad.append("N2 the Projects rows hold %s, not today's pages %s (Home | Repos, then the projects of each area)" % ([i for g in all_groups for i in g["pages"]], want_docs))
+    groups = [{"id": "docs"}] + (cn.get("groups") or [])
+    if [(g["id"], g.get("label")) for g in groups[1:]] != [("apps_proj", "Apps by Proj"), ("apps_host", "Apps by Host")]:
+        bad.append("N2 the Containers rows are %s, not Apps by Proj | Apps by Host" % [(g["id"], g.get("label")) for g in groups[1:]])
     else:
-        want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
-        if groups[0]["pages"] != want_docs:
-            bad.append("N2 the Docs rows hold %s, not today's pages %s (Home | Repos, then the projects of each area)" % (groups[0]["pages"], want_docs))
-        by = {p["id"]: p for p in pj["pages"]}
+        by = {p["id"]: p for p in cn["pages"]}
         cats = fx["categories"]
         want_proj = ["all"] + ["cat-" + c.lower() for c in cats]
         if groups[1]["pages"] != want_proj:
@@ -129,9 +130,14 @@ def check(app):
             bad.append("N2 Apps by Host row is %s, not today's VM pages %s" % (groups[2]["pages"], want_host))
         elif [by[i]["label"] for i in groups[2]["pages"]] != want_host_labels:
             bad.append("N2 Apps by Host labels are %s, not %s" % ([by[i]["label"] for i in groups[2]["pages"]], want_host_labels))
-        named = [i for g in groups for i in g["pages"]]
-        if sorted(named) != sorted(p["id"] for p in pj["pages"]) or len(named) != len(set(named)):
-            bad.append("N2 a top page of Projects is in no row or in two rows (the shared nav would invent a fourth row)")
+        named = [i for g in groups[1:] for i in g["pages"]]
+        if sorted(named) != sorted(p["id"] for p in cn["pages"]) or len(named) != len(set(named)):
+            bad.append("N2 a top page of Containers is in no row or in two rows (the shared nav would invent a fourth row)")
+    # the two Obsv > Health pages that host the rows
+    ops = secs["ops"]
+    hp = [q for q in next(p for p in ops["pages"] if p["id"] == "ops_health")["pages"] if q["id"].startswith("ops_health_apps_")]
+    if [(q["id"], q["label"]) for q in hp if q["id"] != "ops_health_apps"] != [("ops_health_apps_proj", "Apps by Proj"), ("ops_health_apps_host", "Apps by Host")]:
+        bad.append("N2 Obsv > Health does not carry the Apps by Proj and Apps by Host pages")
     modes = {m["id"]: m["label"] for m in cp["vm_view"]["modes"]}
     if modes != {"projects": "Apps by Proj", "vm": "Apps by Host"}:
         bad.append("N2 container_projects.json vm_view.modes labels are %s, not Apps by Proj / Apps by Host" % modes)
@@ -139,8 +145,9 @@ def check(app):
         bad.append("N2 the row labels differ from the vm_view modes labels")
 
     # N3 parity
-    if "groups" in pj and len(groups) == 3:
+    if len(groups) == 3:
         have = {p["id"]: p for p in flat(pj["pages"])}
+        chave = {p["id"]: p for p in flat(cn["pages"])}
         # #2219 the reorganisation moves three things and nothing else: an area page becomes a row (group), `<project>_services` becomes `<project>_docs_services` (under Docs),
         # and a project's own children are now Docs | its row services; every other page keeps its id, label, icon and fields
         areas = {p["id"]: p for p in fx["projects"]["pages"] if p.get("pages")}
@@ -172,7 +179,7 @@ def check(app):
                 if moved(c["id"]) not in have:
                     bad.append("N3 Projects page %s lost its child %s" % (p["id"], c["id"]))
         for p in flat(fx["containers"]["pages"]):
-            q = have.get(p["id"])
+            q = chave.get(p["id"])
             if q is None:
                 bad.append("N3 Containers page %s is gone" % p["id"])
                 continue
@@ -183,14 +190,14 @@ def check(app):
                 bad.append("N3 Containers page %s children changed" % p["id"])
         # every category page nests All and its projects, each Topology | Table
         for g in groups[1]["pages"][1:]:
-            cat = have[g]
+            cat = chave[g]
             if [c["id"] for c in cat["pages"]][:1] != [g + "_all"]:
                 bad.append("N3 category page %s does not open on its All view" % g)
 
     # N4 aliases
     al = ui["aliases"]
-    if al["sections"].get("containers") != "projects":
-        bad.append("N4 ui.aliases.sections.containers is not projects")
+    if "containers" in al["sections"]:
+        bad.append("N4 ui.aliases.sections still maps containers (it is the hidden Apps section again, #2219)")
     if "topology" in al["sections"]:
         bad.append("N4 ui.aliases.sections still maps topology (it is a section again)")
     ids_all = {p["id"] for s in ui["sections"] for p in flat(s.get("pages"))}
@@ -203,9 +210,9 @@ def check(app):
             continue
         nsec, _, npage = now.partition("/")
         if sec == "containers":
-            # a Containers id lives in Projects now, same page id
-            if now != "projects/%s" % page:
-                bad.append("N4 alias %s -> %s, baseline %s (expected projects/%s)" % (old, now, tgt, page))
+            # a Containers id lives in the hidden containers section (hosted by Obsv > Health), same page id
+            if now != "containers/%s" % page:
+                bad.append("N4 alias %s -> %s, baseline %s (expected containers/%s)" % (old, now, tgt, page))
         elif nsec not in sec_ids:
             bad.append("N4 alias %s points at %s, which is no section" % (old, now))
         if npage and npage not in ids_all:
@@ -213,15 +220,19 @@ def check(app):
     for old, tgt in fx["aliases"]["sections"].items():
         if old == "topology":
             continue
-        new = "projects" if tgt == "containers" else tgt
+        new = tgt
+        if tgt == "containers":   # #2219 the old section id `containers` is the hidden Apps section itself: no alias is needed (and none is declared)
+            if old in al["sections"] or "containers" not in sec_ids:
+                bad.append("N4 section id %s: the containers section is not the hidden Apps section" % old)
+            continue
         if al["sections"].get(old) != new:
             bad.append("N4 section alias %s -> %s, expected %s" % (old, al["sections"].get(old), new))
         if new not in sec_ids:
             bad.append("N4 section alias %s -> %s, which is no section" % (old, new))
-    proj_ids = {p["id"] for p in flat(pj["pages"])}
+    cn_ids = {p["id"] for p in flat(cn["pages"])}
     for p in flat(fx["containers"]["pages"]):
-        if p["id"] not in proj_ids:
-            bad.append("N4 old Containers id %s does not resolve into Projects" % p["id"])
+        if p["id"] not in cn_ids:
+            bad.append("N4 old Containers id %s is not a page of the hidden Containers section" % p["id"])
 
     # N5 Topology rows
     tp = secs["topology"]
@@ -256,6 +267,29 @@ def check(app):
         bad.append("N7 the service graph %s is in no Topology row" % miss)
     for extra in sorted(have_g - want_g):
         bad.append("N7 Topology page for %s, which is no service graph of Projects" % extra)
+
+    # N8 (#2219) the rows moved to Obsv > Health keep every filter and view of the former Projects rows: AppsFragment draws the former body (project, category and host
+    # choices filtering together, the Topology | Table views, the Topology filters) and the two Health pages host it
+    try:
+        pp = strip_comments(source(app, "pages/ProjectsPages.kt"))
+        tfs = strip_comments(source(app, "pages/TabFragments.kt"))
+        ma = strip_comments(open(os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudc3", "MainActivity.kt"), encoding="utf-8").read())
+    except OSError:
+        return bad + ["N8 ProjectsPages.kt, TabFragments.kt or MainActivity.kt is missing"]
+    m = re.search(r"class AppsFragment : PagedFragment\(\) \{.*?\n\}\n", pp, re.S)
+    body = m.group(0) if m else ""
+    for marker, why in (("ContainersChrome(", "the project / view chrome"), ("TopologyFilters(", "the Topology filters (host, type)"), ("catSel", "the category choice"), ("projSel", "the project choice"),
+                        ("vmSel", "the host choice (AND with the others)"), ("viewSel", "the Topology | Table view"), ("RoutesTableFragment.newInstance(scope)", "the Table body"),
+                        ("STACK_TOPOLOGY", "the Topology body"), ("onGroupPick", "the Apps by Host row pick"), ("groupSelectedIds", "the lit row chips"), ("ProjectIcons.chip", "the Docs chips of the rows")):
+        if marker not in body:
+            bad.append("N8 AppsFragment no longer carries %s (%s)" % (marker, why))
+    if "class ProjectsFragment" in pp and re.search(r"class ProjectsFragment.*?\n\}\n", pp, re.S) and any(k in re.search(r"class ProjectsFragment.*?\n\}\n", pp, re.S).group(0) for k in ("catSel", "ContainersChrome(")):
+        bad.append("N8 the Projects tab still draws the Apps rows")
+    for leaf, rows in (("apps_proj", "proj"), ("apps_host", "host")):
+        if not re.search(r'"%s" -> .*AppsFragment\.newInstance\("%s"\)' % (leaf, rows), tfs):
+            bad.append("N8 Obsv > Health page %s does not host AppsFragment(%s)" % (leaf, rows))
+    if not re.search(r'"containers" -> AppsFragment\(\)', ma):
+        bad.append("N8 the hidden containers section is not dispatched to AppsFragment (a deep link to an old Containers id)")
 
     # N6 discovery guard
     try:

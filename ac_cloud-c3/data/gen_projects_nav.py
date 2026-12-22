@@ -185,9 +185,8 @@ def build(app=APP, me=None):
         else:
             top.append(leaf([], p))
     build.groups = [{"id": "home", "label": "Home", "icon": "ic_link_tile", "pages": [q["id"] for q in top]}] + groups
-    # #2171 the Apps pages (the former Containers tab: All, one page per category, one per project, one per host) are declared once in
-    # ui.projects_nav.apps_pages and appended after the Docs pages; the section's `groups` name them
-    return top + pages + [dict(a) for a in tpl.get("apps_pages") or []]
+    # #2219 the Apps pages (the former Containers tab) are the hidden `apps` section's own declaration (Obsv > Health hosts them), not this tree's
+    return top + pages
 
 
 def emit(nodes, ind):
@@ -215,11 +214,11 @@ def docs_group(text, i, pages):
         return text
     ind = lines[idx[0]][:len(lines[idx[0]]) - len(lines[idx[0]].lstrip())]
     new = []
-    for g in build.groups:
+    for n, g in enumerate(build.groups):
         o = {k: g[k] for k in ("id", "label", "icon", "emoji_only", "banner_url") if k in g}
         o["gen"] = "projects"
         o["pages"] = g["pages"]
-        new.append(ind + json.dumps(o, ensure_ascii=False) + ",")
+        new.append(ind + json.dumps(o, ensure_ascii=False) + ("," if n < len(build.groups) - 1 else ""))
     return "\n".join(lines[:idx[0]] + new + lines[idx[-1] + 1:]) + text[i:]
 
 

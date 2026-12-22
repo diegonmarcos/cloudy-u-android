@@ -44,7 +44,7 @@ if [p["label"] for p in ops["pages"]] != ["Alerts", "Health", "Analytics", "Logs
 logs = [p for p in ops["pages"] if p["id"] == "obs"]
 if not logs or [p["id"] for p in logs[0].get("pages", [])] != ["obs_logs", "obs_logcat"] \
    or [p["id"] for p in al[0].get("pages", [])] != ["alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"] \
-   or [p["id"] for p in [q for q in ops["pages"] if q["id"] == "ops_health"][0].get("pages", [])] != ["ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"]:
+   or [p["id"] for p in [q for q in ops["pages"] if q["id"] == "ops_health"][0].get("pages", [])] != ["ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"]:
     bad.append("A7 Logs is not reduced to Logs, Health is not its five pages, or Alerts is not ONLY the three channel pages (#2152 removed Observability, Alerts, Notify; #2155 Health redesign)")
 tf = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")).read()
 sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt")).read()

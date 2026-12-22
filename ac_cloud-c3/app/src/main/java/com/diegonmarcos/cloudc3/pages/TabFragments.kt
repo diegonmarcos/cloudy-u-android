@@ -124,6 +124,9 @@ class OpsFragment : PagedFragment() {
         "sec" -> HealthPageFragment.newInstance(HealthBoard.SEC)
         "containers" -> HealthPageFragment.newInstance(HealthBoard.CONTAINERS)
         "engines" -> HealthPageFragment.newInstance(HealthBoard.ENGINES)
+        // #2219 Apps by Proj and Apps by Host moved here from the Projects tab: the former Containers rows, drawn by AppsFragment
+        "apps_proj" -> if (parentId == HealthBoard.PARENT) AppsFragment.newInstance("proj") else null
+        "apps_host" -> if (parentId == HealthBoard.PARENT) AppsFragment.newInstance("host") else null
         "logs" -> OpsLogsFragment()
         "logcat" -> LogcatFleetFragment.newInstance()   // #2209 Obsv > Logs > Logcat Fleet
         "websites" -> alertsPage(leafId)

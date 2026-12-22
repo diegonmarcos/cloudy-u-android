@@ -206,7 +206,7 @@ class AlertsRenderTest {
         // the Logs pages MOVED, none removed: Metrics under Health, Observability (ntfy centre), Alerts and Notify under Alerts
         fun parentOf(id: String): String? = (ops["pages"] as JsonArray).map { it as JsonObject }.flatMap { g -> ((g["pages"] as? JsonArray).orEmpty()).map { (g["id"] as JsonPrimitive).content to (it as JsonObject) } }
             .firstOrNull { (it.second["id"] as JsonPrimitive).content == id }?.first
-        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"), now.keys.filter { parentOf(it) == "ops_health" })
+        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"), now.keys.filter { parentOf(it) == "ops_health" })
         listOf("alerts_stack", "alerts_alerts", "alerts_notify").forEach { assertEquals(it, null, parentOf(it)) }
         assertEquals("Logs keeps its own page and Logcat Fleet (#2209)", listOf("obs_logs", "obs_logcat"), now.keys.filter { parentOf(it) == "obs" })
         assertEquals(listOf("alerts", "alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), now.keys.filter { it.startsWith("alerts") })

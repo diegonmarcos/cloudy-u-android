@@ -62,7 +62,7 @@ object HomeGrid {
     private fun tile(section: String, p: NavPage, label: String) = Tile(section, p.id, label, p.icon, emojiOf(p))
 
     /** The live declaration's grid. */
-    fun live(): List<Section> = sections(Declarations.nav) { sec, p -> if (sec == "projects") ProjectIcons.chip(p) else p }
+    fun live(): List<Section> = sections(Declarations.nav) { sec, p -> if (sec == "projects" || sec == "containers") ProjectIcons.chip(p) else p }
 
     /** Every page id the grid opens, its own tile or the tile of the page that holds it (depth 2 and down). */
     fun reachable(nav: NavDecl, grid: List<Section>): Set<String> {

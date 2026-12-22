@@ -21,9 +21,14 @@ b = json.load(open(os.path.join(root, "build.json")))
 ops = [s for s in b["ui"]["sections"] if s["id"] == "ops"][0]
 h = [p for p in ops["pages"] if p["id"] == "ops_health"][0]
 views = ["summary", "infra", "network", "stores", "webs", "apps", "containers", "sec", "engines"]
-if [p["id"] for p in h["pages"]] != ["ops_health_" + v for v in views] or [p["label"] for p in h["pages"]] != ["Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines"]:
-    bad.append("H1 Health does not declare Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines, in that order")
+# #2219 Apps by Proj and Apps by Host (the former Containers rows of the Projects tab) are the last two Health pages: they host AppsFragment, they are no health board
+moved = ["ops_health_apps_proj", "ops_health_apps_host"]
+if [p["id"] for p in h["pages"]] != ["ops_health_" + v for v in views] + moved or [p["label"] for p in h["pages"]] != ["Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines", "Apps by Proj", "Apps by Host"]:
+    bad.append("H1 Health does not declare Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines | Apps by Proj | Apps by Host, in that order")
 if any(p.get("pages") for p in h["pages"]): bad.append("H1 a page is nested under a Health sub-page")
+h = dict(h, pages=[p for p in h["pages"] if p["id"] not in moved])   # the checks below are the nine board pages'
+tf0 = open(os.path.join(root, "TabFragments.kt")).read()
+if not re.search(r'"apps_proj" -> .*AppsFragment\.newInstance\("proj"\)', tf0) or not re.search(r'"apps_host" -> .*AppsFragment\.newInstance\("host"\)', tf0): bad.append("H2 Apps by Proj / Apps by Host are not dispatched to AppsFragment")
 tf = open(os.path.join(root, "TabFragments.kt")).read()
 for v in views:
     if not re.search(r'^\s*"%s" -> .*HealthPageFragment\.newInstance\(HealthBoard\.%s\)' % (v, v.upper()), tf, re.M): bad.append("H2 %s is not dispatched to HealthPageFragment" % v)

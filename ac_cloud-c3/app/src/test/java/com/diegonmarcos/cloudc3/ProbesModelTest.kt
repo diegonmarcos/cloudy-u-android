@@ -31,7 +31,7 @@ class ProbesModelTest {
         val health = (ops["pages"] as JsonArray).map { it as JsonObject }.first { s(it, "id") == "ops_health" }
         val pages = (health["pages"] as JsonArray).map { it as JsonObject }
         // #2155 Health is Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines; #2152 the four interactive probe pages stay gone
-        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines"), pages.map { s(it, "id") })
+        assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"), pages.map { s(it, "id") })
         assertTrue(pages.none { s(it, "id").startsWith("ops_health_probe_") })
     }
 

@@ -553,12 +553,10 @@ def pids(i): return [p["id"] for p in (secs.get(i) or {}).get("pages") or []]
 _cp = [p["id"] for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data", "container_projects.json"), encoding="utf-8"))["projects"]]
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data")); import gen_vm_hosts
 _cp = _cp + gen_vm_hosts.page_ids("vm-", os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data"))   # #1971 + the derived VM pages
-# #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row; a category page holds its projects)
-_ps = secs.get("projects") or {}
-_docs = {i for g in (_ps.get("groups") or []) if not g["id"].startswith("apps_") for i in (g.get("pages") or [])}   # #2219 Home and one row per area are Docs rows
+# #2171 Containers was merged into Projects; #2219 its pages are the hidden `containers` section's own (Obsv > Health hosts them); a category page holds its projects
+_ps = secs.get("containers") or {}
 _apps = []
 for _p in _ps.get("pages") or []:
-    if _p["id"] in _docs: continue
     if _p["id"].startswith("cat-"): _apps += [q for q in _p.get("pages") or [] if not q["id"].endswith("_all")]
     else: _apps.append(_p)
 if [p["id"] for p in _apps] != ["all"] + _cp: bad.append("Apps pages are %s, not All + the container_projects.json projects %s" % ([p["id"] for p in _apps], _cp))
@@ -799,7 +797,7 @@ m_alias_dead()   { jqset "$1$A/build.json" 'd["ui"]["aliases"]["sections"]["apps
 m_alias_gone()   { jqset "$1$A/build.json" 'del d["ui"]["aliases"]["pages"]["public"]'; }
 m_more_back()    { jqset "$1$A/build.json" 'd["ui"]["carried_c3"]["stack_topology"].append(collections.OrderedDict([("kind","tile_row"),("title","More"),("tiles",[])]))'; }
 m_addr_back()    { jqset "$1$A/build.json" 'd["ui"]["carried_c3"]["stack_topology"].append(collections.OrderedDict([("kind","c3_public"),("title","Public")]))'; }
-m_table_dropped() { jqset "$1$A/build.json" 'p=[x for x in sec("projects")["pages"] if x["id"]=="all"][0]; p["pages"]=[q for q in p["pages"] if not q["id"].endswith("_table")]'; }
+m_table_dropped() { jqset "$1$A/build.json" 'p=[x for x in sec("containers")["pages"] if x["id"]=="all"][0]; p["pages"]=[q for q in p["pages"] if not q["id"].endswith("_table")]'; }
 m_route_field()  { jqset "$1$A/data/routes.json" 'del d[0]["vm_addr"]'; }
 m_route_authless() { jqset "$1$A/data/routes.json" 'd[0]["auth_type"]="anything"'; }
 m_decl_gone()    { jqset "$1$A/data/declarations.json" 'd.pop(next(iter(d)))'; }

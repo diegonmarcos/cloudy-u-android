@@ -90,6 +90,8 @@ object Declarations {
     val projectsPages: List<NavPage> get() = pages("projects")
     /** #2171 the Topology tab: one row per category of maps (build.json ui.sections[topology].groups). */
     val topologyPages: List<NavPage> get() = pages("topology")
+    /** #2219 the Apps pages (the former Containers tab): the hidden `containers` section, hosted by Obsv > Health (AppsFragment). */
+    val appsPages: List<NavPage> get() = pages("containers")
 
     /** #2171 what each Topology page is (its declared `_doc`), for the All pages: page id -> text. */
     val topologyDocs: Map<String, String> by lazy {
@@ -102,8 +104,8 @@ object Declarations {
         }.toMap()
     }
 
-    /** #2171 the ids of the Docs row of Projects (the generated Cloud Me > Proj pages); every other top page of Projects is an Apps page. */
-    val projectsDocsIds: Set<String> get() = nav.section("projects")?.groups?.filter { !it.id.startsWith("apps_") }?.flatMap { g -> g.pages.map { it.id } }.orEmpty().toSet()
+    /** #2171 the ids of the Docs rows of Projects (Home and one row per area): every page of the Projects tab (the Apps rows moved to the `apps` section, #2219). */
+    val projectsDocsIds: Set<String> get() = nav.section("projects")?.groups?.flatMap { g -> g.pages.map { it.id } }.orEmpty().toSet()
     /**
      * #2219 the Docs rows in the shape the Home grid and the project chips read: Home's pages as they are, and each area (a ROW of the section now, not a page) as a page that holds
      * its projects, labelled and drawn emoji-only as the generated row declares.
@@ -113,7 +115,7 @@ object Declarations {
             .firstOrNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "projects" }?.get("groups") as? kotlinx.serialization.json.JsonArray
         val emoji = raw.orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
             .associate { ((it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content).orEmpty() to ((it["emoji_only"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true") }
-        nav.section("projects")?.groups.orEmpty().filter { !it.id.startsWith("apps_") }.flatMap { g ->
+        nav.section("projects")?.groups.orEmpty().flatMap { g ->
             if (g.id == "home") g.pages else listOf(NavPage(g.id, g.label, g.icon, pages = g.pages, emojiOnly = emoji[g.id] == true))
         }
     }
@@ -122,17 +124,17 @@ object Declarations {
      * #2171 the Apps pages in the layout of the former Containers tab (what ContainersNav reads): All, every project (hoisted out of its category
      * page, whose own `_all` view is the category scope), then every host page.
      */
-    val containersPages: List<NavPage> get() = projectsPages.filter { it.id !in projectsDocsIds }.flatMap { p ->
+    val containersPages: List<NavPage> get() = appsPages.flatMap { p ->
         if (p.id.startsWith("cat-")) p.pages.filterNot { it.id.endsWith("_all") } else listOf(p)
     }
 
     /** The category pages of the Apps by Proj row: page id -> category label (All excluded). */
-    val appsCategoryLabels: Map<String, String> get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages.orEmpty()
+    val appsCategoryLabels: Map<String, String> get() = nav.section("containers")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages.orEmpty()
         .filter { it.id.startsWith("cat-") }.associate { it.id to it.label }
 
     /** The All page of Apps by Proj (the first page of that row) and its label. */
-    val appsAllId: String get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.id.orEmpty()
-    val appsAllLabel: String get() = nav.section("projects")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.label.orEmpty()
+    val appsAllId: String get() = nav.section("containers")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.id.orEmpty()
+    val appsAllLabel: String get() = nav.section("containers")?.groups?.firstOrNull { it.id == "apps_proj" }?.pages?.firstOrNull()?.label.orEmpty()
 
     /** The Stores pages and the nested Ops pages (`<page>_<view>`) that show a topology [view]: its pivot target and label. #2047 the Network
      *  view's page (Routes) moved with Ops > Network to Network > VPN > Topo: Topo's pages are searched too. */

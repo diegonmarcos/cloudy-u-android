@@ -29,14 +29,14 @@ BJ='import os,json;p=os.environ["D"]+"/build.json";d=json.load(open(p));S=lambda
 SV='open(p,"w").write(json.dumps(d))'
 mutant "the bottom nav keeps Containers" "$BJ"'d["ui"]["bottom_nav"][4]="containers";'"$SV"
 mutant "Topology moves out of Containers' slot" "$BJ"'n=d["ui"]["bottom_nav"];n.remove("topology");n.insert(0,"topology");'"$SV"
-mutant "Apps by Proj is called Projects again" "$BJ"'S("projects")["groups"][1]["label"]="Projects";'"$SV"
+mutant "Apps by Proj is called Projects again" "$BJ"'S("containers")["groups"][0]["label"]="Projects";'"$SV"
 mutant "the Docs row loses a page" "$BJ"'S("projects")["groups"][0]["pages"].pop();'"$SV"
 mutant "the Docs row is reordered" "$BJ"'g=S("projects")["groups"][0]["pages"];g[0],g[1]=g[1],g[0];'"$SV"
-mutant "Apps by Host loses a host" "$BJ"'S("projects")["groups"][2]["pages"].pop();'"$SV"
+mutant "Apps by Host loses a host" "$BJ"'S("containers")["groups"][1]["pages"].pop();'"$SV"
 mutant "a fourth row appears" "$BJ"'S("projects")["groups"].append({"id":"x","label":"X","icon":"ic_link_tile","pages":[]});'"$SV"
 mutant "a baseline page field changes (kind)" "$BJ"'[q for q in S("projects")["pages"] if q["id"]=="prj-home"][0]["kind"]="repos";'"$SV"
-mutant "a Containers page loses its Table view" "$BJ"'a=[q for q in S("projects")["pages"] if q["id"]=="all"][0];a["pages"].pop();'"$SV"
-mutant "the containers section alias is dropped" "$BJ"'del d["ui"]["aliases"]["sections"]["containers"];'"$SV"
+mutant "a Containers page loses its Table view" "$BJ"'a=[q for q in S("containers")["pages"] if q["id"]=="all"][0];a["pages"].pop();'"$SV"
+mutant "the containers section becomes an alias of Projects again" "$BJ"'d["ui"]["aliases"]["sections"]["containers"]="projects";'"$SV"
 mutant "an old page alias points at a gone page" "$BJ"'d["ui"]["aliases"]["pages"]["public"]="projects/nope";'"$SV"
 mutant "an old page alias is dropped" "$BJ"'del d["ui"]["aliases"]["pages"]["lib_table"];'"$SV"
 mutant "the vm_view mode label is Projects again" 'import os,json;p=os.environ["D"]+"/data/container_projects.json";d=json.load(open(p));d["vm_view"]["modes"][0]["label"]="Projects";open(p,"w").write(json.dumps(d))'
@@ -48,6 +48,9 @@ mutant "a Topology map page is renamed in the row" "$BJ"'g=S("topology")["groups
 mutant "the Topology host maps lose a host" "$BJ"'g=S("topology")["groups"][4];x=g["pages"].pop();S("topology")["pages"]=[q for q in S("topology")["pages"] if q["id"]!=x];'"$SV"
 mutant "a project service graph is missing from Topology" "$BJ"'g=S("topology")["groups"][6]["pages"];x=g.pop();S("topology")["pages"]=[q for q in S("topology")["pages"] if q["id"]!=x];'"$SV"
 mutant "a NEW project service graph is not in Topology" "$BJ"'s=S("projects");[q for q in s["pages"] if q["id"]=="prj-cg-omniverse"][0]["pages"][0]["pages"].append({"id":"x_svc_new_containers_graphic","label":"G","icon":"ic_p_c3_stack","kind":"svc_graphic"});'"$SV"
+mutant "AppsFragment loses the Topology filters" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt";t=open(p).read();assert "TopologyFilters(" in t;open(p,"w").write(t.replace("TopologyFilters(","TopologyFilt(",1))'
+mutant "Obsv > Health stops hosting Apps by Host" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt";t=open(p).read();assert "AppsFragment.newInstance(\"host\")" in t;open(p,"w").write(t.replace("AppsFragment.newInstance(\"host\")","null",1))'
+mutant "the Projects tab draws the Apps rows again" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt";t=open(p).read();assert "class ProjectsFragment : PagedFragment() {" in t;open(p,"w").write(t.replace("class ProjectsFragment : PagedFragment() {","class ProjectsFragment : PagedFragment() {\n    private var catSel = 0",1))'
 mutant "TopologyPages stops drawing the Ops maps" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "OpsMapFragment" in t;open(p,"w").write(t.replace("OpsMapFragment","NoMapHere"))'
 mutant "TopologyPages stops drawing the mail maps" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "MailStackFragment" in t;open(p,"w").write(t.replace("MailStackFragment","NoMailHere"))'
 mutant "TopologyPages stops calling the VPN topo leaf" 'import os;p=os.environ["D"]+"/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyPages.kt";t=open(p).read();assert "networkTopoLeaf" in t;open(p,"w").write(t.replace("networkTopoLeaf","noLeaf"))'

@@ -27,11 +27,10 @@ class ContainerProjectsTest {
     private val decl = ContainerProjects.parse(File(dir, "data/container_projects.json").readText(), File(dir, "data/repos_declared.json").readText())
     private val catalog = ContainersModel.parse(File(dir, "data/containers_declared.json").readText())!!
 
-    /** #2171 the former Containers pages: the Apps pages of the Projects section (not in the Docs row; a category page holds its projects, its `_all` view dropped). */
+    /** #2171 the former Containers pages: the pages of the hidden `containers` section (#2219; a category page holds its projects, its `_all` view dropped). */
     private fun applyApps(sections: kotlinx.serialization.json.JsonArray): List<JsonObject> {
-        val s = sections.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }
-        val docs = s["groups"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "docs" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
-        return s["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content !in docs }.flatMap { p ->
+        val s = sections.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "containers" }
+        return s["pages"]!!.jsonArray.map { it.jsonObject }.flatMap { p ->
             if (p["id"]!!.jsonPrimitive.content.startsWith("cat-")) p["pages"]!!.jsonArray.map { it.jsonObject }.filterNot { it["id"]!!.jsonPrimitive.content.endsWith("_all") } else listOf(p)
         }
     }

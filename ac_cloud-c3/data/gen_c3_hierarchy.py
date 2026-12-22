@@ -24,8 +24,8 @@ def strip(parent, cid):
 
 def split_sections(ui):
     """#2171 Containers is merged into Projects (Apps by Proj | Apps by Host rows), but the API serves, and the MCP names, the Containers tree
-    (/containers/<project>/..., c3_containers ...): a section declaring `hierarchy_split` yields TWO sections here, its Docs pages as itself and
-    its Apps pages as the section named by the split (the former Containers tree: All, every project hoisted out of its category page, every host).
+    (/containers/<project>/..., c3_containers ...): a section declaring `hierarchy_split` (the hidden `apps` section) is the section named by the split here
+    (the former Containers tree: All, every project hoisted out of its category page, every host).
     The routes and tools stay exactly where they were; the category pages are views of the app only and own none."""
     out = []
     for s in ui["sections"]:
@@ -33,18 +33,15 @@ def split_sections(ui):
         if not sp:
             out.append(s)
             continue
-        docs = {i for g in s["groups"] if not g["id"].startswith(sp.get("apps_group_prefix", "apps_")) for i in g["pages"]}   # #2219 every row but the Apps rows is Docs
+        # #2219 the Apps pages are the hidden `apps` section's own pages (Obsv > Health hosts them): the section is the former Containers tree, All and every
+        # project hoisted out of its category page, every host
         rest = []
         for p in s["pages"]:
-            if p["id"] in docs:
-                continue
             if p["id"].startswith(sp["hoist_prefix"]):
                 rest += [q for q in p["pages"] if not q["id"].endswith(sp["skip_suffix"])]
             else:
                 rest.append(p)
-        head = {k: v for k, v in s.items() if k not in ("groups", "nav_mode", "hierarchy_split")}
-        head["pages"] = [p for p in s["pages"] if p["id"] in docs]
-        out += [head, {"id": sp["section"], "label": sp["label"], "icon": s["icon"], "pages": rest}]
+        out.append({"id": sp["section"], "label": sp["label"], "icon": s["icon"], "pages": rest})
     return dict(ui, sections=out)
 
 
