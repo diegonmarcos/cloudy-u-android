@@ -453,11 +453,19 @@ class EngineTest {
         val r = rig.engine.decide(probeApp, Fixtures.request("probe", JSONObject().put("statement", "2+2=4"), Fixtures.noulQ("correct")))
         assertTrue(r.toString(), r.getBoolean("ok"))
         assertEquals("background", r.getString("class"))
-        assertEquals(Fixtures.TOKEN, rig.http.tokens.single())
-        assertEquals("https://openrouter.ai/api/alpha/decisions", rig.http.endpoints.single())
+        // #2217 the real declaration asks the C3 ML Routing gateway first, keyless.
+        assertEquals(null, rig.http.tokens.single())
+        assertEquals("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/decisions", rig.http.endpoints.single())
         assertEquals("typesafe/jev-1.13", rig.http.sent.single().getString("model"))
         assertTrue(rig.engine.decide(probeApp, Fixtures.request("probe", JSONObject().put("statement", "2+2=4"), Fixtures.noulQ("correct"))).getBoolean("cached"))
         assertEquals("app_not_allowed", reason(rig.engine.decide(Fixtures.APP, Fixtures.request("probe"))))
+        // At a 0 USD gateway cap (over_budget) the same probe falls through to today's keyed call to OpenRouter.
+        val capped = Rig(Fixtures.realManifest())
+        var calls = 0
+        capped.http.reply = { req -> if (calls++ == 0) Http.Response(402, """{"error":{"type":"over_budget","message":"cap"}}""") else Http.Response(200, capped.http.ok(req)) }
+        assertTrue(capped.engine.decide(probeApp, Fixtures.request("probe", JSONObject().put("statement", "1+1=2"), Fixtures.noulQ("correct"))).getBoolean("ok"))
+        assertEquals(listOf("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/decisions", "https://openrouter.ai/api/alpha/decisions"), capped.http.endpoints)
+        assertEquals(listOf<String?>(null, Fixtures.TOKEN), capped.http.tokens)
         assertNotNull(rig.policy.uses["probe"])
         assertNull(rig.policy.rejected["probe"])
     }
