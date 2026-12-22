@@ -102,7 +102,7 @@ runs:
         files="$(q '(.files // [])[]')"
         if [ -z "$files" ]; then echo "key=" >> "$GITHUB_OUTPUT"; exit 0; fi
         sum="$(for f in $files; do sha256sum "$app/$f"; done | sha256sum | cut -c1-32)"
-        { echo "key=compile-prep-$app-$sum"; echo "paths<<PATHSEOF"; for p in $(q '(.paths // [])[]'); do echo "$app/$p"; done; echo "PATHSEOF"; } >> "$GITHUB_OUTPUT"
+        { echo "key=compile-prep-$app-$sum"; echo "paths<<PATHSEOF"; for p in $(q '(.paths // [])[]'); do case "$p" in "~/"*) echo "$HOME/${p#\~/}" ;; /*) echo "$p" ;; *) echo "$app/$p" ;; esac; done; echo "PATHSEOF"; } >> "$GITHUB_OUTPUT"
     - name: Prepared-tree cache
       id: prepcache
       if: steps.prep.outputs.key != ''

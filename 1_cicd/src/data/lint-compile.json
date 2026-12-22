@@ -189,7 +189,18 @@
      "command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --locked",
      "rm -f gradle/gradle-daemon-jvm.properties"
     ],
-    "task": ":app:compileStableDebugKotlin"
+    "task": ":app:compileStableDebugKotlin",
+    "prep_cache": {
+     "paths": [
+      "~/.yarn/berry/cache",
+      "~/.cargo/bin/cargo-ndk"
+     ],
+     "files": [
+      "yarn.lock",
+      "rust-toolchain.toml"
+     ],
+     "skip_prepare": false
+    }
    },
    "ac_cloud-code": {
     "dir": "platforms/android",
@@ -224,7 +235,8 @@
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
   "ac_cloud-matrix": 15,
   "ac_cloud-chat": 15,
-  "ac_cloud-code": 10
+  "ac_cloud-code": 10,
+  "ac_cloud-notes": 10
  },
  "compile_pending": {
   "android": [
@@ -303,6 +315,11 @@
   },
   "ac_cloud-code": {
    "why": "Cordova/Acode: cold job 8m05 (env 1m, npm ci 18 s, cordova platform add 3m42, Gradle compile 2m49; check run 51167794208), over the 8-minute cap by 5 s. Fable decision 2 (chat precedent): 10-minute override with the prepared tree cached (prep_cache: node_modules, platforms, plugins keyed on package-lock + config.xml)",
+   "ceiling_minutes": 10,
+   "warm_seconds": []
+  },
+  "ac_cloud-notes": {
+   "why": "AFFiNE-style monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
    "ceiling_minutes": 10,
    "warm_seconds": []
   }

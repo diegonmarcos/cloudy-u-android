@@ -63,13 +63,13 @@ _c = json.load(open(S + "/data/lint-compile.json"))["compile"]; sys.exit(0 if so
 PY
 
 # the per-app cap override declared once, mirrored in the check workflow's timeout expression, never above 15 and never for another app
-python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix and chat 15, code 10, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
+python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix and chat 15, code and notes 10, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
 import json, re, sys, yaml
 S = sys.argv[1]
 t = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["timeout-minutes"]
 d = {k: v for k, v in json.load(open(S + "/data/lint-compile.json"))["compile_timeout_minutes"].items() if not k.startswith("_")}
 w = json.loads(re.search(r"fromJSON\('(.*?)'\)", t).group(1))
-sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15, "ac_cloud-code": 10} and t.endswith("|| 8 }}") else 1)
+sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15, "ac_cloud-code": 10, "ac_cloud-notes": 10} and t.endswith("|| 8 }}") else 1)
 PY
 
 # the override is temporary (Fable 2026-12-22): never above 15, a review entry for every override but matrix's, and it must come off once
