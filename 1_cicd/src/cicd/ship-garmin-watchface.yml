@@ -51,6 +51,7 @@ on:
       #   input: "1_cicd/src/cicd/ship-garmin-watchface.yml"
       # ── end MANAGED-PATHS-HEADER ──
       - "c_devices/garmin-watchface/**"
+      - "!c_devices/garmin-watchface/.claude/**"  # claude-excl
 permissions:
   contents: write   # gh release create/upload
   packages: write   # ghcr push (oras)

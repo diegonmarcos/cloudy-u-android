@@ -101,6 +101,7 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
+      - "!ac_cloud-mail/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write   # gh release create (RSS feed entries)

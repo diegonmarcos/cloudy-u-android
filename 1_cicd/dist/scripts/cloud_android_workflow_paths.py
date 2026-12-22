@@ -164,7 +164,8 @@ def rewrite_paths_block(region_lines, final_entries, app, deferred=()):
         keep = [c for i, c in enumerate(comments) if i not in drop]
 
     block = ["    paths:"] + [BEG] + header + [END] + keep
-    block += ["      - \"%s\"" % e for e in final_entries]
+    # a `!<app>/.claude/**` entry carries the identity-neutral marker (#2208): the publish identity drops these lines from the workflow's hash
+    block += ["      - \"%s\"%s" % (e, "  # claude-excl" if e.startswith("!") and e.endswith("/.claude/**") else "") for e in final_entries]
     return block
 
 # ── #870: the rebuild-isolation rule, in ONE place ──────────────────────────

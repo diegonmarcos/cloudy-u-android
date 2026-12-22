@@ -52,6 +52,7 @@ on:
       #   input: "1_cicd/src/cicd/ship-termux-boot.yml"
       # ── end MANAGED-PATHS-HEADER ──
       - "a_solutions/ae-tool_termux-boot/**"
+      - "!a_solutions/ae-tool_termux-boot/.claude/**"  # claude-excl
 permissions:
   contents: write
   packages: write

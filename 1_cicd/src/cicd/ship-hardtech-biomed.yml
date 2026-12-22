@@ -115,6 +115,7 @@ on:
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ad_Hardtech-BioMed/web/**"
+      - "!ad_Hardtech-BioMed/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

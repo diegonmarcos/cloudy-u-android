@@ -118,6 +118,7 @@ on:
       - "ab_cloud-libs-shared/libs/wysiwyg/**/assets/**"
       - "ab_cloud-libs-shared/libs/wysiwyg/**/res/**"
       - "!ac_cloud-notes/web/**"
+      - "!ac_cloud-notes/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write   # gh release upload (rolling 'latest')

@@ -202,7 +202,7 @@ _paths() {
     entries="$(awk '
         /^    paths:$/            { inblock = 1; next }
         inblock && /# wasm-managed[[:space:]]*$/ { next }
-        inblock && /^      - "/   { gsub(/^      - "|"$/, ""); print; next }
+        inblock && /^      - "/   { sub(/"[[:space:]]*(#.*)?$/, ""); sub(/^      - "/, ""); print; next }
         inblock && /^      #   input: "/ { sub(/^      #   input: "/, ""); sub(/"[[:space:]]*$/, ""); print; next }
         inblock && /^      /      { next }
         inblock && NF             { exit }
@@ -512,7 +512,7 @@ _fleet_identity() {
 _lint_neutral() {
     case "$1" in *.yml) ;; *) printf '%s' "$2"; return 0 ;; esac
     _t="$(git -C "$ROOT" show "HEAD:$1" 2>/dev/null || true)"
-    case "$_t" in *"# ── LINT-MANAGED"*|*"# ── WASM-MANAGED"*|*"# wasm-managed"*) ;; *) printf '%s' "$2"; return 0 ;; esac
+    case "$_t" in *"# ── LINT-MANAGED"*|*"# ── WASM-MANAGED"*|*"# wasm-managed"*|*"# claude-excl"*) ;; *) printf '%s' "$2"; return 0 ;; esac
     git -C "$ROOT" show "HEAD:$1" | awk '
         /# ── LINT-MANAGED/     { skip = 1 }
         /# ── WASM-MANAGED/     { skip = 2 }
@@ -520,6 +520,7 @@ _lint_neutral() {
         skip == 2               { if (/# ── end WASM-MANAGED/) skip = 0; next }
         /# lint-managed[[:space:]]*$/ { next }
         /# wasm-managed[[:space:]]*$/ { next }
+        /# claude-excl[[:space:]]*$/ { next }
         { print }' | git -C "$ROOT" hash-object --stdin
 }
 

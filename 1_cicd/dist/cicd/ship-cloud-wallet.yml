@@ -110,6 +110,7 @@ on:
       - "ab_cloud-libs-shared/libs/wallet/**/assets/**"
       - "ab_cloud-libs-shared/libs/wallet/**/res/**"
       - "!ac_cloud-wallet/web/**"
+      - "!ac_cloud-wallet/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

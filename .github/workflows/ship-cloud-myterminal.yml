@@ -126,6 +126,7 @@ on:
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-myterminal/web/**"
+      - "!ac_cloud-myterminal/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write   # for gh release create

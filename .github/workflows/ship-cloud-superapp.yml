@@ -283,6 +283,7 @@ on:
       - "ab_cloud-libs-shared/libs/wifi/**/assets/**"
       - "ab_cloud-libs-shared/libs/wifi/**/res/**"
       - "!aa_cloud-superapp/web/**"
+      - "!aa_cloud-superapp/.claude/**"  # claude-excl
 permissions:
   contents: write   # for gh release create + tag push reads
   packages: write   # for ghcr push (oras)

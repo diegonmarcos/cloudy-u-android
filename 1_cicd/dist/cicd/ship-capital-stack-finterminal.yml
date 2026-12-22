@@ -94,6 +94,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-kit/**/res/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/assets/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
+      - "!ad_Capital-Stack-FinTerminal/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

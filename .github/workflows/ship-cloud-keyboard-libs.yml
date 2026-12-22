@@ -95,6 +95,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-kit/**/res/**"
       - "ab_cloud-libs-shared/libs/voice/**/assets/**"
       - "ab_cloud-libs-shared/libs/voice/**/res/**"
+      - "!ab_cloud-libs-shared/keyboard-engines/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

@@ -149,6 +149,7 @@ on:
       - "ab_cloud-libs-shared/libs/wifi/**/assets/**"
       - "ab_cloud-libs-shared/libs/wifi/**/res/**"
       - "!ac_cloud-calc/web/**"
+      - "!ac_cloud-calc/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
   contents: write

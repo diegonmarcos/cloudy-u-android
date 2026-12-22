@@ -60,6 +60,7 @@ on:
       - "ab_cloud-libs-shared/libs/**/res/**"
       - "ab_cloud-libs-shared/libs/analytics/**/assets/**"
       - "ab_cloud-libs-shared/libs/analytics/**/res/**"
+      - "!ab_cloud-libs-shared/lib-apks/.claude/**"  # claude-excl
 permissions:
   contents: write
   packages: write

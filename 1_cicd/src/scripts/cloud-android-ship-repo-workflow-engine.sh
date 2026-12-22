@@ -543,6 +543,13 @@ for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/*.yml"))):
     # cloud-android-source-identity.sh honours the same `!` entry.
     excluded = ["!%s/%s/**" % (app, config["web"]["dir"])] if isinstance(config.get("web"), dict) and config["web"].get("dir") else []
 
+    # ── #2208: <app>/.claude/** is tooling config (the Claude SoT refreshes repo-scoped settings.json copies into app folders), not app source ──
+    # A `!` entry keeps it out of the push paths (a .claude-only change starts no ship) and the publish identity honours the same entry (it
+    # drops the subtree from the hashed tree). The line carries the `# claude-excl` marker, which the identity drops from the workflow's own
+    # hash, so adding it to the generated workflows republishes nothing. Replaces the `[skip ci]` workaround of the SoT tool.
+    if name.startswith("ship-"):
+        excluded.append("!%s/.claude/**" % app)
+
     # ── #1783 P1: a fleet manifest inside a watched static lib starts no app but its planners ──
     # fleet-config.json sits in libs/fleetconfig-model, which 42 apps compile, so one app's
     # declaration started all of them. rebuild-isolation.json::manifest_watchers names the only
