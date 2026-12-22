@@ -33,7 +33,7 @@ def split_sections(ui):
         if not sp:
             out.append(s)
             continue
-        docs = set(next(g for g in s["groups"] if g["id"] == sp["docs_group"])["pages"])
+        docs = {i for g in s["groups"] if not g["id"].startswith(sp.get("apps_group_prefix", "apps_")) for i in g["pages"]}   # #2219 every row but the Apps rows is Docs
         rest = []
         for p in s["pages"]:
             if p["id"] in docs:

@@ -21,7 +21,7 @@ TOPO_ROWS = [
     ("topo_infra", "Infra", ["topo_infra_all", "topo_infra_service", "topo_infra_infrastructure", "topo_infra_orchestration", "topo_infra_release", "topo_infra_flow"]),
     ("topo_proj", "Apps by Proj", ["topo_proj_all", "topo_proj_containers", "topo_proj_unix", "topo_proj_cg", "topo_proj_capital", "topo_proj_hardtech", "topo_proj_wiki", "topo_proj_projects", "topo_proj_42"]),
     ("topo_host", "Apps by Host", ["topo_host_all", "topo_host_oci-apps", "topo_host_oci-analytics", "topo_host_oci-mail", "topo_host_gcp-proxy", "topo_host_surface-8-pro", "topo_host_samsung-a37", "topo_host_samsung-s21plus", "topo_host_unknown"]),
-    ("topo_svc", "Services", ["topo_svc_all", "topo_svc_drive", "topo_svc_mail", "topo_svc_chat", "topo_svc_analytics", "topo_svc_others", "topo_svc_dns", "topo_svc_c3", "topo_svc_network", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map"]),
+    ("topo_svc", "Services", ["topo_svc_all", "topo_svc_drive", "topo_svc_mail", "topo_svc_chat", "topo_svc_analytics", "topo_svc_others", "topo_svc_dns", "topo_svc_c3", "topo_svc_network", "topo_svc_agi", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map"]),
     ("topo_psvc", "Project services", ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]),
 ]
 
@@ -59,7 +59,7 @@ def flat(pages):
 
 def apps_pages(sec):
     """The Apps pages in the former Containers layout: All, every project hoisted out of its category page, every host page."""
-    docs = set(next(g for g in sec["groups"] if g["id"] == "docs")["pages"])
+    docs = {i for g in sec["groups"] if not g["id"].startswith("apps_") for i in g["pages"]}   # #2219 Home and one row per area are the Docs rows
     out = []
     for p in sec["pages"]:
         if p["id"] in docs:
@@ -103,13 +103,19 @@ def check(app):
     pj = secs["projects"]
     if pj.get("nav_mode") != "horizontal_two_rows":
         bad.append("N2 Projects is not nav_mode horizontal_two_rows")
-    groups = pj.get("groups") or []
+    all_groups = pj.get("groups") or []
+    # #2219 the Docs rows are Home (Home | Repos) and one row per area of today's Projects pages, each holding that area's projects; the Apps rows follow
+    docs_rows = [g for g in all_groups if not g["id"].startswith("apps_")]
+    groups = [{"id": "docs", "label": "Docs", "pages": [i for g in docs_rows for i in g["pages"]]}] + [g for g in all_groups if g["id"].startswith("apps_")]
+    want_rows = [("home", "Home")] + [(p["id"], p["label"]) for p in fx["projects"]["pages"] if p.get("pages")]
+    if [(g["id"], g["label"]) for g in docs_rows] != want_rows:
+        bad.append("N2 the Docs rows are %s, not Home and one per area %s" % ([(g["id"], g["label"]) for g in docs_rows], want_rows))
     if [(g["id"], g["label"]) for g in groups] != [("docs", "Docs"), ("apps_proj", "Apps by Proj"), ("apps_host", "Apps by Host")]:
-        bad.append("N2 Projects rows are %s, not Docs | Apps by Proj | Apps by Host" % [(g["id"], g["label"]) for g in groups])
+        bad.append("N2 Projects rows are %s, not Docs rows | Apps by Proj | Apps by Host" % [(g["id"], g["label"]) for g in all_groups])
     else:
-        want_docs = [p["id"] for p in fx["projects"]["pages"]]
+        want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
         if groups[0]["pages"] != want_docs:
-            bad.append("N2 Docs row is %s, not today's Projects pages %s in the same order" % (groups[0]["pages"], want_docs))
+            bad.append("N2 the Docs rows hold %s, not today's pages %s (Home | Repos, then the projects of each area)" % (groups[0]["pages"], want_docs))
         by = {p["id"]: p for p in pj["pages"]}
         cats = fx["categories"]
         want_proj = ["all"] + ["cat-" + c.lower() for c in cats]
@@ -135,16 +141,36 @@ def check(app):
     # N3 parity
     if "groups" in pj and len(groups) == 3:
         have = {p["id"]: p for p in flat(pj["pages"])}
+        # #2219 the reorganisation moves three things and nothing else: an area page becomes a row (group), `<project>_services` becomes `<project>_docs_services` (under Docs),
+        # and a project's own children are now Docs | its row services; every other page keeps its id, label, icon and fields
+        areas = {p["id"]: p for p in fx["projects"]["pages"] if p.get("pages")}
+        rows = {g["id"]: g for g in all_groups}
+        def moved(pid):
+            if pid.endswith("_services_none"):
+                return pid[:-len("_services_none")] + "_docs_services_none"
+            if pid.startswith("prj-") and pid.endswith("_services"):
+                return pid[:-len("_services")] + "_docs_services"
+            return pid
         for p in flat(fx["projects"]["pages"]):
-            q = have.get(p["id"])
+            if p["id"] in areas:
+                g = rows.get(p["id"])
+                if g is None or g["label"] != p["label"] or g["pages"] != [c["id"] for c in p["pages"]]:
+                    bad.append("N3 the area page %s is not a row with the same label and projects" % p["id"])
+                continue
+            q = have.get(moved(p["id"]))
             if q is None:
                 bad.append("N3 Projects page %s is gone" % p["id"])
                 continue
+            # a service's Docs page now sits under Docs > Services, so it is labelled with the service (its label and icon)
+            svc_doc = p.get("kind") == "svc_docs" and p["id"].endswith("_docs")
+            parent_svc = have.get(p["id"][:-len("_docs")]) if svc_doc else None
             for k in ("label", "icon", "kind", "project", "separator_before", "emoji_only", "nav_view", "names", "link", "group", "readme"):
-                if p.get(k) != q.get(k):
+                ok = [p.get(k)] + ([(parent_svc or {}).get(k)] if (svc_doc and k in ("label", "icon") and parent_svc) else [])
+                if q.get(k) not in ok:
                     bad.append("N3 Projects page %s field %s is %r, was %r" % (p["id"], k, q.get(k), p.get(k)))
-            if [c["id"] for c in p.get("pages") or []] != [c["id"] for c in q.get("pages") or []]:
-                bad.append("N3 Projects page %s children changed" % p["id"])
+            for c in p.get("pages") or []:
+                if moved(c["id"]) not in have:
+                    bad.append("N3 Projects page %s lost its child %s" % (p["id"], c["id"]))
         for p in flat(fx["containers"]["pages"]):
             q = have.get(p["id"])
             if q is None:

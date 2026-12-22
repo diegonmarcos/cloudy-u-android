@@ -35,7 +35,12 @@ class Home2182Test {
     private val index = ProjectsNav.index(ui["sections"]!!.jsonArray)
     private val projectOf = { id: String -> ProjectsNav.str(index[id], "project") }
     private val projects = nav.section("projects")!!
-    private val docs: List<NavPage> = projects.groups.first { it.id == "docs" }.pages.map { d -> projects.pages.first { it.id == d.id } }
+    /** #2219 the Docs rows: Home's pages as they are, each area (a row of the section) as a page holding its projects, drawn emoji-only as its row declares. */
+    private val rawGroups = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }["groups"]!!.jsonArray.map { it.jsonObject }.associateBy { it["id"]!!.jsonPrimitive.content }
+    private val docs: List<NavPage> = projects.groups.filter { !it.id.startsWith("apps_") }.flatMap { g ->
+        if (g.id == "home") g.pages.map { d -> projects.pages.first { it.id == d.id } }
+        else listOf(NavPage(g.id, g.label, g.icon, pages = g.pages.map { d -> projects.pages.first { it.id == d.id } }, emojiOnly = rawGroups.getValue(g.id)["emoji_only"]?.jsonPrimitive?.content == "true"))
+    }
     private fun flat(p: NavPage): List<NavPage> = listOf(p) + p.pages.flatMap { flat(it) }
     private fun chipOf(p: NavPage) = ProjectIcons.chip(p, docs, projectOf)
     private fun grid() = HomeGrid.sections(nav) { sec, p -> if (sec == "projects") chipOf(p) else p }
@@ -43,7 +48,7 @@ class Home2182Test {
     // ── P1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
     fun `Apps by Proj draws the Docs chip of every project and every category`() {
-        val appsIds = projects.groups.filter { it.id != "docs" }.flatMap { g -> g.pages.map { it.id } }.toSet()
+        val appsIds = projects.groups.filter { it.id.startsWith("apps_") }.flatMap { g -> g.pages.map { it.id } }.toSet()
         val apps = projects.pages.filter { it.id in appsIds }.flatMap { flat(it) }
         val leaves = docs.flatMap { it.pages }.filter { projectOf(it.id).isNotBlank() }
         assertTrue("Docs declares ${leaves.size} projects", leaves.size >= 20)

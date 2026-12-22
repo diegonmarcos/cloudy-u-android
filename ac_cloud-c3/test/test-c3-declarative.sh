@@ -70,7 +70,7 @@ d2() { python3 - "$1" <<'PY'
 import json, sys
 def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
     s = next(x for x in ui["sections"] if x["id"] == "projects")
-    docs = set(next(g for g in s["groups"] if g["id"] == "docs")["pages"])
+    docs = {i for g in s["groups"] if not g["id"].startswith("apps_") for i in g["pages"]}   # #2219 the Docs rows are Home and one row per area; only apps_* are Apps rows
     out = []
     for p in s["pages"]:
         if p["id"] in docs: continue
@@ -115,7 +115,7 @@ d3() { python3 - "$1" <<'PY'
 import json, re, sys
 def apps(ui):  # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row), a category page holding its projects
     s = next(x for x in ui["sections"] if x["id"] == "projects")
-    docs = set(next(g for g in s["groups"] if g["id"] == "docs")["pages"])
+    docs = {i for g in s["groups"] if not g["id"].startswith("apps_") for i in g["pages"]}   # #2219 the Docs rows are Home and one row per area; only apps_* are Apps rows
     out = []
     for p in s["pages"]:
         if p["id"] in docs: continue

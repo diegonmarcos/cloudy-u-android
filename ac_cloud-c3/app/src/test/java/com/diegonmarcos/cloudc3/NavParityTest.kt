@@ -88,8 +88,8 @@ class NavParityTest {
     @Test
     fun `every Services page shows rows, Others takes the unclaimed public services, and Network is a link to a declared page`() {
         // #2047 the Services tab is Projects > Unix > Cloudy > Services, same ids
-        val svc = nav.section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }
-        svc.pages.filter { it.id != "svc_network" }.forEach { assertTrue("${it.id} names no container that exists", names(it.id).any { n -> n in all || pub.any { p -> p.first == n } }) }
+        val svc = nav.section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_docs_services" }
+        svc.pages.filter { it.id != "svc_network_docs" && it.id != "svc_agi_docs" }.forEach { assertTrue("${it.id} names no container that exists", names(it.id).any { n -> n in all || pub.any { p -> p.first == n } }) }
         val claimed = listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_dns", "svc_c3").flatMap { names(it) }.toSet()
         assertEquals(pub.map { it.first }.filter { it !in claimed }.toSet(), names("svc_others").intersect(pub.map { it.first }.toSet()))
         val link = NavViews.link(opsMaps, "svc_network")

@@ -555,7 +555,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "
 _cp = _cp + gen_vm_hosts.page_ids("vm-", os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "data"))   # #1971 + the derived VM pages
 # #2171 Containers is merged into Projects: its pages are the Apps pages (not in the Docs row; a category page holds its projects)
 _ps = secs.get("projects") or {}
-_docs = set(next((g for g in _ps.get("groups") or [] if g["id"] == "docs"), {}).get("pages") or [])
+_docs = {i for g in (_ps.get("groups") or []) if not g["id"].startswith("apps_") for i in (g.get("pages") or [])}   # #2219 Home and one row per area are Docs rows
 _apps = []
 for _p in _ps.get("pages") or []:
     if _p["id"] in _docs: continue
@@ -577,7 +577,7 @@ def _kids(pages, i):
         if k is not None: return k
     return None
 # #2047 the Services tab (#2012) is Projects > Unix > Cloudy > Services, same ids; Mail carries Mail-Topo (the former Ops > Mail)
-if _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]: bad.append("Projects > Unix > Cloudy > Services pages are %s (#2012, #2047)" % _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services"))
+if _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_docs_services") != ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"]: bad.append("Projects > Unix > Cloudy > Docs > Services pages are %s (#2012, #2047, #2219: Network and AGI list only their Docs here, they are in the row)" % _kids((secs.get("projects") or {}).get("pages"), "prj-unix-cloudy_services"))
 if _kids((secs.get("projects") or {}).get("pages"), "mail") != ["mail_tables", "mail_topology_inbound", "mail_topology_outbound"]: bad.append("Mail-Topo (mail) lost a page (#2047)")
 def _all(ps):
     for p in ps or []:

@@ -178,7 +178,7 @@
    ],
    "mcp": []
   },
-  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/tables": {
+  "projects/prj-unix-cloudy/docs/services/svc_mail/mail/tables": {
    "api": [
     "/mail/*"
    ],
@@ -187,11 +187,11 @@
     "devops.mail.*"
    ]
   },
-  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/topology_inbound": {
+  "projects/prj-unix-cloudy/docs/services/svc_mail/mail/topology_inbound": {
    "api": [],
    "mcp": []
   },
-  "projects/prj-unix/prj-unix-cloudy/services/svc_mail/mail/topology_outbound": {
+  "projects/prj-unix-cloudy/docs/services/svc_mail/mail/topology_outbound": {
    "api": [],
    "mcp": []
   },

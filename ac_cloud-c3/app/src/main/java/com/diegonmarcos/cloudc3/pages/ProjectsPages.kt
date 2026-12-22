@@ -237,7 +237,8 @@ object ProjectsHome {
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
         val out = LinkedHashMap<String, ProjBanners.Entry>()
         val secs = org.json.JSONArray(sectionsJson)
-        for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray("pages")?.let { ps ->
+        // #2219 the banner of an area is declared on its ROW (the generated `groups` of the section), an area is no page any more
+        for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray("groups")?.let { ps ->
             for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
         }
         return out
@@ -341,14 +342,16 @@ class ProjectDocsFragment : KitComposeFragment() {
                     row("folder_prefix", proj.folderPrefix.joinToString(", ")); row("name_prefix", proj.namePrefix.joinToString(", ")); row("repo_group", proj.repoGroup)
                 }
                 if (kind == "no_services") Text(stringResource(R.string.projects_no_services), style = mono(11f, p.textSecondary), modifier = Modifier.padding(KitStoreRow.padH, 6.dp))
-                val leaf = Declarations.projectsPages.flatMap { listOf(it) + it.pages }.firstOrNull { ProjectsNav.str(ProjectsNav.attrs(it.id), "project") == projectId && it.pages.any { q -> q.id.endsWith("_readme") } }
+                // #2219 a project page is Docs | its services: its README is a page of its Docs, its Services page too
+                fun all(ps: List<NavPage>): List<NavPage> = ps.flatMap { listOf(it) + all(it.pages) }
+                val leaf = all(Declarations.projectsPages).firstOrNull { ProjectsNav.str(ProjectsNav.attrs(it.id), "project") == projectId && it.pages.any { d -> d.pages.any { q -> q.id.endsWith("_readme") } } }
                 val readme = leaf?.let { ProjectsNav.obj(ProjectsNav.attrs(it.id + "_readme"), "readme") }
                 head(stringResource(R.string.projects_readme_entry))
                 row("url", ProjectsNav.str(readme, "url")); row("repo", ProjectsNav.str(readme, "repo")); row("views", ProjectsNav.strs(readme, "views").joinToString(" | "))
                 val inScope = catalog.entries.filter { decl.scopeKnown(projectId) && decl.scopeMatches(it, projectId) }
                 head(stringResource(R.string.projects_repos, inScope.count { it.role == "repo" }))
                 inScope.filter { it.role == "repo" }.forEach { row(it.name, it.publicUrl.ifBlank { it.extra.firstOrNull { x -> x.first == "github_url" }?.second.orEmpty() }) }
-                val services = leaf?.pages?.firstOrNull { it.id.endsWith("_services") }?.pages.orEmpty().filter { !it.id.endsWith("_none") }
+                val services = leaf?.let { all(it.pages) }?.firstOrNull { it.id.endsWith("_docs_services") }?.pages.orEmpty().filter { !it.id.endsWith("_none") }
                 head(stringResource(R.string.projects_services, services.size))
                 services.forEach { s -> row(s.label, ProjectsNav.names(ProjectsNav.attrs(s.id), ::navViewNames).sorted().joinToString(", ")) }
                 head(stringResource(R.string.projects_containers, inScope.count { it.role != "repo" }))

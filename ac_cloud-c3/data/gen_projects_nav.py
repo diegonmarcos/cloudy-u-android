@@ -91,7 +91,7 @@ def build(app=APP, me=None):
 
     def service(proj, s):
         n = {"id": s["id"], "label": s["label"], "icon": s.get("icon") or tpl["service_icon"], "project": proj}
-        for k in ("nav_view", "names", "link", "stack", "group", "separator_before"):
+        for k in ("nav_view", "names", "link", "stack", "group", "separator_before", "select"):
             if k in s:
                 n[k] = s[k]
         sel = {k: s[k] for k in ("nav_view", "names") if k in s}
@@ -105,7 +105,15 @@ def build(app=APP, me=None):
     def services(proj, leaf_id):
         decl = (tpl.get("declared_services") or {}).get(proj)
         if decl is not None:
-            return [service(proj, s) for s in decl]
+            out = []
+            for s in decl:
+                s = dict(s)
+                sel = s.pop("select", None)
+                if sel:   # #2219 a service that selects its containers by what they declare (never a name list typed here): the project's containers of that category
+                    s["names"] = sorted(c["name"] for c in cd if project_of(cp, c) == proj and all(c.get(k) == v for k, v in sel.items()))
+                    s["select"] = sel
+                out.append(service(proj, s))
+            return out
         out = []
         for d, names in sorted((stacks.get(proj) or {}).items()):
             sid = f"{leaf_id}_svc_{re.sub(r'[^A-Za-z0-9-]+', '-', d).strip('-').lower()}"
@@ -127,36 +135,59 @@ def build(app=APP, me=None):
             b = load(pf)[0]
             readme = {k: b[k] for k in ("url", "repo", "views", "link") if k in b}
         n["project"] = proj
-        kids = []
-        for q in tpl["project_pages"]:
-            qid = f"{pid}_{q['id']}"
+        # #2219 a project is `Docs | <its services listed directly>`: Docs holds the README, the Declaration, Topology, Table and the declaration of every service (and,
+        # for a service that is not in the row, all of its pages); a service in the row keeps only its Containers (Table | Graphic)
+        svcs = services(proj, pid)
+        row_ids = (tpl.get("row_services") or {}).get(proj)
+        row_nodes, docs_services = [], []
+        for sv in svcs:
+            if row_ids is None or sv["id"] in row_ids:
+                d = next((k for k in sv["pages"] if k["id"] == sv["id"] + "_docs"), None)
+                if d is not None:
+                    docs_services.append(dict(d, label=sv["label"], icon=sv["icon"]))
+                row_nodes.append(dict(sv, pages=[k for k in sv["pages"] if d is None or k["id"] != d["id"]]))
+            else:
+                docs_services.append(sv)
+        if row_ids is not None:   # the row lists the declared ones in the template's order
+            row_nodes.sort(key=lambda x: row_ids.index(x["id"]))
+        docs = tpl["docs_page"]
+        did = f"{pid}_{docs['id']}"
+        dkids = []
+        for q in docs["pages"]:
+            qid = f"{pid}_{q['top_id']}" if q.get("top_id") else f"{did}_{q['id']}"
             k = {"id": qid, "label": q["label"], "icon": q["icon"], "project": proj}
             if q.get("kind"):
                 k["kind"] = q["kind"]
             if q.get("kind") == "readme":
                 k["readme"] = readme
-            if q.get("pages"):
-                k["pages"] = pages_of(q["pages"], qid, {"project": proj})
             if q.get("kind") == "services":
                 k.pop("kind")
-                svc = services(proj, pid)
-                k["pages"] = svc if svc else [{"id": qid + "_none", "label": tpl["no_services_label"], "icon": q["icon"], "kind": "no_services", "project": proj}]
-            kids.append(k)
-        n["pages"] = kids
+                k["id"] = f"{did}_services"
+                k["pages"] = docs_services if docs_services else [{"id": k["id"] + "_none", "label": tpl["no_services_label"], "icon": q["icon"], "kind": "no_services", "project": proj}]
+            dkids.append(k)
+        n["pages"] = [{"id": did, "label": docs["label"], "icon": docs["icon"], "project": proj, "pages": dkids}] + row_nodes
         return n
 
-    def node(path, p):
+    # #2219 the rows: Home (Home | Repos), then ONE ROW PER AREA (Unix, CG, Capital, Hardtech, Wiki, Projects, 42) whose pages are that area's projects; an area is no page of its own
+    # any more. The row definitions are kept on build.groups for render() (the `groups` of the section), the pages are flat.
+    pages, groups, top = [], [], []
+    for p in src:
         if p.get("pages"):
             g = {"id": rid(p["id"])}
-            g.update({k: p[k] for k in keep if k in p})
+            g.update({k: p[k] for k in keep if k in p if k not in ("separator_before",)})
             g.update(banner(p["id"]))
-            g["pages"] = [leaf(path + [p["id"]], q) if not q.get("pages") else node(path + [p["id"]], q) for q in p["pages"]]
-            return g
-        return leaf(path, p)
-
+            kids = [leaf(path, q) for path in [[p["id"]]] for q in p["pages"]]
+            for q in kids:
+                q["area"] = g["id"]
+            g["pages"] = [q["id"] for q in kids]
+            groups.append(g)
+            pages += kids
+        else:
+            top.append(leaf([], p))
+    build.groups = [{"id": "home", "label": "Home", "icon": "ic_link_tile", "pages": [q["id"] for q in top]}] + groups
     # #2171 the Apps pages (the former Containers tab: All, one page per category, one per project, one per host) are declared once in
-    # ui.projects_nav.apps_pages and appended after the Docs pages; the section's `groups` name them (Docs | Apps by Proj | Apps by Host)
-    return [node([], p) for p in src] + [dict(a) for a in tpl.get("apps_pages") or []]
+    # ui.projects_nav.apps_pages and appended after the Docs pages; the section's `groups` name them
+    return top + pages + [dict(a) for a in tpl.get("apps_pages") or []]
 
 
 def emit(nodes, ind):
@@ -176,13 +207,20 @@ def emit(nodes, ind):
 
 
 def docs_group(text, i, pages):
-    """#2171 the Docs row of the section's `groups` is the generated docs pages (every top page that is not one of the Apps pages), so it can never drift."""
-    tpl_ids = {a["id"] for a in json.loads(text)["ui"]["projects_nav"].get("apps_pages") or []}
-    ids = [p["id"] for p in pages if p["id"] not in tpl_ids]
-    m = re.search(r'(\{"id": "docs", "label": "Docs", "icon": "[^"]*", "pages": )\[[^\]]*\]', text[:i])
-    if not m:
+    """#2219 the Docs rows of the section's `groups` are GENERATED, one per row (Home, then one per area): the lines marked `"gen": "projects"` (the first run replaces the former
+    single Docs row), so a project can never be missing from its row. The Apps rows (`apps_proj`, `apps_host`) are declared, not generated."""
+    lines = text[:i].split("\n")
+    idx = [k for k, l in enumerate(lines) if '"gen": "projects"' in l or l.lstrip().startswith('{"id": "docs", "label": "Docs"')]
+    if not idx:
         return text
-    return text[:m.start()] + m.group(1) + json.dumps(ids) + text[m.end():]
+    ind = lines[idx[0]][:len(lines[idx[0]]) - len(lines[idx[0]].lstrip())]
+    new = []
+    for g in build.groups:
+        o = {k: g[k] for k in ("id", "label", "icon", "emoji_only", "banner_url") if k in g}
+        o["gen"] = "projects"
+        o["pages"] = g["pages"]
+        new.append(ind + json.dumps(o, ensure_ascii=False) + ",")
+    return "\n".join(lines[:idx[0]] + new + lines[idx[-1] + 1:]) + text[i:]
 
 
 def render(text, pages):

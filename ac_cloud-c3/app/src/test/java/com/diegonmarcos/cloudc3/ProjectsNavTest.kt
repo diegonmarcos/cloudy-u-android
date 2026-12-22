@@ -40,7 +40,12 @@ class ProjectsNavTest {
     private val aliases by lazy { Declarations.parseAliases(ui["aliases"]!!.toString()) }
     private val projects by lazy { nav.section("projects")!! }
     /** #2171 the Docs row of Projects (the generated Cloud Me > Proj pages); the Apps pages are the former Containers. */
-    private val docs by lazy { projects.pages.filter { p -> projects.groups.first { it.id == "docs" }.pages.any { it.id == p.id } } }
+    /** #2219 the Docs rows are Home (Home | Repos) and one row per area, an area holding its projects: read here as the page shape each area had. */
+    private val docs by lazy {
+        projects.groups.filter { !it.id.startsWith("apps_") }.flatMap { g ->
+            if (g.id == "home") g.pages else listOf(com.diegonmarcos.superapp.bottomnav.NavPage(g.id, g.label, g.icon, pages = g.pages))
+        }
+    }
     private fun flat(p: com.diegonmarcos.superapp.bottomnav.NavPage): List<com.diegonmarcos.superapp.bottomnav.NavPage> = listOf(p) + p.pages.flatMap { flat(it) }
     private val index by lazy { ProjectsNav.index(ui["sections"]!!.jsonArray) }
     private fun id(o: JsonObject) = o["id"]!!.jsonPrimitive.content
@@ -60,7 +65,7 @@ class ProjectsNavTest {
     }
 
     private fun c3Rows(p: List<NavPage>): List<Pair<String, String>> =
-        p.flatMap { g -> listOf(g.id to g.label) + if (g.pages.any { it.id.endsWith("_readme") }) emptyList() else g.pages.map { it.id to it.label } }
+        p.flatMap { g -> listOf(g.id to g.label) + if (g.pages.any { it.id.endsWith("_docs") }) emptyList() else g.pages.map { it.id to it.label } }
 
     @Test
     fun `the Projects top rows are Cloud Me Proj, read from its build json, same order, labels and emoji`() {
@@ -74,31 +79,39 @@ class ProjectsNavTest {
     }
 
     @Test
-    fun `every project has README, Docs and Services and every service Docs and Containers with Table and Graphic`() {
-        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+    fun `every project is Docs plus its services listed directly, the Docs holding README, Declaration, Topology, Table and the declaration of each service`() {
+        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_docs") } }
         assertEquals(cloudMeRows().count { it.first.count { c -> c == '-' } >= 2 }, leaves.size)
         leaves.forEach { l ->
-            assertEquals(l.id, listOf("${l.id}_readme", "${l.id}_docs", "${l.id}_services"), l.pages.map { it.id })
-            assertEquals(listOf("README", "Docs", "Services"), l.pages.map { it.label })
-            val svc = l.pages.last().pages
-            assertTrue("${l.id} Services is empty", svc.isNotEmpty())
-            svc.filter { !it.id.endsWith("_none") }.forEach { s ->
+            val d = l.pages.first()
+            assertEquals(l.id, "${l.id}_docs", d.id)
+            assertEquals("Docs", d.label)
+            assertEquals(l.id, listOf("${l.id}_readme", "${l.id}_docs_decl", "${l.id}_docs_topology", "${l.id}_docs_table", "${l.id}_docs_services"), d.pages.map { it.id })
+            assertEquals(listOf("README", "Declaration", "Topology", "Table", "Services"), d.pages.map { it.label })
+            val svc = d.pages.last().pages
+            assertTrue("${l.id} Docs > Services is empty", svc.isNotEmpty())
+            // a service of the row keeps only its Containers; its Docs is under Docs > Services
+            l.pages.drop(1).forEach { s ->
+                assertEquals(s.id, listOf("Containers"), s.pages.filter { it.label != "Open the Network tab" }.map { it.label })
+                assertEquals(listOf("Table", "Graphic"), s.pages.first { it.label == "Containers" }.pages.map { it.label })
+                assertTrue("${s.id}'s Docs sits under Docs > Services", svc.any { it.id == s.id + "_docs" })
+            }
+            svc.filter { !it.id.endsWith("_none") && l.pages.drop(1).none { r -> r.id + "_docs" == it.id } }.forEach { s ->
                 assertEquals(s.id, "Docs", s.pages.first().label)
-                if (s.pages.size > 1 || ProjectsNav.str(index[s.id], "nav_view").isNotBlank()) {
-                    val c = s.pages.first { it.label == "Containers" }
-                    assertEquals(listOf("Table", "Graphic"), c.pages.map { it.label })
-                }
             }
         }
     }
 
     @Test
-    fun `Cloudy Services are the former Services pages with the same rows, and Mail carries Mail-Topo`() {
-        val svc = projects.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
-        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), svc.map { it.id })
-        assertEquals(listOf("Drive", "Mail", "Chat", "Analytics", "Others", "DNS & Caddy", "C3", "Network"), svc.map { it.label })
+    fun `Cloudy is Docs | Network | AGI, its former Services pages stay under Docs and Mail carries Mail-Topo`() {
+        val cloudy = projects.allPages().first { it.id == "prj-unix-cloudy" }
+        assertEquals(listOf("prj-unix-cloudy_docs", "svc_network", "svc_agi"), cloudy.pages.map { it.id })
+        assertEquals(listOf("Docs", "Network", "AGI"), cloudy.pages.map { it.label })
+        val svc = projects.allPages().first { it.id == "prj-unix-cloudy_docs_services" }.pages
+        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"), svc.map { it.id })
+        assertEquals(listOf("Drive", "Mail", "Chat", "Analytics", "Others", "DNS & Caddy", "C3", "Network", "AGI"), svc.map { it.label })
         // field parity: each former page's Table is the same navViewTable over its own nav_views entry
-        svc.filter { it.id != "svc_network" }.forEach { s ->
+        svc.filter { it.id != "svc_network_docs" && it.id != "svc_agi_docs" }.forEach { s ->
             assertEquals(s.id, s.id, ProjectsNav.str(index["${s.id}_containers_table"], "nav_view"))
             assertEquals("svc_table", ProjectsNav.str(index["${s.id}_containers_table"], "kind"))
         }
@@ -127,7 +140,7 @@ class ProjectsNavTest {
 
     @Test
     fun `each README is Cloud Me's page file entry and the viewer follows Cloud Me's RepoViews`() {
-        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_readme") } }
+        val leaves = docs.flatMap { it.pages }.filter { p -> p.pages.any { it.id.endsWith("_docs") } }
         var withRepo = 0
         leaves.forEach { l ->
             val group = docs.first { g -> g.pages.contains(l) }.id.replace("prj-", "pj-")

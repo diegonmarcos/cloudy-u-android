@@ -88,9 +88,9 @@ class Render2047Test {
     @Test fun `the new nav renders as declared and is captured`() {
         val bar = nav.bottomSections()
         val projects = nav.section("projects")!!
-        val unix = page("projects", "prj-unix")
+        val unix = projects.groups.first { it.id == "prj-unix" }   // #2219 an area is a ROW: its projects are its pages
         val cloudy = page("projects", "prj-unix-cloudy")
-        val services = page("projects", "prj-unix-cloudy_services")
+        val services = page("projects", "prj-unix-cloudy_docs_services")
         val mailSvc = page("projects", "svc_mail")
         val mailTopo = page("projects", "mail")
         val vpnRow = nav.section("network")!!.groups.first { it.id == "home" }.pages
@@ -100,10 +100,10 @@ class Render2047Test {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Column(Modifier.fillMaxSize().background(Color(0xFF0B0F14))) {
                     Strip("Bottom nav (#2047: Services -> Projects, Ops -> Obsv)", bar.map { NavPage(it.id, it.label, it.icon) }, "projects")
-                    Strip("Projects (= Cloud Me > Proj, one source)", projects.pages, "prj-unix")
-                    Strip("Projects > Unix", unix.pages, "prj-unix-cloudy")
-                    Strip("Projects > Unix > Cloudy", cloudy.pages, "prj-unix-cloudy_services")
-                    Strip("... > Cloudy > Services (the former Services tab)", services.pages, "svc_mail")
+                    Strip("Projects rows (#2219: Home, then one row per area)", projects.groups.filter { !it.id.startsWith("apps_") }.map { NavPage(it.id, it.label, it.icon) }, "prj-unix")
+                    Strip("Projects > Unix (its projects)", unix.pages, "prj-unix-cloudy")
+                    Strip("Projects > Unix > Cloudy (Docs | Network | AGI)", cloudy.pages, "prj-unix-cloudy_docs")
+                    Strip("... > Cloudy > Docs > Services (the former Services tab)", services.pages, "svc_mail")
                     Strip("... > Services > Mail", mailSvc.pages, "mail")
                     Strip("... > Mail > Mail-Topo (the former Ops > Mail)", mailTopo.pages, "mail_tables")
                     Strip("... > Mail > Containers", mailSvc.pages.first { it.label == "Containers" }.pages, "svc_mail_containers_table")

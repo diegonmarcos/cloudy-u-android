@@ -204,8 +204,8 @@ class DeclarationsTest {
         assertEquals("#2218 the SSO row", listOf("sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"), nav().section("network")!!.groups[4].pages.map { it.id })
         assertEquals("#2218 the flat page list", listOf("net_readme", "net", "net_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_tls", "rt_caddy", "dns_public", "dns_private", "rt_dns", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"), pageIds("network"))
         // #2047 the Services tab is Projects > Unix > Cloudy > Services (same ids, the User | Infra boundary is the separator before DNS & Caddy)
-        val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
-        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })
+        val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_docs_services" }.pages
+        assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"), cloudy.map { it.id })
         assertEquals(listOf("svc_dns"), cloudy.filter { it.separatorBefore }.map { it.id })
         assertEquals(listOf("ops_health"), nav().section("ops")!!.pages.filter { it.separatorBefore }.map { it.id })
         assertTrue("Agents moved onto the Stores Workflows page (#2168)", "stores_workflows" in nav().section("stores")!!.allPages().map { it.id })

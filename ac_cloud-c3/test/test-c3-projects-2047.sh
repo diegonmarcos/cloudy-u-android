@@ -32,13 +32,16 @@ def flat(ps):
         yield p
         yield from flat(p.get("pages") or [])
 have = {p["id"]: p for p in flat(proj["pages"])}
+rows = {g["id"]: g for g in proj["groups"]}
 for p in flat(src["pages"]):
-    q = have.get("prj-" + p["id"][3:])
+    q = have.get("prj-" + p["id"][3:]) or rows.get("prj-" + p["id"][3:])   # #2219 an area is a ROW of the section (its projects are the pages), not a page
     if q is None or q["label"] != p["label"]:
         bad.append("P2 Cloud Me %s (%s) is not a Projects page with the same label" % (p["id"], p["label"]))
-want = ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"]
-if [p["id"] for p in have.get("prj-unix-cloudy_services", {}).get("pages", [])] != want:
-    bad.append("P3 Projects > Unix > Cloudy > Services is not the former Services pages %s" % want)
+want = ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"]
+if [p["id"] for p in have.get("prj-unix-cloudy_docs_services", {}).get("pages", [])] != want:
+    bad.append("P3 Projects > Unix > Cloudy > Docs > Services is not the former Services pages (Network and AGI as their Docs) %s" % want)
+if [p["id"] for p in have.get("prj-unix-cloudy", {}).get("pages", [])] != ["prj-unix-cloudy_docs", "svc_network", "svc_agi"]:
+    bad.append("P3 Cloudy is not Docs | Network | AGI")
 mail = have.get("mail") or {}
 if mail.get("label") != "Mail-Topo" or [p["id"] for p in mail.get("pages", [])] != ["mail_tables", "mail_topology_inbound", "mail_topology_outbound"]:
     bad.append("P3 Mail-Topo lost its id, label or a page")
