@@ -175,7 +175,8 @@ if "FleetConfigsExtensions.withTail(" not in allk:
     errors.append("P2 the native Configs strip does not go through FleetConfigsExtensions.withTail (the fleet tail)")
 m = re.search(r"var CFG_TAIL = \[(.*?)\];", shell)
 web_tail = re.findall(r"\['(\w+)',", m.group(1)) if m else []
-lib_ext = os.path.join(app, "..", "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt")
+lib_ext = os.path.join(app, "..", "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt")  # #2216 moved to src/commonMain
+if not os.path.isfile(lib_ext): lib_ext = lib_ext.replace("/src/commonMain/", "/src/main/")
 if os.path.isfile(lib_ext):
     m = re.search(r"TAIL_IDS: List<String> = listOf\(([^)]*)\)", open(lib_ext).read())
     lib_tail = re.findall(r'"(\w+)"', m.group(1)) if m else []

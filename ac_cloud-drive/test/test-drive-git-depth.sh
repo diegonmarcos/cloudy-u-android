@@ -28,7 +28,8 @@ PAGE="$SRC/sync/GitReposScreen.kt"
 WIRE="$SRC/sync/TermuxGitWire.kt"
 FILT="$SRC/sync/RepoFilters.kt"
 STR="$APP/app/src/main/res/values/strings.xml"
-HOST="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt"
+HOST="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt"   # #2216 moved to src/commonMain
+[ -f "$HOST" ] || HOST="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt"
 TESTS="$APP/app/src/test/java/com/diegonmarcos/clouddrive"
 
 FAILURES=0

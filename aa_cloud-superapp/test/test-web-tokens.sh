@@ -58,7 +58,8 @@ for o in "navbarbottom/NavBarBottom.kt:BottomSpec" "navbartop1/NavBarTopFirstRow
   _p="$BARS/${o%%:*}"; [ -f "$_p" ] || _p="${BARS/\/src\/main\//\/src\/commonMain\/}/${o%%:*}"   # #2207 the second row moved to src/commonMain
   has "$_p" "object ${o##*:} \{" || bad "T5 ${o##*:} left ${o%%:*}"
 done
-has "$ROOT/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" "object SearchHtmlTokens \{" || bad "T5 SearchHtmlTokens"
+_p="$ROOT/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt"; [ -f "$_p" ] || _p="${_p/\/src\/commonMain\//\/src\/main\/}"   # #2216 moved to src/commonMain
+has "$_p" "object SearchHtmlTokens \{" || bad "T5 SearchHtmlTokens"
 TB="$ROOT/ab_cloud-libs-shared/libs/theme-background/src/commonMain/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt"
 has "$TB" "private val DARK = ThemeColors\(" && has "$TB" "private val LIGHT = ThemeColors\(" && has "$TB" "val TAB_SELECTED: Color" || bad "T5 ThemeBackground palettes"
 python3 -c "import json,sys; c=json.load(open(sys.argv[1]))['categories']; assert all('start' in v and 'end' in v for v in c.values())" "$ROOT/1_cicd/src/data/launcher-icons.json" 2>/dev/null || bad "T5 launcher-icons.json categories"

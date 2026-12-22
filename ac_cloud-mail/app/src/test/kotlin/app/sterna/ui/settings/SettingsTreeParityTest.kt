@@ -206,7 +206,9 @@ class SettingsTreeParityTest {
     /** The fleet pages are the lib's own: FleetConfigsExtensions.TAIL_IDS (General first), drawn through the lib's page body (no copy). */
     @Test
     fun `the fleet pages are the shared ones, reused not copied`() {
-        val ext = File(ROOT.parentFile, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt")
+        // #2216 the registry moved to src/commonMain (shared with the wasm page): read it wherever it is
+        val ext = listOf("commonMain", "main").map { File(ROOT.parentFile, "ab_cloud-libs-shared/libs/ui-nav-bars/src/$it/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt") }
+            .firstOrNull { it.isFile } ?: File(ROOT.parentFile, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt")
         assertTrue("cannot read ${ext.path}", ext.isFile)
         val tail = Regex("""TAIL_IDS: List<String> = listOf\(([^)]*)\)""").find(ext.readText())!!.groupValues[1]
             .let { Regex(""""([a-z_]+)"""").findAll(it).map { m -> m.groupValues[1] }.toList() }
