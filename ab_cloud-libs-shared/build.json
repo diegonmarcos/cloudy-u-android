@@ -3145,7 +3145,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-21",
+        "pricing_as_of": "2026-12-22",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -3177,7 +3177,7 @@
             "open": true,
             "params_b": 26,
             "quant": ["bf16", "fp4", "fp8", "int4", "nvfp4"],
-            "trained_for": ["academia", "marketing", "roleplay", "translation", "trivia"],
+            "trained_for": ["academia", "marketing", "roleplay", "trivia"],
             "prompt": 0.075, "completion": 0.225,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
@@ -3233,7 +3233,7 @@
             "name": "DeepSeek V4 Flash 0731",
             "open": true,
             "quant": ["fp32", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "health", "marketing", "marketing/seo", "roleplay", "technology", "translation"],
+            "trained_for": ["health", "marketing", "marketing/seo", "roleplay", "technology", "translation"],
             "prompt": 0.06, "completion": 0.18,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
@@ -3252,7 +3252,7 @@
             "open": true,
             "quant": ["bf16", "fp4", "fp8", "nvfp4"],
             "trained_for": ["academia", "finance", "health", "legal", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "translation", "trivia"],
-            "prompt": 0.042, "completion": 0.184,
+            "prompt": 0.11, "completion": 0.6,
             "note": "Ranked in all twelve categories; the cheapest all-rounder after DeepSeek."
           },
           {
