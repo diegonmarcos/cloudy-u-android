@@ -44,17 +44,31 @@ export async function engineUsage(b, timeoutMs = SI_TIMEOUT_MS) {
 	return { si: got.si === true, usage: got.usage && typeof got.usage === "object" ? got.usage : {} };
 }
 
-/** The engine provider an agent runs on: OpenRouter for the direct backend, claude-cli for the gateway's claude mode, else the gateway. */
-export function providerFor(agent) {
+/** #2217 A5 (Code) SuperIntel's C3 ML Routing provider: OpenRouter through the fleet gateway (its key, budgets and ledger, service cloud-code-chat). */
+export const C3ML = "c3ml";
+
+/**
+ * The engine provider an agent runs on: claude-cli for the gateway's claude mode, else the gateway; for the direct backend, #2217 A5 (Code):
+ * the C3 ML Routing provider when [snapshot] lists it and it is not down, else OpenRouter. SuperIntel's c3ml backend answers a gateway
+ * fall-through (a 0 USD cap answers over_budget) with its own OpenRouter road, which needs its key: when SuperIntel's openrouter row says
+ * nokey, the openrouter provider is named, so engineUsable sends the chat on this app's own road as before (until A7). No snapshot =
+ * OpenRouter, as before.
+ */
+export function providerFor(agent, snapshot) {
 	if (!agent) return null;
-	if (agent.via === "direct") return "openrouter";
+	if (agent.via === "direct") {
+		const rows = snapshot?.providers || [];
+		const c3ml = rows.find((p) => p.id === C3ML);
+		const or = rows.find((p) => p.id === "openrouter");
+		return c3ml && c3ml.health !== "down" && or?.health !== "nokey" ? C3ML : "openrouter";
+	}
 	if (agent.via !== "gateway") return null;
 	return agent.mode === "claude-cli" ? "claude-cli" : "gateway";
 }
 
 /** The provider row for an agent, or null. */
 export function providerRow(snapshot, agent) {
-	const id = providerFor(agent);
+	const id = providerFor(agent, snapshot);
 	return (snapshot?.providers || []).find((p) => p.id === id) || null;
 }
 
@@ -80,22 +94,24 @@ export function engineNote(snapshot) {
 export function roadLabel(snapshot, agent) {
 	if (snapshot === undefined) return "";
 	if (!snapshot || snapshot.si !== true) return `direct gateway · ${INSTALL_SHORT}`;
-	return engineUsable(snapshot, agent) ? "via Cloud SuperIntel" : "direct gateway (SuperIntel cannot run this agent now)";
+	if (!engineUsable(snapshot, agent)) return "direct gateway (SuperIntel cannot run this agent now)";
+	return providerFor(agent, snapshot) === C3ML ? "via Cloud SuperIntel · C3 ML Routing" : "via Cloud SuperIntel";
 }
 
 /**
  * The IAiEngine request JSON for a send, from the request model.js::buildRequest built for the direct road ({headers, body}): the
  * messages, the model, the effort and the toggles are the SAME ones, so an agent, an attachment, an effort level, a permission mode and
  * the More toggles behave alike on both roads. No key is part of it (the direct OpenRouter road's token is added by the plugin, and the
- * engine road's by SuperIntel). The agent's mode travels as `mode`, not as the x-agent-mode header.
+ * engine road's by SuperIntel). The agent's mode travels as `mode`, not as the x-agent-mode header. [snapshot] picks the direct backend's
+ * provider (#2217 A5: c3ml when SuperIntel lists it up).
  */
-export function engineRequest(id, agent, req) {
+export function engineRequest(id, agent, req, snapshot) {
 	const body = JSON.parse(req.body);
 	const headers = {};
 	for (const [k, v] of Object.entries(req.headers || {})) if (k.toLowerCase() !== "x-agent-mode") headers[k] = v;
 	return JSON.stringify({
 		id,
-		provider: providerFor(agent),
+		provider: providerFor(agent, snapshot),
 		mode: agent.via === "gateway" ? agent.mode || "" : "",
 		model: body.model || "",
 		messages: body.messages,

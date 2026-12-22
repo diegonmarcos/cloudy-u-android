@@ -106,6 +106,18 @@ const rd = M.buildRequest({ chat, fleet, storage: new Store(), agent: direct, mo
 er = JSON.parse(E.engineRequest("r4", direct, rd));
 out(er.provider === "openrouter" && er.mode === "" && er.model === "anthropic/claude-opus-5.5" && er.effort === "max", "the direct backend's request: provider openrouter, the picked model, the effort");
 out(!/authorization|bearer|api[_-]?key/i.test(JSON.stringify(er)) && !/authorization|bearer|api[_-]?key/i.test(JSON.stringify(JSON.parse(E.engineRequest("r7", goose, rq)))), "no key or credential is part of an engine request");
+// #2217 A5 (Code): the direct backend chats through SuperIntel's C3 ML Routing provider when it is listed and not down (the gateway
+// first, SuperIntel's own OpenRouter road on a fall-through); without it, or when SuperIntel holds no key for that fall-through, as before.
+const withC3 = snap([P("gateway"), P("claude-cli"), P("openrouter"), P("c3ml")]);
+out(E.C3ML === "c3ml" && E.providerFor(direct, withC3) === "c3ml" && E.providerFor(direct, snap([P("openrouter"), P("c3ml", "unknown")])) === "c3ml", "the direct backend runs on c3ml when SuperIntel lists it up or unknown");
+out(E.providerFor(direct, snap([P("openrouter"), P("c3ml", "down")])) === "openrouter" && E.providerFor(direct, all) === "openrouter" && E.providerFor(direct) === "openrouter", "c3ml down or not listed (an older SuperIntel), or no snapshot: openrouter as before");
+out(E.providerFor(direct, snap([P("openrouter", "nokey"), P("c3ml")])) === "openrouter" && !E.engineUsable(snap([P("openrouter", "nokey"), P("c3ml")]), direct), "no OpenRouter key in SuperIntel for the fall-through: this app's own road stays, as before");
+out(E.providerFor(byId("hermes"), withC3) === "gateway" && E.providerFor(claude, withC3) === "claude-cli", "gateway and claude agents never move to c3ml");
+out(E.engineUsable(withC3, direct) && E.providerRow(withC3, direct).id === "c3ml", "the engine road is taken on the c3ml row");
+const erC = JSON.parse(E.engineRequest("r8", direct, rd, withC3));
+out(erC.provider === "c3ml" && erC.mode === "" && erC.model === "anthropic/claude-opus-5.5" && erC.effort === "max" && JSON.stringify(erC.messages) === JSON.stringify(er.messages), "the c3ml request is the direct backend's request with provider c3ml");
+out(!/authorization|bearer|api[_-]?key|x-c3-service/i.test(JSON.stringify(erC)), "no key and no self-declared service in the c3ml request: SuperIntel attributes it by the calling app");
+out(E.roadLabel(withC3, direct) === "via Cloud SuperIntel · C3 ML Routing" && E.roadLabel(all, direct) === "via Cloud SuperIntel", "the empty chat names the C3 ML Routing road");
 const rEff = JSON.parse(E.engineRequest("r5", goose, rq));
 out(rEff.effort === (JSON.parse(rq.body).reasoning?.effort || ""), "the effort level is the direct road's field");
 out(JSON.parse(E.engineRequest("r6", goose, { headers: {}, body: JSON.stringify({ messages: [] }) })).model === "", "a fixed-model agent sends no model");
@@ -127,7 +139,7 @@ out(has(view, "E.engineUsable(S.engine, a) && E.bridge()") && has(view, "E.bridg
 out(has(view, "plugin().stream({ ...req, id }") && has(view, "const direct = () =>") && /return direct\(\);/.test(view), "the direct gateway road is kept and is the default");
 out(has(view, 'ev.type === "absent"') && has(view, "direct();"), "SuperIntel vanishing mid-send falls back to the direct road");
 out(has(view, "E.engineProviders(E.bridge())") && has(view, "refreshEngine().catch"), "the provider list is read from SuperIntel when the tab opens");
-out(has(view, "E.engineModels(E.bridge(), E.providerFor(a))") && has(view, "E.modelSection(S.engine, a, engineModels)"), "the Model page lists SuperIntel's models for the agent's provider");
+out(has(view, "E.engineModels(E.bridge(), E.providerFor(a, S.engine))") && has(view, "E.modelSection(S.engine, a, engineModels)"), "the Model page lists SuperIntel's models for the agent's provider");
 out(has(view, "E.INSTALL_SHORT") && has(view, "E.INSTALL_HINT") && has(view, "E.engineNote(S.engine)") && has(view, "E.roadLabel(S.engine, a)"), "the 'Install Cloud SuperIntel' hint shows in the Agent sheet and on the empty chat");
 out(has(view, "S.engineStreaming === id") && has(view, "E.bridge()?.cancel(id)"), "stop cancels an engine stream through SuperIntel");
 out(has(view, "E.engineUsage(E.bridge())"), "More > Usage adds what SuperIntel metered");

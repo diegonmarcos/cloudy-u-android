@@ -251,4 +251,23 @@ class EngineCoreTest {
         assertEquals(AiEngine.HEALTH_DOWN, EngineProviders.local(emptyList()).health)
     }
 
+    /**
+     * #2217 A5 (Code) a c3ml chat is attributed to the gateway service of the CALLING app, never to one the request claims:
+     * Cloud Code's chat is cloud-code-chat (its install id from its own build.json), Cloud SI's own and any other caller si-engine.
+     */
+    @Test fun c3mlChatsAreAttributedByTheCallingApp() {
+        val codeId = org.json.JSONObject(listOf("../../ac_cloud-code/build.json", "../ac_cloud-code/build.json").map { java.io.File(it) }.first { it.exists() }.readText())
+            .getJSONObject("android").getString("application_id")
+        assertEquals("cloud-code-chat", EngineProviders.c3mlService(listOf(codeId)))
+        assertEquals(mapOf(codeId to "cloud-code-chat"), EngineProviders.C3ML_CALLER_SERVICES)
+        assertEquals("cloud-code-chat", EngineProviders.c3mlService(listOf("com.example.shared", codeId)))
+        assertEquals("si-engine", EngineProviders.c3mlService(listOf("com.diegonmarcos.cloudsuperintel")))
+        assertEquals("si-engine", EngineProviders.c3mlService(emptyList()))
+        assertEquals("si-engine", EngineProviders.c3mlService(listOf("com.example.other")))
+        // The request has no say: a service named in it is not a field the engine reads.
+        val (p, why) = EngineRequest.parse("""{"id":"r9","provider":"c3ml","model":"m","messages":[{"role":"user","content":"hi"}],"service":"agents-api","headers":{"X-C3-Service":"agents-api"}}""")
+        assertEquals("", why)
+        assertTrue(EngineRequest.toAi(p!!).headers.isEmpty())
+    }
+
 }

@@ -658,7 +658,7 @@ export async function modelPage(refresh = false, onPick = null) {
 	// The models Cloud SuperIntel lists for this agent's provider (#1855 P2): added above the catalogue tables when it answers, loaded after the page opens.
 	let engineModels = null;
 	if (!onPick && a && E.engineUsable(S.engine, a) && E.bridge()) {
-		E.engineModels(E.bridge(), E.providerFor(a)).then((r) => { engineModels = r.models; if (shown && pg.node.isConnected) show(shown); }).catch(() => {});
+		E.engineModels(E.bridge(), E.providerFor(a, S.engine)).then((r) => { engineModels = r.models; if (shown && pg.node.isConnected) show(shown); }).catch(() => {});
 	}
 	const show = (cat) => {
 		shown = cat;
@@ -841,7 +841,7 @@ function stream(s, a) {
 		if (!(E.engineUsable(S.engine, a) && E.bridge())) return direct();
 		let ereq;
 		try {
-			ereq = E.engineRequest(id, a, req);
+			ereq = E.engineRequest(id, a, req, S.engine);
 		} catch {
 			return direct();
 		}

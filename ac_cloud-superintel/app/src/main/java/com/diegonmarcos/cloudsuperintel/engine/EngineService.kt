@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudsuperintel.engine
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Binder
 import android.os.IBinder
 import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.OpenRouterKey
@@ -99,12 +100,17 @@ class EngineService : Service() {
 
     private fun openRouter(): AiBackend = AiOpenRouterBackend(cfg, app.getString(R.string.app_name), AiTokenSource { key() })
 
-    private fun backend(provider: String): AiBackend = when (provider) {
+    /** [service] is the gateway service of the c3ml provider's call (EngineProviders.c3mlService of the calling app). */
+    private fun backend(provider: String, service: String): AiBackend = when (provider) {
         EngineProviders.OPENROUTER -> openRouter()
         // #2217 A5 the gateway first, the direct road only when it falls through (until A7).
-        EngineProviders.C3ML -> AiC3mlBackend(cfg, BuildConfig.ML_ROUTING_URL, EngineProviders.C3ML_SERVICE, openRouter())
+        EngineProviders.C3ML -> AiC3mlBackend(cfg, BuildConfig.ML_ROUTING_URL, service, openRouter())
         else -> AiGatewayBackend(cfg, BuildConfig.AI_GATEWAY_URL)
     }
+
+    /** The packages of the uid calling the binder right now (only valid on the binder thread, before any hand-off). */
+    private fun callerPackages(): List<String> =
+        runCatching { packageManager.getPackagesForUid(Binder.getCallingUid())?.toList() }.getOrNull().orEmpty()
 
     private val binder = object : IAiEngine.Stub() {
         override fun version(): Int = AiEngine.VERSION
@@ -118,6 +124,8 @@ class EngineService : Service() {
             if (callback == null) return "no callback"
             val flag = AtomicBoolean(false)
             if (running.putIfAbsent(p.id, flag) != null) return "request '${p.id}' is already running"
+            // #2217 A5 (Code): attributed by who is calling, read here on the binder thread.
+            val service = EngineProviders.c3mlService(callerPackages())
             pool.execute {
                 val out = object : AiEngine.Listener {
                     override fun onChunk(text: String) { runCatching { callback.onChunk(text) } }
@@ -125,7 +133,7 @@ class EngineService : Service() {
                     override fun onError(reason: String) { runCatching { callback.onError(reason) } }
                 }
                 try {
-                    EngineChat.run(p, EngineRequest.toAi(p, EngineProviders.claudeMode(catalogue)), backend(p.provider), { flag.get() }, out) { pr, co, cost ->
+                    EngineChat.run(p, EngineRequest.toAi(p, EngineProviders.claudeMode(catalogue)), backend(p.provider, service), { flag.get() }, out) { pr, co, cost ->
                         runCatching { ledger.record(p.provider, p.model, pr, co, cost) }
                     }
                 } catch (t: Throwable) {

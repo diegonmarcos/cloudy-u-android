@@ -112,6 +112,16 @@ object EngineProviders {
     const val C3ML_SERVICE = "si-engine"
 
     /**
+     * #2217 A5 (Code) the gateway service a fleet app's chat on the c3ml provider is attributed to, by the CALLING package
+     * (read from the binder, never claimed in the request): Cloud Code's chat is cloud-code-chat, declared at the gateway
+     * for exactly this road. Cloud SI's own chats and any other caller stay si-engine.
+     */
+    val C3ML_CALLER_SERVICES: Map<String, String> = mapOf("com.diegonmarcos.code" to "cloud-code-chat")
+
+    /** The service for a call from [callers] (the packages of the calling uid). */
+    fun c3mlService(callers: List<String>): String = callers.firstNotNullOfOrNull { C3ML_CALLER_SERVICES[it] } ?: C3ML_SERVICE
+
+    /**
      * The `c3ml` provider row, kind openrouter (same models, same slugs): up when the gateway's /health answers, down
      * when it does not (the openrouter row is then the road; the c3ml backend falls back to it by itself), unknown when
      * not asked. No key on this side: the gateway holds it.
