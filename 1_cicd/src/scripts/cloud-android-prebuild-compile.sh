@@ -51,8 +51,15 @@ fi
 cd "$ROOT/$APP"
 # prepare: shell commands run in the app dir before the build tool (a Node/React Native app: npm ci, patch-package ...)
 prep="$(jq -r --arg a "$APP" '(.compile.android[$a] // .compile.proving[$a] // {}).prepare // [] | .[]' "$DATA")"
-if [ -n "$prep" ]; then
-    printf '%s\n' "$prep" | while IFS= read -r cmd; do
+# a restored prepared tree (android-compile-env's prep_cache) replaces the prepare commands
+if [ "${COMPILE_PREP_CACHE_HIT:-}" = true ] && [ -n "$(q 'prep_cache.files // empty')" ]; then
+    echo "── prepare [$APP]: prepared tree restored from cache, skipped ──"
+    prep_run=""
+else
+    prep_run="$prep"
+fi
+if [ -n "$prep_run" ]; then
+    printf '%s\n' "$prep_run" | while IFS= read -r cmd; do
         echo "── prepare [$APP]: $cmd ──"
         sh -c "$cmd" || { echo "::error title=compile before build [$APP]::the prepare step failed: $cmd"; exit 1; }
     done

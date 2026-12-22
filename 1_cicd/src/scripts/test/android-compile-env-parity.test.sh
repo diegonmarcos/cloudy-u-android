@@ -63,13 +63,13 @@ _c = json.load(open(S + "/data/lint-compile.json"))["compile"]; sys.exit(0 if so
 PY
 
 # the per-app cap override declared once, mirrored in the check workflow's timeout expression, never above 15 and never for another app
-python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix and chat 15, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
+python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix and chat 15, code 10, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
 import json, re, sys, yaml
 S = sys.argv[1]
 t = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["timeout-minutes"]
 d = {k: v for k, v in json.load(open(S + "/data/lint-compile.json"))["compile_timeout_minutes"].items() if not k.startswith("_")}
 w = json.loads(re.search(r"fromJSON\('(.*?)'\)", t).group(1))
-sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15} and t.endswith("|| 8 }}") else 1)
+sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15, "ac_cloud-code": 10} and t.endswith("|| 8 }}") else 1)
 PY
 
 # the override is temporary (Fable 2026-12-22): never above 15, a review entry for every override but matrix's, and it must come off once
@@ -82,12 +82,21 @@ ov = {k: v for k, v in c["compile_timeout_minutes"].items() if not k.startswith(
 rv = {k: v for k, v in c.get("compile_timeout_review", {}).items() if not k.startswith("_")}
 bad = []
 for a, m in ov.items():
-    if m > 15: bad.append("%s: %d minutes is above the 15-minute ceiling" % (a, m))
+    cap = rv.get(a, {}).get("ceiling_minutes", 15)
+    if m > min(cap, 15): bad.append("%s: %d minutes is above its ceiling (%d, never above 15)" % (a, m, cap))
     if a != "ac_cloud-matrix" and a not in rv: bad.append("%s: an override with no compile_timeout_review entry" % a)
 for a, r in rv.items():
     w = r.get("warm_seconds", [])
     if a in ov and len(w) >= 3 and all(x <= 420 for x in w[-3:]):
         bad.append("%s: the last three warm runs %s fit in 8 minutes with a minute of margin: remove the override" % (a, w[-3:]))
+# every prepared-tree cache declares paths and files, and the files exist in the app
+import os
+for a, v in list(c["compile"]["android"].items()) + list(c["compile"].get("proving", {}).items()):
+    pc = v.get("prep_cache")
+    if not pc: continue
+    if not pc.get("paths") or not pc.get("files"): bad.append("%s: prep_cache needs paths and files" % a)
+    for f in pc.get("files", []):
+        if not os.path.exists(os.path.join(S, "..", "..", a, f)): bad.append("%s: prep_cache file %s does not exist" % (a, f))
 for b in bad: print("       " + b)
 sys.exit(1 if bad else 0)
 PY
