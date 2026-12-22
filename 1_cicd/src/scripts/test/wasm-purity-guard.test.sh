@@ -39,6 +39,14 @@ else fail "the real tree is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
 stage() {
     rm -rf "$T"; mkdir -p "$T/1_cicd/src/data" "$T/$LIB" "$T/ab_cloud-libs-shared/web" "$T/ac_cloud-fix/web/src/wasmJsMain/kotlin" "$T/ab_cloud-libs-shared/libs/other"
     cp "$ROOT/$DATA" "$T/$DATA"; cp "$ROOT/1_cicd/src/data/app-families.json" "$T/1_cicd/src/data/"
+    # the synthetic fleet holds two libs: the baseline of the others (a lib joins web.json when it moves its pure files to commonMain) is not part of it
+    python3 - "$T/$DATA" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
+d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
+json.dump(d, open(p, "w"), indent=2)
+PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
