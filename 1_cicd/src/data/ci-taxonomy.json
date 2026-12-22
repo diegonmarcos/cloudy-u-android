@@ -496,6 +496,7 @@
    "webview-proof.yml": "TESTS/Unit & contract",
    "wiki-1984-mutation.yml": "TESTS/Mutation",
    "wiki-screens-emulator.yml": "TESTS/Emulator & walk",
+   "wip-patch-guard.yml": "GUARDS/Repo rules",
    "wireguard-profiles-guard.yml": "SEC/Secrets & leaks",
    "workflow-header-fence-guard.yml": "GUARDS/Repo rules",
    "xray-perf-emulator.yml": "TESTS/Emulator & walk"
