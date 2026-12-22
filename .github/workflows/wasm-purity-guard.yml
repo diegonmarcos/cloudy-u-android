@@ -20,11 +20,13 @@ on:
   push:
     # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
     paths:
+      - "*/build.json"
       - "*/web/**"
       - "1_cicd/src/cicd/wasm-purity-guard.yml"
       - "1_cicd/src/data/app-families.json"
       - "1_cicd/src/data/wasm-migration.json"
       - "1_cicd/src/scripts/cloud-android-wasm-purity-guard.py"
+      - "1_cicd/src/scripts/cloud-android-web-root.py"
       - "1_cicd/src/scripts/cloud_android_app_families.py"
       - "1_cicd/src/scripts/test/wasm-purity-guard.test.sh"
       - "ab_cloud-libs-shared/libs/*/build.gradle"

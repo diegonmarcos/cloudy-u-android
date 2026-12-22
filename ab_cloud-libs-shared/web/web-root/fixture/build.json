@@ -1,0 +1,10 @@
+{
+  "_doc": "#2216 the generated web root's own proof: a fixture app (never shipped, no APK) whose AppRoot names every kind of Android name the android-shim provides and every generated input (R of strings, plurals, colors, dimens, a gradient vector drawable; BuildConfig fields; resValue; an asset). wasm-platform-compile.yml renders it with 1_cicd/src/scripts/cloud-android-web-root.py and compiles it, so a change to the shim, libs:platform, the template or the generator is proven before any app's wasm depends on it.",
+  "name": "web-root-fixture",
+  "display_name": "Web Root Fixture",
+  "android": {"application_id": "com.diegonmarcos.webrootfixture", "version_name": "0.1.0-dev"},
+  "diagnostics": {"log_sink_url": "", "log_sink_stream": "web-root-fixture"},
+  "web": {"kind": "wasm", "shared": true, "entry": "com.diegonmarcos.webrootfixture.AppRoot", "docs": {"ui": "build.json::ui"}},
+  "modules": {"app": {"type": "application", "depends_on": []}},
+  "ui": {"bottom_nav": ["main"], "default_section": "main", "sections": [{"id": "main", "label": "Main", "icon": "home", "pages": [{"id": "home", "label": "Home", "icon": "home"}]}]}
+}

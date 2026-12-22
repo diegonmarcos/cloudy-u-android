@@ -263,6 +263,15 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
         continue
     if kind != "wasm":
         continue
+    # #2216 S6 a shared app (web.shared: its wasm is its own src/commonMain through the generated web root) ships the wasm from its OWN ship
+    # workflow (cloud-android-wasm-inject.py, the WASM-MANAGED job block): no ship-<name>-wasm.yml, no schedule, no web dir.
+    if web.get("shared") is True:
+        stale = os.path.join(root, "1_cicd/src/cicd/ship-%s-wasm.yml" % config.get("name"))
+        if os.path.exists(stale):
+            bad.append("%s/build.json declares web.shared but 1_cicd/src/cicd/ship-%s-wasm.yml still exists: git rm it in the commit that flips the app" % (app, config.get("name")))
+        if os.path.isdir(os.path.join(root, app, "web")):
+            bad.append("%s/build.json declares web.shared but %s/web/ still exists: the web host is generated, delete the shell in the flip commit" % (app, app))
+        continue
     if not os.path.isfile(template):
         bad.append("%s/build.json declares web but 1_cicd/src/templates/ship-wasm.yml.in is missing" % app)
         continue
@@ -442,8 +451,9 @@ for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/*.yml"))):
     end = next((i for i in range(start + 1, len(lines))
                 if lines[i].strip() and not lines[i].startswith("      ")), len(lines))
 
+    # #2216 a line ending in `# wasm-managed` is the wasm injector's (cloud-android-wasm-inject.py runs after this sync and rewrites it): not an entry.
     entries = [m.group(1) for m in
-               (re.match(r'^      - "([^"]+)"', l) for l in lines[start + 1:end]) if m]
+               (re.match(r'^      - "([^"]+)"', l) for l in lines[start + 1:end] if not l.rstrip().endswith("# wasm-managed")) if m]
     # #836: deferred inputs live as comment lines inside the managed fence; they
     # are entries all the same (a hand-kept one must survive the next run).
     entries += re.findall(r'^      #   input: "([^"]+)"\s*$', "\n".join(lines[start + 1:end]), re.M)
@@ -866,6 +876,12 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-gradle-cache-
 # Every ship workflow gets it on generation; generated-up-to-date runs the `check` mode.
 log_step "inject the Robolectric android-all cache"
 PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-robolectric-cache.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
+
+# ── #2216 S6 the wasm job of every shared app, in its own ship workflow ──
+# The fenced WASM-MANAGED job (calls 1_cicd/src/cicd/_ship-wasm.yml) and the `# wasm-managed` trigger lines of each app whose build.json::web
+# declares kind wasm with shared true. Both are dropped from the APK publish identity, so this republishes no APK. Before the lint, which goes last.
+log_step "inject the wasm job of every shared app"
+PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-wasm-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
 
 # ── #2208 P1c pre-build lint ──────────────────────────────────────
 # The fenced lint job (1_cicd/src/templates/_lint.yml.in) in front of every ship workflow named in

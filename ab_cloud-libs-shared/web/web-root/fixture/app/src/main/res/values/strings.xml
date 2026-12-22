@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greeting">Hello, %1$s</string>
+    <string name="saving">-%1$d%%</string>
+    <string name="quoted">"  kept spaces  "</string>
+    <string name="escaped">It\'s a \"test\"\nsecond line</string>
+    <string name="alias">@string/greeting</string>
+    <plurals name="items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string-array name="tabs">
+        <item>One</item>
+        <item>Two</item>
+    </string-array>
+</resources>

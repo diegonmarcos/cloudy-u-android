@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# #2216 mutation test of 1_cicd/src/scripts/cloud-android-web-root.py: the generated web root renders the fixture app, and it REFUSES each input a
+# public wasm may not carry or cannot derive. Each case stages the fixture in a throwaway tree, breaks one thing, and needs the generator to say no.
+set -u
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+pass=0; fail=0
+ok() { pass=$((pass + 1)); echo "ok   $1"; }
+no() { fail=$((fail + 1)); echo "FAIL $1"; }
+FIX=ab_cloud-libs-shared/web/web-root/fixture
+
+stage() {
+    rm -rf "$T/t"; mkdir -p "$T/t/.git" "$T/t/1_cicd/src/scripts" "$T/t/1_cicd/src/data" "$T/t/ab_cloud-libs-shared/web" "$T/t/ab_cloud-libs-shared/libs" "$T/t/fleet-private-data"
+    cp "$ROOT/1_cicd/src/scripts/cloud-android-web-root.py" "$T/t/1_cicd/src/scripts/"
+    cp "$ROOT/1_cicd/src/data/version-floor.json" "$ROOT/1_cicd/src/data/fleet-private-paths.json" "$T/t/1_cicd/src/data/"
+    cp -r "$ROOT/ab_cloud-libs-shared/web/web-root" "$ROOT/ab_cloud-libs-shared/web/android-shim" "$ROOT/ab_cloud-libs-shared/web/gradle" "$T/t/ab_cloud-libs-shared/web/"
+    cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"
+    cp -r "$ROOT/ab_cloud-libs-shared/libs/platform" "$ROOT/ab_cloud-libs-shared/libs/ui-kit" "$T/t/ab_cloud-libs-shared/libs/"
+    echo '{"secret": "x"}' > "$T/t/fleet-private-data/ai.json"
+}
+render() { (cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py render "$FIX" "$T/out" >"$T/log" 2>&1); }
+refused() {  # $1 case name, $2 text the refusal must name
+    if render; then no "$1: rendered (must be refused)"; elif grep -q "$2" "$T/log"; then ok "$1"; else no "$1: refused without naming '$2'"; cat "$T/log"; fi
+}
+edit_json() { python3 - "$T/t/$FIX/build.json" "$1" <<'PY'
+import json, sys
+p, code = sys.argv[1], sys.argv[2]; d = json.load(open(p)); exec(code); json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+stage
+if render; then ok "the fixture renders"; else no "the fixture does not render"; cat "$T/log"; fi
+for f in settings.gradle.kts build.gradle.kts gradlew src/wasmJsMain/resources/index.html src/generated/kotlin/Main.kt src/generated/kotlin/BuildConfig.kt \
+         src/generated/kotlin/GeneratedResources.kt src/generated/kotlin/R_com_diegonmarcos_webrootfixture.kt src/generated/composeResources/files/app-bundle.json; do
+    [ -f "$T/out/$f" ] && ok "renders $f" || no "no $f"
+done
+grep -q '"  kept spaces  "' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "a quoted string keeps its spaces (aapt2)" || no "quoted string"
+grep -q "It's a" "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "escapes resolved (aapt2)" || no "escapes"
+grep -q 'Brush.linearGradient' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "gradient fill converted" || no "gradient"
+grep -q 'clipPathData' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "clip-path converted" || no "clip-path"
+grep -q 'com.diegonmarcos.webrootfixture.AppRoot(platform, startRoute())' "$T/out/src/generated/kotlin/Main.kt" && ok "the host calls web.entry" || no "entry call"
+grep -q 'const val UI_BOTTOM_NAV: String = "main"' "$T/out/src/generated/kotlin/BuildConfig.kt" && ok "BuildConfig derived from build.json" || no "BuildConfig"
+python3 -c "import json,sys; b=json.load(open(sys.argv[1])); assert 'data/rows.json' in b['assets'] and 'ui' in b['docs']" "$T/out/src/generated/composeResources/files/app-bundle.json" \
+    && ok "assets and docs bundled" || no "bundle"
+(cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py inputs "$FIX" | grep -qx "$FIX/app/src/commonMain") && ok "inputs name the app's commonMain" || no "inputs"
+
+stage; ln -s "$T/t/fleet-private-data/ai.json" "$T/t/$FIX/app/src/main/assets/data/leak.json"
+refused "G6 an asset that is a symlink into fleet-private-data" "G6 asset"
+(cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py audit "$FIX" >/dev/null 2>&1) && no "G6 audit passed a private asset" || ok "G6 audit fails on it"
+
+stage; mkdir -p "$T/t/$FIX/conf"; ln -s "$T/t/fleet-private-data/ai.json" "$T/t/$FIX/conf/ai.json"; edit_json 'd["web"]["docs"]["ai"] = "conf/ai.json"'
+refused "G6 a document read from a fleet-private dataset" "G6 document"
+
+stage; sed -i 's|buildConfigField "String", "GIT_SHORT_SHA"|buildConfigField "String", "SIGNING_KEY", "x"\n        &|' "$T/t/$FIX/app/build.gradle"
+refused "a BuildConfig field the catalogue does not derive" "BuildConfig.SIGNING_KEY is not derived"
+
+stage; printf '\x89PNG' > "$T/t/$FIX/app/src/main/res/drawable/photo.png"; sed -i 's|R.drawable.ic_fixture|R.drawable.photo|' "$T/t/$FIX/app/src/commonMain/kotlin/com/diegonmarcos/webrootfixture/AppRoot.kt"
+refused "a used drawable that is not a vector" "R.drawable.photo"
+
+stage; edit_json 'd["web"]["entry"] = "AppRoot"'
+refused "an entry that is not a fully qualified root composable" "web.entry must be"
+
+stage; edit_json 'd["web"]["shared"] = False'
+refused "an app whose wasm is not shared source" "web.shared true"
+
+stage; printf '<resources><color name="x">@color/missing</color></resources>\n' > "$T/t/$FIX/app/src/main/res/values/bad.xml"
+refused "an @color reference to nothing" "@color/missing"
+
+stage; sed -i 's|resValue "string", "fixture_literal", "From gradle"|resValue "string", "fixture_literal", someGroovy()|' "$T/t/$FIX/app/build.gradle"
+refused "a resValue the generator cannot evaluate" "resValue fixture_literal"
+
+echo "web-root generator: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

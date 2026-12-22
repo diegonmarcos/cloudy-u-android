@@ -1,0 +1,236 @@
+name: "Ship (reusable) → an app's Kotlin/Wasm, the same app as its APK (#2216)"
+
+# #2216 S6 ONE SHIP, TWO ARTIFACTS. Called by the WASM-MANAGED job block that cloud-android-wasm-inject.py writes into ship-<app>.yml for every app whose
+# build.json::web declares kind wasm with shared true: the app edit that starts the APK build starts this, in parallel, from the same commit. It has no
+# trigger of its own and no schedule. The wasm is compiled from the app's own source (src/commonMain) through the generated web root
+# (1_cicd/src/scripts/cloud-android-web-root.py: no app carries a web project), and it publishes ONLY when the parity job is green. The APK publish
+# never waits for it.
+#
+# Steps reused from ship-wasm.yml.in (the shell pages' workflow, which keeps serving the apps that have not flipped): the publish gate, JDK, Gradle,
+# wasmJsBrowserDistribution, the Playwright install, the testers, the package, the release upload, the source stamp; the portal and WebApps
+# notifications are sent by the #2220 fleet-signal action (same bytes as before while the fleet switch is off).
+
+on:
+  workflow_call:
+    inputs:
+      app_dir:
+        description: "The app folder (ac_cloud-shopping)"
+        required: true
+        type: string
+      app_name:
+        description: "build.json::name (cloud-shopping)"
+        required: true
+        type: string
+      asset:
+        description: "build.json::web.gh_asset (Cloud-Shopping.wasm.zip)"
+        required: true
+        type: string
+      portal_slug:
+        description: "build.json::web.portal_slug"
+        required: true
+        type: string
+      size_budget_mb:
+        description: "build.json::web.size_budget_mb"
+        required: true
+        type: number
+
+permissions:
+  contents: write   # gh release upload
+
+env:
+  APP_DIR: ${{ inputs.app_dir }}
+  WEB_ROOT: ${{ github.workspace }}/../web-root
+
+jobs:
+  build:
+    name: "Build Kotlin/Wasm from the app's own source (${{ inputs.app_name }})"
+    needs: [lint_parity]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      # The identity is the git trees of what the wasm is built from (cloud-android-web-root.py inputs: the app's commonMain, wasmJsMain, res, assets,
+      # build.json and gradle, every module's commonMain / wasmJsMain / res / assets, the shared web root, the generator, this workflow), compared with the
+      # <asset>.source sidecar on the release, exactly as the APK gate does it.
+      - name: Publish gate (skip when source unchanged)
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-web-root.py inputs "$APP_DIR" > "$RUNNER_TEMP/web-inputs.txt"
+          cat "$RUNNER_TEMP/web-inputs.txt"
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "${{ inputs.asset }}" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: Render the web root (generated from the app's build.json, res/ and module map; G6 refuses any fleet-private input)
+        if: steps.gate.outputs.skip != 'true'
+        run: python3 1_cicd/src/scripts/cloud-android-web-root.py render "$APP_DIR" "$WEB_ROOT"
+
+      - name: Set up JDK 17
+        if: steps.gate.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (cached)
+        if: steps.gate.outputs.skip != 'true'
+        uses: gradle/actions/setup-gradle@v6
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        if: steps.gate.outputs.skip != 'true'
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+
+      - name: Build (wasmJsBrowserDistribution)
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: cd "$WEB_ROOT" && ./gradlew wasmJsBrowserDistribution --no-daemon --console=plain
+
+      - name: Install Playwright Chromium (only when a tester of this app drives it)
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          grep -rqi playwright "$APP_DIR/test" 2>/dev/null || { echo "no tester of $APP_DIR uses Playwright"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install playwright@1.48.2
+          npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+
+      - name: "Test → the page's dist (contents, size budget, no android in the glue)"
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          CLOUD_WEB_REQUIRE_DIST: "1"
+          CLOUD_WEB_DIST: ${{ github.workspace }}/../web-root/build/dist/wasmJs/productionExecutable
+        run: |
+          set -euo pipefail
+          dist="$CLOUD_WEB_DIST"
+          test -f "$dist/index.html" || { echo "::error::$dist/index.html missing — the build produced no page"; exit 1; }
+          size=$(du -sm "$dist" | cut -f1)
+          echo "dist is ${size} MB (budget ${{ inputs.size_budget_mb }} MB)"
+          [ "$size" -le "${{ inputs.size_budget_mb }}" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb ${{ inputs.size_budget_mb }}"; exit 1; }
+          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "$APP_DIR"
+
+      - name: Package ${{ inputs.asset }}
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          dist="$WEB_ROOT/build/dist/wasmJs/productionExecutable"
+          mkdir -p "$RUNNER_TEMP/wasm"
+          asset="$RUNNER_TEMP/wasm/${{ inputs.asset }}"
+          (cd "$dist" && zip -qr "$asset" .)
+          sha256sum "$asset" | cut -d' ' -f1 > "$asset.sha256"
+          ls -l "$asset"
+
+      - name: Keep the packaged wasm for the publish job
+        if: steps.gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/wasm/
+          retention-days: 7
+
+  # #2216 S6 / 3.2 THE PARITY GATE, static half (it gates the build like the fleet's pre-build lint: a wasm that cannot be the same app is not built):
+  # the wasm publishes only when this is green. G1 (every declared page is routed by the one AppRoot), G2 (no
+  # Android-only screen file, setContent calls only AppRoot), G5 (no stand-in text), G6 (nothing private), G7 (every platform twin has its browser twin).
+  lint_parity:
+    name: "Parity: the wasm is the same app as the APK (${{ inputs.app_name }})"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: "G1 G2 G5 G7: same pages, no Android-only screen, no stand-in text, every twin"
+        run: python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py --app "$APP_DIR"
+      - name: "G6: nothing from a fleet-private path in the public page"
+        run: python3 1_cicd/src/scripts/cloud-android-web-root.py audit "$APP_DIR"
+
+  publish:
+    name: "Publish the wasm (${{ inputs.app_name }})"
+    needs: [build, lint_parity]
+    if: needs.build.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The packaged wasm
+        uses: actions/download-artifact@v4
+        with:
+          name: wasm-${{ inputs.app_name }}
+          path: ${{ runner.temp }}/wasm/
+
+      - name: Attach to rolling GH Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$(jq -r '.release.gh_release.rolling_tag' "$APP_DIR/build.json")"
+          ASSET="$RUNNER_TEMP/wasm/${{ inputs.asset }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" \
+              --notes "Rolling release — overwritten on every main push." --latest
+          fi
+          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+          names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          echo "$names" | grep -qxF "$(basename "$ASSET")" \
+            || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }
+
+      - name: Stamp source identity on the published asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-web-root.py inputs "$APP_DIR" > "$RUNNER_TEMP/web-inputs.txt"
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$APP_DIR" "" --asset "${{ inputs.asset }}" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      # #2220 the portal and WebApps notifications go through the fleet-signal sender (a signal over SSH when the fleet switch is on, else the same
+      # repository_dispatch / workflow_dispatch bytes as before); the whole job runs only when the publish gate did not skip (needs.build.outputs.skip).
+      - name: Tell the portal (cloud-web-refresh)
+        uses: diegonmarcos/cloudy-t-infra/.github/actions/fleet-signal@main
+        with:
+          target: diegonmarcos/diegonmarcos.github.io
+          event: cloud-web-refresh
+          payload: '{"slug":"${{ inputs.portal_slug }}","asset":"${{ inputs.asset }}"}'
+          legacy: repository_dispatch
+          legacy_token: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+          legacy_token_name: PORTAL_DISPATCH_TOKEN
+          missing_note: "${{ inputs.portal_slug }} is on the release; the portal takes it at its next build"
+          fleet_ssh_key: ${{ secrets.FLEET_SSH_KEY }}
+          fleet_signals: ${{ secrets.FLEET_SIGNALS }}
+
+      - name: Redeploy WebApps (bump-pages in cloudy-h-webapps-mob)
+        uses: diegonmarcos/cloudy-t-infra/.github/actions/fleet-signal@main
+        with:
+          target: diegonmarcos/cloudy-h-webapps-mob
+          event: bump-pages
+          signal_event: webapps-bump
+          payload: '{"slug":"${{ inputs.portal_slug }}"}'
+          legacy: workflow_dispatch:bump-pages.yml
+          legacy_body: '{"ref":"main"}'
+          legacy_token: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+          legacy_token_name: PORTAL_DISPATCH_TOKEN
+          missing_note: "WebApps redeploys at its next push or the daily Pages sync"
+          ok_note: "WebApps bump-pages dispatched for ${{ inputs.portal_slug }} (${{ github.sha }})"
+          failed_note: "WebApps redeploy was not dispatched (HTTP {code}); ${{ inputs.portal_slug }} is on the release and WebApps takes it at its next deploy"
+          fleet_ssh_key: ${{ secrets.FLEET_SSH_KEY }}
+          fleet_signals: ${{ secrets.FLEET_SIGNALS }}

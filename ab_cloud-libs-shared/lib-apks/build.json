@@ -11,6 +11,7 @@
     "_doc_exclude": "Modules that must NOT ship as a standalone APK, each with the reason. An exclusion is a claim about install-time behaviour, so it belongs in data next to the scan rule rather than as a silent skip in gradle.",
     "exclude": {
       "usb-drive": "#1375/#1405 USB-C drives (StorageVolumes, UsbVolumeModel, RawUsbDrive over libaums) compiled into Cloud Drive and the Store's Ventoy tab; no component, nothing to install or bind.",
+      "platform": "#2216 The fleet's one catalogue of platform seams (FleetHttp, KvStore, FleetFiles, AppDocs, PlatformActions, WebPane, device features, AppPlatform), compiled into every app whose UI is shared with its wasm; no component, nothing to install or bind.",
       "web-core": "#1371 The fleet's one embedded web view factory (CloudWeb.create/configure, declared profiles), compiled into every app that shows web content; no component, nothing to install or bind.",
       "cgc-3d": "#1373 The CG apps' 3D viewer/editor: assets (cgc.js, three.js loaders, three-vrm) and pure Kotlin (declaration, scene ops, AvatarEngine, OpenRouter connector) compiled into CG-Omniverse; no component, nothing to install or bind.",
       "sysdns": "#741 The fleet's one bridge to Android's resolver for code that cannot use it directly (ResolverProxy for the gh, rclone and gix binaries; SystemDnsBridge for terminal shells). A plain library: no component, nothing to install, nothing an app binds. It is compiled into Cloud-Lib-Gh/-Rclone/-Gix here (settings.gradle includes it for them) and into cloud-drive, and the terminal forks compile its bridge source by reference.",
@@ -155,6 +156,7 @@
       "fleet-data-ui": "Fleet data page: dataset tree, JSON viewer, sync status, consumers and diff.",
       "apify": "The fleet's one scraper backend choice and token store: Apify Cloud, self-hosted Cloudy Crawlee or Cloudflare Browser Run, shared by Cloud News, Media and Browser (#1470, #1474); no UI.",
       "usb-drive": "USB-C drives: removable volumes and their size, the per-drive SAF grant, and raw USB mass storage through libaums (#1375, shared with the Store's Ventoy tab #1405).",
+      "platform": "The fleet's one catalogue of platform seams: HTTP, stores, files, documents, actions, web pane and device features behind one AppPlatform, so a screen compiles into the APK and the wasm alike (#2216).",
       "web-core": "The fleet's one embedded web view: GPU-first WebView built by CloudWeb.create/configure with a declared profile per use (#1371).",
       "cgc-3d": "The CG apps' 3D model viewer and editor: GLB/VRM/FBX in a WebView (three.js, three-vrm), clips, blendshapes, colour swaps, show/hide, GLB/PNG export, the avatar editor's declaration and its OpenRouter connector.",
       "account": "The Account page: profile, sign-in lines, fleet cockpit, business card and QR gallery, plus the vault/git/SSH plumbing.",

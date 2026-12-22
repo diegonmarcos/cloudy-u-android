@@ -1,0 +1,108 @@
+name: "Test → the wasm foundation (android-shim, libs:platform, generated web root) on both targets, never published"
+
+# #2216 Phase 1. The foundation every shared app's wasm is built from has no app of its own to be proven by: libs:platform enters with no consumer
+# (fan-out rule 3), the android-shim and the web-root template are only ever compiled inside an app's generated root. This job proves them on every
+# change of their inputs, and publishes NOTHING:
+#   1. the generator refuses what it must (G6 private input, an underived BuildConfig field, a referenced non-vector drawable, no entry) -- mutation test
+#   2. android-shim and libs:platform compile for Kotlin/Wasm and their tests pass on Node (org.json, Uri, Base64, formatting, dates, the fixture platform)
+#   3. the fixture app (ab_cloud-libs-shared/web/web-root/fixture: every shim name, every generated input) renders and builds a wasm dist
+#   4. libs:platform compiles as an Android library (its Android twins and AndroidAppPlatform), as a consumer app will compile it
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "ab_cloud-libs-shared/web/**"
+      - "ab_cloud-libs-shared/libs/platform/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/build.gradle"
+      - "1_cicd/src/scripts/cloud-android-web-root.py"
+      - "1_cicd/src/scripts/test/web-root.test.sh"
+      - "1_cicd/src/cicd/wasm-platform-compile.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasm-platform-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    name: "android-shim + libs:platform on Kotlin/Wasm, the fixture app through the generated root"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The generator refuses each input a public wasm may not carry or cannot derive
+        run: bash 1_cicd/src/scripts/test/web-root.test.sh
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle (cached)
+        uses: gradle/actions/setup-gradle@v6
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: android-shim and libs:platform compile for wasm, and their tests pass on Node
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsNodeTest :platform:wasmJsNodeTest --no-daemon --console=plain
+      - name: The fixture app renders through the generated web root and builds a wasm dist
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/web-root-fixture"
+          python3 1_cicd/src/scripts/cloud-android-web-root.py render ab_cloud-libs-shared/web/web-root/fixture "$out"
+          (cd "$out" && ./gradlew wasmJsBrowserDistribution --no-daemon --console=plain)
+          dist="$out/build/dist/wasmJs/productionExecutable"
+          for f in index.html web-root-fixture.js; do test -f "$dist/$f" || { echo "::error::$dist/$f missing"; exit 1; }; done
+          ls "$dist"/*.wasm >/dev/null || { echo "::error::no .wasm in $dist"; exit 1; }
+
+  android:
+    name: "libs:platform compiles as an Android library"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-shopping
+      - name: Compile libs:platform (and the libs:ui-kit it draws with) under the fleet's AGP and Kotlin
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/platform-android"
+          mkdir -p "$root"
+          libs="$GITHUB_WORKSPACE/ab_cloud-libs-shared/libs"
+          cat > "$root/settings.gradle" <<EOF
+          pluginManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; gradlePluginPortal(); mavenCentral() } }
+          dependencyResolutionManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral() } }
+          rootProject.name = "platform-android"
+          include ':libs:platform', ':libs:ui-kit'
+          project(':libs:platform').projectDir = file('$libs/platform')
+          project(':libs:ui-kit').projectDir = file('$libs/ui-kit')
+          EOF
+          cat > "$root/build.gradle" <<'EOF'
+          plugins {
+              id 'com.android.library' version '8.7.3' apply false
+              id 'org.jetbrains.kotlin.android' version '2.3.20' apply false
+              id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20' apply false
+          }
+          EOF
+          printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n' > "$root/gradle.properties"
+          gradle -p "$root" :libs:platform:compileDebugKotlin --no-daemon --console=plain

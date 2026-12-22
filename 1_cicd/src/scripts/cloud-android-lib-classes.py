@@ -14,7 +14,7 @@ USES         cloud_android_lib_closure.inputs — which apps compile which lib
         contract/engine renders nothing (no View/Fragment/Compose/Material import, no layout)
         gui             renders something
         pinned          says why
-  L3  mesh and contract libs stay under their budget_lines (src/main .kt/.java)
+  L3  mesh and contract libs stay under their budget_lines (src/main .kt/.java, and src/commonMain/kotlin when the Android build adds it)
   L4  the backlog — (app, lib) edges where an app compiles in a `logic` lib —
       equals backlog_baseline: above it a non-GUI lib was newly compiled into an
       app; below it a migration landed and the baseline must be lowered with it
@@ -34,9 +34,17 @@ UI = re.compile(r"^import (android\.view\.|android\.widget\.|androidx\.fragment\
                 r"androidx\.recyclerview\.|androidx\.appcompat\.|com\.google\.android\.material\.)", re.M)
 
 
+COMMON = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
+
+
 def sources(root, lib):
-    top = os.path.join(root, SHARED_LIBS, lib, "src", "main")
-    return [p for p in glob.glob(os.path.join(top, "**", "*.kt"), recursive=True)
+    """What the lib's ANDROID build compiles: src/main, plus src/commonMain/kotlin when its build.gradle adds it to the main source set
+    (#876/#2216: the code both targets share; the classification follows it there). src/wasmJsMain is never compiled for Android."""
+    tops = [os.path.join(root, SHARED_LIBS, lib, "src", "main")]
+    g = os.path.join(root, SHARED_LIBS, lib, "build.gradle")
+    if os.path.isfile(g) and COMMON.search(open(g, errors="replace").read()):
+        tops.append(os.path.join(root, SHARED_LIBS, lib, "src", "commonMain", "kotlin"))
+    return [p for top in tops for p in glob.glob(os.path.join(top, "**", "*.kt"), recursive=True)
             + glob.glob(os.path.join(top, "**", "*.java"), recursive=True)]
 
 

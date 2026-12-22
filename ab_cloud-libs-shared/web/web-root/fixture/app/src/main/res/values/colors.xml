@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent_alias">@color/accent</color>
+    <color name="accent">#FF2DD4BF</color>
+    <color name="short">#0af</color>
+</resources>

@@ -101,6 +101,7 @@
    "vm-pilotd-test.yml": "TESTS/Unit & contract"
   },
   "cloudy-u-android": {
+   "_ship-wasm.yml": "PIPELINE/Ship",
    "adb-link-emulator.yml": "TESTS/Emulator & walk",
    "ai-chat-guard.yml": "GUARDS/Repo rules",
    "analytics-retry-guard.yml": "GUARDS/Repo rules",
@@ -122,6 +123,7 @@
    "c3-195x-emulator.yml": "TESTS/Emulator & walk",
    "c3-195x-mutation.yml": "TESTS/Mutation",
    "c3-web-compile.yml": "PIPELINE/Build",
+   "wasm-platform-compile.yml": "PIPELINE/Build",
    "c3-webserver-adb-owner-verify.yml": "TESTS/Live probes",
    "calc-currency-picker-1988-mutation.yml": "TESTS/Mutation",
    "calc-exchange-1963-mutation.yml": "TESTS/Mutation",
@@ -503,6 +505,8 @@
    "authelia-totp-repro.yml": "TESTS/Unit & contract",
    "build-json-links-guard.yml": "GUARDS/Repo rules",
    "c3-execd-test.yml": "TESTS/Unit & contract",
+   "c3-ml-routing-tests.yml": "TESTS/Unit & contract",
+   "caddy-dist-refresh.yml": "DATA/Generated & regen",
    "caddy-liveness-image-guard.yml": "GUARDS/Repo rules",
    "caddy-validate-guard.yml": "GUARDS/Repo rules",
    "chat-sidebar-reset.yml": "TESTS/Unit & contract",

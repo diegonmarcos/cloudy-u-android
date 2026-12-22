@@ -1,0 +1,12 @@
+{
+  "_doc": "#2216 S3 how the generated web root derives each BuildConfig field an app's gradle declares (buildConfigField \"<type>\", \"<NAME>\", ...), from the SAME inputs the Android build reads. cloud-android-web-root.py refuses a field that is not listed here (a new field is declared once here, for the whole fleet, never per app) and a field whose source is under a fleet-private path (1_cicd/src/data/fleet-private-paths.json, guard G6): the wasm is served from public Pages. from: build_json (a path into <app>/build.json; encode json_b64 = base-64 of the compact JSON, csv = comma-joined list, string = the value as text), git_short_sha, build_timestamp, version_name, version_code. The standard fields (DEBUG, APPLICATION_ID, BUILD_TYPE, VERSION_CODE, VERSION_NAME) are always generated.",
+  "fields": {
+    "GIT_SHORT_SHA": {"from": "git_short_sha"},
+    "BUILD_TIMESTAMP": {"from": "build_timestamp"},
+    "LOG_SINK_URL": {"from": "build_json", "path": "diagnostics.log_sink_url", "encode": "string", "default": ""},
+    "LOG_SINK_STREAM": {"from": "build_json", "path": "diagnostics.log_sink_stream", "encode": "string", "default_path": "name"},
+    "UI_SECTIONS_B64": {"from": "build_json", "path": "ui.sections", "encode": "json_b64"},
+    "UI_BOTTOM_NAV": {"from": "build_json", "path": "ui.bottom_nav", "encode": "csv"},
+    "UI_DEFAULT_SECTION": {"from": "build_json", "path": "ui.default_section", "encode": "string", "default_path": "ui.bottom_nav.0"}
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="pad_alias">@dimen/pad</dimen>
+    <dimen name="pad">12dp</dimen>
+    <integer name="columns">3</integer>
+    <bool name="dense">true</bool>
+</resources>

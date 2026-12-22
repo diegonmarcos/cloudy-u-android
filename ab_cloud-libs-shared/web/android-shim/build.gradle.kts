@@ -1,0 +1,38 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
+// #2216 S3 the fleet's Android compatibility layer for Kotlin/Wasm: the platform names first-party screen files use (android.content.Context,
+// SharedPreferences, Intent, Uri, Log, Base64, Toast, Bundle / Handler / Build / SystemClock, the androidx.compose.ui.res resource functions,
+// LocalContext / LocalConfiguration, BackHandler, org.json, java.util / java.net / java.io), under their ORIGINAL package names, so a file that names
+// only those compiles unchanged for the browser. Capped by data (1_cicd/src/data/wasm-migration.json::shim_allowed): a name outside it is a device API
+// (T3) and goes behind a libs:platform seam. The generated web root compiles these sources into the app's own compilation; this project compiles them
+// alone and runs their tests on Node (`wasmJsNodeTest`, in the foundation root ab_cloud-libs-shared/web/foundation).
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
+}
+
+group = "com.diegonmarcos.fleet"
+
+kotlin {
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        nodejs()
+    }
+
+    sourceSets {
+        wasmJsMain {
+            kotlin.srcDir("../../libs/platform/src/commonMain/kotlin")
+            kotlin.srcDir("../../libs/platform/src/wasmJsMain/kotlin")
+            kotlin.srcDir("../../libs/ui-kit/src/commonMain/kotlin")
+        }
+        commonMain.dependencies {
+            api(libs.compose.runtime)
+            api(libs.compose.foundation)
+            api(compose.material3)
+            api(libs.compose.ui)
+            api(libs.kotlinx.serialization.json)
+        }
+        wasmJsTest.dependencies { implementation(kotlin("test")); implementation(libs.kotlinx.coroutines.test) }
+    }
+}

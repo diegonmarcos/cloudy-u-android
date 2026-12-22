@@ -1,0 +1,52 @@
+// libs:platform (#2216 S4): the ONE catalogue of platform seams every app's shared UI (src/commonMain) reaches the device through: FleetHttp, KvStore and
+// SecureStore, FleetFiles, FleetClock / FleetDate / FleetFmt, PureCodec, AppDocs, PlatformActions, WebPane, MediaCapture, Geo, Biometric, Notifications and
+// DeviceOnly, plus AppPlatform (what AppRoot receives) and the parity fixture. Promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date /
+// C3Fmt / C3DataSource (#2207). The interfaces and the pure code live in src/commonMain/kotlin (compiled by this Android build AND by the generated wasm web
+// root); the Android implementation in src/main, the browser one in src/wasmJsMain (never compiled here, never in an APK identity).
+// Built like libs:theme-background (same toolchain, same compose BOM) so it compiles under whichever AGP the consuming app uses.
+plugins {
+    id 'com.android.library'
+}
+if (project.extensions.findByName('kotlin') == null) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace 'com.diegonmarcos.fleet.platform'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    // #2216 the seam interfaces and the pure code live in src/commonMain/kotlin so the wasm web root compiles the very same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    // KitUnavailable draws the kit's empty state.
+    implementation project(':libs:ui-kit')
+
+    implementation platform('androidx.compose:compose-bom:2025.11.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}

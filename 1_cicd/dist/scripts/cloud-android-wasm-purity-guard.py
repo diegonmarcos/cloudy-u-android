@@ -16,7 +16,11 @@ Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baseline
       that must be written into the baseline in the same commit, so it cannot slide back.
       A lib with commonMain and no entry has an implicit baseline of 0.
   W3  a lib with src/commonMain is compiled by the web root: named in
-      ab_cloud-libs-shared/web/web.json::libs (and every web.libs entry has a commonMain)
+      ab_cloud-libs-shared/web/web.json::libs (and every web.libs entry has a commonMain), or (#2216) compiled by every
+      generated web root (1_cicd/src/scripts/cloud-android-web-root.py ALWAYS: libs:platform) or by a shared app's module map
+#2216: the android-shim (ab_cloud-libs-shared/web/android-shim) DEFINES the browser side of android.* / org.json / java.* names, and the
+web-root fixture (ab_cloud-libs-shared/web/web-root/fixture) is app source that names them, so W1 does not read either (their cap is
+wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
   W4  the lib's Android build.gradle adds src/commonMain/kotlin to its main source set (otherwise
       the Android build silently stops compiling the file)
 
@@ -55,6 +59,22 @@ def lines_of(path):
     return sum(1 for l in open(path, encoding="utf-8", errors="replace") if l.strip())
 
 
+W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim", "ab_cloud-libs-shared/web/web-root")
+
+
+def generated_root_libs(root):
+    """#2216 the libs a generated web root compiles without web.json: ALWAYS (libs:platform) and every module of a shared app's map."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("web_root", os.path.join(root, "1_cicd/src/scripts/cloud-android-web-root.py"))
+    if spec is None or not os.path.isfile(spec.origin):
+        return set()
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    out = {os.path.basename(d) for d in m.ALWAYS}
+    for app in m.shared_apps(root):
+        out |= {os.path.basename(d) for _, d in m.module_dirs(root, app) if d.startswith(LIBS + "/")}
+    return out
+
+
 def web_roots(root):
     """Every directory whose Kotlin is wasm-only code: the shared web root and each <app>/web."""
     out = []
@@ -89,6 +109,8 @@ def main(root):
         roots.append((os.path.relpath(w, root), w))
     for label, base in roots:
         for f in kotlin_files(base):
+            if os.path.relpath(f, root).startswith(W1_EXEMPT):
+                continue
             body = code(open(f, encoding="utf-8", errors="replace").read())
             for n, line in enumerate(body.split("\n"), 1):
                 for name, rx in forbidden:
@@ -112,8 +134,9 @@ def main(root):
         fail("W2", "total commonMain lines are %d, baseline.total %d -- the per-lib baselines and the total move together in %s" % (total, want_total, DATA))
 
     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
+    generated = generated_root_libs(root)
     for lib in sorted(scan):
-        if lib not in web:
+        if lib not in web and lib not in generated:
             fail("W3", "%s has src/commonMain but is not in %s::libs -- the wasm build would never compile it" % (lib, SHARED_BUILD))
     for lib in web:
         if lib not in scan:

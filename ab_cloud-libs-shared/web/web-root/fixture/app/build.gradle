@@ -1,0 +1,14 @@
+// #2216 the web-root fixture's gradle: read by cloud-android-web-root.py only (namespace, buildConfigField and resValue lines); never built for Android.
+android {
+    namespace 'com.diegonmarcos.webrootfixture'
+    defaultConfig {
+        resValue "string", "app_name", buildJson.display_name
+        resValue "string", "fixture_literal", "From gradle"
+        buildConfigField "String", "GIT_SHORT_SHA",      "\"${shortSha}\""
+        buildConfigField "String", "BUILD_TIMESTAMP",    "\"${buildTimestamp}\""
+        buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
+        buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
+        buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
+        buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
+    }
+}

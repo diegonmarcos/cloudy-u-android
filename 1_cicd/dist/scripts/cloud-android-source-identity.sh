@@ -202,6 +202,7 @@ _paths() {
     # and `ac_cloud-nav` are the same object either way.
     entries="$(awk '
         /^    paths:$/            { inblock = 1; next }
+        inblock && /# wasm-managed[[:space:]]*$/ { next }
         inblock && /^      - "/   { gsub(/^      - "|"$/, ""); print; next }
         inblock && /^      #   input: "/ { sub(/^      #   input: "/, ""); sub(/"[[:space:]]*$/, ""); print; next }
         inblock && /^      /      { next }
@@ -380,14 +381,25 @@ _pin_identity() {
 # ponytail: only the module's own build file is read; a src/<set> routed in
 # from ANOTHER module's build file would be missed — read every build file
 # under the hashed path if that pattern ever appears.
+# #2216: src/wasmJsMain is a set no Android build compiles (the browser twins of a module's platform functions, read only by the generated wasm
+# web root), so it is excluded from the APK identity by the same rule: an edit there rebuilds the wasm and never republishes an APK. A wasm
+# asset's own identity (--paths-from: the shell pages' gate and _ship-wasm.yml) keeps it, since that is what the page is built from. As with a first src/test, the
+# FIRST src/wasmJsMain of a module changes how its directory is hashed (child by child), so that one commit moves the identity once.
 _test_sets() {
+    # the APK identity only: a wasm asset's identity (--paths-from, the wasm gates) is MADE of wasmJsMain and keeps it
+    _wasm_set="|wasmJsMain"; [ -z "$PATHS_FROM" ] || _wasm_set=""
     git -C "$ROOT" ls-tree -r -d --name-only HEAD -- "$1" 2>/dev/null \
-        | grep -E '(^|/)src/(test|androidTest)$' | while IFS= read -r d; do
+        | grep -E "(^|/)src/(test|androidTest$_wasm_set)\$" | while IFS= read -r d; do
         m="${d%/src/*}"; ss="${d##*/}"
         files="$(git -C "$ROOT" ls-tree --name-only HEAD -- "$m/build.gradle" "$m/build.gradle.kts" 2>/dev/null)"
         [ -n "$files" ] || continue
         printf '%s\n' "$files" | while IFS= read -r f; do git -C "$ROOT" show "HEAD:$f"; done \
             | grep -v '^[[:space:]]*\(//\|\*\|/\*\)' | grep -qE "src/$ss([^A-Za-z0-9_]|\$)" && continue
+        # a Kotlin Multiplatform module (a wasm web root) is MADE of its wasmJsMain: only an Android module's wasmJsMain is a twin set
+        if [ "$ss" = wasmJsMain ]; then
+            printf '%s\n' "$files" | while IFS= read -r f; do git -C "$ROOT" show "HEAD:$f"; done \
+                | grep -qE 'kotlin[.-]multiplatform|kotlin\("multiplatform"\)' && continue
+        fi
         printf '%s\n' "$d"
     done
     return 0
@@ -495,14 +507,20 @@ _fleet_identity() {
 # git blob of its text WITHOUT those lines: byte-equal to the file before the lint was injected, so the
 # identity does not move. A workflow with no fence keeps its plain blob sha (every existing identity is
 # unchanged), and an edit anywhere outside the fence, or to the fence markers, still moves the identity.
+# #2216 S6: the same holds for the wasm job of a shared app (cloud-android-wasm-inject.py): the fenced block (`# ── WASM-MANAGED` ..
+# `# ── end WASM-MANAGED`) and the trigger lines ending in `# wasm-managed` build the wasm, not the APK, so they are dropped the same way (and the
+# trigger lines are not read as identity paths above).
 _lint_neutral() {
     case "$1" in *.yml) ;; *) printf '%s' "$2"; return 0 ;; esac
     _t="$(git -C "$ROOT" show "HEAD:$1" 2>/dev/null || true)"
-    case "$_t" in *"# ── LINT-MANAGED"*) ;; *) printf '%s' "$2"; return 0 ;; esac
+    case "$_t" in *"# ── LINT-MANAGED"*|*"# ── WASM-MANAGED"*|*"# wasm-managed"*) ;; *) printf '%s' "$2"; return 0 ;; esac
     git -C "$ROOT" show "HEAD:$1" | awk '
         /# ── LINT-MANAGED/     { skip = 1 }
-        skip                    { if (/# ── end LINT-MANAGED/) skip = 0; next }
+        /# ── WASM-MANAGED/     { skip = 2 }
+        skip == 1               { if (/# ── end LINT-MANAGED/) skip = 0; next }
+        skip == 2               { if (/# ── end WASM-MANAGED/) skip = 0; next }
         /# lint-managed[[:space:]]*$/ { next }
+        /# wasm-managed[[:space:]]*$/ { next }
         { print }' | git -C "$ROOT" hash-object --stdin
 }
 

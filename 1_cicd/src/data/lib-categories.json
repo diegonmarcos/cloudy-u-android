@@ -42,6 +42,7 @@
     "log-export",
     "ai-usage",
     "fleet-data-client",
+    "platform",
     "location-client",
     "fleet-data-provider",
     "fleet-data-ui",
