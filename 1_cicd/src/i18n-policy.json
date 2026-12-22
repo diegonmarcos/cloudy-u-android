@@ -30,6 +30,9 @@
     "aa_cloud-superapp/app": {
       "base_language": "en"
     },
+    "ab_cloud-libs-shared/web/web-root/fixture/app": {
+      "exempt": "#2216 the generated web root's own test fixture (cloud-android-web-root.py renders it in wasm-platform-compile.yml): never built for Android and never packaged into an APK; its strings.xml exists to prove the generated resource table, so no locale filter applies."
+    },
     "ac_cloud-c3/app": {
       "base_language": "en"
     },

@@ -1,11 +1,10 @@
 package com.diegonmarcos.fleet.platform
 
-import android.annotation.SuppressLint
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.diegonmarcos.cloudlib.web.CloudWeb
+import com.diegonmarcos.cloudlib.web.WebProfile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -17,21 +16,12 @@ import kotlinx.coroutines.Dispatchers
 
 internal fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
-@SuppressLint("SetJavaScriptEnabled")
+/** libs:web-core's one WebView factory, WEB_WORLD profile (a third-party page: JavaScript and storage on, links stay in the pane). */
 @Composable
 internal fun platformWebPane(url: String, modifier: Modifier) {
     AndroidView(
         modifier = modifier,
-        factory = { ctx ->
-            WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                webViewClient = WebViewClient()
-                loadUrl(url)
-            }
-        },
+        factory = { ctx -> CloudWeb.create(ctx, WebProfile.WEB_WORLD).apply { loadUrl(url) } },
         update = { v -> if (v.url != url) v.loadUrl(url) },
     )
 }

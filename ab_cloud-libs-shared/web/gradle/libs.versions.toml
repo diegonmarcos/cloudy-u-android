@@ -16,5 +16,5 @@ compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", v
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.10.0" }
-# #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run on Node by the foundation root (web/foundation).
+# #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run in headless Chrome by the foundation root (web/foundation).
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version = "1.10.2" }

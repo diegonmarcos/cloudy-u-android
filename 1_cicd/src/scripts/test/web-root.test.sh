@@ -17,6 +17,8 @@ stage() {
     cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"
     cp -r "$ROOT/ab_cloud-libs-shared/libs/platform" "$ROOT/ab_cloud-libs-shared/libs/ui-kit" "$T/t/ab_cloud-libs-shared/libs/"
     echo '{"secret": "x"}' > "$T/t/fleet-private-data/ai.json"
+    # the base-64 document field the fleet's apps declare (the fixture itself carries none: the runtime-data guard counts such sites per tree)
+    sed -i 's|buildConfigField "String", "UI_BOTTOM_NAV"|buildConfigField "String", "UI_SECTIONS_B64",    "x"\n        &|' "$T/t/$FIX/app/build.gradle"
 }
 render() { (cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py render "$FIX" "$T/out" >"$T/log" 2>&1); }
 refused() {  # $1 case name, $2 text the refusal must name
@@ -40,8 +42,10 @@ grep -q 'Brush.linearGradient' "$T/out/src/generated/kotlin/GeneratedResources.k
 grep -q 'clipPathData' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "clip-path converted" || no "clip-path"
 grep -q 'com.diegonmarcos.webrootfixture.AppRoot(platform, startRoute())' "$T/out/src/generated/kotlin/Main.kt" && ok "the host calls web.entry" || no "entry call"
 grep -q 'const val UI_BOTTOM_NAV: String = "main"' "$T/out/src/generated/kotlin/BuildConfig.kt" && ok "BuildConfig derived from build.json" || no "BuildConfig"
-python3 -c "import json,sys; b=json.load(open(sys.argv[1])); assert 'data/rows.json' in b['assets'] and 'ui' in b['docs']" "$T/out/src/generated/composeResources/files/app-bundle.json" \
+python3 -c "import json,sys; b=json.load(open(sys.argv[1])); assert 'data/rows.csv' in b['assets'] and 'ui' in b['docs']" "$T/out/src/generated/composeResources/files/app-bundle.json" \
     && ok "assets and docs bundled" || no "bundle"
+b64="$(sed -n 's/.*UI_SECTIONS_B64: String = "\(.*\)"/\1/p' "$T/out/src/generated/kotlin/BuildConfig.kt")"
+[ "$(printf '%s' "$b64" | base64 -d 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')" = main ] && ok "UI_SECTIONS_B64 is the base-64 of build.json::ui.sections" || no "json_b64 encoding"
 (cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py inputs "$FIX" | grep -qx "$FIX/app/src/commonMain") && ok "inputs name the app's commonMain" || no "inputs"
 
 stage; ln -s "$T/t/fleet-private-data/ai.json" "$T/t/$FIX/app/src/main/assets/data/leak.json"

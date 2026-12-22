@@ -35,7 +35,7 @@ on:
         type: number
 
 permissions:
-  contents: write   # gh release upload
+  contents: write   # release assets (cloud-android-release-swap.sh)
 
 env:
   APP_DIR: ${{ inputs.app_dir }}
@@ -179,18 +179,17 @@ jobs:
           name: wasm-${{ inputs.app_name }}
           path: ${{ runner.temp }}/wasm/
 
-      - name: Attach to rolling GH Release
+      # The fleet's one release uploader (cloud-android-release-swap.sh, part of the publish module): new bytes under a temporary name first, then a
+      # metadata swap, so the live zip is never missing while bytes are in transit; equal content is not uploaded again. The zip, then its sha256
+      # (the stamp below writes the .source sidecar last, as the WebApps contract reads it).
+      - name: Attach to rolling GH Release (atomic swap)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           TAG="$(jq -r '.release.gh_release.rolling_tag' "$APP_DIR/build.json")"
           ASSET="$RUNNER_TEMP/wasm/${{ inputs.asset }}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" \
-              --notes "Rolling release — overwritten on every main push." --latest
-          fi
-          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$TAG" "$ASSET" "$ASSET.sha256"
           names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
           echo "$names" | grep -qxF "$(basename "$ASSET")" \
             || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }

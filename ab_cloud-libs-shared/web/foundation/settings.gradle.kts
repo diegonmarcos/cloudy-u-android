@@ -1,5 +1,5 @@
 // #2216 the wasm foundation's own gradle root: the Android compatibility layer for Kotlin/Wasm (../android-shim, S3) and the seam catalogue
-// libs:platform (../platform, S4), compiled and tested alone on Node by wasm-platform-compile.yml. A root of its own, NOT a project of the
+// libs:platform (../platform, S4), compiled and tested alone in headless Chrome by wasm-platform-compile.yml. A root of its own, NOT a project of the
 // shared web root (..), so the shell pages that include that root configure exactly what they did before. The repositories and the toolchain
 // block are the shared root's; the version catalog is that root's (Kotlin and Compose Multiplatform pinned once).
 pluginManagement {

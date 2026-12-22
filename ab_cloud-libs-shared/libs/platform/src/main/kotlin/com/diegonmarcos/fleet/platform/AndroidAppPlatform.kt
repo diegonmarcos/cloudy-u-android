@@ -1,27 +1,20 @@
 package com.diegonmarcos.fleet.platform
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.location.Location
-import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.diegonmarcos.superapp.core.FleetAlerts
+import com.diegonmarcos.superapp.locationclient.NavLocationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -34,13 +27,16 @@ import kotlin.coroutines.resume
 
 /**
  * #2216 S4 the Android implementation of every seam of [AppPlatform], built by the app's Activity: `AndroidAppPlatform(this, docs)`. The HTTP engine is
- * Cloud C3's HttpURLConnection client moved unchanged (C3HttpAndroid, #2207: same timeouts, the app's name as user agent); stores are SharedPreferences;
- * files live under the app's files dir; actions are Intents; device features ask the real API and answer Unavailable with the missing grant's name
- * (the app declares its grants in build.json::perms, libs:perms asks for them).
+ * Cloud C3's HttpURLConnection client moved unchanged (C3HttpAndroid, #2207: same timeouts, the app's name as user agent); stores are the app's OWN
+ * SharedPreferences, handed in by the app ([AndroidStores]: every store stays declared in the fleet manifest where the app opens it, and a screen that
+ * moves to this seam keeps the file it always wrote); files live under the app's files dir; actions are Intents; location is Cloud Nav's
+ * (libs:location-client: only Cloud Nav starts a fix); an alert goes through FleetAlerts (libs:core, the SuperApp's Alerts group); the web pane is
+ * libs:web-core's CloudWeb; the camera and user verification ask the real API and answer Unavailable with the reason.
  */
 class AndroidAppPlatform(
     private val activity: ComponentActivity,
     override val docs: AppDocs,
+    private val stores: AndroidStores,
     private val userAgent: String = activity.packageName,
 ) : AppPlatform {
     private val app: Context = activity.applicationContext
@@ -70,18 +66,10 @@ class AndroidAppPlatform(
         }
     }
 
-    private class Prefs(ctx: Context, name: String) : SecureStore {
-        private val p = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
-        override fun getString(key: String): String? = p.all[key]?.toString()
-        override fun putString(key: String, value: String) { p.edit().putString(key, value).apply() }
-        override fun remove(key: String) { p.edit().remove(key).apply() }
-        override fun keys(): Set<String> = p.all.keys.toSet()
-    }
+    override fun kv(name: String): KvStore = stores.kv(name)
 
-    override fun kv(name: String): KvStore = Prefs(app, name)
-
-    /** The app sandbox's private preference file `<name>.secure` (MODE_PRIVATE: no other app can read it). */
-    override fun secure(name: String): SecureStore = Prefs(app, "$name.secure")
+    /** A secret: the host's store for it (a private preference file of the app sandbox, or EncryptedSharedPreferences). */
+    override fun secure(name: String): SecureStore = stores.secure(name)
 
     override val files: FleetFiles = object : FleetFiles {
         private fun f(path: String) = File(app.filesDir, FleetPaths.safe(path))
@@ -137,8 +125,6 @@ class AndroidAppPlatform(
         }
     }
 
-    private fun granted(p: String) = ContextCompat.checkSelfPermission(app, p) == PackageManager.PERMISSION_GRANTED
-
     private val keys = AtomicInteger()
 
     /** One activity result, registered on the registry for this call only (not tied to onCreate). */
@@ -163,22 +149,13 @@ class AndroidAppPlatform(
         }
     }
 
+    /** Cloud Nav's last fix through libs:location-client (blocking IPC, so off the main thread); this app starts no location fix of its own. */
     override val geo: Geo = object : Geo {
-        @SuppressLint("MissingPermission")
-        override suspend fun current(): Availability<GeoFix> {
-            if (!granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION))
-                return Availability.Unavailable("Missing permission Location")
-            val lm = app.getSystemService(LocationManager::class.java) ?: return Availability.Unavailable("this phone has no location service")
-            val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).firstOrNull { lm.isProviderEnabled(it) }
-                ?: return Availability.Unavailable("location is off")
-            val loc: Location? = if (Build.VERSION.SDK_INT >= 30) withContext(Dispatchers.Main) {
-                suspendCancellableCoroutine { cont ->
-                    val cancel = CancellationSignal()
-                    cont.invokeOnCancellation { cancel.cancel() }
-                    lm.getCurrentLocation(provider, cancel, app.mainExecutor) { cont.resume(it) }
-                }
-            } else lm.getLastKnownLocation(provider)
-            return loc?.let { Availability.Available(GeoFix(it.latitude, it.longitude, it.accuracy.toDouble(), it.time)) } ?: Availability.Unavailable("no location fix")
+        override suspend fun current(): Availability<GeoFix> = withContext(Dispatchers.IO) {
+            when (val a = NavLocationClient.ask(app)) {
+                is NavLocationClient.Answer.Ok -> Availability.Available(GeoFix(a.fix.lat, a.fix.lon, (a.fix.accuracyM ?: 0f).toDouble(), a.fix.timeMs))
+                is NavLocationClient.Answer.Unavailable -> Availability.Unavailable(a.detail.ifEmpty { NavLocationClient.reasonLine(a.why) })
+            }
         }
     }
 
@@ -201,17 +178,13 @@ class AndroidAppPlatform(
         }
     }
 
+    /** An alert of this app through FleetAlerts (libs:core): the SuperApp's Alerts group, or this app's own notification when the SuperApp is absent. */
     override val notifications: Notifications = object : Notifications {
-        private val channel = "fleet-platform"
-
-        @SuppressLint("MissingPermission")
-        override suspend fun show(id: Int, title: String, text: String): Availability<Unit> {
-            val nm = NotificationManagerCompat.from(app)
-            if (!nm.areNotificationsEnabled()) return Availability.Unavailable("Missing permission Notifications")
-            if (Build.VERSION.SDK_INT >= 26) app.getSystemService(NotificationManager::class.java)
-                ?.createNotificationChannel(NotificationChannel(channel, "App", NotificationManager.IMPORTANCE_DEFAULT))
-            nm.notify(id, NotificationCompat.Builder(app, channel).setSmallIcon(app.applicationInfo.icon).setContentTitle(title).setContentText(text).build())
-            return Availability.Available(Unit)
+        override suspend fun show(id: Int, title: String, text: String): Availability<Unit> = withContext(Dispatchers.IO) {
+            when (FleetAlerts.raise(app, FleetAlerts.Alert(title = title, text = text, severity = FleetAlerts.INFO, dedupeKey = "platform:" + app.packageName + ":" + id))) {
+                FleetAlerts.Delivery.SUPERAPP, FleetAlerts.Delivery.LOCAL -> Availability.Available(Unit)
+                FleetAlerts.Delivery.DROPPED -> Availability.Unavailable("the alert was not delivered (notifications are off for this app)")
+            }
         }
     }
 

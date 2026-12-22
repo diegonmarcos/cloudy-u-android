@@ -7,7 +7,6 @@ android {
         buildConfigField "String", "GIT_SHORT_SHA",      "\"${shortSha}\""
         buildConfigField "String", "BUILD_TIMESTAMP",    "\"${buildTimestamp}\""
         buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
-        buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
     }

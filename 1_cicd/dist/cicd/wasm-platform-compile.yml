@@ -4,9 +4,10 @@ name: "Test → the wasm foundation (android-shim, libs:platform, generated web 
 # (fan-out rule 3), the android-shim and the web-root template are only ever compiled inside an app's generated root. This job proves them on every
 # change of their inputs, and publishes NOTHING:
 #   1. the generator refuses what it must (G6 private input, an underived BuildConfig field, a referenced non-vector drawable, no entry) -- mutation test
-#   2. android-shim and libs:platform compile for Kotlin/Wasm and their tests pass on Node (org.json, Uri, Base64, formatting, dates, the fixture platform)
+#   2. android-shim and libs:platform compile for Kotlin/Wasm and their tests pass in headless Chrome (org.json, Uri, Base64, formatting, dates, the fixture platform)
 #   3. the fixture app (ab_cloud-libs-shared/web/web-root/fixture: every shim name, every generated input) renders and builds a wasm dist
-#   4. libs:platform compiles as an Android library (its Android twins and AndroidAppPlatform), as a consumer app will compile it
+#   4. libs:platform compiles as an Android library (its Android twins and AndroidAppPlatform, over libs:core, web-core, location-client), as a
+#      consumer app will compile it
 
 on:
   workflow_dispatch: {}
@@ -53,10 +54,10 @@ jobs:
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
         uses: ./.github/actions/gradle-cache-hygiene
       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
-      - name: android-shim and libs:platform compile for wasm, and their tests pass on Node
+      - name: android-shim and libs:platform compile for wasm, and their tests pass in headless Chrome
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsNodeTest :platform:wasmJsNodeTest --no-daemon --console=plain
+        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest --no-daemon --console=plain
       - name: The fixture app renders through the generated web root and builds a wasm dist
         env:
           YARN_IGNORE_PATH: "1"
@@ -83,20 +84,23 @@ jobs:
         uses: ./.github/actions/android-compile-env
         with:
           app: ac_cloud-shopping
-      - name: Compile libs:platform (and the libs:ui-kit it draws with) under the fleet's AGP and Kotlin
+      - name: Compile libs:platform (and the libs it compiles in) under the fleet's AGP and Kotlin
+        # The root sits under ac_cloud-shopping/build (ignored): libs:devtools reads the build.json and debug-api.json it finds walking up from the
+        # root project, so the compile uses the real declaration of Shopping, the first app that will compile libs:platform.
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/platform-android"
+          root="$GITHUB_WORKSPACE/ac_cloud-shopping/build/platform-android"
           mkdir -p "$root"
           libs="$GITHUB_WORKSPACE/ab_cloud-libs-shared/libs"
-          cat > "$root/settings.gradle" <<EOF
-          pluginManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; gradlePluginPortal(); mavenCentral() } }
-          dependencyResolutionManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral() } }
-          rootProject.name = "platform-android"
-          include ':libs:platform', ':libs:ui-kit'
-          project(':libs:platform').projectDir = file('$libs/platform')
-          project(':libs:ui-kit').projectDir = file('$libs/ui-kit')
-          EOF
+          {
+            echo 'pluginManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; gradlePluginPortal(); mavenCentral() } }'
+            echo 'dependencyResolutionManagement { repositories { google(); maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral() } }'
+            echo 'rootProject.name = "platform-android"'
+            for m in platform ui-kit core devtools crash fleetconfig-model fleet-data-client web-core location-client; do
+              echo "include ':libs:$m'"
+              echo "project(':libs:$m').projectDir = file('$libs/$m')"
+            done
+          } > "$root/settings.gradle"
           cat > "$root/build.gradle" <<'EOF'
           plugins {
               id 'com.android.library' version '8.7.3' apply false

@@ -5,7 +5,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 // LocalContext / LocalConfiguration, BackHandler, org.json, java.util / java.net / java.io), under their ORIGINAL package names, so a file that names
 // only those compiles unchanged for the browser. Capped by data (1_cicd/src/data/wasm-migration.json::shim_allowed): a name outside it is a device API
 // (T3) and goes behind a libs:platform seam. The generated web root compiles these sources into the app's own compilation; this project compiles them
-// alone and runs their tests on Node (`wasmJsNodeTest`, in the foundation root ab_cloud-libs-shared/web/foundation).
+// alone and runs their tests in headless Chrome (`wasmJsBrowserTest`, in the foundation root ab_cloud-libs-shared/web/foundation).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
@@ -17,7 +17,13 @@ group = "com.diegonmarcos.fleet"
 kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        nodejs()
+        // The tests run in headless Chrome (Karma): the shim and the seams sit on Compose UI, whose Skia (skiko.wasm) loads only in a browser,
+        // and a browser is the target they are written for.
+        browser {
+            testTask {
+                useKarma { useChromeHeadless() }
+            }
+        }
     }
 
     sourceSets {
