@@ -167,8 +167,23 @@
      "node_modules/.bin/patch-package",
      "bash scripts/postinstall.sh"
     ],
-    "args": "--configure-on-demand --configuration-cache",
+    "args": "--configure-on-demand",
     "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-code": {
+    "dir": "platforms/android",
+    "env": {
+     "java": "21",
+     "node": "22",
+     "sdk": "platform-tools"
+    },
+    "prepare": [
+     "printf 'false\\n' > \"${TMPDIR:-/tmp}/fdroid.bool\"",
+     "npm ci --no-audit --no-fund",
+     "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/setup.js",
+     "PATH=\"$PWD/node_modules/.bin:$PATH\" cordova plugin remove cordova-plugin-iap",
+     "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/config.js d paid"
+    ]
    }
   }
  },
