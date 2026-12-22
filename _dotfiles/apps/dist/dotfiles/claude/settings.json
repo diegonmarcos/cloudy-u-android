@@ -5251,7 +5251,7 @@
     }
   ],
   "_deniedMcpServers_doc": "2026-10-23 owner decision: the GitHub MCP (~60 tools, ~28k tokens per session/agent) is redundant; use gh CLI (proxy-authenticated) and cloud-infra-mcp devops_workflows_gha_*. permissions.allow no longer lists mcp__github. #2110 (owner order 2026-12-14): every fleet MCP backend (mcp-policy.json router.backends) is denied too; agents load only the router cloudy-all-mcp and reach every backend through its search_tools / describe_tool / call_tool. Ops reach a backend directly over HTTP at https://c3-pvt.diegonmarcos.com/<name>/mcp (the c3-bot relay hook does exactly that and is unaffected).",
-  "_hooks_doc": "c3-infra guard hooks (cloud-marketplace/c3-infra/hooks). Cloud sessions do not install plugins, so deploy-dotfiles copies the scripts to <repo>/.claude/hooks/c3 and this block wires them. Declared ONCE: the retired sync-to-repo.sh appended a fresh copy on every run. SessionStart memory-session-start.sh and Stop memory-stop-push.sh (#2098): the Agents Memory read path (local checkout index, else am-api mesh then c3-pvt with the fleet bearer; loud when unreachable) and the memory repo auto-push (refuses deleted or blanked entries, a hand-edited index and lint errors). StopFailure(rate_limit) -> ai-usage-post.sh (#1151): cloud sessions run no statusLine and no hook input carries rate_limits, so the only usage fact a cloud session can publish to cloudy-c3-api (old c3-infra-api) is that it was rate limited; the percentages come from the statusLine path (claude-ai-usage-post.sh via statusline-assets). It reads C3_AI_USAGE_TOKEN (or mints from the AUTHELIA_* client credentials the cloud environment injects) and is a no-op without a token.",
+  "_hooks_doc": "c3-infra guard hooks (cloud-marketplace/c3-infra/hooks). Cloud sessions do not install plugins, so deploy-dotfiles copies the scripts to <repo>/.claude/hooks/c3 and this block wires them. Declared ONCE: the retired sync-to-repo.sh appended a fresh copy on every run. SessionStart memory-session-start.sh and Stop memory-stop-push.sh (#2098): the Agents Memory read path (local checkout index, else am-api mesh then c3-pvt with the fleet bearer; loud when unreachable) and the memory repo auto-push (refuses deleted or blanked entries, a hand-edited index and lint errors). SessionStart, UserPromptSubmit, Stop and SessionEnd -> ai-usage-post.sh (#2219): the per-session heartbeat behind Stores > Agents. StopFailure(rate_limit) -> ai-usage-post.sh (#1151): cloud sessions run no statusLine and no hook input carries rate_limits, so the only usage fact a cloud session can publish to cloudy-c3-api (old c3-infra-api) is that it was rate limited; the percentages come from the statusLine path (claude-ai-usage-post.sh via statusline-assets). It reads C3_AI_USAGE_TOKEN (or mints from the AUTHELIA_* client credentials the cloud environment injects) and is a no-op without a token.",
   "hooks": {
     "PreToolUse": [
       {
@@ -5312,6 +5312,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-post.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-beacon.sh hook",
             "timeout": 5
           },
@@ -5336,6 +5341,11 @@
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-post.sh",
+            "timeout": 5
+          },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-beacon.sh ensure",
@@ -5366,6 +5376,17 @@
         ]
       }
     ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-post.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "matcher": "Bash|Edit|Write",
@@ -5381,6 +5402,11 @@
     "UserPromptSubmit": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-post.sh",
+            "timeout": 5
+          },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-beacon.sh ensure",

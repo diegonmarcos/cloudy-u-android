@@ -7,12 +7,15 @@
 #     statusline-assets engine as claude-ai-usage-post.sh.
 #   * hook path (cloud sessions, which run no statusLine): wired in settings.project.json on StopFailure, no arguments,
 #     hook JSON on stdin. The only usage fact a hook carries is error=rate_limit, posted as {"rate_limited":true}.
+#   * session heartbeat (#2219, Stores > Agents): the same no-argument hook on SessionStart, UserPromptSubmit and Stop posts
+#     session_id, agent=claude, repo (git remote name, else project dir basename) and observed_at (last activity);
+#     SessionEnd adds "ended":true. Not throttled: each post belongs to one session, and an ended one must not be dropped.
 #   * tokens path (#1543, laptop / Termux): `ai-usage-post.sh tokens` ships the `daily` rows (UTC day x model: input,
 #     output, cache_write, cache_read, cost) of the `my-ai usage --daemon` snapshot ($XDG_RUNTIME_DIR/my-ai-usage.json,
 #     or AI_USAGE_SNAPSHOT) to POST /ai/usage/claude/tokens, for the SuperIntel Cost Daily/Monthly tables. Needs jq;
 #     throttled to AI_USAGE_TOKENS_INTERVAL seconds (default 600). The API merges hosts and keeps the per-field max.
 # Never blocks and never fails the caller: the network part is detached, bounded by curl --max-time, always exit 0.
-# Throttled to one post per AI_USAGE_MIN_INTERVAL seconds (default 60) per mode, across all sessions of the host.
+# Usage posts are throttled to one per AI_USAGE_MIN_INTERVAL seconds (default 60) per mode, across all sessions of the host.
 # Auth: mesh leg first (the mesh is trusted, no credential); public leg with a scoped bearer from C3_AI_USAGE_TOKEN
 # (or the file C3_AI_USAGE_TOKEN_FILE, or minted from the AUTHELIA_* client credentials the cloud environment injects).
 # The credential travels on curl's stdin config, never in argv, and is never printed.
@@ -58,23 +61,39 @@ elif [ "$MODE" = "statusline" ]; then
     BODY="{\"source\":\"statusline\",\"host\":\"$HOST\"${sid:+,\"session_id\":\"$sid\"},\"observed_at\":$(date +%s),$W}"
 else
     MODE=hook
+    [ -z "${C3_BEACON_CHILD:-}" ] || exit 0   # the usage beacon's own idle CLI is not an agent session
     IN="$(cat 2>/dev/null || true)"
-    case "$IN" in
-        *'"hook_event_name":"StopFailure"'*|*'"hook_event_name": "StopFailure"'*) ;;
+    field() { local v; case "$IN" in *"\"$1\":\""*) v="${IN#*\"$1\":\"}";; *"\"$1\": \""*) v="${IN#*\"$1\": \"}";; *) return 0;; esac; printf '%s' "${v%%\"*}"; }
+    ev="$(field hook_event_name)"
+    sid="$(field session_id)"; [ -z "$sid" ] || sid="$(safe "$sid" 40)"
+    case "$ev" in
+        StopFailure)
+            [ "$(field error)" = rate_limit ] || exit 0
+            BODY="{\"source\":\"cloud-hook\",\"host\":\"$HOST\"${sid:+,\"session_id\":\"$sid\"},\"rate_limited\":true}" ;;
+        SessionStart|UserPromptSubmit|Stop|SessionEnd)
+            [ -n "$sid" ] || exit 0
+            MODE=session
+            dir="${CLAUDE_PROJECT_DIR:-$(field cwd)}"; dir="${dir:-$PWD}"
+            # only the last path segment of the remote leaves the host, never the URL (it may embed a credential)
+            repo="$(git -C "$dir" config --get remote.origin.url 2>/dev/null)"
+            repo="${repo%/}"; repo="${repo%.git}"; repo="${repo##*/}"; repo="${repo##*:}"
+            [ -n "$repo" ] || { repo="${dir%/}"; repo="${repo##*/}"; }
+            [ -z "$repo" ] || repo="$(safe "$repo" 96)"
+            end=""; [ "$ev" != SessionEnd ] || end=',"ended":true'
+            BODY="{\"source\":\"hook\",\"host\":\"$HOST\",\"session_id\":\"$sid\",\"agent\":\"claude\"${repo:+,\"repo\":\"$repo\"},\"observed_at\":$(date +%s)$end}" ;;
         *) exit 0 ;;
     esac
-    case "$IN" in *'"error":"rate_limit"'*|*'"error": "rate_limit"'*) ;; *) exit 0 ;; esac
-    sid=""; case "$IN" in *'"session_id":"'*) sid="${IN#*\"session_id\":\"}"; sid="$(safe "${sid%%\"*}" 40)";; esac
-    BODY="{\"source\":\"cloud-hook\",\"host\":\"$HOST\"${sid:+,\"session_id\":\"$sid\"},\"rate_limited\":true}"
 fi
 
 # ── throttle: stamp first, so concurrent sessions dedupe ──
-STAMP="$STATE/claude-ai-usage-post.$MODE.stamp"
-now="$(date +%s)"; prev=0
-[ -f "$STAMP" ] && read -r prev < "$STAMP" 2>/dev/null
-int "$prev" || prev=0
-[ $(( now - prev )) -ge "$MIN" ] || exit 0
-echo "$now" > "$STAMP" 2>/dev/null || true
+now="$(date +%s)"
+if [ "$MODE" != session ]; then
+    STAMP="$STATE/claude-ai-usage-post.$MODE.stamp"; prev=0
+    [ -f "$STAMP" ] && read -r prev < "$STAMP" 2>/dev/null
+    int "$prev" || prev=0
+    [ $(( now - prev )) -ge "$MIN" ] || exit 0
+    echo "$now" > "$STAMP" 2>/dev/null || true
+fi
 
 send() {
     command -v curl >/dev/null 2>&1 || return 0
