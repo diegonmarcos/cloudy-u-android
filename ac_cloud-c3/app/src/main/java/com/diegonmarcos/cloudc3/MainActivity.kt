@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity(),
                     else        -> null
                 }
                 // A page that MOVED (ui.aliases) or any declared page/section id opens in its tab.
-                val place = if (fragment == null) C3Nav.resolve(Declarations.nav, Declarations.aliases, page.substringAfter('/')) else null
+                val place = if (fragment == null) C3Nav.resolvePath(Declarations.nav, Declarations.aliases, page) else null
                 if (place != null) {
                     openPlace(place)
                 } else if (fragment != null) {

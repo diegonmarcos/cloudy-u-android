@@ -30,6 +30,19 @@ object C3Nav {
         return null
     }
 
+    /**
+     * #2219 a deep link's path `<section>/<page>` or, for a page nested in the tree, `<section>/<parent>/.../<page>` (page:network/net_health/vpn_health): the LAST segment is the page,
+     * looked up in the named section first (the same id may be declared once per section), then wherever [resolve] finds it. A path of one segment is an id.
+     */
+    fun resolvePath(nav: NavDecl, aliases: Declarations.Aliases, path: String?): Target? {
+        val segs = path?.split('/')?.filter { it.isNotBlank() }.orEmpty()
+        if (segs.isEmpty()) return null
+        val leaf = segs.last()
+        val sec = segs.first().takeIf { segs.size > 1 }
+        if (sec != null && nav.section(sec)?.allPages()?.any { it.id == leaf } == true) return Target(sec, leaf)
+        return resolve(nav, aliases, leaf)
+    }
+
     /** The page the app opens on: a restored place that still resolves, else ui.default_section (Home). */
     fun start(nav: NavDecl, aliases: Declarations.Aliases, restored: String? = null): Target? =
         resolve(nav, aliases, restored) ?: nav.default()?.let { Target(it.id) }

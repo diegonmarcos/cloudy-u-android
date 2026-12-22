@@ -45,6 +45,18 @@ class C3NavTest {
     }
 
     @Test
+    fun `a deep link path resolves by its last segment, nested pages included (#2219)`() {
+        assertEquals(Target("network", "vpn_health"), C3Nav.resolvePath(nav, aliases, "network/net_health/vpn_health"))
+        assertEquals(Target("network", "vpn_health"), C3Nav.resolvePath(nav, aliases, "network/vpn_health"))
+        assertEquals(Target("network", "net_hub"), C3Nav.resolvePath(nav, aliases, "network/net/net_hub"))
+        assertEquals("a wrong section still finds the page where it lives", Target("network", "vpn_health"), C3Nav.resolvePath(nav, aliases, "ops/ops_health/vpn_health"))
+        assertEquals(Target("containers", "all_table"), C3Nav.resolvePath(nav, aliases, "projects/all_table"))
+        assertEquals(Target("network"), C3Nav.resolvePath(nav, aliases, "network"))
+        assertNull(C3Nav.resolvePath(nav, aliases, "network/net_health/nothing_here"))
+        assertNull(C3Nav.resolvePath(nav, aliases, ""))
+    }
+
+    @Test
     fun `the old ids keep working through ui_aliases`() {
         assertEquals("#2219 Containers is the hidden Apps section (hosted by Obsv > Health): its id is a section, not an alias", Target("containers"), C3Nav.resolve(nav, aliases, "containers"))
         assertEquals("#2171 Topology is a section of its own again", Target("topology"), C3Nav.resolve(nav, aliases, "topology"))
