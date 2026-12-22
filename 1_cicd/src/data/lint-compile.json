@@ -143,7 +143,20 @@
     "task": ":app:compileDebugKotlin"
    }
   },
-  "proving": {}
+  "proving": {
+   "ac_cloud-drive": {
+    "env": {
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android",
+      "armv7-linux-androideabi",
+      "x86_64-linux-android"
+     ],
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+    },
+    "task": ":app:compileDebugKotlin"
+   }
+  }
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
