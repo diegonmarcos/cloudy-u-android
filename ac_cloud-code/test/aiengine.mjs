@@ -165,7 +165,8 @@ out(bj.modules["libs:ai-engine"]?.dir === "../ab_cloud-libs-shared/libs/ai-engin
 const lib = "../ab_cloud-libs-shared/libs/ai-engine";
 const aidl = read(`${lib}/src/main/aidl/com/diegonmarcos/superapp/aiengine/IAiEngine.aidl`);
 const order = [...aidl.matchAll(/^\s*(?:int|String\[\]|String|void)\s+(\w+)\(/gm)].map((m) => m[1]);
-out(JSON.stringify(order) === JSON.stringify(["version", "providers", "models", "chat", "cancel", "usage"]), `the AIDL method order (the wire format) is version, providers, models, chat, cancel, usage (${order.join(", ")})`);
+// #2217 A3 v2 APPENDS the local model API after usage(); the v1 six keep their transaction codes (only ever append).
+out(JSON.stringify(order) === JSON.stringify(["version", "providers", "models", "chat", "cancel", "usage", "specialists", "route", "routeFd", "install", "uninstall"]), `the AIDL method order (the wire format) is v1 version, providers, models, chat, cancel, usage, then v2 specialists, route, routeFd, install, uninstall (${order.join(", ")})`);
 const cb = read(`${lib}/src/main/aidl/com/diegonmarcos/superapp/aiengine/IAiEngineCallback.aidl`);
 out(/oneway interface IAiEngineCallback/.test(cb) && JSON.stringify([...cb.matchAll(/^\s*void\s+(\w+)\(/gm)].map((m) => m[1])) === JSON.stringify(["onChunk", "onDone", "onError"]), "the callback is oneway: onChunk, onDone, onError");
 const lmf = read(`${lib}/src/main/AndroidManifest.xml`);
