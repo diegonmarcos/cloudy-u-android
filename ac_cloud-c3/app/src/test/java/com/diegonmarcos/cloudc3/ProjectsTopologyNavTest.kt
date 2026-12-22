@@ -90,7 +90,7 @@ class ProjectsTopologyNavTest {
             }
             val p = have[if (what == "Projects") moved(id) else id]
             assertNotNull("$what page $id is gone", p)
-            val svcDoc = what == "Projects" && o["label"]!!.jsonPrimitive.content == "Docs" && id.startsWith("svc_") && have.containsKey(id.removeSuffix("_docs"))
+            val svcDoc = what == "Projects" && o["label"]!!.jsonPrimitive.content == "Docs" && id.endsWith("_docs") && (id.startsWith("svc_") || id.contains("_svc_")) && have.containsKey(id.removeSuffix("_docs"))
             if (!svcDoc) {
                 assertEquals("$what $id label", o["label"]!!.jsonPrimitive.content, p!!.label)
                 assertEquals("$what $id icon", o["icon"]!!.jsonPrimitive.content, p.icon)
