@@ -61,7 +61,7 @@ object MeshDecl {
     private fun JsonObject.int(k: String, d: Int = 0): Int = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.toDoubleOrNull()?.toInt() ?: d
     private fun JsonObject.bool(k: String): Boolean = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content == "true"
     private fun JsonObject.arr(k: String): List<JsonObject> = (this[k] as? JsonArray).orEmpty().map { it as JsonObject }
-    private fun JsonObject.strs(k: String): List<String> = (this[k] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }
+    private fun JsonObject.strs(k: String): List<String> = (this[k] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.content ?: it.toString() }  // getString coerced an object to its JSON text (ports_public may hold objects)
 
     /** The wg-mesh/v1 snapshot. A name missing from a node or a transport throws, as getString did. */
     fun mesh(): Mesh {
