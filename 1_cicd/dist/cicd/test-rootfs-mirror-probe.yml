@@ -39,6 +39,10 @@ jobs:
         app: [ac_cloud-termux, ac_cloud-nix-on-droid]
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Test → the guard's cases and mutants
         run: bash 1_cicd/src/scripts/test/rootfs-published-guard.test.sh
       - name: Probe → the live companion, downloaded as the mirror step does, judged as a mirrored lib
