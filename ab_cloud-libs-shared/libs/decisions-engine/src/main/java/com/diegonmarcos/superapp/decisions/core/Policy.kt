@@ -86,6 +86,9 @@ class Policy private constructor(
     /** #1801 the relay block (decisions.json::relay); null when it is absent or does not validate ([relayProblem] says why). */
     val relay: RelayPolicy? = null,
     val relayProblem: String? = null,
+    /** #2217 the gateway for the engine's own decisions (decisions.json::gateway); null when absent or invalid. */
+    val gateway: GatewayRules? = null,
+    val gatewayProblem: String? = null,
 ) {
     companion object {
         /** #1799 2: the image method. #1801 3: relay and keys (the engine holds the provider key). #2217 4: a relay use names
@@ -130,12 +133,15 @@ class Policy private constructor(
             val image = imageBlock?.let { runCatching { ImagePolicy.parse(it, sensitive) } }
             // #1801 likewise a relay block that does not validate serves no relay use.
             val relay = d.optJSONObject("relay")?.let { runCatching { RelayPolicy.parse(it, sensitive) } }
+            // #2217 and a gateway block that does not validate leaves the engine on its direct call.
+            val gateway = d.optJSONObject("gateway")?.let { runCatching { GatewayRules.parse(it) } }
             return Policy(
                 endpoint, model, provider, timeout, budget, suppress, breaker, redact,
                 d.optJSONArray("consent_setters").strings().toSet(), sensitive,
                 d.optInt("cache_max", 128), d.optInt("journal_max", 500), uses, rejected,
                 image?.getOrNull(), image?.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
                 relay?.getOrNull(), relay?.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
+                gateway?.getOrNull(), gateway?.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
             )
         }
 

@@ -226,6 +226,12 @@
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
+   "path": "ab_cloud-libs-shared/libs/decisions-engine/src/main/java/com/diegonmarcos/superapp/decisions/core/Gateway.kt",
+   "class": "mention",
+   "app": "Cloud-Lib-Decisions-Engine",
+   "transport": "#2217 keyless transport to the C3 ML Routing gateway (implements EngineKeyedHttp so Decisions.post sends no token); it never reaches openrouter.ai"
+  },
+  {
    "path": "ab_cloud-libs-shared/libs/decisions-engine/src/test/java/com/diegonmarcos/superapp/decisions/engine/DispatcherTest.kt",
    "class": "reference",
    "app": "ab_cloud-libs-shared",

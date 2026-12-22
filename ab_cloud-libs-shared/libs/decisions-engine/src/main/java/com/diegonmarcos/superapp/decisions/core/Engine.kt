@@ -76,13 +76,32 @@ class Engine(
         if (env.batterySaver() && policy.suppress.batterySaver) return refuse(app, name, use, "battery_saver")
         if (!breaker.allow()) return refuse(app, name, use, "breaker_open")
         val key0 = token()
-        if (key0.isNullOrBlank()) return refuse(app, name, use, "no_key")
+        val gw = policy.gateway
+        // #2217 with a gateway the call can be served keyless, so a missing key is decided only if it falls through.
+        if (gw == null && key0.isNullOrBlank()) return refuse(app, name, use, "no_key")
         ledger.admit(app, name, use.maxCallsPerHour)?.let { return refuse(app, name, use, it.wire) }
         val t0 = clock()
-        val d = Decisions.post(policy.endpoint, policy.timeoutMs, http, key0, policy.model, cleaned.state ?: JSONObject.NULL, questions!!, clock)
+        val state = cleaned.state ?: JSONObject.NULL
+        var provider = policy.provider
+        var tried: String? = null
+        var viaGateway: com.diegonmarcos.superapp.decisions.Decision? = null
+        var gatewayVerdict: String? = null
+        if (gw != null) {
+            val gh = GatewayHttp(http, gw.service, name)
+            val dg = Decisions.post(gw.endpoint, policy.timeoutMs, gh, null, policy.model, state, questions!!, clock)
+            val et = gh.errorType
+            when {
+                gh.transportFailed -> tried = "c3ml:network"
+                et != null && et in gw.fallThrough -> tried = "c3ml:$et"
+                else -> { viaGateway = dg; provider = "c3ml"; gatewayVerdict = et }
+            }
+            if (viaGateway == null && key0.isNullOrBlank()) return refuse(app, name, use, "no_key")
+        }
+        val d = viaGateway ?: Decisions.post(policy.endpoint, policy.timeoutMs, http, key0, policy.model, state, questions!!, clock)
         val latency = clock() - t0
         if (!d.ok) {
-            breaker.failure()
+            // A gateway's typed refusal (blocked_pii, a bad request) is its verdict, not a broken upstream.
+            if (gatewayVerdict == null) breaker.failure()
             return refuse(app, name, use, if (d.status == 0) "network" else "http", latency)
         }
         ledger.charge(d.cost)
@@ -97,7 +116,8 @@ class Engine(
         for (id in results.keys()) scores.put(id, results.getJSONObject(id).getDouble("p"))
         journal.record(app, name, "answered", JSONObject().put("class", use.cls.wire).put("latency_ms", latency)
             .put("cost", d.cost ?: JSONObject.NULL).put("scores", scores).put("call", call).put("picks", picks(results))
-            .put("masked", cleaned.masked).put("dropped", cleaned.dropped))
+            .put("masked", cleaned.masked).put("dropped", cleaned.dropped).put("provider", provider)
+            .also { if (tried != null) it.put("tried", tried) })
         return held(app, use, call) ?: answered(use, results, false, call)
     }
 
