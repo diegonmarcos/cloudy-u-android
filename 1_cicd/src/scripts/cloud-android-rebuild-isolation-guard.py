@@ -12,6 +12,9 @@ Two checks, both against the SOURCE workflows (1_cicd/src/cicd):
            its WORK_DIR, its fork/source engine script, its explicit_inputs, or a
            static lib it compiles. An engine lib, a shared
            manifest or another app's dir in a push list is a violation.
+           #2216: a hand-written wasm page (<app>/web on the shared fleet-ui composite) compiles exactly the src/commonMain of
+           ab_cloud-libs-shared/web/web.json::libs (page_closure, read from that one declaration): it may watch those and no other lib,
+           and it must watch every one of them.
   DYNAMIC  for a change set (--commit SHA | --range A..B | --files F... |
            --scenarios FILE), cloud_android_ci_fanout's predicted rebuild set must
            hold: every predicted app owns a changed path; every predicted lib APK
@@ -23,7 +26,7 @@ USAGE  cloud-android-rebuild-isolation-guard.py [--root R] [--wf DIR] static
        cloud-android-rebuild-isolation-guard.py [--root R] [--wf DIR] (--commit SHA | --range A..B | --files F... | --scenarios FILE)
 EXIT   0 isolated - 1 violation(s) - 2 usage
 """
-import fnmatch, glob, json, os, re, subprocess, sys
+import fnmatch, functools, glob, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -63,9 +66,34 @@ def static_owners(root, wf_dir):
     return own
 
 
+WEB_SHARED = "ab_cloud-libs-shared/web"
+
+
+@functools.lru_cache(maxsize=None)
+def page_closure(root, app):
+    """#2216 the libs a hand-written wasm page compiles, read from its ONE declaration: an <app>/web gradle root that includes the shared web
+    root and depends on its fleet-ui composite compiles the src/commonMain of every lib ab_cloud-libs-shared/web/web.json::libs names
+    (fleet-ui/build.gradle.kts adds each). None for anything that is not such a page (an app with its own module map is judged by it)."""
+    g, s = os.path.join(root, app, "build.gradle.kts"), os.path.join(root, app, "settings.gradle.kts")
+    fu = os.path.join(root, WEB_SHARED, "fleet-ui", "build.gradle.kts")
+    if not (os.path.isfile(g) and os.path.isfile(s) and os.path.isfile(fu)):
+        return None
+    if "com.diegonmarcos.fleet:fleet-ui" not in open(g).read() or WEB_SHARED not in open(s).read():
+        return None
+    ui = open(fu).read()
+    if "../web.json" not in ui or "src/commonMain/kotlin" not in ui:
+        return None   # fleet-ui no longer compiles the web.json list: no closure can be derived, the generic rule applies
+    return frozenset(json.load(open(os.path.join(root, WEB_SHARED, "web.json"))).get("libs") or [])
+
+
 def owns(root, iso, owners, app, name, f):
     if f == app or f.startswith(app + "/"):
         return True
+    pc = page_closure(root, app)
+    if pc is not None:
+        pm = re.match(re.escape(LIBS) + r"/([\w-]+)/src/commonMain(?:/|$)", f)
+        if pm:
+            return pm.group(1) in pc
     if any(f == e or f == e.rstrip("*").rstrip("/") or f.startswith(e.rstrip("*").rstrip("/") + "/")
            for e in iso.get("explicit_inputs", {}).get(app, [])):
         return True
@@ -109,6 +137,10 @@ def static_check(root, wf_dir):
                    else "a shared manifest/data file" if is_manifest(root, p)
                    else "a path another owner holds")
             bad.append(f"{name}: watches {p} -- {why}; an app ships on its own dir only (defer it: hashed, not watched)")
+        # #2216 ...and a page watches EVERY lib it compiles: a lib of its closure that starts no rebuild leaves the published page trailing it
+        for lib in sorted(page_closure(root, app) or ()):
+            if not (kind == "paths" and fan.fires(kind, pats, [f"{LIBS}/{lib}/src/commonMain/x.kt"])):
+                bad.append(f"{name}: compiles {LIBS}/{lib}/src/commonMain (web.json through fleet-ui) but does not watch it -- the page would trail that lib")
     return bad
 
 

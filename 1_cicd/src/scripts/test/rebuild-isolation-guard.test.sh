@@ -32,6 +32,31 @@ red "an app watching a static lib it does not compile"            ship-cloud-new
 red "an app watching another app's dir"                           ship-cloud-news.yml   "ac_cloud-mail/**"                           static
 red "predicted rebuild of an app that owns no changed path (another app's dir edit fans to ship-cloud-myterminal.yml)" ship-cloud-myterminal.yml "ab_cloud-terminal-store/**" --files ab_cloud-terminal-store/x.kt
 
+# #2216 a hand-written wasm page compiles exactly web.json::libs through fleet-ui (page_closure): it may watch no lib outside that
+# closure, and it must watch every lib inside it.
+page() {  # page <label> <python edit of the workflow text t> <expect: red|green>
+    local d; d="$(mktemp -d)"; cp -r 1_cicd/src/cicd/. "$d/"
+    python3 - "$d/ship-cloud-shopping-wasm.yml" "$2" <<'PY'
+import sys
+p, code = sys.argv[1:3]; t = open(p).read(); exec(code); open(p, "w").write(t)
+PY
+    if python3 "$G" --wf "$d" static >/dev/null 2>&1; then r=green; else r=red; fi
+    [ "$r" = "$3" ] && ok "$1 is $3" || fail "$1 is $r, want $3"
+    rm -rf "$d"
+}
+grep -q '"ab_cloud-libs-shared/libs/updater/src/commonMain/\*\*"' 1_cicd/src/cicd/ship-cloud-shopping-wasm.yml || fail "ship-cloud-shopping-wasm.yml no longer watches a web.json lib to mutate"
+page "a page watching a lib outside its fleet-ui closure (perms)" 't = t.replace("    paths:\n", "    paths:\n      - \"ab_cloud-libs-shared/libs/perms/src/commonMain/**\"\n", 1)' red
+page "a page that stops watching a lib of its closure (updater)" 't = "\n".join(l for l in t.split("\n") if "libs/updater/src/commonMain" not in l)' red
+page "a page watching a closure lib its APK does not compile (updater, Shopping)" 'pass' green
+python3 - <<'PY' && ok "the page closure is web.json::libs, read through fleet-ui's declaration" || fail "page_closure does not follow fleet-ui"
+import importlib.util, json, os
+spec = importlib.util.spec_from_file_location("g", "1_cicd/src/scripts/cloud-android-rebuild-isolation-guard.py"); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+root = os.getcwd()
+want = set(json.load(open("ab_cloud-libs-shared/web/web.json"))["libs"])
+assert g.page_closure(root, "ac_cloud-shopping/web") == want, g.page_closure(root, "ac_cloud-shopping/web")
+assert g.page_closure(root, "ac_cloud-shopping") is None
+PY
+
 # #1783: the manifest rule is enforced where the manifest lies inside a watched lib dir
 # #1566 made fleet-config.json a served private dataset, so no manifest is tracked inside libs/ any more; the rule is
 # proven against a scratch index that tracks one (info-only, empty blob), never against a file in the real tree.
