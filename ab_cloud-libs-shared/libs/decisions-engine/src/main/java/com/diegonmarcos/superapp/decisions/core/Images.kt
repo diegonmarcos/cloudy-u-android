@@ -20,6 +20,8 @@ data class ImageUseDecl(
     val consentRequired: Boolean,
     val content: String,
     val apps: Set<String>,
+    /** #2217 the C3 ML Routing gateway service this use is attributed to (X-C3-Service); null = no gateway, today's keyed call. */
+    val service: String? = null,
 ) {
     /** The consent book keys a grant by app and use name; this is the view of the use it reads. */
     fun asUse(): UseDecl = UseDecl(name, enabled, 1.0, emptySet(), UseClass.USER_FACING, 0, maxCallsPerHour, consentRequired, content, apps)
@@ -43,6 +45,9 @@ class ImagePolicy private constructor(
     val breaker: BreakerRules,
     val uses: Map<String, ImageUseDecl>,
     val rejected: Map<String, String>,
+    /** #2217 image.gateway: asked first for every use that names a service; null when absent or invalid ([gatewayProblem]). */
+    val gateway: ImageGateway? = null,
+    val gatewayProblem: String? = null,
 ) {
     companion object {
         fun parse(d: JSONObject, sensitive: Set<String>): ImagePolicy {
@@ -71,7 +76,12 @@ class ImagePolicy private constructor(
                 val problem = if (u == null) "is not an object" else check(u, sensitive)
                 if (problem != null) rejected[name] = problem else uses[name] = decl(name, u!!)
             }
-            return ImagePolicy(endpoint, timeout, maxIn, maxOut, maxPrompt, model, budget, suppress, breaker, uses, rejected)
+            // #2217 a gateway block that does not validate leaves every image use on its direct call.
+            val gateway = d.optJSONObject("gateway")?.let { runCatching { ImageGateway.parse(it) } }
+            return ImagePolicy(
+                endpoint, timeout, maxIn, maxOut, maxPrompt, model, budget, suppress, breaker, uses, rejected,
+                gateway?.getOrNull(), gateway?.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName },
+            )
         }
 
         private fun check(u: JSONObject, sensitive: Set<String>): String? {
@@ -80,6 +90,8 @@ class ImagePolicy private constructor(
             val consent = u.optString("consent", "required")
             if (consent != "required" && consent != "implicit") return "consent must be required or implicit"
             if (consent == "implicit" && u.optString("content") in sensitive) return "content ${u.optString("content")} always needs consent: required"
+            val service = u.optString("service")
+            if (service.isNotEmpty() && !SERVICE_ID.matches(service)) return "service $service is not a gateway service id"
             return null
         }
 
@@ -90,12 +102,33 @@ class ImagePolicy private constructor(
             consentRequired = u.optString("consent", "required") == "required",
             content = u.optString("content"),
             apps = u.optJSONArray("apps").strings().toSet(),
+            service = u.optString("service").ifEmpty { null },
         )
+
+        private val SERVICE_ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 
         private fun JSONObject.pos(key: String): Double {
             val v = optDouble(key, Double.NaN)
             require(v > 0.0) { "image.$key must be a positive number" }
             return v
+        }
+    }
+}
+
+/**
+ * #2217 decisions.json::image.gateway, the C3 ML Routing gateway for image uses: [endpoint] is its chat-completions route
+ * on the mesh (keyless, http allowed on a mesh name only, like decisions.json::gateway). A use that names a `service` is
+ * sent there first with X-C3-Service; after a transport failure or one of [fallThrough] the engine makes today's keyed
+ * call to image.endpoint. Any other gateway answer, a refusal included (blocked_media, model_not_allowed), is the answer.
+ */
+data class ImageGateway(val endpoint: String, val fallThrough: Set<String>) {
+    companion object {
+        fun parse(g: JSONObject): ImageGateway {
+            val endpoint = g.optString("endpoint")
+            require(RelayProvider.addressOk(endpoint, RelayProvider.AUTH_NONE)) { "image.gateway.endpoint must be https or http on a mesh name" }
+            val fall = g.optJSONArray("fall_through").strings().toSet()
+            require(fall.isNotEmpty()) { "image.gateway.fall_through is empty" }
+            return ImageGateway(endpoint, fall)
         }
     }
 }
@@ -180,6 +213,7 @@ class ImageAnswer(val answer: JSONObject, val image: ByteArray?)
  *   offline / metered / battery_saver                                            the phone's state
  *   breaker_open                                                                  after repeated server or network failures
  *   no_key                                                                        the Account token, read in THIS process
+ *                                                                                 (#2217 with a gateway: only when it falls through)
  *   over_budget / app_quota / rate_limited                                        the image ledger (its own, not the decisions')
  *   network / http / empty / output_too_large                                     the call itself
  *
@@ -229,16 +263,37 @@ class ImageEngine(
         if (env.batterySaver() && p.suppress.batterySaver) return refuse(app, name, "battery_saver")
         if (!breaker.allow()) return refuse(app, name, "breaker_open")
         val key = token()
-        if (key.isNullOrBlank()) return refuse(app, name, "no_key")
+        // #2217 a use with a gateway service can be served keyless, so a missing key is decided only if the gateway falls through.
+        val gw = p.gateway?.takeIf { use.service != null }
+        if (gw == null && key.isNullOrBlank()) return refuse(app, name, "no_key")
         ledger.admit(app, name, use.maxCallsPerHour)?.let { return refuse(app, name, it.wire) }
         val t0 = clock()
-        val result = runCatching { http.send(p.endpoint, key, ImageWire.body(model, prompt, input), p.timeoutMs) }
+        val body = ImageWire.body(model, prompt, input)
+        var provider = PROVIDER_DIRECT
+        var tried: String? = null
+        var viaGateway: ImageWire.Result? = null
+        var gatewayVerdict = false
+        if (gw != null) {
+            val gh = GatewayHttp(http, use.service!!, name)
+            val r = runCatching { gh.send(gw.endpoint, null, body, p.timeoutMs) }
+                .fold({ ImageWire.parse(it.code, it.body) }, { ImageWire.transport(it) })
+            val et = gh.errorType
+            when {
+                gh.transportFailed -> tried = "c3ml:network"
+                et != null && et in gw.fallThrough -> tried = "c3ml:$et"
+                else -> { viaGateway = r; provider = PROVIDER_GATEWAY; gatewayVerdict = et != null }
+            }
+            if (viaGateway == null && key.isNullOrBlank()) return refuse(app, name, "no_key", extra = JSONObject().put("tried", tried))
+        }
+        val result = viaGateway ?: runCatching { http.send(p.endpoint, key, body, p.timeoutMs) }
             .fold({ ImageWire.parse(it.code, it.body) }, { ImageWire.transport(it) })
         val latency = clock() - t0
-        val sizes = JSONObject().put("model", model).put("bytes_in", input.size).put("latency_ms", latency)
+        val sizes = JSONObject().put("model", model).put("bytes_in", input.size).put("latency_ms", latency).put("provider", provider)
+        tried?.let { sizes.put("tried", it) }
         return when (result) {
             is ImageWire.Result.Failure -> {
-                if (result.kind == ImageWire.Kind.SERVER || result.kind == ImageWire.Kind.OFFLINE) breaker.failure()
+                // A gateway's typed refusal (blocked_media, a bad request) is its verdict, not a broken upstream.
+                if (!gatewayVerdict && (result.kind == ImageWire.Kind.SERVER || result.kind == ImageWire.Kind.OFFLINE)) breaker.failure()
                 val reason = when (result.kind) {
                     ImageWire.Kind.OFFLINE -> "network"
                     ImageWire.Kind.EMPTY -> "empty"
@@ -254,7 +309,7 @@ class ImageEngine(
                     .put("bytes_out", result.bytes.size).put("cost", result.cost ?: JSONObject.NULL))
                 ImageAnswer(
                     JSONObject().put("ok", true).put("use", name).put("mime", result.mime).put("bytes", result.bytes.size)
-                        .put("cost", result.cost ?: JSONObject.NULL).put("latency_ms", latency),
+                        .put("cost", result.cost ?: JSONObject.NULL).put("latency_ms", latency).put("provider", provider),
                     result.bytes,
                 )
             }
@@ -266,11 +321,13 @@ class ImageEngine(
         val p = policy ?: return JSONObject().put("served", false)
         val uses = JSONObject()
         for ((n, u) in p.uses) {
-            uses.put(n, JSONObject().put("enabled", u.enabled).put("allowed_for_app", app in u.apps).put("consent", consent.granted(app, u.asUse())))
+            uses.put(n, JSONObject().put("enabled", u.enabled).put("allowed_for_app", app in u.apps).put("consent", consent.granted(app, u.asUse()))
+                .put("gateway", p.gateway != null && u.service != null))
         }
         return JSONObject().put("served", true).put("breaker_open", breaker!!.isOpen())
             .put("spent_today_usd", ledger!!.spentToday()).put("daily_usd_cap", p.budget.dailyUsdCap)
             .put("uses", uses).put("rejected", JSONArray(p.rejected.keys.toList()))
+            .also { o -> p.gatewayProblem?.let { o.put("gateway_problem", it) } }
     }
 
     private fun refuse(
@@ -286,5 +343,8 @@ class ImageEngine(
 
     private companion object {
         const val KIND = "image"
+        /** The provider a call went to, as the journal and the answer name it (the relay's provider ids). */
+        const val PROVIDER_GATEWAY = "c3ml"
+        const val PROVIDER_DIRECT = "openrouter"
     }
 }

@@ -33,8 +33,21 @@ class ImageEngineTest {
         val tokens = ArrayList<String?>()
         val urls = ArrayList<String>()
         val timeouts = ArrayList<Int>()
+        val headers = ArrayList<Map<String, String>>()
         var reply: () -> Http.Response = { Http.Response(200, imageOk()) }
         var throwing: Exception? = null
+        /** #2217 the gateway's side: answers every call to [GW] (null = it plays the direct endpoint's [reply]). */
+        var gateway: (() -> Http.Response)? = null
+        var gatewayThrowing: Exception? = null
+        override fun sendWith(url: String, token: String?, body: String?, timeoutMs: Int, headers: Map<String, String>): Http.Response {
+            this.headers.add(headers)
+            if (url == GW) {
+                urls.add(url); tokens.add(token); timeouts.add(timeoutMs); bodies.add(JSONObject(body!!))
+                gatewayThrowing?.let { throw it }
+                return (gateway ?: reply)()
+            }
+            return send(url, token, body, timeoutMs)
+        }
         override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response {
             urls.add(url); tokens.add(token); timeouts.add(timeoutMs)
             bodies.add(JSONObject(body!!))
@@ -478,5 +491,110 @@ class ImageEngineTest {
         assertTrue(img.suppress.offline)
         assertEquals(4, Policy.CONTRACT)
         assertEquals(Policy.CONTRACT, Fixtures.realManifest().getInt("contract"))
+    }
+
+    // ── #2217 the C3 ML Routing gateway first, the keyed call as the way back ───────────────
+
+    private fun gwBlock(service: String? = "canvas-enhance", tweak: (JSONObject) -> Unit = {}) = block { d ->
+        val img = d.getJSONObject("image")
+        img.put("gateway", JSONObject().put("endpoint", GW).put("fall_through", org.json.JSONArray(FALL)))
+        service?.let { img.getJSONObject("uses").getJSONObject("enh").put("service", it) }
+        tweak(img)
+    }
+
+    private fun gwErr(type: String) = JSONObject().put("error", JSONObject().put("type", type).put("message", type)).toString()
+
+    @Test fun aUseWithAServiceGoesToTheGatewayFirstKeylessAndAttributedAndItsPictureIsTheAnswer() {
+        val rig = ImgRig(gwBlock())
+        rig.http.gateway = { Http.Response(200, imageOk()) }
+        val a = rig.run()
+        assertTrue(a.answer.toString(), a.answer.getBoolean("ok"))
+        assertArrayEquals(out, a.image)
+        assertEquals("c3ml", a.answer.getString("provider"))
+        assertEquals(listOf(GW), rig.http.urls)
+        assertNull("no key to the gateway", rig.http.tokens.single())
+        assertEquals("canvas-enhance", rig.http.headers.single()["X-C3-Service"])
+        assertEquals("enh", rig.http.headers.single()["X-C3-Purpose"])
+        assertEquals("c3ml", rig.lastLine().getString("provider"))
+        assertFalse(rig.lastLine().has("tried"))
+        assertFalse(rig.sink.lines.joinToString("\n").contains(Fixtures.TOKEN))
+    }
+
+    @Test fun everyDeclaredFallThroughAndATransportFailureReachTheKeyedCallAndTheJournalSaysWhatWasTried() {
+        for (t in FALL + "network") {
+            val rig = ImgRig(gwBlock())
+            if (t == "network") rig.http.gatewayThrowing = UnknownHostException("c3-ml-routing-api") else rig.http.gateway = { Http.Response(402, gwErr(t)) }
+            val a = rig.run()
+            assertTrue(t, a.answer.getBoolean("ok"))
+            assertEquals(t, "openrouter", a.answer.getString("provider"))
+            assertEquals(t, listOf(GW, "https://example.test/chat"), rig.http.urls)
+            assertEquals(t, Fixtures.TOKEN, rig.http.tokens[1])
+            assertEquals(t, "c3ml:$t", rig.lastLine().getString("tried"))
+            assertEquals(t, "openrouter", rig.lastLine().getString("provider"))
+        }
+    }
+
+    @Test fun aGatewayRefusalIsTheAnswerNeverTheKeyedCallAndItDoesNotTripTheBreaker() {
+        for (t in listOf("blocked_media", "model_not_allowed", "bad_request", "unknown_service")) {
+            val rig = ImgRig(gwBlock())
+            rig.http.gateway = { Http.Response(422, gwErr(t)) }
+            repeat(2) { assertFalse(t, rig.run().answer.getBoolean("ok")) }
+            assertEquals(t, List(2) { GW }, rig.http.urls)
+            assertEquals(t, "http", rig.lastLine().getString("reason"))
+            assertEquals(t, "c3ml", rig.lastLine().getString("provider"))
+            assertFalse(t, rig.breaker!!.isOpen())
+        }
+    }
+
+    @Test fun withNoKeyTheGatewayStillAnswersAndOnlyAFallThroughIsNoKey() {
+        val rig = ImgRig(gwBlock(), token = null)
+        rig.http.gateway = { Http.Response(200, imageOk()) }
+        assertTrue(rig.run().answer.getBoolean("ok"))
+        rig.http.gateway = { Http.Response(402, gwErr("over_budget")) }
+        assertEquals("no_key", reason(rig.run()))
+        assertEquals("c3ml:over_budget", rig.lastLine().getString("tried"))
+        assertEquals(listOf(GW, GW), rig.http.urls)
+    }
+
+    @Test fun aUseWithoutAServiceOrAnInvalidGatewayBlockKeepsTodaysKeyedCall() {
+        val noService = ImgRig(gwBlock(service = null))
+        assertTrue(noService.run().answer.getBoolean("ok"))
+        assertEquals(listOf("https://example.test/chat"), noService.http.urls)
+        assertEquals("no_key", reason(ImgRig(gwBlock(service = null), token = null).run()))
+        for ((tweak, why) in listOf<Pair<(JSONObject) -> Unit, String>>(
+            { i: JSONObject -> i.getJSONObject("gateway").put("endpoint", "http://example.test/v1/chat/completions") } to "image.gateway.endpoint must be https or http on a mesh name",
+            { i: JSONObject -> i.getJSONObject("gateway").put("fall_through", org.json.JSONArray()) } to "image.gateway.fall_through is empty",
+        )) {
+            val p = Policy.parse(gwBlock(tweak = tweak)).image!!
+            assertNull(p.gateway)
+            assertEquals(why, p.gatewayProblem)
+            val rig = ImgRig(gwBlock(tweak = tweak))
+            assertTrue(rig.run().answer.getBoolean("ok"))
+            assertEquals(listOf("https://example.test/chat"), rig.http.urls)
+        }
+        val bad = Policy.parse(gwBlock(service = "Canvas Enhance")).image!!
+        assertEquals("service Canvas Enhance is not a gateway service id", bad.rejected["enh"])
+    }
+
+    @Test fun theStatusSaysWhichUsesTheGatewayServes() {
+        val s = ImgRig(gwBlock()).engine.status(Fixtures.APP)
+        assertTrue(s.getJSONObject("uses").getJSONObject("enh").getBoolean("gateway"))
+        assertFalse(s.getJSONObject("uses").getJSONObject("priv").getBoolean("gateway"))
+        assertFalse(ImgRig().engine.status(Fixtures.APP).getJSONObject("uses").getJSONObject("enh").getBoolean("gateway"))
+    }
+
+    @Test fun theShippedDeclarationSendsTheCanvasEnhancerToTheGatewayFirstAsCanvasEnhance() {
+        val img = Policy.parse(Fixtures.realManifest()).image!!
+        assertNull(img.gatewayProblem)
+        val gw = img.gateway!!
+        assertEquals("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/chat/completions", gw.endpoint)
+        assertTrue(gw.fallThrough.containsAll(listOf("switched_off", "over_budget")))
+        assertFalse(gw.fallThrough.any { it in setOf("blocked_pii", "blocked_media", "model_not_allowed") })
+        assertEquals("canvas-enhance", img.uses.getValue("canvas_enhance").service)
+    }
+
+    private companion object {
+        const val GW = "http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/chat/completions"
+        val FALL = listOf("switched_off", "over_budget", "lane_busy", "no_key", "auth_unavailable", "no_kek")
     }
 }
