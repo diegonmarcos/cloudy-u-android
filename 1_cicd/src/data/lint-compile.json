@@ -174,7 +174,8 @@
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
-  "ac_cloud-matrix": 15
+  "ac_cloud-matrix": 15,
+  "ac_cloud-chat": 15
  },
  "compile_pending": {
   "android": [
@@ -243,5 +244,12 @@
    "ship-cloud-canvas-wasm.yml",
    "ship-cloud-kg-store-wasm.yml"
   ]
+ },
+ "compile_timeout_review": {
+  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes.",
+  "ac_cloud-chat": {
+   "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
+   "warm_seconds": []
+  }
  }
 }

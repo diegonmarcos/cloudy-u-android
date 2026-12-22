@@ -35,7 +35,7 @@ jobs:
     name: "compile before build: ${{ matrix.app }}"
     runs-on: ubuntu-latest
     # 8-minute cap for every app; the one declared override is in lint-compile.json::compile_timeout_minutes (pinned by the parity test)
-    timeout-minutes: ${{ fromJSON('{"ac_cloud-matrix":15}')[matrix.app] || 8 }}
+    timeout-minutes: ${{ fromJSON('{"ac_cloud-chat":15,"ac_cloud-matrix":15}')[matrix.app] || 8 }}
     strategy:
       fail-fast: false
       matrix:
