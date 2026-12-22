@@ -2,7 +2,8 @@
 /* #1980 evaluate inside a Cloud Me page WebView over Chrome DevTools (adb forward tcp:PORT localabstract:webview_devtools_remote_<pid>).
  * Usage: webview-eval-1980.js PORT URL_MATCH (count | fullscroll | scrollto FRACTION | pageinfo | collections)
  *   URL_MATCH: a regular expression the page URL must match (the WebView of the page under test).
- *   count     -> JSON {url, total, broken, pending, placeholders, videoAsImg, scrollHeight}
+ *   count     -> JSON {url, total, broken, pending, placeholders, placeholdersDeclaredDead, videoAsImg, scrollHeight}
+ *                placeholders = swaps to the inline placeholder of an image whose source the page DATA does not declare dead (#1980 thumb_status dead-*): an undeclared swap fails the walk
  *                broken = [...document.images].filter(i=>i.complete&&i.naturalWidth===0).length   (the done-criterion)
  *                pending = images not yet loaded (!complete with a source)
  *                pendingVisible = pending images that are RENDERED (checkVisibility: no display:none / hidden ancestor): after a full
@@ -11,13 +12,15 @@
  *   scrollto  -> scrollTo(fraction of the scroll height), prints the scroll offset
  * Exit 2 when no target matches. Node 22 global WebSocket and fetch, no dependencies. */
 const [port, match, cmd, arg] = process.argv.slice(2);
-const COUNT = `(() => { const im = [...document.images]; return JSON.stringify({ url: location.href, total: im.length,
+const COUNT = `(() => { const DEAD = new Set(); (function w(o, d) { if (!o || typeof o !== 'object' || d > 12) return; if (typeof o.thumb_status === 'string' && o.thumb_status.indexOf('dead') === 0 && o.thumbnail) DEAD.add(o.thumbnail); for (const k in o) w(o[k], d + 1); })(window.PORTAL_DATA, 0);
+  const im = [...document.images]; return JSON.stringify({ url: location.href, total: im.length,
   broken: im.filter(i => i.complete && i.naturalWidth === 0).length,
   pending: im.filter(i => !i.complete && (i.currentSrc || i.getAttribute('src'))).length,
   pendingVisible: im.filter(i => !i.complete && (i.currentSrc || i.getAttribute('src')) && (i.checkVisibility ? i.checkVisibility({ visibilityProperty: true }) : i.offsetParent !== null)).length,
   pendingVisibleSample: im.filter(i => !i.complete && (i.currentSrc || i.getAttribute('src')) && (i.checkVisibility ? i.checkVisibility({ visibilityProperty: true }) : i.offsetParent !== null)).slice(0, 5).map(i => (i.currentSrc || i.getAttribute('src')).slice(-80) + ' loading=' + i.loading + ' box=' + Math.round(i.getBoundingClientRect().width) + 'x' + Math.round(i.getBoundingClientRect().height) + ' doc=' + Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) + ' sy=' + Math.round(window.scrollY) + ' ih=' + window.innerHeight + ' at=' + Math.round(i.getBoundingClientRect().left) + ',' + Math.round(i.getBoundingClientRect().top) + ' ' + (() => { const o = []; for (let e = i.parentElement; e && o.length < 4; e = e.parentElement) { const c = getComputedStyle(e); o.push(e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : '') + '[ox=' + c.overflowX + ',sw=' + e.scrollWidth + '/' + e.clientWidth + ',disp=' + c.display + ']'); } return o.join('<'); })()),
-  placeholders: im.filter(i => i.getAttribute('data-fb') === 'done').length,
-  placeholderSample: im.filter(i => i.getAttribute('data-fb') === 'done').slice(0, 5).map(i => (i.getAttribute('data-orig-src') || i.getAttribute('data-src') || i.getAttribute('src') || '').slice(0, 160) + ' alt=' + (i.alt || '').slice(0, 40)),
+  placeholders: im.filter(i => i.getAttribute('data-fb') === 'done' && !DEAD.has(i.getAttribute('data-fb-src'))).length,
+  placeholdersDeclaredDead: im.filter(i => i.getAttribute('data-fb') === 'done' && DEAD.has(i.getAttribute('data-fb-src'))).length,
+  placeholderSample: im.filter(i => i.getAttribute('data-fb') === 'done' && !DEAD.has(i.getAttribute('data-fb-src'))).slice(0, 5).map(i => (i.getAttribute('data-fb-src') || i.getAttribute('data-orig-src') || i.getAttribute('src') || '').slice(0, 160) + ' alt=' + (i.alt || '').slice(0, 40)),
   videoAsImg: im.filter(i => /\\.(mp4|webm|mov)(\\?|$)/i.test(i.currentSrc || i.src)).length,
   scrollHeight: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) }); })()`;
 const SCROLL = `(async () => { let scs = [], scAt = -1; const sc = (n) => { if (n - scAt >= 8 || scAt < 0) { scs = [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); scAt = n; } return scs; };

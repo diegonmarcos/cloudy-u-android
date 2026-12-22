@@ -1,0 +1,23 @@
+# #1980 monthly re-probe of the mySocials thumbnails declared dead (thumb_status dead-* in the page data): one that answers 200 again is reported red so its
+# declaration gets removed; one that is still dead stays declared. Reads the LIVE data files of the page. Dispatch also runs it.
+name: me-dead-thumbs-probe-1980
+on:
+  schedule:
+    - cron: '17 5 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: me-dead-thumbs-probe-1980
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ac_cloud-me
+      - name: Re-probe the declared-dead thumbnails (200 = alive again = red; unreachable = red, inconclusive)
+        run: bash ac_cloud-me/test/probe-dead-thumbs-1980.sh
