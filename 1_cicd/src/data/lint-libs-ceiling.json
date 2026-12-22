@@ -1,3 +1,13 @@
 {
- "_doc": "#2208 P1c: the issue count of each shared lib's checked-in Android Lint baseline (lint-baselines/libs/<lib>.xml). Written by lint-libs-gen.yml; it only shrinks."
+ "_doc": "#2208 P1c: the issue count of each shared lib's checked-in Android Lint baseline (lint-baselines/libs/<lib>.xml). Written by lint-libs-gen.yml; it only shrinks.",
+ "analytics": 0,
+ "core": 0,
+ "crash": 0,
+ "devtools": 0,
+ "fleet-endpoints": 0,
+ "fleet-endpoints-android": 0,
+ "fleet-notify": 0,
+ "fleetconfig-model": 0,
+ "perms": 0,
+ "updater": 0
 }
