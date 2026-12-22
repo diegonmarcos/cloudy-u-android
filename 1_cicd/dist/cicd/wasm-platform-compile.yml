@@ -193,7 +193,9 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf shots/build/outputs/roborazzi
-          gradle --no-daemon :shots:testDebugUnitTest
+          # clean first: a file moved between two source directories of a module is a rename the Kotlin incremental cache of the main
+          # render does not follow (a fresh checkout, as every ship has, compiles from nothing)
+          gradle --no-daemon clean :shots:testDebugUnitTest
           mkdir -p "$RUNNER_TEMP/shots/patch" && cp -r shots/build/outputs/roborazzi/. "$RUNNER_TEMP/shots/patch/"
       - name: Every screenshot is byte-identical
         run: |
