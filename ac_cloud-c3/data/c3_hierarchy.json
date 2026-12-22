@@ -109,7 +109,8 @@
        "label": "AI",
        "api": [
         "/ai/usage",
-        "/ai/usage/*"
+        "/ai/usage/*",
+        "/agents/sessions"
        ],
        "mcp": []
       },
@@ -3132,6 +3133,48 @@
    "id": "stores",
    "label": "Stores",
    "children": [
+    {
+     "id": "tickets",
+     "label": "Tickets",
+     "children": [
+      {
+       "id": "stores_tickets_open",
+       "label": "Open",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_tickets_all",
+       "label": "All",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "agents",
+     "label": "Agents",
+     "children": [
+      {
+       "id": "stores_agents_active",
+       "label": "Active",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_agents_idle",
+       "label": "Idle",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_agents_history",
+       "label": "History",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
     {
      "id": "workflows",
      "label": "Pipeline",

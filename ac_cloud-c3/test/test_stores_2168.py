@@ -32,11 +32,13 @@ def text(p):
 
 
 WANT_GROUPS = [
+    ("tickets", "Tickets", [("stores_tickets_open", "Open"), ("stores_tickets_all", "All")]),   # #2219
+    ("agents", "Agents", [("stores_agents_active", "Active"), ("stores_agents_idle", "Idle"), ("stores_agents_history", "History")]),   # #2219
     ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
     ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),
     ("deployments", "Deploys", [("stores_deployments", "Deploys"), ("stores_drift", "Drift")]),
 ]
-BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt"]
+BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt", "StoresFeeds.kt"]
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow", "FilterChips(", "ViewerSwitch(", "TabLayout")
 DELETED = ("stores_workflow_apps", "stores_home", "stores_agents")
 # #2208 pages that left Stores, and where their content is one tap away (section, page); their ids are aliases to it
@@ -232,13 +234,13 @@ def main():
     m_bj(lambda s, c: s.__setitem__("nav_mode", "horizontal"), "nav", "the two-row mode is dropped")
     m_bj(lambda s, c: s["groups"].reverse(), "nav", "the top row order changes")
     m_bj(lambda s, c: s["groups"][0]["pages"].reverse(), "nav", "the second row order changes")
-    m_bj(lambda s, c: s["pages"][2].__setitem__("label", "Waiting"), "nav", "Queue is labelled Waiting")
+    m_bj(lambda s, c: next(q for q in s["pages"] if q["id"] == "stores_queues").__setitem__("label", "Waiting"), "nav", "Queue is labelled Waiting")
     m_bj(lambda s, c: s["pages"].append({"id": "stores_home", "label": "Home", "icon": "ic_home", "datasets": ["x"]}), "nav", "the deleted Home page is declared again")
-    m_bj(lambda s, c: s["pages"][0].__setitem__("pages", [{"id": "x", "label": "X"}]), "nav", "a page nests pages")
+    m_bj(lambda s, c: next(q for q in s["pages"] if q["id"] == "stores_commits").__setitem__("pages", [{"id": "x", "label": "X"}]), "nav", "a page nests pages")
     m_bj(lambda s, c: c["ui"]["aliases"]["pages"].pop("stores_home"), "alias", "the Home alias is dropped")
     m_bj(lambda s, c: c["ui"]["aliases"]["pages"].__setitem__("stores_agents", "stores/stores_commits"), "alias", "Agents aliases to the wrong page")
-    m_bj(lambda s, c: s["pages"][0].__setitem__("datasets", []), "parity", "Workflows drops its datasets")
-    m_bj(lambda s, c: s["pages"].__delitem__(7), "parity", "the Deployments page is dropped")
+    m_bj(lambda s, c: next(q for q in s["pages"] if q["id"] == "stores_commits").__setitem__("datasets", []), "parity", "Workflows drops its datasets")
+    m_bj(lambda s, c: s["pages"].remove(next(q for q in s["pages"] if q["id"] == "stores_deployments")), "parity", "the Deployments page is dropped")
     muts.append(("a field marker is removed from the boards", "parity", parity_problems(bj, before, allkt.replace('Section("Refusals"', 'Section("x"'))))
     muts.append(("FilterChips is planted in a board screen", "rows", source_problems({**srcs, "StoresBoardScreen.kt": srcs["StoresBoardScreen.kt"] + "\nval x = { FilterChips(a, b, c) {} }"}, dispatch)))
     muts.append(("NavBarTopSecondRow is planted in a board screen", "rows", source_problems({**srcs, "StoresBoardScreen.kt": srcs["StoresBoardScreen.kt"] + "\nval x = { NavBarTopSecondRow(p) }"}, dispatch)))

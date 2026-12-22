@@ -76,6 +76,12 @@ class StoresFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.storesPages
     override fun section() = Declarations.nav.section("stores")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
+        // #2219 Tickets (the Product Backlog index) and Agents (the sessions the usage beacon reported)
+        "stores_tickets_open" -> StoresBoardFragment.newInstance("tickets_open")
+        "stores_tickets_all" -> StoresBoardFragment.newInstance("tickets_all")
+        "stores_agents_active" -> StoresBoardFragment.newInstance("agents_active")
+        "stores_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")
+        "stores_agents_history" -> StoresBoardFragment.newInstance("agents_history")
         "stores_commits" -> StoresBoardFragment.newInstance("commits")
         "stores_workflows" -> StoresBoardFragment.newInstance("actions")   // #2208 Actions (the id stays: aliases and links)
         "stores_queues" -> StoresBoardFragment.newInstance("queues")

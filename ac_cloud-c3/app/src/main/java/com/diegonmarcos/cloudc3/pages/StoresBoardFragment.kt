@@ -96,6 +96,8 @@ class StoresBoardFragment : KitComposeFragment() {
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) } + StoresBoard.DEPLOYS
             "drift" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
+            "tickets_open", "tickets_all" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body)   // #2219 the manifest first, the shards it names after it
+            "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
             else -> emptyList()
         }
         val live = page in setOf("queues", "builds")
@@ -138,6 +140,8 @@ class StoresBoardFragment : KitComposeFragment() {
                 }
                 "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle(), flow.deployRepos)
                 "drift" -> StoresBoard.driftBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle())
+                "tickets_open", "tickets_all" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
+                "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
             }
         }
@@ -224,7 +228,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PAGE = "stores_page"
-        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift. */
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift, tickets_open, tickets_all, agents_active, agents_idle, agents_history. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }

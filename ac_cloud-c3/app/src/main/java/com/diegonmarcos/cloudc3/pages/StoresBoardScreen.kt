@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +63,7 @@ object StoresBoardTags {
     fun filter(state: String?) = "stores_filter_${state ?: "all"}"
     fun view(id: String) = "stores_view_$id"
     fun chip(id: String?) = "stores_chip_${id ?: "all"}"
+    const val SEARCH = "stores_search"
     fun row(id: String) = "stores_row_$id"
     fun dot(id: String) = "stores_dot_$id"
     fun group(name: String) = "stores_group_$name"
@@ -114,7 +118,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -144,6 +148,12 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         if (b.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
             CountPill("All groups", chip == null, StoresBoardTags.chip(null)) { onChip(null) }
             b.chips.forEach { (id, word) -> CountPill("$word ${b.chipCount(id)}", chip == id, StoresBoardTags.chip(id)) { onChip(if (chip == id) null else id) } }
+        }
+        // #2219 the search box (Tickets, Agents): every word must be in the row
+        if (b.searchable) Box(Modifier.fillMaxWidth().padding(top = KitStoreRow.tight).border(1.dp, p.hairline, shape).padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight)) {
+            if (query.isEmpty()) Text("Search", color = p.textSecondary, fontSize = KitStoreRow.caption)
+            BasicTextField(value = query, onValueChange = onQuery, singleLine = true, textStyle = TextStyle(color = p.textPrimary, fontSize = KitStoreRow.caption),
+                cursorBrush = SolidColor(p.accent), modifier = Modifier.fillMaxWidth().testTag(StoresBoardTags.SEARCH))
         }
     }
 }
@@ -247,13 +257,14 @@ fun StoresBoardScreen(
     var folded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var expanded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var view by remember(b.page) { mutableStateOf<String?>(null) }
+    var query by remember(b.page) { mutableStateOf("") }
     val regroup = b.views.isNotEmpty() && (view ?: b.views.first().first).let { it == "repo" || it == "host" }
     val groupKey = view ?: b.views.firstOrNull()?.first
-    val shown = remember(b.rows, filter, chip, regroup, groupKey) {
-        StoresBoard.grouped(StoresBoard.filter(b.rows, filter).filter { chip == null || it.meta["chip"] == chip }.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it })
+    val shown = remember(b.rows, filter, chip, regroup, groupKey, query) {
+        StoresBoard.grouped(StoresBoard.search(StoresBoard.filter(b.rows, filter), query).filter { chip == null || it.meta["chip"] == chip }.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it })
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it })
+        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it }, query, { query = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }

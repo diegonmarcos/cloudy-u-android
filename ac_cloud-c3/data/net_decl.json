@@ -1192,7 +1192,7 @@
      {
       "file": "cloudy-u-containers:infra-sec_caddy/dist/configs/Caddyfile",
       "needle": "forward_auth",
-      "line": 452,
+      "line": 456,
       "found": true
      }
     ],

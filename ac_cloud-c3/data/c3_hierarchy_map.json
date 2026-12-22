@@ -69,7 +69,8 @@
   "infra/apis/api_ai": {
    "api": [
     "/ai/usage",
-    "/ai/usage/*"
+    "/ai/usage/*",
+    "/agents/sessions"
    ],
    "mcp": []
   },
@@ -194,6 +195,11 @@
    "api": [],
    "mcp": []
   },
+  "stores/tickets/stores_tickets_open": {"api": [], "mcp": []},
+  "stores/tickets/stores_tickets_all": {"api": [], "mcp": []},
+  "stores/agents/stores_agents_active": {"api": [], "mcp": []},
+  "stores/agents/stores_agents_idle": {"api": [], "mcp": []},
+  "stores/agents/stores_agents_history": {"api": [], "mcp": []},
   "stores/workflows/stores_workflows": {
    "api": [
     "/workflows",

@@ -583,9 +583,9 @@ def _all(ps):
     for p in ps or []:
         yield p["id"]
         for q in _all(p.get("pages")): yield q
-_want = ["stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"]
+_want = ["stores_tickets_open", "stores_tickets_all", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"]
 _have = list(_all((secs.get("stores") or {}).get("pages")))
-if pids("stores") != _want: bad.append("Stores pages are %s, not the #2208 nine (nav shape: test_stores_2168.py)" % pids("stores"))
+if pids("stores") != _want: bad.append("Stores pages are %s, not the #2219 Tickets and Agents plus the #2208 nine (nav shape: test_stores_2168.py)" % pids("stores"))
 for _id in _want:
     if _id not in _have: bad.append("Stores page %s is not declared (#2168)" % _id)
 if "observ" in secs: bad.append("the observ section is merged into Ops and Stores (#1942)")

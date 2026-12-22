@@ -60,6 +60,8 @@ object StoresBoard {
         val foldable: Boolean = false,
         /** #2210 view modes (id, word): "repo" regroups the rows by meta["repo"] into one table per repo; the first is the default (rows as given). */
         val views: List<Pair<String, String>> = emptyList(),
+        /** #2219 a search box above the rows: a row is kept when every word of the query is in its meta["search"] (the title and reason when it has none). */
+        val searchable: Boolean = false,
     ) {
         fun count(state: String) = rows.count { it.state == state }
         fun chipCount(chip: String) = rows.count { it.meta["chip"] == chip }
@@ -101,6 +103,13 @@ object StoresBoard {
     fun dateTime(atS: Long?): String = ShipProgress.dateTime(atS)
 
     fun tone(h: H): Tone = when (h) { H.OK -> Tone.OK; H.WARN -> Tone.WARN; H.BAD -> Tone.BAD; else -> Tone.NONE }
+
+    /** #2219 the rows whose searchable text holds every word of [query] (case-insensitive); a blank query keeps all. */
+    fun search(rows: List<Row>, query: String): List<Row> {
+        val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (words.isEmpty()) return rows
+        return rows.filter { r -> val text = r.meta["search"] ?: (r.title + " " + r.reason).lowercase(); words.all { it in text } }
+    }
 
     /** The rows a state filter keeps; null = all. */
     fun filter(rows: List<Row>, state: String?): List<Row> = if (state == null) rows else rows.filter { it.state == state }
