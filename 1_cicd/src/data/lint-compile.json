@@ -194,7 +194,8 @@
   "android": [
    "ac_cloud-contacts",
    "ac_cloud-tasks",
-   "ac_cloud-wallet"
+   "ac_cloud-wallet",
+   "ac_cloud-news"
   ],
   "lint_version": "8.11.0"
  },
