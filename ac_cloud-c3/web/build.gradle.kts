@@ -78,6 +78,7 @@ val genDocs by tasks.registering {
             "MESH_JSON" to text("mesh.json"),
             "VPN_FRAMEWORK" to text("vpn_framework.json"),
             "ROUTING_DECL" to text("routing_decl.json"),
+            "NET_DECL" to text("net_decl.json"),
             "MESH_PEERS" to text("mesh_peers.json"),
             "CONTAINER_PROJECTS" to JsonOutput.toJson(plus(obj("container_projects.json"), mapOf("lifecycle" to obj("container_lifecycle.json")))),
             "REPOS_DECLARED" to text("repos_declared.json"),

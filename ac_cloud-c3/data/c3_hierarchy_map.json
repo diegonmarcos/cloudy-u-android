@@ -418,6 +418,14 @@
   "network/vpn/vpn_t1": {"api": [], "mcp": []},
   "network/vpn/vpn_t2": {"api": [], "mcp": []},
   "network/vpn/vpn_t3": {"api": [], "mcp": []},
+  "network/routing/rt_tls": {"api": [], "mcp": []},
+  "network/dns/dns_public": {"api": [], "mcp": []},
+  "network/dns/dns_private": {"api": [], "mcp": []},
+  "network/sso/sso_protocols": {"api": [], "mcp": []},
+  "network/sso/sso_factors": {"api": [], "mcp": []},
+  "network/sso/sso_tools": {"api": [], "mcp": []},
+  "network/sso/sso_products": {"api": [], "mcp": []},
+  "network/sso/sso_redis": {"api": [], "mcp": []},
   "network/vpn/vpn_peers": {
    "api": [],
    "mcp": []

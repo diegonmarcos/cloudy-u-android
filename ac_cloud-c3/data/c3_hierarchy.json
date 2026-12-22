@@ -340,6 +340,12 @@
        "mcp": []
       },
       {
+       "id": "rt_tls",
+       "label": "HTTPS/TLS",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "rt_caddy",
        "label": "Caddy",
        "api": [
@@ -356,11 +362,59 @@
      "label": "DNS",
      "children": [
       {
+       "id": "dns_public",
+       "label": "Public Layers",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "dns_private",
+       "label": "Private Layers",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "rt_dns",
        "label": "Hickory",
        "api": [
         "/cloud-data/dns-services"
        ],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "sso",
+     "label": "SSO",
+     "children": [
+      {
+       "id": "sso_protocols",
+       "label": "Protocols",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "sso_factors",
+       "label": "Factors",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "sso_tools",
+       "label": "Tools",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "sso_products",
+       "label": "Products",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "sso_redis",
+       "label": "Redis",
+       "api": [],
        "mcp": []
       }
      ]

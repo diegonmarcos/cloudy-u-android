@@ -2,7 +2,7 @@
 """#2167 Network is two rows (VPN, Routing) on the fleet's shared navbar, and nothing of the former pages is lost.
 
   N1 NAV SHAPE   ui.sections[network] declares `nav_mode: horizontal_two_rows` and its groups, in order (#2218): Home = ReadMe | Topo | Health, VPN = T0 | T1 | T2 | T3 | Peers | Keys,
-                 Reverse Proxy = Public Routes | Private Routes | Caddy, DNS = Hickory; the page list is exactly those pages (Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes);
+                 Reverse Proxy = Public Routes | Private Routes | HTTPS/TLS | Caddy, DNS = Public Layers | Private Layers | Hickory, SSO = Protocols | Factors | Tools | Products | Redis; the page list is exactly those pages (Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes);
                  there is no Probes, C3, DNS & Caddy, Public Auth or Public Open page and no Routing Topo page
   N2 NO CUSTOM ROWS  the Kotlin of the new pages draws no tab or page strip of its own (no NavBarTopSecondRow(s), PageTabs or TabRow outside PagedFragment)
   N3 ALIASES     every id of the baseline (test/fixtures/network-2167-before.json) is declared or resolves through ui.aliases.pages to a declared page; the six
@@ -32,8 +32,9 @@ def text(p):
 WANT_GROUPS = [
     ("home", "Home", [("net_readme", "ReadMe"), ("net", "Topo"), ("net_health", "Health")]),
     ("vpn", "VPN", [("vpn_t0", "T0 Underlay"), ("vpn_t1", "T1 Direct UDP"), ("vpn_t2", "T2 wstunnel"), ("vpn_t3", "T3 CF Zero Trust"), ("vpn_peers", "Peers"), ("vpn_keys", "Keys")]),
-    ("routing", "Reverse Proxy", [("rt_public", "Public Routes"), ("rt_private", "Private Routes"), ("rt_caddy", "Caddy")]),
-    ("dns", "DNS", [("rt_dns", "Hickory")]),
+    ("routing", "Reverse Proxy", [("rt_public", "Public Routes"), ("rt_private", "Private Routes"), ("rt_tls", "HTTPS/TLS"), ("rt_caddy", "Caddy")]),
+    ("dns", "DNS", [("dns_public", "Public Layers"), ("dns_private", "Private Layers"), ("rt_dns", "Hickory")]),
+    ("sso", "SSO", [("sso_protocols", "Protocols"), ("sso_factors", "Factors"), ("sso_tools", "Tools"), ("sso_products", "Products"), ("sso_redis", "Redis")]),
 ]
 # #2218 the nested pages: Home > Topo and Home > Health (the former VPN > Health, VPN > Tiers and Topo pages keep their ids)
 WANT_NESTED = {"net": ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"],
@@ -58,7 +59,7 @@ def nav_problems(bj):
         bad.append("N1 nav_mode is %r, not horizontal_two_rows" % net.get("nav_mode"))
     groups = net.get("groups", [])
     if [(g["id"], g["label"], g["pages"]) for g in groups] != [(i, l, [p for p, _ in ps]) for i, l, ps in WANT_GROUPS]:
-        bad.append("N1 the groups are not Home (ReadMe Topo Health), VPN (T0 T1 T2 T3 Peers Keys), Reverse Proxy (Public Routes Private Routes Caddy), DNS (Hickory)")
+        bad.append("N1 the groups are not Home (ReadMe Topo Health), VPN (T0 T1 T2 T3 Peers Keys), Reverse Proxy (Public Routes Private Routes HTTPS/TLS Caddy), DNS (Public Layers Private Layers Hickory), SSO (Protocols Factors Tools Products Redis)")
     top = {p["id"]: p for p in net["pages"]}
     if list(top) != [p for _, _, ps in WANT_GROUPS for p, _ in ps]:
         bad.append("N1 the flat page list is %s" % list(top))

@@ -144,6 +144,9 @@ class NetworkFragment : PagedFragment() {
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
         "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
         "net_readme" -> ReadmeFragment.newInstance("prj-unix-cloudy_readme")
+        // #2218 HTTPS/TLS, the DNS layers and SSO read data/net_decl.json (NetFragment)
+        "rt_tls" -> NetFragment.newInstance("tls")
+        "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis" -> NetFragment.newInstance(pageId)
         "rt_public" -> RoutingFragment.newInstance(RoutingModel.Kind.PUBLIC)
         "rt_private" -> RoutingFragment.newInstance(RoutingModel.Kind.PRIVATE)
         "rt_dns" -> RoutingFragment.newInstance(RoutingModel.Kind.DNS)
