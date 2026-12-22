@@ -155,7 +155,22 @@
     "task": ":app:compileDebugKotlin"
    }
   },
-  "proving": {}
+  "proving": {
+   "ac_cloud-chat": {
+    "dir": "android",
+    "env": {
+     "node": "20",
+     "sdk": "platform-tools"
+    },
+    "prepare": [
+     "npm ci --ignore-scripts",
+     "node_modules/.bin/patch-package",
+     "bash scripts/postinstall.sh"
+    ],
+    "args": "--configure-on-demand --configuration-cache",
+    "task": ":app:compileDebugKotlin"
+   }
+  }
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",

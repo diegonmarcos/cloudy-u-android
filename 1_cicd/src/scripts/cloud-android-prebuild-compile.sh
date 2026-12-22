@@ -66,6 +66,9 @@ if [ -n "$task" ]; then
 else
     set -- -I "$ROOT/1_cicd/src/gradle/lint-compile.init.gradle" "-DlintVariant=$variant" lintCompile
 fi
+# args: extra build-tool arguments of the declaration (e.g. --configure-on-demand --configuration-cache for a big React Native build)
+# shellcheck disable=SC2086
+[ -z "$xargs_" ] || set -- "$@" $xargs_
 echo "── compile [$APP]: $* ──"
 $BUILDTOOL --no-daemon --build-cache --console=plain "$@" || {
     echo "::error title=compile before build [$APP]::the compile failed: the long build would have failed too"
