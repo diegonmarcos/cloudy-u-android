@@ -29,7 +29,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.launch
 
 /** #2218 Test tags of the declared pages of Network: HTTPS/TLS, the DNS layers and SSO. */
-object NetTags {
+object NetDeclTags {
     const val TLS = "net_tls"
     const val TLS_RUN = "net_tls_run"
     const val DNS_PUBLIC = "net_dns_public"
@@ -42,7 +42,7 @@ object NetTags {
 }
 
 /** The live state of a declared container for these pages: one function over [TopologyModel.containerState], read against the shared `docker ps` reading. */
-internal object NetLive {
+internal object NetDeclLive {
     fun state(i: TopologyModel.Inputs, c: NetDecl.Ctr): Pair<TopologyModel.Health, String> {
         if (!c.declared) return TopologyModel.Health.NONE to "not declared in the fleet"
         val e = i.catalog.entries.firstOrNull { it.name == c.name } ?: return TopologyModel.Health.UNKNOWN to "no catalog entry"
@@ -104,21 +104,21 @@ private fun at(file: String, line: Int) = if (line > 0) "$file:$line" else file
 @Composable
 fun NetTlsScreen(decl: NetDecl.Decl, pub: List<RoutingModel.Row>, priv: List<RoutingModel.Row>, pubRes: Map<String, RoutingModel.Result>, privRes: Map<String, RoutingModel.Result>, running: Boolean, onRun: () -> Unit) {
     val p = LocalKitPalette.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NetTags.TLS)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NetDeclTags.TLS)) {
         Note("Declared in the Caddyfile and the Cloudflare terraform; the days left are read by the route probes (Run) and are as old as the last run.")
-        KitStoreCaption(if (running) "running..." else "Run the probes", color = p.accent, modifier = Modifier.padding(horizontal = KitStoreRow.padH).clickable(enabled = !running, onClick = onRun).testTag(NetTags.TLS_RUN))
+        KitStoreCaption(if (running) "running..." else "Run the probes", color = p.accent, modifier = Modifier.padding(horizontal = KitStoreRow.padH).clickable(enabled = !running, onClick = onRun).testTag(NetDeclTags.TLS_RUN))
         Head("Issuers (${decl.tls.issuers.size})")
-        decl.tls.issuers.forEach { Line(NetTags.row("tls", "issuer_" + it.scope), TopologyModel.Health.OK, "${it.scope}: ${it.issuer}", it.scope, it.applies, at(it.file, it.line)) }
+        decl.tls.issuers.forEach { Line(NetDeclTags.row("tls", "issuer_" + it.scope), TopologyModel.Health.OK, "${it.scope}: ${it.issuer}", it.scope, it.applies, at(it.file, it.line)) }
         Head("Edge (Cloudflare)")
-        decl.tls.edge.forEach { Line(NetTags.row("tls", "edge_" + it.label), TopologyModel.Health.OK, it.label, it.value, at(it.file, it.line)) }
-        Line(NetTags.row("tls", "hsts"), if (decl.tls.hsts) TopologyModel.Health.OK else TopologyModel.Health.UNKNOWN, "HSTS on the proxied names", if (decl.tls.hsts) "declared" else "not declared")
+        decl.tls.edge.forEach { Line(NetDeclTags.row("tls", "edge_" + it.label), TopologyModel.Health.OK, it.label, it.value, at(it.file, it.line)) }
+        Line(NetDeclTags.row("tls", "hsts"), if (decl.tls.hsts) TopologyModel.Health.OK else TopologyModel.Health.UNKNOWN, "HSTS on the proxied names", if (decl.tls.hsts) "declared" else "not declared")
         listOf("public" to (pub to pubRes), "private" to (priv to privRes)).forEach { (scope, rr) ->
             val issuer = decl.tls.issuers.firstOrNull { it.scope == scope }?.issuer.orEmpty()
             Head("Certificates by route, $scope (${rr.first.size})")
             rr.first.forEach { r ->
                 val d = rr.second[r.key]?.tlsDays
                 val h = when { d == null -> TopologyModel.Health.UNKNOWN; d < 0 -> TopologyModel.Health.BAD; d < 14 -> TopologyModel.Health.WARN; else -> TopologyModel.Health.OK }
-                Line(NetTags.row("tls", scope + "_" + r.key), h, r.host, RoutingModel.tlsText(d), "$scope | $issuer", r.url)
+                Line(NetDeclTags.row("tls", scope + "_" + r.key), h, r.host, RoutingModel.tlsText(d), "$scope | $issuer", r.url)
             }
         }
     }
@@ -131,7 +131,7 @@ fun NetLayersScreen(tag: String, layers: List<NetDecl.Layer>) {
         if (layers.isEmpty()) Note("The declaration (data/net_decl.json) lists no layer: run data/gen_net_decl.py.")
         layers.forEachIndexed { n, l ->
             Head("L${n + 1} ${l.label}: ${l.what}")
-            l.facts.forEach { f -> Line(NetTags.row(tag, l.id + "_" + f.label), TopologyModel.Health.OK, f.label, f.value, f.file) }
+            l.facts.forEach { f -> Line(NetDeclTags.row(tag, l.id + "_" + f.label), TopologyModel.Health.OK, f.label, f.value, f.file) }
         }
     }
 }
@@ -140,26 +140,26 @@ fun NetLayersScreen(tag: String, layers: List<NetDecl.Layer>) {
 @Composable
 fun NetSsoScreen(section: String, decl: NetDecl.Decl, inputs: TopologyModel.Inputs) {
     val entries = NetDecl.ssoSections(decl).firstOrNull { it.first == section }?.second.orEmpty()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NetTags.sso(section))) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NetDeclTags.sso(section))) {
         if (entries.isEmpty()) Note("The declaration lists nothing for this section: run data/gen_net_decl.py.")
         if (section == "factors") {
             Head("Policy (${decl.sso.source})")
-            decl.sso.policy.forEach { f -> Line(NetTags.row("sso_policy", f.label), TopologyModel.Health.OK, f.label, f.value, at(f.file, f.line)) }
+            decl.sso.policy.forEach { f -> Line(NetDeclTags.row("sso_policy", f.label), TopologyModel.Health.OK, f.label, f.value, at(f.file, f.line)) }
         }
         entries.forEach { e ->
-            val (h, word) = NetLive.entry(inputs, e)
+            val (h, word) = NetDeclLive.entry(inputs, e)
             Head(e.label)
-            Line(NetTags.row(section, e.id), h, e.label, word, e.what, if (e.enforced.isNotBlank()) "enforced: ${e.enforced}" else "", if (e.issuer.isNotBlank()) "issuer: ${e.issuer}" else "")
+            Line(NetDeclTags.row(section, e.id), h, e.label, word, e.what, if (e.enforced.isNotBlank()) "enforced: ${e.enforced}" else "", if (e.issuer.isNotBlank()) "issuer: ${e.issuer}" else "")
             e.containers.forEach { c ->
-                val (ch, text) = NetLive.state(inputs, c)
-                Line(NetTags.row(section, e.id + "_" + c.name), ch, c.name, if (c.declared) text.take(40) else "not in the fleet", if (c.declared) "${c.host} | ${c.image}" else "")
+                val (ch, text) = NetDeclLive.state(inputs, c)
+                Line(NetDeclTags.row(section, e.id + "_" + c.name), ch, c.name, if (c.declared) text.take(40) else "not in the fleet", if (c.declared) "${c.host} | ${c.image}" else "")
             }
-            e.facts.forEach { f -> Line(NetTags.row(section, e.id + "_" + f.label), TopologyModel.Health.OK, f.label, f.value, at(f.file, f.line)) }
-            e.evidence.forEach { v -> Line(NetTags.row(section, e.id + "_ev_" + v.needle), if (v.found) TopologyModel.Health.OK else TopologyModel.Health.BAD, "declared at", if (v.found) "found" else "NOT FOUND", at(v.file, v.line), v.needle) }
+            e.facts.forEach { f -> Line(NetDeclTags.row(section, e.id + "_" + f.label), TopologyModel.Health.OK, f.label, f.value, at(f.file, f.line)) }
+            e.evidence.forEach { v -> Line(NetDeclTags.row(section, e.id + "_ev_" + v.needle), if (v.found) TopologyModel.Health.OK else TopologyModel.Health.BAD, "declared at", if (v.found) "found" else "NOT FOUND", at(v.file, v.line), v.needle) }
             if (e.clients.isNotEmpty()) {
                 Head("Clients of ${e.label} (${e.clients.size})")
                 e.clients.forEach { c ->
-                    Line(NetTags.row(section, e.id + "_client_" + c.id), if (c.enabled) TopologyModel.Health.OK else TopologyModel.Health.NONE, c.name, if (c.enabled) c.policy.ifBlank { "default" } else "disabled",
+                    Line(NetDeclTags.row(section, e.id + "_client_" + c.id), if (c.enabled) TopologyModel.Health.OK else TopologyModel.Health.NONE, c.name, if (c.enabled) c.policy.ifBlank { "default" } else "disabled",
                         "${c.id} | scopes ${c.scopes.joinToString(" ")} | pkce ${c.pkce.ifBlank { "-" }}", c.redirects.joinToString(", "), if (c.secretVar.isNotBlank()) "secret ${c.secretVar}" else "")
                 }
             }
@@ -193,8 +193,8 @@ class NetFragment : KitComposeFragment() {
                     scope.launch { ps.run(pub, SystemRoutingIo); vs.run(priv, SystemRoutingIo) }
                 }
             }
-            "dns_public" -> NetLayersScreen(NetTags.DNS_PUBLIC, decl.publicLayers)
-            "dns_private" -> NetLayersScreen(NetTags.DNS_PRIVATE, decl.privateLayers)
+            "dns_public" -> NetLayersScreen(NetDeclTags.DNS_PUBLIC, decl.publicLayers)
+            "dns_private" -> NetLayersScreen(NetDeclTags.DNS_PRIVATE, decl.privateLayers)
             else -> NetSsoScreen(page.removePrefix("sso_"), decl, TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), liveState.live, Declarations.topology))
         }
     }
