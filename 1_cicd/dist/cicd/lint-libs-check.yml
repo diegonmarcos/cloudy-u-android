@@ -47,7 +47,7 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: The root app's build environment
         id: root
-        run: echo "app=$(jq -r '.lintlibs.root' 1_cicd/src/data/lint-compile.json)" >> "$GITHUB_OUTPUT"
+        run: echo "app=$(jq -r --arg b "${{ matrix.batch }}" '.lintlibs.batches[$b].root' 1_cicd/src/data/lint-compile.json)" >> "$GITHUB_OUTPUT"
       - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
         uses: ./.github/actions/android-compile-env
         with:

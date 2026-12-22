@@ -2,7 +2,7 @@
 # cloud-android-prebuild-lint-libs <batch> [--generate] -- #2208 P1c: Android Lint of the SHARED LIBS (ab_cloud-libs-shared/libs), which no
 # ship gates: an application's lintDebug reads the libraries' models only, never their analysis. One checked-in, shrink-only baseline per
 # lib (1_cicd/src/data/lint-baselines/libs/<lib>.xml) and one issue-count ceiling per lib (1_cicd/src/data/lint-libs-ceiling.json).
-# Declaration: 1_cicd/src/data/lint-compile.json::lintlibs {root: an app whose module graph includes the libs, batches: {name: [libs]}}.
+# Declaration: 1_cicd/src/data/lint-compile.json::lintlibs.batches {name: {root: an app whose module graph includes the libs, libs: [..]}}.
 #   (default)    every lib of the batch must pass lintDebug (an issue outside its baseline fails) and its baseline count must equal its ceiling
 #   --generate   write the baselines (-Dlint.baselines.continue=true) and print `LIBCEILING <lib> <n>` for lint-libs-gen.yml
 # Runs in the android-compile-env environment of the root app. The init script's libs mode (LINT_LIBS_BASELINE_DIR, LINT_LIBS) keeps
@@ -13,8 +13,8 @@ MODE="${2:-}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATA="$ROOT/1_cicd/src/data/lint-compile.json"
 CEIL="$ROOT/1_cicd/src/data/lint-libs-ceiling.json"
-APP="$(jq -r '.lintlibs.root' "$DATA")"
-LIBS="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b] // [] | join(" ")' "$DATA")"
+APP="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b].root // empty' "$DATA")"
+LIBS="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b].libs // [] | join(" ")' "$DATA")"
 [ -n "$LIBS" ] || { echo "::error::lintlibs.batches has no batch $BATCH"; exit 1; }
 # only Android LIBRARIES have a lintDebug (a pure-JVM Kotlin lib is skipped, said out loud)
 ALIBS=""
