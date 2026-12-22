@@ -9,6 +9,8 @@ name: "Test → the wasm foundation (android-shim, libs:platform, generated web 
 #   4. libs:platform compiles as an Android library (its Android twins and AndroidAppPlatform, over libs:core, web-core, location-client), as a
 #      consumer app will compile it
 #   5. (#2216 L1) Cloud Shopping compiles with the nav libs (ui-nav-bars, bottomnav, ui-icons) and their unit tests pass: the consumer view of a lib move
+#   6. (probe only) the shared-lib screenshot baseline (ab_cloud-libs-shared/ui-baseline, Roborazzi) is rendered on main and on main + the patch, and
+#      every PNG must be byte-identical: a lib batch that moves files between source sets changes no pixel of the APK chrome
 # PROBE (main only, no branch): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (a path no ship watches; `git diff -M`, optionally
 # gzip + base64 as <name>.patch.gz.b64). Both jobs apply it on top of main in the runner before anything runs and commit nothing back, so a lib batch
 # is compiled on both targets before the ONE push that ships it. wip-patch-guard.yml fails when a wip patch is older than 7 days.
@@ -152,3 +154,65 @@ jobs:
           set -euo pipefail
           sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-shopping
           cd ac_cloud-shopping && gradle --no-daemon --build-cache --console=plain :libs:ui-icons:testDebugUnitTest :libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest
+
+  ui-baseline:
+    name: "The shared-lib screenshots are unchanged by the probe patch (Roborazzi, main vs main + patch)"
+    if: ${{ inputs.patch_path != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Render the baseline on main
+        working-directory: ab_cloud-libs-shared/ui-baseline
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :shots:testDebugUnitTest
+          mkdir -p "$RUNNER_TEMP/shots/main" && cp -r shots/build/outputs/roborazzi/. "$RUNNER_TEMP/shots/main/"
+      - name: Apply the probe patch (nothing is committed back)
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: |
+          set -euo pipefail
+          case "$PATCH_PATH" in 1_cicd/src/data/wip/*) ;; *) echo "::error::patch_path must sit under 1_cicd/src/data/wip/"; exit 1;; esac
+          case "$PATCH_PATH" in
+            *.gz.b64) base64 -d "$PATCH_PATH" | gunzip > "$RUNNER_TEMP/probe.patch" ;;
+            *) cp "$PATCH_PATH" "$RUNNER_TEMP/probe.patch" ;;
+          esac
+          git apply --whitespace=nowarn "$RUNNER_TEMP/probe.patch"
+      - name: Render the baseline on main + the patch
+        working-directory: ab_cloud-libs-shared/ui-baseline
+        run: |
+          set -euo pipefail
+          rm -rf shots/build/outputs/roborazzi
+          gradle --no-daemon :shots:testDebugUnitTest
+          mkdir -p "$RUNNER_TEMP/shots/patch" && cp -r shots/build/outputs/roborazzi/. "$RUNNER_TEMP/shots/patch/"
+      - name: Every screenshot is byte-identical
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/shots"
+          n=0; bad=0
+          for f in $(cd main && find . -name '*.png' | sort); do
+            n=$((n + 1))
+            if [ ! -f "patch/$f" ]; then echo "::error::$f is missing with the patch"; bad=$((bad + 1)); continue; fi
+            cmp -s "main/$f" "patch/$f" || { echo "::error::$f differs with the patch"; bad=$((bad + 1)); }
+          done
+          extra=$(cd patch && find . -name '*.png' | sort | while read -r f; do [ -f "../main/$f" ] || echo "$f"; done)
+          [ -z "$extra" ] || { echo "::error::new screenshots with the patch: $extra"; bad=$((bad + 1)); }
+          [ "$n" -gt 0 ] || { echo "::error::no screenshot was rendered on main"; exit 1; }
+          echo "ui-baseline: $n screenshot(s) compared, $bad difference(s)"
+          [ "$bad" -eq 0 ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-baseline-main-vs-patch
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn

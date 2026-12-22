@@ -1,3 +1,81 @@
+diff --git a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+index 61b1e633c8..65e98cd489 100644
+--- a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
++++ b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+@@ -10,6 +10,12 @@ so one file serves both targets -- which only works while it names nothing Andro
+ Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baselines). Checks:
+   W1  no forbidden reference in any commonMain source or web-root source (comments and string
+       literals are not code: a KDoc that says `android.util.Log` is fine)
++      #2216 S3 (T2 moves unchanged): in a LIB's src/commonMain three names are what every wasm root provides, so they are not forbidden there:
++        - `import X` of a name the android-shim declares (wasm-migration.json::shim_allowed, its cap; any other android.* / java.* / org.json
++          name, and every fully qualified use, stays forbidden: a device API goes behind a platform twin)
++        - `R.<type>` when the lib has src/main/res (the generated root, and fleet-ui's libgen, write that lib's R from it)
++        - `BuildConfig` when the file imports the lib's OWN <namespace>.BuildConfig and every buildConfigField of the lib's gradle is derived by
++          ab_cloud-libs-shared/web/web-root/buildconfig.json (the generator writes the lib's BuildConfig from the same inputs)
+   W2  RATCHET: the non-blank Kotlin lines under each lib's src/commonMain, in total and per lib,
+       equal the baseline. Fewer = code moved back to Android only (a regression); more = progress
+       that must be written into the baseline in the same commit, so it cannot slide back.
+@@ -59,6 +65,27 @@ def lines_of(path):
+ 
+ 
+ W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim", "ab_cloud-libs-shared/web/web-root")
++BUILDCONFIG_CATALOGUE = "ab_cloud-libs-shared/web/web-root/buildconfig.json"
++NAMESPACE = re.compile(r"""^\s*namespace\s*(?:=\s*)?['"]([\w.]+)['"]""", re.M)
++BC_FIELD = re.compile(r"""buildConfigField\s*\(?\s*['"]\w+['"]\s*,\s*['"](\w+)['"]""")
++
++
++def lib_allowances(root, lib, shim):
++    """(allowed import names, R allowed, own BuildConfig import or None) of a lib's src/commonMain (#2216 S3)."""
++    d = os.path.join(root, LIBS, lib)
++    g = os.path.join(d, "build.gradle")
++    text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
++    text_nc = re.sub(r"(?m)^\s*//.*$", "", text)
++    ns = NAMESPACE.search(text_nc)
++    bc = None
++    if ns:
++        cat = {}
++        cp = os.path.join(root, BUILDCONFIG_CATALOGUE)
++        if os.path.isfile(cp):
++            cat = json.load(open(cp)).get("fields") or {}
++        if all(f in cat for f in BC_FIELD.findall(text_nc)):
++            bc = ns.group(1) + ".BuildConfig"
++    return shim, os.path.isdir(os.path.join(d, "src/main/res")), bc
+ 
+ 
+ def generated_root_libs(root):
+@@ -106,15 +133,30 @@ def main(root):
+     roots = [(os.path.relpath(p, root), p) for p in scan.values()]
+     for w in web_roots(root):
+         roots.append((os.path.relpath(w, root), w))
++    shim = set(plan.get("shim_allowed") or [])
++    lib_of = {os.path.relpath(cm, root): lib for lib, cm in scan.items()}
+     for label, base in roots:
++        allow = lib_allowances(root, lib_of[label], shim) if label in lib_of else None
+         for f in kotlin_files(base):
+             if os.path.relpath(f, root).startswith(W1_EXEMPT):
+                 continue
+             body = code(open(f, encoding="utf-8", errors="replace").read())
++            own_bc = bool(allow and allow[2] and re.search(r"^import %s$" % re.escape(allow[2]), body, re.M))
+             for n, line in enumerate(body.split("\n"), 1):
++                if allow:
++                    imp = re.match(r"^\s*import\s+([\w.]+)\s*$", line)
++                    if imp and imp.group(1) in allow[0]:
++                        continue
++                    if own_bc and imp and imp.group(1) == allow[2]:
++                        continue
+                 for name, rx in forbidden:
+-                    if rx.search(line):
+-                        fail("W1", "%s:%d references %s -- wasm code cannot name Android" % (os.path.relpath(f, root), n, name))
++                    if not rx.search(line):
++                        continue
++                    if allow and name == "R.<resource>" and allow[1] and not re.search(r"\bandroid\.R\.", line):
++                        continue
++                    if allow and name == "BuildConfig" and own_bc:
++                        continue
++                    fail("W1", "%s:%d references %s -- wasm code cannot name Android" % (os.path.relpath(f, root), n, name))
+ 
+     total = 0
+     for lib, cm in sorted(scan.items()):
 diff --git a/1_cicd/src/scripts/cloud-android-web-root.py b/1_cicd/src/scripts/cloud-android-web-root.py
 index 3118be006d..1814a323b8 100644
 --- a/1_cicd/src/scripts/cloud-android-web-root.py
@@ -392,6 +470,51 @@ index 0000000000..96fe0f4dc5
 +    if obj is None:
 +        return ""
 +    return base64.b64encode(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).decode()
+diff --git a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+index 4b44aa68b3..8f401c6995 100755
+--- a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
++++ b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+@@ -73,7 +73,8 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
+ if [ "$rc" -eq 0 ]; then ok "the unbroken synthetic fleet passes, prose naming android.* included ($(tail -1 <<<"$out"))"
+ else fail "the unbroken synthetic fleet is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+ 
+-mutate "an android import in a lib's commonMain"  "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import android.util.Log\nimport androidx.compose.ui.Modifier')" "W1 $KT"
++mutate "an android import in a lib's commonMain"  "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import android.os.PowerManager\nimport androidx.compose.ui.Modifier')" "W1 $KT"
++mutate "a fully qualified shim name in commonMain (only an import is a T2 name)" "$KT" "s+='\nval l = android.util.Log.d(\"a\", \"b\")\n'" "W1 $KT"
+ mutate "an androidx.fragment import"              "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import androidx.fragment.app.Fragment\nimport androidx.compose.ui.Modifier')" "androidx.(activity|fragment|core|lifecycle|navigation|appcompat)"
+ mutate "an android import in bottomnav's commonMain" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import android.os.PowerManager\nimport androidx.compose.ui.Modifier')" "W1 $KT2"
+ mutate "a resource id in bottomnav's commonMain"  "$KT2" "s+='\nval r = R.dimen.bottom_nav_pill_inset\n'" "R.<resource>"
+@@ -85,6 +86,30 @@ mutate "a resource id in commonMain"              "$KT" "s+='\nval r = R.string.
+ mutate "android in the wasm web root"             "ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt" "s+='\nval c: android.content.Context? = null\n'" "W1 ac_cloud-fix/web"
+ mutate "commonMain lines go DOWN"                 "$KT" "s=s.replace('const val DIALOG_DISMISS: String = \"kit:dialog:dismiss\"\n','')" "W2 ui-kit"
+ mutate "commonMain lines go UP unrecorded"        "$KT" "s+='\nval extra = 1\n'" "raise baseline.libs.ui-kit"
++# #2216 S3: what every wasm root provides is not forbidden in a LIB's commonMain (a T2 file moves unchanged); each green case is proven green
++green() {  # <label> <file> <python-edit-of-s>
++    stage; [ -n "${4:-}" ] && eval "$4"
++    python3 -c "import re,json,sys; p=sys.argv[1]; s=open(p).read(); $3; open(p,'w').write(s)" "$T/$2"
++    python3 - "$T" <<'PY'
++import json, os, re, sys
++t = sys.argv[1]; d = json.load(open(os.path.join(t, "1_cicd/src/data/wasm-migration.json")))
++tot = 0
++for lib in d["baseline"]["libs"]:
++    n = 0
++    for dp, _, fs in os.walk(os.path.join(t, "ab_cloud-libs-shared/libs", lib, "src/commonMain")):
++        n += sum(sum(1 for l in open(os.path.join(dp, f)) if l.strip()) for f in fs if f.endswith(".kt"))
++    d["baseline"]["libs"][lib] = n; tot += n
++d["baseline"]["total"] = tot
++json.dump(d, open(os.path.join(t, "1_cicd/src/data/wasm-migration.json"), "w"), indent=2)
++PY
++    out="$(python3 "$GUARD" "$T")"; rc=$?
++    if [ "$rc" -eq 0 ]; then ok "$1 stays green"; else fail "$1 went red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL | head -3; fi
++}
++green "an import of a shim name (android.content.Context, org.json.JSONObject) in a lib's commonMain" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import android.content.Context\nimport org.json.JSONObject\nimport androidx.compose.ui.Modifier')"
++green "R.<type> in a lib with src/main/res (the generated R)" "$KT2" "s+='\nval r = R.dimen.bottom_nav_pill_inset\n'" 'mkdir -p "$T/$LIB2/src/main/res/values"'
++green "the lib's OWN BuildConfig, imported, every field derived" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import com.diegonmarcos.superapp.bottomnav.BuildConfig\nimport androidx.compose.ui.Modifier')+'\nval b = BuildConfig.DEBUG\n'" 'mkdir -p "$T/ab_cloud-libs-shared/web/web-root"; cp "$ROOT/ab_cloud-libs-shared/web/web-root/buildconfig.json" "$T/ab_cloud-libs-shared/web/web-root/"'
++mutate "the lib's own BuildConfig with a field buildconfig.json does not derive" "$LIB2/build.gradle" "s=s.replace('consumerProguardFiles','buildConfigField \"String\", \"NOT_DERIVED\", \"x\"\n        consumerProguardFiles'); open(sys.argv[1].replace('build.gradle','src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt'),'a').write('\nval b = BuildConfig.DEBUG\n')" "BuildConfig"
++
+ stage
+ mkdir -p "$T/ab_cloud-libs-shared/libs/other/src/commonMain/kotlin"; echo 'package o' > "$T/ab_cloud-libs-shared/libs/other/src/commonMain/kotlin/O.kt"
+ out="$(python3 "$GUARD" "$T")"; rc=$?
 diff --git a/1_cicd/src/scripts/test/web-root.test.sh b/1_cicd/src/scripts/test/web-root.test.sh
 index cbf62b1726..c569f21fd1 100755
 --- a/1_cicd/src/scripts/test/web-root.test.sh
@@ -405,18 +528,175 @@ index cbf62b1726..c569f21fd1 100755
      cp "$ROOT/1_cicd/src/data/version-floor.json" "$ROOT/1_cicd/src/data/fleet-private-paths.json" "$T/t/1_cicd/src/data/"
      cp -r "$ROOT/ab_cloud-libs-shared/web/web-root" "$ROOT/ab_cloud-libs-shared/web/android-shim" "$ROOT/ab_cloud-libs-shared/web/gradle" "$T/t/ab_cloud-libs-shared/web/"
      cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
+similarity index 95%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
+index 4e478a000f..293c3f9442 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
+@@ -52,6 +52,6 @@ public fun rememberAccountLauncher(onMissing: (() -> Unit)? = null): () -> Unit
+             }
+         }
+     }
+-    if (profile) AppProfileDialog(onClose = { profile = false }, onOpenAccount = { profile = false; openAccount() })
++    if (profile) platformAppProfileDialog(onClose = { profile = false }, onOpenAccount = { profile = false; openAccount() })
+     return remember(openAccount) { { profile = true } }
+ }
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileTags.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileTags.kt
+new file mode 100644
+index 0000000000..b38d84e7e1
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileTags.kt
+@@ -0,0 +1,17 @@
++package com.diegonmarcos.superapp.bottomnav
++
++/** The test tags of Settings > Profile (#2140), on both targets: AppProfileView (Android) and its browser twin (AccountLaunchWasm.kt). */
++public object AppProfileTags {
++    public const val ROOT: String = "appprofile:root"
++    public const val USER: String = "appprofile:user"
++    public const val STATE: String = "appprofile:state"
++    public const val SYNCED: String = "appprofile:synced"
++    public const val REFRESH: String = "appprofile:refresh"
++    public const val OPEN_ACCOUNT: String = "appprofile:open-account"
++    public const val CLOSE: String = "appprofile:close"
++    public const val SYNC_NOW: String = "appprofile:sync-now"
++    public const val SYNC_LINE: String = "appprofile:sync-line"
++    public fun card(id: String): String = "appprofile:cred:$id"
++    public fun fingerprint(id: String): String = "appprofile:fp:$id"
++    public fun state(id: String): String = "appprofile:state:$id"
++}
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
 similarity index 100%
 rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
 rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavTags.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavTags.kt
+new file mode 100644
+index 0000000000..f3254ff0ca
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavTags.kt
+@@ -0,0 +1,9 @@
++package com.diegonmarcos.superapp.bottomnav
++
++/** The island's test tags, for a HOST's tests that measure the island it configured. */
++public object BottomNavTags {
++    public const val ISLAND: String = TAG_ISLAND
++    public fun item(id: String): String = itemTag(id)
++    public fun icon(id: String): String = iconTag(id)
++    public fun label(id: String): String = labelTag(id)
++}
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
 similarity index 100%
 rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
 rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
-similarity index 100%
+similarity index 94%
 rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
 rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
+index a5b8c7c910..4668c6cb70 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt
+@@ -39,11 +39,7 @@ public fun NavChromeScroll(modifier: Modifier = Modifier, content: @Composable (
+     // A Fragment's ComposeView is its own composition and the View-parent nested-scroll hand-off did not reach this one on the
+     // emulator, so the connection is ALSO published on the window's root View under CHROME_SINK_TAG; ui-kit's KitPage (which
+     // cannot depend on this lib) reads it from there and reports its scrolls straight to it.
+-    val root = androidx.compose.ui.platform.LocalView.current.rootView
+-    androidx.compose.runtime.DisposableEffect(root, own) {
+-        root.setTag(CHROME_SINK_TAG, own)
+-        onDispose { if (root.getTag(CHROME_SINK_TAG) === own) root.setTag(CHROME_SINK_TAG, null) }
+-    }
++    platformPublishChromeSink(own)
+     PublishChromeHide(own)
+     CompositionLocalProvider(LocalNavChromeCollapse provides own) {
+         ProvideNavUi { Box(modifier.fillMaxSize().chromeScroll(own)) { content(own) } }
+@@ -57,7 +53,7 @@ public fun NavChromeScroll(modifier: Modifier = Modifier, content: @Composable (
+  */
+ @Composable
+ public fun PublishChromeHide(collapse: BottomNavCollapse) {
+-    val window = androidx.compose.ui.platform.LocalView.current.chromeHideState()
++    val window = platformWindowChromeHideState()
+     val away = collapse.policy == ChromeScrollPolicy.Hide && collapse.hidden
+     androidx.compose.runtime.SideEffect { window.hidden = away }
+     androidx.compose.runtime.DisposableEffect(window) { onDispose { window.hidden = false } }
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt
+similarity index 93%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt
+index 2c1f1a3cad..ffa4e224b4 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt
+@@ -43,11 +43,11 @@ public class NavModePrefs private constructor(context: Context) : NavModeStore {
+         public const val KEY_EXPANDED: String = "side_expanded"
+         public const val MODE_PREFIX: String = "mode."
+ 
+-        @Volatile private var instance: NavModePrefs? = null
++        @PlatformVolatile private var instance: NavModePrefs? = null
+ 
+         /** The process's one store: the chrome that reads it and the Configs card that writes it must be the same object. */
+         public fun of(context: Context): NavModePrefs =
+-            instance ?: synchronized(this) { instance ?: NavModePrefs(context).also { instance = it } }
++            instance ?: platformNavLocked(this) { instance ?: NavModePrefs(context).also { instance = it } }
+     }
+ }
+ 
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt
+similarity index 91%
+rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt
+rename to ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt
+index da60f804cf..8b471947f6 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt
+@@ -1,7 +1,6 @@
+ package com.diegonmarcos.superapp.bottomnav
+ 
+ import android.content.Context
+-import android.provider.Settings
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+@@ -23,24 +22,24 @@ public class NavUiPrefs internal constructor(context: Context) : NavUiStore {
+     private val prefs by lazy { app.getSharedPreferences(NAME, Context.MODE_PRIVATE) }
+     private var chosenMode: NavUiMode? by mutableStateOf(null)
+     private var chosenScrollHide: Boolean? by mutableStateOf(null)
+-    @Volatile private var touched = false
++    @PlatformVolatile private var touched = false
+ 
+     // The runtime nav walk (cloud-android-nav-walk.py) drives the pages through the Classic title dropdown: it pins the mode with the global
+     // setting `cloud_nav_ui_mode` (only adb or the system can write it). Unset on a phone: the user's choice stands.
+     private var pinned: NavUiMode? by mutableStateOf(null)
+ 
+     init {
+-        Thread({
++        platformBackground("nav-ui-prefs") {
+             val p = prefs
+             pinned = runCatching {
+-                Settings.Global.getString(app.contentResolver, GLOBAL_PIN)?.let { v -> NavUiMode.entries.firstOrNull { it.declared == v } }
++                platformGlobalSetting(app, GLOBAL_PIN)?.let { v -> NavUiMode.entries.firstOrNull { it.declared == v } }
+             }.getOrNull()
+             // a choice the user made meanwhile wins over the stored one
+             if (!touched) {
+                 chosenMode = NavUiMode.entries.firstOrNull { it.declared == p.getString(KEY_MODE, null) }
+                 chosenScrollHide = if (p.contains(KEY_SCROLL_HIDE)) p.getBoolean(KEY_SCROLL_HIDE, true) else null
+             }
+-        }, "nav-ui-prefs").apply { isDaemon = true }.start()
++        }
+     }
+ 
+     override fun mode(): NavUiMode? = pinned ?: chosenMode
+@@ -65,11 +64,11 @@ public class NavUiPrefs internal constructor(context: Context) : NavUiStore {
+         public const val KEY_SCROLL_HIDE: String = "scroll_hide"
+         public const val GLOBAL_PIN: String = "cloud_nav_ui_mode"
+ 
+-        @Volatile private var instance: NavUiPrefs? = null
++        @PlatformVolatile private var instance: NavUiPrefs? = null
+ 
+         /** The process's one store: the chrome that reads it and the Configs card that writes it must be the same object. */
+         public fun of(context: Context): NavUiPrefs =
+-            instance ?: synchronized(this) { instance ?: NavUiPrefs(context).also { instance = it } }
++            instance ?: platformNavLocked(this) { instance ?: NavUiPrefs(context).also { instance = it } }
+     }
+ }
+ 
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt b/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
 similarity index 75%
 rename from ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUri.kt
@@ -503,6 +783,123 @@ index bfdd5df579..c0ea1c2e04 100644
  
      /** `build.json::ui.url_uri` as plain JSON text in the field UI_URL_URI (an app that passes the declaration itself does not need it). */
      public fun decl(ctx: Context): UrlUriDecl = UrlUriDecl.parse(field(ctx, "UI_URL_URI"))
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchAndroid.kt
+new file mode 100644
+index 0000000000..5fe9026c07
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchAndroid.kt
+@@ -0,0 +1,9 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import androidx.compose.runtime.Composable
++
++/** #2216 the Android side of the Profile twin (rememberAccountLauncher, commonMain): the credential Profile read from Cloud Account (AppProfileView). */
++@Composable
++internal fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {
++    AppProfileDialog(onClose, onOpenAccount)
++}
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+index dbfddfec7d..710e911607 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+@@ -38,20 +38,6 @@ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ 
+-public object AppProfileTags {
+-    public const val ROOT: String = "appprofile:root"
+-    public const val USER: String = "appprofile:user"
+-    public const val STATE: String = "appprofile:state"
+-    public const val SYNCED: String = "appprofile:synced"
+-    public const val REFRESH: String = "appprofile:refresh"
+-    public const val OPEN_ACCOUNT: String = "appprofile:open-account"
+-    public const val CLOSE: String = "appprofile:close"
+-    public const val SYNC_NOW: String = "appprofile:sync-now"
+-    public const val SYNC_LINE: String = "appprofile:sync-line"
+-    public fun card(id: String): String = "appprofile:cred:$id"
+-    public fun fingerprint(id: String): String = "appprofile:fp:$id"
+-    public fun state(id: String): String = "appprofile:state:$id"
+-}
+ 
+ /** The one Settings > Profile of every app (#2140): the user, the credentials shared with THIS app, when synced, their state. Fingerprints only. */
+ public object AppProfileFormat {
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt
+index 37c2b7d514..ea37241c6d 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt
+@@ -395,14 +395,6 @@ internal fun scrolledOffset(root: View): Int {
+     return total
+ }
+ 
+-/** The island's test tags, for a HOST's tests that measure the island it configured. */
+-public object BottomNavTags {
+-    public const val ISLAND: String = TAG_ISLAND
+-    public fun item(id: String): String = itemTag(id)
+-    public fun icon(id: String): String = iconTag(id)
+-    public fun label(id: String): String = labelTag(id)
+-}
+-
+ /**
+  * [id]'s drawable, or a neutral dot when a by-name lookup returned 0 (never a crash). The dot is
+  * built in code: the lib ships no drawables (BottomNavIslandTest).
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt
+index cc2d37dcc4..7988e20aa5 100644
+--- a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt
+@@ -186,3 +186,20 @@ internal fun platformTopBarIcons(): TopBarIcons = ANDROID_TOP_BAR_ICONS
+ /** #2207 Back closes the open drawer. */
+ @Composable
+ internal fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)
++
++/**
++ * #2216 the window's root View carries the chrome's collapse connection under CHROME_SINK_TAG (NavChromeScroll): a Fragment's ComposeView is
++ * its own composition, and ui-kit's KitPage (which cannot depend on this lib) reads the connection from there.
++ */
++@Composable
++internal fun platformPublishChromeSink(own: BottomNavCollapse) {
++    val root = androidx.compose.ui.platform.LocalView.current.rootView
++    androidx.compose.runtime.DisposableEffect(root, own) {
++        root.setTag(CHROME_SINK_TAG, own)
++        onDispose { if (root.getTag(CHROME_SINK_TAG) === own) root.setTag(CHROME_SINK_TAG, null) }
++    }
++}
++
++/** #2099 the hide state published on the window (its root View), shared by every composition of the window. */
++@Composable
++internal fun platformWindowChromeHideState(): ChromeHideState = androidx.compose.ui.platform.LocalView.current.chromeHideState()
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsAndroid.kt
+new file mode 100644
+index 0000000000..16a2e57521
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsAndroid.kt
+@@ -0,0 +1,17 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import android.content.Context
++import android.provider.Settings
++
++/* #2216 the Android side of the nav preference twins (NavUiPrefs.kt, commonMain): the disk read off the main thread, the global pin, the monitor. */
++
++/** [block] on a daemon thread named [name] (the SharedPreferences file is read off the main thread: StrictMode caught a 1.4-2.9 s read). */
++internal fun platformBackground(name: String, block: () -> Unit) {
++    Thread(block, name).apply { isDaemon = true }.start()
++}
++
++/** A global system setting (only adb or the system can write one): Settings.Global. */
++internal fun platformGlobalSetting(ctx: Context, key: String): String? = Settings.Global.getString(ctx.contentResolver, key)
++
++/** The process's one store is created under the JVM monitor of [lock]. */
++internal fun <T> platformNavLocked(lock: Any, block: () -> T): T = synchronized(lock, block)
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileAndroid.kt
+new file mode 100644
+index 0000000000..603f0b6237
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileAndroid.kt
+@@ -0,0 +1,4 @@
++package com.diegonmarcos.superapp.bottomnav
++
++/** #2216 the field a thread other than the writer reads: the JVM's @Volatile (the shared sources name it PlatformVolatile; the browser twin is a marker). */
++internal typealias PlatformVolatile = Volatile
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriAndroid.kt b/ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriAndroid.kt
 new file mode 100644
 index 0000000000..7671029ef4
@@ -559,10 +956,120 @@ index 0000000000..7671029ef4
 +
 +internal fun platformHostBuildConfigField(ctx: Context, name: String): String =
 +    runCatching { hostBuildConfig(ctx)?.getField(name)?.get(null) as? String }.getOrNull().orEmpty()
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchWasm.kt
+new file mode 100644
+index 0000000000..8a537ab863
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchWasm.kt
+@@ -0,0 +1,41 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.OutlinedButton
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.testTag
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.window.Dialog
++import androidx.compose.ui.window.DialogProperties
++
++/**
++ * #2216 the browser side of the Profile twin: the credential Profile is what Cloud Account shares with the INSTALLED app over its provider on the
++ * phone, and a browser page holds no such credential. The page shows the Profile in the state the APK shows when Cloud Account cannot be read
++ * (Not connected, with the reason), with the same Cloud Account and Close actions and the same test tags.
++ */
++@Composable
++internal fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {
++    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
++        Surface(Modifier.fillMaxSize().testTag(AppProfileTags.ROOT), color = MaterialTheme.colorScheme.background) {
++            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
++                Text("Profile", style = MaterialTheme.typography.headlineSmall)
++                Text(
++                    "Not connected: Cloud Account shares credentials with the app installed on the phone; a browser page holds none.",
++                    Modifier.testTag(AppProfileTags.STATE), color = MaterialTheme.colorScheme.error,
++                )
++                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                    OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
++                    OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
++                }
++            }
++        }
++    }
++}
 diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
-similarity index 100%
+similarity index 86%
 rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
 rename to ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
+index 3eb71ebb33..117dfefd3c 100644
+--- a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt
+@@ -36,9 +36,9 @@ internal fun TextStyle.withPlatformFontPadding(): TextStyle = this
+ @Composable
+ internal fun platformImeVisible(): Boolean = false
+ 
+-/** #2099 no View shell on the web: the chrome scaffold's own connection ([LocalNavChromeCollapse]) is the hide state. */
++/** #2099 no View shell on the web: the page's one window hide state (written by PublishChromeHide, as the window's on Android). */
+ @Composable
+-internal fun platformChromeHidden(): Boolean = false
++internal fun platformChromeHidden(): Boolean = PAGE_CHROME_HIDE.hidden
+ 
+ /** #2207 the top bar's labels: the English words of the Android string resources. */
+ @Composable
+@@ -67,3 +67,13 @@ internal fun platformTopBarIcons(): TopBarIcons = WASM_TOP_BAR_ICONS
+ /** #2207 a browser page has no system Back to hand the drawer: the scrim and the menu button close it. */
+ @Composable
+ internal fun platformBackHandler(onBack: () -> Unit) {}
++
++/** #2216 a page is one composition: no View to carry the collapse connection to another one (LocalNavChromeCollapse already reaches every page). */
++@Composable
++internal fun platformPublishChromeSink(own: BottomNavCollapse) {}
++
++private val PAGE_CHROME_HIDE = ChromeHideState()
++
++/** #2099 the page's one hide state (a page is one window with one composition). */
++@Composable
++internal fun platformWindowChromeHideState(): ChromeHideState = PAGE_CHROME_HIDE
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsWasm.kt
+new file mode 100644
+index 0000000000..16c9af1da0
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPrefsWasm.kt
+@@ -0,0 +1,16 @@
++package com.diegonmarcos.superapp.bottomnav
++
++import android.content.Context
++
++/* #2216 the browser side of the nav preference twins (NavUiPrefs.kt, commonMain): one thread, no system settings. */
++
++/** A page has one thread and localStorage answers at once: [block] runs now. */
++internal fun platformBackground(name: String, block: () -> Unit) {
++    block()
++}
++
++/** No global system settings in a browser: nothing pins the mode. */
++internal fun platformGlobalSetting(ctx: Context, key: String): String? = null
++
++/** One thread: no monitor. */
++internal fun <T> platformNavLocked(lock: Any, block: () -> T): T = block()
+diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileWasm.kt
+new file mode 100644
+index 0000000000..4315c8e9d4
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/PlatformVolatileWasm.kt
+@@ -0,0 +1,6 @@
++package com.diegonmarcos.superapp.bottomnav
++
++/** #2216 a browser page has one thread: a field needs no memory barrier, so the shared sources' @PlatformVolatile is a marker here. */
++@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY)
++@Retention(AnnotationRetention.SOURCE)
++internal annotation class PlatformVolatile
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriWasm.kt b/ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/UrlUriWasm.kt
 new file mode 100644
 index 0000000000..1fd94e3858
@@ -729,6 +1236,67 @@ diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonm
 similarity index 100%
 rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt
 rename to ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/OutlinedWasm.kt
+diff --git a/ab_cloud-libs-shared/libs/ui-icons/tools/filled-wasm.py b/ab_cloud-libs-shared/libs/ui-icons/tools/filled-wasm.py
+new file mode 100644
+index 0000000000..a75720c1b5
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-icons/tools/filled-wasm.py
+@@ -0,0 +1,55 @@
++#!/usr/bin/env python3
++"""filled-wasm -- #2216 regenerate src/wasmJsMain/.../FilledWasm.kt, the browser side of UiIcons.filled / filledMirrored.
++
++The glyph list is the Android side (src/main/.../FilledAndroid.kt: every `"<Name>" -> Icons.Filled.<Name>` and `Icons.AutoMirrored.Filled.<Name>`), so
++the two twins always hold the same names. Each glyph's path data is the Material Icons filled set (materialicons/24px, the set
++androidx.compose.material.icons.filled is generated from), read from the @material-design-icons/svg package (pinned version) on jsDelivr.
++
++USAGE  python3 libs/ui-icons/tools/filled-wasm.py            (needs network; writes FilledWasm.kt in place)
++"""
++import os, re, sys, urllib.request
++
++PKG = "@material-design-icons/svg@0.14.13"
++HERE = os.path.dirname(os.path.abspath(__file__))
++LIB = os.path.dirname(HERE)
++ANDROID = os.path.join(LIB, "src/main/kotlin/com/diegonmarcos/superapp/uiicons/FilledAndroid.kt")
++OUT = os.path.join(LIB, "src/wasmJsMain/kotlin/com/diegonmarcos/superapp/uiicons/FilledWasm.kt")
++
++
++def snake(name):
++    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).lower()
++
++
++def paths(name):
++    url = "https://cdn.jsdelivr.net/npm/%s/filled/%s.svg" % (PKG, snake(name))
++    svg = urllib.request.urlopen(url, timeout=30).read().decode()
++    if re.search(r"<(circle|rect|ellipse|polygon|polyline|line)\b|opacity", svg):
++        sys.exit("%s: %s has a shape other than <path> (convert it to a path first)" % (name, url))
++    return re.findall(r'<path d="([^"]+)"', svg)
++
++
++def main():
++    src = open(ANDROID).read()
++    filled = re.findall(r'"(\w+)" -> Icons\.Filled\.\1\b', src)
++    mirrored = re.findall(r'"(\w+)" -> Icons\.AutoMirrored\.Filled\.\1\b', src)
++    w = ["package com.diegonmarcos.superapp.uiicons", "", "import androidx.compose.ui.graphics.Color", "import androidx.compose.ui.graphics.SolidColor",
++         "import androidx.compose.ui.graphics.vector.ImageVector", "import androidx.compose.ui.graphics.vector.addPathNodes", "import androidx.compose.ui.unit.dp", "",
++         "/*", " * #2216 the wasm side of the filled-glyph seam declared in UiIcons.kt ([UiIcons.filled], [UiIcons.filledMirrored]): the Material FILLED glyphs the chrome asks for,",
++         " * as the path data of the Material Icons set (materialicons/24px, the set androidx.compose.material.icons.filled is generated from; fetched from the",
++         " * @material-design-icons/svg 0.14.13 package), one list entry per shape. Generated by libs/ui-icons/tools/filled-wasm.py.", " */", "",
++         "private val FILLED: Map<String, List<String>> = mapOf("]
++    for n in filled + mirrored:
++        w.append('    "%s" to listOf(%s),' % (n, ", ".join('"%s"' % d for d in paths(n))))
++    w += [")", "", "private val CACHE = HashMap<String, ImageVector>()", "",
++          "private fun glyph(name: String, mirrored: Boolean, what: String): ImageVector = CACHE.getOrPut((if (mirrored) \"m:\" else \"\") + name) {",
++          "    val paths = FILLED[name] ?: throw IllegalArgumentException(\"UiIcons.$what: no Material filled glyph $name in the seam (add it to FilledAndroid.kt and FilledWasm.kt)\")",
++          "    val b = ImageVector.Builder(name = \"Filled.$name\", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = mirrored)",
++          "    paths.forEach { b.addPath(pathData = addPathNodes(it), fill = SolidColor(Color.Black)) }", "    b.build()", "}", "",
++          "internal fun filledGlyph(name: String): ImageVector = glyph(name, false, \"filled\")", "",
++          "internal fun filledMirroredGlyph(name: String): ImageVector = glyph(name, true, \"filledMirrored\")", ""]
++    open(OUT, "w").write("\n".join(w))
++    print("FilledWasm.kt: %d filled + %d auto-mirrored glyphs" % (len(filled), len(mirrored)))
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
 similarity index 70%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt
@@ -931,29 +1499,28 @@ index 2461ac2fd7..bd7eba7853 100644
      public fun parse(json: String): FleetConfigsDecl {
          val o = JSONObject(json)
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
-similarity index 94%
+similarity index 93%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
-index bd1c29f66a..f4ae27e3ac 100644
+index bd1c29f66a..824f133388 100644
 --- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
-@@ -1,7 +1,7 @@
+@@ -1,7 +1,6 @@
  package com.diegonmarcos.superapp.fleetconfigs
  
  import androidx.compose.runtime.Composable
 -import java.util.concurrent.CopyOnWriteArrayList
-+import kotlin.concurrent.Volatile
  
  /**
   * #1443 Opt-in Configs tabs beyond the three the lib draws for every app (General | Perms | About).
-@@ -29,17 +29,18 @@ public data class FleetConfigsTab(
+@@ -29,17 +28,18 @@ public data class FleetConfigsTab(
  
  /** The registry of opted-in Configs tabs. Thread-safe: libs register off the main thread from their init providers. */
  public object FleetConfigsExtensions {
 -    private val tabs = CopyOnWriteArrayList<FleetConfigsTab>()
 +    // #2216 copy-on-write as CopyOnWriteArrayList was (a reader always sees one whole immutable list), with the write under the platform lock
 +    // (platformLocked: synchronized on Android, where libs register from their init providers off the main thread; the browser has one thread)
-+    @Volatile private var tabs: List<FleetConfigsTab> = emptyList()
++    @PlatformVolatile private var tabs: List<FleetConfigsTab> = emptyList()
  
      /** Register [tab], or replace a tab already registered under the same id (idempotent across repeated process inits). */
      public fun register(tab: FleetConfigsTab) {
@@ -969,7 +1536,7 @@ index bd1c29f66a..f4ae27e3ac 100644
  
      /**
       * The opted-in tab with [id], or null. #2031 `cache` always answers: the tab an app registered under that id (its richer page),
-@@ -67,7 +68,7 @@ public object FleetConfigsExtensions {
+@@ -67,14 +67,14 @@ public object FleetConfigsExtensions {
      public const val CACHE_LABEL: String = "Cache & Data"
      public const val CACHE_ICON: String = "storage"
  
@@ -978,7 +1545,24 @@ index bd1c29f66a..f4ae27e3ac 100644
  
      /**
       * True once a host passed a strip that declares its own `cache` page through [withTail]. Kept as snapshot state too, so a
-@@ -169,7 +170,7 @@ public object FleetConfigsExtensions {
+      * composition that asked [isOptInTail] before the host built its strip recomposes; the plain flag is the truth where no
+      * snapshot system runs (a JVM test).
+      */
+-    @Volatile private var hostCacheFlag = false
++    @PlatformVolatile private var hostCacheFlag = false
+     private val hostCacheState: androidx.compose.runtime.MutableState<Boolean>? by lazy {
+         runCatching { androidx.compose.runtime.mutableStateOf(false) }.getOrNull()
+     }
+@@ -93,7 +93,7 @@ public object FleetConfigsExtensions {
+     private fun cacheTab(extras: List<FleetConfigsTab>): FleetConfigsTab = extras.firstOrNull { it.id == CACHE_ID } ?: genericCache
+     public const val XRAY_ID: String = "xray"
+ 
+-    @Volatile private var customXray: (@Composable (dark: Boolean) -> Unit)? = null
++    @PlatformVolatile private var customXray: (@Composable (dark: Boolean) -> Unit)? = null
+ 
+     /**
+      * #1630 CUSTOM X-RAY HOOK: an app supplies its OWN page for the "X-Ray App" tab instead of the generic profiler (e.g. Hardtech CAD
+@@ -169,7 +169,7 @@ public object FleetConfigsExtensions {
  
      /** Test seam only: drop every registration. */
      public fun clearForTest() {
@@ -988,10 +1572,10 @@ index bd1c29f66a..f4ae27e3ac 100644
          setHostDrawsCache(false)
      }
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
-similarity index 69%
+similarity index 68%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
-index 6c19f86060..89b3ee2cd8 100644
+index 6c19f86060..f03535d2fd 100644
 --- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
 @@ -1,17 +1,8 @@
@@ -1101,6 +1685,15 @@ index 6c19f86060..89b3ee2cd8 100644
  }
  
  /**
+@@ -162,7 +127,7 @@ public fun FleetConfigsScreen(
+     /** #1630 an opt-in tail tab (agents / logcat / xray) or any strip id to open first, for a Views / WebView host that starts [FleetConfigsActivity]. */
+     startId: String? = null,
+ ) {
+-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
++    Dialog(onDismissRequest = onDismiss, properties = platformFullScreenDialog()) {
+         val c = ThemeBackground.colors(dark)
+         val generalScroll = rememberScrollState()
+         // #1439 the three shared pages are tabs of the top nav (General | Perms | About); [page] is the one opened first.
 @@ -176,7 +141,7 @@ public fun FleetConfigsScreen(
          val titleScope = rememberCoroutineScope()
          Column(
@@ -1458,13 +2051,13 @@ index 7d6ad7c329..55935bb41d 100644
 +    fun language(ctx: Context): String = platformLanguageTag(ctx)
  }
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
-similarity index 59%
+similarity index 58%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
-index 47020ac077..f83b1a590a 100644
+index 47020ac077..b8f9131bff 100644
 --- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt
-@@ -1,12 +1,8 @@
+@@ -1,12 +1,7 @@
  package com.diegonmarcos.superapp.fleetconfigs
  
  import android.content.Context
@@ -1474,11 +2067,10 @@ index 47020ac077..f83b1a590a 100644
  import org.json.JSONArray
 -import java.net.HttpURLConnection
 -import java.net.URL
-+import kotlin.concurrent.Volatile
  
  /** One entry of the release notes: a commit that changed this app's folder. */
  public data class ReleaseNote(val sha: String, val date: String, val title: String)
-@@ -22,26 +18,29 @@ public data class ReleaseState(val latestSha: String, val latestDate: String, va
+@@ -22,26 +17,29 @@ public data class ReleaseState(val latestSha: String, val latestDate: String, va
  /**
   * Configs ▸ General ▸ Update and About ▸ Changelog read the same two public facts, the way Cloud Store does: the `.source`
   * sidecar (read by BuiltFrom, the one reader) CI publishes next to every APK on the rolling release (`<apk sha256> <commit sha>`, so the latest build's commit),
@@ -1488,7 +2080,8 @@ index 47020ac077..f83b1a590a 100644
 + * fetch); one fetch per process unless the user asks again.
   */
  public object FleetReleases {
-     @Volatile private var cached: ReleaseState? = null
+-    @Volatile private var cached: ReleaseState? = null
++    @PlatformVolatile private var cached: ReleaseState? = null
  
      public fun cached(): ReleaseState? = cached
  
@@ -1516,7 +2109,7 @@ index 47020ac077..f83b1a590a 100644
          val date = notes.firstOrNull { latest.isNotBlank() && it.sha.startsWith(latest.take(12)) }?.date.orEmpty()
          return ReleaseState(latest, date, notes, err).also { cached = it }
      }
-@@ -58,24 +57,5 @@ public object FleetReleases {
+@@ -58,24 +56,5 @@ public object FleetReleases {
      }
  
      /** Update: Cloud Store's Phone page (installed apps and their updates); its release page when the Store is not installed. */
@@ -1626,10 +2219,10 @@ index b82637eb10..abe2139f18 100644
      }
  }
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
-similarity index 97%
+similarity index 96%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
-index 099406dfdc..2132726939 100644
+index 099406dfdc..6044c3b5c3 100644
 --- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
 @@ -1,5 +1,6 @@
@@ -1705,6 +2298,15 @@ index 099406dfdc..2132726939 100644
          }
      }
  }
+@@ -419,7 +414,7 @@ public fun NavBarTopFirstRow(
+ @Composable
+ public fun defaultAppName(): String {
+     val ctx = LocalContext.current
+-    return remember(ctx) { ctx.applicationInfo.loadLabel(ctx.packageManager).toString() }
++    return remember(ctx) { com.diegonmarcos.superapp.fleetconfigs.platformAppLabel(ctx) }
+ }
+ 
+ /** The path on one line, cut from the LEFT ("... / Inbox / Subject") to the width the row leaves it. */
 @@ -560,7 +555,7 @@ public fun NavBarTopFirstRowScaffold(
              onAccount = onAccount,
              onConfigs = onConfigs,
@@ -1852,12 +2454,25 @@ diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmar
 similarity index 100%
 rename from ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt
+index 607aa50dd5..9963b9660b 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt
+@@ -189,7 +189,7 @@ public object FleetCacheAndroid {
+     }
+ 
+     public fun meta(ctx: Context, decl: FleetConfigsDecl = FleetConfigs.current): FleetCacheReport.Meta =
+-        FleetCacheReport.Meta(decl.name, ctx.packageName, runCatching { installedVersion(ctx, decl) }.getOrDefault(decl.version), decl.sha, System.currentTimeMillis())
++        FleetCacheReport.Meta(decl.name, ctx.packageName, runCatching { platformInstalledVersion(ctx, decl) }.getOrDefault(decl.version), decl.sha, System.currentTimeMillis())
+ 
+     /** Puts [markdown] on the clipboard; false when the clipboard refused it. */
+     public fun copyMarkdown(ctx: Context, markdown: String): Boolean = runCatching {
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt
 new file mode 100644
-index 0000000000..d5f4e8a65b
+index 0000000000..c4a67ec59c
 --- /dev/null
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,270 @@
 +package com.diegonmarcos.superapp.fleetconfigs
 +
 +import android.app.NotificationManager
@@ -1896,6 +2511,10 @@ index 0000000000..d5f4e8a65b
 + * code the Configs pages ran before they moved to src/commonMain, moved verbatim: the APK reads the same device state and opens the same
 + * settings screens. G7 (cloud-android-web-parity-guard.py) holds the two files to the same signatures.
 + */
++
++/** The full-screen Configs dialog: platform width off, edge to edge (the page clears the system bars itself). */
++internal fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
++    androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 +
 +/** A write the Configs registries make from any thread: under the JVM monitor of [lock]. */
 +internal fun <T> platformLocked(lock: Any, block: () -> T): T = synchronized(lock, block)
@@ -2124,12 +2743,83 @@ index 0000000000..d5f4e8a65b
 +/** A GitHub REST read (the release notes), off the main thread. */
 +internal suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
 +
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileAndroid.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileAndroid.kt
+new file mode 100644
+index 0000000000..06c3b41cce
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileAndroid.kt
+@@ -0,0 +1,4 @@
++package com.diegonmarcos.superapp.fleetconfigs
++
++/** #2216 the field a thread other than the writer reads: the JVM's @Volatile (the shared sources name it PlatformVolatile; the browser twin is a marker). */
++internal typealias PlatformVolatile = Volatile
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/fleetconfigs/GeneralTabOwnedTest.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/fleetconfigs/GeneralTabOwnedTest.kt
+index 2a7f0db71f..82be5bd791 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/fleetconfigs/GeneralTabOwnedTest.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/fleetconfigs/GeneralTabOwnedTest.kt
+@@ -29,7 +29,7 @@ class GeneralTabOwnedTest {
+     }
+ 
+     private fun pagesSrc(): String =
+-        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt").readText()
++        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt").readText()
+ 
+     /** Every tab id of the Configs strip when all opt-in libs registered theirs. */
+     private fun allTabIds(): Set<String> {
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/BottomLabelFitTest.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/BottomLabelFitTest.kt
+index cb2597902a..390069ead0 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/BottomLabelFitTest.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/BottomLabelFitTest.kt
+@@ -18,9 +18,9 @@ class BottomLabelFitTest {
+     }
+     @Test fun theSourceNeverEllipsizesTheLabel() {
+         val src = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+-            .map { java.io.File(it, "src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.firstOrNull { it.isFile }
++            .map { java.io.File(it, "src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.firstOrNull { it.isFile }
+             ?: generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+-                .map { java.io.File(it, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.first { it.isFile }
++                .map { java.io.File(it, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.first { it.isFile }
+         assertTrue(!src.readText().contains("TextOverflow.Ellipsis"))
+     }
+ }
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
+index e4e5829000..8eab10101d 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
+@@ -63,13 +63,14 @@ class ChromeScrollGuardTest {
+         }
+         var dir: File? = File("").absoluteFile
+         while (dir != null && !File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main").isDirectory) dir = dir.parentFile
+-        val row = File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main").walkTopDown()
++        // #2216 the first row is drawn from src/commonMain (shared with the wasm page) and src/main: both are the lib's sources
++        val row = listOf("src/main", "src/commonMain").flatMap { File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/$it").walkTopDown().toList() }
+             // Clean mode (NavUiMode) brings the hamburger back ON PURPOSE, in ONE file: NavBarTopCleanRow.kt. Everywhere else the first row has none.
+             .filter { it.isFile && it.extension == "kt" && it.name != "NavBarTopCleanRow.kt" }.joinToString("\n") { it.readText() }
+-        assertTrue("the first row draws a Menu icon again", !Regex("""Icons\.\w+\.Menu\b""").containsMatchIn(row))
++        assertTrue("the first row draws a Menu icon again", !Regex("""Icons\.\w+\.Menu\b|UiIcons\.filled\("Menu"\)""").containsMatchIn(row))
+         assertTrue("the first row takes an onMenu again", "onMenu" !in row)
+-        val clean = File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt")
+-        assertTrue("Clean mode's hamburger lives in NavBarTopCleanRow.kt", clean.isFile && Regex("""Icons\.\w+\.Menu\b""").containsMatchIn(clean.readText()))
++        val clean = File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt")
++        assertTrue("Clean mode's hamburger lives in NavBarTopCleanRow.kt", clean.isFile && Regex("""Icons\.\w+\.Menu\b|UiIcons\.filled\("Menu"\)""").containsMatchIn(clean.readText()))
+     }
+ 
+     @Test fun `no app hides the first row from its own state`() {
+@@ -118,7 +119,7 @@ class ChromeScrollGuardTest {
+         val tagRe = Regex("CHROME_SINK_TAG: Int = (0x[0-9a-fA-F]+)")
+         var libDir: File? = File("").absoluteFile
+         var scrollSrc: File? = null
+-        while (libDir != null && scrollSrc == null) { File(libDir, "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt").takeIf { it.isFile }?.let { scrollSrc = it }; libDir = libDir.parentFile }
++        while (libDir != null && scrollSrc == null) { File(libDir, "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt").takeIf { it.isFile }?.let { scrollSrc = it }; libDir = libDir.parentFile }
+         assertEquals("the chrome sink tag differs between libs:bottomnav and libs:ui-kit", tagRe.find((scrollSrc ?: throw AssertionError("NavChromeScroll.kt not found")).readText())?.groupValues?.get(1), tagRe.find(kit)?.groupValues?.get(1))
+         assertTrue("KitPage must wrap every page, with or without a host sink", !Regex("""sink == null\) content\(\)""").containsMatchIn(kit))
+         // And the bridge into the host composition must stay: the hosting AndroidFragment/FragmentContainerView sits under the scaffold.
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt
 new file mode 100644
-index 0000000000..d303f6f946
+index 0000000000..e1871edda6
 --- /dev/null
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformWasm.kt
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,185 @@
 +@file:OptIn(ExperimentalEncodingApi::class)
 +
 +package com.diegonmarcos.superapp.fleetconfigs
@@ -2170,6 +2860,10 @@ index 0000000000..d303f6f946
 +    const val STORAGE = "App data, cache and Android backup are the installed app's folders on the phone; the browser keeps only this site's storage."
 +    const val CACHE = "Cache & Data measures the installed app's folders and WebView storage on the phone (Android's storage figures)."
 +}
++
++/** The full-screen Configs dialog: platform width off (a browser window has no system bars to fit). */
++internal fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
++    androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
 +
 +/** One thread in a browser page: the write needs no monitor. */
 +internal fun <T> platformLocked(lock: Any, block: () -> T): T = block()
@@ -2311,10 +3005,41 @@ index 0000000000..d303f6f946
 +    if (!r.ok) error("HTTP ${r.code}")
 +    return r.body
 +}
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileWasm.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileWasm.kt
+new file mode 100644
+index 0000000000..ed29c1fe60
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/PlatformVolatileWasm.kt
+@@ -0,0 +1,6 @@
++package com.diegonmarcos.superapp.fleetconfigs
++
++/** #2216 a browser page has one thread: a field needs no memory barrier, so the shared sources' @PlatformVolatile is a marker here. */
++@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY)
++@Retention(AnnotationRetention.SOURCE)
++internal annotation class PlatformVolatile
 diff --git a/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
 similarity index 100%
 rename from ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
 rename to ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformWasm.kt
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/content/Intent.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/content/Intent.kt
+index ab2ab337e4..961d04d4cb 100644
+--- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/content/Intent.kt
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/content/Intent.kt
+@@ -9,10 +9,14 @@ class Intent(var action: String? = null, var data: Uri? = null) {
+     private val extras = Bundle()
+     var flags: Int = 0
+         private set
++    /** The package a pinned intent names (`setPackage`): the browser resolves no package, so a pinned custom action is a phone action. */
++    var `package`: String? = null
++        private set
+ 
+     fun setAction(a: String?): Intent = apply { action = a }
+     fun setData(u: Uri?): Intent = apply { data = u }
+     fun setType(t: String?): Intent = apply { type = t }
++    fun setPackage(p: String?): Intent = apply { `package` = p }
+     fun setDataAndType(u: Uri?, t: String?): Intent = apply { data = u; type = t }
+     fun addFlags(f: Int): Intent = apply { flags = flags or f }
+     fun setFlags(f: Int): Intent = apply { flags = f }
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
 index daeefa1245..5ff3387615 100644
 --- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
