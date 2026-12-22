@@ -1,0 +1,3 @@
+{
+ "_doc": "#2208 P1c: the issue count of each shared lib's checked-in Android Lint baseline (lint-baselines/libs/<lib>.xml). Written by lint-libs-gen.yml; it only shrinks."
+}

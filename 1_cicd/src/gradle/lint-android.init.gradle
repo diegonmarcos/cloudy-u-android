@@ -6,6 +6,33 @@
 // lint-baseline-gen.yml generates it; without it, any issue not in the baseline fails the run.
 allprojects { p ->
     p.afterEvaluate {
+        // LIBS MODE (cloud-android-prebuild-lint-libs.sh): Android Lint of the named SHARED LIBS, one baseline per lib in
+        // LINT_LIBS_BASELINE_DIR/<lib>.xml; every other library's analysis stays off, no application is linted.
+        def libsDir = System.getenv('LINT_LIBS_BASELINE_DIR')
+        if (libsDir) {
+            def want = (System.getenv('LINT_LIBS') ?: '').tokenize(' ')
+            if (p.plugins.hasPlugin('com.android.library')) {
+                if (p.path.startsWith(':libs:') && (p.path.substring(6) in want)) {
+                    p.android.lint {
+                        baseline = new File(libsDir, p.path.substring(6) + '.xml')
+                        abortOnError = true
+                        checkReleaseBuilds = false
+                        checkDependencies = false
+                        warningsAsErrors = false
+                        htmlReport = false
+                        xmlReport = false
+                        sarifReport = false
+                    }
+                } else {
+                    p.tasks.configureEach { t ->
+                        if (t.name in ['lintAnalyzeDebug', 'lintReportDebug', 'lintDebug', 'lintAnalyzeRelease', 'lintReportRelease', 'lintVitalAnalyzeRelease', 'lintVitalReportRelease']) {
+                            t.enabled = false
+                        }
+                    }
+                }
+            }
+            return
+        }
         def dir = System.getenv('LINT_BASELINE_DIR')
         if (dir && (p.plugins.hasPlugin('com.android.application') || p.plugins.hasPlugin('com.android.library'))) {
             def name = (p.path == ':' ? 'root' : p.path.substring(1).replace(':', '_')) + '.xml'

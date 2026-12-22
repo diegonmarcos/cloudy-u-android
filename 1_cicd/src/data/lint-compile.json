@@ -360,5 +360,23 @@
     487
    ]
   }
+ },
+ "lintlibs": {
+  "_doc": "#2208 P1c: Android Lint of the SHARED LIBS (ab_cloud-libs-shared/libs), which no ship gates (an app's lintDebug reads their models only). root: an app whose module graph includes the libs; batches: named groups run by lint-libs-gen.yml (baselines + ceilings) and lint-libs-check.yml (daily), each inside the 8-minute cap. Baselines 1_cicd/src/data/lint-baselines/libs/<lib>.xml, ceilings 1_cicd/src/data/lint-libs-ceiling.json, both shrink-only.",
+  "root": "ac_cloud-tasks",
+  "batches": {
+   "core1": [
+    "core",
+    "crash",
+    "devtools",
+    "fleetconfig-model",
+    "fleet-endpoints",
+    "fleet-endpoints-android",
+    "fleet-notify",
+    "updater",
+    "analytics",
+    "perms"
+   ]
+  }
  }
 }

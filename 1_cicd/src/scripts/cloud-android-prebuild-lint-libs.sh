@@ -1,0 +1,55 @@
+#!/bin/sh
+# cloud-android-prebuild-lint-libs <batch> [--generate] -- #2208 P1c: Android Lint of the SHARED LIBS (ab_cloud-libs-shared/libs), which no
+# ship gates: an application's lintDebug reads the libraries' models only, never their analysis. One checked-in, shrink-only baseline per
+# lib (1_cicd/src/data/lint-baselines/libs/<lib>.xml) and one issue-count ceiling per lib (1_cicd/src/data/lint-libs-ceiling.json).
+# Declaration: 1_cicd/src/data/lint-compile.json::lintlibs {root: an app whose module graph includes the libs, batches: {name: [libs]}}.
+#   (default)    every lib of the batch must pass lintDebug (an issue outside its baseline fails) and its baseline count must equal its ceiling
+#   --generate   write the baselines (-Dlint.baselines.continue=true) and print `LIBCEILING <lib> <n>` for lint-libs-gen.yml
+# Runs in the android-compile-env environment of the root app. The init script's libs mode (LINT_LIBS_BASELINE_DIR, LINT_LIBS) keeps
+# the analysis of the named libs on and switches every other library's off.
+set -eu
+BATCH="${1:?usage: cloud-android-prebuild-lint-libs.sh <batch> [--generate]}"
+MODE="${2:-}"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+DATA="$ROOT/1_cicd/src/data/lint-compile.json"
+CEIL="$ROOT/1_cicd/src/data/lint-libs-ceiling.json"
+APP="$(jq -r '.lintlibs.root' "$DATA")"
+LIBS="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b] // [] | join(" ")' "$DATA")"
+[ -n "$LIBS" ] || { echo "::error::lintlibs.batches has no batch $BATCH"; exit 1; }
+BASE="$ROOT/1_cicd/src/data/lint-baselines/libs"
+mkdir -p "$BASE"
+export LINT_LIBS_BASELINE_DIR="$BASE" LINT_LIBS="$LIBS"
+tasks=""; for l in $LIBS; do tasks="$tasks :libs:$l:lintDebug"; done
+flag=""; [ "$MODE" != "--generate" ] || flag="-Dlint.baselines.continue=true"
+lv="$(jq -r '.lintdebug.lint_version // empty' "$DATA")"
+[ -z "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
+cd "$ROOT/$APP"
+t0="$(date +%s)"
+echo "── lint libs [$BATCH via $APP]:$tasks $flag ──"
+rc=0
+LOG="${RUNNER_TEMP:-/tmp}/lint-libs.log"
+# shellcheck disable=SC2086
+gradle -I "$ROOT/1_cicd/src/gradle/lint-android.init.gradle" --no-daemon --build-cache --console=plain --continue $flag $tasks > "$LOG" 2>&1 || rc=$?
+cat "$LOG"
+echo "lint libs stage [$BATCH]: $(( $(date +%s) - t0 )) s"
+if grep -Eq "Could not (find|resolve) com.android.tools.lint|Configuration cache state could not be cached" "$LOG"; then
+    echo "::error title=Android Lint libs [$BATCH]::the lint tool could not be resolved or configured"; exit 1
+fi
+if grep -q "Unexpected failure during lint analysis" "$LOG"; then
+    echo "::error title=Android Lint libs [$BATCH]::Lint crashed (a detector bug), the result is not trustworthy"; exit 1
+fi
+count() { [ -f "$BASE/$1.xml" ] && grep -c '<issue\b' "$BASE/$1.xml" || echo 0; }
+if [ "$MODE" = "--generate" ]; then
+    for l in $LIBS; do echo "LIBCEILING $l $(count "$l")"; done
+    exit 0
+fi
+[ "$rc" -eq 0 ] || { echo "::error title=Android Lint libs [$BATCH]::a lib has an issue outside its baseline (or the run failed)"; exit 1; }
+bad=0
+for l in $LIBS; do
+    n="$(count "$l")"; want="$(jq -r --arg l "$l" '.[$l] // empty' "$CEIL")"
+    [ -n "$want" ] || { echo "::error::lib $l has no entry in lint-libs-ceiling.json (run lint-libs-gen.yml)"; bad=1; continue; }
+    [ "$n" -le "$want" ] || { echo "::error::lib $l: the baseline holds $n issues, the ceiling is $want: a baseline only shrinks"; bad=1; }
+    [ "$n" -ge "$want" ] || { echo "::error::lib $l: the baseline shrank to $n, lower lint-libs-ceiling.json from $want"; bad=1; }
+done
+[ "$bad" -eq 0 ] && echo "ok: libs [$BATCH] at their baselines"
+exit "$bad"

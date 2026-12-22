@@ -1,0 +1,59 @@
+name: "lint libs check — Android Lint of each batch of shared libs against its checked-in shrink-only baselines (#2208 P1c)"
+
+# Daily and on demand (no push trigger, so it never cancels another run): every lib of every batch of lint-compile.json::lintlibs must pass
+# lintDebug against its baseline, and its baseline count must equal its ceiling in lint-libs-ceiling.json. 8-minute cap per batch.
+
+on:
+  schedule:
+    - cron: "27 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-libs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  batches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      list: ${{ steps.b.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - id: b
+        run: echo "list=$(jq -c '.lintlibs.batches | keys' 1_cicd/src/data/lint-compile.json)" >> "$GITHUB_OUTPUT"
+
+  libs:
+    needs: batches
+    name: "lint libs: ${{ matrix.batch }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: ${{ fromJSON(needs.batches.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The root app's build environment
+        id: root
+        run: echo "app=$(jq -r '.lintlibs.root' 1_cicd/src/data/lint-compile.json)" >> "$GITHUB_OUTPUT"
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ steps.root.outputs.app }}
+      - name: lintDebug of the batch's libs against their baselines
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-libs.sh "${{ matrix.batch }}"
