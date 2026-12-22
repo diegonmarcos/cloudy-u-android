@@ -135,12 +135,12 @@
         },
         {
             "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
-            "needle": "NavUiDecl.plan(currentNavUi().mode).secondRow",
+            "needle": "NavUiDecl.plan(platformCurrentNavUi().mode).secondRow",
             "why": "Clean removes the second row"
         },
         {
             "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt",
-            "needle": "NavUiDecl.plan(currentNavUi().mode).secondRow",
+            "needle": "NavUiDecl.plan(platformCurrentNavUi().mode).secondRow",
             "why": "Clean removes the two-rows second row"
         },
         {
