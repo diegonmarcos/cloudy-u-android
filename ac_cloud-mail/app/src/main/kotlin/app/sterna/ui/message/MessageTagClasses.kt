@@ -75,6 +75,19 @@ fun tagSectionExpandedByDefault(kind: TagSectionKind): Boolean = kind == TagSect
 // label) that names a family, so a sender tag called `skyscanner.net` is a SENDER tag because of the
 // `a___` it hangs under. A tag with no family-naming ancestor falls back to the #1661 first-character
 // rule, so nothing that was classified before is classified differently.
+//
+// #2214 the server tree is the declared 10/20/30/40 one, and every tag keeps the family it had:
+//
+//   ACTIONS  3A___ Actions (3A1..3A3, was I___), 2B___ Info (2B1..2BZ, was II___ and IIIa) and
+//            2C___ Bulk (2C1 Ads, 2C2 Spam, was IIIb and the 93 Junk folder)
+//   PROJ     2A___ Proj: 2A1 Me, 2A2 Work, 2A3 C3, 2AZ Others (was 00___), and everything under them
+//   SENDER   10___ SENDER and its 1A..1Z category folders (was a___ and aa..zz)
+//   META     40___ META and its 4A..4H axes (was A___ and A0..G0), 3B___ CRM and 3C___ Priority (CRM
+//            and E0 PRIORITY were META before, by the first-character rule and by A0..G0)
+//
+// The roots 20___ PROJ and 30___ PIPES name no family on purpose: each holds two families, so the
+// header under it decides. The #2180 names keep their own rules beside these, so a rollback of the
+// server tree (rollback-2214.sh) is drawn exactly as before.
 
 /** The four families, in the order the panel draws them. */
 enum class TagFamily { ACTIONS, PROJ, SENDER, META }
@@ -99,14 +112,20 @@ private val SENDER_SECTION_NAME = Regex("^a___")
 private val SENDER_GROUP_NAME = Regex("^[a-z]{2}\\s[^\\u0000-\\u007F]")
 private val META_NAME = Regex("^(A\\.___|A___|[A-G]0 _ |[A-G]0\\s|[A-G][a-z]\\s)")
 
+// #2214 the declared codes: a header ends in ___ (2B___, 2A1___), a leaf is the code and one space (2B1 , 2AZ ).
+private val ACTIONS_CODE = Regex("^(2B|2C|3A)([0-9Z]?___|[0-9Z]\\s)")
+private val PROJ_CODE = Regex("^2A[0-9A-Za-z]*(-[0-9]+)?(___|\\s)")
+private val SENDER_CODE = Regex("^(10___|1[A-Z]([0-9]?___|[0-9]\\s))")
+private val META_CODE = Regex("^(40___|4[A-Z]([0-9]?___|[0-9]\\s)|3[BC]([0-9]?___|[0-9]\\s))")
+
 /** The family a single folder NAME declares, or null when the name says nothing. */
 private fun familyNamedBy(name: String): TagFamily? {
     val n = name.trimStart()
     return when {
-        ACTIONS_NAME.containsMatchIn(n) -> TagFamily.ACTIONS
-        PROJ_NAME.containsMatchIn(n) -> TagFamily.PROJ
-        SENDER_SECTION_NAME.containsMatchIn(n) || SENDER_GROUP_NAME.containsMatchIn(n) -> TagFamily.SENDER
-        META_NAME.containsMatchIn(n) -> TagFamily.META
+        ACTIONS_NAME.containsMatchIn(n) || ACTIONS_CODE.containsMatchIn(n) -> TagFamily.ACTIONS
+        PROJ_NAME.containsMatchIn(n) || PROJ_CODE.containsMatchIn(n) -> TagFamily.PROJ
+        SENDER_SECTION_NAME.containsMatchIn(n) || SENDER_GROUP_NAME.containsMatchIn(n) || SENDER_CODE.containsMatchIn(n) -> TagFamily.SENDER
+        META_NAME.containsMatchIn(n) || META_CODE.containsMatchIn(n) -> TagFamily.META
         else -> null
     }
 }

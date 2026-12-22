@@ -53,7 +53,7 @@ class TagPages2183Test {
     @Test fun `row labels follow the ticket`() {
         val sender = labels("sender")
         assertEquals(
-            listOf("All", "Travel", "Gov", "Socials", "Bank/Finance", "Work", "Dev & Tech", "Shopping", "Subscriptions", "Utilities", "Personal", "Education", "House", "Others"),
+            listOf("All", "Travel", "Gov", "Socials", "Bank/Finance", "Work", "Dev & Tech", "Shopping", "Subscriptions", "Utilities", "Personal", "Education", "House", "Own Domains", "Others"),
             rows("sender")[0].map { sender.getValue(it) },
         )
         // #2204 the State row (All | Unread | Read) is gone: read and unread are filters of the list
@@ -70,35 +70,103 @@ class TagPages2183Test {
 
     // -- what an option selects ----------------------------------------------------------------------------------------
 
+    /** #2214 the declared tree the server files into (user-comm_tools-stalwart mail-rules-general.json), as JMAP delivers it. */
     private val tree = listOf(
+        box("s", "10___ 📇 SENDER"), box("s1b", "1B___ 🛍️ Consumer & Media", "s"), box("tr", "1B2 ✈️ Travel & Hospitality", "s1b"), box("sk", "skyscanner.net", "tr"),
+        box("s1a", "1A___ 🏛️ Institutions & Services", "s"), box("fi", "1A1 💰 Finance & Banking", "s1a"), box("bk", "bank.com", "fi"),
+        box("s1c", "1C___ 💻 Tech & Corporate", "s"), box("own", "1C4 🤖 Own Domains", "s1c"), box("dm", "diegonmarcos.com", "own"),
+        box("s1z", "1Z___ 👤 People & Unknown", "s"), box("unk", "1Z9 🗣️ Unknown", "s1z"), box("x", "example.org", "unk"),
+        box("proj", "20___ 📁 PROJ"), box("p", "2A___ 🗂️ Proj", "proj"), box("me", "2A1___ 👤 Me (Cloud Me)", "p"), box("buro", "2A1A___ 🏢 Buro", "me"),
+        box("work", "2A2 💼 Work", "p"), box("c3", "2A3___ ☁️ C3", "p"), box("st", "2A3F___ 🗄️ C3-STORES", "c3"), box("build", "2A3F-2 C3-Stores: 2-Build", "st"),
+        box("oth", "2AZ 📁 Others", "p"),
+        box("info", "2B___ ℹ️ Info", "proj"), box("nl", "2B1 📰 Newsletters", "info"), box("al", "2B2 🔔 Alerts", "info"), box("inf", "2B3 ℹ️ Informs", "info"), box("io", "2BZ 📁 Others", "info"),
+        box("bulk", "2C___ 📦 Bulk", "proj"), box("ads", "2C1 🏷️ Ads", "bulk"), box("spam", "2C2 ❕ Spam", "bulk"), box("junk", "Spam", role = "junk"),
+        box("pipes", "30___ 🔀 PIPES"), box("act", "3A___ ⚡ Actions", "pipes"), box("q", "3A1 💬 Questions", "act"), box("w", "3A2 🕒 Waiting", "act"), box("d", "3A3 ✅ Done", "act"),
+        box("crm", "3B___ 🤝 CRM", "pipes"), box("lead", "3B1 📈 Lead", "crm"),
+        box("meta", "40___ ⚙️ META"), box("h4", "4H___ 📇 SENDER category", "meta"), box("fh", "Fh    ✈️ Travel", "h4"),
+        box("arch", "92    📥 Archive"),
+    )
+
+    /** The #2180 tree the server filed into before #2214, and again after a rollback (rollback-2214.sh). */
+    private val tree2180 = listOf(
         box("s", "a___ 📇 SENDER"), box("aa", "aa ✈️ Travel", "s"), box("sk", "skyscanner.net", "aa"), box("ad", "ad 💰 Finance", "s"), box("bk", "bank.com", "ad"),
         box("p", "00___ 📁 PROJ"), box("p10", "10    👤 Me", "p"), box("p30", "30 ☁️ C3", "p"), box("p41", "41    ⚙️ CI & CD", "p30"),
         box("ia", "Ia ❓ Questions"), box("ib", "Ib ⏳ Waiting on Me"),
         box("iic", "IIc 📰 Newsletters"), box("iiib", "IIIb 🏷️ Ads"), box("junk", "Spam", role = "junk"),
     )
 
-    private fun ids(pageId: String): List<String> {
+    private fun ids(pageId: String, on: List<Mailbox> = tree): List<String> {
         val spec = TagPages.ALL.first { s -> s.option(pageId) != null }
-        return resolveTagIds(spec.option(pageId)!!.pick as TagPick.Tags, tree)
+        return resolveTagIds(spec.option(pageId)!!.pick as TagPick.Tags, on)
     }
 
     @Test fun `a family title selects the whole family, a tag selects itself and what is filed below it`() {
-        assertEquals(setOf("s", "aa", "sk", "ad", "bk"), ids("sender").toSet())
-        assertEquals(setOf("aa", "sk"), ids("sender-travel").toSet())
-        assertEquals(setOf("p30", "p41"), ids("proj-c3").toSet())
-        assertEquals(setOf("ia"), ids("pipes").toSet())
-        assertEquals(setOf("iiib"), ids("proj-ads").toSet())
-        assertEquals(setOf("junk"), ids("proj-spam").toSet())
-        assertEquals(setOf("iiib", "junk"), ids("proj-bulk-all").toSet())
+        assertEquals(setOf("s", "s1a", "s1b", "s1c", "s1z", "tr", "sk", "fi", "bk", "own", "dm", "unk", "x"), ids("sender").toSet())
+        assertEquals(setOf("tr", "sk"), ids("sender-travel").toSet())
+        assertEquals(setOf("fi", "bk"), ids("sender-finance").toSet())
+        assertEquals("#2214 1C4 Own Domains is its own option, not inside Others", setOf("own", "dm"), ids("sender-own").toSet())
+        assertEquals(setOf("unk", "x"), ids("sender-others").toSet())
+        assertEquals("All of Proj is 2A Proj (was 00___ PROJ): Info and Bulk have rows of their own", setOf("p", "me", "buro", "work", "c3", "st", "build", "oth"), ids("proj").toSet())
+        assertEquals(setOf("me", "buro"), ids("proj-me").toSet())
+        assertEquals(setOf("work"), ids("proj-work").toSet())
+        assertEquals(setOf("c3", "st", "build"), ids("proj-c3").toSet())
+        assertEquals(setOf("oth"), ids("proj-others").toSet())
+        assertEquals(setOf("nl", "al", "inf", "io"), ids("proj-info-all").toSet())
+        assertEquals(setOf("nl"), ids("proj-newsletters").toSet())
+        assertEquals(setOf("al"), ids("proj-alerts").toSet())
+        assertEquals(setOf("inf"), ids("proj-informs").toSet())
+        assertEquals(setOf("io"), ids("proj-info-others").toSet())
+        assertEquals(setOf("q"), ids("pipes").toSet())
+        assertEquals(setOf("w"), ids("pipes-waiting").toSet())
+        assertEquals(setOf("d"), ids("pipes-done").toSet())
+        assertEquals(setOf("lead"), ids("pipes-lead").toSet())
+        assertEquals(setOf("ads"), ids("proj-ads").toSet())
+        assertEquals("Spam is the declared 2C2 Spam folder and the Spam mailbox", setOf("spam", "junk"), ids("proj-spam").toSet())
+        assertEquals(setOf("ads", "spam", "junk"), ids("proj-bulk-all").toSet())
+    }
+
+    @Test fun `every option names its 2214 code first, and no page reaches the META, PIPES-root or Archive folders`() {
+        val want = mapOf(
+            "sender" to "10___", "sender-travel" to "1B2", "sender-gov" to "1A2", "sender-socials" to "1C2", "sender-finance" to "1A1", "sender-work" to "1C3",
+            "sender-dev" to "1C1", "sender-shopping" to "1B1", "sender-subscriptions" to "1B4", "sender-utilities" to "1A3", "sender-personal" to "1Z1",
+            "sender-education" to "1A4", "sender-house" to "1B3", "sender-own" to "1C4", "sender-others" to "1Z9",
+            "proj" to "2A___", "proj-me" to "2A1___", "proj-work" to "2A2", "proj-c3" to "2A3___", "proj-others" to "2AZ",
+            "proj-info-all" to "2B1", "proj-newsletters" to "2B1", "proj-alerts" to "2B2", "proj-informs" to "2B3", "proj-info-others" to "2BZ",
+            "proj-bulk-all" to "2C1", "proj-ads" to "2C1", "proj-spam" to "2C2",
+            "pipes" to "3A1", "pipes-waiting" to "3A2", "pipes-done" to "3A3", "pipes-lead" to "3B1", "pipes-proposed" to "3B2", "pipes-neg" to "3B3", "pipes-closed" to "3B4",
+        )
+        val got = TagPages.ALL.flatMap { it.rows }.flatMap { it.options }.associate { it.pageId to (it.pick as TagPick.Tags).codes.first() }
+        assertEquals(want, got)
+        for (o in TagPages.ALL.flatMap { it.rows }.flatMap { it.options }) {
+            val reached = resolveTagIds(o.pick as TagPick.Tags, tree).toSet()
+            assertTrue("${o.pageId} reaches META", reached.none { it in setOf("meta", "h4", "fh") })
+            assertTrue("${o.pageId} reaches Archive", "arch" !in reached)
+            assertFalse("${o.pageId} selects the PIPES root", "pipes" in reached)
+        }
+    }
+
+    @Test fun `on the 2180 tree (before the apply, or after a rollback) every page selects what it selected before 2214`() {
+        assertEquals(setOf("s", "aa", "sk", "ad", "bk"), ids("sender", tree2180).toSet())
+        assertEquals(setOf("aa", "sk"), ids("sender-travel", tree2180).toSet())
+        assertEquals(setOf("p30", "p41"), ids("proj-c3", tree2180).toSet())
+        assertEquals(setOf("ia"), ids("pipes", tree2180).toSet())
+        assertEquals(setOf("iiib"), ids("proj-ads", tree2180).toSet())
+        assertEquals(setOf("junk"), ids("proj-spam", tree2180).toSet())
+        assertEquals(setOf("iiib", "junk"), ids("proj-bulk-all", tree2180).toSet())
+        assertEquals("Own Domains is new in 2214: nothing on the old tree", emptyList<String>(), ids("sender-own", tree2180))
     }
 
     @Test fun `a tag the server has not shipped yet selects nothing, so its row shows the empty state`() {
-        assertEquals(emptyList<String>(), ids("pipes-lead"))
         assertEquals(emptyList<String>(), ids("pipes-closed"))
-        assertEquals(emptyList<String>(), resolveTagIds(TagPick.Tags(listOf("IVa")), emptyList()))
+        assertEquals(emptyList<String>(), ids("pipes-lead", tree2180))
+        assertEquals(emptyList<String>(), resolveTagIds(TagPick.Tags(listOf("3B1", "IVa")), emptyList()))
     }
 
     @Test fun `the declared code is the first word of the folder name, whatever the emoji`() {
+        assertEquals("3A1", tagCode("3A1 💬 Questions"))
+        assertEquals("2A1___", tagCode("2A1___ 👤 Me (Cloud Me)"))
+        assertEquals("10___", tagCode("10___ 📇 SENDER"))
+        assertEquals("2A3F-2", tagCode("2A3F-2 C3-Stores: 2-Build"))
         assertEquals("Ia", tagCode("Ia ❓ Questions"))
         assertEquals("10", tagCode("10    👤 Me"))
         assertEquals("a___", tagCode("a___ 📇 SENDER"))

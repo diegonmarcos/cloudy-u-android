@@ -7,6 +7,9 @@
 #   N3  app/build.gradle.kts bakes UI_BOTTOM_NAV, UI_SECTIONS_B64 and UI_DEFAULT_SECTION from build.json::ui
 #   N4  the item table is DERIVED from NavDecl (no literal BottomNavItem list in Kotlin) and the island is fed from it
 #   N5  no hand-rolled tab widget in the app: the All|Unread folder tabs are the shared PageTabs
+#   N6  (#2214) the Sender, Proj and Pipes rows select the declared 10/20/30 tree: every declared page of the three sections has ONE
+#       TagOption in TagPages.kt, its FIRST code is the #2214 code of that page (1A1.., 2A1___.., 3A1..), the #2180 code it replaces is
+#       kept behind it (rollback), and Sender carries the new 1C4 Own Domains page
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 UI="$APP/app/src/main/kotlin/app/sterna/ui"
@@ -51,6 +54,33 @@ has "$MB" 'NavBarBottomHost(' "the bar is still the shared NavBarBottomHost"
 echo "== N5: no private tab widget =="
 if grep -rqE '\b(TabRow|ScrollableTabRow|PrimaryTabRow|TabLayout|NavigationBar)\b *[({]' "$APP/app/src/main" --include=*.kt; then bad "a hand-rolled tab/nav widget is back in app/src/main"; else ok "no TabRow/TabLayout/NavigationBar in app/src/main"; fi
 has "$UI/inbox/InboxScreen.kt" 'NavBarTopSecondRow(' "the folder drawer's All|Unread strip is the shared NavBarTopSecondRow"
+
+echo "== N6: the tag pages select the #2214 codes =="
+python3 - "$APP/build.json" "$UI/tags/TagPages.kt" <<'PY' && ok "Sender/Proj/Pipes: every declared page selects its #2214 code first, its #2180 code kept behind it, Own Domains (1C4) declared" || bad "the tag pages do not select the declared #2214 codes"
+import json, re, sys
+ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
+kt = open(sys.argv[2], encoding="utf-8").read()
+want = {  # page -> (#2214 code, #2180 code or None)
+    "sender": ("10___", "a___"), "sender-travel": ("1B2", "aa"), "sender-gov": ("1A2", "ab"), "sender-socials": ("1C2", "ac"),
+    "sender-finance": ("1A1", "ad"), "sender-work": ("1C3", "ae"), "sender-dev": ("1C1", "af"), "sender-shopping": ("1B1", "ag"),
+    "sender-subscriptions": ("1B4", "ah"), "sender-utilities": ("1A3", "ai"), "sender-personal": ("1Z1", "aj"), "sender-education": ("1A4", "ak"),
+    "sender-house": ("1B3", "al"), "sender-own": ("1C4", None), "sender-others": ("1Z9", "zz"),
+    "proj": ("2A___", "00___"), "proj-me": ("2A1___", "10"), "proj-work": ("2A2", "20"), "proj-c3": ("2A3___", "30"), "proj-others": ("2AZ", "90"),
+    "proj-info-all": ("2B1", "IIa"), "proj-newsletters": ("2B1", "IIc"), "proj-alerts": ("2B2", "IIa"), "proj-informs": ("2B3", "IIb"),
+    "proj-info-others": ("2BZ", "IIIa"), "proj-bulk-all": ("2C1", "IIIb"), "proj-ads": ("2C1", "IIIb"), "proj-spam": ("2C2", None),
+    "pipes": ("3A1", "Ia"), "pipes-waiting": ("3A2", "Ib"), "pipes-done": ("3A3", "Ic"),
+    "pipes-lead": ("3B1", "IVa"), "pipes-proposed": ("3B2", "IVb"), "pipes-neg": ("3B3", "IVc"), "pipes-closed": ("3B4", "IVd"),
+}
+secs = {s["id"]: s for s in ui["sections"]}
+declared = [p["id"] for sid in ("sender", "proj", "pipes") for p in secs[sid]["pages"]]
+opts = {m.group(1): re.findall(r'"([^"]+)"', m.group(2)) for m in re.finditer(r'TagOption\("([a-z0-9-]+)", tags\(([^)]*)\)', kt)}
+ok = sorted(declared) == sorted(want) and sorted(opts) == sorted(want)
+for page, (new, old) in want.items():
+    codes = opts.get(page, [])
+    ok = ok and codes[:1] == [new] and (old is None or old in codes[1:])
+ok = ok and "sender-own" in secs["sender"]["groups"][0]["pages"] and [p["label"] for p in secs["sender"]["pages"] if p["id"] == "sender-own"] == ["Own Domains"]
+sys.exit(0 if ok else 1)
+PY
 
 echo
 echo "passed=$PASS failed=$FAIL"

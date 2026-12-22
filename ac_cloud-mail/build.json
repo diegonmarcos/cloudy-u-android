@@ -59,7 +59,7 @@
         "label": "Sender",
         "icon": "person",
         "background": "theme",
-        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). One row: the declared sender categories of the #2180 a___ SENDER family (codes aa..al, zz in ac_cloud-mail's TagPages). #2204 the State row (All | Unread | Read) is gone: Unread Groups, Unread Mails and Read Mails are filters of the list. The first page's id is the route.",
+        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). One row: the declared sender categories of the 10___ SENDER family (#2214 codes 1A1..1C4 and 1Z9 in ac_cloud-mail's TagPages, the #2180 a___ codes aa..al, zz kept as their rollback fallback); Own Domains is the #2214 1C4 category (the owner's own domains, before #2214 inside Others). #2204 the State row (All | Unread | Read) is gone: Unread Groups, Unread Mails and Read Mails are filters of the list. The first page's id is the route.",
         "nav_mode": "horizontal_two_rows",
         "pages": [
           {
@@ -128,6 +128,11 @@
             "icon": "home"
           },
           {
+            "id": "sender-own",
+            "label": "Own Domains",
+            "icon": "dns"
+          },
+          {
             "id": "sender-others",
             "label": "Others",
             "icon": "folder"
@@ -152,6 +157,7 @@
               "sender-personal",
               "sender-education",
               "sender-house",
+              "sender-own",
               "sender-others"
             ]
           }
@@ -162,7 +168,7 @@
         "label": "Proj",
         "icon": "folder",
         "background": "theme",
-        "_doc": "#2183 Proj: three rows. All | Me | Work | C3 | Others (00___ PROJ), All | Newsletters | Alerts | Informs | Others (II___ INFOS and III___ OTHERS), All | Ads | Spam (IIIb Ads, the Spam mailbox).",
+        "_doc": "#2183 Proj: three rows. All | Me | Work | C3 | Others (#2214 2A Proj: 2A1, 2A2, 2A3, 2AZ; was 00___ PROJ), All | Newsletters | Alerts | Informs | Others (2B Info: 2B1, 2B2, 2B3, 2BZ; was II___ INFOS and III___ OTHERS), All | Ads | Spam (2C Bulk: 2C1 Ads, 2C2 Spam and the Spam mailbox; was IIIb Ads). The #2180 codes stay as the rollback fallback.",
         "nav_mode": "horizontal_two_rows",
         "pages": [
           {
@@ -273,7 +279,7 @@
         "label": "Pipes",
         "icon": "account_tree",
         "background": "theme",
-        "_doc": "#2183 Pipes: Actions: Questions | Waiting | Done (I___ ACTIONS: Ia, Ib, Ic) and CRM: Lead | Proposed | Neg | Closed (IV___ CRM: IVa..IVd, declared in the mail server's rules, empty until mails match). The first page's id is the route.",
+        "_doc": "#2183 Pipes: Actions: Questions | Waiting | Done (#2214 3A Actions: 3A1, 3A2, 3A3; was I___ ACTIONS: Ia, Ib, Ic) and CRM: Lead | Proposed | Neg | Closed (3B CRM: 3B1..3B4; was IV___ CRM: IVa..IVd, declared in the mail server's rules, empty until mails match). The #2180 codes stay as the rollback fallback. The first page's id is the route.",
         "nav_mode": "horizontal_two_rows",
         "pages": [
           {
