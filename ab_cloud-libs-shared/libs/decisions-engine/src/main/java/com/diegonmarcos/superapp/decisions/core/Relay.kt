@@ -86,9 +86,17 @@ class RelayPolicy private constructor(
     companion object {
         fun parse(d: JSONObject, sensitive: Set<String>): RelayPolicy {
             val ps = d.optJSONObject("providers") ?: throw IllegalArgumentException("relay.providers is missing")
+            // #2217 gateway_providers: the contract-4 providers (the keyless gateway on its mesh name). They live in their
+            // own block because the file is served to every installed engine and a contract-3 engine refuses any
+            // non-https endpoint in `providers`, which would take its whole relay down.
+            val gps = d.optJSONObject("gateway_providers") ?: JSONObject()
             val providers = LinkedHashMap<String, RelayProvider>()
-            for (id in ps.keys().asSequence().filter { !it.startsWith("_") }) {
-                val p = ps.optJSONObject(id) ?: throw IllegalArgumentException("relay.providers.$id is not an object")
+            val ids = ps.keys().asSequence().filter { !it.startsWith("_") }.map { it to "providers" } +
+                gps.keys().asSequence().filter { !it.startsWith("_") }.map { it to "gateway_providers" }
+            for ((id, blockName) in ids) {
+                require(id !in providers) { "relay.$blockName.$id is declared twice" }
+                val p = (if (blockName == "providers") ps else gps).optJSONObject(id)
+                    ?: throw IllegalArgumentException("relay.$blockName.$id is not an object")
                 val eps = p.optJSONObject("endpoints") ?: throw IllegalArgumentException("relay.providers.$id.endpoints is missing")
                 val auth = p.optString("auth", RelayProvider.AUTH_KEY)
                 require(auth in setOf(RelayProvider.AUTH_KEY, RelayProvider.AUTH_NONE, RelayProvider.AUTH_FLEET_BEARER)) {

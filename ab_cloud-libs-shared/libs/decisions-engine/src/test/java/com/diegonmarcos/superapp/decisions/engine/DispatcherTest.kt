@@ -177,10 +177,17 @@ class DispatcherTest {
     private val keyBook = KeyBook(MemoryStore())
     private var relayToken: String? = null
     private var relayUrl: String? = null
+    /** #2217 what the gateway answers in this test: null = it serves the call, else that typed error. */
+    private var gatewayAnswers: String? = "over_budget"
+    private val relayUrls = ArrayList<String>()
     private val relayHttp = object : Http {
         override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response {
             relayToken = token
             relayUrl = url
+            relayUrls.add(url)
+            if (url.startsWith("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/") && gatewayAnswers != null) {
+                return Http.Response(402, "{\"error\":{\"type\":\"$gatewayAnswers\",\"message\":\"cap\"}}")
+            }
             return Http.Response(200, "{\"answers\":{}}")
         }
     }
@@ -197,6 +204,16 @@ class DispatcherTest {
         assertEquals(200, a.answer.getInt("code"))
         assertEquals("sk-test-0123456789abcdef", relayToken)
         assertEquals("https://openrouter.ai/api/alpha/decisions", relayUrl)
+        // #2217 the real declaration asks the gateway first (0 USD cap: over_budget) and makes the keyed call second.
+        assertEquals(listOf("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/decisions", "https://openrouter.ai/api/alpha/decisions"),
+            relayUrls.takeLast(2))
+        assertEquals("openrouter", a.answer.getString("provider"))
+        gatewayAnswers = null
+        val viaGateway = dr.relay(calc, jev, "{\"model\":\"m\"}".toByteArray())
+        assertEquals("c3ml", viaGateway.answer.getString("provider"))
+        assertEquals(null, relayToken)
+        assertEquals("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/decisions", relayUrl)
+        gatewayAnswers = "over_budget"
         assertFalse(a.answer.toString().contains("sk-test"))
         assertEquals("app_not_allowed", dr.relay("com.some.other.app", jev, "{}".toByteArray()).answer.getString("reason"))
         assertEquals("bad_request", JSONObject(dr.relayWithoutFiles()).getString("reason"))

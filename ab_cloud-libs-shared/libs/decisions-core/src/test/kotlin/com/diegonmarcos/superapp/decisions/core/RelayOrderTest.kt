@@ -262,6 +262,26 @@ class RelayOrderTest {
     }
 
     @Test
+    fun `the gateway may be declared in gateway_providers, where contract-3 engines never look`() {
+        val moved = block { d ->
+            val relay = d.getJSONObject("relay")
+            val c = relay.getJSONObject("providers").remove("c3ml")
+            relay.put("gateway_providers", JSONObject().put("c3ml", c))
+        }
+        val r = Policy.parse(moved).relay!!
+        assertEquals(setOf("openrouter", "c3ml"), r.providers.keys)
+        assertEquals(RelayProvider.AUTH_NONE, r.providers.getValue("c3ml").auth)
+        assertTrue(r.rejected["chat"] == null)
+        assertEquals("c3ml", Rig(moved).run().answer.getString("provider"))
+        // The same id in both blocks is refused (the whole relay block, as any other malformed declaration).
+        val twice = block { d -> d.getJSONObject("relay").put("gateway_providers",
+            JSONObject().put("openrouter", JSONObject().put("label", "x").put("endpoints", JSONObject().put("chat", "https://e.test/x")))) }
+        val p = Policy.parse(twice)
+        assertNull(p.relay)
+        assertEquals("relay.gateway_providers.openrouter is declared twice", p.relayProblem)
+    }
+
+    @Test
     fun `errorType reads only the gateway's typed error`() {
         assertEquals("over_budget", RelayEngine.errorType("""{"error":{"type":"over_budget"}}"""))
         assertNull(RelayEngine.errorType("""{"error":{"message":"provider said no"}}"""))

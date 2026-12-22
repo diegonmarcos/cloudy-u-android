@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -82,6 +83,12 @@ class PolicyDeclarationTest {
         val p = Policy.parse(Fixtures.realManifest())
         assertTrue("every declared use validates: ${p.rejected}", p.rejected.isEmpty())
         assertTrue(p.endpoint.startsWith("https://openrouter.ai/"))
+        // #2217 the engine's own decisions ask the C3 ML Routing gateway first.
+        assertNull(p.gatewayProblem)
+        assertEquals("decisions-engine", p.gateway!!.service)
+        assertEquals("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/decisions", p.gateway!!.endpoint)
+        assertTrue("over_budget" in p.gateway!!.fallThrough)
+        assertEquals(Policy.CONTRACT, Fixtures.realManifest().getInt("contract"))
         assertEquals("typesafe/jev-1.13", p.model)
         assertEquals("openrouter", p.provider)
         assertTrue(p.budget.dailyUsdCap > 0 && p.budget.perAppDailyCalls > 0)

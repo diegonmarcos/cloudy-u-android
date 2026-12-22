@@ -364,7 +364,24 @@ class RelayEngineTest {
         val r = p.relay!!
         assertTrue(r.rejected.toString(), r.rejected.isEmpty())
         assertEquals(setOf("search_ai_chat", "browser_search_ai", "calc_jev", "writer_routes", "image_scan_recognize", "keyboard_text_tools"), r.uses.keys)
-        assertTrue(r.uses.values.all { it.enabled && it.provider == "openrouter" })
+        // #2217 every use tries the gateway first and today's direct call second, attributed to its own service id.
+        assertTrue(r.uses.values.all { it.enabled && it.providers == listOf("c3ml", "openrouter") && it.service.startsWith("relay-") })
+        assertEquals(6, r.uses.values.map { it.service }.toSet().size)
+        val gw = r.providers.getValue("c3ml")
+        assertEquals(RelayProvider.AUTH_NONE, gw.auth)
+        assertTrue(gw.endpoints.values.all { it.startsWith("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/") })
+        assertTrue("over_budget" in gw.fallThrough && "switched_off" in gw.fallThrough && "blocked_pii" !in gw.fallThrough)
+        assertEquals(setOf("openrouter"), r.labels().keys)
+        // The file is served to the engines already installed: a contract-3 parse must still serve every use, so
+        // relay.providers keeps https only and every use keeps provider openrouter.
+        val raw = Fixtures.realManifest().getJSONObject("relay")
+        val ps = raw.getJSONObject("providers")
+        for (id in ps.keys().asSequence().filter { !it.startsWith("_") }) {
+            val eps = ps.getJSONObject(id).getJSONObject("endpoints")
+            for (n in eps.keys().asSequence().filter { !it.startsWith("_") }) assertTrue("$id.$n", eps.getString(n).startsWith("https://"))
+        }
+        val us = raw.getJSONObject("uses")
+        for (n in us.keys().asSequence().filter { !it.startsWith("_") }) assertEquals(n, "openrouter", us.getJSONObject(n).getString("provider"))
         assertEquals(setOf("decisions", "chat", "key"), r.uses.getValue("calc_jev").endpoints)
         assertEquals(setOf("decisions"), r.uses.getValue("image_scan_recognize").endpoints)
         assertTrue(r.providers.getValue("openrouter").endpoints.values.all { it.startsWith("https://openrouter.ai/") })
