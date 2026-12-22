@@ -76,6 +76,29 @@ index 1693aa0c62..014b3a0496 100644
 +  "unshared_count": 25,
    "web_shared_files_max": 85
  }
+diff --git a/1_cicd/src/scripts/cloud-android-nav-shape-guard.py b/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
+index 1ba7fde24a..6025a314ec 100644
+--- a/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
++++ b/1_cicd/src/scripts/cloud-android-nav-shape-guard.py
+@@ -268,7 +268,8 @@ def module_dirs(root, app):
+ def app_code(root, app):
+     """{path: comment-blanked source} of an app's main Kotlin/Java."""
+     out = {}
+-    for t in (os.path.join(d, "src", "main") for d in module_dirs(root, app)):
++    # #2216 an app whose wasm is the app keeps its UI in src/commonMain (compiled into the APK too): it is the app's code as well
++    for t in (os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")):
+         for p in walk(t, (".kt", ".java")):
+             out[p] = blank_comments(read(p))
+     return out
+@@ -429,7 +430,7 @@ def check_app(root, app, ui, spec, bad):
+             bad.append(f"N4 {app}: build.gradle does not bake {field}")
+ 
+     # sources
+-    tops = [os.path.join(d, "src", "main") for d in module_dirs(root, app)]
++    tops = [os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")]   # #2216 src/commonMain is app code too
+     kt, xml = [], []
+     for t in tops:
+         kt += list(walk(t, (".kt", ".java")))
 diff --git a/aa_cloud-superapp/data/lib-consumers.json b/aa_cloud-superapp/data/lib-consumers.json
 index 51044ff6e4..bb14d5777a 100644
 --- a/aa_cloud-superapp/data/lib-consumers.json
@@ -107,6 +130,139 @@ index 51044ff6e4..bb14d5777a 100644
  {"category":"web","class":"logic","compiled_by":["aa_cloud-superapp"],"description":"The HTTP serving engine, free of every other fleet dependency.","engines":[],"id":"webserver","ml":false,"ships":"static"},
  {"category":"system","class":"gui","compiled_by":["aa_cloud-superapp","ac_cloud-calc"],"description":"The Wi-Fi analyzer: scans within the throttle, AP list with vendor / security / standard / RTT / MLO, channel graph and rating per regulatory plan, the connected link, network tools (ping, traceroute, DNS, port scan, LAN discovery, throughput, RTT, locator), heatmap and exports, and the WiFi page, shared by the SuperApp and Cloud Calc.","engines":[],"id":"wifi","ml":false,"ships":"static"},
  {"category":"editors","class":"logic","compiled_by":["ac_cloud-keyboard"],"description":"Cloud Writer's pure logic (routing, OpenRouter wire, Listen segmenter, Markdown tools, document store), plain JVM.","engines":[],"id":"writer-core","ml":false,"primary":"ac_cloud-keyboard","ships":"static"},
+diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
+index 8eab10101d..6241bee265 100644
+--- a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
++++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ChromeScrollGuardTest.kt
+@@ -38,7 +38,9 @@ class ChromeScrollGuardTest {
+                     ?.let { Regex(""""ui_module_dirs"\s*:\s*\[([^\]]*)]""").find(it)?.groupValues?.get(1) }
+                     ?.let { Regex(""""([^"]+)"""").findAll(it).map { m -> File(File(dir, app), m.groupValues[1] + "/src/main").canonicalFile }.filter { d -> d.isDirectory }.toList() }
+                     .orEmpty()
+-                return (listOf(root) + extra).flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
++                // #2216 an app whose wasm is the app itself keeps its UI in app/src/commonMain (compiled into the APK as well): read it too
++                val common = listOf(File(root.parentFile, "commonMain")).filter { it.isDirectory }
++                return (listOf(root) + common + extra).flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+             }
+             dir = dir.parentFile
+         }
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
+index efec7c478a..1bef141a2d 100644
+--- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt
+@@ -1,15 +1,13 @@
+ package android.util
+ 
+ /** #2216 S3 android.util.Log for the browser: the console, with Android's "<level>/<tag>: msg" shape. */
+-@JsFun("(level, line) => { const c = console; (level === 'E' ? c.error : level === 'W' ? c.warn : level === 'I' ? c.info : c.log)(line); }")
+-private external fun consoleLine(level: String, line: String)
+ 
+ object Log {
+     const val VERBOSE = 2; const val DEBUG = 3; const val INFO = 4; const val WARN = 5; const val ERROR = 6; const val ASSERT = 7
+ 
+     private fun out(level: String, tag: String?, msg: String?, tr: Throwable?): Int {
+         val line = "$level/${tag.orEmpty()}: ${msg.orEmpty()}" + (tr?.let { "\n" + it.stackTraceToString() } ?: "")
+-        consoleLine(level, line); return line.length
++        com.diegonmarcos.fleet.shim.shimConsoleLine(level, line); return line.length
+     }
+ 
+     fun v(tag: String?, msg: String): Int = out("V", tag, msg, null)
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
+index b7ab160ae2..c8098b2b75 100644
+--- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/androidx/activity/compose/BackHandler.kt
+@@ -5,11 +5,7 @@ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.rememberUpdatedState
+ 
+-@JsFun("(cb) => { history.pushState({ fleetBack: true }, ''); const h = () => cb(); window.addEventListener('popstate', h, { once: true }); return h; }")
+-private external fun arm(cb: () -> Unit): JsAny
+ 
+-@JsFun("(h) => { window.removeEventListener('popstate', h); if (history.state && history.state.fleetBack) history.back(); }")
+-private external fun disarm(h: JsAny)
+ 
+ /**
+  * #2216 S3 androidx.activity.compose.BackHandler for the browser: while [enabled], the browser's Back button (and the back gesture) calls [onBack]
+@@ -24,13 +20,13 @@ fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+         var handle: JsAny? = null
+         var live = true
+         fun rearm() {
+-            handle = arm {
++            handle = com.diegonmarcos.fleet.shim.shimArm {
+                 handle = null
+                 current()
+                 if (live) rearm()
+             }
+         }
+         rearm()
+-        onDispose { live = false; handle?.let { disarm(it) } }
++        onDispose { live = false; handle?.let { com.diegonmarcos.fleet.shim.shimDisarm(it) } }
+     }
+ }
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt
+new file mode 100644
+index 0000000000..28c2d6ae18
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt
+@@ -0,0 +1,22 @@
++package com.diegonmarcos.fleet.shim
++
++/*
++ * #2216 every JavaScript call of the android-shim, in the shim's OWN package: a @JsFun is named in the page's JS glue by its fully qualified Kotlin
++ * name, and the glue of a published page must name no android.* / androidx.(activity|...) package (the app's dist tester). The shimmed classes
++ * keep their original package names and call these.
++ */
++
++@JsFun("() => (navigator.language || 'en-US')")
++internal external fun shimBrowserLanguage(): String
++
++@JsFun("() => crypto.randomUUID()")
++internal external fun shimRandomUuid(): String
++
++@JsFun("(level, line) => { const c = console; (level === 'E' ? c.error : level === 'W' ? c.warn : level === 'I' ? c.info : c.log)(line); }")
++internal external fun shimConsoleLine(level: String, line: String)
++
++@JsFun("(cb) => { history.pushState({ fleetBack: true }, ''); const h = () => cb(); window.addEventListener('popstate', h, { once: true }); return h; }")
++internal external fun shimArm(cb: () -> Unit): JsAny
++
++@JsFun("(h) => { window.removeEventListener('popstate', h); if (history.state && history.state.fleetBack) history.back(); }")
++internal external fun shimDisarm(h: JsAny)
+diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
+index 53a6104b33..2122ee9daf 100644
+--- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
++++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/java/util/JavaUtil.kt
+@@ -13,8 +13,6 @@ typealias LinkedHashMap<K, V> = kotlin.collections.LinkedHashMap<K, V>
+ typealias HashSet<E> = kotlin.collections.HashSet<E>
+ typealias LinkedHashSet<E> = kotlin.collections.LinkedHashSet<E>
+ 
+-@JsFun("() => (navigator.language || 'en-US')")
+-private external fun browserLanguage(): String
+ 
+ class Locale(val language: String, val country: String = "", val variant: String = "") {
+     fun getLanguage(): String = language
+@@ -31,13 +29,11 @@ class Locale(val language: String, val country: String = "", val variant: String
+         val UK = Locale("en", "GB")
+         val GERMAN = Locale("de")
+         val FRENCH = Locale("fr")
+-        fun getDefault(): Locale = forLanguageTag(browserLanguage())
++        fun getDefault(): Locale = forLanguageTag(com.diegonmarcos.fleet.shim.shimBrowserLanguage())
+         fun forLanguageTag(tag: String): Locale = tag.split('-', '_').let { Locale(it.getOrElse(0) { "" }.lowercase(), it.getOrElse(1) { "" }.uppercase()) }
+     }
+ }
+ 
+-@JsFun("() => crypto.randomUUID()")
+-private external fun randomUuid(): String
+ 
+ class UUID private constructor(private val text: String) : Comparable<UUID> {
+     override fun toString(): String = text
+@@ -47,7 +43,7 @@ class UUID private constructor(private val text: String) : Comparable<UUID> {
+ 
+     companion object {
+         private val SHAPE = Regex("^[0-9a-fA-F]{1,8}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,12}$")
+-        fun randomUUID(): UUID = UUID(randomUuid())
++        fun randomUUID(): UUID = UUID(com.diegonmarcos.fleet.shim.shimRandomUuid())
+         fun fromString(name: String): UUID {
+             require(SHAPE.matches(name)) { "Invalid UUID string: $name" }
+             val p = name.split('-'); val w = intArrayOf(8, 4, 4, 4, 12)
 diff --git a/ac_cloud-shopping/app/build.gradle b/ac_cloud-shopping/app/build.gradle
 index 46bb78fe0f..afa54e71ee 100644
 --- a/ac_cloud-shopping/app/build.gradle
