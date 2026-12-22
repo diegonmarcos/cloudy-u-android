@@ -19,6 +19,8 @@ import com.diegonmarcos.superapp.aiengine.AiEngine
 import com.diegonmarcos.superapp.aiengine.IAiEngine
 import com.diegonmarcos.superapp.aiengine.IAiEngineCallback
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
+import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
+import com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -46,6 +48,22 @@ class EngineService : Service() {
     private val orStore by lazy { OpenRouterStore(File(filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }) }
     private val ledger by lazy { EngineUsage(File(filesDir, "engine-usage.json")) }
     private val key by lazy { OpenRouterKey.source(app) }
+    private val specialists by lazy { DeviceSpecialists(app) }
+
+    /** #2217 A3 the specialists on this phone, as the binder's rows (no network call). */
+    private fun specialistInfos(): List<AiEngine.SpecialistInfo> =
+        runCatching { specialists.rows().mapNotNull { AiEngine.SpecialistInfo.decode(it.encode()) } }.getOrDefault(emptyList())
+
+    private fun requestId(): String = "si-" + java.lang.Long.toHexString(System.nanoTime())
+
+    /** One local call metered at 0 USD under provider `local` and the specialist's task. */
+    private fun meterLocal(answer: String): String {
+        runCatching {
+            val o = org.json.JSONObject(answer)
+            if (o.has("result")) ledger.record(EngineProviders.LOCAL, o.optString("task"), 0, 0, 0.0)
+        }
+        return answer
+    }
 
     /** The gateway's /health, with a short timeout: a down mesh must not hold a caller for the chat's long one. */
     private fun gateway(): GatewayState = runCatching {
@@ -56,7 +74,7 @@ class EngineService : Service() {
     private fun providerRows(): List<String> {
         val hasKey = runCatching { key().value != null }.getOrNull()
         val snap = runCatching { orStore.get() }.getOrNull()
-        return EngineProviders.rows(gateway(), catalogue, hasKey, snap != null, cfg.defaultModel).map { it.encode() }
+        return (EngineProviders.rows(gateway(), catalogue, hasKey, snap != null, cfg.defaultModel) + EngineProviders.local(specialistInfos())).map { it.encode() }
     }
 
     private fun modelRows(provider: String): List<String> {
@@ -108,6 +126,43 @@ class EngineService : Service() {
         }
 
         override fun cancel(requestId: String?) { running[requestId.orEmpty()]?.set(true) }
+
+        // ---- v2 (#2217 A3): the local model API, IPC only ----
+
+        override fun specialists(): Array<String> = specialistInfos().map { it.encode() }.toTypedArray()
+
+        override fun route(requestJson: String?): String =
+            runCatching { meterLocal(SpecialistsCore.route(requestJson, specialists.localExperts(), requestId())) }
+                .getOrElse { SpecialistsCore.error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
+
+        override fun routeFd(requestJson: String?, input: android.os.ParcelFileDescriptor?): String {
+            if (input == null) return SpecialistsCore.error("bad_request", "no descriptor")
+            return runCatching {
+                meterLocal(SpecialistsCore.routeFd(requestJson, android.os.ParcelFileDescriptor.AutoCloseInputStream(input), specialists.localExperts(), requestId()))
+            }.getOrElse { SpecialistsCore.error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
+        }
+
+        override fun install(specialistId: String?, progress: IAiEngineCallback?): String {
+            val id = specialistId.orEmpty()
+            if (id.isEmpty()) return "no specialist id"
+            if (progress == null) return "no callback"
+            val flag = AtomicBoolean(false)
+            if (running.putIfAbsent("install:$id", flag) != null) return "$id is already being installed"
+            pool.execute {
+                try {
+                    val why = specialists.install(id) { line -> runCatching { progress.onChunk(line) } }
+                    if (why.isEmpty()) runCatching { progress.onDone("") } else runCatching { progress.onError(why) }
+                } catch (t: Throwable) {
+                    runCatching { progress.onError(t.message ?: t.javaClass.simpleName) }
+                } finally {
+                    running.remove("install:$id", flag)
+                }
+            }
+            return ""
+        }
+
+        override fun uninstall(specialistId: String?): String =
+            runCatching { specialists.uninstall(specialistId.orEmpty()) }.getOrElse { it.message ?: it.javaClass.simpleName }
     }
 
     override fun onBind(intent: Intent?): IBinder = binder

@@ -49,11 +49,16 @@ object Specialists {
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
-    /** The gateway's device experts as rows (`experts` = the GET /v1/experts answer, or null when none is known). */
-    fun gatewayRows(experts: JSONObject?): List<Row> = experts?.optJSONArray("experts").objects().filter { it.optBoolean("device") }.map { e ->
-        val state = when (e.optString("state")) {
-            "ready" -> State.GATEWAY_READY
-            "disabled" -> State.DISABLED
+    /**
+     * The gateway's device experts as rows (`experts` = the GET /v1/experts answer, or null when none is known). [device]
+     * is the state ON THIS PHONE per id (the binder's specialists() rows): a specialist that answers here (ready or
+     * installed) shows Installed whatever the gateway says; otherwise the gateway's state is shown.
+     */
+    fun gatewayRows(experts: JSONObject?, device: Map<String, String> = emptyMap()): List<Row> = experts?.optJSONArray("experts").objects().filter { it.optBoolean("device") }.map { e ->
+        val state = when {
+            device[e.getString("id")] == "ready" || device[e.getString("id")] == "installed" -> State.INSTALLED
+            e.optString("state") == "ready" -> State.GATEWAY_READY
+            e.optString("state") == "disabled" -> State.DISABLED
             else -> State.GATEWAY_MISSING
         }
         Row(
@@ -97,8 +102,19 @@ object Specialists {
     }
 
     /** The rows of one tier: the gateway's first, then the Store's. */
-    fun page(tier: String, experts: JSONObject?, fleet: JSONObject?, installed: (String) -> Boolean): List<Row> =
-        (gatewayRows(experts) + (fleet?.let { storeRows(it, installed) } ?: emptyList())).filter { it.tier == tier }
+    fun page(tier: String, experts: JSONObject?, fleet: JSONObject?, device: Map<String, String> = emptyMap(), installed: (String) -> Boolean): List<Row> =
+        (gatewayRows(experts, device) + (fleet?.let { storeRows(it, installed) } ?: emptyList())).filter { it.tier == tier }
+
+    /** Which gateway rows the page offers an action for: Install when the phone lacks it, Remove when its files are here. */
+    fun action(r: Row, device: Map<String, String>): String? = when {
+        r.source != "gateway" -> null
+        r.runtime == "onnx" -> if (device[r.id] == "installed") ACTION_REMOVE else ACTION_INSTALL
+        r.id in com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.NEEDS_BUNDLE -> if (device[r.id] == "ready") null else ACTION_INSTALL
+        else -> null
+    }
+
+    const val ACTION_INSTALL = "install"
+    const val ACTION_REMOVE = "remove"
 
     /** The gateway's /v1/experts over the mesh (the base URL baked from the fleet declaration), else null. */
     fun fetchExperts(base: String, connectMs: Int = 3000, readMs: Int = 8000): JSONObject? {
@@ -125,6 +141,9 @@ object Specialists {
         }
         return runCatching { JSONObject(cacheFile(ctx).readText()) }.getOrNull()
     }
+
+    /** The last gateway answer kept on disk, with no network call (the binder's specialists() must answer at once). */
+    fun cachedExperts(ctx: Context): JSONObject? = runCatching { JSONObject(cacheFile(ctx).readText()) }.getOrNull()
 
     fun installed(ctx: Context): (String) -> Boolean = { pkg ->
         runCatching { ctx.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)

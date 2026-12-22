@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.aiengine;
 
 import com.diegonmarcos.superapp.aiengine.IAiEngineCallback;
+import android.os.ParcelFileDescriptor;
 
 /**
  * Cloud SuperIntel's AI engines, as one binder: which providers there are, which models each runs, a streamed
@@ -16,7 +17,7 @@ import com.diegonmarcos.superapp.aiengine.IAiEngineCallback;
  * NEVER NULL, NEVER AN EXCEPTION. An unreadable catalogue is an empty list, a refused request a sentence.
  *
  * BLOCKING. providers() and models() may touch the network (health probe, catalogue refresh): the platform runs
- * them on a binder pool thread, the CALLER's thread waits. Never call on a main thread. chat() returns at once.
+ * them on a binder pool thread, the CALLER's thread waits. Never call on a main thread. chat() and install() return at once.
  *
  * REQUEST JSON of chat() (keys the engine reads, unknown ones ignored):
  *   id        caller-chosen request id, the handle of cancel() (required)
@@ -28,7 +29,14 @@ import com.diegonmarcos.superapp.aiengine.IAiEngineCallback;
  *   headers   extra gateway request headers (the optimisation toggles); only the gateway takes them
  *
  * METHOD ORDER IS THE WIRE FORMAT. Transaction codes are assigned by declaration order, so a method may only
- * ever be APPENDED. v1 is these six; contract changes bump version().
+ * ever be APPENDED. v1 is the first six; v2 (#2217 A3, plan 8.3) appends the five specialist methods after usage().
+ *
+ * v2, the LOCAL MODEL API (IPC only; Cloud SI opens no network listener). Specialists are the small models this phone
+ * runs itself when the C3 ML Routing gateway is off. Row fields of specialists(): id, label, tier (lite|tiny), task,
+ * state (ready|installed|not_installed), bytes, runtime (builtin|onnx|trained), licence.
+ * route() takes the gateway's POST /v1/route envelope {task, payload, options} and answers the gateway's body:
+ * {task, result, route_taken:"device:si", latency_ms, cost_usd:0, request_id}, or {error:{type, message}} with the
+ * gateway's error types (bad_request, unknown_task, expert_not_installed, blocked_pii, internal).
  */
 interface IAiEngine {
 
@@ -52,4 +60,21 @@ interface IAiEngine {
 
     /** What the engines have cost so far, one JSON object (periods, totals per provider and model). "{}" when nothing was metered. */
     String usage();
+
+    // ---- v2 (#2217 A3): appended, never reordered ----
+
+    /** Every device specialist with its state on this phone, one row each. Never blocks on the network. */
+    String[] specialists();
+
+    /** One specialist call, the gateway's /v1/route envelope in and its answer out (see above). BLOCKING, binder thread. */
+    String route(in String requestJson);
+
+    /** route() for a large payload (image, audio) read from [input]; the envelope names the task. */
+    String routeFd(in String requestJson, in ParcelFileDescriptor input);
+
+    /** Install [specialistId] (download, verify, quota): "" = started, progress lines on onChunk, then onDone / onError. */
+    String install(in String specialistId, IAiEngineCallback progress);
+
+    /** Remove [specialistId]'s files: "" = removed, else why not. */
+    String uninstall(in String specialistId);
 }

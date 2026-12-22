@@ -236,4 +236,7 @@
     <string name="sp_tiny_intro">Tiny specialists: under about 2 MB or pure code, the smallest local fallbacks for the C3 ML Routing gateway.</string>
     <string name="sp_gateway_known">Gateway rows from the C3 ML Routing gateway (the last answer is kept for when it does not answer).</string>
     <string name="sp_gateway_unknown">The C3 ML Routing gateway has not answered yet: only the Store rows are listed.</string>
+    <string name="sp_install">Install</string>
+    <string name="sp_remove">Remove</string>
+    <string name="sp_done">done</string>
 </resources>

@@ -92,6 +92,22 @@ class SpecialistsTest {
         assertTrue(Specialists.storeRows(planted) { false }.single { it.id == "lib-ml-t-text-cld3" }.label == "changed")
     }
 
+    /** #2217 A3 the phone's own state wins over the gateway's, and the page offers the matching action. */
+    @Test fun thePhonesStateAndActions() {
+        val device = mapOf("e5-small" to "installed", "prompt-guard" to "not_installed", "lang-detect" to "ready")
+        val g = Specialists.gatewayRows(experts, device).associateBy { it.id }
+        assertEquals(Specialists.State.INSTALLED, g.getValue("e5-small").state)
+        assertEquals(Specialists.State.INSTALLED, g.getValue("lang-detect").state)
+        assertEquals(Specialists.State.DISABLED, g.getValue("prompt-guard").state)
+        assertEquals(Specialists.ACTION_REMOVE, Specialists.action(g.getValue("e5-small"), device))
+        assertEquals(Specialists.ACTION_INSTALL, Specialists.action(g.getValue("e5-small"), emptyMap()))
+        assertEquals(Specialists.ACTION_INSTALL, Specialists.action(g.getValue("prompt-guard"), device))
+        assertEquals(null, Specialists.action(g.getValue("prompt-guard"), mapOf("prompt-guard" to "ready")))
+        assertEquals(null, Specialists.action(g.getValue("lang-detect"), device))
+        assertTrue(Specialists.storeRows(fleet) { false }.all { Specialists.action(it, device) == null })
+        assertEquals(Specialists.State.INSTALLED, Specialists.page(Specialists.LITE, experts, fleet, device) { false }.first().state)
+    }
+
     @Test fun sizesPrintAsTheStorePrintsThem() {
         assertEquals("", Specialists.size(null))
         assertEquals("0", Specialists.size(0))

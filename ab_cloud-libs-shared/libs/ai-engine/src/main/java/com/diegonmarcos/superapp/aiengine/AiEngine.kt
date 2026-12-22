@@ -15,7 +15,11 @@ object AiEngine {
     /** Signature-level: the platform refuses any caller not signed with the Cloud key. */
     const val PERMISSION = "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
 
-    const val VERSION = 1
+    /** 2 = #2217 A3: specialists(), route(), routeFd(), install(), uninstall() appended. */
+    const val VERSION = 2
+
+    /** The first contract version that has the specialist methods; a client asks version() before calling them. */
+    const val VERSION_SPECIALISTS = 2
 
     const val NOT_INSTALLED = "The AI engines are held by the Cloud SuperIntel app: install Cloud SuperIntel"
 
@@ -90,6 +94,43 @@ object AiEngine {
             fun decodeAll(rows: Array<String>?): List<ModelInfo> = rows?.mapNotNull { decode(it) }.orEmpty()
         }
     }
+
+    /** One device specialist, the wire row of [IAiEngine.specialists] (#2217 A3). */
+    data class SpecialistInfo(
+        val id: String,
+        val label: String,
+        val tier: String,
+        val task: String,
+        val state: String,
+        val bytes: Long = 0,
+        val runtime: String = "",
+        val licence: String = "",
+    ) {
+        /** Answers on this phone now: built in and ready, or its files installed. */
+        val usable: Boolean get() = state == STATE_READY || state == STATE_INSTALLED
+
+        fun encode(): String = listOf(id, label, tier, task, state, bytes.toString(), runtime, licence).joinToString("\t") { cell(it) }
+
+        companion object {
+            const val STATE_READY = "ready"
+            const val STATE_INSTALLED = "installed"
+            const val STATE_NOT_INSTALLED = "not_installed"
+
+            fun decode(row: String?): SpecialistInfo? {
+                val f = row?.split('\t') ?: return null
+                val id = f.getOrNull(0).orEmpty()
+                if (id.isEmpty()) return null
+                return SpecialistInfo(id, f.getOrNull(1).orEmpty().ifEmpty { id }, f.getOrNull(2).orEmpty(), f.getOrNull(3).orEmpty(),
+                    f.getOrNull(4).orEmpty().ifEmpty { STATE_NOT_INSTALLED }, f.getOrNull(5)?.toLongOrNull() ?: 0L, f.getOrNull(6).orEmpty(), f.getOrNull(7).orEmpty())
+            }
+
+            fun decodeAll(rows: Array<String>?): List<SpecialistInfo> = rows?.mapNotNull { decode(it) }.orEmpty()
+        }
+    }
+
+    /** The answer of route() when the engine is absent or too old: the gateway's error body, typed. */
+    fun routeRefusal(type: String, message: String): String =
+        "{\"error\":{\"type\":\"" + type + "\",\"message\":\"" + message.replace("\\", "\\\\").replace("\"", "\\\"") + "\"}}"
 
     /** The stream of one chat, delivered on a binder thread. Per request: chunks, then one onDone or onError. */
     interface Listener {

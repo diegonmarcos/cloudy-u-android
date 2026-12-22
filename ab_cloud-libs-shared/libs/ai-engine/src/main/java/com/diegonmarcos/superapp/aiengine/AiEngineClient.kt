@@ -119,6 +119,49 @@ class AiEngineClient(context: Context) {
     fun cancel(requestId: String): Boolean =
         bound()?.let { e -> runCatching { e.cancel(requestId); true }.getOrDefault(false) } ?: false
 
+    // ---- v2 (#2217 A3): the local model API. Each asks version() first, so an older Cloud SI answers a typed refusal. ----
+
+    private fun v2(): IAiEngine? = bound()?.takeIf { e -> runCatching { e.version() }.getOrDefault(0) >= AiEngine.VERSION_SPECIALISTS }
+
+    /** Every device specialist with its state on this phone; empty when Cloud SI is absent or older than v2. */
+    fun specialists(): List<AiEngine.SpecialistInfo> =
+        v2()?.let { e -> runCatching { AiEngine.SpecialistInfo.decodeAll(e.specialists()) }.getOrNull() }.orEmpty()
+
+    /** One specialist call (the gateway's /v1/route envelope); a typed error body when Cloud SI cannot take it. BLOCKING. */
+    fun route(requestJson: String): String {
+        if (resolveServingPackage() == null) return AiEngine.routeRefusal("no_route", AiEngine.NOT_INSTALLED)
+        val e = v2() ?: return AiEngine.routeRefusal("no_route", "Cloud SuperIntel is too old for local specialists: update it")
+        return runCatching { e.route(requestJson) }.getOrElse { AiEngine.routeRefusal("no_route", "Cloud SuperIntel did not take the request: ${it.message}") }
+            ?: AiEngine.routeRefusal("no_route", "Cloud SuperIntel answered nothing")
+    }
+
+    /** route() for a large payload read from [input] (the caller keeps ownership of the descriptor). */
+    fun routeFd(requestJson: String, input: android.os.ParcelFileDescriptor): String {
+        if (resolveServingPackage() == null) return AiEngine.routeRefusal("no_route", AiEngine.NOT_INSTALLED)
+        val e = v2() ?: return AiEngine.routeRefusal("no_route", "Cloud SuperIntel is too old for local specialists: update it")
+        return runCatching { e.routeFd(requestJson, input) }.getOrElse { AiEngine.routeRefusal("no_route", "Cloud SuperIntel did not take the request: ${it.message}") }
+            ?: AiEngine.routeRefusal("no_route", "Cloud SuperIntel answered nothing")
+    }
+
+    /** Start installing [id]: "" = started (progress on [listener]: lines, then onDone / onError), else why not. */
+    fun install(id: String, listener: AiEngine.Listener): String {
+        if (resolveServingPackage() == null) return AiEngine.NOT_INSTALLED
+        val e = v2() ?: return "Cloud SuperIntel is too old for local specialists: update it"
+        val cb = object : IAiEngineCallback.Stub() {
+            override fun onChunk(text: String?) { listener.onChunk(text.orEmpty()) }
+            override fun onDone(usageJson: String?) { listener.onDone(usageJson.orEmpty()) }
+            override fun onError(reason: String?) { listener.onError(reason.orEmpty().ifEmpty { "failed" }) }
+        }
+        return runCatching { e.install(id, cb) }.getOrElse { "Cloud SuperIntel did not take the request: ${it.message}" }.orEmpty()
+    }
+
+    /** Remove [id]'s files: "" = removed, else why not. */
+    fun uninstall(id: String): String {
+        if (resolveServingPackage() == null) return AiEngine.NOT_INSTALLED
+        val e = v2() ?: return "Cloud SuperIntel is too old for local specialists: update it"
+        return runCatching { e.uninstall(id) }.getOrElse { "Cloud SuperIntel did not take the request: ${it.message}" }.orEmpty()
+    }
+
     companion object {
         private const val TAG = "AiEngineClient"
         private const val REBIND_MS = 5_000L

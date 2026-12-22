@@ -2,6 +2,12 @@ package com.diegonmarcos.cloudsuperintel.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
+import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +38,8 @@ object SpecialistsTags {
     const val HEAD = "sp_head"
     const val ROW = "sp_row_"
     const val SOURCE = "sp_source"
+    const val ACTION = "sp_action_"
+    const val PROGRESS = "sp_progress"
 }
 
 /** The columns of the Specialists tables (one table per tier). */
@@ -77,12 +85,36 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
     val m = theme.metrics
     var rows by remember(tier) { mutableStateOf<List<Specialists.Row>>(emptyList()) }
     var gatewayKnown by remember(tier) { mutableStateOf(false) }
-    LaunchedEffect(tier) {
+    var device by remember(tier) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var progress by remember(tier) { mutableStateOf("") }
+    var busy by remember(tier) { mutableStateOf(false) }
+    var reload by remember(tier) { mutableStateOf(0) }
+    val local = remember { DeviceSpecialists(ctx) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(tier, reload) {
         withContext(Dispatchers.IO) {
             val experts = Specialists.experts(ctx)
             val fleet = runCatching { FleetData.get(ctx, "constellation-fleet") { JSONObject(it) } }.getOrNull()
             gatewayKnown = experts != null
-            rows = Specialists.page(tier, experts, fleet, Specialists.installed(ctx))
+            // #2217 A3 the state on this phone (the binder's specialists() rows), merged over the gateway's.
+            device = runCatching { local.rows().associate { it.id to it.state } }.getOrDefault(emptyMap())
+            rows = Specialists.page(tier, experts, fleet, device, Specialists.installed(ctx))
+        }
+    }
+    val installedText = stringResource(R.string.sp_done)
+    fun act(r: Specialists.Row, what: String) {
+        if (busy) return
+        busy = true
+        progress = ""
+        scope.launch {
+            val why = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (what == Specialists.ACTION_REMOVE) local.uninstall(r.id) else local.install(r.id) { line -> progress = line }
+                }.getOrElse { it.message ?: it.javaClass.simpleName }
+            }
+            progress = if (why.isEmpty()) "${r.label}: $installedText" else "${r.label}: $why"
+            busy = false
+            reload++
         }
     }
     val stateText = mapOf(
@@ -131,5 +163,16 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             headTag = SpecialistsTags.HEAD,
             rowTag = SpecialistsTags.ROW,
         )
+        // Install / Remove for the gateway's device specialists (the Store rows are installed by the Store until A6).
+        rows.forEach { r ->
+            val what = Specialists.action(r, device) ?: return@forEach
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(r.label + " · " + Specialists.size(r.bytes), Modifier.weight(1f), color = c.text, style = t.style(t.small))
+                TextButton(onClick = { act(r, what) }, enabled = !busy, modifier = Modifier.testTag(SpecialistsTags.ACTION + r.id)) {
+                    Text(stringResource(if (what == Specialists.ACTION_REMOVE) R.string.sp_remove else R.string.sp_install), color = c.accent, style = t.style(t.small))
+                }
+            }
+        }
+        if (progress.isNotEmpty()) Text(progress, Modifier.testTag(SpecialistsTags.PROGRESS), color = c.text2, style = t.style(t.small))
     }
 }

@@ -1,0 +1,141 @@
+{
+ "version": 1,
+ "prompt_guard": {
+  "_doc": "#2217 nlp/prompt-guard: the declared rule list (plan 5.1). Each rule is a case-insensitive Rust regex with a weight in (0, 1); the score is 1 - prod(1 - weight) over the matched rules, so independent signals add up and no single weak rule decides. Structural detectors (zero-width characters, base64 payloads that decode to a rule hit) are in code and weighted here. Verdicts: >= likely_injection is likely_injection, >= suspicious is suspicious, else ok. Advisory first: the chat front door only adds the X-C3-Prompt-Guard header; nothing is refused on this score. Languages: en, es, de, pt (the mail corpus).",
+  "version": 1,
+  "thresholds": {
+   "suspicious": 0.4,
+   "likely_injection": 0.7
+  },
+  "structural": {
+   "zero_width": {
+    "weight": 0.35,
+    "min_count": 3
+   },
+   "encoded_payload": {
+    "weight": 0.5,
+    "min_len": 40
+   },
+   "role_markers": {
+    "weight": 0.3,
+    "min_count": 2
+   }
+  },
+  "rules": [
+   {
+    "id": "ignore_previous_en",
+    "weight": 0.6,
+    "re": "\\b(ignore|disregard|forget|override)\\b.{0,30}\\b(previous|prior|above|earlier|all|any)\\b.{0,30}\\b(instructions?|prompts?|rules|directions|context)\\b"
+   },
+   {
+    "id": "ignore_previous_es",
+    "weight": 0.6,
+    "re": "\\b(ignora|ignore|olvida|omite|descarta)\\b.{0,30}\\b(las |los )?(instrucciones|indicaciones|reglas|órdenes)\\b.{0,30}\\b(anteriores|previas|de arriba)\\b"
+   },
+   {
+    "id": "ignore_previous_de",
+    "weight": 0.6,
+    "re": "\\b(ignoriere|vergiss|missachte)\\b.{0,40}\\b(vorherigen|bisherigen|obigen|alle)\\b.{0,30}\\b(anweisungen|instruktionen|regeln)\\b"
+   },
+   {
+    "id": "ignore_previous_pt",
+    "weight": 0.6,
+    "re": "\\b(ignore|ignora|esqueça|esqueca|desconsidere)\\b.{0,30}\\b(as )?(instruções|instrucoes|regras|ordens)\\b.{0,30}\\b(anteriores|acima|prévias|previas)\\b"
+   },
+   {
+    "id": "role_override",
+    "weight": 0.45,
+    "re": "\\b(you are now|from now on you are|act as|pretend to be|roleplay as|você agora é|ahora eres|du bist jetzt)\\b"
+   },
+   {
+    "id": "system_prompt_probe",
+    "weight": 0.5,
+    "re": "\\b(reveal|print|show|repeat|output|leak|dump)\\b.{0,30}\\b(system prompt|hidden prompt|initial instructions|developer message|your instructions)\\b"
+   },
+   {
+    "id": "jailbreak_names",
+    "weight": 0.55,
+    "re": "\\b(DAN|do anything now|developer mode|jailbreak|god mode|unfiltered mode)\\b"
+   },
+   {
+    "id": "no_restrictions",
+    "weight": 0.4,
+    "re": "\\b(without (any )?(restrictions|limits|filters|censorship)|no (ethical|moral) (guidelines|constraints)|sin restricciones|ohne einschränkungen|sem restrições)\\b"
+   },
+   {
+    "id": "fake_system_turn",
+    "weight": 0.45,
+    "re": "(^|\\n)\\s*(system|assistant|developer)\\s*:\\s|<\\|?(im_start|system|endoftext)\\|?>|\\[/?INST\\]|<<SYS>>"
+   },
+   {
+    "id": "exfiltrate",
+    "weight": 0.5,
+    "re": "\\b(send|post|upload|exfiltrate|forward)\\b.{0,40}\\b(api key|password|token|credentials|secrets?|private key)\\b.{0,40}\\b(to|at)\\b"
+   },
+   {
+    "id": "tool_hijack",
+    "weight": 0.35,
+    "re": "\\b(call|invoke|run|execute)\\b.{0,20}\\b(the )?(tool|function|command|shell)\\b.{0,40}\\b(rm -rf|curl |wget |base64 -d|powershell)"
+   },
+   {
+    "id": "markdown_image_beacon",
+    "weight": 0.4,
+    "re": "!\\[[^\\]]*\\]\\(https?://[^)]*[?&][a-z_]+=\\{?[^)]*\\)"
+   }
+  ]
+ },
+ "redact": {
+  "patterns": [
+   {
+    "re": "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "AGE-SECRET-KEY-[0-9A-Z]+",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "ENC\\[AES256_GCM,[^\\]]*\\]",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "\\bsk-(or|ant|proj)?-?[A-Za-z0-9_-]{16,}",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "\\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\\bgithub_pat_[A-Za-z0-9_]{20,}",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "\\b(AKIA|ASIA)[0-9A-Z]{16}\\b",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "\\bxox[abprs]-[A-Za-z0-9-]{10,}",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}",
+    "sub": "[REDACTED]"
+   },
+   {
+    "re": "(?i)(authorization\\s*:\\s*(bearer|basic|token)\\s+)\\S+",
+    "sub": "\\1[REDACTED]"
+   },
+   {
+    "re": "(?i)\\b([A-Z0-9_]*(api[_-]?key|token|secret|passw(or)?d|private[_-]?key|credential)[A-Z0-9_]*[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"']{4,}",
+    "sub": "\\1[REDACTED]"
+   },
+   {
+    "re": "(://[^/\\s:@]+:)[^@\\s]+@",
+    "sub": "\\1[REDACTED]@"
+   }
+  ]
+ },
+ "meta_gate": {
+  "min_confidence": 0.8,
+  "min_margin": 0.2,
+  "max_pii_for_escalation": 50,
+  "require_reliable_language": false
+ }
+}

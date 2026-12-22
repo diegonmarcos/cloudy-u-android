@@ -101,6 +101,19 @@ object EngineProviders {
      * list is on hand, false = none could be read, null = not asked). Nothing is guessed: an unasked state is "unknown".
      * [openRouterKey] is only whether the Account holds a key, never the key.
      */
+    const val LOCAL = AiEngine.KIND_LOCAL
+
+    /**
+     * #2217 A3 the `local` provider row: the specialists on this phone (IPC only). Up when at least one answers now
+     * (built in and ready, or its files installed), down when none does; the detail names them.
+     */
+    fun local(specialists: List<AiEngine.SpecialistInfo>): AiEngine.ProviderInfo {
+        val usable = specialists.filter { it.usable }
+        return AiEngine.ProviderInfo(LOCAL, "Specialists on this phone", AiEngine.KIND_LOCAL,
+            if (usable.isEmpty()) AiEngine.HEALTH_DOWN else AiEngine.HEALTH_UP, "",
+            if (specialists.isEmpty()) "no specialist declared yet" else "${usable.size} of ${specialists.size} ready: " + usable.joinToString(", ") { it.id })
+    }
+
     fun rows(gw: GatewayState, cat: AgentCatalogue.Catalogue?, openRouterKey: Boolean?, orCatalogue: Boolean?, orDefault: String): List<AiEngine.ProviderInfo> {
         val claude = claudeMode(cat)
         val gwHealth = when (gw.up) { true -> AiEngine.HEALTH_UP; false -> AiEngine.HEALTH_DOWN; null -> AiEngine.HEALTH_UNKNOWN }
