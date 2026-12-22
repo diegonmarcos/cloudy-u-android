@@ -2,7 +2,8 @@
 //   assets/cgc/   cgc.js (viewer/editor runtime), cgc-anim.js (declarative clips, Mixamo-style retargeting), clips.json (CC0 clips)
 //                 and vendor/ (three.js r185 examples: GLTFLoader, FBXLoader + fflate + NURBS, GLTFExporter, meshopt decoder,
 //                 SkeletonUtils, BufferGeometryUtils, RoomEnvironment; @pixiv/three-vrm 3.5.5), merged into the consumer's assets;
-//   kotlin        CgcSpec (the editor's declaration), CgcConfig (configuration -> scene ops), AvatarEngine, OpenRouterAvatar.
+//   kotlin        CgcSpec (the editor's declaration), CgcConfig (configuration -> scene ops), AvatarEngine, OpenRouterAvatar
+//                 (its ask: the app's RelayPort to the Decisions Engine first, AvatarRelay.kt, the own key after a refusal, #2217 A5).
 // three.js itself is NOT here: consumers map "three" to Cloud Nav's copy (ac_cloud-nav assets/space, copied in by their gradle).
 // Compile-in only (no component, nothing to install): lib-apks build.json::lib_apks.exclude. TESTED through the consumer: the
 // unit task of CG-Omniverse runs src/test/ here (its app/build.gradle adds the directory), mutation-proven by

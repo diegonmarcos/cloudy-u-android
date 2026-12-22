@@ -2,8 +2,8 @@ name: "Proof → CG-Omniverse Avatar (libs:cgc-3d mutants + emulator screens)"
 
 # Two proofs the Ship run cannot give, on demand (#1373):
 #   mutants  every rule of libs:cgc-3d's configuration -> scene ops (CgcConfig, CgcSpec) and of the OpenRouter answer -> configuration
-#            mapping and key handling (OpenRouterAvatar) is held by a JVM test: each job plants ONE mutant in the lib and passes only
-#            when CG-Omniverse's unit task (which compiles the lib's src/test) goes RED from CgcConfigTest / OpenRouterAvatarTest /
+#            mapping, key handling and relay-first road (OpenRouterAvatar, #2217 A5) is held by a JVM test: each job plants ONE mutant in the lib and passes only
+#            when CG-Omniverse's unit task (which compiles the lib's src/test) goes RED from CgcConfigTest / OpenRouterAvatarTest / AvatarRelayTest /
 #            AvatarTest. A baseline job requires the real tree GREEN. The HTTP is a fake HttpPort: no network, no key.
 #   screens  installs the x86_64 APK of a Ship run (or the rolling release) on an emulator and walks the Avatar tab: the owner's
 #            model loaded, the bottom sheet on Animations, a walk, a hoodie colour change, the Export menu and a PNG export,
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mutant: [baseline, load-undeclared, set-soon, set-undeclared, soon-engine, ops-soon, ops-clip-id, ops-null, ops-tint, ops-morph-zero, ops-clamp, spec-unwired, spec-default, ai-label, ai-cat-label, ai-nearest, ai-soon, ai-wrap, ai-prose, ai-distance, ai-nokey, ai-http, ai-bearer, ai-prompt-soon, ai-leak]
+        mutant: [baseline, load-undeclared, set-soon, set-undeclared, soon-engine, ops-soon, ops-clip-id, ops-null, ops-tint, ops-morph-zero, ops-clamp, spec-unwired, spec-default, ai-label, ai-cat-label, ai-nearest, ai-soon, ai-wrap, ai-prose, ai-distance, ai-nokey, ai-http, ai-bearer, ai-prompt-soon, ai-leak, relay-first, relay-answer, relay-leak]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -81,6 +81,9 @@ jobs:
             "ai-bearer":        ('OpenRouterAvatar.kt', '"Authorization" to "Bearer $key"', '"Authorization" to "$key"'),
             "ai-prompt-soon":   ('OpenRouterAvatar.kt', 'if (CgcConfig.soon(c, engine)) continue\n                sb.append', 'if (false) continue\n                sb.append'),
             "ai-leak":          ('OpenRouterAvatar.kt', 'AiResult.Network(e.javaClass.simpleName)', 'AiResult.Network(e.message.orEmpty())'),
+            "relay-first":      ('OpenRouterAvatar.kt', 'if (relay == null || ai.relayUse.isBlank()) return direct(', 'if (true) return direct('),
+            "relay-answer":     ('OpenRouterAvatar.kt', 'if (r.made) return AiAnswer(', 'if (r.made && r.code in 200..299) return AiAnswer('),
+            "relay-leak":       ('OpenRouterAvatar.kt', 'why = e.javaClass.simpleName)', 'why = e.message.orEmpty())'),
           }[os.environ["M"]]
           if M is None: sys.exit(0)
           p = base + M[0]

@@ -249,6 +249,8 @@ dependencies {
     // The CG apps' shared 3D viewer/editor (#1373): cgc.js + vendored loaders as assets/cgc, the editor's declaration, scene ops,
     // AvatarEngine and the OpenRouter "describe your avatar" connector.
     implementation project(':libs:cgc-3d')
+    // #2217 A5 the AI-key owner engine's client: "Describe your avatar" relays through it first (use omniverse_avatar).
+    implementation project(':libs:decisions-link')
     // The AI key's EncryptedSharedPreferences, opened through libs:crash SafeEncryptedPrefs (which links it compileOnly).
     implementation 'androidx.security:security-crypto:1.1.0'
 

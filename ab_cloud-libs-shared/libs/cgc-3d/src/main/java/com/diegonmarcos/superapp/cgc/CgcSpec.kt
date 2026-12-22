@@ -34,7 +34,11 @@ data class CgcCategory(
     val soon: Boolean,
 )
 
-/** The OpenRouter connector's declaration (data, never code): where to send, which model, the key's slot. */
+/**
+ * The OpenRouter connector's declaration (data, never code): where to send, which model, the key's slot. [relayUse] (#2217 A5)
+ * is the Decisions Engine relay use that makes the call first (the engine holds the key and tries the C3 ML Routing gateway
+ * before OpenRouter); blank keeps the person's own key as the only road.
+ */
 data class CgcAiDecl(
     val id: String,
     val endpoint: String,
@@ -43,6 +47,7 @@ data class CgcAiDecl(
     val signup: String,
     val referer: String,
     val title: String,
+    val relayUse: String = "",
 )
 
 /** The whole declaration: the scene config cgc.js boots from, the engine id, the categories, the defaults and the AI connector. */
@@ -91,7 +96,7 @@ data class CgcSpec(
             }
             val ai = o.optJSONObject("ai")?.let {
                 CgcAiDecl(it.optString("id"), it.optString("endpoint"), it.optString("model"), it.optString("key_slot"),
-                    it.optString("signup"), it.optString("referer"), it.optString("title"))
+                    it.optString("signup"), it.optString("referer"), it.optString("title"), it.optString("relay_use"))
             }
             val ui = o.optJSONObject("ui")?.let { u -> u.keys().asSequence().filter { !it.startsWith("_") }.associateWith { u.optString(it) } } ?: emptyMap()
             return CgcSpec(o.optJSONObject("scene")?.toString() ?: "{}", o.optString("engine"), cats, defaults, ai, ui)

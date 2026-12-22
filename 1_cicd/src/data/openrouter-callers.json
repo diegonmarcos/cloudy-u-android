@@ -191,9 +191,15 @@
    "path": "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/OpenRouterAvatar.kt",
    "class": "direct",
    "app": "libs:cgc-3d (CG Omniverse)",
-   "transport": "describe-your-avatar chat completions with a KeySource bearer",
+   "transport": "describe-your-avatar chat completions: ask sends the body to the Decisions Engine relay first (use omniverse_avatar through the app's RelayPort; the engine tries the gateway, service omniverse-avatar), describe with a KeySource bearer only when the engine did not make the call",
    "key_source": "the app KeySource (CG Omniverse AvatarKeys, the user own key in EncryptedSharedPreferences)",
-   "switch": "A5 Omniverse: relay use omniverse_avatar"
+   "switch": "A5 Omniverse done (relay first); the own-key road leaves in A7"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/test/kotlin/com/diegonmarcos/superapp/cgc/AvatarRelayTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
    "path": "ab_cloud-libs-shared/libs/cgc-3d/src/test/kotlin/com/diegonmarcos/superapp/cgc/OpenRouterAvatarTest.kt",
@@ -743,9 +749,9 @@
    "path": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/AvatarPage.kt",
    "class": "direct",
    "app": "CG Omniverse",
-   "transport": "OpenRouterAvatar.describe with AvatarKeys",
+   "transport": "OpenRouterAvatar.ask: the relay use omniverse_avatar first (ui/AvatarRelayLink), AvatarKeys direct only after the engine's refusal",
    "key_source": "the user own key (AvatarKeys)",
-   "switch": "A5 Omniverse"
+   "switch": "A5 Omniverse done (relay first); the own-key road leaves in A7"
   },
   {
    "path": "ad_CG-Omniverse/app/src/test/java/com/diegonmarcos/cgomniverse/AvatarTest.kt",

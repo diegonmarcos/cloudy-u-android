@@ -75,6 +75,8 @@
   ],
   "ai": {
     "_doc": "The OpenRouter connector (libs:cgc-3d OpenRouterAvatar). The key is the user's own, typed in the editor's AI sheet and kept only in EncryptedSharedPreferences (libs:crash SafeEncryptedPrefs, slot key_slot); never logged, never in git.",
+    "_doc_relay_use": "#2217 A5 the Decisions Engine relay use that makes the call FIRST (libs:cgc-3d OpenRouterAvatar.ask through ui/AvatarRelayLink, DecisionsLink.relay on the endpoint name chat): the engine holds the fleet key and tries the C3 ML Routing gateway (service omniverse-avatar) before OpenRouter. The person's own key above answers only when the engine did not make the call (no engine, no key, no consent, over budget, a transport failure); a provider or gateway refusal is the answer. The use is declared in the private decisions.json (relay.uses.omniverse_avatar) for this app.",
+    "relay_use": "omniverse_avatar",
     "id": "openrouter",
     "endpoint": "https://openrouter.ai/api/v1/chat/completions",
     "model": "openai/gpt-4o-mini",
@@ -104,6 +106,9 @@
     "ai_working": "Asking the model...",
     "ai_applied": "Applied",
     "ai_failed": "Could not apply",
+    "ai_via_engine": "through the AI engine",
+    "ai_via_key": "with your key",
+    "ai_engine_skipped": "The AI engine did not make the call",
     "saved": "Saved to Downloads",
     "loading": "Loading avatar..."
   }

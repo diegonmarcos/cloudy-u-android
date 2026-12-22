@@ -34,6 +34,33 @@ sealed class AiResult {
  */
 class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) {
 
+    /**
+     * #2217 A5 (Omniverse) the editor's call. The declared relay use ([CgcAiDecl.relayUse]) goes first through [relay] with the
+     * same request body as the direct call: the Decisions Engine holds the key and tries the C3 ML Routing gateway before
+     * OpenRouter. Whatever the provider answered, an HTTP error included, is the answer. Only when the engine did not make
+     * the call (no engine, no key, no consent, over budget, a transport failure, a throw) is the person's own key used,
+     * directly, as [describe] always did; with no key there either the result is NoKey and [AiAnswer.engineWhy] says why the
+     * engine did not. No relay, or no declared use, keeps [describe] as the only road.
+     */
+    fun ask(spec: CgcSpec, current: Map<String, String>, text: String, engine: AvatarEngine? = null, relay: RelayPort? = null): AiAnswer {
+        val ai = spec.ai
+        if (ai == null || ai.model.isBlank()) return AiAnswer(AiResult.NoEndpoint, AiAnswer.ROAD_NONE)
+        if (relay == null || ai.relayUse.isBlank()) return direct(spec, current, text, engine, null)
+        val r = try {
+            relay.relay(ai.relayUse, request(spec, text, engine).toString())
+        } catch (e: Exception) {
+            Relayed(false, reason = "network", why = e.javaClass.simpleName)
+        }
+        if (r.made) return AiAnswer(read(spec, current, HttpReply(r.code, r.body), engine), AiAnswer.ROAD_ENGINE)
+        return direct(spec, current, text, engine, r.why.ifBlank { r.reason }.ifBlank { "no_engine" })
+    }
+
+    private fun direct(spec: CgcSpec, current: Map<String, String>, text: String, engine: AvatarEngine?, engineWhy: String?): AiAnswer {
+        val r = describe(spec, current, text, engine)
+        val road = if (r == AiResult.NoKey || r == AiResult.NoEndpoint) AiAnswer.ROAD_NONE else AiAnswer.ROAD_OWN_KEY
+        return AiAnswer(r, road, engineWhy)
+    }
+
     fun describe(spec: CgcSpec, current: Map<String, String>, text: String, engine: AvatarEngine? = null): AiResult {
         val ai = spec.ai ?: return AiResult.NoEndpoint
         if (ai.endpoint.isBlank() || ai.model.isBlank()) return AiResult.NoEndpoint
@@ -47,14 +74,22 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         } catch (e: Exception) {
             return AiResult.Network(e.javaClass.simpleName)
         }
-        if (reply.code !in 200..299) return AiResult.Http(reply.code, errorMessage(reply.body))
-        val content = runCatching {
-            JSONObject(reply.body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
-        }.getOrNull() ?: return AiResult.BadReply("no message content")
-        return map(spec, current, content, engine)
+        return read(spec, current, reply, engine)
     }
 
     companion object {
+        /**
+         * One provider answer to a result, the direct call's or the one the Decisions Engine relayed (#2217 A5, [AvatarAi]):
+         * a provider's HTTP error is an answer (its message, never the body), else the chat message is mapped onto [current].
+         */
+        fun read(spec: CgcSpec, current: Map<String, String>, reply: HttpReply, engine: AvatarEngine? = null): AiResult {
+            if (reply.code !in 200..299) return AiResult.Http(reply.code, errorMessage(reply.body))
+            val content = runCatching {
+                JSONObject(reply.body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+            }.getOrNull() ?: return AiResult.BadReply("no message content")
+            return map(spec, current, content, engine)
+        }
+
         /** The chat request: a system prompt listing every wired category and its option ids, the user's text, JSON output. */
         fun request(spec: CgcSpec, text: String, engine: AvatarEngine? = null): JSONObject {
             val model = spec.ai?.model.orEmpty()

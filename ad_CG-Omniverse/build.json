@@ -133,6 +133,7 @@
         "libs:theme-background",
         "libs:ui-kit",
         "libs:cgc-3d",
+        "libs:decisions-link",
         "libs:fleetconfigs-agents",
         "libs:fleetconfigs-logcat",
         "libs:fleetconfigs-xray"
@@ -193,6 +194,11 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-xray",
       "type": "library",
       "_doc": "#1630 the X-Ray App tab slot of the tail. CG-Omniverse replaces its body with its own 3D render diagnostics (#1631, ui/OmniXrayPage) through FleetConfigsExtensions.registerXrayPage."
+    },
+    "libs:decisions-link": {
+      "_doc": "#2217 A5 the contract half of the fleet's AI-key owner engine: the Avatar editor's \"Describe your avatar\" hands its chat body to DecisionsLink.relay (use omniverse_avatar, data/avatar.json::ai.relay_use) and the engine (Cloud-Lib-Decisions-Engine.apk, never compiled here) adds the key and tries the C3 ML Routing gateway first. The person's own key in the AI sheet answers only when the engine did not make the call.",
+      "dir": "../ab_cloud-libs-shared/libs/decisions-link",
+      "type": "library"
     },
     "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
     "libs:perms": {
@@ -460,6 +466,15 @@
         "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
         "refetch_cost": "Not refetchable: local diagnostics.",
         "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "decisions",
+        "label": "Decision relay",
+        "path": "cache/decisions-*",
+        "what": "Requests and answers staged for the fleet AI engine's relay (libs:decisions-link).",
+        "refetch_cost": "None: rebuilt at the next question.",
+        "invalidation": "Removed once answered; Android may purge it.",
         "survives_update": true
       },
       {

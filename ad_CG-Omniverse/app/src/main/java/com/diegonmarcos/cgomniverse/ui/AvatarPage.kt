@@ -103,6 +103,7 @@ import com.diegonmarcos.cgomniverse.OmniXray
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.cgc.AiAnswer
 import com.diegonmarcos.superapp.cgc.AiResult
 import com.diegonmarcos.superapp.cgc.CgcCategory
 import com.diegonmarcos.superapp.cgc.CgcOption
@@ -423,15 +424,24 @@ fun AvatarPage() {
             AiPanel(spec, keys, Modifier.align(Alignment.TopCenter).padding(top = 24.dp, start = 16.dp, end = 16.dp),
                 onClose = { aiOpen = false }) { text, done ->
                 scope.launch {
-                    val r = withContext(Dispatchers.IO) { OpenRouterAvatar(keys, UrlConnectionHttp()).describe(spec, cfg, text, Avatar.engine(spec)) }
+                    // #2217 A5: the Decisions Engine relay first (use ai.relay_use, the gateway before OpenRouter), the own key after its refusal.
+                    val a = withContext(Dispatchers.IO) {
+                        OpenRouterAvatar(keys, UrlConnectionHttp()).ask(spec, cfg, text, Avatar.engine(spec), AvatarRelayLink.port(ctx))
+                    }
+                    val r = a.result
+                    val road = when (a.road) {
+                        AiAnswer.ROAD_ENGINE -> " · " + spec.text("ai_via_engine")
+                        AiAnswer.ROAD_OWN_KEY -> " · " + spec.text("ai_via_key")
+                        else -> ""
+                    }
                     when (r) {
                         is AiResult.Applied -> {
                             update(r.config)
                             r.applied.keys.lastOrNull()?.let { catId = it }
-                            done(spec.text("ai_applied") + ": " + r.applied.entries.joinToString { it.key + " " + it.value }.ifEmpty { "-" })
+                            done(spec.text("ai_applied") + road + ": " + r.applied.entries.joinToString { it.key + " " + it.value }.ifEmpty { "-" })
                         }
-                        AiResult.NoKey -> done(spec.text("ai_no_key"))
-                        else -> done(spec.text("ai_failed") + " (" + r.javaClass.simpleName + (if (r is AiResult.Http) " " + r.code else "") + ")")
+                        AiResult.NoKey -> done(a.engineWhy?.let { spec.text("ai_engine_skipped") + " (" + it + "). " }.orEmpty() + spec.text("ai_no_key"))
+                        else -> done(spec.text("ai_failed") + road + " (" + r.javaClass.simpleName + (if (r is AiResult.Http) " " + r.code else "") + ")")
                     }
                 }
             }
@@ -541,7 +551,11 @@ private fun OptionCard(spec: AvatarSpec, cat: CgcCategory, o: CgcOption, selecte
     }
 }
 
-/** "Describe your avatar": the free text, the user's own OpenRouter key (stored encrypted, never shown again), the result. */
+/**
+ * "Describe your avatar": the free text, the user's own OpenRouter key (stored encrypted, never shown again), the result. #2217 A5:
+ * the Decisions Engine makes the call first (it holds the fleet key), so the own key is optional: it answers only when the engine
+ * did not make the call, and the result names the road that answered.
+ */
 @Composable
 private fun AiPanel(spec: AvatarSpec, keys: AvatarKeys, modifier: Modifier, onClose: () -> Unit, run: (String, (String) -> Unit) -> Unit) {
     val slot = spec.ai?.keySlot.orEmpty()
