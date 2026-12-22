@@ -126,7 +126,7 @@ object EngineProviders {
             AiEngine.ProviderInfo(CLAUDE_CLI, "Claude (CLI via the gateway)", AiEngine.KIND_CLAUDE_CLI, claudeHealth,
                 claudeAgent?.defaultModel.orEmpty(), claudeLive?.takeIf { !it.available }?.let { "the gateway reports it unavailable" } ?: "the subscription claude CLI behind the gateway"),
             AiEngine.ProviderInfo(OPENROUTER, "OpenRouter", AiEngine.KIND_OPENROUTER, orHealth, orDefault,
-                if (openRouterKey == false) "no OpenRouter key in the Cloud Account" else "OpenRouter with the key held by Cloud Account"),
+                if (openRouterKey == false) "no OpenRouter key in the SuperApp's private store" else "OpenRouter with the key held by the SuperApp's private store"),
         )
     }
 }

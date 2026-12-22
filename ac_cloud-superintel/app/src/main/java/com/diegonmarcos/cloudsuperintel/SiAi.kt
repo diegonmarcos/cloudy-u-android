@@ -74,7 +74,7 @@ object SiAi {
 
     /**
      * Image in / image out and vision (assets/ai/model-tabs.json::image_flow): a message with an image, or an ask for one, goes to OpenRouter's chat
-     * completions with the key read per send from the private store (Cloud Account's secret provider, [OpenRouterKey]); the model is the picked one
+     * completions with the key read per send from the private store (the SuperApp's accountdata secret door, [OpenRouterKey]); the model is the picked one
      * when it draws, else the Image tab's. Everything else stays on the gateway.
      */
     private fun media(app: Context, cfg: AiConfig): AiMedia {

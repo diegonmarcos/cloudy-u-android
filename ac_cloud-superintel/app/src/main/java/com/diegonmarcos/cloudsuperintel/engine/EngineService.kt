@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * signature permission, so the platform refuses any app not signed with the Cloud key; there is deliberately none in code.
  *
  * Every request is performed HERE with libs:ai's backends (AiGatewayBackend for the fleet gateway and claude-cli, AiOpenRouterBackend for
- * OpenRouter with the key read per send from Cloud Account's private store, [OpenRouterKey]): no client holds, sends or receives a key
+ * OpenRouter with the key read per send from the SuperApp's private store (accountdata door), [OpenRouterKey]): no client holds, sends or receives a key
  * (decisions-use guard D5). The rules are [EngineRequest], [EngineProviders], [EngineModels], [EngineChat] (JVM-tested); this class only
  * gathers the live inputs and owns the threads.
  */

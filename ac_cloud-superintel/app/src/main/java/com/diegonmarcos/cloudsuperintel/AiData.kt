@@ -33,7 +33,7 @@ object AiData {
      * at the asset paths they always had (libs:ai AiAgents.load reads agents/agents.json directly), byte copies pinned by ColdStartSeedTest.
      */
     private val SEED_AT = mapOf(Agents.DATASET to Agents.ASSET, ApiAccounts.DATASET to ApiAccounts.ASSET)
-    /** #1566 the APIs and Cost declarations name the private store and the usage endpoints: fleet-private (tier 2) datasets served by Cloud Account's private route, never APK assets. */
+    /** #1566 the APIs and Cost declarations name the private store and the usage endpoints: fleet-private (tier 2) datasets served by the SuperApp's account door (#2159, Cloud Account is retired), never APK assets. */
     private val PRIVATE = mapOf("ai/apis.json" to "fleet/superintel-apis", "ai/cost.json" to "fleet/superintel-cost")
     const val KIND_ROWS = "rows"
     const val KIND_APIS = "apis"
@@ -83,7 +83,7 @@ object AiData {
     fun seedPath(dataset: String): String = SEED_AT[dataset] ?: "$SEED_DIR$dataset.json"
     fun seed(ctx: Context, dataset: String): String = runCatching { ctx.assets.open(seedPath(dataset)).bufferedReader().use { it.readText() } }.getOrDefault("")
 
-    /** An APK asset (dotfiles), the served dataset of a moved one (the cold-start seed until Cloud Store serves it), or for the two private ones the last-known-good copy of Cloud Account's route; "" = not served yet (the page says so, never a crash). */
+    /** An APK asset (dotfiles), the served dataset of a moved one (the cold-start seed until Cloud Store serves it), or for the two private ones the last-known-good copy of the SuperApp's account door; "" = not served yet (the page says so, never a crash). */
     fun asset(ctx: Context, name: String): String =
         PRIVATE[name]?.let { ds -> runCatching { FleetData.get(ctx, ds) { t -> t } }.getOrNull().orEmpty() } ?: SERVED[name]?.let { ds -> FleetData.get(ctx, ds, own = true) { t -> t } ?: seed(ctx, ds) } ?: ctx.assets.open(name).bufferedReader().use { it.readText() }
 
@@ -97,7 +97,7 @@ object AiData {
 
 /**
  * The private store: where the values that must never be in this public repo come from at runtime (the cloud-me-pvt-configs
- * private-data rule). Cloud Account's `secret` provider is the one door (the same one the other apps read the fleet bearer
+ * private-data rule). The SuperApp's accountdata `secret` method is the one door (#2159; Cloud Account is retired) (the same one the other apps read the fleet bearer
  * through, behind CONSTELLATION_DATA and the owner's per-package grant). Null when it is not reachable or holds no such key.
  */
 fun interface PrivateSource {

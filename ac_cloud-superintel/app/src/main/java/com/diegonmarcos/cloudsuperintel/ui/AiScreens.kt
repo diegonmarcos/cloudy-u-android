@@ -95,7 +95,7 @@ fun AiPage(spec: AiPageSpec, onCost: (() -> Unit)? = null) {
     }
 }
 
-/** #1566 the APIs and Cost declarations are fleet-private datasets: until Cloud Account has served them this page says so (an empty page, never a crash). */
+/** #1566 the APIs and Cost declarations are fleet-private datasets: until the SuperApp's account door has served them this page says so (an empty page, never a crash). */
 @Composable
 private fun NotServedPage() {
     val p = LocalKitPalette.current
@@ -148,7 +148,7 @@ private fun RowsPage(groups: List<AiGroup>) {
 private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Unit)?) {
     val ctx = LocalContext.current.applicationContext
     val p = LocalKitPalette.current
-    // The private declaration (fleet-private, served by Cloud Account) may be missing: the accounts above it never depend on it.
+    // The private declaration (fleet-private, served by the SuperApp's account door) may be missing: the accounts above it never depend on it.
     val cfg = remember(text) { if (text.isBlank()) null else Apis.parse(text) }
     val src = remember(cfg) { cfg?.let { PrivateSource.account(ctx, it.authority, it.method) } }
     var rows by remember { mutableStateOf(cfg?.rows.orEmpty()) }

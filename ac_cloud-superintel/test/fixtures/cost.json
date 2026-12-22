@@ -7,7 +7,7 @@
       "https://c3-pvt.diegonmarcos.com/c3-infra-api"
     ],
     "private": {
-      "authority": "com.diegonmarcos.cloudaccount.accountdata",
+      "authority": "com.diegonmarcos.superapp.accountdata",
       "method": "secret"
     },
     "bearer_key": "fleet.bearer"

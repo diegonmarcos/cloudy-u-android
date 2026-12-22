@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /**
  * The key of the image flow (an image in or out goes straight to OpenRouter's chat completions): read at the moment of each send from the
- * private store, Cloud Account's secret provider (the same door and the same declaration as the APIs page, the served dataset fleet/superintel-apis), and never
+ * private store, the SuperApp's accountdata secret door (#2159: Cloud Account is retired; the authority is the declared one, com.diegonmarcos.superapp.accountdata; the same door and the same declaration as the APIs page, the served dataset fleet/superintel-apis), and never
  * kept, logged or baked. The first REAL row of the declared key provider holds the key; the bundled sample rows never do.
  */
 object OpenRouterKey {
