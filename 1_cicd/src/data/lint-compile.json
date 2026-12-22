@@ -226,9 +226,7 @@
      ],
      "skip_prepare": false
     }
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-office": {
     "env": {
      "java": "21",
@@ -260,7 +258,8 @@
     "args": "-I @ROOT@/ac_cloud-office/gradle/cloud-build-sha.init.gradle",
     "task": "compileReleaseSources"
    }
-  }
+  },
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
@@ -278,20 +277,18 @@
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-media-center.yml",
-   "ship-cloud-office.yml",
    "ship-cloud-superapp.yml",
    "ship-firestack-aar.yml",
    "ship-lib-calc-native.yml"
   ]
  },
  "compile_pending_ceiling": {
-  "android": 10
+  "android": 9
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
-  "ac_cloud-office": "LibreOffice Online fork: the pinned Gerrit clone is a ten-minute, 480 MB fetch (cached by revision only after a first full run), plus apt host-deps, configure and the Gradle compile; a cold compile cannot fit under 15 minutes even with its own cache step (estimate from the ship's own notes, not measured). Reported to Fable/coordinator; needs a cached-clone seeding run or a decision"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
@@ -336,7 +333,7 @@
   ]
  },
  "compile_timeout_review": {
-  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes.",
+  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored.",
   "ac_cloud-chat": {
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
    "warm_seconds": [
@@ -347,7 +344,9 @@
   "ac_cloud-code": {
    "why": "Cordova/Acode: cold job 8m05 (env 1m, npm ci 18 s, cordova platform add 3m42, Gradle compile 2m49; check run 51167794208), over the 8-minute cap by 5 s. Fable decision 2 (chat precedent): 10-minute override with the prepared tree cached (prep_cache: node_modules, platforms, plugins keyed on package-lock + config.xml)",
    "ceiling_minutes": 10,
-   "warm_seconds": []
+   "warm_seconds": [
+    412
+   ]
   },
   "ac_cloud-notes": {
    "why": "AFFiNE-style monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
@@ -357,7 +356,9 @@
   "ac_cloud-office": {
    "why": "LibreOffice Online fork: the pinned upstream .git is seeded once by office-clone-seed.yml (ten-minute fetch, outside the gate); the compile then restores it by revision and fails with 'seed the cache' when it is missing. Override probe at 15 minutes (Fable/coordinator 2026-12-22); promote only if it fits. The seeded cache was evicted within 30 minutes (check run 51188985971: 'seed the cache', the gate message works) and the cold fetch is only about 2m41 (seed run 51184463946), so the cache is opportunistic (require=false) and the cold fetch must fit",
    "ceiling_minutes": 15,
-   "warm_seconds": []
+   "warm_seconds": [
+    487
+   ]
   }
  }
 }
