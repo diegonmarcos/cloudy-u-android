@@ -1,0 +1,43 @@
+name: "office clone seed — fetch the pinned Gerrit clone of Cloud Office once and save it under its revision key (#2208 P1c)"
+
+# Cloud Office's upstream (Collabora Online on Gerrit) serves neither sha fetches nor blob filters, so the pinned clone is a ten-minute,
+# 480 MB fetch. The ship workflow and the pre-build compile check both restore it from the Actions cache by revision
+# (key cloud-office-online-<revision>). This workflow fills that cache ONCE per revision, outside any gate and with its own long timeout,
+# so the compile check never times out on the fetch: when the cache is missing the check fails with "seed the cache" instead.
+# Dispatch only; it publishes nothing.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-clone-seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: "Seed the pinned upstream clone cache"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read pinned revision
+        id: pin
+        run: echo "revision=$(jq -r '.upstream.online.revision' ac_cloud-office/build.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore (already seeded?)
+        id: clone_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cloud-office/online/.git
+          key: cloud-office-online-${{ steps.pin.outputs.revision }}
+      - name: Materialize (pinned upstream, the slow fetch)
+        if: steps.clone_cache.outputs.cache-hit != 'true'
+        run: bash ac_cloud-office/build.sh materialize
+      - name: Save the clone under its revision key
+        if: steps.clone_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/cloud-office/online/.git
+          key: cloud-office-online-${{ steps.pin.outputs.revision }}
