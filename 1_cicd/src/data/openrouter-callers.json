@@ -1,0 +1,779 @@
+{
+ "_doc": "#2217 slice A1: EVERY tracked file that reaches OpenRouter (names its host, its key, or a backend class that sends the key), with its class and, for runtime callers, where the key comes from today and the slice that switches it to the C3 ML Routing gateway (c3-ml-routing-api). Held by 1_cicd/src/scripts/cloud-android-openrouter-callers-guard.py: an unlisted caller fails, a switched caller must leave the list, and the runtime classes are a ratchet that only goes down (A7 ends with zero direct callers). Classes: direct (sends to openrouter.ai with a key, or is the declaration such a sender reads), relay (hands the body to the Decisions Engine, the key owner, #1801), catalogue (public model lists and prices, no key), key (stores, reads or exports the key without calling), mention (runtime source that only names OpenRouter in a comment or label), reference (tests, docs, CI, generators, settings). Out of scope by construction: fleet-private-data/decisions.json (private checkout; its relay providers are switched in A2). Cloud Notes' OpenRouter class is a file-type router and matches no pattern.",
+ "version": 1,
+ "patterns": [
+  "openrouter\\.ai",
+  "OPENROUTER_API_KEY",
+  "ai_token_openrouter",
+  "openrouter_key",
+  "OpenRouterKey",
+  "AvatarKeys",
+  "ChatSecrets",
+  "AiOpenRouterBackend",
+  "OpenRouterChat",
+  "OpenRouterAvatar",
+  "OpenRouterLlm",
+  "EngineKeyedHttp",
+  "AiTokenSource"
+ ],
+ "exclude_re": "(^|/)(dist|build|node_modules)/|^z_archive/|^walk-out[^/]*/",
+ "test_path_re": "(/src/test/|(^|/)test/|^\\.github/|^1_cicd/src/cicd/|^1_cicd/src/scripts/|\\.md$|(^|/)\\.claude/|^_dotfiles/|^a0_docs/|/fixtures/|/tools/|NOTICE)",
+ "main_code_re": "/src/main/.*\\.(kt|java)$",
+ "ratchet": {
+  "direct": 20,
+  "relay": 5,
+  "catalogue": 9,
+  "key": 9
+ },
+ "callers": [
+  {
+   "path": ".claude/settings.json",
+   "class": "reference",
+   "app": ".claude",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": ".github/workflows/cg-omniverse-avatar-proof.yml",
+   "class": "reference",
+   "app": ".github",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "1_cicd/src/cicd/cg-omniverse-avatar-proof.yml",
+   "class": "reference",
+   "app": "1_cicd",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "1_cicd/src/data/lib-classes.json",
+   "class": "mention",
+   "app": "CI data",
+   "transport": "lib class description"
+  },
+  {
+   "path": "1_cicd/src/scripts/cloud-android-ai-registry-refresh.py",
+   "class": "reference",
+   "app": "1_cicd",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "1_cicd/src/scripts/test/ai-chat-guard.test.sh",
+   "class": "reference",
+   "app": "1_cicd",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "_dotfiles/apps/src/claude/settings.json",
+   "class": "reference",
+   "app": "_dotfiles",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "a0_docs/eng-specs/fleet-config-matrix.md",
+   "class": "reference",
+   "app": "a0_docs",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "a0_docs/eng-specs/jev-fleet-usage.md",
+   "class": "reference",
+   "app": "a0_docs",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "aa_cloud-superapp/build.json",
+   "class": "key",
+   "app": "Cloud SuperApp",
+   "transport": "secrets map OPENROUTER_API_KEY -> ai.tokens.openrouter_hermes_agent (no call)",
+   "key_source": "the hermes agent secret in the fleet vault, mapped for cloud hosts",
+   "switch": "A7 (the gateway holds the one key; usage badge reads the gateway ledger in G5)"
+  },
+  {
+   "path": "aa_cloud-superapp/test/test-ai-badge.sh",
+   "class": "reference",
+   "app": "aa_cloud-superapp",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "aa_cloud-superapp/test/test-keyboard-ai-routing.sh",
+   "class": "reference",
+   "app": "aa_cloud-superapp",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/build.json",
+   "class": "direct",
+   "app": "libs:keyboard (Cloud Keyboard, Cloud Mail text tools)",
+   "transport": "ai_routing provider openrouter: chat_url + catalog_url baked into BuildConfig.AI_ROUTING_B64",
+   "key_source": "libs:keyboard prefs ai_token_openrouter (user pasted), or the fleet Account token read inside Cloud Keyboard over ITextTools, or the Decisions Engine through EngineKeyedHttp (relay use writer_routes / keyboard_text_tools)",
+   "switch": "A2 (relay provider c3ml) then A5 keyboard"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt",
+   "class": "key",
+   "app": "libs:account",
+   "transport": "provider openrouter, API-token method, key test URL /api/v1/key",
+   "key_source": "the fleet Account token store (Cloud Account retired #2159; the provider row remains)",
+   "switch": "A7"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/README.md",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/build.gradle",
+   "class": "mention",
+   "app": "libs:ai",
+   "transport": "comment (reads no key itself)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+   "class": "catalogue",
+   "app": "libs:ai",
+   "transport": "public model list URL (no key)",
+   "switch": "A5 catalogue readers: gateway /v1/models first"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json",
+   "class": "catalogue",
+   "app": "libs:ai",
+   "transport": "baked catalogue snapshot (source + model links)",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiBackend.kt",
+   "class": "direct",
+   "app": "libs:ai",
+   "transport": "AiOpenRouterBackend: chat completions and model list with a bearer from AiTokenSource",
+   "key_source": "the app-supplied AiTokenSource (SuperIntel OpenRouterKey; Drive passes none for list only)",
+   "switch": "A5 SuperIntel: AiC3mlBackend beside it; removed in A7"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiModelTabs.kt",
+   "class": "catalogue",
+   "app": "libs:ai",
+   "transport": "builds openrouter.ai model links from the catalogue",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/test/kotlin/com/diegonmarcos/superapp/ai/AiProtocolTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/tools/gen-model-snapshot.py",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/README.md",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/build.gradle",
+   "class": "mention",
+   "app": "libs:cgc-3d",
+   "transport": "comment"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/AvatarEngine.kt",
+   "class": "mention",
+   "app": "libs:cgc-3d",
+   "transport": "comment"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/OpenRouterAvatar.kt",
+   "class": "direct",
+   "app": "libs:cgc-3d (CG Omniverse)",
+   "transport": "describe-your-avatar chat completions with a KeySource bearer",
+   "key_source": "the app KeySource (CG Omniverse AvatarKeys, the user own key in EncryptedSharedPreferences)",
+   "switch": "A5 Omniverse: relay use omniverse_avatar"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/test/kotlin/com/diegonmarcos/superapp/cgc/OpenRouterAvatarTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-core/src/test/kotlin/com/diegonmarcos/superapp/decisions/core/EngineTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-core/src/test/kotlin/com/diegonmarcos/superapp/decisions/core/ImageEngineTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-core/src/test/kotlin/com/diegonmarcos/superapp/decisions/core/PolicyDeclarationTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-core/src/test/kotlin/com/diegonmarcos/superapp/decisions/core/RelayEngineTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-engine/src/test/java/com/diegonmarcos/superapp/decisions/engine/DispatcherTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions-link/src/test/java/com/diegonmarcos/superapp/decisions/link/RelayReplyTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/decisions/src/main/kotlin/com/diegonmarcos/superapp/decisions/Decisions.kt",
+   "class": "direct",
+   "app": "libs:decisions (Calc Jev, image and sound routes)",
+   "transport": "Decisions API POST with a token, or through EngineKeyedHttp (the engine adds the key)",
+   "key_source": "a manual token (Calc Jev > Configs > Token) or the Decisions Engine key book (#1801)",
+   "switch": "A2 (engine provider c3ml); manual token removed in A7"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/OpenRouterCatalog.kt",
+   "class": "catalogue",
+   "app": "libs:keyboard",
+   "transport": "GET public /api/v1/models (no key)",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/keyboard/src/main/res/values-es/strings.xml",
+   "class": "mention",
+   "app": "libs:keyboard",
+   "transport": "UI labels (es)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/keyboard/src/main/res/values/strings.xml",
+   "class": "mention",
+   "app": "libs:keyboard",
+   "transport": "UI labels (en)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/keyboard/src/test/java/helium314/keyboard/latin/ai/OpenRouterCatalogTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ml-l-image-mlkit/src/main/java/com/diegonmarcos/superapp/image/ImageScanBackendService.kt",
+   "class": "relay",
+   "app": "lib-ml-l-image-mlkit (Camera, Calc, Mail, Gallery, Office)",
+   "transport": "EngineKeyedHttp: body to the Decisions Engine (relay use image_scan_recognize)",
+   "key_source": "the Decisions Engine key book (#1801); no key in the lib",
+   "switch": "A2 (engine provider c3ml, data edit)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ml-l-image-mlkit/src/main/java/com/diegonmarcos/superapp/image/Recognizer.kt",
+   "class": "relay",
+   "app": "lib-ml-l-image-mlkit",
+   "transport": "recognizer on the relay path (caller token ignored, engine adds the key)",
+   "key_source": "the Decisions Engine key book (#1801)",
+   "switch": "A2"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ml-l-image-mlkit/src/test/java/com/diegonmarcos/superapp/image/RecognizerRelayTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ml-l-image/recognition.json",
+   "class": "relay",
+   "app": "libs:ml-l-image",
+   "transport": "declared Decisions endpoint and decision-model list for route openrouter (fallback_to_ml)",
+   "key_source": "the Decisions Engine key book (#1801)",
+   "switch": "A2"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/models/catalogue.json",
+   "class": "catalogue",
+   "app": "libs:model-catalogue",
+   "transport": "public chat, embeddings, images, videos model lists and endpoints pricing (no key)",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/model-catalogue/src/test/kotlin/com/diegonmarcos/superapp/modelcatalogue/ModelCatalogueTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-core/src/main/kotlin/com/diegonmarcos/cloudwriter/core/OpenRouter.kt",
+   "class": "direct",
+   "app": "libs:writer-core (Cloud Keyboard Writer)",
+   "transport": "translation and speech chat completions with a token or through EngineKeyedHttp",
+   "key_source": "libs:keyboard prefs ai_token_openrouter (user pasted), or the fleet Account token read inside Cloud Keyboard over ITextTools, or the Decisions Engine through EngineKeyedHttp (relay use writer_routes / keyboard_text_tools)",
+   "switch": "A2 (relay writer_routes) then A5"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-core/src/test/kotlin/com/diegonmarcos/cloudwriter/core/WriterRelayTest.kt",
+   "class": "reference",
+   "app": "ab_cloud-libs-shared",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-ui/src/main/java/com/diegonmarcos/cloudwriter/AiRoutingActivity.kt",
+   "class": "mention",
+   "app": "libs:writer-ui",
+   "transport": "comment"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-ui/src/main/java/com/diegonmarcos/cloudwriter/WriterRoutes.kt",
+   "class": "relay",
+   "app": "libs:writer-ui",
+   "transport": "relayHttp: EngineKeyedHttp to the Decisions Engine (relay use writer_routes)",
+   "key_source": "the Decisions Engine key book (#1801)",
+   "switch": "A2"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-ui/src/main/res/values-es/strings.xml",
+   "class": "mention",
+   "app": "libs:writer-ui",
+   "transport": "UI labels (es)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-ui/src/main/res/values/strings.xml",
+   "class": "mention",
+   "app": "libs:writer-ui",
+   "transport": "UI labels (en)"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/writer-ui/writer-config.json",
+   "class": "direct",
+   "app": "libs:writer-ui",
+   "transport": "writer_ai provider openrouter chat_url / catalog_url / models_url",
+   "key_source": "libs:keyboard prefs ai_token_openrouter (user pasted), or the fleet Account token read inside Cloud Keyboard over ITextTools, or the Decisions Engine through EngineKeyedHttp (relay use writer_routes / keyboard_text_tools)",
+   "switch": "A2 then A5 keyboard"
+  },
+  {
+   "path": "ab_cloud-terminal-store/store.json",
+   "class": "key",
+   "app": "Cloud Terminal Store",
+   "transport": "agent-auth store declaration (OPENROUTER_API_KEY env name, no call)",
+   "key_source": "the terminal agent-auth store, imported from Account",
+   "switch": "A5 last (Termux / Nix-on-Droid)"
+  },
+  {
+   "path": "ac_cloud-browser/docs/plan-801.md",
+   "class": "reference",
+   "app": "ac_cloud-browser",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-browser/test/test-browser-search-reuse.sh",
+   "class": "reference",
+   "app": "ac_cloud-browser",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-browser/test/test-browser-translate.sh",
+   "class": "reference",
+   "app": "ac_cloud-browser",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-c3/data/api_providers.json",
+   "class": "mention",
+   "app": "Cloud C3",
+   "transport": "reference rows: console links, env name"
+  },
+  {
+   "path": "ac_cloud-c3/data/containers_declared.json",
+   "class": "mention",
+   "app": "Cloud C3",
+   "transport": "container descriptions"
+  },
+  {
+   "path": "ac_cloud-c3/data/declarations.json",
+   "class": "mention",
+   "app": "Cloud C3",
+   "transport": "container descriptions"
+  },
+  {
+   "path": "ac_cloud-calc/NOTICE.md",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/decide/JevStore.kt",
+   "class": "relay",
+   "app": "Cloud Calc",
+   "transport": "Jev transport: EngineKeyedHttp (relay use calc_jev)",
+   "key_source": "the Decisions Engine key book (#1801)",
+   "switch": "A2"
+  },
+  {
+   "path": "ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/CalcShellTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/JevAppTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/SoundAppTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-calc/app/src/test/java/com/diegonmarcos/cloudcalc/decide/JevRelayTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-calc/build.json",
+   "class": "direct",
+   "app": "Cloud Calc",
+   "transport": "jev endpoint, models_url, key_url (Decisions API, through the engine or a manual token)",
+   "key_source": "the Decisions Engine (#1801); a manual token in Jev > Configs > Token still rides along",
+   "switch": "A2; manual token removed in A7"
+  },
+  {
+   "path": "ac_cloud-calc/test/test-calc-shell.sh",
+   "class": "reference",
+   "app": "ac_cloud-calc",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-canvas/app/src/main/java/com/diegonmarcos/cloudcanvas/enhance/AiSettings.kt",
+   "class": "key",
+   "app": "Cloud Canvas",
+   "transport": "own override key openrouter_key (EncryptedSharedPreferences, #1782)",
+   "key_source": "the user own override key; default is the engine image route",
+   "switch": "A5 Canvas: relay use canvas_enhance"
+  },
+  {
+   "path": "ac_cloud-code/CLOUD-CODE.md",
+   "class": "reference",
+   "app": "ac_cloud-code",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-code/src/plugins/cloudchat/plugin.xml",
+   "class": "mention",
+   "app": "Cloud Code",
+   "transport": "plugin source listing"
+  },
+  {
+   "path": "ac_cloud-code/src/plugins/cloudchat/src/ChatSecrets.java",
+   "class": "key",
+   "app": "Cloud Code",
+   "transport": "encrypted OpenRouter token store, sent only to openrouter.ai",
+   "key_source": "own token (ChatSecrets, encrypted) or the Account over libs:text-tools",
+   "switch": "A5 Code: chat through cloudaiengine (Cloud SI binder); token removed in A7"
+  },
+  {
+   "path": "ac_cloud-code/src/plugins/cloudchat/src/CloudChatPlugin.java",
+   "class": "direct",
+   "app": "Cloud Code",
+   "transport": "GET /api/v1/key and chat with the token (host allowlist openrouter.ai)",
+   "key_source": "own token (ChatSecrets) or the Account over libs:text-tools",
+   "switch": "A5 Code; direct path removed in A7"
+  },
+  {
+   "path": "ac_cloud-code/test/aiengine.mjs",
+   "class": "reference",
+   "app": "ac_cloud-code",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-code/test/chat_secrets.py",
+   "class": "reference",
+   "app": "ac_cloud-code",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-code/test/test-chat.sh",
+   "class": "reference",
+   "app": "ac_cloud-code",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/AutoCommitDrive.kt",
+   "class": "catalogue",
+   "app": "Cloud Drive",
+   "transport": "AiOpenRouterBackend list only (public model list, no key)",
+   "switch": "A5 Drive: models_url from ai.json (gateway /v1/models)"
+  },
+  {
+   "path": "ac_cloud-mail/build.json",
+   "class": "direct",
+   "app": "Cloud Mail (through Cloud Keyboard ITextTools)",
+   "transport": "ai_routing provider openrouter url + catalog_url (the call runs in Cloud Keyboard)",
+   "key_source": "libs:keyboard prefs ai_token_openrouter (user pasted), or the fleet Account token read inside Cloud Keyboard over ITextTools, or the Decisions Engine through EngineKeyedHttp (relay use writer_routes / keyboard_text_tools)",
+   "switch": "A2 (relay keyboard_text_tools) then A5 keyboard"
+  },
+  {
+   "path": "ac_cloud-me/app/src/test/java/com/diegonmarcos/superapp/profile/AccountFleetTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-me",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-nix-on-droid/app/src/main/java/com/termux/cloud/AgentAuth.java",
+   "class": "key",
+   "app": "Cloud Nix-on-Droid",
+   "transport": "exports OPENROUTER_API_KEY to goose and hermes",
+   "key_source": "the terminal agent-auth store (imported from Account)",
+   "switch": "A5 last: export the gateway base URL once each CLI honours it"
+  },
+  {
+   "path": "ac_cloud-nix-on-droid/test/test-terminal-debug-api.sh",
+   "class": "reference",
+   "app": "ac_cloud-nix-on-droid",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/data/AgentService.kt",
+   "class": "direct",
+   "app": "Cloud Search",
+   "transport": "agents through OpenRouterLlm with tokenOf()",
+   "key_source": "tokenOf(): the Account token path; the chat page goes through the engine relay search_ai_chat",
+   "switch": "A2 (relay search_ai_chat)"
+  },
+  {
+   "path": "ac_cloud-search/build.json",
+   "class": "direct",
+   "app": "Cloud Search",
+   "transport": "ai chat_url + models_url",
+   "key_source": "the engine relay (search_ai_chat, #1801) or the Account token",
+   "switch": "A2"
+  },
+  {
+   "path": "ac_cloud-search/core/src/main/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt",
+   "class": "direct",
+   "app": "Cloud Search",
+   "transport": "OpenRouterLlm (token) and RelayLlm (engine relay)",
+   "key_source": "a token () -> String? from the app, or the engine relay",
+   "switch": "A2"
+  },
+  {
+   "path": "ac_cloud-search/core/src/test/kotlin/com/diegonmarcos/cloudsearch/core/agents/LlmTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-search",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-search/test/test-agents-draft-only.sh",
+   "class": "reference",
+   "app": "ac_cloud-search",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/assets/ai/api-accounts.json",
+   "class": "mention",
+   "app": "Cloud SuperIntel",
+   "transport": "key_ref description"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt",
+   "class": "key",
+   "app": "Cloud SuperIntel",
+   "transport": "reads the key per send from a private store",
+   "key_source": "OpenRouterKey: the OpenRouter row of Cloud Account's private secret provider, read per send. Cloud Account was retired in #2159 (z_archive/ac_cloud-account), so this source answers no key today; A3 replaces it",
+   "switch": "A3 (key source fixed) and A5 SuperIntel"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt",
+   "class": "catalogue",
+   "app": "Cloud SuperIntel",
+   "transport": "GET public /api/v1/models, disk cache 1 day (no key)",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/SiAi.kt",
+   "class": "direct",
+   "app": "Cloud SuperIntel",
+   "transport": "image flow: AiOpenRouterBackend chat completions",
+   "key_source": "OpenRouterKey: the OpenRouter row of Cloud Account's private secret provider, read per send. Cloud Account was retired in #2159 (z_archive/ac_cloud-account), so this source answers no key today; A3 replaces it",
+   "switch": "A5 SuperIntel: AiC3mlBackend (media allow, si-engine)"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/engine/EngineService.kt",
+   "class": "direct",
+   "app": "Cloud SuperIntel (serves Cloud Code over IAiEngine)",
+   "transport": "provider openrouter: AiOpenRouterBackend",
+   "key_source": "OpenRouterKey: the OpenRouter row of Cloud Account's private secret provider, read per send. Cloud Account was retired in #2159 (z_archive/ac_cloud-account), so this source answers no key today; A3 replaces it",
+   "switch": "A5 SuperIntel: provider row c3ml first, openrouter kept until A7"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/test/java/com/diegonmarcos/cloudsuperintel/ModelTabsTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-superintel/test/fixtures/apis.json",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-superintel/test/test-superintel-models.sh",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-superintel/test/test-superintel-private-served.sh",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-termux/app/src/main/java/com/termux/cloud/AgentAuth.java",
+   "class": "key",
+   "app": "Cloud Termux",
+   "transport": "exports OPENROUTER_API_KEY to goose and hermes",
+   "key_source": "the terminal agent-auth store (imported from Account)",
+   "switch": "A5 last: export the gateway base URL once each CLI honours it"
+  },
+  {
+   "path": "ac_cloud-termux/rootfs/verify-rootfs.sh",
+   "class": "reference",
+   "app": "ac_cloud-termux",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-termux/test/test-terminal-debug-api.sh",
+   "class": "reference",
+   "app": "ac_cloud-termux",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/app/src/main/java/com/diegonmarcos/cloudtoolssmallllms/ui/ToolsModel.kt",
+   "class": "direct",
+   "app": "Cloud Tools Small LLMs",
+   "transport": "key test (OpenRouterChat.keyInfo with vault.token())",
+   "key_source": "own token in EncryptedSharedPreferences (Settings)",
+   "switch": "A5 Tools: gateway paths from ai.json; token handed over through DecisionsLink.handOver"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/app/src/main/res/xml/network_security_config.xml",
+   "class": "mention",
+   "app": "Cloud Tools Small LLMs",
+   "transport": "comment (https host)"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/build.json",
+   "class": "direct",
+   "app": "Cloud Tools Small LLMs",
+   "transport": "tools.openrouter chat_url, decisions_url, decision_models_url, key_url",
+   "key_source": "own token in EncryptedSharedPreferences (Settings)",
+   "switch": "A5 Tools"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/OpenRouterChat.kt",
+   "class": "direct",
+   "app": "Cloud Tools Small LLMs",
+   "transport": "chat, decisions, key info with the bearer",
+   "key_source": "own token in EncryptedSharedPreferences (Settings)",
+   "switch": "A5 Tools"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsFlow.kt",
+   "class": "direct",
+   "app": "Cloud Tools Small LLMs",
+   "transport": "task workers and chat through OpenRouterChat.post",
+   "key_source": "own token in EncryptedSharedPreferences (Settings)",
+   "switch": "A5 Tools"
+  },
+  {
+   "path": "ac_cloud-tools-small-llms/core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-tools-small-llms",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-vault/.claude/settings.json",
+   "class": "reference",
+   "app": "ac_cloud-vault",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/AvatarKeys.kt",
+   "class": "key",
+   "app": "CG Omniverse",
+   "transport": "the user own key (EncryptedSharedPreferences, ai.key_slot)",
+   "key_source": "the user own key typed in the AI sheet",
+   "switch": "A5 Omniverse: relay use omniverse_avatar"
+  },
+  {
+   "path": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/AvatarPage.kt",
+   "class": "direct",
+   "app": "CG Omniverse",
+   "transport": "OpenRouterAvatar.describe with AvatarKeys",
+   "key_source": "the user own key (AvatarKeys)",
+   "switch": "A5 Omniverse"
+  },
+  {
+   "path": "ad_CG-Omniverse/app/src/test/java/com/diegonmarcos/cgomniverse/AvatarTest.kt",
+   "class": "reference",
+   "app": "ad_CG-Omniverse",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ad_CG-Omniverse/data/avatar.json",
+   "class": "direct",
+   "app": "CG Omniverse",
+   "transport": "ai block: endpoint chat completions, signup link",
+   "key_source": "the user own key (AvatarKeys)",
+   "switch": "A5 Omniverse"
+  },
+  {
+   "path": "data/fleet/app/cld.termux.nix/terminal-selftest.json",
+   "class": "mention",
+   "app": "Cloud Nix-on-Droid",
+   "transport": "selftest checks the env var is present"
+  },
+  {
+   "path": "data/fleet/app/cld.termux/terminal-selftest.json",
+   "class": "mention",
+   "app": "Cloud Termux",
+   "transport": "selftest checks the env var is present"
+  },
+  {
+   "path": "data/fleet/app/com.diegonmarcos.cloudsuperintel/api-accounts.json",
+   "class": "mention",
+   "app": "Cloud SuperIntel",
+   "transport": "key_ref description (served dataset)"
+  },
+  {
+   "path": "data/fleet/model-tabs.json",
+   "class": "catalogue",
+   "app": "fleet data (libs:ai model tabs)",
+   "transport": "public model list URL",
+   "switch": "A5 catalogue readers"
+  },
+  {
+   "path": "data/fleet/models-snapshot.json",
+   "class": "catalogue",
+   "app": "fleet data (libs:ai snapshot)",
+   "transport": "catalogue snapshot (source + model links)",
+   "switch": "A5 catalogue readers"
+  }
+ ]
+}

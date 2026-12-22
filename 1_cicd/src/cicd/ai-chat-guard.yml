@@ -48,3 +48,13 @@ jobs:
 
       - name: The fleet draws its AI chat once, in libs:ai
         run: python3 1_cicd/src/scripts/cloud-android-ai-chat-guard.py .
+
+      # #2217 A1, the same seam seen from the network side: every file that reaches OpenRouter (host, key or the
+      # backend classes that send it) is declared in 1_cicd/src/data/openrouter-callers.json with its class, its key
+      # source and the slice that moves it to the C3 ML Routing gateway. A new caller fails; the runtime classes are a
+      # ratchet that only goes down (A7 ends at zero direct callers). Tester first (each rule R1..R7 proven red).
+      - name: The OpenRouter callers guard still fails on every planted violation
+        run: bash 1_cicd/src/scripts/test/openrouter-callers-guard.test.sh
+
+      - name: Every OpenRouter caller is declared and the list only shrinks
+        run: python3 1_cicd/src/scripts/cloud-android-openrouter-callers-guard.py .
