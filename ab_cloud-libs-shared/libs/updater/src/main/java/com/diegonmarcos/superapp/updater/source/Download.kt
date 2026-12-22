@@ -105,7 +105,32 @@ object Download {
         shouldCancel: () -> Boolean = { false },
         onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)? = null,
     ): Long {
+        // #2231 SINGLE-FLIGHT PER TARGET. The release source names its file per app, so the check worker, the install worker and
+        // a batch pass can all land on ONE target/.part. The first renamed the .part into place, the second then reached
+        // finish() with the .part gone and copyTo threw "source file does not exist" (the alert "cloud-drive could not update
+        // after 4 tries"). One pass at a time per target; the second sees the finished file and returns it.
+        val lock = locks.computeIfAbsent(target.absoluteFile.path) { Any() }
+        synchronized(lock) {
+            return toFileLocked(url, target, headers, expectedBytes, shouldCancel, onProgress)
+        }
+    }
+
+    private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    private fun toFileLocked(
+        url: String,
+        target: File,
+        headers: Map<String, String>,
+        expectedBytes: Long,
+        shouldCancel: () -> Boolean,
+        onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
+    ): Long {
         val part = File(target.parentFile, target.name + ".part")
+        // #2231 a concurrent pass already completed this exact artifact: nothing left to download.
+        if (expectedBytes > 0 && !part.exists() && target.isFile && target.length() == expectedBytes) {
+            onProgress?.invoke(expectedBytes, expectedBytes)
+            return expectedBytes
+        }
 
         // A .part longer than the artifact is not a prefix of it — it is a
         // leftover from a DIFFERENT build that happened to use this filename
@@ -190,7 +215,12 @@ object Download {
     /** Move the completed part into place. Rename can only fail across
      *  filesystems — both live in the one apk cache dir — but copy rather than
      *  lose the download if it ever does. */
-    private fun finish(part: File, target: File): Long {
+    internal fun finish(part: File, target: File): Long {
+        // #2231 the .part is gone: a finished target means another pass already moved it into place; otherwise fail plainly.
+        if (!part.exists()) {
+            if (target.isFile && target.length() > 0) return target.length()
+            throw IOException("download of ${target.name} vanished: ${part.name} is gone and no finished file exists")
+        }
         if (!part.renameTo(target)) {
             part.copyTo(target, overwrite = true)
             part.delete()
