@@ -141,9 +141,7 @@
      "sdk": "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlin"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-drive": {
     "env": {
      "ndk": "27.2.12479018",
@@ -156,7 +154,8 @@
     },
     "task": ":app:compileDebugKotlin"
    }
-  }
+  },
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
@@ -169,7 +168,6 @@
    "ship-cloud-c3.yml",
    "ship-cloud-chat.yml",
    "ship-cloud-code.yml",
-   "ship-cloud-drive.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-media-center.yml",
@@ -181,7 +179,7 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 14
+  "android": 13
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
