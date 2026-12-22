@@ -17,6 +17,13 @@ CEIL="$ROOT/1_cicd/src/data/lint-libs-ceiling.json"
 APP="$(jq -r '.lintlibs.root' "$DATA")"
 LIBS="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b] // [] | join(" ")' "$DATA")"
 [ -n "$LIBS" ] || { echo "::error::lintlibs.batches has no batch $BATCH"; exit 1; }
+# only Android LIBRARIES have a lintDebug (a pure-JVM Kotlin lib is skipped, said out loud)
+ALIBS=""
+for l in $LIBS; do
+    if grep -qs "com.android.library" "$ROOT/ab_cloud-libs-shared/libs/$l/build.gradle" "$ROOT/ab_cloud-libs-shared/libs/$l/build.gradle.kts"; then ALIBS="$ALIBS $l"; else echo "skip $l: not an Android library (no lintDebug)"; fi
+done
+LIBS="${ALIBS# }"
+[ -n "$LIBS" ] || { echo "::error::batch $BATCH has no Android library"; exit 1; }
 BASE="$ROOT/1_cicd/src/data/lint-baselines/libs"
 mkdir -p "$BASE"
 export LINT_LIBS_BASELINE_DIR="$BASE" LINT_LIBS="$LIBS"
@@ -36,6 +43,12 @@ echo "lint libs stage [$BATCH]: $(( $(date +%s) - t0 )) s"
 if grep -Eq "Could not (find|resolve) com.android.tools.lint|Configuration cache state could not be cached" "$LOG"; then
     echo "::error title=Android Lint libs [$BATCH]::the lint tool could not be resolved or configured"; exit 1
 fi
+if grep -Eq "Cannot locate tasks|not found in project" "$LOG"; then
+    echo "::error title=Android Lint libs [$BATCH]::a lib task was not found: lint never ran"; exit 1
+fi
+for l in $LIBS; do
+    grep -q "Task :libs:$l:lintAnalyzeDebug" "$LOG" || { echo "::error title=Android Lint libs [$BATCH]::lib $l was not analysed (no lintAnalyzeDebug in the log): not a result"; exit 1; }
+done
 if grep -q "Unexpected failure during lint analysis" "$LOG"; then
     echo "::error title=Android Lint libs [$BATCH]::Lint crashed (a detector bug), the result is not trustworthy"; exit 1
 fi
