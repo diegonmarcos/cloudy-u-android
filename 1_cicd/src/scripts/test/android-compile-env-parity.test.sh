@@ -63,13 +63,13 @@ _c = json.load(open(S + "/data/lint-compile.json"))["compile"]; sys.exit(0 if so
 PY
 
 # the per-app cap override declared once, mirrored in the check workflow's timeout expression, never above 15 and never for another app
-python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix and chat 15, code and notes 10, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
+python3 - "$S" <<'PY' && ok "P3 the check workflow's per-app timeout equals compile_timeout_minutes (matrix, chat and office 15, code and notes 10, the rest 8)" || fail "P3 the compile cap override differs between lint-compile.json and the check workflow"
 import json, re, sys, yaml
 S = sys.argv[1]
 t = yaml.safe_load(open(S + "/cicd/prebuild-compile-check.yml"))["jobs"]["compile"]["timeout-minutes"]
 d = {k: v for k, v in json.load(open(S + "/data/lint-compile.json"))["compile_timeout_minutes"].items() if not k.startswith("_")}
 w = json.loads(re.search(r"fromJSON\('(.*?)'\)", t).group(1))
-sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15, "ac_cloud-code": 10, "ac_cloud-notes": 10} and t.endswith("|| 8 }}") else 1)
+sys.exit(0 if w == d and d == {"ac_cloud-matrix": 15, "ac_cloud-chat": 15, "ac_cloud-code": 10, "ac_cloud-notes": 10, "ac_cloud-office": 15} and t.endswith("|| 8 }}") else 1)
 PY
 
 # the override is temporary (Fable 2026-12-22): never above 15, a review entry for every override but matrix's, and it must come off once
@@ -94,7 +94,7 @@ import os
 for a, v in list(c["compile"]["android"].items()) + list(c["compile"].get("proving", {}).items()):
     pc = v.get("prep_cache")
     if not pc: continue
-    if not pc.get("paths") or not pc.get("files"): bad.append("%s: prep_cache needs paths and files" % a)
+    if not pc.get("paths") or not (pc.get("files") or pc.get("key_jq")): bad.append("%s: prep_cache needs paths and files (or key_jq)" % a)
     for f in pc.get("files", []):
         if not os.path.exists(os.path.join(S, "..", "..", a, f)): bad.append("%s: prep_cache file %s does not exist" % (a, f))
 for b in bad: print("       " + b)

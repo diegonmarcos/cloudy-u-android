@@ -228,14 +228,47 @@
     }
    }
   },
-  "proving": {}
+  "proving": {
+   "ac_cloud-office": {
+    "env": {
+     "java": "21",
+     "sdk": "platforms;android-37.0 platforms;android-36 build-tools;37.0.0"
+    },
+    "prep_cache": {
+     "paths": [
+      "@TEMP@/cloud-office/online/.git"
+     ],
+     "key_jq": {
+      "file": "build.json",
+      "expr": ".upstream.online.revision",
+      "prefix": "cloud-office-online-"
+     },
+     "skip_prepare": false,
+     "require": true,
+     "seed_workflow": "office-clone-seed.yml"
+    },
+    "prepare": [
+     "bash build.sh host-deps",
+     "bash build.sh materialize",
+     "bash build.sh payload",
+     "bash build.sh configure"
+    ],
+    "dir": "@TEMP@/cloud-office/online/android",
+    "exports": {
+     "CLOUD_OFFICE_REPO_DIR": "@ROOT@/ac_cloud-office"
+    },
+    "args": "-I @ROOT@/ac_cloud-office/gradle/cloud-build-sha.init.gradle",
+    "task": "compileReleaseSources"
+   }
+  }
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
   "ac_cloud-matrix": 15,
   "ac_cloud-chat": 15,
   "ac_cloud-code": 10,
-  "ac_cloud-notes": 10
+  "ac_cloud-notes": 10,
+  "ac_cloud-office": 15
  },
  "compile_pending": {
   "android": [
@@ -319,6 +352,11 @@
   "ac_cloud-notes": {
    "why": "AFFiNE-style monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
    "ceiling_minutes": 10,
+   "warm_seconds": []
+  },
+  "ac_cloud-office": {
+   "why": "LibreOffice Online fork: the pinned upstream .git is seeded once by office-clone-seed.yml (ten-minute fetch, outside the gate); the compile then restores it by revision and fails with 'seed the cache' when it is missing. Override probe at 15 minutes (Fable/coordinator 2026-12-22); promote only if it fits",
+   "ceiling_minutes": 15,
    "warm_seconds": []
   }
  }

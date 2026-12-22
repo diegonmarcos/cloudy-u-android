@@ -50,6 +50,11 @@ if [ -n "$fork" ]; then
     exit 0
 fi
 cd "$ROOT/$APP"
+# prep_cache.require: the cache is SEEDED outside the gate (a dispatch-only workflow); a miss is a clear error, never a timeout
+if [ "$(q 'prep_cache.require | tostring')" = true ] && [ "${COMPILE_PREP_CACHE_HIT:-}" != true ]; then
+    echo "::error title=compile before build [$APP]::seed the cache: the prepared upstream is not in the Actions cache; dispatch $(q 'prep_cache.seed_workflow') once, then re-run"
+    exit 1
+fi
 # prepare: shell commands run in the app dir before the build tool (a Node/React Native app: npm ci, patch-package ...)
 prep="$(jq -r --arg a "$APP" '(.compile.android[$a] // .compile.proving[$a] // {}).prepare // [] | .[]' "$DATA")"
 # a restored prepared tree (android-compile-env's prep_cache) replaces the prepare commands
@@ -65,7 +70,13 @@ if [ -n "$prep_run" ]; then
         sh -c "$cmd" || { echo "::error title=compile before build [$APP]::the prepare step failed: $cmd"; exit 1; }
     done
 fi
-cd "$ROOT/$APP/${dir:-.}"
+tok() { printf '%s' "$1" | sed "s|@TEMP@|${RUNNER_TEMP:-/tmp}|g; s|@ROOT@|$ROOT|g"; }
+dir="$(tok "$dir")"; xargs_="$(tok "$xargs_")"
+# exports: environment the project's build reads (e.g. Cloud Office's CLOUD_OFFICE_REPO_DIR for its init script)
+for kv in $(jq -r --arg a "$APP" '(.compile.android[$a] // .compile.proving[$a] // {}).exports // {} | to_entries[] | "\(.key)=\(.value)"' "$DATA"); do
+    export "${kv%%=*}=$(tok "${kv#*=}")"
+done
+case "$dir" in /*) cd "$dir" ;; *) cd "$ROOT/$APP/${dir:-.}" ;; esac
 # the project's own wrapper when it prepared one (a React Native app pins its Gradle)
 BUILDTOOL=gradle
 { [ -n "$prep" ] && [ -x ./gradlew ]; } && BUILDTOOL=./gradlew

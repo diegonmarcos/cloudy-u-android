@@ -114,9 +114,16 @@ runs:
         app="${{ inputs.app }}"
         q() { jq -r --arg a "$app" "(.compile.android[\$a] // .compile.proving[\$a] // {}).prep_cache // {} | $1" "$d"; }
         files="$(q '(.files // [])[]')"
-        if [ -z "$files" ]; then echo "key=" >> "$GITHUB_OUTPUT"; exit 0; fi
-        sum="$(for f in $files; do sha256sum "$app/$f"; done | sha256sum | cut -c1-32)"
-        { echo "key=compile-prep-$app-$sum"; echo "paths<<PATHSEOF"; for p in $(q '(.paths // [])[]'); do case "$p" in "~/"*) echo "$HOME/${p#\~/}" ;; /*) echo "$p" ;; *) echo "$app/$p" ;; esac; done; echo "PATHSEOF"; } >> "$GITHUB_OUTPUT"
+        kj="$(q '.key_jq.expr // empty')"
+        if [ -z "$files" ] && [ -z "$kj" ]; then echo "key=" >> "$GITHUB_OUTPUT"; exit 0; fi
+        if [ -n "$kj" ]; then
+          # a key derived from one declared value (Cloud Office: the pinned upstream revision), the SAME key the seeding workflow saves under
+          key="$(q '.key_jq.prefix // ""')$(jq -r "$kj" "$app/$(q '.key_jq.file')")"
+        else
+          sum="$(for f in $files; do sha256sum "$app/$f"; done | sha256sum | cut -c1-32)"
+          key="compile-prep-$app-$sum"
+        fi
+        { echo "key=$key"; echo "paths<<PATHSEOF"; for p in $(q '(.paths // [])[]'); do case "$p" in "~/"*) echo "$HOME/${p#\~/}" ;; "@TEMP@/"*) echo "$RUNNER_TEMP/${p#@TEMP@/}" ;; /*) echo "$p" ;; *) echo "$app/$p" ;; esac; done; echo "PATHSEOF"; } >> "$GITHUB_OUTPUT"
     - name: Prepared-tree cache
       id: prepcache
       if: steps.prep.outputs.key != ''
