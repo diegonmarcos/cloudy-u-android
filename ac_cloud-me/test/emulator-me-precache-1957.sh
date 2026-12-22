@@ -111,8 +111,10 @@ old=$(( ($(date +%s) - (TTL_DAYS + 1) * 86400) * 1000 ))
 $T adb shell "for m in \$(grep -lF '$lit' $CACHE/$AGED/*.meta); do sed -i 's/^fetchedAt=.*/fetchedAt=$old/' \"\$m\"; grep fetchedAt \"\$m\"; done" | tee "$OUT/aged.txt"
 [ -s "$OUT/aged.txt" ] && ok "2-pre: the documents of $AGED were aged past ttl_days ($(wc -l < "$OUT/aged.txt") entries)" || fail "2-pre: no stored document of $AGED matched $AURL, nothing was aged"
 # the first run's logcat lines can still arrive after the restart (a delayed reader): only lines of a NEW process count (run 46101594609 ended this wait at once on the first run's CACHE_TOTAL)
-OLDPID=$(liveall | grep -a "CloudMeWeb: CACHE_TOTAL" | tail -1 | awk '{print $3}')
-newlines() { liveall | grep -a "CloudMeWeb: CACHE_" | awk -v o="${OLDPID:-0}" '$3!=o' | sed 's/.*CloudMeWeb: //'; }
+# EVERY process that logged a CACHE_ line before the restart is old, not only the one of the last CACHE_TOTAL: the app starts twice at the beginning of the walk
+# (pids 4725 then 6117 in run 51150390813) and the first process's page fills (personal-hub, story, dms-top) were counted as refetches by 2b
+OLDPIDS=$(liveall | grep -a "CloudMeWeb: CACHE_" | awk '{print $3}' | sort -u | tr '\n' ' ')
+newlines() { liveall | grep -a "CloudMeWeb: CACHE_" | awk -v o="${OLDPIDS:-0}" 'BEGIN{n=split(o,a," ");for(i=1;i<=n;i++)old[a[i]]=1} !($3 in old)' | sed 's/.*CloudMeWeb: //'; }
 $T adb shell am force-stop "$ME"; clear_log; launch
 for _ in $(seq 1 60); do grep -q "^CACHE_TOTAL" <<<"$(newlines)" && break; sleep 5; done
 newlines | grep -E "^CACHE_FETCH|^CACHE_TOTAL" | tee "$OUT/restart-fetch.txt"
