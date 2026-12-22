@@ -53,7 +53,7 @@ object PrivateDataLoad {
 }
 
 /** Refreshes the Public page's identities from the owner's private repo (Android: the token and the cached copies live here). */
-suspend fun PrivateIdentitiesState.refresh(ctx: Context, src: PrivateData.Source?) {
+suspend fun PrivateIdentitiesState.refreshFromPrivate(ctx: Context, src: PrivateData.Source?) {
     if (src == null) { note = "no private source is declared (build.json ui.private_sources)"; return }
     withContext(Dispatchers.IO) {
         runCatching { PrivateDataLoad.load(ctx, src) }

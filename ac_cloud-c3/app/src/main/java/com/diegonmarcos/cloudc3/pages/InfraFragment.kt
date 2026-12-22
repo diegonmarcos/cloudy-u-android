@@ -29,7 +29,7 @@ class InfraSectionFragment : KitComposeFragment() {
         val identities = remember { PrivateIdentitiesState() }
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val source = remember { Declarations.privateSources[PRIVATE_IDENTITIES] }
-        if (section == InfraSections.DOMAINS_PUBLIC) LaunchedEffect(section) { identities.refresh(ctx.applicationContext, source) }
+        if (section == InfraSections.DOMAINS_PUBLIC) LaunchedEffect(section) { identities.refreshFromPrivate(ctx.applicationContext, source) }
         LaunchedEffect(section) {
             try {
                 live.refresh(slice, ApiFleetLive(ctx.applicationContext))
@@ -47,7 +47,7 @@ class InfraSectionFragment : KitComposeFragment() {
         InfraSectionScreen(section, slice, live, identities = identities, down = down, measured = remember { com.diegonmarcos.cloudc3.cloud.FleetDownLoad.declared().map { it.name }.toSet() },
             onOpen = { t -> (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked(t) }, onToken = { t ->
             PrivateDataLoad.saveToken(ctx, t)
-            scope.launch { identities.refresh(ctx.applicationContext, source) }
+            scope.launch { identities.refreshFromPrivate(ctx.applicationContext, source) }
         })
     }
 
