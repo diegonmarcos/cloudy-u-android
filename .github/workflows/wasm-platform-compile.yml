@@ -8,9 +8,18 @@ name: "Test → the wasm foundation (android-shim, libs:platform, generated web 
 #   3. the fixture app (ab_cloud-libs-shared/web/web-root/fixture: every shim name, every generated input) renders and builds a wasm dist
 #   4. libs:platform compiles as an Android library (its Android twins and AndroidAppPlatform, over libs:core, web-core, location-client), as a
 #      consumer app will compile it
+#   5. (#2216 L1) Cloud Shopping compiles with the nav libs (ui-nav-bars, bottomnav, ui-icons) and their unit tests pass: the consumer view of a lib move
+# PROBE (main only, no branch): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (a path no ship watches; `git diff -M`, optionally
+# gzip + base64 as <name>.patch.gz.b64). Both jobs apply it on top of main in the runner before anything runs and commit nothing back, so a lib batch
+# is compiled on both targets before the ONE push that ships it. wip-patch-guard.yml fails when a wip patch is older than 7 days.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      patch_path:
+        description: "Probe: a patch under 1_cicd/src/data/wip/ applied on top of main before the compile (empty = main as is)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths:
@@ -40,6 +49,20 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (workflow_dispatch patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: |
+          set -euo pipefail
+          case "$PATCH_PATH" in 1_cicd/src/data/wip/*) ;; *) echo "::error::patch_path must sit under 1_cicd/src/data/wip/"; exit 1;; esac
+          test -f "$PATCH_PATH" || { echo "::error::$PATCH_PATH is not on main"; exit 1; }
+          case "$PATCH_PATH" in
+            *.gz.b64) base64 -d "$PATCH_PATH" | gunzip > "$RUNNER_TEMP/probe.patch" ;;
+            *) cp "$PATCH_PATH" "$RUNNER_TEMP/probe.patch" ;;
+          esac
+          git apply --whitespace=nowarn --stat "$RUNNER_TEMP/probe.patch" | tail -3
+          git apply --whitespace=nowarn "$RUNNER_TEMP/probe.patch"
       - name: The generator refuses each input a public wasm may not carry or cannot derive
         run: bash 1_cicd/src/scripts/test/web-root.test.sh
       - name: Set up JDK 17
@@ -71,15 +94,29 @@ jobs:
           ls "$dist"/*.wasm >/dev/null || { echo "::error::no .wasm in $dist"; exit 1; }
 
   android:
-    name: "libs:platform compiles as an Android library"
+    name: "libs:platform compiles as an Android library; Cloud Shopping compiles with the nav libs"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (workflow_dispatch patch_path; nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: |
+          set -euo pipefail
+          case "$PATCH_PATH" in 1_cicd/src/data/wip/*) ;; *) echo "::error::patch_path must sit under 1_cicd/src/data/wip/"; exit 1;; esac
+          test -f "$PATCH_PATH" || { echo "::error::$PATCH_PATH is not on main"; exit 1; }
+          case "$PATCH_PATH" in
+            *.gz.b64) base64 -d "$PATCH_PATH" | gunzip > "$RUNNER_TEMP/probe.patch" ;;
+            *) cp "$PATCH_PATH" "$RUNNER_TEMP/probe.patch" ;;
+          esac
+          git apply --whitespace=nowarn --stat "$RUNNER_TEMP/probe.patch" | tail -3
+          git apply --whitespace=nowarn "$RUNNER_TEMP/probe.patch"
       - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
         uses: ./.github/actions/android-compile-env
         with:
@@ -110,3 +147,8 @@ jobs:
           EOF
           printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n' > "$root/gradle.properties"
           gradle -p "$root" :libs:platform:compileDebugKotlin --no-daemon --console=plain
+      - name: Cloud Shopping compiles with the nav libs, and the nav libs' unit tests pass (the consumer view of a lib move)
+        run: |
+          set -euo pipefail
+          sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-shopping
+          cd ac_cloud-shopping && gradle --no-daemon --build-cache --console=plain :libs:ui-icons:testDebugUnitTest :libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest

@@ -1,0 +1,39 @@
+name: "wip-patch guard — no probe patch is left on main for more than 7 days"
+
+# #2216 a lib batch is compiled on both targets BEFORE the one push that ships it, on main only (no branch): the batch is committed as a patch under
+# 1_cicd/src/data/wip/ (a path no ship watches) and wasm-platform-compile.yml is dispatched with patch_path, which applies it in the runner and commits
+# nothing back. The push of the real batch removes the patch in the same commit. This guard is the safety net: red when a file there was first
+# committed more than 7 days ago (W1) or is not a probe patch (W2). Daily, because a forgotten patch ages without any push.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/data/wip/**"
+      - "1_cicd/src/scripts/cloud-android-wip-patch-guard.py"
+      - "1_cicd/src/scripts/test/wip-patch-guard.test.sh"
+      - "1_cicd/src/cicd/wip-patch-guard.yml"
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wip-patch-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wip:
+    name: "wip patches are probe patches younger than 7 days"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The guard is seen failing (mutation test)
+        run: bash 1_cicd/src/scripts/test/wip-patch-guard.test.sh
+      - name: No probe patch older than 7 days
+        run: python3 1_cicd/src/scripts/cloud-android-wip-patch-guard.py .
