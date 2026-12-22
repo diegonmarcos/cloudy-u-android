@@ -230,8 +230,11 @@ private fun mono(size: Float, c: androidx.compose.ui.graphics.Color, w: FontWeig
 object ProjectsHome {
     /** The Docs pages as the page's groups; the banner of a group is Cloud Me's entry for its pj-* id. */
     fun groups(docs: List<NavPage>): List<ProjHomeGroup> = docs.map { g ->
-        ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
+        ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label, services(it)) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
     }
+
+    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn as small icons to the left of the project's tile. */
+    fun services(project: NavPage): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }.map { ProjHomeLeaf(it.id, it.label) }
 
     /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {

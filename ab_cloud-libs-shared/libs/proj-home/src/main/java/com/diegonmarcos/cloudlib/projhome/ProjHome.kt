@@ -4,7 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.padding
@@ -159,10 +161,12 @@ object ProjHomeTags {
     fun header(id: String) = "me:projhome:group:$id"
     fun tile(id: String) = "me:projhome:tile:$id"
     fun icon(id: String) = "me:projhome:icon:$id"
+    fun row(id: String) = "me:projhome:row:$id"
+    fun service(id: String) = "me:projhome:service:$id"
 }
 
-/** One project tile of the page: the page id it opens and its label. */
-data class ProjHomeLeaf(val id: String, val label: String)
+/** One project tile of the page: the page id it opens and its label; [services] (#2219) are the small icons drawn to its left. */
+data class ProjHomeLeaf(val id: String, val label: String, val services: List<ProjHomeLeaf> = emptyList())
 
 /** One group of the page (a main category): [bannerKey] names its entry in me-proj-emoji.json (Cloud Me's ids, pj-*), whatever prefix the host's page ids carry. */
 data class ProjHomeGroup(val id: String, val label: String, val leaves: List<ProjHomeLeaf>, val bannerKey: String = id)
@@ -171,6 +175,32 @@ object ProjHome {
     /** #1918 the groups with leaves, and the groups that are a category of their own (a banner): the Lnktree site and the area trees are neither. */
     fun visibleGroups(all: List<ProjHomeGroup>, banners: Map<String, ProjBanners.Entry>): List<ProjHomeGroup> =
         all.filter { it.leaves.isNotEmpty() || it.bannerKey in banners }
+}
+
+/** One project tile: its own icon (declared `tile_icon`, bundled) or the label's initial in a badge, then its label. */
+@Composable
+private fun ProjTile(leaf: ProjHomeLeaf, tileIcons: Map<String, String>, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.clickable { onOpen(leaf.id) }.padding(8.dp).testTag(ProjHomeTags.tile(leaf.id)), horizontalAlignment = Alignment.CenterHorizontally) {
+        // #1937 the project's own icon (declared `tile_icon`, bundled); never the shared globe: a missing drawable draws the label's initial in a badge
+        val res = tileIcons[leaf.id]?.let { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }?.takeIf { it != 0 }
+        if (res != null) Image(painterResource(res), contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).testTag(ProjHomeTags.icon(leaf.id)))
+        else androidx.compose.foundation.layout.Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)).testTag(ProjHomeTags.icon(leaf.id)), contentAlignment = Alignment.Center) {
+            Text(ProjTileIcons.plainLabel(leaf.label).take(1), fontWeight = FontWeight.Bold)
+        }
+        Text(ProjTileIcons.plainLabel(leaf.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** #2219 one service of a project as a small icon (the label's initial in a badge) with its label, opening the service's page. */
+@Composable
+private fun ProjServiceIcon(service: ProjHomeLeaf, onOpen: (String) -> Unit) {
+    Column(Modifier.clickable { onOpen(service.id) }.padding(4.dp).testTag(ProjHomeTags.service(service.id)), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.foundation.layout.Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            Text(ProjTileIcons.plainLabel(service.label).take(1), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+        }
+        Text(ProjTileIcons.plainLabel(service.label), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1)
+    }
 }
 
 /**
@@ -186,7 +216,6 @@ fun ProjHomeScreen(
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ctx = LocalContext.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(96.dp), modifier = modifier.fillMaxWidth().testTag(ProjHomeTags.GRID),
         contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -197,15 +226,14 @@ fun ProjHomeScreen(
             }
             banners[g.bannerKey]?.let { entry -> item(key = "b-${g.id}", span = { GridItemSpan(maxLineSpan) }) { BannerImage(entry, ProjTileIcons.plainLabel(g.label), ProjHomeTags.banner(g.id)) } }
             if (g.leaves.isEmpty()) item(key = "t-${g.id}") { Column(Modifier.clickable { onOpen(g.id) }.padding(8.dp).testTag(ProjHomeTags.tile(g.id)), horizontalAlignment = Alignment.CenterHorizontally) { Text(ProjTileIcons.plainLabel(g.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2) } }
-            items(g.leaves, key = { it.id }) { leaf ->
-                Column(Modifier.clickable { onOpen(leaf.id) }.padding(8.dp).testTag(ProjHomeTags.tile(leaf.id)), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // #1937 the project's own icon (declared `tile_icon`, bundled); never the shared globe: a missing drawable draws the label's initial in a badge
-                    val res = tileIcons[leaf.id]?.let { ctx.resources.getIdentifier(it, "drawable", ctx.packageName) }?.takeIf { it != 0 }
-                    if (res != null) Image(painterResource(res), contentDescription = null, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).testTag(ProjHomeTags.icon(leaf.id)))
-                    else androidx.compose.foundation.layout.Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)).testTag(ProjHomeTags.icon(leaf.id)), contentAlignment = Alignment.Center) {
-                        Text(ProjTileIcons.plainLabel(leaf.label).take(1), fontWeight = FontWeight.Bold)
-                    }
-                    Text(ProjTileIcons.plainLabel(leaf.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+            // #2219 a project that lists its services (Cloud C3) is one full-width row: its services as small icons to the LEFT of the project's own tile; a project without (Cloud Me) is the cell it always was
+            items(g.leaves, key = { it.id }, span = { leaf -> if (leaf.services.isEmpty()) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { leaf ->
+                if (leaf.services.isEmpty()) ProjTile(leaf, tileIcons, onOpen)
+                else androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().testTag(ProjHomeTags.row(leaf.id)), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically,
+                    ) { leaf.services.forEach { ProjServiceIcon(it, onOpen) } }
+                    ProjTile(leaf, tileIcons, onOpen)
                 }
             }
         }
