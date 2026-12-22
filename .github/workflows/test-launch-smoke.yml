@@ -219,6 +219,21 @@ jobs:
           EOF
           chmod +x launch.sh
 
+      # #2178 the system image first, retried and verified (a truncated sdkmanager download, "Premature EOF", failed Ship Cloud Notes 51130953145)
+      - name: Fetch the emulator-image action (sparse, beside the workspace)
+        if: steps.apk.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/emulator-image
+          path: .ci-actions
+      - name: Install the emulator system image (retried, verified)
+        if: steps.apk.outputs.skip != 'true'
+        uses: ./.ci-actions/.github/actions/emulator-image
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+
       - name: Boot emulator + launch
         if: steps.apk.outputs.skip != 'true'
         uses: reactivecircus/android-emulator-runner@v2
