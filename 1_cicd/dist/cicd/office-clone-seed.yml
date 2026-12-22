@@ -23,6 +23,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Read pinned revision
         id: pin
         run: echo "revision=$(jq -r '.upstream.online.revision' ac_cloud-office/build.json)" >> "$GITHUB_OUTPUT"
