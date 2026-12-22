@@ -170,21 +170,26 @@
    }
   },
   "proving": {
-   "ac_cloud-code": {
-    "dir": "platforms/android",
+   "ac_cloud-notes": {
+    "dir": "packages/frontend/apps/android/App",
     "env": {
      "java": "21",
-     "node": "22",
-     "sdk": "platform-tools",
-     "gradle": "8.14"
+     "node": "22.23.2",
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android"
+     ],
+     "sdk": "platform-tools"
     },
     "prepare": [
-     "printf 'false\\n' > \"${TMPDIR:-/tmp}/fdroid.bool\"",
-     "npm ci --no-audit --no-fund",
-     "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/setup.js",
-     "PATH=\"$PWD/node_modules/.bin:$PATH\" cordova plugin remove cordova-plugin-iap",
-     "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/config.js d paid"
-    ]
+     "corepack enable",
+     "yarn install --immutable",
+     "yarn cloud-notes @cloud-notes/android build",
+     "yarn workspace @cloud-notes/android sync",
+     "command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --locked",
+     "rm -f gradle/gradle-daemon-jvm.properties"
+    ],
+    "task": ":app:compileStableDebugKotlin"
    }
   }
  },
@@ -215,7 +220,8 @@
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
+  "ac_cloud-code": "Cordova/Acode: the compile WORKS (BUILD SUCCESSFUL, check run 51167794208) but the job is 8m05 cold, cancelled at the 8-minute cap: env 1m + npm ci 18 s + cordova platform add (utils/setup.js) 3m42 + Gradle compile 2m49. Declaration kept in compile_code_probe below; needs a per-app override (owner/Fable decision) or a cached prepared tree"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
@@ -265,6 +271,25 @@
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
    "warm_seconds": [
     444
+   ]
+  }
+ },
+ "compile_code_probe": {
+  "_doc": "the proven-but-over-cap declaration of ac_cloud-code, ready to move into compile.proving/android once its cap is decided",
+  "ac_cloud-code": {
+   "dir": "platforms/android",
+   "env": {
+    "java": "21",
+    "node": "22",
+    "sdk": "platform-tools",
+    "gradle": "8.14"
+   },
+   "prepare": [
+    "printf 'false\\n' > \"${TMPDIR:-/tmp}/fdroid.bool\"",
+    "npm ci --no-audit --no-fund",
+    "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/setup.js",
+    "PATH=\"$PWD/node_modules/.bin:$PATH\" cordova plugin remove cordova-plugin-iap",
+    "PATH=\"$PWD/node_modules/.bin:$PATH\" node utils/config.js d paid"
    ]
   }
  }
