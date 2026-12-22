@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.11.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.11.0">
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    implementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="98"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-compose than 2.8.5 is available: 2.10.2"
+        errorLine1="    implementation &apos;androidx.navigation:navigation-compose:2.8.5&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="103"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1"
+        errorLine1="    implementation &apos;androidx.activity:activity-compose:1.9.3&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="105"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
+        errorLine1="    implementation &apos;androidx.lifecycle:lifecycle-runtime-compose:2.8.7&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="106"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.20.0"
+        errorLine1="    implementation &apos;androidx.core:core-ktx:1.15.0&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="107"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    testImplementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="113"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchAndroid.kt"
+            line="7"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt"
+            line="188"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformPublishChromeSink(own: BottomNavCollapse) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt"
+            line="195"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `NavUiPrefs` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="        @PlatformVolatile private var instance: NavUiPrefs? = null"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt"
+            line="67"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        errorLine1="                            Box(Modifier.offset(y = lift)) {"
+        errorLine2="                                         ~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt"
+            line="164"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        if (mode == null) { modes.remove(sectionId); prefs.edit().remove(MODE_PREFIX + sectionId).apply() }"
+        errorLine2="                                                     ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt"
+            line="30"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        else { modes[sectionId] = mode; prefs.edit().putString(MODE_PREFIX + sectionId, mode.declared).apply() }"
+        errorLine2="                                        ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt"
+            line="31"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().putBoolean(KEY_EXPANDED, expanded).apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavModePrefs.kt"
+            line="38"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().apply { if (mode == null) remove(KEY_MODE) else putString(KEY_MODE, mode.declared) }.apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt"
+            line="50"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().apply { if (on == null) remove(KEY_SCROLL_HIDE) else putBoolean(KEY_SCROLL_HIDE, on) }.apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt"
+            line="58"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="`Feed#onTouch` should call `View#performClick` when a click is detected"
+        errorLine1="        override fun onTouch(v: View, e: MotionEvent): Boolean {"
+        errorLine2="                     ~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+            line="81"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view ``WebView`` has `setOnTouchListener` called on it but does not override `performClick`"
+        errorLine1="        webView.setOnTouchListener(feed)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+            line="112"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view ``WebView`` has `setOnTouchListener` called on it but does not override `performClick`"
+        errorLine1="        webView.setOnTouchListener(feed)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+            line="125"
+            column="9"/>
+    </issue>
+
+</issues>
