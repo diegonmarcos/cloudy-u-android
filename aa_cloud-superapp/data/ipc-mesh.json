@@ -3419,8 +3419,13 @@
        "methods": [
         "cancel",
         "chat",
+        "install",
         "models",
         "providers",
+        "route",
+        "routeFd",
+        "specialists",
+        "uninstall",
         "usage",
         "version"
        ]
