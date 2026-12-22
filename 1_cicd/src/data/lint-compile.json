@@ -153,9 +153,7 @@
      "sdk": "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlin"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-chat": {
     "dir": "android",
     "env": {
@@ -169,13 +167,16 @@
     ],
     "args": "--configure-on-demand",
     "task": ":app:compileDebugKotlin"
-   },
+   }
+  },
+  "proving": {
    "ac_cloud-code": {
     "dir": "platforms/android",
     "env": {
      "java": "21",
      "node": "22",
-     "sdk": "platform-tools"
+     "sdk": "platform-tools",
+     "gradle": "8.14"
     },
     "prepare": [
      "printf 'false\\n' > \"${TMPDIR:-/tmp}/fdroid.bool\"",
@@ -197,7 +198,6 @@
    "ship-cloud-browser.yml",
    "ship-cloud-c3-webserver.yml",
    "ship-cloud-c3.yml",
-   "ship-cloud-chat.yml",
    "ship-cloud-code.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
@@ -210,13 +210,12 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 13
+  "android": 12
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
-  "ac_cloud-chat": "a React Native app: npm ci 45 s + Gradle configuration of ~60 React Native projects about 4 min + the compile; cancelled at the 8-minute cap in compile check run 51133367139 (compile still running at 8m18s). Needs an owner decision on a per-app cap override (as matrix has 15 min); not raised here"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
@@ -264,7 +263,9 @@
   "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes.",
   "ac_cloud-chat": {
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
-   "warm_seconds": []
+   "warm_seconds": [
+    444
+   ]
   }
  }
 }
