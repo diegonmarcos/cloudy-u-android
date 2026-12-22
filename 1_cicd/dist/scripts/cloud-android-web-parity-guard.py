@@ -28,6 +28,7 @@ USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass
 """
 import glob, json, os, re, sys
 
+PARAM_NAME = re.compile(r"\bplaceholder\s*(?==[^=]|:\s*[@(A-Z])")
 PLACEHOLDER = re.compile(r"sample data|mock data|MOCK_|lives in the Android app|placeholder|lorem ipsum|TODO\(sample", re.I)
 
 
@@ -141,7 +142,9 @@ def check_shared(root, app, bad):
     for ss in ("commonMain", "wasmJsMain"):
         for f in kt(os.path.join(root, app, "app", "src", ss)):
             for i, line in enumerate(no_comments(open(f, encoding="utf-8").read()).splitlines(), 1):
-                if PLACEHOLDER.search(line):
+                # a Compose parameter NAMED placeholder (`placeholder = stringResource(...)`, a text field's hint slot) is an API name, not stand-in
+                # text; the text it is given is still read by this line's other matches and by the string resource itself
+                if PLACEHOLDER.search(PARAM_NAME.sub("", line)):
                     bad.append("G5 %s:%d: stand-in text in a shared source: %s" % (os.path.relpath(f, root), i, line.strip()[:80]))
     if not list(kt(os.path.join(root, app, "app", "src", "commonMain"))):
         bad.append("G2 %s: no app/src/commonMain: the shared UI is the app's own source" % app)

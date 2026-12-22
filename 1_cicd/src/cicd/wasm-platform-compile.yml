@@ -94,6 +94,24 @@ jobs:
           dist="$out/build/dist/wasmJs/productionExecutable"
           for f in index.html web-root-fixture.js; do test -f "$dist/$f" || { echo "::error::$dist/$f missing"; exit 1; }; done
           ls "$dist"/*.wasm >/dev/null || { echo "::error::no .wasm in $dist"; exit 1; }
+      - name: Every shared app (build.json::web.shared) renders through the generated web root and builds its wasm dist
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: |
+          set -euo pipefail
+          apps=$(python3 -c "import importlib.util,sys; s=importlib.util.spec_from_file_location('w','1_cicd/src/scripts/cloud-android-web-root.py'); m=importlib.util.module_from_spec(s); sys.path.insert(0,'1_cicd/src/scripts'); s.loader.exec_module(m); print(' '.join(m.shared_apps('.')))")
+          echo "shared apps: ${apps:-none}"
+          for app in $apps; do
+            out="$RUNNER_TEMP/web-root-$app"
+            python3 1_cicd/src/scripts/cloud-android-web-root.py render "$app" "$out"
+            (cd "$out" && ./gradlew wasmJsBrowserDistribution --no-daemon --console=plain)
+            dist="$out/build/dist/wasmJs/productionExecutable"
+            test -f "$dist/index.html" || { echo "::error::$app: no index.html in $dist"; exit 1; }
+            ls "$dist"/*.wasm >/dev/null || { echo "::error::$app: no .wasm in $dist"; exit 1; }
+            du -sh "$dist"
+            # the app's own testers against its dist, exactly as _ship-wasm.yml runs them after the build
+            CLOUD_WEB_REQUIRE_DIST=1 CLOUD_WEB_DIST="$dist" sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "$app"
+          done
 
   android:
     name: "libs:platform compiles as an Android library; Cloud Shopping compiles with the nav libs"

@@ -1,0 +1,2072 @@
+diff --git a/1_cicd/src/data/lib-usage.json b/1_cicd/src/data/lib-usage.json
+index 71c66762f6..887a75cd74 100644
+--- a/1_cicd/src/data/lib-usage.json
++++ b/1_cicd/src/data/lib-usage.json
+@@ -944,20 +944,14 @@
+    "fleetconfigs-agents":{"sources":1,"used":"all"},
+    "fleetconfigs-logcat":{"sources":7,"used":["src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogExport.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatPage.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatTab.kt","src/main/java/com/diegonmarcos/superapp/fleetlogcat/LogcatFilter.kt"]},
+    "fleetconfigs-xray":{"sources":10,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/fleetxray/FleetXrayExport.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayPage.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayProbes.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/FleetXrayTab.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayBenchmarks.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayFileExport.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayPerf.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayPerfSection.kt","src/main/java/com/diegonmarcos/superapp/fleetxray/perf/XrayProfiler.kt"]},
++   "location-client":{"sources":1,"used":[]},
+    "perms":{"sources":35,"used":["src/main/java/com/diegonmarcos/superapp/perms/AdbGrant.kt","src/main/java/com/diegonmarcos/superapp/perms/AppPerms.kt","src/main/java/com/diegonmarcos/superapp/perms/AppPermsSection.kt","src/main/java/com/diegonmarcos/superapp/perms/DevVerifier.kt","src/main/java/com/diegonmarcos/superapp/perms/DevVerifierFlow.kt","src/main/java/com/diegonmarcos/superapp/perms/GrantRetry.kt","src/main/java/com/diegonmarcos/superapp/perms/ManifestPerms.kt","src/main/java/com/diegonmarcos/superapp/perms/PermCatalogue.kt","src/main/java/com/diegonmarcos/superapp/perms/Perms.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsActions.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsActivity.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsFirstRun.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsGate.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsGrant.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsRequest.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsStateProvider.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsTagNs.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsToolbar.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsUi.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsUsb.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsView.kt","src/main/java/com/diegonmarcos/superapp/perms/PermsWifiScan.kt","src/main/java/com/diegonmarcos/superapp/perms/VaultGrants.kt"],"reads":{"resources":[],"assets":["manifest-perm-reasons.json"]}},
++   "platform":{"sources":19,"used":[]},
+    "theme-background":{"sources":1,"used":"all"},
+    "ui-icons":{"sources":2,"used":"all"},
+    "ui-kit":{"sources":16,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitButtons.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitComponents.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitSearchBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitStoreRow.kt"]},
+-   "ui-nav-bars":{"sources":30,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/DropdownFit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/SecondRowIcons.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt","src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"],"reads":{"resources":["values/fleetcfg_cache_actions","values/fleetcfg_cache_age","values/fleetcfg_cache_android","values/fleetcfg_cache_android_app","values/fleetcfg_cache_android_cache","values/fleetcfg_cache_android_data","values/fleetcfg_cache_android_note","values/fleetcfg_cache_by_folder","values/fleetcfg_cache_cancel","values/fleetcfg_cache_clear","values/fleetcfg_cache_clear_confirm","values/fleetcfg_cache_clear_note","values/fleetcfg_cache_cleared","values/fleetcfg_cache_copied","values/fleetcfg_cache_copy_failed","values/fleetcfg_cache_copy_md","values/fleetcfg_cache_data_by_folder","values/fleetcfg_cache_data_use","values/fleetcfg_cache_data_use_all","values/fleetcfg_cache_data_use_last_refusal","values/fleetcfg_cache_data_use_month","values/fleetcfg_cache_data_use_none","values/fleetcfg_cache_data_use_note","values/fleetcfg_cache_data_use_runs","values/fleetcfg_cache_data_use_split","values/fleetcfg_cache_data_use_today","values/fleetcfg_cache_data_use_undeclared","values/fleetcfg_cache_empty","values/fleetcfg_cache_entries","values/fleetcfg_cache_error","values/fleetcfg_cache_export","values/fleetcfg_cache_files","values/fleetcfg_cache_invalidation","values/fleetcfg_cache_last","values/fleetcfg_cache_measured","values/fleetcfg_cache_measuring","values/fleetcfg_cache_more","values/fleetcfg_cache_newest","values/fleetcfg_cache_reading","values/fleetcfg_cache_refetch","values/fleetcfg_cache_remeasure","values/fleetcfg_cache_rule_allowed","values/fleetcfg_cache_rule_attempts","values/fleetcfg_cache_rule_budget","values/fleetcfg_cache_rule_never","values/fleetcfg_cache_rule_run","values/fleetcfg_cache_rule_store","values/fleetcfg_cache_rule_user_only","values/fleetcfg_cache_share_csv","values/fleetcfg_cache_share_json","values/fleetcfg_cache_site_clear","values/fleetcfg_cache_site_clear_confirm","values/fleetcfg_cache_site_cleared","values/fleetcfg_cache_sites","values/fleetcfg_cache_sites_none","values/fleetcfg_cache_store_clear","values/fleetcfg_cache_store_clear_confirm","values/fleetcfg_cache_store_clear_note","values/fleetcfg_cache_store_clear_warn","values/fleetcfg_cache_store_cleared","values/fleetcfg_cache_store_last","values/fleetcfg_cache_store_last_none","values/fleetcfg_cache_store_not_offered_open","values/fleetcfg_cache_store_not_offered_top","values/fleetcfg_cache_store_not_offered_webview","values/fleetcfg_cache_store_result_failed","values/fleetcfg_cache_store_result_ok","values/fleetcfg_cache_store_result_refused","values/fleetcfg_cache_stores","values/fleetcfg_cache_stores_none","values/fleetcfg_cache_survives_no","values/fleetcfg_cache_survives_yes","values/fleetcfg_cache_timeout","values/fleetcfg_cache_undeclared","values/fleetcfg_cache_undeclared_title","values/navbar_bottom_page_n","values/navbar_bottom_show_one_page","values/navbar_bottom_show_pages"],"assets":[]}}
+-  }},
+-  "ac_cloud-shopping/web": {"workflows":["ship-cloud-shopping-wasm.yml"],"mapped":true,"libs":{
+-   "bottomnav":{"sources":15,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/TopBarDecl.kt"]},
+-   "fleetconfigs-xray":{"sources":1,"used":[]},
+-   "theme-background":{"sources":1,"used":[]},
+-   "ui-icons":{"sources":1,"used":[]},
+-   "ui-kit":{"sources":8,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitButtons.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/KitComponents.kt"]},
+-   "ui-nav-bars":{"sources":5,"used":[]},
+-   "updater":{"sources":1,"used":[]}
++   "ui-nav-bars":{"sources":30,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/DropdownFit.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/SecondRowIcons.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt","src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt","src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/Breadcrumb.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop1/UrlUriDropdown.kt","src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"],"reads":{"resources":["values/fleetcfg_cache_actions","values/fleetcfg_cache_age","values/fleetcfg_cache_android","values/fleetcfg_cache_android_app","values/fleetcfg_cache_android_cache","values/fleetcfg_cache_android_data","values/fleetcfg_cache_android_note","values/fleetcfg_cache_by_folder","values/fleetcfg_cache_cancel","values/fleetcfg_cache_clear","values/fleetcfg_cache_clear_confirm","values/fleetcfg_cache_clear_note","values/fleetcfg_cache_cleared","values/fleetcfg_cache_copied","values/fleetcfg_cache_copy_failed","values/fleetcfg_cache_copy_md","values/fleetcfg_cache_data_by_folder","values/fleetcfg_cache_data_use","values/fleetcfg_cache_data_use_all","values/fleetcfg_cache_data_use_last_refusal","values/fleetcfg_cache_data_use_month","values/fleetcfg_cache_data_use_none","values/fleetcfg_cache_data_use_note","values/fleetcfg_cache_data_use_runs","values/fleetcfg_cache_data_use_split","values/fleetcfg_cache_data_use_today","values/fleetcfg_cache_data_use_undeclared","values/fleetcfg_cache_empty","values/fleetcfg_cache_entries","values/fleetcfg_cache_error","values/fleetcfg_cache_export","values/fleetcfg_cache_files","values/fleetcfg_cache_invalidation","values/fleetcfg_cache_last","values/fleetcfg_cache_measured","values/fleetcfg_cache_measuring","values/fleetcfg_cache_more","values/fleetcfg_cache_newest","values/fleetcfg_cache_reading","values/fleetcfg_cache_refetch","values/fleetcfg_cache_remeasure","values/fleetcfg_cache_rule_allowed","values/fleetcfg_cache_rule_attempts","values/fleetcfg_cache_rule_budget","values/fleetcfg_cache_rule_never","values/fleetcfg_cache_rule_run","values/fleetcfg_cache_rule_store","values/fleetcfg_cache_rule_user_only","values/fleetcfg_cache_share_csv","values/fleetcfg_cache_share_json","values/fleetcfg_cache_site_clear","values/fleetcfg_cache_site_clear_confirm","values/fleetcfg_cache_site_cleared","values/fleetcfg_cache_sites","values/fleetcfg_cache_sites_none","values/fleetcfg_cache_store_clear","values/fleetcfg_cache_store_clear_confirm","values/fleetcfg_cache_store_clear_note","values/fleetcfg_cache_store_clear_warn","values/fleetcfg_cache_store_cleared","values/fleetcfg_cache_store_last","values/fleetcfg_cache_store_last_none","values/fleetcfg_cache_store_not_offered_open","values/fleetcfg_cache_store_not_offered_top","values/fleetcfg_cache_store_not_offered_webview","values/fleetcfg_cache_store_result_failed","values/fleetcfg_cache_store_result_ok","values/fleetcfg_cache_store_result_refused","values/fleetcfg_cache_stores","values/fleetcfg_cache_stores_none","values/fleetcfg_cache_survives_no","values/fleetcfg_cache_survives_yes","values/fleetcfg_cache_timeout","values/fleetcfg_cache_undeclared","values/fleetcfg_cache_undeclared_title","values/navbar_bottom_page_n","values/navbar_bottom_show_one_page","values/navbar_bottom_show_pages"],"assets":[]}},
++   "web-core":{"sources":14,"used":[]}
+   }},
+   "ac_cloud-store": {"workflows":["ship-cloud-store.yml"],"mapped":true,"libs":{
+    "ai":{"sources":28,"used":["src/main/kotlin/com/diegonmarcos/superapp/ai/AiAttachUi.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiAttachments.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiBackend.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiCatalogue.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiChatState.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiConfig.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiContext.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiDesign.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiFleetChat.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiHost.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiMarkdown.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiModel.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiModelTabs.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiProtocol.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiServed.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiSessions.kt","src/main/kotlin/com/diegonmarcos/superapp/ai/AiTool.kt"],"reads":{"resources":[],"assets":["ai/ai-catalogue.json","ai/ai-design.json","ai/ai-tasks.json","ai/model-tabs.json","ai/models-snapshot.json","ai/protocol-cases.json"]}},
+diff --git a/1_cicd/src/data/test-coverage.json b/1_cicd/src/data/test-coverage.json
+index dbf5a1323d..95f0f38a2b 100644
+--- a/1_cicd/src/data/test-coverage.json
++++ b/1_cicd/src/data/test-coverage.json
+@@ -47,7 +47,6 @@
+     "ad_Hardtech-BioMed/web": "#876 NEW (Hardtech-BioMed as a Kotlin/Wasm page, shipped alone by ship-hardtech-biomed-wasm.yml). Its tester is ad_Hardtech-BioMed/test/test-hardtech-biomed-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+     "ad_CG-Omniverse/web": "#876 NEW (CG-Omniverse as a Kotlin/Wasm page, shipped alone by ship-cg-omniverse-wasm.yml). Its tester is ad_CG-Omniverse/test/test-cg-omniverse-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+     "ac_cloud-wiki/web": "#876 NEW (Cloud Wiki as a Kotlin/Wasm page, shipped alone by ship-cloud-wiki-wasm.yml). Its tester is ac_cloud-wiki/test/test-cloud-wiki-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+-    "ac_cloud-shopping/web": "#876 NEW (Cloud Shopping as a Kotlin/Wasm page, shipped alone by ship-cloud-shopping-wasm.yml). Its tester is ac_cloud-shopping/test/test-cloud-shopping-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+     "ac_cloud-keyboard/web": "#876 NEW (Cloud Keyboard as a Kotlin/Wasm page, shipped alone by ship-cloud-keyboard-wasm.yml). Its tester is ac_cloud-keyboard/test/test-cloud-keyboard-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+     "ac_cloud-superintel/web": "#876 NEW (Cloud SuperIntel as a Kotlin/Wasm page, shipped alone by ship-cloud-superintel-wasm.yml). Its tester is ac_cloud-superintel/test/test-cloud-superintel-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+     "ac_cloud-canvas/web": "#876 NEW (Cloud Canvas as a Kotlin/Wasm page, shipped alone by ship-cloud-canvas-wasm.yml). Its tester is ac_cloud-canvas/test/test-cloud-canvas-web.sh (run by the wasm workflow AFTER the build, CLOUD_WEB_REQUIRE_DIST=1): the dist is a page, holds the mock page and the shared island, with a nav file equal to build.json::ui, fits the size budget and names no android; each check is proved able to fail. No wasm unit tests (Karma needs a GitHub tarball).",
+diff --git a/1_cicd/src/data/web-shell-remaining.json b/1_cicd/src/data/web-shell-remaining.json
+index 1693aa0c62..014b3a0496 100644
+--- a/1_cicd/src/data/web-shell-remaining.json
++++ b/1_cicd/src/data/web-shell-remaining.json
+@@ -19,7 +19,6 @@
+     "ac_cloud-notes",
+     "ac_cloud-office",
+     "ac_cloud-search",
+-    "ac_cloud-shopping",
+     "ac_cloud-store",
+     "ac_cloud-superintel",
+     "ac_cloud-tools-small-llms",
+@@ -30,7 +29,7 @@
+     "ad_Hardtech-BioMed",
+     "ad_Hardtech-CAD"
+   ],
+-  "count": 28,
++  "count": 27,
+   "unshared": [
+     "aa_cloud-superapp",
+     "ac_cloud-browser",
+@@ -48,7 +47,6 @@
+     "ac_cloud-notes",
+     "ac_cloud-office",
+     "ac_cloud-search",
+-    "ac_cloud-shopping",
+     "ac_cloud-store",
+     "ac_cloud-superintel",
+     "ac_cloud-tools-small-llms",
+@@ -59,6 +57,6 @@
+     "ad_Hardtech-BioMed",
+     "ad_Hardtech-CAD"
+   ],
+-  "unshared_count": 26,
++  "unshared_count": 25,
+   "web_shared_files_max": 85
+ }
+diff --git a/aa_cloud-superapp/data/lib-consumers.json b/aa_cloud-superapp/data/lib-consumers.json
+index 51044ff6e4..bb14d5777a 100644
+--- a/aa_cloud-superapp/data/lib-consumers.json
++++ b/aa_cloud-superapp/data/lib-consumers.json
+@@ -97,7 +97,7 @@
+ {"category":"ui","class":"gui","compiled_by":["aa_cloud-superapp"],"description":"Pet-strength view and bundled assets of the launcher.","engines":[],"id":"launcher-zoomies","ml":false,"ships":"static"},
+ {"category":"system","class":"gui","compiled_by":["aa_cloud-superapp","ac_cloud-calc"],"description":"The Light tool: flashlight and screen light with strobe, timer and an Off-action service, as one Compose page shared by the SuperApp and Cloud Calc.","engines":[],"id":"light","ml":false,"ships":"static"},
+ {"category":"web","class":"gui","compiled_by":["ac_cloud-drive","ac_cloud-kg-store"],"description":"Loopback-only local HTTP server (random port, traversal guard) and the WebView page for the Editor's Served mode.","engines":[],"id":"local-serve","ml":false,"ships":"static"},
+-{"category":"core","class":"pinned","compiled_by":["ac_cloud-calc","ac_cloud-camera","ac_cloud-keyboard","ac_cloud-matrix"],"description":"Location client: the last known fix from Cloud Nav with its age and accuracy; never starts a fix.","engines":[],"id":"location-client","ml":false,"ships":"static"},
++{"category":"core","class":"pinned","compiled_by":["ac_cloud-calc","ac_cloud-camera","ac_cloud-keyboard","ac_cloud-matrix","ac_cloud-shopping"],"description":"Location client: the last known fix from Cloud Nav with its age and accuracy; never starts a fix.","engines":[],"id":"location-client","ml":false,"ships":"static"},
+ {"category":"core","class":"mesh","compiled_by":[],"description":"Every app's log-export IPC door: an exported, signature-permission provider returning its recent logcat and crash ring as JSON, which Cloud-Webserver serves on the mesh as /logs/<app>.","engines":[],"id":"log-export","ml":false,"ships":"static"},
+ {"category":"web","class":"gui","compiled_by":["aa_cloud-superapp","ac_cloud-me"],"description":"Mail surface: host, message list and body fragments, pages.","engines":[],"id":"mail","ml":false,"primary":"aa_cloud-superapp","ships":"static"},
+ {"category":"data","class":"pinned","compiled_by":["ac_cloud-mail"],"description":"Cloud Mail's native core in Rust: the local mail store (SQLite + FTS5), the JMAP sync engine (whole mailboxes, changes, gap detection, body prefetch) and the list queries, with the Kotlin sync as fallback (#1837).","engines":[],"id":"mail-core-rs","ml":false,"ships":"static"},
+@@ -121,7 +121,7 @@
+ {"category":"editors","class":"gui","compiled_by":["ac_cloud-gallery"],"description":"Upstream panorama viewer, compiled into Cloud Gallery.","engines":[],"id":"panoramaviewer","ml":false,"ships":"static"},
+ {"category":"editors","class":"gui","compiled_by":["ac_cloud-camera","ac_cloud-drive","ac_cloud-notes"],"description":"PDF view (platform PdfRenderer) and edit (PdfBox-Android: ink, text and note annotations, form fill, page delete, reorder, rotate).","engines":[],"id":"pdf","ml":false,"ships":"static"},
+ {"category":"features","class":"gui","compiled_by":["aa_cloud-superapp","ab_cloud-libs-shared/keyboard-engines","ac_c3-morpheus","ac_c3-watchdog","ac_c3-watchtower","ac_cloud-browser","ac_cloud-c3","ac_cloud-c3-webserver","ac_cloud-calc","ac_cloud-camera","ac_cloud-canvas","ac_cloud-chat","ac_cloud-code","ac_cloud-contacts","ac_cloud-dialer","ac_cloud-drive","ac_cloud-gallery","ac_cloud-keyboard","ac_cloud-kg-store","ac_cloud-mail","ac_cloud-matrix","ac_cloud-me","ac_cloud-media-center","ac_cloud-myterminal","ac_cloud-nav","ac_cloud-news","ac_cloud-nix-on-droid","ac_cloud-notes","ac_cloud-office","ac_cloud-search","ac_cloud-shopping","ac_cloud-store","ac_cloud-superintel","ac_cloud-tasks","ac_cloud-termux","ac_cloud-tools-small-llms","ac_cloud-vault","ac_cloud-wallet","ac_cloud-wiki","ad_CG-Omniverse","ad_Capital-Stack-FinTerminal","ad_Hardtech-BioMed","ad_Hardtech-CAD"],"description":"The permission contract: the catalogue of every runtime, special-access, app-op and adb-only grant, live status, exact settings pages, the ADB grant block and the deep link to the host's Permissions page.","engines":[],"id":"perms","ml":false,"ships":"static"},
+-{"category":"core","class":"gui","compiled_by":[],"description":"The fleet's one catalogue of platform seams: HTTP, stores, files, documents, actions, web pane and device features behind one AppPlatform, so a screen compiles into the APK and the wasm alike (#2216).","engines":[],"id":"platform","ml":false,"ships":"static"},
++{"category":"core","class":"gui","compiled_by":["ac_cloud-shopping"],"description":"The fleet's one catalogue of platform seams: HTTP, stores, files, documents, actions, web pane and device features behind one AppPlatform, so a screen compiles into the APK and the wasm alike (#2216).","engines":[],"id":"platform","ml":false,"ships":"static"},
+ {"category":"ui","class":"gui","compiled_by":["ac_cloud-c3","ac_cloud-me"],"description":"The Projects > Home page of Cloud Me's Lnktree (group headings, Linktree banners, one project icon tile each), shared with Cloud C3's Projects > Docs > Home.","engines":[],"id":"proj-home","ml":false,"ships":"static"},
+ {"category":"data","class":"gui","compiled_by":["ac_cloud-drive"],"description":"rclone contract and screen: remotes, sync and copy jobs with live progress and remote browsing; the pinned static binary runs in the rclone engine.","engines":["Cloud-Lib-Rclone-Engine"],"id":"rclone","ml":false,"ships":"static"},
+ {"category":"core","class":"contract","compiled_by":["ac_cloud-code","ac_cloud-drive","ac_cloud-me","ac_cloud-tasks"],"description":"Boundary of Cloud Drive's git workspace: the IRepoWorkspace binder (list, find, clone request, status of the repositories on every volume; v2: changed files, bounded per-file diffs, hand-offs to Drive's Commit and Push screens) and its client.","engines":[],"id":"repo-workspace","ml":false,"primary":"ac_cloud-drive","ships":"static"},
+@@ -149,7 +149,7 @@
+ {"category":"ml","class":"logic","compiled_by":["ab_cloud-libs-shared/keyboard-engines","ac_cloud-keyboard"],"description":"Voice-input module: VoiceBarView, AudioRecord capture and the voice engine interface.","engines":[],"id":"voice","ml":false,"primary":"ac_cloud-keyboard","ships":"static"},
+ {"category":"features","class":"gui","compiled_by":["ac_cloud-wallet"],"description":"Wallet surface: cards, tickets, calendar and the mail connector.","engines":[],"id":"wallet","ml":false,"ships":"static"},
+ {"category":"core","class":"contract","compiled_by":["ac_c3-watchdog"],"description":"The ssh bridge Cloud C3's watchdog uses, shared by reference.","engines":[],"id":"watchdog","ml":false,"ships":"static"},
+-{"category":"web","class":"gui","compiled_by":["aa_cloud-superapp","ac_c3-morpheus","ac_c3-watchdog","ac_cloud-browser","ac_cloud-c3","ac_cloud-c3-webserver","ac_cloud-calc","ac_cloud-canvas","ac_cloud-contacts","ac_cloud-drive","ac_cloud-kg-store","ac_cloud-mail","ac_cloud-me","ac_cloud-myterminal","ac_cloud-nav","ac_cloud-news","ac_cloud-notes","ac_cloud-store","ac_cloud-tasks","ac_cloud-wiki","ad_CG-Omniverse","ad_Hardtech-BioMed","ad_Hardtech-CAD"],"description":"The fleet's one embedded web view: GPU-first WebView built by CloudWeb.create/configure with a declared profile per use (#1371).","engines":[],"id":"web-core","ml":false,"ships":"static"},
++{"category":"web","class":"gui","compiled_by":["aa_cloud-superapp","ac_c3-morpheus","ac_c3-watchdog","ac_cloud-browser","ac_cloud-c3","ac_cloud-c3-webserver","ac_cloud-calc","ac_cloud-canvas","ac_cloud-contacts","ac_cloud-drive","ac_cloud-kg-store","ac_cloud-mail","ac_cloud-me","ac_cloud-myterminal","ac_cloud-nav","ac_cloud-news","ac_cloud-notes","ac_cloud-shopping","ac_cloud-store","ac_cloud-tasks","ac_cloud-wiki","ad_CG-Omniverse","ad_Hardtech-BioMed","ad_Hardtech-CAD"],"description":"The fleet's one embedded web view: GPU-first WebView built by CloudWeb.create/configure with a declared profile per use (#1371).","engines":[],"id":"web-core","ml":false,"ships":"static"},
+ {"category":"web","class":"logic","compiled_by":["aa_cloud-superapp"],"description":"The HTTP serving engine, free of every other fleet dependency.","engines":[],"id":"webserver","ml":false,"ships":"static"},
+ {"category":"system","class":"gui","compiled_by":["aa_cloud-superapp","ac_cloud-calc"],"description":"The Wi-Fi analyzer: scans within the throttle, AP list with vendor / security / standard / RTT / MLO, channel graph and rating per regulatory plan, the connected link, network tools (ping, traceroute, DNS, port scan, LAN discovery, throughput, RTT, locator), heatmap and exports, and the WiFi page, shared by the SuperApp and Cloud Calc.","engines":[],"id":"wifi","ml":false,"ships":"static"},
+ {"category":"editors","class":"logic","compiled_by":["ac_cloud-keyboard"],"description":"Cloud Writer's pure logic (routing, OpenRouter wire, Listen segmenter, Markdown tools, document store), plain JVM.","engines":[],"id":"writer-core","ml":false,"primary":"ac_cloud-keyboard","ships":"static"},
+diff --git a/ac_cloud-shopping/app/build.gradle b/ac_cloud-shopping/app/build.gradle
+index 46bb78fe0f..afa54e71ee 100644
+--- a/ac_cloud-shopping/app/build.gradle
++++ b/ac_cloud-shopping/app/build.gradle
+@@ -134,6 +134,9 @@ android {
+         targetCompatibility JavaVersion.VERSION_17
+     }
+     kotlinOptions { jvmTarget = '17' }
++
++    // #2216 the app's UI (AppRoot, the shell, the pages, the model) lives in src/commonMain: the APK and the generated web host compile the same files
++    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+ }
+ 
+ dependencies {
+@@ -151,6 +154,8 @@ dependencies {
+     implementation project(':libs:theme-background')
+     // The fleet's tokens and kit: CloudKitTheme, KitPalette, KitCard, KitSettingsRow, KitButton (libs:ui-kit).
+     implementation project(':libs:ui-kit')
++    // #2216 the platform seams AppRoot receives (AndroidAppPlatform: documents, http, files, actions) and FleetFmt (the price).
++    implementation project(':libs:platform')
+ 
+     implementation platform('androidx.compose:compose-bom:2025.11.01')
+     implementation 'androidx.compose.ui:ui'
+diff --git a/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt
+new file mode 100644
+index 0000000000..d5a23183dd
+--- /dev/null
++++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/AppRoot.kt
+@@ -0,0 +1,19 @@
++package com.diegonmarcos.cloudshopping
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import com.diegonmarcos.cloudshopping.ui.AppTheme
++import com.diegonmarcos.cloudshopping.ui.ShopShell
++import com.diegonmarcos.fleet.platform.AppPlatform
++import com.diegonmarcos.fleet.platform.LocalAppPlatform
++
++/**
++ * #2216 S2 THE root of Cloud Shopping on both targets: MainActivity calls it with the Android platform, the generated web host with the browser's
++ * (build.json::web.entry). [start] is a section id to open first (the page's #hash), else the declared default.
++ */
++@Composable
++fun AppRoot(platform: AppPlatform, start: String?) {
++    CompositionLocalProvider(LocalAppPlatform provides platform) {
++        AppTheme { ShopShell(start) }
++    }
++}
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Decl.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Decl.kt
+similarity index 100%
+rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Decl.kt
+rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Decl.kt
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Shop.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Shop.kt
+similarity index 98%
+rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Shop.kt
+rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Shop.kt
+index 5fb6d5c090..0cc8c27810 100644
+--- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/Shop.kt
++++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/Shop.kt
+@@ -1,5 +1,6 @@
+ package com.diegonmarcos.cloudshopping
+ 
++import com.diegonmarcos.fleet.platform.FleetFmt
+ import org.json.JSONArray
+ import org.json.JSONObject
+ import kotlin.math.roundToInt
+@@ -104,7 +105,7 @@ object Shop {
+ 
+     /** A price as shown: whole numbers without decimals, otherwise two, then the unit. */
+     fun price(item: Item, currency: String): String {
+-        val n = if (item.price % 1.0 == 0.0) item.price.toLong().toString() else "%.2f".format(java.util.Locale.ROOT, item.price)
++        val n = if (item.price % 1.0 == 0.0) item.price.toLong().toString() else FleetFmt.fixed(item.price, 2)
+         return listOf(n, item.unit.ifEmpty { currency }).joinToString(" ")
+     }
+ }
+diff --git a/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt
+new file mode 100644
+index 0000000000..8bc0e6e513
+--- /dev/null
++++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ShopStore.kt
+@@ -0,0 +1,17 @@
++package com.diegonmarcos.cloudshopping
++
++import com.diegonmarcos.fleet.platform.AppDocs
++
++/**
++ * Reads the mock data bundled as assets/shop/shop.json; nothing is fetched. The file lives in the DEBUG source set only (#1547: mock data
++ * never ships in a release build), so a release build has no asset and shows empty pages instead of failing.
++ * #2216 read through the platform's documents ([AppDocs] document [DOC]): the APK's are its assets (MainActivity), the wasm's the same file in the
++ * generated document bundle (build.json::web.docs).
++ */
++object ShopStore {
++    const val ASSET = "shop/shop.json"
++    const val DOC = "shop"
++
++    fun load(docs: AppDocs): ShopData =
++        runCatching { Shop.parse(docs.document(DOC) ?: error("no $DOC document")) }.getOrElse { Shop.parse("{}") }
++}
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/AppTheme.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/AppTheme.kt
+similarity index 100%
+rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/AppTheme.kt
+rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/AppTheme.kt
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopPages.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
+similarity index 100%
+rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
+rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopPages.kt
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
+similarity index 84%
+rename from ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
+rename to ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
+index 19124759b7..af16466f73 100644
+--- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
++++ b/ac_cloud-shopping/app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping/ui/ShopShell.kt
+@@ -23,7 +23,8 @@ import com.diegonmarcos.cloudshopping.R
+ import com.diegonmarcos.cloudshopping.ShopStore
+ import com.diegonmarcos.superapp.bottomnav.islandEntries
+ import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
++import com.diegonmarcos.fleet.platform.LocalAppPlatform
++import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
+ import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+ import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
+ import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
+@@ -50,18 +51,21 @@ object Tags {
+  * shows (its filter tabs and rows) is assets/shop/shop.json, drawn by [ShopPage].
+  */
+ @Composable
+-fun ShopShell() {
++fun ShopShell(start: String? = null) {
+     val ctx = LocalContext.current
+-    val data = remember { ShopStore.load(ctx.applicationContext) }
++    val data = remember { ShopStore.load(LocalAppPlatform.current.docs) }
+     val nav = Decl.nav
+     val shop = nav.section(Decl.SECTION_SHOP) ?: return
+     val groupOf = remember { Decl.groupOf() }
+-    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_SHOP) }
++    var section by rememberSaveable { mutableStateOf(start?.takeIf { s -> nav.section(s) != null } ?: nav.default()?.id ?: Decl.SECTION_SHOP) }
+     var page by rememberSaveable { mutableStateOf<String?>(null) }
+     val searching = section == Decl.SECTION_SEARCH
+     val pageId = page?.takeIf { p -> shop.allPages().any { it.id == p } } ?: shop.pages.first().id
+     val entries = nav.islandEntries().map { if (data.bottomLabels) it else it.copy(label = "") }
+     BackHandler(enabled = searching) { section = Decl.SECTION_SHOP }
++    // #2216 the fleet's Configs: the APK opens its Configs activity (platformOpenFleetConfigs); a page has no activity and draws the same screen here
++    var inlineConfigs by remember { mutableStateOf(false) }
++    if (inlineConfigs) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { inlineConfigs = false }, onAppConfigs = {})
+ 
+     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
+         NavBarTopFirstRowScaffold(
+@@ -71,7 +75,7 @@ fun ShopShell() {
+             sections = nav.sections,
+             onNavigate = { e -> section = Decl.SECTION_SHOP; if (e.depth > 0) page = e.id },
+             onAccount = rememberAccountLauncher(),
+-            onConfigs = { FleetConfigsEntries.open(ctx, FleetConfigsPage.General) },
++            onConfigs = { if (!platformOpenFleetConfigs(ctx)) inlineConfigs = true },
+             dark = true,
+         ) {
+             NavBarBottomHost(
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
+index 590fd2a245..9d10f1c118 100644
+--- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
++++ b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt
+@@ -3,15 +3,28 @@ package com.diegonmarcos.cloudshopping
+ import android.os.Bundle
+ import androidx.activity.ComponentActivity
+ import androidx.activity.compose.setContent
+-import com.diegonmarcos.cloudshopping.ui.AppTheme
+-import com.diegonmarcos.cloudshopping.ui.ShopShell
++import com.diegonmarcos.fleet.platform.AndroidAppPlatform
++import com.diegonmarcos.fleet.platform.AndroidStores
++import com.diegonmarcos.fleet.platform.AppDocs
++import com.diegonmarcos.fleet.platform.FleetPlatform
++import com.diegonmarcos.fleet.platform.MemoryKvStore
+ import com.diegonmarcos.superapp.bottomnav.FleetChrome
+ 
+-/** The one Activity: edge-to-edge through the fleet's FleetChrome; the bars clear their own insets. */
++/**
++ * The one Activity: edge-to-edge through the fleet's FleetChrome; the bars clear their own insets. #2216 it hosts [AppRoot], the same root the
++ * generated web host calls: the Android platform's documents are the app's assets (the mock shop data of the debug source set); the app keeps no
++ * key/value store of its own, so the platform's stores are in memory.
++ */
+ class MainActivity : ComponentActivity() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+         FleetChrome.apply(this)
+-        setContent { AppTheme { ShopShell() } }
++        val docs = object : AppDocs {
++            override fun document(name: String): String? = if (name != ShopStore.DOC) null else
++                runCatching { assets.open(ShopStore.ASSET).bufferedReader().use { it.readText() } }.getOrNull()
++        }
++        val platform = AndroidAppPlatform(this, docs, AndroidStores({ MemoryKvStore() }, { MemoryKvStore() }))
++        FleetPlatform.install(platform)
++        setContent { AppRoot(platform, null) }
+     }
+ }
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt
+deleted file mode 100644
+index afa168c61f..0000000000
+--- a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShopStore.kt
++++ /dev/null
+@@ -1,14 +0,0 @@
+-package com.diegonmarcos.cloudshopping
+-
+-import android.content.Context
+-
+-/**
+- * Reads the mock data bundled as assets/shop/shop.json; nothing is fetched. The file lives in the DEBUG source set only (#1547: mock data
+- * never ships in a release build), so a release build has no asset and shows empty pages instead of failing.
+- */
+-object ShopStore {
+-    const val ASSET = "shop/shop.json"
+-
+-    fun load(ctx: Context): ShopData =
+-        runCatching { Shop.parse(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }) }.getOrElse { Shop.parse("{}") }
+-}
+diff --git a/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt
+new file mode 100644
+index 0000000000..46b7799dc4
+--- /dev/null
++++ b/ac_cloud-shopping/app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt
+@@ -0,0 +1,11 @@
++package com.diegonmarcos.cloudshopping
++
++import android.content.Context
++import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
++import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
++
++/** #2216 the Android twin: the gear opens the fleet's Configs activity on General (as before); true = handled, nothing to draw in place. */
++internal fun platformOpenFleetConfigs(ctx: Context): Boolean {
++    FleetConfigsEntries.open(ctx, FleetConfigsPage.General)
++    return true
++}
+diff --git a/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt b/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt
+new file mode 100644
+index 0000000000..c9cdca591f
+--- /dev/null
++++ b/ac_cloud-shopping/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformWasm.kt
+@@ -0,0 +1,6 @@
++package com.diegonmarcos.cloudshopping
++
++import android.content.Context
++
++/** #2216 the browser twin: a page has no Configs activity; false = the shell draws the same Configs screen in place. */
++internal fun platformOpenFleetConfigs(ctx: Context): Boolean = false
+diff --git a/ac_cloud-shopping/build.json b/ac_cloud-shopping/build.json
+index c33c5fcf75..63cfe74587 100644
+--- a/ac_cloud-shopping/build.json
++++ b/ac_cloud-shopping/build.json
+@@ -36,16 +36,17 @@
+     "log_sink_stream": "cloud-shopping"
+   },
+   "web": {
+-    "_doc": "#876 Cloud Shopping as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-shopping-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-shopping-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+-    "dir": "web",
+-    "host": "ubuntu-latest",
++    "_doc": "#2216 Cloud Shopping's wasm IS the app: compiled from the same app/src/commonMain the APK compiles (AppRoot, called by MainActivity and by the generated web host), with the libs of the module map, by the WASM-MANAGED jobs of ship-cloud-shopping.yml (_ship-wasm.yml, cloud-android-web-root.py). No per-app web project. docs: the documents the page bundles (ui: the nav declaration; shop: the same mock data file the debug APK packs as an asset).",
++    "kind": "wasm",
++    "shared": true,
++    "entry": "com.diegonmarcos.cloudshopping.AppRoot",
+     "artifact": "Cloud-Shopping.wasm.zip",
+     "gh_asset": "Cloud-Shopping.wasm.zip",
+     "portal_slug": "cloud-shopping",
+-    "entry": "index.html",
+-    "tester": "test-cloud-shopping-web.sh",
+-    "size_budget_mb": 20
++    "size_budget_mb": 20,
++    "docs": {"ui": "build.json::ui", "shop": "app/src/debug/assets/shop/shop.json"}
+   },
++
+   "release": {
+     "artifact": {
+       "debug": "Cloud-Shopping.apk",
+@@ -128,9 +129,13 @@
+         "libs:ui-icons",
+         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
+         "libs:theme-background",
+-        "libs:ui-kit"
++        "libs:ui-kit",
++        "libs:platform"
+       ]
+     },
++    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2216 the seam catalogue AppRoot receives (AndroidAppPlatform) and FleetFmt (the price); every generated web root compiles it into the wasm."},
++    "libs:web-core": {"dir": "../ab_cloud-libs-shared/libs/web-core", "type": "library", "_doc": "#2216 libs:platform's WebPane (CloudWeb); listed so settings.gradle resolves the path."},
++    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2216 libs:platform's Geo (Cloud Nav's location provider); listed so settings.gradle resolves the path."},
+     "libs:core": {
+       "dir": "../ab_cloud-libs-shared/libs/core",
+       "type": "library"
+diff --git a/ac_cloud-shopping/test/test-cloud-shopping-web.sh b/ac_cloud-shopping/test/test-cloud-shopping-web.sh
+index 9ddf18f101..3abd35267b 100755
+--- a/ac_cloud-shopping/test/test-cloud-shopping-web.sh
++++ b/ac_cloud-shopping/test/test-cloud-shopping-web.sh
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env bash
+-# #876 Cloud Shopping, web edition: the Kotlin/Wasm page that web/ builds.
++# #876 / #2216 Cloud Shopping, web edition: the Kotlin/Wasm page the generated web root builds from the app's own src/commonMain
++# (_ship-wasm.yml renders it with cloud-android-web-root.py and runs this tester with CLOUD_WEB_DIST pointing at the dist).
+ #
+ # What this holds about the built page (build/dist/wasmJs/productionExecutable):
+ #  1. it is a page: index.html loads the app's script, and beside that script sit
+@@ -7,9 +8,9 @@
+ #     the bundler names both by content hash, so they are recognised by the \0asm magic;
+ #  2. it fits the budget declared in build.json::web.size_budget_mb (an accidental
+ #     dependency is a megabyte count before it is a complaint);
+-#  3. it carries the fleet's nav (#876): composeResources/ holds cloud-shopping-nav.json, the build.json::ui the Android shell
+-#     bakes (island ids, every section's child page ids), and the app's wasm module holds the strings of the shared
+-#     island and tab strip (bottomnav_island, bottomnav_item_, pagetabs_strip) and the mock page ("sample data");
++#  3. it carries the fleet's nav (#876): the document bundle (composeResources/.../app-bundle.json, docs.ui) is the build.json::ui the
++#     APK bakes (island ids, every section's child page ids), and the wasm module holds the strings of the shared island and tab strip
++#     (bottomnav_island, bottomnav_item_, pagetabs_strip) and of the app's own shell (shop_shell: the APK's screens, not a mock page);
+ #  4. it names no Android: the app's own JS glue carries no `android.` platform name and no
+ #     androidx.(activity|fragment|core|lifecycle|navigation|appcompat) (a shared lib that
+ #     leaked an Android type into commonMain shows up here even if the purity guard missed
+@@ -19,16 +20,16 @@
+ # the checks to go red, so a check that cannot fail does not count as a check. That part
+ # needs no build and always runs.
+ #
+-# The REAL dist exists only after `./gradlew wasmJsBrowserDistribution` in web/. Locally,
+-# without one, the real-dist half SKIPS with its reason. ship-cloud-shopping-wasm.yml builds
+-# first and sets CLOUD_WEB_REQUIRE_DIST=1: there a missing dist is a FAILURE, because a
++# The REAL dist exists only after the wasm job built the generated root. Locally, without one,
++# the real-dist half SKIPS with its reason. _ship-wasm.yml builds first and sets CLOUD_WEB_DIST and
++# CLOUD_WEB_REQUIRE_DIST=1: there a missing dist is a FAILURE, because a
+ # green run that checked nothing is the lie this tester exists to refuse.
+ #
+ # Usage: ./test-cloud-shopping-web.sh   (static, no network)
+ set -u
+ HERE="$(cd "$(dirname "$0")" && pwd)"
+ APPD="$(cd "$HERE/.." && pwd)"
+-DIST="$APPD/web/build/dist/wasmJs/productionExecutable"
++DIST="${CLOUD_WEB_DIST:-$APPD/build/web-root/build/dist/wasmJs/productionExecutable}"
+ BUDGET_MB="$(jq -r '.web.size_budget_mb // empty' "$APPD/build.json")"
+ [ -n "$BUDGET_MB" ] || { echo "FAIL build.json::web.size_budget_mb is not declared"; exit 1; }
+ 
+@@ -49,18 +50,19 @@ check() {
+     else echo "FAIL  $(basename "$w") is not a WebAssembly module (no \\0asm magic)"; n=$((n + 1)); fi
+   done
+   [ "$nw" -ge 2 ] || { echo "FAIL  $nw WebAssembly module(s); the page needs its own and skiko's"; n=$((n + 1)); }
+-  find "$dist/composeResources" -name cloud-shopping-nav.json 2>/dev/null | head -1 | xargs grep -q '"bottom_nav"' 2>/dev/null \
+-    || { echo "FAIL  composeResources/ carries no cloud-shopping-nav.json with a bottom_nav"; n=$((n + 1)); }
+-  # #896 the baked nav IS build.json::ui: the island's ids and every section's child page ids.
+-  local navf want have
+-  navf="$(find "$dist/composeResources" -name cloud-shopping-nav.json 2>/dev/null | head -1)"
+-  if [ -n "$navf" ] && grep -q '"bottom_nav"' "$navf" 2>/dev/null; then
++  local navf want have nav
++  navf="$(find "$dist/composeResources" -name app-bundle.json 2>/dev/null | head -1)"
++  nav="$( [ -n "$navf" ] && jq -r '.docs.ui // empty' "$navf" 2>/dev/null)"
++  printf '%s' "$nav" | jq -e '.bottom_nav' >/dev/null 2>&1 \
++    || { echo "FAIL  composeResources/ carries no app-bundle.json whose docs.ui has a bottom_nav"; n=$((n + 1)); }
++  # #896 the bundled nav IS build.json::ui: the island's ids and every section's child page ids.
++  if printf '%s' "$nav" | jq -e '.bottom_nav' >/dev/null 2>&1; then
+     want="$(jq -c '[.ui.bottom_nav, [.ui.sections[] | [.id, [.pages[]?.id]]], .ui.default_section]' "$APPD/build.json")"
+-    have="$(jq -c '[.bottom_nav, [.sections[] | [.id, [.pages[]?.id]]], .default_section]' "$navf" 2>/dev/null)"
+-    [ "$want" = "$have" ] || { echo "FAIL  cloud-shopping-nav.json is not build.json::ui (island, sections or child pages differ)"; n=$((n + 1)); }
++    have="$(printf '%s' "$nav" | jq -c '[.bottom_nav, [.sections[] | [.id, [.pages[]?.id]]], .default_section]' 2>/dev/null)"
++    [ "$want" = "$have" ] || { echo "FAIL  app-bundle.json docs.ui is not build.json::ui (island, sections or child pages differ)"; n=$((n + 1)); }
+   fi
+   # Kotlin/Wasm keeps string literals in the module's data, not in the JS glue: look in both.
+-  for t in bottomnav_island bottomnav_item_ pagetabs_strip sample data; do
++  for t in bottomnav_island bottomnav_item_ pagetabs_strip shop_shell; do
+     grep -qa -e "$t" "$dist"/*.wasm "$dist"/cloud-shopping.js 2>/dev/null \
+       || { echo "FAIL  the island string '$t' is in neither the wasm modules nor the glue"; n=$((n + 1)); }
+   done
+@@ -81,21 +83,21 @@ check() {
+ if [ -d "$DIST" ]; then
+   out="$(check "$DIST" "$BUDGET_MB")"; rc=$?
+   printf '%s\n' "$out" | sed 's/^/  /'
+-  [ "$rc" -eq 0 ] && ok "the built dist holds (web/build/dist/wasmJs/productionExecutable)" || bad "the built dist is red"
++  [ "$rc" -eq 0 ] && ok "the built dist holds ($DIST)" || bad "the built dist is red"
+ elif [ "${CLOUD_WEB_REQUIRE_DIST:-}" = "1" ]; then
+   bad "CLOUD_WEB_REQUIRE_DIST=1 but $DIST does not exist — the wasm build produced nothing"
+ else
+-  echo "SKIP  built dist: $DIST is absent (run ./gradlew wasmJsBrowserDistribution in web/; CI sets CLOUD_WEB_REQUIRE_DIST=1 and fails instead)"
++  echo "SKIP  built dist: $DIST is absent (the wasm job of ship-cloud-shopping.yml builds it and sets CLOUD_WEB_REQUIRE_DIST=1, failing instead)"
+ fi
+ 
+ # ── the checks can fail: plant each defect in a synthetic dist ───────────────
+ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+ stage() {
+-  rm -rf "$W/d"; mkdir -p "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files"
++  rm -rf "$W/d"; mkdir -p "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files"
+   printf '<html><script src="cloud-shopping.js"></script></html>' > "$W/d/index.html"
+   printf 'var app = "androidx.compose.ui.window";' > "$W/d/cloud-shopping.js"
+-  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip sample data' > "$W/d/bbbb2222.wasm"
+-  jq -c '{sections: .ui.sections, bottom_nav: .ui.bottom_nav, default_section: .ui.default_section}' "$APPD/build.json" > "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"
++  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip shop_shell' > "$W/d/bbbb2222.wasm"
++  jq -c '{docs: {ui: (.ui | tojson)}, assets: {}}' "$APPD/build.json" > "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"
+ }
+ mutant() {  # mutant <label> <shell-edit-of-$W/d> <expected-substring>
+   stage
+@@ -112,12 +114,13 @@ mutant "index.html forgets the script"  'printf "<html></html>" > "$W/d/index.ht
+ mutant "no script"                      'rm "$W/d/cloud-shopping.js"'                                        "cloud-shopping.js is missing"
+ mutant "only one wasm module"           'rm "$W/d/bbbb2222.wasm"'                                         "1 WebAssembly module(s)"
+ mutant "a wasm that is not wasm"        'printf "<html>404</html>" > "$W/d/bbbb2222.wasm"'                "not a WebAssembly module"
+-mutant "no nav declaration"             'rm "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "no cloud-shopping-nav.json with a bottom_nav"
+-mutant "a nav declaration with no bar"  'printf "{}" > "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "no cloud-shopping-nav.json with a bottom_nav"
+-mutant "a stale nav declaration (an island that is not build.json::ui)" 'jq -c ".bottom_nav = [\"stale\"]" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "cloud-shopping-nav.json is not build.json::ui"
+-mutant "a nav declaration without Shop's child pages" 'jq -c "(.sections[] | select(.id == \"shop\") | .pages) = []" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "cloud-shopping-nav.json is not build.json::ui"
++mutant "no nav declaration"             'rm "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "no app-bundle.json whose docs.ui has a bottom_nav"
++mutant "a nav declaration with no bar"  'jq -c ".docs.ui = \"{}\"" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "no app-bundle.json whose docs.ui has a bottom_nav"
++mutant "a stale nav declaration (an island that is not build.json::ui)" 'jq -c ".docs.ui |= (fromjson | .bottom_nav = [\"stale\"] | tojson)" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "docs.ui is not build.json::ui"
++mutant "a nav declaration without Shop's child pages" 'jq -c ".docs.ui |= (fromjson | (.sections[] | select(.id == \"shop\") | .pages) = [] | tojson)" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "docs.ui is not build.json::ui"
+ mutant "no island in the page"          'printf "\0asm\1\0\0\0" > "$W/d/bbbb2222.wasm"'                  "the island string 'bottomnav_island'"
+-mutant "no page-tab strip in the page"  'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_" > "$W/d/bbbb2222.wasm"' "the island string 'pagetabs_strip'"
++mutant "no page-tab strip in the page"  'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_ shop_shell" > "$W/d/bbbb2222.wasm"' "the island string 'pagetabs_strip'"
++mutant "a mock page instead of the app's shell" 'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip" > "$W/d/bbbb2222.wasm"' "the island string 'shop_shell'"
+ mutant "over the size budget"           'head -c $(( (BUDGET_MB + 1) * 1048576 )) /dev/zero > "$W/d/cloud-shopping.js.map"' "over the ${BUDGET_MB} MB budget"
+ mutant "android.* in the glue"          'printf "var c = \"android.content.Context\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"
+ mutant "androidx.fragment in the glue"  'printf "var c = \"androidx.fragment.app.Fragment\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"
+diff --git a/ac_cloud-shopping/test/test-shopping-app.sh b/ac_cloud-shopping/test/test-shopping-app.sh
+index f4a68b5a04..666c58b4db 100755
+--- a/ac_cloud-shopping/test/test-shopping-app.sh
++++ b/ac_cloud-shopping/test/test-shopping-app.sh
+@@ -28,7 +28,7 @@ def code(p):
+     t = re.sub(r"/\*.*?\*/", "", read(p), flags=re.S)
+     return "\n".join(re.sub(r"(?<![:\"])//.*$", "", l) for l in t.splitlines())
+ bj = json.loads(read(os.path.join(app, "build.json")))
+-kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudshopping")
++kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping")  # #2216 the UI lives in src/commonMain (AppRoot)
+ decl, shell, pages_kt, store = (code(os.path.join(kt, f)) for f in ("Decl.kt", "ui/ShopShell.kt", "ui/ShopPages.kt", "ShopStore.kt"))
+ manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
+ data = json.loads(read(os.path.join(app, "app/src/debug/assets/shop/shop.json")))
+@@ -89,7 +89,7 @@ for p, name in ((os.path.join(app, "build.json"), "build.json"),):
+ # S4
+ for sym in ("KitStoreRowLine(", "KitStoreName(", "KitStoreCaption(", "KitStoreDot("):
+     if sym not in pages_kt: bad.append("S4 ShopPages does not draw the row with %s" % sym)
+-for dpth, dn, fn in os.walk(os.path.join(app, "app/src/main")):
++for dpth, dn, fn in (w for ss in ("main", "commonMain", "wasmJsMain") for w in os.walk(os.path.join(app, "app/src", ss))):   # #2216 every source set the app compiles
+     for f in fn:
+         if not f.endswith(".kt"): continue
+         t = code(os.path.join(dpth, f))
+@@ -101,8 +101,15 @@ for dpth, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+ 
+ # S5
+ if "android.permission.INTERNET" in manifest: bad.append("S5 the manifest asks for INTERNET: the data is mock data")
+-if "FleetConfigsEntries.open(" not in shell or "FleetConfigsPage.General" not in shell: bad.append("S5 the gear does not open the fleet's Configs (General | Perms | About)")
++# #2216 the gear goes through the platform twin: the APK opens the fleet's Configs activity on General, the page draws the same Configs screen in place
++twin_a = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"))
++if "platformOpenFleetConfigs(" not in shell or "FleetConfigsEntries.open(" not in twin_a or "FleetConfigsPage.General" not in twin_a \
++        or "FleetConfigsScreen(FleetConfigsPage.General" not in shell:
++    bad.append("S5 the gear does not open the fleet's Configs (General | Perms | About)")
+ if "ASSET" not in store or "shop/shop.json" not in store: bad.append("S5 ShopStore does not read assets/shop/shop.json")
++act = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt"))
++if "assets.open(ShopStore.ASSET)" not in act or "AppRoot(" not in act: bad.append("S5 the APK's documents are not its assets/shop/shop.json, or MainActivity does not host AppRoot")
++if (bj.get("web") or {}).get("docs", {}).get("shop") != "app/src/debug/assets/shop/shop.json": bad.append("S5 the page's shop document is not the same assets/shop/shop.json")
+ 
+ for b in bad: print("FAIL " + b)
+ sys.exit(1 if bad else 0)
+@@ -124,7 +131,7 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
+   ( cd "$W/app" && eval "$2" )
+   if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
+ }
+-KT=app/src/main/java/com/diegonmarcos/cloudshopping
++KT=app/src/commonMain/kotlin/com/diegonmarcos/cloudshopping
+ JS=app/src/debug/assets/shop/shop.json
+ mutant "a second bottom item"       "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav'].append('shop');json.dump(d,open(p,'w'))\"" "S1 the bottom nav must be exactly one item"
+ mutant "side menu becomes a row"    "sed -i 's/vertical_side_menu/horizontal_one_row/' build.json"            "S1 the shop section is not vertical_side_menu"
+@@ -144,6 +151,8 @@ mutant "a font size number"         "echo 'val y = Foo(fontSize = 13)' >> $KT/ui
+ mutant "a colour literal"           "echo 'val c = Color(0xFF112233)' >> $KT/ui/ShopPages.kt"                "S4 ShopPages.kt spells a colour literal"
+ mutant "a URL in Kotlin"            "echo 'val u = \"https://shop.example/\"' >> $KT/Shop.kt"                "S4 Shop.kt spells a URL"
+ mutant "network permission added"   "sed -i 's|<queries>|<uses-permission android:name=\"android.permission.INTERNET\" /><queries>|' app/src/main/AndroidManifest.xml" "S5 the manifest asks for INTERNET"
+-mutant "gear no longer opens Configs" "sed -i 's/FleetConfigsEntries.open(/Foo(/' $KT/ui/ShopShell.kt"       "S5 the gear does not open the fleet's Configs"
++mutant "gear no longer opens Configs" "sed -i 's/FleetConfigsEntries.open(/Foo(/' app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"       "S5 the gear does not open the fleet's Configs"
++mutant "the page's gear draws nothing" "sed -i 's/FleetConfigsScreen(FleetConfigsPage.General/Foo(FleetConfigsPage.General/' $KT/ui/ShopShell.kt" "S5 the gear does not open the fleet's Configs"
++mutant "the APK reads another file"   "sed -i 's/assets.open(ShopStore.ASSET)/assets.open(\"x.json\")/' app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt" "S5 the APK's documents are not its assets"
+ 
+ [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }
+diff --git a/ac_cloud-shopping/web/.gitignore b/ac_cloud-shopping/web/.gitignore
+deleted file mode 100644
+index 9cda37a34f..0000000000
+--- a/ac_cloud-shopping/web/.gitignore
++++ /dev/null
+@@ -1,6 +0,0 @@
+-# gradle / kotlin build state
+-.gradle/
+-.kotlin/
+-build/
+-local.properties
+-kotlin-js-store/
+diff --git a/ac_cloud-shopping/web/build.gradle.kts b/ac_cloud-shopping/web/build.gradle.kts
+deleted file mode 100644
+index 571df5415b..0000000000
+--- a/ac_cloud-shopping/web/build.gradle.kts
++++ /dev/null
+@@ -1,73 +0,0 @@
+-import groovy.json.JsonOutput
+-import groovy.json.JsonSlurper
+-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+-
+-// Cloud Shopping, web edition: the app's shell (the fleet island and tab strips from build.json::ui)
+-// over a working Standard keypad, drawn with the shared ui-kit and compiled to Kotlin/Wasm.
+-// `./gradlew wasmJsBrowserDistribution` writes build/dist/wasmJs/productionExecutable (what
+-// ship-cloud-shopping-wasm zips and releases).
+-plugins {
+-    alias(libs.plugins.kotlin.multiplatform)
+-    alias(libs.plugins.kotlin.compose)
+-    alias(libs.plugins.compose.multiplatform)
+-}
+-
+-// build.json::ui (bottom_nav, sections, default_section) is what the Android shell bakes into
+-// BuildConfig; the island and the tab strips here read the same three fields, copied (never forked)
+-// into the compose resources at build time.
+-val navResources = layout.buildDirectory.dir("generated/cloud-shopping-res")
+-val navJson = layout.buildDirectory.file("generated/cloud-shopping-nav/cloud-shopping-nav.json")
+-val genNav by tasks.registering {
+-    val source = rootProject.file("../build.json")
+-    inputs.file(source)
+-    outputs.file(navJson)
+-    doLast {
+-        val ui = (JsonSlurper().parse(source) as Map<*, *>)["ui"] as Map<*, *>
+-        val out = linkedMapOf(
+-            "sections" to ui["sections"],
+-            "bottom_nav" to ui["bottom_nav"],
+-            "default_section" to ui["default_section"],
+-        )
+-        navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
+-    }
+-}
+-val copyNav by tasks.registering(Copy::class) {
+-    from(genNav)
+-    into(navResources.map { it.dir("files") })
+-}
+-
+-kotlin {
+-    @OptIn(ExperimentalWasmDsl::class)
+-    wasmJs {
+-        outputModuleName.set("cloud-shopping")
+-        browser {
+-            // No wasm browser tests: the page is asserted by test/test-cloud-shopping-web.sh against the
+-            // dist (Karma's npm fork comes from a GitHub tarball a locked-down network refuses).
+-            testTask { enabled = false }
+-            commonWebpackConfig {
+-                outputFileName = "cloud-shopping.js"
+-            }
+-        }
+-        binaries.executable()
+-    }
+-
+-    sourceSets {
+-        commonMain.dependencies {
+-            implementation("com.diegonmarcos.fleet:fleet-ui")
+-            implementation(libs.compose.runtime)
+-            implementation(libs.compose.foundation)
+-            implementation(compose.material3)
+-            implementation(libs.compose.ui)
+-            implementation(libs.compose.resources)
+-            implementation(libs.kotlinx.serialization.json)
+-        }
+-    }
+-}
+-
+-compose.resources {
+-    packageOfResClass = "com.diegonmarcos.cloudshopping.web.generated"
+-    customDirectory(
+-        sourceSetName = "wasmJsMain",
+-        directoryProvider = copyNav.map { navResources.get() },
+-    )
+-}
+diff --git a/ac_cloud-shopping/web/gradle.properties b/ac_cloud-shopping/web/gradle.properties
+deleted file mode 100644
+index ff0ecaafbe..0000000000
+--- a/ac_cloud-shopping/web/gradle.properties
++++ /dev/null
+@@ -1,6 +0,0 @@
+-org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+-org.gradle.caching=false
+-kotlin.code.style=official
+-# The wasm compiler (K2 + Compose + skiko) needs a few GB; compile inside the gradle JVM so it
+-# shares one heap setting instead of a second, default-sized Kotlin daemon.
+-kotlin.compiler.execution.strategy=in-process
+diff --git a/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.jar b/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.jar
+deleted file mode 100644
+index 1b33c55baabb587c669f562ae36f953de2481846..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 43764
+zcma&OWmKeVvL#I6?i3D%6z=Zs?ofE*?rw#<YvCkbxVyW%yKCX@!|9$o-`u{_=j&YS
+z`H?I0&zrGh@7NLXq=GaUI64S4G&BeZ2+`;H|6a%-Fd(v`DuT3<a$@u{lER{L%A%?&
+z5FlUv`pUYdmg6ehSD(qsE;AF;KiFcDt!L*A-b#i=s_aS3@$IR6LZlP`VN@Cc&4u@8
+zUd%O$VYz!}-qeNMuz&!^rwLcYTPd$&)9F!%%04Kal8N8y^leY{#+huHk1p>G$eqJB
+ziT4y8-Y@s9rkH0Tz>ll(^xkcTl)CY?rS<gSMh9En?Vgv_y9?ZEjrCAh*V6R;w`-ev
+zl#7dn9e|@&=-t`i-THVhx0m*m7W?S<o5#})7$4D>&9VNd66Yc)g^6)JcWaY(5$5gt
+z8gr3SBXUTN;~cBgz&})qX%#!Fxom2Yau_`&8)+6aSN7YY+pS410rRUU*>J}qL0TnJ
+zRxt*7QeUqTh8j)Q&iavh<}L+$Jqz))<`IfKussVk%%Ah-Ti?Eo0hQH!rK%K=#EAw0
+zwq@@~XNUXRnv8$;zv<6rCRJ6fPD^hfrh;0K<JwE-P9|b;^L#U}45X2ingSgIx$t0w
+z)V+kY*mtvJIMSC@hBjAyoQj=+$b!s{)`1w6nr$e&iGPjQ$qC^d-9|XvX|K)~=U>?n
+z=p!u^3xOgWZ%f3+?+>H)9+w^$Tn1e;?UpVMJb!!;f)`6f&4|8mr+g)^@x>_rvnL0<
+zvD0Hu_N>$(Li7|Jgu0mRh&MV+<}`~Wi*+avM01E)Jtg=)-vViQKax!GeDc!xv$^mL
+z{#OVBA$U{(Zr8~Xm|cP@odkHC*1R8z6hcLY#N@3E-A8XEvpt066+3t9L_6Zg6j@9Q
+zj$$%~yO-OS6PUVrM2s)(T4#6=JpI_@Uz+!6=GdyVU?`!F=d;8#ZB@(5g7$A0(`eqY
+z8_i@3w$0*es5mrSjhW*qzrl!_LQWs4?VfLmo1Sd@Ztt53+etwzAT^8ow_*7Jp`Y|l
+z*UgSEwvxq+FYO!O*aLf-PinZYne7Ib6ny3u>MjQz=((r3NTEeU4=-i0LBq3H-VJH<
+z^>1RE3_JwrclUn9vb7HcGUaFRA0QHcnE;6)hnkp%lY1UII#WPAv?-;c?YH}LWB8Nl
+z{sx-@Z;QxWh9fX8SxLZk8;kMFlGD3Jc^QZVL4nO)1I$zQwvwM&_!kW+LMf&lApv#<
+zur|EyC|U@5OQuph$TC_ZU`{!vJp`13e9alaR0Dbn5ikLFH7>eIz4QbV|C=%7)F=qo
+z_>M&5N)d)7G(A%c<lKH4^8Hp9b@dxXM-pP@q9T=A6O<Ug2$CU&jp%ugHpd_5=E*LQ
+z3|0XI-?6$A#RO``@NO19`9M%OTwFds=!*lM^frbvhY`X2*t_pmCOA^C8ilSc0Xh@j
+zKGB0;icTb-F?Z&?HaxJ#H(W_K)DcQGe;fLg=xT<e*TLcEsj9Jx4+WevW81(@``gb9
+ztLZ=$S%MI2jmC$I#LW+x%`q2DagEFkpI#u3ct>>}UCrW!Ql_6_A{?R7&CL`;!KOb3
+z8Z=$YkV-IF;c7zs{3-WDEFJzuakFbd*4LWd<_kBE8~BFcv}js_2OowRNzWCtCQ6&k
+z{&~Me92$m*@e0ANcWKuz)?YjB*VoSTx??-3Cc0l2U!X^;Bv@m87eKHukAljrD54R+
+zE;@_w4NPe1>3`i5Qy*3^E9x#VB6?}v=~qIprrrd5|DFkg;v5ixo0IsBmik8=Y;zv2
+z%Bcf%NE$a44bk^`i4VwDLTbX=q@j9;JWT9JncQ!+Y%2&HHk@1~*L8-{ZpY?(<U(yK
+zX>-a9J-1~<1ltr9i~D9`P{XTIFWA6IG8c4;6bFw*lzU-{+?b&%OcIoCiw00n>A1ra
+zFPE$y@>ebbZlf(sN_iWBzQKDV<!UJ72G|`KiacUcsDc}BB~-4vL+Gp7t%iaxo{r68
+zJ?RC6VAG9`S8y{_Yxg=lKKg0~%ntT<)gINU!!tDE#t^DXMv$n`L^;gW96JyKh}(%>
+zmmaLX#zK!@ZdvCANfwV}9@2O&w)!5gSgQzHdk2Q`jG6KD7S+1R5&F)j6QTD^=hq&7
+zHUW+r^da^%V(h(wonR(j?BOiC!;y=<Nr<L)(WX+R%k#*yH1@o;<Zej5qW$1oy%ORi
+zw*o-Du{utPhvmHd+{&cZD182c2Co@Sq(G`LWiRYR>%nJvz?*aW&5E87qq;2z`EI(f
+zBJNNSMFF9U{sR-af5{IY&AtoGcoG)Iq-S^v{7+t0>7N(KRoPj;+2N5;9o_nxIGjJ@
+z7bYQK)bX)vEhy~VL%N6g^NE@D5VtV+Q8U2%{ji_=6+i^G%xeskEhH>Sqr194PJ$fB
+zu1y^){?9Vkg(FY2h)3ZHrw0Z<@;(gd_dtF#6y_;Iwi{yX$?asr?0N0_B*CifEi7<6
+zq`?OdQjCYbhVcg+7MSgIM|pJRu~`g?g3x?Tl+V}#$It`iD1j+!x+!;wS0+2e>#g?Z
+z*EA^k7W{jO1r^K~cD#5pamp+o@8&yw6;%b|uiT?{Wa=4+9<}aXWUuL#ZwN1a;lQod
+zW{pxWCYGXdEq9qAmvAB904}?97=re$>!I%wxPV#|f#@A*Y=qa%zHlDv^yWbR03%V0
+zprLP+b(#fBqxI%F<U7v<Ri}drrj>iF*-n8HtH6$8f(P6!H3V^ysgd8de-N(@|K!A<
+z^qP}jp(RaM9kQ(^K(U8O84?D)aU(g?1S8iWwe)gqpHCaFlJxb*ilr{KTnu4_@5{K-
+z)n=CCeCrPHO0WHz)dDtkbZfUfVBd?53}K>C5*-wC4hpDN8cGk3lu-ypq+EYpb_2H;
+z%vP4@&+c2p;thaTs$dc^1CDGlPG@A;yGR5@$UEqk6p58qpw#7lc<+W(WR;(vr(D>W
+z#(K$vE#uBkT=*q&uaZwzz=P5mjiee6>!lV?c}QIX%ZdkO1dHg>Fa#xcGT6~}1*2m9
+zkc7l3ItD6Ie~o_aFjI$Ri=C!8uF4!Ky7iG9QTrxVbsQroi|r)SAon#*B*{}TB-?=@
+z8~jJs;_R2iDd!$+n$%X6FO&PYS{YhDAS+U2o4su9x~1+U3z7YN5o0qUK&|g^klZ6X
+zj_vrM5SUTnz5`*}Hyts9ADwLu#x_L=nv$Z0`HqN`Zo=V>OQI)fh01n~*a%01%cx%0
+z4LTFVjmW+ipVQv5rYcn3;d2o4qunWUY!p+?s~X~(ost@WR@r@EuDOSs8*MT4fiP>!
+zkfo^!PWJJ1MHgKS2D_hc?Bs?isSDO61>ebl$U*9*QY(b=i&rp3@3GV@z>KzcZOxip
+z^dzA~44;R~cnhWz7s$$v?_8y-k!DZys}Q?4IkSyR!)C0j$(Gm|t#e3|QAOFaV2}36
+z?dPNY;@I=FaCwylc_;~kXlZsk$_eLkNb~TIl8QQ`mmH&$*zwwR8zHU*sId)rxHu*K
+z;yZWa8UmCwju%aSNLwD5fBl^b0Ux1%q8YR*uG`53Mi<`5uA<ivoX#Y(ieK-lAtu4f
+zF2re9qU41VXdc_#XWRG3A1YtJe+l(0rzo$B{}~<_EyMepDZmYM!wk99W#+nl#{6RY
+z0`whH0Sh`*SYyo1$rzdws&H*N3K?fZub9yrW)Z8Vzxjs|3&)+(J&Nh`JIT?W;V(Tz
+zL0lHZxcC*7(s#W2PTn5>^Dc6Ync)J3N7;zQ*<u6@Y&UTjsN0HAStvP+$%9&=bpK5+
+z)+PneC8eL)5x8f?&OOqrnqHvqFfN<}q@g7?F>75)hf%a@{$H+%S?SGT)ks60)?6j$
+zspl|4Ad6@%-r1t*$tT(en!gIXTUDcsj?28ZEzz)dH)SV3bZ+pjMaW0oc~rOPZP@g!
+zb9E+ndeVO_<?rK9DaFm<PP6sRw&OaPk!0DHN{W(HhMdk&fz03%N{}wh4Iau8rop=L
+zasSwE04c51rB}aL9G$0c?A)w4hr4<?dtR^1+21+b57~bsL>Ib9c_>{)`01^`ZS198
+z)(t=+{Azi11$eu%aU7jbwuQrO`vLOixuh~%4z@mKr_O<Zd6~i5J})tO+{G$_*&%e5
+zg3O+ta$Psgxh3MZ2C}$<Qp2r$vP8yQ{NkyWHgJGhemG7uxWRvL$@vQ%(|gLH6t{&(
+z&tM-z;Ae~9tv>c;F%Uq01fA)^W&y+g16e?rkLhTxV!EqC%2}sx_1u7IBq|}Be&7WI
+z4I<;1-9tJsI&pQIhj>FPkQV9{(m!wYYV@i5h?A0#BN2wqlEwNDIq06|^2oYVa7<~h
+zI_OLan0Do*4R5P=a3H9`s5*><zFT1grh~4TfLTVf-v&oTgO_QvD$jyN8!Ml+({P$$
+z-><mrqX};2-gz$ryStrCw<*||bu7fCOvZUZ_NPCW%;?6m52!_fLoi}0ZOJXzwCW_w
+zbA~BH2pHXPo8aAAAn+S&1Z~w0$Q)Q95>xU}_PSztg`+2mv)|3nIy=5#Z$%+@tZnr>
+zLcTI!Mxa`PY7%{;KW~!=;*t)R_sl<^b>eNO@w#fEt(tPMg_jpJpW$q_DoUlkY|uo>
+z0-1{ouA#;t%spf*7VjkK&$QrvwUERKt^Sdo)5@?qAP)>}Y!h4(JQ!7{wIdkA+|)bv
+z&8hBwoX4v|+fie}iTslaBX^i*TjwO}f{V)8*!dMmRPi%XAWc8<_IqK1jUsApk)+~R
+zNFTCD-h>M5Y{qTQ&0#j@I@tmXGj%rzhTW5%Bkh&sSc=$Fv;M@1y!zvYG5P2(2|(&W
+zlcbR1{--rJ&s!rB{G-sX5^PaM@3EqWVz_y9cwLR9xMig&9gq(voeI)W&{d6j1jh&<
+zARXi&APWE1FQWh7eo<CXPEt%%S%pqk?EiR1+Q?DZ9tLF52fwF~*DmmN6U@5MDWiQu
+z-i2!L85SA;_l|OB&q>Zj<!Jf}1X~)`iRF{_Wj`+Y?^k`zidtfAeaTBF2~*6~9dJoK
+zpd-p-ZW1b`^R<yCul6^~P0P2P?JYSiGBJHv$*b&nxRAP9iw|xH-B0JxuydGyJw>uP
+z;vdgX>zep^{{2%hem;e*gDJhK1Hj12nBLIJoL<=0+8SVEBx7!4Ea+hBY;A1gB<f~p
+zZ0BTdYeQ#f1#ooyKaVIYKQ0Bvh@7>wvY<)tj~T=H`^?3>zeWWm|LAwo*S4Z%bDVUe
+z6r)CH1H!(>OH#MXFJ2V(U(qxD{4Px2`8qfFLG+=a;B^~Te_Z!r3RO%Oc#ZAHKQxV5
+zRYXxZ9T2A%NVJIu5Pu7!Mj>t%YDO$T@M=RR(~mi%sv(YXVl`yMLD;+WZ{vG9(@P#e
+zMo}ZiK^7^h6TV%cG+;jhJ0s>h&VERs=tuZz^Tlu~%d{ZHtq6hX$V9h)Bw|jVCMudd
+zwZ5l7In8NT)qEPGF$VSK<eY2{8;?IUDm2QDDl4gC>g&fb0%R2RnUnqa){)V(X(s0U
+zkCdVZe6wy{+_WhZh3qLp245Y2RR$@g-!9PjJ&4~0cFSHMUn=>dapv)hy}|y91ZWTV
+zCh=z*!S3_?`$&-eZ6xIXUq8RGl9oK0BJw*TdU6A`LJqX9eS3X@F)g$jLkBWFscPhR
+z<VgCW){ry5c9vGHT*hnuTcpPlF;X)FuY1==?z!cl6;$1cjMSU)hw;=@y`LR#APf=T
+zgC9ISC#h}gxY%6+EiEF_stYh!dmYne4uH37@w=)1I~`RJNZ`C|ZVF5|Jxef}ayhg%
+z_T0##<>pCv8#KeAc^y>>Y$k^=r|K(DTC}T$0#jQBOwB#@`P6~*IuW_8JxCG}J4va{
+zsZzt}tt+cv7=l&CEuVtjD6G2~_Meh%p4RGuY?hSt?(sreO_F}8r7Kp$qQdvCdZnDQ
+zxzc*qchE*E2=WK)^oRNa>Ttj`fpvF-JZ5tu5>X1xw)J@1!IqWjq)ESBG?J|ez`-Tc
+zi5a}GZx|w-h%5lNDE_3ho0hEXMoaofo#Z;$8|2;EDF&*L+e$u}K=u?pb;dv$SXeQM
+zD-~7P0i_`Wk$#YP$=hw3UVU+=^@Kuy$>6?~gIXx636jh{PHly_a2xNYe1l60`|y!7
+z(u%;ILuW0DDJ)2%y`Zc~hOALnj1~txJtcdD#o4BCT<c`C3s{Fa9nJ8f9aXHKr$OPM
+zg|kC>68+8gZe`=^te6H_egxY#nZH&P*)hgYaoJ^qt<Ifn@*Qw*6a&7R$<m-yG(ctW
+zUd2p=qK(#tQz-MJYkq(;De4^$<OcVv^<&qh7F!#6QZNMqxG;xHfrRZwgtC}ydIb8n
+z+%@S?Set`=rrK+R`ycN~!fQswa)h~kmxu`vElJou2Is?=GU%N<69XZgo%~;_RUlkr
+zAefA>mpeea`35Fw)cy!w@c#v6E29co8&D9CTCl%^GV|X;SpneSXzV~LXyRn-@K0Df
+z{tK-nDWA!q38M1~`xUIt_(MO^R(yNY#9@es9RQb<k-%Zd#d<U>Y@Ia*xHhD&=k^T+
+zJi@<Efq$RwgSrGpx~`%kr?H%qIhr11IbNi4yZU@QUBPvM!op`qN9(HbVX@kr!I|Sq
+z2dlD61!FuSEbhkPO3Wfz3BE|V`G@#twDPc&>j2I|WcgW=PuAc>hs`(&CvgjL2a9Rx
+zCbZyUpi8NWUOi@S%t+Su4|r&UoU|ze9SVe7p@f1GBkrjkkq)T}X%Qo1g!SQ{O{P?m
+z-OfGyyWta+UC<kO6&rXO+i)KFQe2XV+qbCDEj$VcVCttsgF<kgv88w^t!uHbB+Rgk
+zBz~A8L*{u93BcK8!_|&4JoY8o+$I9Z7ICvS4UQ(u_Zw%X;ue4ajwmA11T2AMK;K~q
+ztDu9*93ND#TSdztlH2m`45h7@{dn>XH+-+(D^%kw#A1-U;?9129at7MeCCzC{DNgO
+zeSqsV>W^NIfTO~4({c}KUiuoH8A*J!Cb0*sp*w-Bg@YfBIPZFH!M}C=S=S7PLLcIG
+zs7K77g~W)~^|+mx9onzMm0qh(f~OsDT<zGyR(}~_oq|s3Gmth}>zVmRtz=aZTllgR
+zGUn~_5hw_k&rll<4G=G+`^Xlnw;jNYDJz@bE?|r866F2hA9v0-8=JO3g}IHB#b`hy
+zA42a0>{0L7CcabSD+F7?pGbS1KMvT{@1_@k!_+Ki|5~EMGt7T%u=79F)8xEiL5!EJ
+zzuxQ`NBliCoJMJdwu|);zRCD<5Sf?Y>U$trQ-;xj6!s5&w=9E7)%pZ+1Nh&8nCCwM
+zv5>Ket%I?cxr3vVva`YeR?dGxbG@pi{H#8@kFEf0Jq6~K4>kt26*bxv=P&jyE#e$|
+zDJB_~i<Xq~nb8@S9L8s6ncG@^0W=JftLyPTLSr5sQ*gl%%*C=Z&yB;3n~YJ<=iS31
+zdJr-DfbIF4L)RMldE&*CKpiD=6>mk^-z|o!2njF2hL*|7sHCnzluhJjwLQGDmC)Y9
+zr9ZN`s)uCd^XDvn)VirMgW~qfn1~SaN^7vcX#K1<Nh7_a(#8cARE-AH23jr|$J4<r
+zlIW36BE}$?*2in8W!L*L4!IW{ob03lV1pxflV^=nQe@&5WJ!3>G`==UGaDVVx$<t`
+z%ZG^$ey=-ydeW?}rUwRXYv-SrTOeQT!Mftcw@rEz0h569l~}qT=8(>0BQnubhX|{e
+z^i0}>k-;BP#Szk{cFjO{2x~LjK{^Upqd&<+03_iMLp0$<BzI;S_z9k!Q66iD){Kc4
+zK?}$9@4|73IAIzoVBwOhK(!-LA$DOeQ?G-7U-!dDg7m^PBT<21@Sd41^tLCGW`RI*
+z7VR4ZX72#cq#wHDlpKM*XB?p<@H*)Y-|-C1=-{#e`n=Ox{o+Col(Oj}uyWtXb~&CK
+z_OTBHdn66|WoLgho6;{&gyWC!LN?@Vp+kb2*au$?_1R2qPNfRNx8CtT(yll<vQtVB
+z&&%QGGlrH^p_>!6_$@TbX>8U-f*-w-ew1?`CtD_0y_Lo|PfKi52p?`5$Jzx0E8`M0
+zNIb?#!K$mM4X%`Ry_yhG5k@*+n4||2!~*+&pYLh~{`~o(W|o64^NrjP?-1Lgu?iK^
+zTX6u3?#$?R?N!{599vg>G8RGHw)Hx&=|g4599y}mXNpM{EPKKXB&+m?==R3GsIq?G
+zL5fH={=zawB(sMlDBJ+{dgb)Vx3pu>L=mDV0{r1Qs{0Pn%TpopH{m(By4;{FBvi{I
+z$}x!Iw~MJOL~&)p93SDIfP3x%ROjg}X{Sme#hiJ&Yk&a;iR}V|n%PriZBY8SX2*;6
+z4hdb^&h;Xz%)BDACY5AUsV!($lib4>11UmcgXKWpzRL8r2Srl*9Y(1uBQsY&hO&uv
+znDNff0tpHlLISam?o(lOp#CmFdH<6HmA0{UwfU#Y{8M+7od8b8|B|7ZYR9f<#+V<x
+zEXFHNBAN>|ZSaCQvI$~es~g(Pv{2&m_rKSB2Q<kr%g_1^%Veb1sX#n<Z}zXNgS$>Q
+zMvT}$?Ll>V+!9Xh5^iy3?UG;dF-zh~RL#++roOCsW^cZ&({6q|?Jt6`?S8=16Y{oH
+zp50I7r1AC1(#{b`Aq5cw>ypNggHKM9vBx!W$eYIzD!4KbLsZGr2o8>g<@inmS3*>J
+zx8oG((8f!ei|M@JZB`p7+n<<b>Q}?>h249<`7xJ?u}_n;Gq(&km#1ULN87CeTO~FY
+zS_<lEORnOk;&2#(^=C#_&3&S5?1D#WxzR?KN=z;_R;CQs)!0hYG&6Y4RINi+Q~ofP
+zE7r1;`@Y2Im$qmN`2udr1~C2{Fb^e@%e8<~3)A@c`FI5&20wLx1y61MdS=VlNy$P{
+zW4NlAl7b)3UqR8w)-(-KL(LFi%f)d&XP^lqR1u%k*qD#fD6%d!v|qOm>Ty}0TgQhV
+zOh3T7{{x&LSYGQfKR1PDIkP!WnfC1$l+fs@Di+d4O=eVKeF~2fq#1<8hEvpwuqcaH
+z4A8u~r^gnY3u6}zj*RHjk{AHhrrDqaj?|6GaVJbV%o-nATw}ASFr!f`Oz|u_QPkR#
+z0mDudY1dZRlk@TyQ?%Eti=$_WNFtLpSx9=S^be{wXINp%MU?a`F66LNU<<I=7-@Jg
+zTLNhlJp(-E@b8OPXm^>c;0&ngifmP9i;bj6&hdGMW^Kf8e6ZDXbQD&$QAAMo;OQ)G
+zW(qlHh;}!ZP)JKEjm$VZjTs@hk&4{?@+NADuYr<BCQBRUR6Oa9gNejJBgH2aoU1s~
+ztQC~P$>r!R^cJzU{kGc1yB?;7mIyAW<oWTcl$+`*Lk|cT(3Feu)o_cjWUkr0fNG1j
+znl&^L%pG{GmdOC|X_|A2!hNa=k5K9oPJA??GhknYoQid02%$?D38bW}OZZZ|mr~Yy
+zfH$$cWUzJZ!FM1xBH$(>whbeA_l_lw-i<C}y@Ytc@7wd0o`2f*d3_1<tjra`DWQ=B
+z_WU|PbXRU=f!Dm1yrLTcesrRsnYt1er}6t5R-defpkZTQED)%)VdF>DVi7wcFurf5
+z#Uw)A@a9fOf{D}AWE%<`s1L_AwpZ?F!Vac$LYkp<#A!!`XKaDC{A%)~K#5z6>Hv@V
+zBEqF(D5?@6r3Pwj$^krpPDCjB+UOszqUS;b2n>&iAFcw<*im2(b3|5u6SK!n9Sg4I
+z0KLcwA6{Mq?p%t>aW0W!PQ>iUeYvNjdKYqII!CE7SsS&Rj)eIw-K4jtI?II+0IdGq
+z2WT|L3RL?;GtGgt1LWfI4Ka`9dbZXc$TMJ~8#Juv@K^1RJN@yzdLS8$AJ(>g!U9`#
+zx}qr7JWlU+&m)VG*Se;rGisutS%!6yybi%B`bv|9rjS(xOUIvbNz5qtvC$_JYY+c&
+za*3*2$RUH8p%pSq>48xR)4qsp!Q7BEiJ*`^>^6INRbC@>+2q9?x(h0bpc>GaNFi$K
+zPH$6!#(~{8@0QZk=)QnM#I=bDx5vTvjm$f4K}%*s+((H2>tUTf==$wqyoI`oxI7>C
+z&>5fe)Yg)SmT)eA(|j@JYR1M%KixxC-Eceknf-;N=jJTwKvk#@|J^&5H0c+%KxHUI
+z6<NTsIgR{TYR||exLTu(zN`_bWgeQwBG#`i4*(I5b=QFZn_^9t_~hHReHp&^Ewhym
+zl$I9Rv<v**_8bRiYTvz|q_*=3ON&x|y@~u5wRUE>dQbwwVx3p?X<_VRVb2fStH?HH
+zFR@Mp=qX%#L3XL)+$PXKV|o|#DpHAoqvj6uQKe@M-mnhCSou7Dj4YuO6^*V`m)1lf
+z<mm4Xt-ji2xs~+<z?bUEEiN(Bp1WM7MWroLP*p-XZrFIGX~lMp;||6bKhm4yR2tUv
+z^Z{p`U%4^tcoHfROP=5es_f)o`1xKq>;)@e%1!Qg$10w8uEmz{ENb$^%u}B;J7sDd
+zump}onoD#!l=agcBR)iG!3AF0-63%@`<F(Jc&WhS)AJ*a^B2&Vv0h)-m)+IDD{x-5
+z4OEWk1<<zOB02qc$+F+E38vwkSKXb+wojmy3>K9G(CzKrm$VJ{v7^O9Ps7Zej|3m=
+zVXlR&yW6=Y%mD30G@|tf=yC7-#L!16Q=dq&@beWgaIL<l?P_Lzv{(7Q7fOeBG)_JK
+z1W`2V(QsiFac;%V2-3GXg5J4rkOjwT7O_0_gY9$QkYW!E=e|uUdA13dd!~>40k0n%
+z)QHrp2Jck#evLMM1RGt3WvQ936ZC9vEje0nFMfvmOHVI+&okB_K|l-;|4vW;qk>n~
+z+|kk8#`K?x`q>`(f6A${wfw9Cx(^)~tX7<#TpxR#zYG2P+FY~mG{tnEkv~d6oUQA+
+z&hNTL=~Y@rF`v-RZlts$nb$3(OL1&@Y11hhL9+zUb6)SP!;CD)^GUtUpCHBE`j1te
+zAGud@miCVFLk$fjsrcpjsadP__yj9iEZUW{Ll<!3mjY9RIs{k;6$}slS-57U_~+oc
+z`OdVx`#QbRESh&7^JVKqWt&*n+`NNC;#H$jRQN%4R+NFZ(h+Um+fe8cuTj_K4!vd(
+z9rr%4kwoqLcV5ao)%e{C4_>7PPi<$R;m1o!&Xdl~R_v0;oDX2z^!&8}zNGA}iYG|k
+zmehMd1%?R)u6R#<)B)1oe9TgYH5-CqUT8N7K-A-dm3hbm_W21p%8)H{<f;74D%Fg_
+ztO7%x0qpGTuPz$lg?(Es{~VvD)V<W%bX&J<bv(NA5jCuN7uwF=oFgRvHbpwQZI-L|
+zAc`TBzI~!Q7KLixCzgpFyxvIikN8b&B7Wkn;c!)MKIv}JG$eV{y3^3ugWbY+!fB*I
+zReNk{bL}1sj6-`Os+xh=tG!_Ikj^(V71bC_GP#7p>O)xUlBVb+iUR}-v5dFaCyfSd
+zC6Bd7=N4A@+Bna=!-l|*_(nWGDpoyU>nH=}IOrLfS+-d40&(Wo*dDB9nQiA2Tse$R
+z;uq{`X7LLzP)%Y9aHa4YQ%H?htkWd3Owv&UYbr5NUDAH^<<uTbBd8`#8U(vD<=p1T
+zB=BTumLd`jdk}Bv;k-*IRC97<B@gFV?1=rr*k^>l@Z0Cx%`N+B*i!!1u>D8%;Qt1$
+zE5O0{-`9gdDxZ!`0m}ywH!;c{oBfL-(BH<&SQ~smbcobU!j49O^f4&IIYh~f+hK*M
+zZwTp%{ZSAhMFj1qFaOA+3)p^gnXH^=)`NTYgTu!CLpEV2NF=~-`(}7p^Eof=@VUbd
+z_9U|8qF7Rueg&$qpSSkN%%%DpbV?8E8ivu@ensI0toJ7Eas^jyFReQ1JeY9plb^{m
+z&eQO)qPLZQ6O;FTr*aJq=$cMN)QlQO@G&%z?BKUs1&I^`lq>=QLODwa`(mFGC`0H<
+zOlc*|N?B<J8H|EBCQ^D0;sPxbi)ypgHOjJBrD$pOA-{Pr{=+dSI{G;07*8R=SfU^E
+zPr>5&!U6BuJvkL?s1&nsi$*5cCv7^j_*l&$-sBmRS<Lve>85UIrE--7eD8Gr3^+o?
+zqG-Yl4S&E;>H>k^a0GdUI(|n1`ws@)1%sq2XBdK`mqrNq_b4N{#VpouCXLzNvjoFv
+zo9wMQ6l0+FT+?%N(ka*;%m~(?338bu32v26!{r)|w8J`E<l8Lz7bgSK=GDu6AiUva
+zcZL#pNTT9t@g@s;sDRR0<^@bj*Si?AcP1nXS1f@(@C<e9!U~s>L|t$}TA4q_FJRX5
+zCPa{hc_I(7TGE#@rO-(!$1H3N-C0{R$J=yPCXCtGk{4>=*B56JdXU9cQVwB`6~cQZ
+zf^q<RV!PDX6j+AE?17DD_9-P+5&f0MKOiNyAjo>K21x_d>X%dT!!<b>)CJQ3mlHA@
+z{Prkgfs6=Tz%63$6Zr8CO0Ak3A)Cv#@BVKr&aiKG7RYxY$Yx>Bj#3gJk*~Ps-jc1l
+z;4nltQwwT4@Z)}Pb!3xM?+EW0qEKA)sqzw~!C6wd^{03-9aGf3Jmt=}w-*!yXupLf
+z;)>-7uvWN4Unn8b4kfIza-X=x*e4n5pU`HtgpFFd))s$C@#d>aUl3helLom+RYb&g
+zI7A9GXLRZPl}iQS*d$Azxg-VgcUr*lpLnbPKU<Zg&@G3{h>V{QI|bsG{8bLG<%CF(
+zMoS4pRDtLVYOWG^@ox^h8xL~afW_9DcE#^1eEC1SVSb1BfDi^@g?#f6e%v~Aw>@w-
+zIY0k+2lGWNV|aA*e#`U3=+oBDmGeInfcL)>*!w|*;mWiKNG6wP6AW4-4imN!W)!hE
+zA02~S1*@Q`fD*+qX@f3!2yJX&6FsEfPditB%TWo3=HA;T3o2IrjS@9SSxv%{{7&4_
+zdS#r4OU41~GYMiib#z#O;zohNbhJknrPPZS6sN$%HB=jUnlCO_w5Gw5EeE@KV>soy
+z2EZ?Y|4RQDDjt5y!WBlZ(8M)|HP<0YyG|D%RqD+K#e7-##o3IZxS^wQ5{Kbzb6h(i
+z#(wZ|^ei>8`%ta*!2tJzwMv+IFHLF`zTU8E^Mu!R*45_=ccqI};Zbyxw@U%a#2}%f
+zF>q?SrUa_a4H9l+uW8JHh2Oob>NyUwG=QH~-^ZebU*R@67DcXdz2{HVB4#@edz?B<
+z5!rQH3O0>A&ylROO%G^fimV*LX7>!%re{_Sm6N>S{+GW1LCnGImHRoF@csnFzn@P0
+zM=jld0z%oz;j=>c7mMwzq$B^2mae7NiG}%>(wtmsDXkWk{?BeMpTrIt3Mizq?vRsf
+zi_WjNp+61uV(%gEU-Vf0;>~vcDhe(dzWdaf#4mH3o^v{0EWhj?E?$5v02sV@xL0l4
+zX0_IMFtQ44PfWBbPYN#}qxa%=J%dlR{O!KyZvk^g5s?sTNycWYPJ^FK(nl3k?z-5t
+z39#hKrdO7V(@!TU)LAPY&ngnZ1MzL<jwyInuL2dKP0?1+sPY@3ZOeFdEU}W0jxU(?
+z;g`WWOJ%M`;{3ZWlXPk^8uN=&XMS71RE+Xkh9urM!3Jq=Anc?e<!Z1;k@k+kTwJB?
+zW$CP1XF@Yek@UxIjhImUdF{YcYQR!@7x4E#j6M{h$5NBpb>EeEiZznn7e-jLCy8LO
+zu^7_#z*%I-BjS#Pg-;zKWWqX-+Ly$T!4`vTe5ZOV0j?TJVA*2?*=82^GVlZIuH%9s
+zXiV&(T(QGHHah=s&7e|6y?g+XxZGm<Q3>K<c%aSbhMpyV8%{}hN%xY_45G%cjsf_h
+z)v&PcR81soW<?nGb~f)@P8$L}dbN~t<RA;o>55`wGV>@1U)Th&=JTgJq>4mI&Av2C
+z)w+kRoj_dA!;SfTfkgMPO>7Dw6&1*Hi1q?54Yng`JO&q->^CX21^PrU^JU#CJ_qhV
+zSG>afB%>2fx<~g8p=P8Yzxqc}s@>>{g7}F!;lCXvF#RV)^fyYb_)iKVCz1xEq=fJ|
+z0a7DMCK*FuP=NM*5h;*D`R4y$6cpW-E&-i{v`x=Jbk_xSn@2T3q!3HoAOB`@5Vg6)
+z{PW|@9o!e;v1jZ2{=Uw6S6o{g82x6g=k!)cFSC*oemHaVjg?VpEmtUuD2_J^A~$4*
+z3O7HsbA6wxw{TP5Kk)(Vm?gKo+_}11vbo{Tp_5x79P~#F)ahQXT)tSH5;;14?s)On
+zel1J>1x>+7;g1Iz2FRpnYz;sD0wG9Q!vuzE9yKi3@4a9Nh1!GGN?hA)!mZEnnHh&i
+zf?<MZ@ks8)O>#ZEN2sFbf~kV;>K3UNj1&vFhc^sxgj8FCL4v>EOYL?2uuT`0eDH}R
+zmtUJMxVrV5H{L53hu3#qaWLUa#5zY?f5ozIn|PkMW<hLvS%h?FOpA+kCaz@P<{$T5
+ze76+ql;oUabl&kD7|`#Ah=w!|ypI%zmEJ7oBxq8FJm3;PWOC1j#@-%#fcn+y>NP%n
+zWB5!B0LZB0kLw$k39=!akkE9Q>F4j+q434jB<oVEi1VGraixlK!6|rw{>4VmslQ;$
+zKiO#FZ`p|dKS716jpcvR{QJkSNfDVhr2%~eHrW;fU45>>snr*S8Vik-5eN5k*c2Mp
+zyxvX&_cFb<o;&c*VN<^T4iaHk2-5_uC@!h_V=c3*$wVr%<HP&&+b+4U`xuiKABUUb
+zd$D?RJvpeB-dwqLd$AT!&ykm)6`=nJq@|z>B6lODXznHHT|rsURe2!swomtrqc~w5
+zymTM8!w`1{04CBprR!_F{5LB+2_SOuZN{b*!J~1ZiPpP-M;);!ce!rOPDLtgR@Ie1
+zPreuqm4!H)hYePcW1WZ0Fyaqe%l}F~Orr)~+;mkS&pOhP5Ebb`cnUt!X_QhP4_4p(
+z8YKQCDKGIy>?WIFm3-}Br2-N`T&FOi?t)$hjphB9wOhBXU#Hb+zm&We_-O)s(wc`2
+z8?VsvU;J>Ju7n}uUb3s1yPx_F*|FlAi=Ge=-kN?1;`~6szP%$3B0|8Sqp%ebM)F8v
+zADFrbeT0cgE>M0DMV@_Ze*GHM>q}wWMzt|GYC%}r{OXRG3Ij&<+nx9;4jE${Fj_r*
+z`{z1AW_6Myd)i6e0E-h&m{{CvzH=Xg!&(bLYgRMO_YVd8JU7W+7MuGWNE=4@OvP9+
+zxi^vqS@5%+#gf*Z@RVyU9N1sO-(rY$24LGsg1>w>s6ST^@)|D9>cT50maXLUD{Fzf
+zt~tp{OSTEKg3ZSQyQQ5r51){%=?xlZ54*t1;Ow)zLe3i?8tD8YyY^k%M)e`V*r+vL
+zPqUf&m)U+zxps+NprxMHF{QSxv}>lE{JZETNk1&F+R~bp{_T$dbXL2UGnB|hgh*<T
+zfaS#49D6ed16&J#R4HWCpZ{ob>p4h$clt#6;NO~>zuyY@C-MD@)JCc5XrYOt`wW7!
+z_ti<LSkauY&7*=6L7=0&nnh|*#(opD7Lg8FC;GAUXJ8#cs$BQ+wq<g+K=*!NwLvrI
+z?)RCqt;cls)Q6&{Nw50T<+1Lci46C{G0qFln{&dC*J~UBBn$XS0^YQvpUBzUD{WP`
+zj{@51QLY25txBvi=hzKNB}*;eT1jNObp#`f&kO5nrViFM`=gM?9A+^xuPi84x91ay
+zyvJ_uoGp2aU`}r<&$7!?$*|X$<eg_#G`{zu_Ar*A{=f{}o%vyOadC2XB7bZ^^v(c2
+zfK0c<DvqWOul!j~DNCi`RiqP_r;2e|s#C4ah!4+lxN2`xKr{Wx-i7;|5tSxROpd{f
+zD_5m#3;1|BaAc=X7!L#&4l*Ys2%~WZFBKzIxCf`Yh)Ax<$2d-+MYBq9%h{!PNujQd
+z29KJ`0GX?_;ALIr8+A2l+?c?6Y_1)XTK5@slL(s3R~{;~Zj!wxM;0F#{_vV=1iShX
+z#hP`Z2%_DG0CQ4-?&(MnP(2)>2hhZBMJNbn0O-uTxl_b6Hm313^fG@e;RrhIUK9@#
+z+DHGv_Ow$%S8D%<X`BHRyr^%H-ZT65!3%w75qg^yd_%v~%CGG#yc5$p60DH6!Ge2R
+zr}DRiAqzI>RB}`doJjJy*aOa5mGHVHz0e0>>O_%+^56?IkA5eN+L1BVCp4~m=1eeL
+zb;#G!#^5G%6Mw}<v_>r1KnaKsLvJB%HZL)!3OxT{k$Yo-XrJ?|7{s4!H+S2o?N|^Z
+z)+?IE9H7h~Vxn5hTis^3wHYuOU84+bWd)cUKuHapq=&}WV#OxHpLab`NpwHm8LmOo
+zjri+!k;7j_?FP##CpM+pOVx*0wE<t!E{7HE!T?mGw4?Vb6{i-NR`qB3tA!5g`wMBJ
+z3Bse=D(cND%|B=zPheYW(@GS%wDYK1oXF=JRMJ0EZBAjgnUd@lTqyX0Yq_Ub>xEex
+z@`#)K<-ZrGyArK;a%Km`^+We|eT+#MygHOT6lXBmz`8|lyZOwL1+b+?Z$0OhMEp3R
+z&J=iRERpv~TC=p2-BYLC<?xE5Gxo#UJ}=%zB_T&^J-o1uXBc_svI%4iOD81`D=)oU
+zivY;@_DNJP1{#+_V+7th;kx3$JoU4A1C1f{;&ZT6#Lt)KYG}j8f$)_p!^7}(3>*?4
+zxvPs9V@g=JT0>zky5Poj=fW_M!c)Xxz1<=&_ZcL=LMZJqlnO1P^xwGGW*Z+yTBvbV
+z-IFe6;(k1@$1;tS>{%pXZ_7w+i?N4A2=TXnGf=YhePg8bH8M|Lk<trxeRKB}%OAdV
+zF?Siu2Aejr$DUT_(7^jK0Nj)3cm>-->+w8Y+FjZ;L=wSGwxfA`gqSn)f(XNuSm>6Y
+z@|#e-)I(PQ^G@N`%|_DZSb4_pkaEF0!-nqY+t#pyA>{9^*I-zw4SYA1_z2Bs$<h)!
+zpv38fsXDZM_X@INe56j?k@)tNMkFMj8cTQJ$X4r5v(BGg-1{&C`!Yj_Y<k0!?}aJf
+z#JGJ1@OqW;BxgeF9$hm=6!m{keCJ@#?tE&!@yuq7*#L|@YvJ%;)gr|jBY}SWL-&Cs
+zQ!mw@OlbIdG3(#EkpBl8{(}OI{;!?2|G|c<E@-M)?=A^0GshZcISK-#B2ue(IIA-_
+z9w4il;AwRdi8#d}!((z>XGUZbGA;VeMo%CezHK0lO={L%G)dI-+8w?r9iexdoB{?l
+zbJ}C?huIhWXBVs7oo{!$lOTlvCLZ_KN1N+XJGuG$rh<^eUQIqcI7^pmqhBSaOKNRq
+zrx~w^?9C?*&rNwP_SPYmo;J-#!G|{`$JZK7DxsM3N^8iR4vvn>E4MU&Oe1DKJvLc~
+zCT<I_aNTBA2AT={UaDBvY;L-F;-3x<CQR6iPd<;QAXotz)uYh^wpe7Q(93c}igqgN
+zdobfHsIDr5`_CmhG$qMdxn8KR@Pn@N-mHKUHKOX&)%`SbV9fR}9n{?>>KLZ1;t@My
+zRj_2<UYRwO^~^d=O?@mH&b9sI#vdWBJxpt83?Z0j-W8qx2-hK5d34-C4sp4|jBBWk
+ze>hI^61T&LIz)S!+AQIV23n1>ng+LUvzv;xu!4;wpqb#EZz;F)BLUzT;8UA1x*6vJ
+zicB!3Mj03s*kGV{g`fpC?V^s(=JG-k1EMHbkdP4P*1^8p_TqO|;!Zr%GuP$8KLxuf
+z=pv*H;kzd;P|2`JmBt~h6|GxdU~@weK5O=X&5~w$HpfO}@l-T7@vTCxVOwCkoPQv8
+z@aV_)I5HQtfs7^X=C03zYmH4m0S!V@JINm6#(JmZRHBD?T!m^DdiZJrhKpBcur2u1
+zf9e4%k$$vcFopK5!CC`;ww(CKL~}mlxK_Pv!cOsFgVkNIghA2Au@)t6;Y3*2gK=5d
+z?|@1a)-(sQ%uFOmJ7v2iG&l&m^u&^6DJM#XzCrF%r>{2XKyxLD2rgWBD;i(!e4<I4
+ztQMCn++p-JQL#X;e0_*gCd!zJZkgSoi4d`Mjp8@2dGE6jg-6iGK%B`{ImPc{6)xtl
+z-JQzUC3!Dy-wa_^6Du~LdJPu6AAg3EXnK*dDw$y>InDQBDg==^z;AzT2z~OmV0!?Z
+z0S9pX$+E;w3WN;v&NYT=+G8hf=6w0E1$0AOr61}eOvE8W1jX%>&Mjo7&!ulawgzLH
+zbcb+IF(s^3aj12WSi#pzIpijJJzkP?J<Q+8aE479sW}w;?buYie;*-X{oX07nvC=A
+z=<iVI7X^e2cQ}P!soX-4VR!VRV$Z_U+ZTj4TebMRB2^3cM!DhJ-HMZL2+)kbATc-$
+z5OVijFU;ogcZNLP!4a`?jVcxKY0kz`E!3Q1tX<M~bkPPol_}bsXqTnZ-hn%iHu;2(
+z)25L;0vU356xqEa<YRnd@OE}h>zRawnxmNDSUR#7!29vHULCE<3Aa#be}ie~d|!V+
+z%l~s9Odo$G&fH!t!+`rUT0T9DulF!Yq&BfQWFZV1L9D($r4H(}Gnf6k3^wa7g5|Ws
+zj7%d`!3(0bb55yhC6@Q{?H|2os{_F%o=;-h{@Yyyn*V7?{s%Grvpe!H^kl6tF4Zf5
+z{Jv1~yZ*iIWL_9C*8pBMQArfJJ0d9Df6Kl#wa}7Xa#<FZ_+HQp4vCoJ5ri+1gVyba
+zY3!kPbL`K<<RGRmSQ%Vf<RJSvc_;O}@63?xQ_11Q6P0xE%8<6Hd8`o%qwR34Q=fre
+zi@=>Ef_5B7=X}DzbQXVPfCwTO@9+@;A^Ti6il_C>g?A-GFwA0#U;t4;wOm-4oS})h
+z5&on>NAu67O?YCQr%7XIzY%LS4bha9*e*4bU4{lGCUmO2UQ2U)QOqClLo61Kx~3dI
+zmV3*(P6F_Tr-oP%x!0kTnnT?Ep5j;_IQ^pTRp=e8dmJtI4YgWd0}+b2=ATkOhgpXe
+z;jmw+FBLE}UIs4!&HflFr4)vMFOJ19W4f2^W(=2)F%TAL)+=F>IE$=e=@j-*bFLSg
+z)wf|uFQu+!=N-UzSef<j70eWG|Bw@9vuGvdPa9eGdH%he{7X~I+~#v5(FR~eZ({zr
+z3atQeGE;E?xEMP)0<471j14V~9sVVF&dOSjvtsD)Y;17`V+FbSm^R^>62u0-C8Zc7
+zo6@F)c+nZA{H|+~7i$DCU0pL{0Ye|fKLuV^w!0Y^tT$isu%i1Iw&N|tX3kwFKJN(M
+zXS`k9js66o$r)x?TWL}Kxl`wUDUpwFx(w4Yk%49;$sgVvT~n8AgfG~HUcDt1TRo^s
+zdla@6heJB@<NR79jI)Sv0d=ENlvCW(+?-E?L$ssjovwpB)DTo9X7RwBdWJzNC{_^%
+zwS_J}S37XAU9?j7G}QU<H_U*7xiJ`aD77LDmPIQ3o5Hmm%`3&cP$AEKtI@Ts-Fhpn
+z`$X@q7@eF1m~rqM(i7K%VOH?_<XH&u6yyMQNw}*hfnz3lpQk}#^Vz~ob8*tLJP>JV
+z!vK;BUMznhzGK6PVtj0)GB=zT<IjLD<U#t9yeP$Zfm)|X%b=ZIkrBG_wgAB$rzkH2
+z<1oX4J6VSjLjcV@j}%5P@WBw5mriS^(N6+Qk-;lUn6no!bM-BTSE_n$j@TCCUhAE*
+z#)H84G5D*`xl5aX#4$^OE*qmXhVh8>v6)Q9Yt@l#fv7>wKovLobMV-+(8)NJmyF8R
+zcB|_K7=FJGGn^X@JdFaat0uhKjp3>k#^&xE_}6NYNG?kgTp>2Iu?ElUjt4~E-?`Du
+z?mDCS9wbuS%fU?5BU@Ijx>1HG*N?gIP+<~xE4u=>H`8o((cS5M6@_OK%jSjFHirQK
+zN9@~NXFx*jS{<|bgSpC|SAnA@I)+GB=2W|JJChLI_mx+-J(mS<m?-TB<6Nz%8Hwzd
+z?CB=0evDUzZui$A1)C{rgQdm%QAh9Cx}di4)oKcP04Dq%QZKlS2X@8uIa1HyQRjYi
+zm2GHOJs<A&7V?A6X@r6OY<&mL_7L*!PlJ{E=%_9D>J!b)uUom6nH0#2^(L@JBlV#t
+zLl?j54s`Y3vE^c_3^Hl0TGu*tw_n?@HyO@ZrENxA+^!)OvUX28gDSF*xFtQzM$A+O
+zCG=n#6~r|3zt=<qZz2Ec*etR#lzjQ@;br`-j}`py1o_`n&C1r$^0Q@3|9Q>8%GuG}
+z<#VCZ%2?3Q(Ad#Y7GMJ~{U3>E{5e@z6+rgZLX{Cxk^p-7dip^d29;2N1_mm4QkASo
+z-L`GWWPCq$uCo;X_BmGIpJFBlhl<8~EG{vOD1o|X$aB9KPhWO_cKiU*$HWEgtf=fn
+zsO%9bp<GsMA}q0Q!Y|=THz$G1T%{Nl?`t9vo<U1MJ0@WzV!bmy=zXhZ$!h5Rfn)6O
+z^>~D2c@?*K9jVN@_vhR03>M_8h!_~%aN!Cnr?s-!;U3SVfmhRwk11A^8Ns`@KeE}+
+zN$H}a1U6E;*j5&~Og!xHdfK5M<~xka)x-0N<vTH$BZ<0`r@@8=Lodqa#!_?w!uogG
+z6UJ7g)SaY<`QacDpb;S}Cp!}Q0LRm^fbVrH&{JQJjIWu1XbGOrnif=J1ziINhbtn7
+z_Oe5LQ{4;L5qe!;bm3T3Rb8sW7nszh&@^5;!7HU}Pe#5hfa8#RQNd5`9nX70DAM*`
+z(W>)K_&e7AjMz`toDzasH+^1bZlC!n()crk9kg@$(Y{wdKvbuUd04N^8}t1iOgsKF
+zGa%%XWx@WoVaNC1!|&{5ZbkopFre-Lu(LCE5HWZBoE#W@er9W<>R=^oYxBvypN#x3
+zq#LC8&q)GFP=5^-bpHj?LW=)-g+3_)Ylps!3<C}hi+6^cZ6jE1ZTj+Z2i6nOJ8YH|
+zaabkUJH;*y1gqH&X~HnC;{@-+nAgYEKD94G8G{!e&ziM2yoWYk>^YQ{9~O9&K)xgy
+zMkCWaApU-MI~e^cV{Je75Qr7eF%&_H)BvfyKL=gIA>;OSq(<D<(NV{W$5DHhYY_>y
+z052BFz3E(Prg~09>|_Z@!qj}@;8yxnw+#Ej0?Rk<&#1y}4ghbD569B{9hSFr*^ygZ
+zr6j7P#gtZh6tMk6?4V$*Jgz+#&ug;yOr>=qdI#9U&^am2qoh4Jy}H2%a|#Fs{E(5r
+z%!ijh;VuGA6)W)cJZx+;9Bp1LMUzN~x_8lQ#D3+sL{be-Jyeo@@dv7XguJ&S5vrH`
+z>QxOMWn7N-T<n9;DXDyyePE0UiuZb3JGNp$lAhQ~X-kNU1*6=sH}s~FXJN-8c;lZs
+z7HBLf-e&8qlhuKLu(^X1^j_<4k9W!j)|_=T*7%#dQKXFe{b<A{XekMUEnLIS(63na
+zzInu29ME_T?nj$zv5aE0A=sV3LW;)u{QrV@Zy06%e@vYQR22_;K4Fvhx3HoA@33+G
+zCs62xY;B!Bu>!D@1(@4>ZlL^y5>m#0!HKovs12GRav4z!>p(1~<W`Ga6-lK!B5@6B
+z-xpH3&o#px-=@03vpbI3+S1f&&TrR5USODX-|V-*9w|gtzkESWF?V)WbsiskAk^#p
+z!ZDx|gp`s(4|Oqvat!CPd&@GPP?vsEQWjNUMwOB@{|n;5Diw6pPKsz&c>xok8+_{|
+z#Ae4{9#NLh#Vj2&JuIn5$d6t@__`o}umFo(n0QxUtd2GKCyE+erwXY?`cm*h&^9*8
+zJ+8x6fRZI-e$CRygofIQN^dWysCxgkyr{(_oBwwSRxZora1(%(aC!5BTtj^+YuevI
+zx?)H#(xlALUp6QJ!=l9N__$cxBZ5p&7;qD3PsXRFVd<({Kh+mShFWJNpy`N@ab7?9
+zv5=klvCJ4bx|-pvOO2-+G)6O?$&)ncA#Urze2rlBfp#htudhx-NeRnJ@u%^_bfw4o
+z4|{b8SkPV3b>Wera1W(+N@p9H>dc6{cnkh-sgr?e%(YkWvK+0YXVwk0=d`)}*47*B
+z5JGkEdVix!w7-<%r0JF~`ZMMPe;f0EQHuYHxya`puazyph*ZSb1mJAt^k4549BfS;
+zK7~T&lRb=W{s&t`DJ$B}s-eH1&&-wEOH1KWsKn0a(ZI+G!v&W4A*cl>qAvUv6pbUR
+z#(f#EKV8~hk&8oayBz4vaswc(?q<a;C|S=8pd~bXu$*aw<)wp+CwqNTN9!T?p;yPx
+z*SniakmO6wURNZ7GWCm8Ya45rO|}%-Qp1UKwW-rqg3n8~^mm|I3fi#pmkLuRDIwoW
+zsmsb4&VvpdLOg-L*k9y+559a?-#1gIiddL&?-@Bcy~$j<p+I(V|6hE)Q*>w1vn`yC
+zZQDl2PCB-&Uu@g9ZQHhO+v(W0bNig{-k0;;`+wM@#@J)8r?qOYs#&vUna8ILxN7S{
+zp1s41KnR8miQJtJtOr|+qk}wrLt+N*z#5o`TmD1)E&QD(Vh&p<CN>jZJ_J*0!8dy_
+z>^=@v=J)C`x&gjqAYu`}t^S=DFCtc0MkBU2zf|69?xW`Ck~(6zLD)gSE{7n~6w8j_
+zoH&~$ED2k5-yRa0!<lv8j}}xh*FvhnF1Y<Gf~b6=&rsjF@~p_JYoQ#L?BQP}dHq15
+zWCkltOfk{W5GW85Ogs_nL~tiudBBRFKjRUe{@6zCS_V?=zFo1DBO;p+S8s>r8fMRy
+z;QjBYUaUnpd}mf%iVFPR%Dg9!d>g`01m~>2s))`W|5!kc+_&Y>wD@@C9%>-lE`WB0
+zOIf%FVD^cj#2hCkFgi-fgzIfOi+ya)MZK@IZhHT5FVEaSbv-oDDs0W)pA0&^nM0TW
+zmgJmd7b1R7b0a`UwWJYZXp4AJPteYLH>@M|xZFKwm!t3D3&q~av?i<Ag?bba16@IS
+zHUOCdhda!e?bJ5*J3Y%j(81eUmutb(EchCFupe9}n&AMTHI_+DfPR)GI#KjHpOoBI
+z5Gu<|<UZl+PkBh-W4ClAZU`l?G`f~9|6u+icbWk=N7hFF<D&3Bl*%;CZ7yaBhFcnr
+z_a|=;)pyWfZ(;I0^YdllR-qm=v)11do16ZvL2c0&8&|F5M-*i!_H3CSKL^H4a$oAq
+zoxw95T9aeyvlB|=#ZC^_NJ!tIwI^M9bF|#O#J>)WvAKHE{RqpD{{%OhYkK?47}+}`
+zrR2(Iv9bhVa;cDzJ%6ntcSbx7v7J@Y4x&+eWSKZ*eR7_=CVIUSB$^lfYe@g+p|LD{
+zPSpQmxx@b$%d!05|H}WzBT4_cq?@~dvy<7s&QWtieJ9)hd4)$SZz}#H2<n7tNkOV1
+z4dGzRFA8e?>UTi$CkFWW|I)v_-NjuH!VypONC=1`A=rm_jfzQ8Fu~1r8i{q-+S_j$
+z#u^t&Xnfi5tZtl@^!fUJhx@~Cg0*vXMK}D{>|$#T*+mj(J_@c{jXBF|rm4-8%Z2o!
+z2z0o(4%8KljCm^>6HDK!{jI7p+RAPcty_~GZ~R_+=+UzZ0qzOwD=;YeZt*?3%UGdr
+z`c|BPE;yUbnyARUl&XWSNJ<+uRt%!xPF&K;(l$^JcA_CMH6)FZt{>6ah$|(9$2fc~
+z=CD00uHM{qv;{Zk9FR0~u|3|Eiqv9?z2#^GqylT5>6JNZwKqKBzzQpKU2_pmtD;CT
+zi%Ktau!Y2Tldfu&b0UgmF(SSBID)15*r08eoUe#bT_K-G4VecJL2Pa=6D1K6({zj6
+za(2Z{r!FY5W^y{qZ}08+h9f>EKd&PN90f}S<lY>c0ejf%kB4+f#T8Q1=Pj=~#pi$U
+zp#5rMR%W25>k?<$;$x72pkLibu1N|jX4cWjD3q^Pk3js!uK6h7!dlvw24crL|MZs_
+zb%Y%?Fyp0bY0HkG^XyS76Ts*|Giw{31LR~+WU5NejqfPr73Rp!xQ1mLgq@mdWncLy
+z%8}|nzS4P&`^;zAR-&nm5f;D-%yNQPwq4N7&yULM8bkttkD)hVU>h>t47`{8?n2&4
+zjEfL}UEagLUYwdx0sB2QXGeRmL?sZ%J!XM`$@ODc2!y|2#7hys=b$LrGbvvjx`Iqi
+z&RDDm3YBrlKhl`O@%%&rhLWZ*ABFz2n<MWYz-RUtKMwMUqMt-GyQl@$O;c9*!K~Rl
+z-w}`_$>Hu7k~3@e4)kO3%$=?GEFUcCF=6-1n!x^vmu+Ai*amgXH+Rknl6U>#9w;A}
+zn2xanZSDu`4%%x}+~FG{Wbi1jo@wq<ZmB717T<ta0(G%F$g_)puW#{-gzhq|8#wv@
+zEAoBdoShv1yY7(wBioATKReX_2yBYgpuBKZuzq@t*txfDh}K*Di<@GI^4nb&H(C4z
+z69GgJM43hObSvZ6lO`G4>Bc5(5Xl~d0KW(^Iu(U3>WB@<Z5H7?3v)CC;X7fG;SWCf
+zy8<6u6ZUOV%S*Y3N!#AHo|m2j@70eT!&&~<-+s;<lXi!@{W&8bXdseKX_oa7B@w53
+zBHkj(awSVa2IU>-(&vn_PJt9{1`e9Iic@+{VPc`vP776L*viP{wYB2Iff8hB%E3|o
+zGMOu)tJX!`qJ}ZPzq7>=`*9TmETN7xwU;^AmFZ-ckZjV5B2T09pYliaqGFY|X#E-8
+z20b>y?(r-Fn5*WZ-GsK}4WM>@TTqsxvSYWL6>18q8Q`~JO1{vLND2wg@58OaU!EvT
+z1|o+f1mVXz2EKAbL!Q=QWQKDZpV|jznuJ<tYNNoap&N{uS8a_zBs&dE>}@-)1&cdo
+z^&~b4Mx{*1gurlH;Vh<Pn4KysHk|=SYZZ1dZdH=E=d@s|;|z)@=#bQ^@3{k?S3Hnr
+zX_?iGliVmy5sA62^Ate%IE<rJlxS*UMpRn9d#i^W0cb@y2O9(%c>k5g_cM&6LOHS2
+zRkLfO#HabR1JD4Vc2t828dCUG#DL}f5QDSBg?o)IYYi@_xVwR2w_ntlpAW0NWk$F1
+z$If?*lP&Ka1oWfl!)1c3fl`g*lMW3JOn#)R1+tfwrs`aiFUgz3;XIJ>{QFxLCkK30
+zNS-)#DON3yb!7LBHQJ$)4y%TN82DC2-9tOIqzhZ27@WY^<6}vXCWcR5iN{LN8{0u9
+zNXayqD=G|e?O^*ms*4P?G%o@J1tN9_76e}E#66mr89%W_&w4n66~R;X_vWD(oArwj
+z4CpY`)_mH2FvDuxgT+akffhX0b_slJJ*?Jn3O3~moqu2Fs1oL*>7m=oVek2bnprnW
+zixkaIFU%+3XhNA@@9hyhFwqsH2bM|`P?G>i<-gy>NflhrN{$9?LZ1ynSE_Mj0rADF
+zhOz4FnK}wpL<E5S%bk;<_YM|zN)6Odj=s9IFm70~oT9*2M90&mdd1}jloKyX>mQuV
+zgO4_Oz9GBu_NN>cPLA=`SP^$gxAnj;WjJnBi%Q1zg`*^cG;Q)#3Gv@c^j6L{arv>-
+zAW%8WrSAVY1sj$=umcAf#ZgC8UGZGoamK}hR7j6}i8#np8ruUlvgQ$j+AQglFsQQq
+zOjyHf22pxh9+h#n$21&$h?<m}C**mjEbK}U6*-H=*?~P<k%4YtPj%^mGy2|WI_l)D
+z4XncW<5HU%TGsxxBh`SdfYrD^WayR((yUya=$IDAhu(ZE^A(oZ?S5<t984RWMwFi7
+zqrYs^oT<3#A9r08IXzul4KkddhDp2P>2uq0>C9P?P=<d@7_L!Qg~Rn03}E|#%b9vL
+zOx~!}ZHG65!djIu%4~Gp4!DO#2KP-1mGt(7tvB+n2f4F>Juw0|;oE~c$H{#RGfa>|
+zj)Iv&uOnaf@foiBJ}_;zyPHcZt1U~nOcNB{)og8Btv+;f@PIT*xz$x!G?u0Di$lo7
+zOugtQ$Wx|C($fyJTZE1<oh60v#3Ol$+Bb7DKr_o1`VSwY2JFNKATWV{>JvR~i7LP{
+zbdIwqYghQAJi9p}V&$=*2Azev$6K@pyblphgpv8^9bN!?V}{BkC!o#bl&AP!3DAjM
+zmWFsvn2fKWCfjcAQmE+=c3Y7j@#7|{;;0f~PIodmq*;W9Fiak|gil6$w3%b_Pr6K_
+zJEG@&!J%DgBZJDCMn^7mk`JV0&l07Bt`1ymM|;a)MOWz*bh<tL5GbhQ;9|g3@34F{
+zGtLov`|T$cSqh#RS;N*v?A-X`ued_<Ip_%ZlMd(!H~kn?#1(7>2#d{i?SDe9IcHs7
+zjCrnyQ*Y5GzIt}>`bD91o#~5H?4_nckAgotN{2%!?wsSl|LVmJht$uhGa+HiH>;av
+z8c?mcMYM7;mvWr6noUR{)gE!=i7cZUY7e;HXa221KkRoc2UB>s$Y(k%NzTSEr>W(u
+z<(4mcc)4rB_&bPzX*1?*ra%V<J((n?Vrk|-pdzEONVhIss_4|XNG8@~?;$z1`sk{-
+z_eIGLvq65it;k;@B%CbFB2!C1k3F-(AyNEoSULpx#FO3i(0JL0G{L7$`bn&%ksp7^
+zxnFA*FgG1nLfRhmR~{IJsqvNDRDrQT2>F}P1nwiP5cykJ&W{!OTlz&Td0pOkVp+wc
+z@k=-Hg=()hNg=Q!Ub%`BONH<U#%O5@_k;aYhjfJBEXJmI2;COdBh$G!5oGHW?S*G$
+zf#*1%q7cT|prELhiE({B?pP9M!Aq<zNL32T@D)S<LtdKaPn!$26v<U$8)aa!Qd?Ah
+zp$#-EtgAk=Hz<~D0TJ?9)&N%sESs~8KJy@!c+~@C%F-rgJhx@w6P9-S$LYFK^C;oB
+z8QW+|RRe30Hf3d1^yM~pc;$JFq2-r-ldPd<QMV0pr$y{RM)K%<e19_v+Y7PNK?m&%
+zT~Ig)fHm4qSbQw6H+z0Z+!UPMYJ9g?rUte^<{B0}Q_|w%Tn$|NmusF8@_GHUIjq>{
+z_=ZFgetj@)NvppAK2>8r!KAgi><!5;HN9jwV{MZ`YL5sQ$}aIi+m*cRLvGQ!n&)3l
+z@6}XW%EJG?u1{TGGf$E^&=Zy?znegDy9&CBKRH{CBvxK{u?R4B!vowv8bgeWk%2PQ
+z4R4u5a)xsg>#%*7;O-o9MOOfQjV-n@BX6;Xw;I`%HBkk20v`qoVd0)}L6_49y1IhR
+z_OS}+eto}OPVRn*?UHC{eGyFU7JkPz!+gX4P>?h3QOwGS63fv4D1*no^6PveUeE5%
+zlehjv_3_^j^C({a2&RSoVlOn71D8WwMu9@Nb@=E_>1R*ve3`#TF(NA0?d9IR_tm=P
+zOP-x<pw+U9N#+bGG$p95t%l(mF})pxqA;7~5YP$&IV@Cqg|ZnW!oeTeX6u4@S+@)L
+zB;GAtvWbM`ljxT3E4^)k%k6JubNbYk1rt({ep3<lryFs!t2Zb}-YZ>;gS*vtyE1Cm
+zG0L?2nRUFj#aLr-R1fX*$sXhad)~xdA*=hF3zPZhha<2<ifj)Cxwo~vXzj;p?dV5p
+z4G%UIR9j!J4==@Hu$atwPf^Z$?MFNB5cE5}vclk<PVlbxzd@?K;sXH_C?Fte<o{Gf
+zqWix`Z({$gsH5^v>O$Ps+F07w*3#MTe?)T8|A!P!v+a|ot{|^$q(TX`35O{WI0RbU
+zCj?hgOv=Z)xV?F`@HKI11IKtT^ocP78cqHU<ePNYVivU@$iVD4v*mcx?s~lWGOPQm
+z%1~l=`^>!YS@cHI@{fPD?YXL)?sD~9thOAv4JM|K8OlQhPXgnevF=F7GKD2#sZW*d
+za}ma31wLm81IZxX(W#A9mBvLZr|PoLnP>S4BhpK8{YV_}C|p<)4#yO{#ISbco92^3
+zv&kCE(q9Wi;9%7>>PQ!zSkM%qqqLZW7O`VXvcj;WcJ`2~v?ZTYB@$Q&^CTfvy?1r^
+z;<NESMud)0BQj2D=&7qE*VfJG!5M&~XQ{$Xlh%`o>Cdi+PTtmQwHX<SsT^n%-J~N3
+zyE}DUc@-|y)HmKEtut??GCZ08c(uJ1RH_249<&<hJ(X7F^Ll1TrEi->_7Kz?r#1>D
+zS5lWU(Mw_$B&`ZPmqxpIvK<~fbXq?x20k1~9az-Q!uR78mCgRj*eQ>zh3c$W<sN(?
+zDGvf#TKQ+=EAVx6QY4w#*oi&V3s}SKTYY0BtixwNsOd@PorKUYksSgi%@NRCzc+?7
+zk0+$XqkD>}>^+w^dIr-u{@s30J=)1zF8?Wn|H`GS<=>Om|DjzC{}Jt?{!fSJe*@$H
+zg>wFnlT)k#<ArP7%y0V4*qC@llbJ+cY%HPGY2E-u7uTYtn4z}Wl-a}rXZ(>T?LslW
+zu$^7Uy~$SQ21cE?3Ijl+bLfuH^U5P^$@~*UY#|_`uvAIe(+wD2eF}z_y!pvomuVO;
+zS^9fbdv)pcm-B@CW|Upm<7s|0+$@@<&*>$a{aW+oJ%f+VMO<#wa)7n|JL5egEgoBv
+zl$BY(NQjE0#*nv=!kMnp&{2Le#30b)Ql2e!VkPLK*+{jv77H7)xG7&=aPHL7LK9ER
+z5lfHxBI5O{-3S?GU4X6$yVk>lFn;ApnwZybdC-GAvaznGW-lScIls-P?Km2mF>%B2
+zkcrXTk+__hj-3f48U%|jX9*|Ps41U_cd>2QW81Lz9}%`mTDIhE)jYI$q$ma7Y-`>%
+z8=u+Oftgcj%~TU}3nP8&h7k+}$D-CCgS~wtWvM|UU77r^pUw3YCV80Ou*+bH0!mf0
+zxzUq4ed6y>oYFz7+l18PGGzhB^pqSt)si=9M>~0(Bx9*5r~W7sa#w+_1TSj3Jn9mW
+zMuG9BxN=}4645Cpa#SVKjFst;9UUY@O<|wpnZk$kE+to^4!?0@?Cwr3(>!NjYbu?x
+z1!U-?0_O?k!NdM^-rIQ8p)%?M+2xkhltt*|l=%z2WFJhme7*2xD~@zk#`dQR$6Lmd
+zb3LOD4fdt$Cq>?1<%&Y^wTWX=eHQ49Xl_<VMA5Fa@n0dk{QZhV5lk|{5SEsw$jPdU
+z#nQ>lFUA(YQYHGHhd}@!VpYHHm=(1-O=yfK#kKe|2Xc*9<S;k$Lb`9XJZE>}?BDFN
+zD7FJM-AjVi)T~OG)hpSWqH>vlb41V#^G2B_EvYlWhDB{Z;Q9-0)ja(O+By`31=biA
+zG&Fs#5!%_mHi|E4Nm$;vVQ!*>=_F;ZC=1DTPB#CICS5fL2T3XmzyHu?bI;m7D4@#;
+ztr~;dGYwb?m^VebuULtS4lkC_7>KCS)F@)0OdxZIFZp@FM_pHnJes8YOvwB|++#G(
+z&dm*OP^cz95Wi15vh`Q+yB>R{8zqEhz5of>Po$9LNE{xS<)lg2*roP*sQ}3r3t<};
+zPbDl{lk{pox~2(XY5=qg0z!W-x^PJ`VVtz$git7?)!h>`91&&hESZy1KCJ2nS^yMH
+z!=Q$eTyRi68rKxdDsdt+%J_&lapa{ds^HV9Ngp^YDvtq&-Xp}60B_w@Ma>_1TTC;^
+zpbe!#gH}#fFLkNo#|`jcn?5LeUYto%==XBk6Ik0kc4$6Z+L3x^4=M6OI1=z5u#M%0
+z0E`kevJE<LhoU57#IA4~)w5}*NogHTS;X7|h4dZZBN@fD3S$VO8tGP|%1zbj7WmDo
+z0R`gXIGqi|7*CpR8IJMZ8Nwjz^lvy|b!dMnI%wIWmT7VFD<gPf*9C6nj==BiaROQd
+z!;i~O<&NwfItv9O@Kvz5mog`s?$q+L<^X;7${kyyOS|jwC$wkdj!bi@TUuF5L)$cX
+zMxk~vpKFCP??-~+BD3|H#U*CVTydM9@gmZpOmm|kWhJyF4fRkDKJgdTIfzps5o)pz
+zrtMg(kmmv|ehbaL=sCRnSmn9Uv%)eIbIbOo9MrB+DS}c6&@GCzb6q9f=fcq?X}fR2
+zPu60%movB7G;U~o02@|dw%q(6HLq~4NrE6zuq;zB;Gr$W2U2}Zj43(-h(j%#zhD8A
+z7rHt~@T10@Prh`{^fqBZ8g;cQ6(3`3X`U)6#Hxlt%kJh}&vf1DOT$C)k1u@ss(7k+
+z=L@b>pJjvvN>+g`?gtnbo$@p4VumliZV3Z%CfXXB&wPS^5C+7of2tyVkMwNWBiTE2
+z8CdPu3i{*vR-I(NY5syRR}I1TJOV@DJy-Xmvxn^IInF>Tx2e)eE9jVSz69$6T`<ec
+zlID!#w}wrx&@7BiZzQn3JxyA(oA<AEOV0BE$`iZNXJOSL-7P8pI;ky$_zD=zd=TKh
+z(c$m8{nFyF_4x5HzmIZBew5-yVv`~nmV))G_qtRcdh81BQ{S|iOnOO6`uM2G_YWyl
+z0?@u%We<fWa+`VIQUxI)<Kf(3Skf=LFWI<P-9v=MI`-~Ii21QDao?c&ITAuT^yQ0U
+z{zb7M6F@@~JS#kzGfMZMuJyw=Tox&#R$8Fyw;z#ielHBo7YGyfnN8swhTB=x+^rB|
+zz_FH7#PO;4Xg6(m&OVV#QcIEQS<<@7sWy2=#Tl5sgK1!@v8u95qZlP>M9-&om!T+I
+znia!ZWJRB28o<?tgK1VsFie_eEEw36g5mbotA>_srWlAxtz4VVft8)cYloIoVF=pL
+zugnk@vFLXQ_^7;%hn9x;Vq?lzg7%CQR^c#S)O<ljma6ec*xm>c-8d=q_!2ZVH764V
+z!wDKSgP}BrV<?jcdJgkEf-J*#!LA4ASTjB)`ay^yEEt1U;P4eL@*B}+JT_Bk_ZH;O
+z!9T2ZZ;ISzuDc5yJ|tMm<ZwHDp(%s`1u+eWK1-2n9ud||f@YUHX5=xTd4-X#MFTDm
+z5nQpoDBUj-;&P=>V6SfCLZnYe-7f;igDs9t+K*rbMAKsp9L$Kh<6Z;e7;xxced<XP
+zVo%9V$_ySaa)p<v<w4SkV6(owfPcoZwz*h;vAcq&g9oq?upG^7b1tyAL5y|`T;_1>
+z<TXUUWQJYkDMbY;wmqgJW@`z!d}K!30mlif%Hg{_3WEz<Hx}6Yq#}X4(bGhy#Tzui
+z;(e8b#q5ftQWs@RgeMob62T;kKXq&M2GbM!S<36R+emL-{G6LqyTecRe6wH)G@gmX
+z1OeIi>n=FGY<}CUz31a2G}$Q(`_r~75PzM4l_({Hg&b@d8&jC}B?2<+ed`f#qMEWi
+z`gm!STV9E4sLaQX+sp5Nu9*;9g12naf5?=P9p@H@f}dxYprH+3ju)uDFt^V{G0APn
+zS;16Dk{*fm6&BCg#2vo?7cbkkI4R`S9SSEJ=#KBk3rl69SxnCnS#{*$!^T<a5W&b;
+z4V99((J~*x)Rx_H9|P_5`uS!Y$Gxb5LQ+0e%aE-{jw{OyAtE6Aq!IHxl1|S$-Cu?B
+zx9C1P%Kp4h1B)+`al$6$R*~b3Jo#@Qdm&gjg|Ov%YGdYb`=U+2D`u}q+L0<|xx(IN
+zJpAwWjBFRNqodaKqhF3_BsBUl35}Y)JDC!{>9UUmO#&XXKjHKBqLdt^3yVvu8yn|{
+zZ#%1CP)8t-PAz(+_g?xyq;C2<9<5Yy<~C74Iw(y>uUL$+$mp(DRcCWbCKiGCZw@?_
+zdomfp+C5xt;j5L@VfhF*xvZdXwA5pcdsG>G<8II-|1dhAgzS&K<sojZQd=y4ed-H1
+z7O7v&Z6mO?kb`qAme`O%PVrs04f~IwqPNFBfB-`*#&EBh$NP8VE58|j#+~Nmp!VXU
+z)1f-_f0iFxE;p2EP>Arcb0BD4ZZ#WfiEY{hkCq5%z9@f|!EwTm;UEjKJsUo696V>h
+zy##eXYX}GUu%t{Gql8vVZKkNhQeQ4C%n|RmxL4ee5$cgwlU+?V7a?(jI<vY=MZkag
+z#_-?xEBW}J1+0VEyji3(S{uz^OBd&;(vw0jO<X5WhqR#el-)0Wl5Nsd(cmt{Cd4<}
+z)eg?yswpSDRsOaRVsa7RtL@Jy7qXAK1Nh9$e5CPHBcI+gpOQwwZp7NIUtn_0<QBEj
+zq_V|Rlr|y#?T=bAIZUvxWDPTRa?{ou>#&3wid+Kz5+x^G!bb#$q>QpR#BZ}Xo5UW^
+zD&I`;?(a}Oys7-`I^|AkN?{XLZNa{@27Dv^s4pGowuyhHuXc<Jd`?qDC_yZB!z3?>
+zuctKG2x0{WCvg_sGN^n9myJ}&FXyGmUQnW7fR$=bj$AHR88-q$D!*8MNB{YvTTEyS
+zn22f@WMdvg5~o_2wkjItJN@?mDZ9UUlat2zCh(zVE=dGi$rjXF7&}*sxac^%HFD`Y
+zTM5D3u5x**{bW!68DL1A!s&$2XG@ytB~dX-?BF9U@XZABO`a|LM1X3HWCllgl0+uL
+z<Duh>04S*PX$%|^WAq%jkzp~%9HyYIF{Ym?k)j3nMwPZ=hlCg9!G+t>tf0o|J2%t1
+ztC+`((dUplgm3`+0JN~}&FRRJ3?l*>Y&TfjS>!ShS`*MwO{WIbAZR#<%M|4c4^dY8
+z{Rh;-!qhY=dz5JthbWoovLY~jNaw>%tS4gHVlt5epV8ekXm#==Po$)}mh^u*<i{Fn
+zABDzg*Hq`EFv=B^gUXHI&qE-YHeD7ODlb)V+q5-_V8iZ;xM=v^`}$)t$S!jTvc7nz
+zD3_s~U}>cE>q7*kvX&gq)(AHoItMYH6^s6f(deNw%}1=7O~bTHSj1rm<NrQ-o!APR
+zT)+k^%z5H1kYa~`6YnU8J@RIzl;fo-e2L_q7tI8Q@0PYuEEm+&axheYCX>2|Cq+3M
+z93djjdomWCTCYu!3Slx2bZVy#CWDozNedIHbqa<Iqc%rT8Z|nXj$knDa2B(vWR+KT
+z)YF=*`9rLuoukPGLZfD+#zu*JOvdg&3;oUlm^>|otsUl+ut?>a;}OqPfQA05Yim_2
+zs@^BjPoFHOYNc6VbNaR5QZfSMh2S*`BGwcHMM(1@w{-4jVqE8Eu0Bi%d!E*^Rj?cR
+z7qgxkINXZR)K^=fh{pc0DCKtrydVbVILI>@Y0!<nrt`C<NKl}CQ5p!6a5p96f{OH0
+z@HuuG?)@b+*%BA$ttJUF{D50?JzP7yl>Jm>x-xM!gu%deh<qO{Bg{B$oy;WYJF_S?
+zBJ;inff0?SMQz(4CyeC>m?cC6ok_msDVA*J#{75%4IZt}X|tIVPReZS#aCvuHkZxc
+zHVMtUhT(wp09+w9j9eRqz~LtuSNi2rQx_QgQ(}jBt7NqyT&ma61ldD(s9x%@q~PQl
+zp6N*?=N$BtvjQ_xIT{+vhb1>{pM0Arde0!X-y))A4znDrVx8yrP3B1(7bKPE5jR@5
+zwpzwT4cu~_qUG#zYMZ_!2Tkl9zP>M%cy>9Y(@&VoB84#%>amTAH{(hL4cDYt!^{8L
+z645F>BWO6QaFJ-{C-i|-d%j7#&7)$X7pv#%9J6d<LuBVRA0B5EIxLf7Vi!LO^wq|0
+zaEo8~1z#A0w|!nn9vMpxyf$u-d-=y7LB&Ilc(OTWUOtW{x)2l5qZTpkz|LRC(oO5W
+z)pK$<WPS3+<!4U5?)!OovrB73bVy9``@UDJzQF7GdpYI)S|R%_1AVo?X<j)1EWh5p
+za(XD@Vt~#*&=vm>a#9F<HFzRhoeVw}cA6vk`5OG{6e}~x@<GQd{^3Id#wHwuE_$YM
+ze;>B5KyDhkA+~)G0^87!^}AP>XaCSScr;kL;Z%RSP<WTg@yRXa5AQA|a?1I3$np{q
+zux0~%6%a5mgzD6g7i-=L>D2CgoJ;gpYT5&6NUK$86$T?jRH=w8nI9Z534O?5fk{kd
+z`(-t$8W|#$3>xoMfXvV^-A(Q~$8SKDE^!T;J+rQXP71XZ(kCCbP%bAQ1|%$%Ov9_a
+zyC`QP3uPvFoBqr_+$HenHklqyIr>PU_Fk5$2C+0eYy^~7U&(!B&&P2%7#mBUhM!z>
+z_B$Ko?{Pf6?)gpYs~N*y%-3!1>o-4;@1Z<T7SABeyANF59*;d}{thg|BJ$2!74z=W
+zPh#LV{@J4R;hVDd^x9$^$>z9VQHh)j5U1aL-Hyu@<lEsJ*>1d?X;jtDBNk*vMXPn@
+z+u@wxHN*{uHR!*g*4Xo&w;5A+=Pf9w#PeZ^x@UD?iQ&${K2c}U<e!-=D8wZ=@<;J1
+zv&>QgLRik-rKM#Y5rdDphdcNTF~cCX&9ViRP}`>L<z$&?1>)QA4zNXeG)KXFzSDa6
+zd^St;inY6J_i=5mcGTx4_^Ys`M3l%Q==f<P)@-FgjtZ8}=wq6515Lx{bA#E-kNy05
+z_W<JF!!S#LbrRbjn<XQe!>>{8S1LEHn{y(kbxn5g1ezt4CELqy)~TV6{;VW>O9?5^
+ztcoxHRa0jQY7>wwHWcxA-BCwzsP>63Kt&3fy*n#Cha687CQurXaRQnf5wc9o8v7Rw
+zNwGr2fac;Wr-Ldehn7tF^(-gPJwPt@VR1f;AmKgxN&YPL;j=0^xKM{!wuU|^mh3NE
+z<j^WbT|M5_%me#P$ug0?Tt?t%YjqMb=E+GRaO-zoY%hgitgrmg#~#)7@$Z4lQkBof
+zq*z}cX|0R>y35quf}MeL!PU;|{OW_x$TBothLylT-J>_x6p}B_jW1L>k)ps6n%7Rh
+z96mPkJIM0QFNYUM2H}YF5bs%@Chs6#pEnloQhEl?J-)es!(SoJpEPoMTdgA14-#mC
+zghayD-DJWtUu`TD8?4mR)w5E`^EHbsz2EjH5aQLYRcF{l7_Q5?CEEvzDo(zjh|BKg
+z3aJl_n#j&eFHsUw4~lxqnr!6NL*se)6H=A+T1e3xUJGQrd}oSPwSy5+$tt{2t<j$M
+zij$>5J5@(lF<gGl)!2zGkjc|}Ih}H7&aelsMY59|{IgO>xl43amsARG74iyNC}uuS
+zd2$=(r6RdamdGx^eatX@F2D8?U23tDpR+Os?0Gq2&^dF+$9wiWf?=mDWfjo4LfRwL
+zI#SRV9iSz>XCSgEj!cW&9H-njJopYiYuq|2w<5R2!nZ27DyvU4UDrHpoNQZiGPkp@
+z1$h4H46Zn~eqdj$pWrv;*t!rTYTfZ1_bdkZmVVIRC21YeU$iS-*XMNK`#p8Z_DJx|
+zk3Jssf^XP7v0X?MWFO{rACltn$^~q(M9rMYoVxG$15N;nP)A98k^m3C<GDbV)SP1X
+zN8D-CWOO?+70Fz}+($|kiPADnj|6nClsWepAUcOC!rsD^8CRBh12G((-8Bg*+`y)#
+z_!1brR{1`A9G$~g@MR7_fw3$Eo$Ex?0B0=Vq^c-+h7c_KN%^8HNtJU|F}pGNJX=j^
+z%-s(=i_yXfzc4cUW!~Zhvf7?cJe8wYDwRvOU^1&#9!2!Jx#p;82Cd+!CX(v%ya=ua
+z&#9e8WV&XsX`WSDt!+mtQyW1svNJ+++p>Jx8>6}NrUd@wp-E#$Q0uUDQT5GoiK_R{
+z<{`g;8s>UFLpbga#DAf%qbfi`WN1J@6IA~R!YBT}qp%V-j!ybkR{uY0X|x)gmzE0J
+z&)=eHPjBxJvrZSOmt|)hC+kI<z!anrJtt}E;wb0BAh=1(`-~pCahmbT4u3*wVq!?*
+zvduV#_=o~v7xVn6J0g&f0Hr?yPLS{le?(AG<K1Uu8cKB7R{t{a-fYD_IM06NI=*;)
+z?hXQ>M<xSr(sx=tB}i3tM(>I;qgOnuL3mbNR0g^<%|>9x7>{}>a2qYSZAGPt4it?8
+zNcLc!Gy0>$jaU?}ZWxK78hbhzE+etM`67*-*x4DN>1_&{@5t7_c*n(qz>&K{Y?10s
+zXsw2&nQev#SUSd|D8w<M8O%9q^urm9Y$|$`gAwPrE{%B1YMO{k`e3>7ZD2>E<%g^;
+zV{yE_O}gq?Q|zL|jdqB^z<?9kF*Bn^!jNFtbGEztVY#4rfSHfX7V3$k1-Q|rM-EJ;
+z%&qdRMO}xK^A<*AM2!GL@YwMW)jdru;nohB#_UYK34a)Cp){aOgV8W3Cmrl7xyR!*
+zabj_|P?@twnk%);m7o|%s(Dp8uu_rG)aO!0<7Zf`$8{t>cx7vo(^})QW?QKacx$yR
+zhG|XH|8$vDZNIfuxr-sYFR{^csEI*IM#_gd;9*C+SysUFejP0{{z7@P?1+&_o6=<l
+z+hXmig>7V|EJLQun^XEMS)w(=@eMi5&bbH*a0f;iC~2J74V2DZIlLUHD&>mlug5+v
+z6xBN~8-ovZylyH&gG#ptYsNlT?-tzOh%V#Y33zlsJ{AIju`CjIgf$@gr8}JugRq^c
+zAVQ3;&uGaVlVw}SUSWnTkH_6DISN&k2QLMBe9YU=sA+WiX@z)FoSYX`^k@B!j;ZeC
+zf&**P?HQG6Rk98hZ*ozn6iS-dG}V>jQhb3?4NJB*2F?6N7Nd;EOOo;xR7acylLaLy
+z9)^lykX39d@8@I~iEVar4jmjjLWhR0d=EB@%I;FZM$rykBNN~jf>#WbH4U{MqhhF6
+zU??@fSO~4EbU4MaeQ_UXQcFyO*Rae|VAPLYMJEU`Q_Q_%s2*>$#S^)&7er+&`9L=1
+z4q4ao07Z2Vsa%(nP!kJ590YmvrWg+YrgXYs_lv&B5EcoD`%uL79WyYA$0>>qi6ov7
+z%`ia~J^_l{<JBej0fO$Yv8rA?V|&@kyd|xT#kIJovz1XSo1abjiXk&)rfi*>p39EY
+zv>>b}Qs8vxsu&<GQ^G}1jOPk09l!@YL+3&&XfCaZ0-XRXV$w9bz97m?Iii7ZB#BP~
+z@lmfaNG`vEAz~J^oH&$_0d_HB*iZJ#a?#1+iLE$s@3s}UkLD#hcoYR<LxPI!ii?G~
+zul2;~m9wfN!1;Rx9ZYS(T|GuZzlkcGdPIFQ1B-&YW*{}<PDEP<9*?Vb_uovpirTAV
+z6R}aXx+=`oeJ<e9G~8F}<NH21)X^|J_{<_Rj~?zNatevf=(h4O;2-CE53o{%Vigri
+z7&H~?p7Gxc!*z`^eV*zP&^9GwagungxA(Stsu6BnM8<TqSgF9cm7Deu1n;d-U5*bD
+zqpoe(R((1e%Cklh0XN7M+|TzhDJv_qls>WcXEt8B#FD%L%Z<jt+XRtoqGe=@evm9j
+z?ObAkx%_<y>pcVtY!rqVTHe;$p9rbb5O{^rFMB>auLn-^;s+-&P1#h~mf~YLg$8M9
+zZ4#87;e-Y6x6Q<!N=`gsNGbP-?wQLTnhm9+QJMM6B}5m?gHE#R?JMfKOdu5NXJQS_
+z^oDjb$Y8NYoRk{kJ_URBJVf$sF4K~Kk<sL!mtyFr;_cTIADcqN>O<{McUzhy(%*6|
+z)`D~A(TJ$>+0H+mct(jfgL4x%^oC^T#u(bL)`E2tBI#V1kSikAWmOOYrO~#-cc_8!
+zCe|@1&mN2{*ceeiBldHCdrURk4>V}79_*TVP3aCyV*5n@jiNbOm+~EQ_}1#->_tI@
+zqXv+jj2#8xJtW508rzFrYcJxoek@iW6SR@1%a%Bux&;>25%`j3UI`0DaUr7l79`B1
+zqqUARhW1^h6<V;26}8^Bh_aq%TLnuUpir>=)6?;@v>xrZNM;t}{yY3P@|L}ey@gG(
+z9r{}WoYN(9TW&dE2dEJIXkyHA4&pU6<mJxRq4sY?@a1<<#E*PY8IcPtji??k?`mrb
+zfMiD>ki=rx&l2{DLGbVmg4%3Dlfvn!GB>EVaY_%3+Df{fBiqJV>~Xf8A0aqUjgpa}
+zoF8YXO&^_x*Ej}nw-$-F@(ddB>%RWoPUj?p8U{t0=n>gAI83y<9Ce@Q#3&(soJ{64
+z37@Vij1}5fmzAuIUnXX`EYe;!H-yTVTmhAy;y8VZeB#vD{vw9~P#DiFiKQ|kWwGFZ
+z=jK;JX*A;J<!9tCfquV#9MkYGc3&{t)_3%&(p%7`J5I1-j76ixN~B2o>r{<qPy5U5
+z*f|*=`>#x?n8XUOLS;C%f|zj-7vXtlf_DtP7bp<R#-CeeXdtM?awhi7{-QzlvWObt
+zCCOV$#(uv)sWP-i&7^CLo6|n)7ZJk^-H1yTYB3hN*-@OTOFZ6=bC-$JF=h+G%&9%;
+z8jrt)RN99tDng6m!5vx)CM4r{RUWe%1yz(84z&ZRKQ-`}^jPM_8OCt&q(=V;%nUVT
+z&D1?zW`!$3wTQYlnH(5~IIPHH=*|f;SXvxo$!;dj+c5WpkO;Rai^~v*pa&;Pz4C%1
+zE;A?X7$hu6Nh^A^|FWBZXOhmxc!A!xFz*dLt=i~&f7%JaD=XXdH-F-mKil-j+8Mx0
+zV-4bb@&A#Ok8VHn4&IcYkZ{#i;|_T9Z`lx#meTKsJO^&p5h_c)96*g>urBeX%Hjwr
+z4lI-2TdFpzkjgiv!8Vfv`=SP+s=^i3+N~1ELNWUbH|ytVu>EyPN_3(4TM^QE1swRo
+zoV7Y_g)a>28+hZG0e7g%@2^s>pzR4^fzR-El}ARTmtu!zjZLuX%>#OoU3}|rFjJg}
+zQ2TmaygxJ#sbHVyiA5KE+yH0LREW<FM7|F@$NEkUhSkZ)n?9>r%^C*yR|@gM$nK2P
+zo}M}PV0v))uJh&33N>#aU376@ZH79u(Yw`EQ2hM3SJs9f99+cO6_pNW$j$L-CtAfe
+zYfM)ccwD!P%LiBk!eCD?fHCGvgMQ%Q2oT_gmf?OY=A>&PaZQOq4eT=lwbaf}33LCH
+zFD|)lu{K7$8n9gX#w4~URjZxWm@wlH%oL#G|I~Fb-v^0L0TWu+`B+ZG!yII)w05DU
+z<hE1!p8TuHu`i;Fr>>GO?n(TN+B=>HdxVDSlIH76pta$_LhbBg;eZ`M7OGcqt||qi
+zogS72W1IN%=)5JCyOHWoFP7pOFK0L*OAh=i%&VW&4^LF@R;+K)t^S!96?}^+5QBIs
+zjJNTCh)?)4k^<uG<<N(}UuzxBE<H+4OaN293o4tZVnN&1;xZ#Cd5JKUv5chjW(4SH
+zes<xmS{DmT;bS>H^g1&jc>gysM`y^8Rm3qsvkr$9AeWwYpa$b22=yAd1t<<I&`Cmm
+zIHT1yC+IVJS82#IJS`kxr#)9Hh!6Oab#8dR8T~J)uu6jNoER#w4_DCDN<|)Zo%lc@
+zc98A7*+H7e-JSeRD!VrP_pFc(g<_)nV`4}my|LJxwxo1WW}nBNsrlMf$^(J5M;hYJ
+zuP9bwanuPRC;8F%GVzi1GWAi$f*{RDyg8L}SzTrUO1URZHG(riH4=r4SEDM0h5CJ{
+zav#+`zD;tWa=1AGz|bP)(TJJyNK~)3(7o?oPk_h}kxJUD+cmu89DO1B0$Q)VKs>*{
+zaowSEFP+{y?Ob}8&cwfqoy4Pb9IA~VnM3u!trIK$&&0Op#Ql4j>(EW?UNUv#*iH1$
+z^j>+W{afcd`{e&`-A{g}{JnIzYib)!T56IT@YEs{4|`sMpW3c8@UCoIJv`XsAw!XC
+z34|Il<X<2(SEMo@P#Ib=M*k}Mfi%K`v{TIxi5k|l%MKv28bV1O{iJsKVbm9kq)vuE
+z!Q5fx*8pip+n`lzDP9|>$LpW}CIHFC5e*)}00I5{%OL*WZRGzC0?_}-9{#ue?-ug^
+zLE|uv-~6xnSs_2_&CN9{9vyc!Xgtn36_g^wI0C4s0s^;8+p?|mm;Odt3`2ZjwtK;l
+zfd6j)*Fr<W8k_ojJC+mQ;RpN$vN8bd*8lA_+v=3T+EUzdaNW+kTG=8DS1dLzNmz?a
+zK(DtEPiz{>#53>C6Y8(N5?$H0ma;BCF3HCjUs7rpb2Kf*x3Xcj#O8mvs#&33i+McX
+zQpBxD8!O{5Y8D&0*QjD=Yhl9%M0)&_vk}bmN_Ud^BPN;H=U^bn&(csl-pkA+GyY0Z
+zKV7sU_4n;}uR78ouo8O%g*V;79KY?3d>k6%gpcmQsKk&@Vkw9yna_3asGt`0Hmj59
+z%0yiF*`jXhByBI9QsD=+>big5{)BGe&+U2gAARGe3ID)xrid~QN_{I>k}@tzL!Md_
+z&=7>TWciblF@EMC3t4-WX{?!m!G6$M$1S?NzF*2KHMP3Go4=#ZHkeIv{eEd;s-yD#
+z_jU^Ba06TZqvV|Yd;Z_sN%$X=!T+&?#p+OQIHS%!LO`Hx0q_Y0MyGYFNoM{W;&@0@
+zLM^!X4KhdtsET5G<0+|q0oqV&#x58MW~-7LW9Bg}=E$YtNh1#1D^6Mz(V9?2g~I1(
+zoz9Cz=8Hw98zVLwC2AQvp@pBeKyidn6Xu0-1SY1((^Hu*-!HxFUPs)yJ+i`^BC>PC
+zjwd0mygOVK#d2pRC9LxqGc6;Ui>f{YW9Bvb>33bp^NcnZoH~w9(lM5@JiIlfa-6|k
+ziy31UoMN%fvQfhi8^T+=yrP{QEyb-jK~>$A4SZT-N56NYEbpvO&yUme&pWKs3^94D
+zH{oXnUTb3T@H+RgzML*lejx`WAyw*?K7B-I(VJx($2!NXYm%3`=F~TbLv3H<{>D?A
+zJo-FDYdSA-(Y%;4KUP2SpHKAIcv9-ld(UEJE7=TKp|Gryn;72?0LHqAN^fk6%8PCW
+z{g_-t)G5uCIf0I`*F0ZNl)Z>))MaLMpXgqWgj-y;R+@A+AzDjsTqw2Mo9ULKA3c70
+z!7SOkMtZb+MStH>9MnvNV0G;pwSW9HgP+`tg}e{ij0H6Zt5zJ7iw<z{CGhwt*T`R9
+z!Ym@Bvn3>`hEnvye!Xb<H)%Giccni&L%Z4iVx>A@!~#%vIkzowCOvq5I5@$3wt<wY
+z(AfEf9?71%$rnQP;Uew&;gE3vX#wA=c0~r^3UTJr5m=oE4XsLWQL4%z%x}q2Ljw0K
+zAIGMYDVTXmFF>c*w2R$7!$*?}vg4;eDyJ_1=ixJuEp3pUS27W<m@sOm7gPY<tOQ%Y
+z8Fj1Ak<Ym0WA)t~xFnG6g@3us(<&8fZRz02Z>?qq(P^8$_lU!mRChT}ctvZz4p!X^
+zOSp|JOAi~f?UkwH#9k{0smZ7-#=lK6X3OFEMl7%)WIcHb=#ZN$L=aD`#DZKOG4p4r
+zwlQ~XDZ`R-RbF&hZZhu3(67kggsM-F4Y_tI^PH8<D>PMJRcs7NS9ogF+?bZB*fcpJ
+z=LTM4W=N9yepVvTj&Hu~0?*vR1HgtEvf8w%Q;U0^`2@e8{SwgX5d(cQ|1(!|i$km!
+zvY03MK}j`sff;*-%mN~ST>xU$6Bu?*Hm%l@0dk;j@%>}jsgDcQ)Hn*UfuThz9(ww_
+zasV`rSrp_^bp-0sx>i35FzJwA!d6cZ5#5#nr@GcPEjNnFHIrtUYm1^Z$;{d&{hQV9
+z6EfFHaIS}46p^5I-D_EcwwzUUuO}mqRh&T7r9sfw`)G^Q%oHxEs~+XoM?8e*{-&!7
+z7$m$lg9t9KP92<UgCqYbOw_7v)EO?RAtX<lR>82eke608^Q2E%H-xm|oJ8=*SyEo}
+z@&;TQ3K)jgspgKHyGiKVMCz>xmC=H5Fy3!=TP)-R3|&1S-B)!6q50wfLHKM@7Bq6E
+z44CY%G;GY>tC<B-%X`eBMb63jz(<fQ0$dN^eXMc@Hc+W2@UyE&_>`~yh!qv~YdXw!
+zSkquvYNs6k1r7>Eza?Vkkxo6XRS$W7EzL&A`o>=$HXgBp{L(i^$}t`NcnAxzbH8Ht
+z2!;`bhKIh`f<Dk|>1hIFcI5bHI=ueKdzmB9)!z$s-BT4ItyY|NaA_+o=jO%MU5as9
+zc2)aLP>N%u>wlaXTK!p)r?+~)L+0eCGb5{8WIk7K52$nufnQ+m8YF+GQc&{^(zh-$
+z#wyWV*Zh@d!b(WwXqvfhQX)^aoHTBkc;4ossV3&Ut*k>AI|m+{#kh4B!`3*<)EJVj
+zwrxK>99v^k4&Y&`Awm>|exo}NvewV%E+@vOc>5>%H#BK9uaE<wQLfEe781DIoSq&B
+z$<!shY*nTTuY@U$uLh_wv8IWobiE1~q&*qys10OT(e+LrbfM30;l!l7DI~8>2$vje
+zWYM5fKuOTtn96B_2~~!xJPIcXF>E_;yO8AwpJ4)V`Hht#wbO3Ung~@c%%=FX4)q+9
+z99#>VC2!4l`~0WHs9FI$Nz+abUq<F2q0Oe*OxoE=hf9Q2JG9z+0|-dKo<BOm5#DkT
+zY?1Yz%YxB6VD;_H6r<?H{me`<|K!v?35)DDU${(w6oIJBu|eHDz535F$OqUv=-_>#
+zz`Of97})Su=^rGp2S$)7N3rQCj#0%2YO<<Rudy^r6*V=~j)|?KRhiVrth~7{1M^yq
+zv5S^RdZ)A!tQ24S9Um29pN^2Qfd`{r;|otm5ByGIApXhXNz+rV(~+gwj-&8kBA!eF
+z-(a8QVP80R<M<WN{Ntir9}sL3yU@7nfJbDA%ac=M#K{COme6M+tpn2-Rcfj<AYYi}
+zl0swS-3LIx^?Obkl;k&?Hy~f_)b-V9$?fS)sqB~C>R&p>$<#lgXcUj=4H_{oAYiT3
+z44*xDn-$wEzRw7#@6aD)EGO$0{!C5Z^7#yl1o;k0P<Ae=^8Yk}Hl30ur)Cw~W^?Cq
+z8!Ufd0p-qlx!<^U+<}Ksfj?v?WxaW|53?v;(CrfO@<!xiU}vePsaW~G(bNsI)P$#P
+z1#!R@e%~o?Sa-We>hN=aVUQu~eTQ^Xy{z8Ow6tk83<ciVMi==PdkHaM198%vfFEs>
+z4{5xe%(hx)%nD&|e*6sTWH`4W&U!Jae<Xf%va1l3!R~(q@zLmWIy*A)b*by5x3743
+zcnCo(Ia~N4Rav(eVBA&Oyal#{KcM~yE-}&rDe8`bPPF;`8)N#VqKu2^v&7Zvrt&TV
+zqBrZtYlRbFgTOFn;=@jv5}rqlTJI$=pwqxqE7@j1mPM+nf^T@l`&9sS-np{3XS6IL
+zl_-JRrrAVUpi!0HOM8aV`l~=(ChKf!fdnq7L+@(~*F}?Jg@%}v%@6q2?R*)RWLpVn
+zFVIb@+@$8dddszZ8j)(>#U4TnICheJmsw{l|CH<U)MXaa1vWx84|p+i*9$*-a?j7K
+z5^=6T=F0%4#lguHlNFr0A@FD@3Sv3|>?UA{a6?2GNgpZLyzU2UlFu1ZVwl<wWB8B!
+zkcb$F)46a>ALmh_DOs03J^C<PefG<mKW`C}W(h44Dz}tUUP<#FnIYiPAiZ;MiqSnJ
+z(vw08EN3km7$Nax$`gvX$q9TPABdosWw3{(DQ-%t@b)lMB$oIZrCVK(L)(4BMIU%s
+zK>jh1im`E3?9&zvNmg(MuMw&0^Lu$(#CJ*q6DjlKsY-RMJ^8yIY|{SQZ*9~CH|u9L
+z`R78^r=EbbR*_>5?-)I+$6i}G)%mN(`!X72KaV(MNUP7Nv3MS9S|Pe!%N2AeOt5zG
+zVJ;jI4HZ$W->Ai_4X+`9c(~m=@ek*m`ZQbv3ryI-AD#AH=`x$~WeW~M{Js57(K7(v
+ze5`};LG|%C_tmd>bkufMWmAo&B+DT9ZV~h(4jg0>^aeAqL`PEUzJJtI8W1M!bQWpv
+zvN(d}E1@nlYa!L!!A*RN!(Q3F%J?5PvQ0udu?q-T)j3JKV~NL>KRb~w-lWc685uS6
+z=S#aR&B8Sc8>cGJ!!--<lgNB<P5x{t=;07`Mfg_@W<}zz_;d>?kwsJTUUm`Jk?7`H
+z7PrO~xgBrSW2_tTlCq1LH8*!o?pj?qxy8}(=r_;G18POrFh#;buWR0qU24+XUaVZ0
+z?(sXcr@-YqvkCmHr{U2oPogHL{r#3r49TeR<{SJX1pcUqyWPrkYz^X8#QW~?F)R5i
+z>p^!i<;qM8Nf{-fd6!_&V*e_9qP6q(s<--&1Ttj01<CUlJEmns=j(hTfIEjLq{7G;
+zb$V_jf7wT+-|>j0w>bXY7y1W*%Auu&p|XSOH=)V7Bd4fUKh&T1)@cvqhuD-d=?w}O
+zjI%i(f|thk0Go*!d7D%0^ztBfE*V=(ZIN84f5HU}T9?ulmEYzT5usi=DeuI*d|;M~
+zp_=Cx^!4k#=m_qSPBr5EK~E?3J{dWWPH&oCcNepYVqL?nh4D5ynfWip$m*YlZ8r^Z
+zuFEUL-nW!3qjRCLIWPT0x)FDL7>Yt7@8dA?R2kF@WE>ysMY+)lTsgNM#3VbXVGL}F
+z1O(>q>2a+_`6r5Xv$NZAnp=Kgnr3)cL(^=8ypEeOf3q8(HGe@7Tt59;yFl||w|mnO
+zHDxg2G3z8=(6wjj9kbcEY<CqxZC&rni56zJ3N<u6y%)K62XN>@Z0iOd7Gq5GiPS5%
+z*sF1J<#daxDV2Z8H>wxOF<;yKzMeTaSOp_|XkS9Sfn6Mpe9UBi1cS<A0OTcmmH*}D
+za(;+Za-v1=71cEvuPs_*UVL1Rv(5N!6W5h;!|8_kd}7qpxLd7MV(-P0OU{18{+8SJ
+z8r1`(=yoAdE&5-jodr}>TieGG5$O;ZLIIJ60Y>SN4vC?=yE_CWlo(<FX^@ZxL1_s|
+zkq`w$LILRkMUWb#L;PmE_kD@WMc(y2YYl77S*+)O_Bs2^+2`5&{C}_Nx<z;ivaqJB
+zv~;bj?1y4mMm25Y93I!1d-E>EEE$e4j?z&^FM%kNmRtlbEL^dPPgvs9sbK5fGw*r@
+z+!EU@u$T8!nZh?Fdf_qk$VuHk^yVw`h`_#KoS*N%epIIOfQUy_&V}VWDGp3tplMbf
+z5Se1sJUC$7N0F1-9jdV2mmGK{-}fu|Nv;12jDy0<-kf^AmkDnu6<rifu5C-urlXg*
+z2ht@@?+<IftI`}x?FiV&E6#n+PRT}1EZ7G`<+G74VuHSb;w^*>j~TPWOgy1MT68|D
+z=4=50jVbUKdKaQgD`eWGr3I&<zn=23w>^<6uhkjz$YwItY8%Y<irZgehf1~#kp-`9
+zk+wG)Oaw2BO4MBW(N2dI5UT7cy-w2plXSk1yE8>p9{z4-{6g{73<_b*@XJ4Nm3-3z
+z?BW3{aY_ccRjb@W1)i5nLg|7BnWS!B`_Uo9CWaE`Ij327QH?i)9A}4Ug4wmxVVa^b
+z-4+m%-wwOl7cKH7+=x&nrCrbEC)Q$fpg&V83#uEH;C=GNMz`ps@^RxK%T*8%OPnC`
+z{WO~J%nxYJ`x|N%?&i7?;{_8t^jM&=50HlaOQj8fS}_`moH$c;vI<|cruPFnpT8yU
+zS<SnYllwaIX8yW+Uvabc>%rPOCUSd5Zdb(zwk`hqwTQn)*&n)uYsP*F_(~xEWq}C=
+zv30kFmZFwJZ@ELVX3?$dXQh|icO7UrL*_5G=I^xXjImz`ZPp>?g#tf(ej~<j-UyK2
+zK`^DfuATKfO?~?Fw1Sh>KaIU0algsG!IS09;>?MvqGg#c{i+}qY|{P8W~O%#>|gFd
+z<1dr$-oxyRGN17yZo1OwLnzwYs0|;IS_nymNB0IlSzPQ%-r`?T=;_XQ^~&#}b|AB}
+zkNbN5uB?-sUB-T5Q<h%+F4XaoVTX&wB3cvd65F)b9rkyjUKMP#t+sJh)bxhAPK$E9
+z*(8l-SJM~C9(DHV8<lF?DQRET{IEUV=D|-;m8Sxu*{Pl(f;@6^TaRuDZR9gF@NLlL
+z)^#s<Km{SV!y7<XIR}}EZT2A;$*1g0l%EYzzAHeSve8`4{1HS4s%6B_o0ps9G2-5O
+z3+0Z$P{@$U;Dptf576W0ptfEPlPG^UOh|U``?lh~f^or1wGqG_68TYbbLZQ*xSw(Q
+z$*5aFu0k{D)y)d!e(5!Y&wW1<dz#=zMyV*I2a{U{1o>Llg%Uk3)uHB;>VIzGe9_J9
+zaeISkQ<SKLnCL>m!v(9d(0ML^b9fR^sfHFlH?7Mvddt37OuR{|O0{uv)(&-6<87W4
+zyO>s!=cPgP3O&7xxU5<dzCdcGt`Pn0>DlIPw_o3O>6o6Qb?JWs3qw#p3sBc3g$?Dx
+zi(6D+DYgV;GrUis-CL%Qe{nvZnwaVXmbhH(|GFh|Q)k=1uvA$I@1DXI7bKlQ@8D6P
+zS?(*?><>)G49q0wr;NajpxP4W2G)kHl6^=Z>hrNEI4Mwd_$O6$1dXF;Q#hE(-eeW6
+zz03GJF%Wl?HO=_ztv5*zRlcU~{+{k%#N59mgm~eK>P!QZ6E?#Cu^2)+K8m@ySvZ*5
+z|HDT}BkF@3!l(0%75G=1u2hETXEj!^1Z$!)!lyGXlWD!_vqGE$Z)#cUVBqlORW>0^
+zDjyVTxwKHKG|0}j-`;!R-p<Cs1r)PkGkC@4F&QNxfNK~7OpX1UPqRf#l3chP3B%iP
+zv@pGoOxOA?81%1m#>>}qQfBl(?($7pP<+Y8QE#M8SCDq~k<+>Q^Zf@cT_WdX3~BSe
+z+|KK|7OL5Hm5(NFP~j>Ct3*$wi0n0!xl=(C61<AJZt=0$Q{-#XQMAgic3yGtVtlsP
+z&);npS&fT}zK2~7$O16nI?Y__e1^-0UhHO}?(ur6%yW%MSxVdK_TI`aC%R#&$U*@A
+z6TC{35V09(6AG<$Y;kzss!8fDd+kNlsLFf$=;K3^qPW$~d%qoI7C?IYbcphr?U^Mu
+z_S1h75XLbGA2@d#3pb<z;2jf3^M9U*NOe7}s~W@yin5$8S9ImF;#qibp)_=o1??CP
+zpHx|fQAo-j-+vwVPWBcknf!x7Ca~(cFI=V)e|LCD7*btiLG80PKH2+#W|@c`^Foqk
+z@w@KNNlr#RHCq`EUhPvhGYJJV;!^?5{UW~BmNP7h+Y4C|o4tDsQ`aAuZkiu1gsKtH
+zAwgY4xj;7#i+D)+tOl#0eZyNeB|0-lgtNV4r#jhAc{!okI@agT?xqLjwmNk1P9bh_
+z8IvRhJq()>`q&cec@<!+RWJv>mFlH(sy%+RH<=s)8aAPN`SfJdkAQjdv82G5iRdv8
+zh{9wHUZaniSEpslXl^_ODh}mypC?b*9FzLjb~H@3DFSe;<Xeo!)_qiLyl&}7SS<|Z
+z$7zCy0_!`TIqA;pEGvQ}Q#L5vgEQxs@;?En8%V{_mIPY(+Iz?0PuzjwH`E-`gYkl+
+z3tk>D(A-K3t3eOTB(m~I6C;(-lKAvit(70k`%@+O*Ztdz;}|_TS~B?Tpmi=QKC^m_
+z2YpEaT3iiz*;T~ap1yiA)a<v=fFY!0J-iVq`wP`c1ZpO`<cbuDGhrAL8vc7A(cwt_
+zr?p!7s$6XzIL~qe>`dKMwu`^UhIUeltNQ1Yjo=q@<rZq>bI@&3zH?rVUg=IxLy-ni
+zyxDu%-Fr{H6owTjZU2O5>nDb=q&Jz_TjeSq%!2m40x&U6w~GQ({quPL73IsJS;f`$
+zsuhioqCBj(gJ>2hoo)Gou7(WP*p<K-`aZAKt~Xi?a1bd?%iJW1bA)kHsy(*!YJEQ2
+z*hpMA!`U$l=XYdX0B($A7pgY5MI>X)f=Y=!=k!&1K?EYY%jJ~X&DnK{^saPQK<1BJ
+z_A`_{%ZozcB(3w$z^To^6d|XuT@=X~wtW!+{4ID@N{AB~J6AL5vuY>JwvWCNFKsKh
+zd}@>q@_WV#QZ&UJ0#?X(pXR!oyXOEG3rqzHbCzGLONDb042i$})fM@XF)uSP(DHUc
+z^&{|$*xe{cs?Gp8=B%RY3L7#$ve$?TWh>MZdxF1zH1v}1z+$Ov#G7?%D)bBCyDe*%
+zSeKSpETC2V1){II>@UwJi>4uBN+iAx+82E~gb|Cr&8E^i&)A!uv-g?jzH99wU}8+#
+z$nh>yvb;TwZmS@7LrvuCu_d<XRXDa!Gbq)^KZ=aXEKRuN=9gL9?Mk<b;N%X$QnmGQ
+z!V(i6UaA6ExRK|9+&X&jon3ln+qY~Y<2$sg*CvI#gr%5d=Sr)~V@J_H&}#}rvJu;9
+z7n?X(V{fv`RfNCXCemNOq5D9lFDfMdz6kpFZz0=x2bR%vw;?<uEp2zxnrU|#uEedQ
+zjU4>0-WxFNI&C7%sWuTL%YU!l|I1{|->=dlOeHOCtUO#zkS3ESO8LHV4hTdQL5EdV
+zuWD33fFPH}HPrW^s$Qn1Xgp&AT6<-He{{4%eIu3rN=iK|9mURdKXfB&Q?qGok%!cs
+ze53UP{Z!TO-Y@q2;;k2avA3`lm4OoN4@S*k=UA)7H;qZ`d8`XaYFCv?Ba+uGW@r5v
+z&&{nf(24WSBOhc7!qF^@0cz;XcUynNaj6w2349;s!K{<Bk=yM?{Nl4a^NS$e+uz^`
+z!P!$mDtYg?@RC{Hv6$5r$?<vjxL+J<*%{k!@nP4o{5CB^O@Mk3FxV@<SX%@_RRJfd
+z#wvDU$s5d78d}}|{=|ZpyXuBKZex`dhZhE#(mX$ySv^73yIoE5R%5S{C{tH(VOKl)
+z5Fy55wK@x@+TP9+lH8G*t6s*au<-}USPYXcPnU7IpQA~SKE={V(dh(GaHCFaxsG?X
+z-Il-FOv1tSbFo<8Ot+Oz^e#rk6E!JzwK#_=`jH`$2r9xkqXdo5`n0`Q!>KVqs5yS{
+z7VubS`2OzT^5#1~6Tt^RTvt9-<G;BCZ;iY#7l?@(s93mtfI~e75G@Pvyo8}War;6r
+zP>J|D2F>y~>2;jeF>g`hx5l%B3H=aLExQihuYngzlnBTYOTHJQMzl>kwqN5JYs)Ej
+zblA@ntkUS~xi+}y6|(81helS}Q~&VB3<aT~$d{<J&7H_if0FXVa@xV`K`}#=OYP|<
+zff9%nYDA;3kQC9msk%+tNK)gL?Wi^)!D$<z)a{Y$k>7qyV|S3Y=><^1wh%msQM?fz
+z<58MX(=|PSUKCF#)dbhR<COJ<7gs9#+F-ENRZlYPNn3F`pQo5{W2w^<?o1T+EfG&K
+z`%0T1AXfB_DG~%z?O$AHv`hspw0*m7(;;EKgX$aRM6hET@{Q(eu*|jnELP$9DH~6p
+z{@0u(+u4B}wKL&(=^pJ*ukFVO3V)sA*YX*8O<g}TfY*e>%D&xgCD?$aR0qen+wpp6
+zst}vX18!Be96TD??j1HsHTUx(a&@F?=gT`Q$oJFFyrh^;zgz!(NlAHGn0cJy@us=w
+zNhC#l5G;H}+>49Nsh12=ZPO2r*2OBQe5kpb&1?*PIBFitK8}FUfb~S-#hKfF0o#&d
+z#3aPkB$9scYku&kA6{0xHnBV#&Wei5J>5T-XX-gUXEPo+9b7WL=*XESc(3BshL`aj
+zXp}QIp*40}oWJt*l043e8_5;<!2`Mh0}VYS?Br>H5PI5c)U&IEw5dF(4zjX0y_lk9
+zAp@!mK<uj$Y-|fNS9xMeCQ>>WUqHo)-jop=DoK>&n<uy#XsU4uc6tQ*^!eDWy_p?!
+z4v0cmeEFJ8NQLcr#}2y=4Cew^NlLXYUfIiBA?X%*iOi;;>o>kAD=^qIE7qis&_*4~
+z6q^EF$D@R~3_xseCG>Ikb6Gfofb$g|75PPyyZN&<ARv=9zalALN(F$>tiRxqovo_k
+zO|HA|sgy#B<32gyU9x^&)H$1jvw@qp+1b(eGAb)O%O!&pyX@^nQd^9BQ4{(F8<}|A
+zhF&)xus<tn!{(iZmRcBkfs}lTjp2X}SPKhQY*bgU&2Y)(#+Ue8-enYi)1rO3k~Bgb
+zsM>QhtoXOOhic=8#Xtt5&slLia3c*a?dIeczyTbC#>FTfiLST57nc3@Y#v_Eg#VUv
+zT8cKH#f3=1PNj!Oroz_MAR*pow%Y0*6YCYmUy^7`^r|j23Q~^*TW#cU7CHf0eAD_0
+zEWEVddxFgQ7=!nEBQ|ibaScslvhuUk^*%b#QUNrEB{3PG@uTxNwW}Bs4$nS9wc(~O
+zG7Iq>aMsYkcr!9#A;HNsJrwTDYkK8ikdj{M;N$sN6BqJ<8~z>T20{J8Z2rRUuH7~3
+z=tgS`AgxbBOMg87UT4L<NLb1*yjVIU4>wge`*Y=01Dvk><aFJQ?2huuuCkqUCh{~$
+z-0grkKUa(H@3zgD9vn~N&0HDe-a`aGjVd(;-MALdsn}<#s1V5IKnxa{nZgIaD1YE7
+z!6+5!E{kwMJoAb0(&f}8MsAN?8(5FI!2iCg$cDO4kwcXXAaF~<LgMM;VJKk?`O+$d
+z8N(eW6&np})C3c4vBWJ|Xj-&_@KU^2R`{CHWr-<tDT!fd5lC2$&rCBd2W<GpMZGyH
+z=57|+Pn}P>)^{Iu+<RlA`GGS?pt2|y{yb%#H1bWxg5!ZW>n6fuVX4%}>?3czOGR$0
+zpp*wp>bsFFSV`V;r_m+TZns$ZprIi`OUMhe^cLE$2O+pP3nP!YB$ry}2THx2QJs3<
+za1;>d-AggCarrQ>&Z!d@;mW+!q6eXhb&`GbzUDSxpl8AJ#Cm#tuc)_xh(2NV=5XMs
+zrf_ozRYO$NkC=pKFX5OH8v1>0i9Z$ec`~Mf+_jQ68spn(CJwclDhEEkH2Qw;${J<X
+zqU7Wf_d3kohDBPUMl{y1l2awc-BQ}NsIqSi3-oDx1yHajUG$UJib1R`9N&KQ+QNGd
+z47D88;mHhtNeA7%xT>$clv__nUjn5jA0wCLEnu1j;v!0vB>Ri6m9`;R{JMS%^)4FC
+zU0Z44+u$I$w=Bj|iu4DT5h~sS`C*zbmX?@-crY}E+hy>}2~C0Nn(EKk@5^qO4@l@!
+z6O0lr%tzGC`D^)8xU3FnMZVm0kX1sBWhaQyzVoXFWwr%Ny?=2M{5s#5i7fTu3gEkG
+zc{(Pr$v=;`Y#&`y*J}#M9ux>0?xu!`$9cUKm#Bdd_&S#LPTS?ZPV6<oj?$TfFXi^d
+z)%H0W@kZ{7hp+-A*%sGsgIh1wwo5cw*${t-j0HT>zN6>W6JTS~-LfjL{mB=b(KMk3
+z2HjBSlJeyUVqDd=Mt!=hpYsvby2GL&3~zm;0{^nZJq+4vb?5HH4wufvr}IX42sHeK
+zm@x?HN$8TsTavXs)tLDFJtY9b)y~Tl@7z4^I8oUQq4JckH@~CVQ;FoK(+e0XAM>1O
+z(ei}h?)JQp>)d=6ng-BZF1Z5hsAKW@mXq+hU?r8I(*%`tnIIOXw7V6ZK(T9RFJJe@
+zZS!aC+p)Gf2Ujc=a6hx4!A1Th%YH!Lb^xpI<Vt$m*C~?=DQ%@%azgK4)CA2i>!Eu`
+zmJO{9rw){B1Ql18d%F%da+Tbu1()?o(zT7StYqK6_w`e+fjXq5L^y<n=SigFvwX0$
+zwE+2zs!zmtFVr#up}!ErzRMUWA+)m^i2GGL4ssZH0hJhq7zG0Zfek{TK`E=rp_<1<
+zL1|({K_NigwT=f^N?nXiR#BQmK~_RaQB6ui{Spe|G4-Em5^eAny%F2v5g+1XX+Vf-
+z*MHN1#S~?wrPS2f!P5Vl3bh4o@&-c08S%M!EY&6=m6NL#ht+SNAPzHo8;&CsBLrIA
+z!vW!+im=4Da6V<Qda~vA<|SZ9#GU*FVt|Y+Zyd%$g0pl^g_4|1ZdY_USr3uC8c|h2
+zGBXZCp6IOPf8puq#4Hj1+<ytVofvbURJwEruZ<ni1Oo(Z1<9j73<AJ8l*BD8om>(0
+z09QA6H4oFj59c2wR~{~>jUoDzDdKz}5#onYPJRwa`SUO)Pd4)?(ENBaFVLJr6Kvz=
+zhTtXqbx09C1z~~iZt;g^9_2nCZ{};-b4dQJbv8HsWHXPVg^@(*!@xycp#R?a|L!+`
+zY5w))JWV`Gls(=}shH0#r*;~>_+-P5Qc978+QUd>J%`fyn{*TsiG-dWMiJXNgwBaT
+zJ=wgYFt+1ACW)XwtNx)Q9tA2LPoB&DkL16P)ERWQlY4%Y`-5aM9mZ{eKPUgI!~J3Z
+zkMd5A_p&v?V-o-6TUa8BndiX?ooviev<A`@|1b<i&QSWFX(}gmkFpt%;EuyE5Id&(
+z|G{{i6g>(DKw=*bBVOW|=zps9=Yl|-R5@yJe*BPzN}a0mUsLn{4LfjB_oxpv(mwq#
+zSY*%E{iB)sNvWfzg-B!R!|+x(Q|b@>{-~cFvdDHA{F<lcJ%<6}$$dZiwkFaU?=bFa
+zpP})0CE^sHypsY)7jz?E`aFz%hf@Xqvxxg7UF2lqqf3jAA02`FXC^*lb@)k*qtmU(
+zMaqYP>2sFGA5QGiIWy#3?P2JIpPKg6ncI^)dvqe`_|N=8<f&QDnteN&{Aei{IhS-8
+z_ED!NKgZ0{Ns*()vE!$-Bkoj@bJUnmY8-u-L6+GLgCglHjejY+Da&6%jAW5dLNq7@
+Mi07c5C&+LA2gVWY(f|Me
+
+diff --git a/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties b/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties
+deleted file mode 100644
+index d4081da476..0000000000
+--- a/ac_cloud-shopping/web/gradle/wrapper/gradle-wrapper.properties
++++ /dev/null
+@@ -1,7 +0,0 @@
+-distributionBase=GRADLE_USER_HOME
+-distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+-networkTimeout=10000
+-validateDistributionUrl=true
+-zipStoreBase=GRADLE_USER_HOME
+-zipStorePath=wrapper/dists
+diff --git a/ac_cloud-shopping/web/gradlew b/ac_cloud-shopping/web/gradlew
+deleted file mode 100755
+index 23d15a9367..0000000000
+--- a/ac_cloud-shopping/web/gradlew
++++ /dev/null
+@@ -1,251 +0,0 @@
+-#!/bin/sh
+-
+-#
+-# Copyright © 2015-2021 the original authors.
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      https://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-# SPDX-License-Identifier: Apache-2.0
+-#
+-
+-##############################################################################
+-#
+-#   Gradle start up script for POSIX generated by Gradle.
+-#
+-#   Important for running:
+-#
+-#   (1) You need a POSIX-compliant shell to run this script. If your /bin/sh is
+-#       noncompliant, but you have some other compliant shell such as ksh or
+-#       bash, then to run this script, type that shell name before the whole
+-#       command line, like:
+-#
+-#           ksh Gradle
+-#
+-#       Busybox and similar reduced shells will NOT work, because this script
+-#       requires all of these POSIX shell features:
+-#         * functions;
+-#         * expansions «$var», «${var}», «${var:-default}», «${var+SET}»,
+-#           «${var#prefix}», «${var%suffix}», and «$( cmd )»;
+-#         * compound commands having a testable exit status, especially «case»;
+-#         * various built-in commands including «command», «set», and «ulimit».
+-#
+-#   Important for patching:
+-#
+-#   (2) This script targets any POSIX shell, so it avoids extensions provided
+-#       by Bash, Ksh, etc; in particular arrays are avoided.
+-#
+-#       The "traditional" practice of packing multiple parameters into a
+-#       space-separated string is a well documented source of bugs and security
+-#       problems, so this is (mostly) avoided, by progressively accumulating
+-#       options in "$@", and eventually passing that to Java.
+-#
+-#       Where the inherited environment variables (DEFAULT_JVM_OPTS, JAVA_OPTS,
+-#       and GRADLE_OPTS) rely on word-splitting, this is performed explicitly;
+-#       see the in-line comments for details.
+-#
+-#       There are tweaks for specific operating systems such as AIX, CygWin,
+-#       Darwin, MinGW, and NonStop.
+-#
+-#   (3) This script is generated from the Groovy template
+-#       https://github.com/gradle/gradle/blob/HEAD/platforms/jvm/plugins-application/src/main/resources/org/gradle/api/internal/plugins/unixStartScript.txt
+-#       within the Gradle project.
+-#
+-#       You can find Gradle at https://github.com/gradle/gradle/.
+-#
+-##############################################################################
+-
+-# Attempt to set APP_HOME
+-
+-# Resolve links: $0 may be a link
+-app_path=$0
+-
+-# Need this for daisy-chained symlinks.
+-while
+-    APP_HOME=${app_path%"${app_path##*/}"}  # leaves a trailing /; empty if no leading path
+-    [ -h "$app_path" ]
+-do
+-    ls=$( ls -ld "$app_path" )
+-    link=${ls#*' -> '}
+-    case $link in             #(
+-      /*)   app_path=$link ;; #(
+-      *)    app_path=$APP_HOME$link ;;
+-    esac
+-done
+-
+-# This is normally unused
+-# shellcheck disable=SC2034
+-APP_BASE_NAME=${0##*/}
+-# Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
+-APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
+-
+-# Use the maximum available, or set MAX_FD != -1 to use that value.
+-MAX_FD=maximum
+-
+-warn () {
+-    echo "$*"
+-} >&2
+-
+-die () {
+-    echo
+-    echo "$*"
+-    echo
+-    exit 1
+-} >&2
+-
+-# OS specific support (must be 'true' or 'false').
+-cygwin=false
+-msys=false
+-darwin=false
+-nonstop=false
+-case "$( uname )" in                #(
+-  CYGWIN* )         cygwin=true  ;; #(
+-  Darwin* )         darwin=true  ;; #(
+-  MSYS* | MINGW* )  msys=true    ;; #(
+-  NONSTOP* )        nonstop=true ;;
+-esac
+-
+-CLASSPATH="\\\"\\\""
+-
+-
+-# Determine the Java command to use to start the JVM.
+-if [ -n "$JAVA_HOME" ] ; then
+-    if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
+-        # IBM's JDK on AIX uses strange locations for the executables
+-        JAVACMD=$JAVA_HOME/jre/sh/java
+-    else
+-        JAVACMD=$JAVA_HOME/bin/java
+-    fi
+-    if [ ! -x "$JAVACMD" ] ; then
+-        die "ERROR: JAVA_HOME is set to an invalid directory: $JAVA_HOME
+-
+-Please set the JAVA_HOME variable in your environment to match the
+-location of your Java installation."
+-    fi
+-else
+-    JAVACMD=java
+-    if ! command -v java >/dev/null 2>&1
+-    then
+-        die "ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+-
+-Please set the JAVA_HOME variable in your environment to match the
+-location of your Java installation."
+-    fi
+-fi
+-
+-# Increase the maximum file descriptors if we can.
+-if ! "$cygwin" && ! "$darwin" && ! "$nonstop" ; then
+-    case $MAX_FD in #(
+-      max*)
+-        # In POSIX sh, ulimit -H is undefined. That's why the result is checked to see if it worked.
+-        # shellcheck disable=SC2039,SC3045
+-        MAX_FD=$( ulimit -H -n ) ||
+-            warn "Could not query maximum file descriptor limit"
+-    esac
+-    case $MAX_FD in  #(
+-      '' | soft) :;; #(
+-      *)
+-        # In POSIX sh, ulimit -n is undefined. That's why the result is checked to see if it worked.
+-        # shellcheck disable=SC2039,SC3045
+-        ulimit -n "$MAX_FD" ||
+-            warn "Could not set maximum file descriptor limit to $MAX_FD"
+-    esac
+-fi
+-
+-# Collect all arguments for the java command, stacking in reverse order:
+-#   * args from the command line
+-#   * the main class name
+-#   * -classpath
+-#   * -D...appname settings
+-#   * --module-path (only if needed)
+-#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and GRADLE_OPTS environment variables.
+-
+-# For Cygwin or MSYS, switch paths to Windows format before running java
+-if "$cygwin" || "$msys" ; then
+-    APP_HOME=$( cygpath --path --mixed "$APP_HOME" )
+-    CLASSPATH=$( cygpath --path --mixed "$CLASSPATH" )
+-
+-    JAVACMD=$( cygpath --unix "$JAVACMD" )
+-
+-    # Now convert the arguments - kludge to limit ourselves to /bin/sh
+-    for arg do
+-        if
+-            case $arg in                                #(
+-              -*)   false ;;                            # don't mess with options #(
+-              /?*)  t=${arg#/} t=/${t%%/*}              # looks like a POSIX filepath
+-                    [ -e "$t" ] ;;                      #(
+-              *)    false ;;
+-            esac
+-        then
+-            arg=$( cygpath --path --ignore --mixed "$arg" )
+-        fi
+-        # Roll the args list around exactly as many times as the number of
+-        # args, so each arg winds up back in the position where it started, but
+-        # possibly modified.
+-        #
+-        # NB: a `for` loop captures its iteration list before it begins, so
+-        # changing the positional parameters here affects neither the number of
+-        # iterations, nor the values presented in `arg`.
+-        shift                   # remove old arg
+-        set -- "$@" "$arg"      # push replacement arg
+-    done
+-fi
+-
+-
+-# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+-DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
+-
+-# Collect all arguments for the java command:
+-#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and optsEnvironmentVar are not allowed to contain shell fragments,
+-#     and any embedded shellness will be escaped.
+-#   * For example: A user cannot expect ${Hostname} to be expanded, as it is an environment variable and will be
+-#     treated as '${Hostname}' itself on the command line.
+-
+-set -- \
+-        "-Dorg.gradle.appname=$APP_BASE_NAME" \
+-        -classpath "$CLASSPATH" \
+-        -jar "$APP_HOME/gradle/wrapper/gradle-wrapper.jar" \
+-        "$@"
+-
+-# Stop when "xargs" is not available.
+-if ! command -v xargs >/dev/null 2>&1
+-then
+-    die "xargs is not available"
+-fi
+-
+-# Use "xargs" to parse quoted args.
+-#
+-# With -n1 it outputs one arg per line, with the quotes and backslashes removed.
+-#
+-# In Bash we could simply go:
+-#
+-#   readarray ARGS < <( xargs -n1 <<<"$var" ) &&
+-#   set -- "${ARGS[@]}" "$@"
+-#
+-# but POSIX shell has neither arrays nor command substitution, so instead we
+-# post-process each arg (as a line of input to sed) to backslash-escape any
+-# character that might be a shell metacharacter, then use eval to reverse
+-# that process (while maintaining the separation between arguments), and wrap
+-# the whole thing up as a single "set" statement.
+-#
+-# This will of course break if any of these variables contains a newline or
+-# an unmatched quote.
+-#
+-
+-eval "set -- $(
+-        printf '%s\n' "$DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS" |
+-        xargs -n1 |
+-        sed ' s~[^-[:alnum:]+,./:=@_]~\\&~g; ' |
+-        tr '\n' ' '
+-    )" '"$@"'
+-
+-exec "$JAVACMD" "$@"
+diff --git a/ac_cloud-shopping/web/gradlew.bat b/ac_cloud-shopping/web/gradlew.bat
+deleted file mode 100644
+index 5eed7ee845..0000000000
+--- a/ac_cloud-shopping/web/gradlew.bat
++++ /dev/null
+@@ -1,94 +0,0 @@
+-@rem
+-@rem Copyright 2015 the original author or authors.
+-@rem
+-@rem Licensed under the Apache License, Version 2.0 (the "License");
+-@rem you may not use this file except in compliance with the License.
+-@rem You may obtain a copy of the License at
+-@rem
+-@rem      https://www.apache.org/licenses/LICENSE-2.0
+-@rem
+-@rem Unless required by applicable law or agreed to in writing, software
+-@rem distributed under the License is distributed on an "AS IS" BASIS,
+-@rem WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-@rem See the License for the specific language governing permissions and
+-@rem limitations under the License.
+-@rem
+-@rem SPDX-License-Identifier: Apache-2.0
+-@rem
+-
+-@if "%DEBUG%"=="" @echo off
+-@rem ##########################################################################
+-@rem
+-@rem  Gradle startup script for Windows
+-@rem
+-@rem ##########################################################################
+-
+-@rem Set local scope for the variables with windows NT shell
+-if "%OS%"=="Windows_NT" setlocal
+-
+-set DIRNAME=%~dp0
+-if "%DIRNAME%"=="" set DIRNAME=.
+-@rem This is normally unused
+-set APP_BASE_NAME=%~n0
+-set APP_HOME=%DIRNAME%
+-
+-@rem Resolve any "." and ".." in APP_HOME to make it shorter.
+-for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
+-
+-@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+-set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
+-
+-@rem Find java.exe
+-if defined JAVA_HOME goto findJavaFromJavaHome
+-
+-set JAVA_EXE=java.exe
+-%JAVA_EXE% -version >NUL 2>&1
+-if %ERRORLEVEL% equ 0 goto execute
+-
+-echo. 1>&2
+-echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH. 1>&2
+-echo. 1>&2
+-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
+-echo location of your Java installation. 1>&2
+-
+-goto fail
+-
+-:findJavaFromJavaHome
+-set JAVA_HOME=%JAVA_HOME:"=%
+-set JAVA_EXE=%JAVA_HOME%/bin/java.exe
+-
+-if exist "%JAVA_EXE%" goto execute
+-
+-echo. 1>&2
+-echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
+-echo. 1>&2
+-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
+-echo location of your Java installation. 1>&2
+-
+-goto fail
+-
+-:execute
+-@rem Setup the command line
+-
+-set CLASSPATH=
+-
+-
+-@rem Execute Gradle
+-"%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -classpath "%CLASSPATH%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %*
+-
+-:end
+-@rem End local scope for the variables with windows NT shell
+-if %ERRORLEVEL% equ 0 goto mainEnd
+-
+-:fail
+-rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
+-rem the _cmd.exe /c_ return code!
+-set EXIT_CODE=%ERRORLEVEL%
+-if %EXIT_CODE% equ 0 set EXIT_CODE=1
+-if not ""=="%GRADLE_EXIT_CONSOLE%" exit %EXIT_CODE%
+-exit /b %EXIT_CODE%
+-
+-:mainEnd
+-if "%OS%"=="Windows_NT" endlocal
+-
+-:omega
+diff --git a/ac_cloud-shopping/web/settings.gradle.kts b/ac_cloud-shopping/web/settings.gradle.kts
+deleted file mode 100644
+index 9fa9ffe6b6..0000000000
+--- a/ac_cloud-shopping/web/settings.gradle.kts
++++ /dev/null
+@@ -1,51 +0,0 @@
+-// #876 wasm root of Cloud Shopping: ships alone from this directory (see ../build.json::web).
+-// The shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite
+-// (module fleet-ui); the version catalog is that root's, so Kotlin/CMP are pinned once.
+-pluginManagement {
+-    repositories {
+-        google()
+-        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+-        gradlePluginPortal()
+-        mavenCentral()
+-    }
+-}
+-
+-dependencyResolutionManagement {
+-    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+-    repositories {
+-        google()
+-        maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+-        mavenCentral()
+-        // Kotlin/Wasm toolchain downloads. Declared HERE because PREFER_SETTINGS ignores the
+-        // repositories the Kotlin plugin adds to the project, which left Node unresolvable.
+-        ivy {
+-            name = "Node.js distributions"
+-            url = uri("https://nodejs.org/dist")
+-            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+-            metadataSources { artifact() }
+-            content { includeModule("org.nodejs", "node") }
+-        }
+-        ivy {
+-            name = "Yarn distributions"
+-            url = uri("https://github.com/yarnpkg/yarn/releases/download")
+-            patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+-            metadataSources { artifact() }
+-            content { includeModule("com.yarnpkg", "yarn") }
+-        }
+-        ivy {
+-            name = "Binaryen distributions"
+-            url = uri("https://github.com/WebAssembly/binaryen/releases/download")
+-            patternLayout { artifact("version_[revision]/[module]-version_[revision]-[classifier].[ext]") }
+-            metadataSources { artifact() }
+-            content { includeModule("com.github.webassembly", "binaryen") }
+-        }
+-    }
+-    versionCatalogs {
+-        create("libs") {
+-            from(files("../../ab_cloud-libs-shared/web/gradle/libs.versions.toml"))
+-        }
+-    }
+-}
+-
+-rootProject.name = "cloud-shopping-web"
+-includeBuild("../../ab_cloud-libs-shared/web")
+diff --git a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt b/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt
+deleted file mode 100644
+index fffb81b562..0000000000
+--- a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/GenericIcons.kt
++++ /dev/null
+@@ -1,55 +0,0 @@
+-package com.diegonmarcos.cloudshopping.web
+-
+-import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.PathFillType
+-import androidx.compose.ui.graphics.SolidColor
+-import androidx.compose.ui.graphics.vector.ImageVector
+-import androidx.compose.ui.graphics.vector.addPathNodes
+-import androidx.compose.ui.unit.dp
+-
+-/**
+- * The glyphs of the island (ui.sections[].icon in build.json), plain path data so the page needs no
+- * icon artifact. The Android shell maps the same names to its own icons; these shapes are the same
+- * idea, picked by keyword, not a pixel copy.
+- */
+-internal object GenericIcons {
+-    private fun glyph(name: String, path: String): ImageVector =
+-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+-            .addPath(addPathNodes(path), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black))
+-            .build()
+-
+-    private val home = glyph("home", "M12,3L2,12h3v8h6v-6h2v6h6v-8h3z")
+-    private val gear = glyph(
+-        "gear",
+-        "M19,12a7,7 0 1,1 -14,0a7,7 0 1,1 14,0zM15.5,12a3.5,3.5 0 1,0 -7,0a3.5,3.5 0 1,0 7,0z" +
+-            "M11,1h2v3h-2zM11,20h2v3h-2zM1,11h3v2H1zM20,11h3v2h-3z",
+-    )
+-    private val search = glyph(
+-        "search",
+-        "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z",
+-    )
+-    private val star = glyph("star", "M12,2l3.1,6.3 6.9,1 -5,4.9 1.2,6.8L12,17.8 5.8,21l1.2,-6.8 -5,-4.9 6.9,-1z")
+-    private val person = glyph("person", "M12,4a4,4 0 1,1 0,8a4,4 0 1,1 0,-8zM4,20c0,-4 4,-6 8,-6s8,2 8,6z")
+-    private val doc = glyph("doc", "M6,2h8l6,6v14H6zM14,3.5V9h5.5z")
+-    private val bubble = glyph("bubble", "M4,4h16v12H8l-4,4z")
+-    private val clock = glyph(
+-        "clock",
+-        "M12,2a10,10 0 1,0 0,20a10,10 0 1,0 0,-20zM11,6h2v6l4,2 -1,1.7 -5,-3z",
+-    )
+-    private val tile = glyph("tile", "M5,5h14v14H5zM8,8v8h8V8z")
+-
+-    fun of(name: String): ImageVector {
+-        val n = name.lowercase()
+-        return when {
+-            "home" in n -> home
+-            "config" in n || "setting" in n || "tools" in n -> gear
+-            "search" in n -> search
+-            "star" in n || "favo" in n -> star
+-            "person" in n || "profile" in n || "contact" in n || n.endsWith("me") || "id" == n || "ids" == n -> person
+-            "folder" in n || "storage" in n || "document" in n || "pages" in n || "writer" in n || "vault" in n || "vcards" in n -> doc
+-            "chat" in n || "sms" in n || "assistant" in n || "send" in n || "agent" in n -> bubble
+-            "history" in n || "recent" in n || "agenda" in n || "event" in n || "task" in n || "timeline" in n -> clock
+-            else -> tile
+-        }
+-    }
+-}
+diff --git a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt b/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt
+deleted file mode 100644
+index 118e386daf..0000000000
+--- a/ac_cloud-shopping/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudshopping/web/Main.kt
++++ /dev/null
+@@ -1,117 +0,0 @@
+-package com.diegonmarcos.cloudshopping.web
+-
+-import androidx.compose.foundation.layout.Arrangement
+-import androidx.compose.foundation.layout.Box
+-import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+-import androidx.compose.foundation.layout.padding
+-import androidx.compose.material3.MaterialTheme
+-import androidx.compose.material3.Text
+-import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.LaunchedEffect
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+-import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+-import androidx.compose.ui.ExperimentalComposeUiApi
+-import androidx.compose.ui.Modifier
+-import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+-import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.window.ComposeViewport
+-import com.diegonmarcos.cloudshopping.web.generated.Res
+-import com.diegonmarcos.superapp.bottomnav.BottomNavHost
+-import com.diegonmarcos.superapp.bottomnav.NavDecl
+-import com.diegonmarcos.superapp.bottomnav.NavSection
+-import com.diegonmarcos.superapp.bottomnav.PageTabs
+-import com.diegonmarcos.superapp.bottomnav.islandEntries
+-import com.diegonmarcos.fleet.web.FleetWebTheme
+-import com.diegonmarcos.superapp.uikit.KitEmptyState
+-import com.diegonmarcos.superapp.uikit.KitCard
+-import com.diegonmarcos.superapp.uikit.KitPalette
+-import com.diegonmarcos.superapp.uikit.KitSectionHeader
+-import com.diegonmarcos.superapp.uikit.LocalKitPalette
+-import kotlinx.browser.document
+-import kotlinx.serialization.json.Json
+-import kotlinx.serialization.json.contentOrNull
+-import kotlinx.serialization.json.jsonObject
+-import kotlinx.serialization.json.jsonPrimitive
+-
+-// The palette is the web page's own declaration; the kit holds no colour literal.
+-private val NavPalette = KitPalette(
+-    surface = Color(0xFF14181D), surfaceSelected = Color(0xFF1E252D),
+-    textPrimary = Color(0xFFE8EAED), textSecondary = Color(0xFF9AA0A6),
+-    accent = Color(0xFF7CC4FF), hairline = Color(0xFF2A3038), tileInk = Color(0xFF0B0D10),
+-)
+-
+-@OptIn(ExperimentalComposeUiApi::class)
+-fun main() {
+-    ComposeViewport(document.body!!) {
+-        FleetWebTheme(NavPalette) {
+-            NavScreen()
+-        }
+-    }
+-}
+-
+-/** build.json::ui as the page's build copied it (cloud-shopping-nav.json), turned into the one NavDecl the Android shell reads. */
+-private fun parseNav(text: String): NavDecl {
+-    val ui = Json.parseToJsonElement(text).jsonObject
+-    return NavDecl.parse(
+-        sections = ui["sections"].toString(),
+-        bottomNav = ui["bottom_nav"].toString(),
+-        defaultSection = ui["default_section"]?.jsonPrimitive?.contentOrNull ?: "",
+-    )
+-}
+-
+-@Composable
+-private fun NavScreen() {
+-    var nav by remember { mutableStateOf<NavDecl?>(null) }
+-    LaunchedEffect(Unit) {
+-        nav = parseNav(Res.readBytes("files/cloud-shopping-nav.json").decodeToString())
+-    }
+-    val decl = nav
+-    if (decl == null) {
+-        Box(Modifier.fillMaxSize().padding(12.dp)) { KitEmptyState(null, "Loading Cloud Shopping…") }
+-    } else {
+-        NavShell(decl)
+-    }
+-}
+-
+-/** The island of the fleet (libs:bottomnav, the one the Android app draws) over the section's page. */
+-@Composable
+-private fun NavShell(decl: NavDecl) {
+-    var selected by remember { mutableStateOf(decl.default()?.id) }
+-    var page by remember(selected) { mutableStateOf<String?>(null) }
+-    val entries = decl.islandEntries { rememberVectorPainter(GenericIcons.of(it)) }
+-    BottomNavHost(entries = entries, selectedId = selected, onSelect = { selected = it.id }) {
+-        val section = decl.section(selected)
+-        val pageId = page ?: section?.pages?.firstOrNull()?.id
+-        Column(Modifier.fillMaxSize()) {
+-            if (section != null && section.pages.size > 1) {
+-                PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
+-            }
+-            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
+-                if (section != null && section.id == decl.default()?.id && section.pages.isNotEmpty()) DeclaredPage(section)
+-                else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
+-            }
+-        }
+-    }
+-}
+-
+-/** The default section's page: what the app DECLARES (build.json::ui), one card per declared page, labelled sample data; the page bodies live in the Android app. */
+-@Composable
+-private fun DeclaredPage(section: NavSection) {
+-    val p = LocalKitPalette.current
+-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-        item { KitSectionHeader(section.label, "${section.pages.size} declared pages · sample data") }
+-        items(section.pages, key = { it.id }) { pg ->
+-            KitCard {
+-                Text(pg.label, color = p.textPrimary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+-                Text("${pg.id} · opens in the Android app", color = p.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+-            }
+-        }
+-    }
+-}
+diff --git a/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html b/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html
+deleted file mode 100644
+index b135740865..0000000000
+--- a/ac_cloud-shopping/web/src/wasmJsMain/resources/index.html
++++ /dev/null
+@@ -1,13 +0,0 @@
+-<!doctype html>
+-<html lang="en">
+-<head>
+-  <meta charset="UTF-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-  <title>Cloud Shopping</title>
+-  <style>
+-    html, body { margin: 0; height: 100%; background: #0b0d10; color: #e8eaed; overflow: hidden; }
+-  </style>
+-  <script src="cloud-shopping.js"></script>
+-</head>
+-<body></body>
+-</html>
