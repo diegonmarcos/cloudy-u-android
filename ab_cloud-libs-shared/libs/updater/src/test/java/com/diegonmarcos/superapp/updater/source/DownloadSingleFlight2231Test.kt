@@ -4,15 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.io.IOException
+import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 /**
  * #2231: "cloud-drive could not update ... the source file does not exist (.part)". Two passes on one target: the first renamed
  * the .part into place, the second's finish() then copied a .part that was gone. finish() now tolerates a completed target and
- * says plainly when nothing exists; toFile is single-flight per target and returns an already finished artifact untouched.
+ * says plainly when nothing exists; toFile is single-flight per target.
  */
 class DownloadSingleFlight2231Test {
     private fun tmp(): File = java.nio.file.Files.createTempDirectory("dl2231").toFile().apply { deleteOnExit() }
@@ -41,16 +43,29 @@ class DownloadSingleFlight2231Test {
         assertTrue(target.isFile && !part.exists())
     }
 
-    @Test fun aSecondPassOnAFinishedTargetNeverTouchesTheNetwork() {
-        val d = tmp()
-        val target = File(d, "e.apk").apply { writeBytes(ByteArray(64)) }
-        val pool = Executors.newFixedThreadPool(4)
-        val go = CountDownLatch(1)
-        val results = (1..4).map {
-            pool.submit<Long> { go.await(); Download.toFile("http://127.0.0.1:1/never", target, expectedBytes = 64) }
+    @Test fun concurrentPassesOnOneTargetAllSucceedWithTheSameBytes() {
+        val body = ByteArray(300_000) { (it % 251).toByte() }
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/a") { ex ->
+            ex.sendResponseHeaders(200, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
         }
-        go.countDown()
-        results.forEach { assertEquals(64L, it.get()) }
-        pool.shutdown()
+        server.start()
+        try {
+            val target = File(tmp(), "e.apk")
+            val pool = Executors.newFixedThreadPool(4)
+            val go = CountDownLatch(1)
+            val url = "http://127.0.0.1:${server.address.port}/a"
+            val results = (1..4).map {
+                pool.submit<Long> { go.await(); Download.toFile(url, target, expectedBytes = body.size.toLong()) }
+            }
+            go.countDown()
+            results.forEach { assertEquals(body.size.toLong(), it.get()) }
+            pool.shutdown()
+            assertTrue(body.contentEquals(target.readBytes()))
+            assertTrue(!File(target.parentFile, "e.apk.part").exists())
+        } finally {
+            server.stop(0)
+        }
     }
 }

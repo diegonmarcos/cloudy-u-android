@@ -108,7 +108,8 @@ object Download {
         // #2231 SINGLE-FLIGHT PER TARGET. The release source names its file per app, so the check worker, the install worker and
         // a batch pass can all land on ONE target/.part. The first renamed the .part into place, the second then reached
         // finish() with the .part gone and copyTo threw "source file does not exist" (the alert "cloud-drive could not update
-        // after 4 tries"). One pass at a time per target; the second sees the finished file and returns it.
+        // after 4 tries"). One pass at a time per target; the second then runs its own full pass (size alone never proves a file good,
+        // so no short-circuit on an existing target; the caller's digest check decides).
         val lock = locks.computeIfAbsent(target.absoluteFile.path) { Any() }
         synchronized(lock) {
             return toFileLocked(url, target, headers, expectedBytes, shouldCancel, onProgress)
@@ -126,11 +127,6 @@ object Download {
         onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
     ): Long {
         val part = File(target.parentFile, target.name + ".part")
-        // #2231 a concurrent pass already completed this exact artifact: nothing left to download.
-        if (expectedBytes > 0 && !part.exists() && target.isFile && target.length() == expectedBytes) {
-            onProgress?.invoke(expectedBytes, expectedBytes)
-            return expectedBytes
-        }
 
         // A .part longer than the artifact is not a prefix of it — it is a
         // leftover from a DIFFERENT build that happened to use this filename
