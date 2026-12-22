@@ -58,12 +58,13 @@ object NetDecl {
         val tls = root["tls"] as? JsonObject ?: JsonObject(emptyMap())
         val dns = root["dns_layers"] as? JsonObject ?: JsonObject(emptyMap())
         val edge = tls["edge"] as? JsonObject
+        val edgeFile = edge?.s("file").orEmpty()
         return Decl(
             Sso(sso.s("source"), sso.list("policy").map(::fact), sso.list("protocols").map(::entry), sso.list("factors").map(::entry), sso.list("tools").map(::entry),
                 sso.list("products").map(::entry), sso.list("redis").map(::entry)),
             Tls(tls.list("issuers").map { Issuer(it.s("scope"), it.s("issuer"), it.s("file"), it.i("line"), it.s("applies")) },
                 listOf("ssl_mode" to "Cloudflare SSL mode", "min_tls" to "minimum TLS version", "always_https" to "always use HTTPS").mapNotNull { (k, l) ->
-                    edge?.s(k)?.takeIf { it.isNotBlank() }?.let { Fact(l, it, edge.s("file")) }
+                    edge?.s(k)?.takeIf { it.isNotBlank() }?.let { Fact(l, it, edgeFile) }
                 }, (tls["hsts"] as? JsonObject)?.b("declared") == true),
             dns.list("public").map(::layer), dns.list("private").map(::layer),
         )
