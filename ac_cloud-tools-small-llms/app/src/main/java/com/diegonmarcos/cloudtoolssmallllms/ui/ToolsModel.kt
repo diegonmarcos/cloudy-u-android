@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudtoolssmallllms.Decl
 import com.diegonmarcos.cloudtoolssmallllms.core.OpenRouterChat
+import com.diegonmarcos.cloudtoolssmallllms.core.GatewayFirstHttp
 import com.diegonmarcos.cloudtoolssmallllms.core.TaskRegistry
 import com.diegonmarcos.cloudtoolssmallllms.core.TokenVault
 import com.diegonmarcos.cloudtoolssmallllms.core.MlCatalogue
@@ -62,6 +63,8 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
     private val vault = TokenVault(SecretPrefs(context))
     private val account = AccountStatus(context)
     val catalogue = Catalogue(context, UrlHttp, cfg.openRouter.timeoutMs)
+    /** #2217 A5 the OpenRouter doors (chat, decisions, key) through the C3 ML Routing gateway first; the token is the old road's. */
+    private val doors = GatewayFirstHttp(UrlHttp, BuildConfig.ML_ROUTING_URL, cfg.gateway, cfg.openRouter)
 
     var section by mutableStateOf(Decl.nav.default()?.id ?: Decl.nav.bottomNav.firstOrNull().orEmpty())
     /** The open page of the section (a second-row tab); null = the section's first. */
@@ -75,6 +78,9 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
     var tokenSet by mutableStateOf(false)
         private set
     var keyStatus by mutableStateOf<String?>(null)
+        private set
+    /** #2217 A5 which road answered the last key test: [GatewayFirstHttp.GATEWAY] or [GatewayFirstHttp.OPENROUTER]; null before one. */
+    var keyRoute by mutableStateOf<String?>(null)
         private set
     var accountState by mutableStateOf<AccountStatus.State?>(null)
         private set
@@ -416,10 +422,14 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
         tokenSet = vault.isSet
     }
 
-    /** Settings' Test: GET the key endpoint with the stored token; spends nothing. */
+    /**
+     * Settings' Test: GET the key endpoint; spends nothing. #2217 A5 the gateway's key first (no token sent), the stored
+     * token only when the gateway falls through.
+     */
     fun testToken(ok: (OpenRouterChat.KeyInfo) -> Unit) {
         scope.launch {
-            val info = withContext(Dispatchers.IO) { OpenRouterChat.keyInfo(UrlHttp, cfg.openRouter.keyUrl, vault.token(), cfg.openRouter.timeoutMs) }
+            val (info, route) = withContext(Dispatchers.IO) { OpenRouterChat.keyInfo(doors, cfg.openRouter.keyUrl, vault.token(), cfg.openRouter.timeoutMs) to doors.lastRoute }
+            keyRoute = route
             ok(info)
         }
     }

@@ -10,6 +10,9 @@ import com.diegonmarcos.superapp.decisions.Http
  *
  * [routerChoice] is Settings' router (auto, jev or a chat router id); [jevListed] what the last
  * read of the decision catalogue said (null = not read yet, which tries Jev in auto).
+ *
+ * #2217 A5 [http] is the app's [GatewayFirstHttp]: chat and decisions go to the C3 ML Routing gateway first (no token
+ * needed), the Settings token is the old road's key on a fall-through.
  */
 class ToolsFlow(
     private val cfg: ToolsConfig,
@@ -80,7 +83,7 @@ class ToolsFlow(
     fun send(request: String, forcedTask: String? = null, params: Map<String, String> = emptyMap()): Turn {
         val text = request.trim()
         if (text.isEmpty()) return Turn.Failed(request, "nothing to do", "", 0.0)
-        if (token().isNullOrBlank()) return Turn.Failed(request, OpenRouterChat.NO_TOKEN, "", 0.0)
+        if (token().isNullOrBlank() && OpenRouterChat.needsToken(http)) return Turn.Failed(request, OpenRouterChat.NO_TOKEN, "", 0.0)
         val d = if (forcedTask != null) Router.forced(cfg, registry(), forcedTask, params) else route(text)
         return when (d) {
             is RouterDecision.Clarify -> Turn.Clarify(text, d)

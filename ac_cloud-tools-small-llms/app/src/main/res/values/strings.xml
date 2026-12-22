@@ -199,6 +199,8 @@
     <string name="settings_test">Test</string>
     <string name="settings_remove">Remove</string>
     <string name="settings_token_note">Kept in EncryptedSharedPreferences under an Android Keystore key; only its last four characters are ever shown, and it is never logged.</string>
+    <string name="settings_token_gateway">Calls go to the fleet\'s C3 ML Routing gateway first (it holds the key, the budgets and the ledger); this token is used only when the gateway is off, over its budget or unreachable.</string>
+    <string name="settings_test_route">Answered by %1$s</string>
     <string name="settings_test_ok">Works · %1$s · used %2$s</string>
     <string name="settings_test_failed">Test failed: %1$s</string>
     <string name="settings_saved">Saved</string>

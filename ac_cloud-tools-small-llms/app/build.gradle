@@ -105,6 +105,8 @@ android {
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""
         buildConfigField "String", "FLEET_OLLAMA_URL",   "\"${fleetMeshUrl('ollama')}\""
         buildConfigField "String", "EMBED_API_URL",      "\"${fleetMeshUrl('embeddings-api')}\""
+        // #2217 A5 the C3 ML Routing gateway (chat, decisions, key test first through it; build.json::tools.c3ml).
+        buildConfigField "String", "ML_ROUTING_URL",     "\"${fleetMeshUrl('c3-ml-routing-api')}\""
         buildConfigField "String", "LOG_SINK_URL",       "\"${logSinkUrl}\""
         buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
         buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""

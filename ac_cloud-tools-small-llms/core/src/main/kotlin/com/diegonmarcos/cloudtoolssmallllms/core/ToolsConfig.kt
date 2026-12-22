@@ -4,13 +4,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * build.json::tools, parsed and validated: the OpenRouter doors, the router, the typical call the
+ * build.json::tools, parsed and validated: the OpenRouter doors, the C3 ML Routing gateway in front of them, the router, the typical call the
  * estimates are priced at, the parameters a task may take and the tasks themselves. Every task,
  * prompt, model and URL the app uses is here; nothing is spelled in Kotlin. [parse] throws on a
  * declaration that would route to nothing or render a prompt with a hole in it.
  */
 data class ToolsConfig(
     val openRouter: OpenRouter,
+    val gateway: Gateway,
     val router: Router,
     val typicalIn: Int,
     val typicalOut: Int,
@@ -19,6 +20,15 @@ data class ToolsConfig(
 ) {
     data class OpenRouter(
         val chatUrl: String, val decisionsUrl: String, val decisionModelsUrl: String, val keyUrl: String, val timeoutMs: Int,
+    )
+
+    /**
+     * #2217 A5 build.json::tools.c3ml: the gateway paths that serve the chat, decisions and key doors (the base address is
+     * the build's mesh URL of c3-ml-routing-api), the declared gateway service id and the typed errors after which the
+     * old road (OpenRouter with the Settings token) may answer. See [GatewayFirstHttp].
+     */
+    data class Gateway(
+        val service: String, val chatPath: String, val decisionsPath: String, val keyPath: String, val fallThrough: Set<String>,
     )
 
     data class Router(
@@ -50,6 +60,9 @@ data class ToolsConfig(
         const val JEV = "jev"
         const val NONE = "none"
         private val ID = Regex("[a-z0-9_]+")
+        private val SERVICE = Regex("[a-z0-9]+(-[a-z0-9]+)*")
+        /** Refusals about the request itself: the old road must never answer them (it would bypass the gateway's rule). */
+        val NEVER_FALL_THROUGH = setOf("blocked_pii", "blocked_media", "model_not_allowed", "bad_request", "unknown_service")
         private val PLACEHOLDER = Regex("\\{([a-z0-9_]+)\\}")
 
         fun parse(json: String): ToolsConfig {
@@ -59,6 +72,13 @@ data class ToolsConfig(
                 https(or, "chat_url"), https(or, "decisions_url"), https(or, "decision_models_url"), https(or, "key_url"), or.getInt("timeout_ms"),
             )
             require(open.timeoutMs > 0) { "openrouter.timeout_ms must be > 0" }
+            val g = o.getJSONObject("c3ml")
+            val gateway = Gateway(
+                g.getString("service"), path(g, "chat_path"), path(g, "decisions_path"), path(g, "key_path"), strings(g.getJSONArray("fall_through")).toSet(),
+            )
+            require(SERVICE.matches(gateway.service)) { "c3ml.service '${gateway.service}' is not a gateway service id" }
+            require(gateway.fallThrough.isNotEmpty()) { "c3ml.fall_through is empty" }
+            require(gateway.fallThrough.none { it in NEVER_FALL_THROUGH }) { "c3ml.fall_through may not let the old road bypass ${NEVER_FALL_THROUGH.intersect(gateway.fallThrough)}" }
             val r = o.getJSONObject("router")
             val router = Router(
                 r.getString("default"), r.getString("jev_model"), r.getDouble("jev_price_in"), r.getString("chat_default"),
@@ -83,7 +103,7 @@ data class ToolsConfig(
             require(tasks.isNotEmpty()) { "no tasks" }
             val ids = tasks.map { it.id }
             require(ids.size == ids.toSet().size) { "a task id repeats: $ids" }
-            return ToolsConfig(open, router, typicalIn, typicalOut, params, tasks)
+            return ToolsConfig(open, gateway, router, typicalIn, typicalOut, params, tasks)
         }
 
         private fun param(id: String, p: JSONObject): Param {
@@ -112,6 +132,8 @@ data class ToolsConfig(
             require(holes == task.params.toSet()) { "$id: the prompt's placeholders $holes are not its params ${task.params}" }
             return task
         }
+
+        private fun path(o: JSONObject, k: String): String = o.getString(k).also { require(it.startsWith("/v1/")) { "c3ml.$k is not a gateway /v1/ path" } }
 
         private fun https(o: JSONObject, k: String): String = o.getString(k).also { require(it.startsWith("https://")) { "openrouter.$k is not https" } }
 

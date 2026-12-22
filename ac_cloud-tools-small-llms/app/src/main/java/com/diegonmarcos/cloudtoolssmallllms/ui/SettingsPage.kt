@@ -80,13 +80,15 @@ fun SettingsPage(model: ToolsModel) {
                     }
                     Chip(stringResource(R.string.settings_test), tag = Tags.TOKEN_TEST) {
                         model.testToken { k ->
-                            note = if (k.ok) ctx.getString(R.string.settings_test_ok, k.label ?: "—", Costs.usd(k.usage))
-                            else ctx.getString(R.string.settings_test_failed, k.error ?: "")
+                            note = (if (k.ok) ctx.getString(R.string.settings_test_ok, k.label ?: "—", Costs.usd(k.usage))
+                            else ctx.getString(R.string.settings_test_failed, k.error ?: "")) +
+                                model.keyRoute?.let { " · " + ctx.getString(R.string.settings_test_route, it) }.orEmpty()
                         }
                     }
                     if (model.tokenSet) Chip(stringResource(R.string.settings_remove)) { model.removeToken(); note = null }
                 }
                 note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary) }
+                Text(stringResource(R.string.settings_token_gateway), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.settings_token_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

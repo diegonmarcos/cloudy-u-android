@@ -249,6 +249,14 @@
       "key_url": "https://openrouter.ai/api/v1/key",
       "timeout_ms": 30000
     },
+    "c3ml": {
+      "_doc": "#2217 A5 the C3 ML Routing gateway (c3-ml-routing-api, base address = the build's mesh URL, BuildConfig.ML_ROUTING_URL) in front of the chat, decisions and key doors above: keyless, attributed to the declared gateway service, which holds the key, the budgets, the redaction and the ledger. The Settings token is the old road's key, used only after a transport failure, one of fall_through or an untyped 5xx (kept until the owner's phone check, A7). decision_models_url stays the public catalogue read (no key).",
+      "service": "small-llms",
+      "chat_path": "/v1/chat/completions",
+      "decisions_path": "/v1/decisions",
+      "key_path": "/v1/key",
+      "fall_through": ["switched_off", "over_budget", "lane_busy", "no_key", "auth_unavailable", "no_kek"]
+    },
     "router": {
       "_doc": "The router reads a request and names a task, its parameters and a confidence. auto = Jev (jev_model on the Decisions API: one choice question over the tasks + none, one choice question per parameter, calibrated probabilities) while decision_models_url lists it, else the default chat router. Verified 2026-10-13: typesafe/jev-1.13 is listed there and its endpoints API shows a live TypeSafe endpoint ($0.042/1M input, output free); typesafe/jev-router is a chat auto-router with no endpoints and no price, so it is not used. The chat routers are B1 Decisions rows of the shared catalogue that support response_format; they answer one JSON object {task, confidence, params}. Below threshold (or a confident none) the app asks a one-line question and offers the top candidates (P >= candidate_min_p) as chips.",
       "default": "auto",
