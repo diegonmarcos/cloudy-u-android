@@ -11,6 +11,7 @@ import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.ai.AiBackend
 import com.diegonmarcos.superapp.ai.AiConfig
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
+import com.diegonmarcos.superapp.ai.AiC3mlBackend
 import com.diegonmarcos.superapp.ai.AiOpenRouterBackend
 import com.diegonmarcos.superapp.ai.AiPublicFetch
 import com.diegonmarcos.superapp.ai.AiTokenSource
@@ -71,15 +72,21 @@ class EngineService : Service() {
         if (r.code in 200..299) GatewayState.parse(r.body) else GatewayState.DOWN
     }.getOrDefault(GatewayState.DOWN)
 
+    /** The C3 ML Routing gateway's /health (short timeout); null when its address is not declared. */
+    private fun c3mlUp(): Boolean? {
+        if (BuildConfig.ML_ROUTING_URL.isBlank()) return null
+        return runCatching { AiUrlHttp.get(BuildConfig.ML_ROUTING_URL.trimEnd('/') + "/health", emptyMap(), HEALTH_TIMEOUT_MS).code in 200..299 }.getOrDefault(false)
+    }
+
     private fun providerRows(): List<String> {
         val hasKey = runCatching { key().value != null }.getOrNull()
         val snap = runCatching { orStore.get() }.getOrNull()
-        return (EngineProviders.rows(gateway(), catalogue, hasKey, snap != null, cfg.defaultModel) + EngineProviders.local(specialistInfos())).map { it.encode() }
+        return (EngineProviders.rows(gateway(), catalogue, hasKey, snap != null, cfg.defaultModel) + EngineProviders.c3ml(c3mlUp(), cfg.defaultModel) + EngineProviders.local(specialistInfos())).map { it.encode() }
     }
 
     private fun modelRows(provider: String): List<String> {
         val rows = when (provider) {
-            EngineProviders.OPENROUTER -> EngineModels.openRouter(runCatching { orStore.get()?.models }.getOrNull().orEmpty())
+            EngineProviders.OPENROUTER, EngineProviders.C3ML -> EngineModels.openRouter(runCatching { orStore.get()?.models }.getOrNull().orEmpty())
             EngineProviders.CLAUDE_CLI -> EngineModels.claude(runCatching { orStore.get()?.models }.getOrNull().orEmpty(), catalogue)
             EngineProviders.GATEWAY -> {
                 val gw = gateway()
@@ -90,9 +97,14 @@ class EngineService : Service() {
         return rows.map { it.encode() }
     }
 
-    private fun backend(provider: String): AiBackend =
-        if (provider == EngineProviders.OPENROUTER) AiOpenRouterBackend(cfg, app.getString(R.string.app_name), AiTokenSource { key() })
-        else AiGatewayBackend(cfg, BuildConfig.AI_GATEWAY_URL)
+    private fun openRouter(): AiBackend = AiOpenRouterBackend(cfg, app.getString(R.string.app_name), AiTokenSource { key() })
+
+    private fun backend(provider: String): AiBackend = when (provider) {
+        EngineProviders.OPENROUTER -> openRouter()
+        // #2217 A5 the gateway first, the direct road only when it falls through (until A7).
+        EngineProviders.C3ML -> AiC3mlBackend(cfg, BuildConfig.ML_ROUTING_URL, EngineProviders.C3ML_SERVICE, openRouter())
+        else -> AiGatewayBackend(cfg, BuildConfig.AI_GATEWAY_URL)
+    }
 
     private val binder = object : IAiEngine.Stub() {
         override fun version(): Int = AiEngine.VERSION

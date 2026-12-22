@@ -5,6 +5,7 @@ import com.diegonmarcos.superapp.ai.AiAttachments
 import com.diegonmarcos.superapp.ai.AiImageFlow
 import com.diegonmarcos.superapp.ai.AiMedia
 import com.diegonmarcos.superapp.ai.AiModelTabs
+import com.diegonmarcos.superapp.ai.AiC3mlBackend
 import com.diegonmarcos.superapp.ai.AiOpenRouterBackend
 import com.diegonmarcos.superapp.ai.AiTokenSource
 import com.diegonmarcos.superapp.ai.AiChatState
@@ -76,12 +77,14 @@ object SiAi {
      * Image in / image out and vision (assets/ai/model-tabs.json::image_flow): a message with an image, or an ask for one, goes to OpenRouter's chat
      * completions with the key read per send from the private store (the SuperApp's accountdata secret door, [OpenRouterKey]); the model is the picked one
      * when it draws, else the Image tab's. Everything else stays on the gateway.
+     * #2217 A5 it goes through the C3 ML Routing gateway first (service si-engine, no key here, media allowed and logged
+     * there); the direct OpenRouter road answers only when the gateway falls through (off, over budget, keyless), until A7.
      */
     private fun media(app: Context, cfg: AiConfig): AiMedia {
         val tabs = AiModelTabs.load(app)
         val key = OpenRouterKey.source(app)
         return AiMedia(
-            AiOpenRouterBackend(cfg, app.getString(R.string.app_name), AiTokenSource { key() }),
+            AiC3mlBackend(cfg, BuildConfig.ML_ROUTING_URL, com.diegonmarcos.cloudsuperintel.engine.EngineProviders.C3ML_SERVICE, AiOpenRouterBackend(cfg, app.getString(R.string.app_name), AiTokenSource { key() })),
             AiImageFlow(tabs), AiAttachments.imageStore(app), tabs.imageFlow.modalities,
         )
     }

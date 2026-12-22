@@ -96,7 +96,7 @@ class EngineCoreTest {
 
     @Test fun providersReflectTheRealState() {
         val rows = EngineProviders.rows(GatewayState.parse(health), cat, true, true, "openrouter/auto").associateBy { it.id }
-        assertEquals(listOf("gateway", "claude-cli", "openrouter"), EngineProviders.IDS)
+        assertEquals(listOf("gateway", "claude-cli", "openrouter", "c3ml"), EngineProviders.IDS)   // #2217 A5 c3ml
         assertEquals(AiEngine.HEALTH_UP, rows["gateway"]!!.health)
         assertTrue(rows["gateway"]!!.detail.contains("hermes") && rows["gateway"]!!.detail.contains("extra") && !rows["gateway"]!!.detail.contains("claude-cli"))
         assertEquals(AiEngine.HEALTH_DOWN, rows["claude-cli"]!!.health)   // the gateway answers but reports claude-cli unavailable
@@ -232,4 +232,23 @@ class EngineCoreTest {
         u.record("gateway", "m", 1, 1, null)
         assertEquals(1, JSONObject(u.summary()).getJSONArray("days").length())
     }
+
+    /** #2217 A5 c3ml chats like OpenRouter (no agent, no gateway headers), and its row and the local row read right. */
+    @Test fun c3mlIsOpenRouterThroughTheGateway() {
+        val (p, why) = EngineRequest.parse("""{"id":"r1","provider":"c3ml","model":"openai/gpt-4o-mini","mode":"x","messages":[{"role":"user","content":"hi"}],"headers":{"X-Opt":"1"}}""")
+        assertEquals("", why)
+        val ai = EngineRequest.toAi(p!!)
+        assertEquals(null, ai.agent)
+        assertTrue(ai.headers.isEmpty())
+        assertEquals("openai/gpt-4o-mini", ai.model)
+        val row = EngineProviders.c3ml(true, "m")
+        assertEquals("c3ml", row.id); assertEquals(AiEngine.KIND_OPENROUTER, row.kind); assertEquals(AiEngine.HEALTH_UP, row.health)
+        assertEquals(AiEngine.HEALTH_DOWN, EngineProviders.c3ml(false, "m").health)
+        assertEquals(AiEngine.HEALTH_UNKNOWN, EngineProviders.c3ml(null, "m").health)
+        val local = EngineProviders.local(listOf(AiEngine.SpecialistInfo("lang-detect", "Language", "tiny", "nlp/lang-detect", "ready"), AiEngine.SpecialistInfo("e5-small", "E5", "lite", "nlp/embed", "not_installed")))
+        assertEquals(AiEngine.KIND_LOCAL, local.kind); assertEquals(AiEngine.HEALTH_UP, local.health)
+        assertTrue(local.detail, local.detail.startsWith("1 of 2 ready: lang-detect"))
+        assertEquals(AiEngine.HEALTH_DOWN, EngineProviders.local(emptyList()).health)
+    }
+
 }

@@ -45,7 +45,7 @@ object EngineRequest {
             h.keys().forEach { k -> if (k.lowercase() !in FORBIDDEN && k.none { it.code < 0x21 || it == ':' }) hdr[k] = h.optString(k) }
         }
         return Parsed(id, provider, o.optString("mode").trim(), o.optString("model").trim().ifEmpty { null }, msgs,
-            o.optString("effort").trim(), if (provider == EngineProviders.OPENROUTER) emptyMap() else hdr) to ""
+            o.optString("effort").trim(), if (provider == EngineProviders.OPENROUTER || provider == EngineProviders.C3ML) emptyMap() else hdr) to ""
     }
 
     /**
@@ -55,7 +55,7 @@ object EngineRequest {
      */
     fun toAi(p: Parsed, claudeMode: String = EngineProviders.CLAUDE_MODE_DEFAULT): AiRequest {
         val mode = if (p.provider == EngineProviders.CLAUDE_CLI) claudeMode else p.mode
-        val agent = if (p.provider == EngineProviders.OPENROUTER || mode.isEmpty()) null else AiAgent(mode, mode, "", mode) { it }
+        val agent = if (p.provider == EngineProviders.OPENROUTER || p.provider == EngineProviders.C3ML || mode.isEmpty()) null else AiAgent(mode, mode, "", mode) { it }
         return AiRequest(p.model, emptyList(), agent = agent, wire = p.wire, stream = true, effort = p.effort, headers = p.headers)
     }
 }
@@ -88,8 +88,11 @@ object EngineProviders {
     const val CLAUDE_CLI = AiEngine.KIND_CLAUDE_CLI
     const val CLAUDE_MODE_DEFAULT = "claude-cli"
 
-    /** The provider ids this engine runs. The `local` kind of the contract is not served yet: no on-device backend is bound here. */
-    val IDS = listOf(GATEWAY, CLAUDE_CLI, OPENROUTER)
+    /**
+     * The provider ids this engine chats with: #2217 A5 adds `c3ml` (OpenRouter through the C3 ML Routing gateway). The
+     * `local` row is the specialists (route(), not chat): there is no local chat model.
+     */
+    val IDS = listOf(GATEWAY, CLAUDE_CLI, OPENROUTER, C3ML)
 
     /** The mode of the catalogue's Claude agent (the one the gateway runs through the claude CLI). */
     fun claudeMode(cat: AgentCatalogue.Catalogue?): String =
@@ -102,6 +105,20 @@ object EngineProviders {
      * [openRouterKey] is only whether the Account holds a key, never the key.
      */
     const val LOCAL = AiEngine.KIND_LOCAL
+
+    /** #2217 A5 the C3 ML Routing gateway's chat (OpenRouter behind the fleet's key, budgets and ledger). */
+    const val C3ML = "c3ml"
+    /** Cloud SI's declared service at the gateway (build.json runtime.gateway.services). */
+    const val C3ML_SERVICE = "si-engine"
+
+    /**
+     * The `c3ml` provider row, kind openrouter (same models, same slugs): up when the gateway's /health answers, down
+     * when it does not (the openrouter row is then the road; the c3ml backend falls back to it by itself), unknown when
+     * not asked. No key on this side: the gateway holds it.
+     */
+    fun c3ml(up: Boolean?, orDefault: String): AiEngine.ProviderInfo = AiEngine.ProviderInfo(C3ML, "C3 ML Routing (OpenRouter via the fleet)", AiEngine.KIND_OPENROUTER,
+        when (up) { true -> AiEngine.HEALTH_UP; false -> AiEngine.HEALTH_DOWN; null -> AiEngine.HEALTH_UNKNOWN }, orDefault,
+        "OpenRouter through the C3 ML Routing gateway (mesh): the fleet's key, budgets and ledger; direct OpenRouter answers when it falls through")
 
     /**
      * #2217 A3 the `local` provider row: the specialists on this phone (IPC only). Up when at least one answers now
