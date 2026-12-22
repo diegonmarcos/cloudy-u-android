@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ac_cloud-contacts, ac_cloud-news, ac_cloud-tasks, ac_cloud-wallet]
+        app: [ac_cloud-contacts, ac_cloud-news, ac_cloud-tasks, ac_cloud-wallet, ac_cloud-wiki]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
