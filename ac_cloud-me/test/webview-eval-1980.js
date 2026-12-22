@@ -19,9 +19,11 @@ const COUNT = `(() => { const im = [...document.images]; return JSON.stringify({
   placeholders: im.filter(i => i.getAttribute('data-fb') === 'done').length,
   videoAsImg: im.filter(i => /\\.(mp4|webm|mov)(\\?|$)/i.test(i.currentSrc || i.src)).length,
   scrollHeight: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) }); })()`;
-const SCROLL = `(async () => { const sc = () => [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY));
-  const h = () => Math.max(document.body.scrollHeight, ...sc().map(e => e.scrollHeight));
-  /* the page WebView of the walk is only ~280 px tall (run 51176940188: ih=280): a 400 px step skipped a whole 200 px post between two frames, so the step is 80% of the viewport */ const STEP = Math.max(60, Math.floor(window.innerHeight * 0.8)); for (let y = 0; y < Math.min(h(), 120000); y += STEP) { window.scrollTo(0, y); sc().forEach(e => { e.scrollTop = y; }); await new Promise(r => setTimeout(r, 120)); }
+const SCROLL = `(async () => { let scs = [], scAt = -1; const sc = (n) => { if (n - scAt >= 8 || scAt < 0) { scs = [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); scAt = n; } return scs; };
+  const h = (n) => Math.max(document.body.scrollHeight, ...sc(n).map(e => e.scrollHeight));
+  /* the page WebView of the walk is only ~280 px tall (run 51176940188: ih=280): a 400 px step skipped a whole 200 px post between two frames, so the step is 80% of the viewport; the scroller list is rebuilt every 8 steps, not every step (a computed-style pass over the whole DOM per step made the 240 s evaluation time out, run 51180437935) */
+  const STEP = Math.max(60, Math.floor(window.innerHeight * 0.8)); let n = 0;
+  for (let y = 0; y < Math.min(h(n), 120000); y += STEP, n++) { window.scrollTo(0, y); sc(n).forEach(e => { e.scrollTop = y; }); await new Promise(r => setTimeout(r, 120)); }
   /* #1980 (2026-12-09) horizontal rows (story strips, carousels) too: a lazy image off to the side loads only when its row is swiped */
   const hx = () => [...document.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowX));
   for (const e of hx()) { e.scrollIntoView({ block: 'center' }); for (let x = 0; x < Math.min(e.scrollWidth, 60000); x += 300) { e.scrollLeft = x; await new Promise(r => setTimeout(r, 80)); } }
