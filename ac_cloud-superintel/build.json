@@ -765,6 +765,24 @@
         "survives_update": true
       },
       {
+        "id": "specialists-experts",
+        "label": "Specialists list",
+        "path": "files/specialists-experts.json",
+        "what": "#2217 the C3 ML Routing gateway's last GET /v1/experts answer (Models > Specialists Lite and Tiny).",
+        "refetch_cost": "One small mesh call to the gateway.",
+        "invalidation": "Replaced on every live answer; kept while the gateway does not answer.",
+        "survives_update": true
+      },
+      {
+        "id": "specialists",
+        "label": "Specialists on this phone",
+        "path": "files/specialists",
+        "what": "#2217 the local specialists: the gateway's device bundle (rules of the built-in ones) and the installed model files, one folder per specialist.",
+        "refetch_cost": "The bundle is a small mesh call; a model file is a download of up to the storage quota (500 MB by default).",
+        "invalidation": "Kept until the specialist is removed; a file is replaced only after its sha256 matched.",
+        "survives_update": true
+      },
+      {
         "id": "notebooks",
         "label": "Notebooks",
         "path": "files/notebooks.json",
