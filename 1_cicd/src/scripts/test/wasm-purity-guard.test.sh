@@ -48,7 +48,7 @@ d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
 json.dump(d, open(p, "w"), indent=2)
 PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
-    mkdir -p "$T/$LIB2/src"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"
+    mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
     printf 'package fix\n// a comment may name android.util.Log and java.io.File and BuildConfig freely\nval s = "R.string.x android.os"\nfun main() {}\n' \
@@ -73,10 +73,11 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "the unbroken synthetic fleet passes, prose naming android.* included ($(tail -1 <<<"$out"))"
 else fail "the unbroken synthetic fleet is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
 
-mutate "an android import in a lib's commonMain"  "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import android.util.Log\nimport androidx.compose.ui.Modifier')" "W1 $KT"
+mutate "an android import in a lib's commonMain"  "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import android.os.PowerManager\nimport androidx.compose.ui.Modifier')" "W1 $KT"
+mutate "a fully qualified shim name in commonMain (only an import is a T2 name)" "$KT" "s+='\nval l = android.util.Log.d(\"a\", \"b\")\n'" "W1 $KT"
 mutate "an androidx.fragment import"              "$KT" "s=s.replace('import androidx.compose.ui.Modifier','import androidx.fragment.app.Fragment\nimport androidx.compose.ui.Modifier')" "androidx.(activity|fragment|core|lifecycle|navigation|appcompat)"
 mutate "an android import in bottomnav's commonMain" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import android.os.PowerManager\nimport androidx.compose.ui.Modifier')" "W1 $KT2"
-mutate "a resource id in bottomnav's commonMain"  "$KT2" "s+='\nval r = R.dimen.bottom_nav_pill_inset\n'" "R.<resource>"
+mutate "the framework's R in bottomnav's commonMain (only the lib's own R is generated)" "$KT2" "s+='\nval r = android.R.string.ok\n'" "R.<resource>"
 mutate "bottomnav's commonMain lines go DOWN"     "$KT2" "s=s.replace('internal const val TAG_CONTENT = \"bottomnav_content\"\n','')" "W2 bottomnav"
 mutate "java.io.File in commonMain"               "$KT" "s+='\nval f = java.io.File(\"x\")\n'" "java.io.File"
 mutate "org.json in commonMain"                   "$KT" "s+='\nval j = org.json.JSONObject()\n'" "org.json"
@@ -85,6 +86,30 @@ mutate "a resource id in commonMain"              "$KT" "s+='\nval r = R.string.
 mutate "android in the wasm web root"             "ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt" "s+='\nval c: android.content.Context? = null\n'" "W1 ac_cloud-fix/web"
 mutate "commonMain lines go DOWN"                 "$KT" "s=s.replace('const val DIALOG_DISMISS: String = \"kit:dialog:dismiss\"\n','')" "W2 ui-kit"
 mutate "commonMain lines go UP unrecorded"        "$KT" "s+='\nval extra = 1\n'" "raise baseline.libs.ui-kit"
+# #2216 S3: what every wasm root provides is not forbidden in a LIB's commonMain (a T2 file moves unchanged); each green case is proven green
+green() {  # <label> <file> <python-edit-of-s>
+    stage; [ -n "${4:-}" ] && eval "$4"
+    python3 -c "import re,json,sys; p=sys.argv[1]; s=open(p).read(); $3; open(p,'w').write(s)" "$T/$2"
+    python3 - "$T" <<'PY'
+import json, os, re, sys
+t = sys.argv[1]; d = json.load(open(os.path.join(t, "1_cicd/src/data/wasm-migration.json")))
+tot = 0
+for lib in d["baseline"]["libs"]:
+    n = 0
+    for dp, _, fs in os.walk(os.path.join(t, "ab_cloud-libs-shared/libs", lib, "src/commonMain")):
+        n += sum(sum(1 for l in open(os.path.join(dp, f)) if l.strip()) for f in fs if f.endswith(".kt"))
+    d["baseline"]["libs"][lib] = n; tot += n
+d["baseline"]["total"] = tot
+json.dump(d, open(os.path.join(t, "1_cicd/src/data/wasm-migration.json"), "w"), indent=2)
+PY
+    out="$(python3 "$GUARD" "$T")"; rc=$?
+    if [ "$rc" -eq 0 ]; then ok "$1 stays green"; else fail "$1 went red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL | head -3; fi
+}
+green "an import of a shim name (android.content.Context, org.json.JSONObject) in a lib's commonMain" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import android.content.Context\nimport org.json.JSONObject\nimport androidx.compose.ui.Modifier')"
+green "R.<type> in a lib with src/main/res (the generated R)" "$KT2" "s+='\nval r = R.dimen.bottom_nav_pill_inset\n'"
+green "the lib's OWN BuildConfig, imported, every field derived" "$KT2" "s=s.replace('import androidx.compose.ui.Modifier','import com.diegonmarcos.superapp.bottomnav.BuildConfig\nimport androidx.compose.ui.Modifier')+'\nval b = BuildConfig.DEBUG\n'" 'mkdir -p "$T/ab_cloud-libs-shared/web/web-root"; cp "$ROOT/ab_cloud-libs-shared/web/web-root/buildconfig.json" "$T/ab_cloud-libs-shared/web/web-root/"'
+mutate "the lib's own BuildConfig with a field buildconfig.json does not derive" "$LIB2/build.gradle" "s=s.replace('consumerProguardFiles','buildConfigField \"String\", \"NOT_DERIVED\", \"x\"\n        consumerProguardFiles'); open(sys.argv[1].replace('build.gradle','src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt'),'a').write('\nval b = BuildConfig.DEBUG\n')" "BuildConfig"
+
 stage
 mkdir -p "$T/ab_cloud-libs-shared/libs/other/src/commonMain/kotlin"; echo 'package o' > "$T/ab_cloud-libs-shared/libs/other/src/commonMain/kotlin/O.kt"
 out="$(python3 "$GUARD" "$T")"; rc=$?

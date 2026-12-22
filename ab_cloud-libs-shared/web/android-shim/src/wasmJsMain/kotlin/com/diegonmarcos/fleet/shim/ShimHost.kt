@@ -15,4 +15,10 @@ object ShimHost {
 
     /** The app's assets (debug + main source sets, as the published debug APK packs them), path -> bytes; preloaded by the host. */
     val assets = HashMap<String, ByteArray>()
+
+    /**
+     * The host app's BuildConfig String fields by name, installed by the generated host: what Android code reads of the HOST app's BuildConfig by
+     * reflection (`Class.forName("<pkg>.BuildConfig")`, e.g. libs:bottomnav's UrlUriBuildConfig) its browser twin reads here.
+     */
+    val buildConfig = HashMap<String, String>()
 }

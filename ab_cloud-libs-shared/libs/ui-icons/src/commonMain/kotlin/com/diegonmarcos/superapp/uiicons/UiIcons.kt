@@ -349,4 +349,15 @@ public object UiIcons {
 
     @Composable
     public fun painter(name: String): Painter = rememberVectorPainter(vector(name))
+
+    /**
+     * #2216 a Material FILLED glyph by its Compose name (`Icons.Filled.<name>`), for the chrome that draws one directly (the first row's AI /
+     * Profile / Configs, the Configs pages' section marks). The platform seam `filledGlyph(name)`: Android answers androidx.compose.material.icons.filled
+     * (the same object the code named before, so the APK draws the same pixels); the wasm page answers the same glyph's path data (the extended icon
+     * set is not a wasm dependency). A name the seam does not hold fails on both targets alike.
+     */
+    public fun filled(name: String): ImageVector = filledGlyph(name)
+
+    /** #2216 `Icons.AutoMirrored.Filled.<name>`: mirrored in a right-to-left layout, as Material's auto-mirrored set. */
+    public fun filledMirrored(name: String): ImageVector = filledMirroredGlyph(name)
 }

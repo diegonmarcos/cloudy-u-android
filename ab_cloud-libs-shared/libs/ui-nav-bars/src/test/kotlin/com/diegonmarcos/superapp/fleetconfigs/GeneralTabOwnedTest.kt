@@ -28,8 +28,11 @@ class GeneralTabOwnedTest {
         return requireNotNull(d) { "repo root not found from ${File("").absolutePath}" }
     }
 
+    private fun twinSrc(): String =
+        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt").readText()
+
     private fun pagesSrc(): String =
-        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt").readText()
+        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt").readText()
 
     /** Every tab id of the Configs strip when all opt-in libs registered theirs. */
     private fun allTabIds(): Set<String> {
@@ -68,18 +71,19 @@ class GeneralTabOwnedTest {
     @Test fun general_perms_rows_all_live_in_the_perms_tab() {
         val src = pagesSrc()
         // the one composable General's Perms section was: libs:perms AppPermsSection (every grant row + Grant all) and the App info action
-        val section = src.substringAfter("private fun PermsSection(").substringBefore("@Composable")
+        // #2216 the section's body is the Android twin of platformPermsSection (FleetConfigsPlatformAndroid.kt; the browser twin draws KitUnavailable)
+        val section = twinSrc().substringAfter("internal fun platformPermsSection(").substringBefore("@Composable")
         assertTrue(section.contains("AppPermsSection(tick,"))
         assertTrue(section.contains("ActionButton(\"App info\", c, \"fleetcfg_open_perms\""))
         // the Perms tab draws that very composable
         val tab = src.substringAfter("public fun FleetPermsPage(").substringBefore("// ──")
-        assertTrue(tab.contains("PermsSection(c, tick)"))
+        assertTrue(tab.contains("platformPermsSection(c, tick)"))
         // and General no longer draws it
         val general = src.substringAfter("public fun FleetGeneralPage(").substringBefore("private fun AnchorGrid(")
         assertTrue(!general.contains("PermsSection("))
         // every other General section still has its body
-        for (id in listOf("UPDATE_SECTION -> UpdateSection(", "\"battery\" -> BatterySection(", "\"storage\" -> StorageSection(",
-            "\"notifications\" -> NotificationsSection(", "\"ui\" -> NavUiConfigCard(", "\"language\" -> LanguageSection(", "APP_SECTION -> ActionButton(")) {
+        for (id in listOf("UPDATE_SECTION -> UpdateSection(", "\"battery\" -> platformBatterySection(", "\"storage\" -> platformStorageSection(",
+            "\"notifications\" -> platformNotificationsSection(", "\"ui\" -> NavUiConfigCard(", "\"language\" -> platformLanguageSection(", "APP_SECTION -> ActionButton(")) {
             assertTrue("General lost $id", general.contains(id))
         }
     }

@@ -27,6 +27,7 @@ USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass
 """
 import glob, json, os, re, sys
 
+PARAM_NAME = re.compile(r"\bplaceholder\s*(?==[^=]|:\s*[@(A-Z])")
 PLACEHOLDER = re.compile(r"sample data|mock data|MOCK_|lives in the Android app|placeholder|lorem ipsum|TODO\(sample", re.I)
 
 
@@ -55,16 +56,43 @@ def code_only(text):
     return STRING.sub('""', no_comments(text))
 
 
+TWIN_HEAD = re.compile(r"(@Composable\s+)?((?:(?:internal|public|private|actual|suspend|inline)\s+)*)fun\s+(?:<[^>]*>\s*)?(?:([\w.<>?, ]+?)\.)?(platform[A-Z]\w*)\s*\(", re.M)
+
+
+def _split_top(text, sep=","):
+    """[text] split on [sep] outside (), <>, [] and {} (a parameter list with function types: `block: () -> T`)."""
+    out, depth, cur = [], 0, []
+    for ch in text:
+        if ch in "(<[{":
+            depth += 1
+        elif ch in ")>]}":
+            depth -= 1
+        if ch == sep and depth == 0:
+            out.append("".join(cur)); cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur))
+    return out
+
+
 def twins(base):
-    """{name: signature} of the top-level platform*() functions under [base]."""
+    """{name: signature} of the top-level platform*() functions under [base]: receiver, parameter types, return type, @Composable, suspend
+    (#2216: the parameter list is read with its parentheses balanced, so a function-typed parameter is part of the signature)."""
     out = {}
     for f in kt(base):
         body = code_only(open(f, encoding="utf-8", errors="replace").read())
-        for m in TWIN.finditer(body):
-            params = ",".join(re.sub(r"\s*=.*$", "", p.split(":", 1)[1]).strip() if ":" in p else p.strip() for p in m.group(4).split(",") if p.strip())
-            sig = "%s%s%s(%s): %s" % ("@Composable " if m.group(1) else "", (m.group(2) or "").strip() + "." if m.group(2) else "", m.group(3),
-                                      re.sub(r"\s+", "", params), re.sub(r"\s+", "", m.group(5) or "Unit"))
-            out[m.group(3)] = sig
+        for m in TWIN_HEAD.finditer(body):
+            i, depth = m.end(), 1
+            while i < len(body) and depth:
+                depth += {"(": 1, ")": -1}.get(body[i], 0); i += 1
+            plist = body[m.end():i - 1]
+            rest = re.match(r"\s*(?::\s*([^={\n]+?))?\s*(?:=|\{|$)", body[i:], re.M)
+            ret = rest.group(1) if rest else None
+            params = ",".join(re.sub(r"\s*=.*$", "", p.split(":", 1)[1]).strip() if ":" in p else p.strip() for p in _split_top(plist) if p.strip())
+            sig = "%s%s%s%s(%s): %s" % ("@Composable " if m.group(1) else "", "suspend " if "suspend" in (m.group(2) or "") else "",
+                                        (m.group(3) or "").strip() + "." if m.group(3) else "", m.group(4),
+                                        re.sub(r"\s+", "", params), re.sub(r"\s+", "", ret or "Unit"))
+            out[m.group(4)] = sig
     return out
 
 
@@ -113,7 +141,9 @@ def check_shared(root, app, bad):
     for ss in ("commonMain", "wasmJsMain"):
         for f in kt(os.path.join(root, app, "app", "src", ss)):
             for i, line in enumerate(no_comments(open(f, encoding="utf-8").read()).splitlines(), 1):
-                if PLACEHOLDER.search(line):
+                # a Compose parameter NAMED placeholder (`placeholder = stringResource(...)`, a text field's hint slot) is an API name, not stand-in
+                # text; the text it is given is still read by this line's other matches and by the string resource itself
+                if PLACEHOLDER.search(PARAM_NAME.sub("", line)):
                     bad.append("G5 %s:%d: stand-in text in a shared source: %s" % (os.path.relpath(f, root), i, line.strip()[:80]))
     if not list(kt(os.path.join(root, app, "app", "src", "commonMain"))):
         bad.append("G2 %s: no app/src/commonMain: the shared UI is the app's own source" % app)

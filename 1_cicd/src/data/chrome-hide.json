@@ -27,7 +27,7 @@
       "why": "the pill strips hide with the chrome in every app, with no per-app code"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
       "needle": "hidden: Boolean = chromeHidden(),",
       "why": "ChromeBarVisibility defaults to the shared hide state"
     },
@@ -47,12 +47,12 @@
       "why": "the one top-bar motion"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
       "needle": "hidden: Boolean = com.diegonmarcos.superapp.bottomnav.chromeHidden(),",
       "why": "the bottom bar defaults to the shared hide state"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
       "needle": "slotGivenBack",
       "why": "a Compose shell's bottom slot is given back to the content while the bar is hidden"
     },
@@ -82,7 +82,7 @@
       "why": "#2099 the one finger watcher (finger down starts a gesture, the lift ends it) every host feeds"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
       "needle": "val watch = ChromeTouchWatch(collapse)",
       "why": "#2099 the Compose chrome watches the finger through the shared watcher"
     },

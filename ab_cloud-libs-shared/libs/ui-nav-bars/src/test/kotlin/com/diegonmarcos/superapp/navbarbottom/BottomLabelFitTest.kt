@@ -18,9 +18,9 @@ class BottomLabelFitTest {
     }
     @Test fun theSourceNeverEllipsizesTheLabel() {
         val src = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
-            .map { java.io.File(it, "src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.firstOrNull { it.isFile }
+            .map { java.io.File(it, "src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.firstOrNull { it.isFile }
             ?: generateSequence(java.io.File("").absoluteFile) { it.parentFile }
-                .map { java.io.File(it, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.first { it.isFile }
+                .map { java.io.File(it, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") }.first { it.isFile }
         assertTrue(!src.readText().contains("TextOverflow.Ellipsis"))
     }
 }

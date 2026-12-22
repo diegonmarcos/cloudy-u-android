@@ -30,7 +30,7 @@ jobs:
           M: ${{ inputs.name }}
         run: |
           P=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt
-          B=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+          B=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
           S=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt
           case "$M" in
             baseline)      : ;;

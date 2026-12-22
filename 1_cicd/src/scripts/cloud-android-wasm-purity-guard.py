@@ -10,6 +10,12 @@ so one file serves both targets -- which only works while it names nothing Andro
 Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baselines). Checks:
   W1  no forbidden reference in any commonMain source or web-root source (comments and string
       literals are not code: a KDoc that says `android.util.Log` is fine)
+      #2216 S3 (T2 moves unchanged): in a LIB's src/commonMain three names are what every wasm root provides, so they are not forbidden there:
+        - `import X` of a name the android-shim declares (wasm-migration.json::shim_allowed, its cap; any other android.* / java.* / org.json
+          name, and every fully qualified use, stays forbidden: a device API goes behind a platform twin)
+        - `R.<type>` when the lib has src/main/res (the generated root, and fleet-ui's libgen, write that lib's R from it)
+        - `BuildConfig` when the file imports the lib's OWN <namespace>.BuildConfig and every buildConfigField of the lib's gradle is derived by
+          ab_cloud-libs-shared/web/web-root/buildconfig.json (the generator writes the lib's BuildConfig from the same inputs)
   W2  RATCHET: the non-blank Kotlin lines under each lib's src/commonMain, in total and per lib,
       equal the baseline. Fewer = code moved back to Android only (a regression); more = progress
       that must be written into the baseline in the same commit, so it cannot slide back.
@@ -59,6 +65,27 @@ def lines_of(path):
 
 
 W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim", "ab_cloud-libs-shared/web/web-root")
+BUILDCONFIG_CATALOGUE = "ab_cloud-libs-shared/web/web-root/buildconfig.json"
+NAMESPACE = re.compile(r"""^\s*namespace\s*(?:=\s*)?['"]([\w.]+)['"]""", re.M)
+BC_FIELD = re.compile(r"""buildConfigField\s*\(?\s*['"]\w+['"]\s*,\s*['"](\w+)['"]""")
+
+
+def lib_allowances(root, lib, shim):
+    """(allowed import names, R allowed, own BuildConfig import or None) of a lib's src/commonMain (#2216 S3)."""
+    d = os.path.join(root, LIBS, lib)
+    g = os.path.join(d, "build.gradle")
+    text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
+    text_nc = re.sub(r"(?m)^\s*//.*$", "", text)
+    ns = NAMESPACE.search(text_nc)
+    bc = None
+    if ns:
+        cat = {}
+        cp = os.path.join(root, BUILDCONFIG_CATALOGUE)
+        if os.path.isfile(cp):
+            cat = json.load(open(cp)).get("fields") or {}
+        if all(f in cat for f in BC_FIELD.findall(text_nc)):
+            bc = ns.group(1) + ".BuildConfig"
+    return shim, os.path.isdir(os.path.join(d, "src/main/res")), bc
 
 
 def generated_root_libs(root):
@@ -106,15 +133,30 @@ def main(root):
     roots = [(os.path.relpath(p, root), p) for p in scan.values()]
     for w in web_roots(root):
         roots.append((os.path.relpath(w, root), w))
+    shim = set(plan.get("shim_allowed") or [])
+    lib_of = {os.path.relpath(cm, root): lib for lib, cm in scan.items()}
     for label, base in roots:
+        allow = lib_allowances(root, lib_of[label], shim) if label in lib_of else None
         for f in kotlin_files(base):
             if os.path.relpath(f, root).startswith(W1_EXEMPT):
                 continue
             body = code(open(f, encoding="utf-8", errors="replace").read())
+            own_bc = bool(allow and allow[2] and re.search(r"^import %s$" % re.escape(allow[2]), body, re.M))
             for n, line in enumerate(body.split("\n"), 1):
+                if allow:
+                    imp = re.match(r"^\s*import\s+([\w.]+)\s*$", line)
+                    if imp and imp.group(1) in allow[0]:
+                        continue
+                    if own_bc and imp and imp.group(1) == allow[2]:
+                        continue
                 for name, rx in forbidden:
-                    if rx.search(line):
-                        fail("W1", "%s:%d references %s -- wasm code cannot name Android" % (os.path.relpath(f, root), n, name))
+                    if not rx.search(line):
+                        continue
+                    if allow and name == "R.<resource>" and allow[1] and not re.search(r"\bandroid\.R\.", line):
+                        continue
+                    if allow and name == "BuildConfig" and own_bc:
+                        continue
+                    fail("W1", "%s:%d references %s -- wasm code cannot name Android" % (os.path.relpath(f, root), n, name))
 
     total = 0
     for lib, cm in sorted(scan.items()):

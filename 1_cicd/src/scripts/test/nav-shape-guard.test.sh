@@ -232,7 +232,7 @@ mutate "a side-menu group naming a page the section lacks" "$FIX/build.json" "$(
 green  "multi-page sections drawn by NavSectionLayout instead of PageTabs" "$KT" "s=s.replace('PageTabs(pages, null, {});','NavSectionLayout(section, null, {}) { };')"
 mutate "a colour handed to the section layout"    "$KT" "s+='\nfun f() { NavSectionLayout(section, null, {}, colors = c) { } }\n'" "passes \`colors\` to NavSectionLayout"
 # N11: ONE shared nav-bars lib; the retired per-bar libs stay gone
-mutate "the shared nav-bars lib loses the side menu layout"   "$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt" "s=s.replace('fun NavSectionLayout(','fun Gone(')" "N11 $UIBARS: NavSideMenu.kt no longer declares \`fun NavSectionLayout(\`"
+mutate "the shared nav-bars lib loses the side menu layout"   "$UIBARS/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt" "s=s.replace('fun NavSectionLayout(','fun Gone(')" "N11 $UIBARS: NavSideMenu.kt no longer declares \`fun NavSectionLayout(\`"
 mutate "the shared nav-bars lib loses the Configs card"       "$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavModeConfigCard.kt" "s=s.replace('fun NavModeConfigCard(','fun Gone(')" "N11 $UIBARS: NavModeConfigCard.kt no longer declares"
 mutate "the scroll machine loses a state"                      "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt" "s=s.replace('enum class ChromeScrollState','enum class Gone')" "N0 ab_cloud-libs-shared/libs/bottomnav: BottomNavBar.kt no longer declares \`enum class ChromeScrollState\`"
 mutate "an app names a retired per-bar lib"                    "$FIX/build.json" "$(J "d['modules']={'libs:nav-bar-bottom':{'dir':'x'}}")" "N11 $FIX: build.json modules name the retired libs:nav-bar-bottom"
@@ -291,7 +291,7 @@ n8 "a variant that is also exempt" "a variant but also exempt" \
     "p=os.path.join(t,data); d=json.load(open(p)); d['exempt'][fix]='Batch Z (synthetic): exempt and a variant at once.'; json.dump(d,open(p,'w'))"
 n8 "a variant for an app that is gone" "N8 ac_cloud-gone: a variant" \
     "p=os.path.join(t,data); d=json.load(open(p)); d['variants']['ac_cloud-gone']=d['variants'][fix]; json.dump(d,open(p,'w'))"
-mutate "the lib loses the variant" "$LIB/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" \
+mutate "the lib loses the variant" "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" \
     "s=s.replace('fun SearchHtmlIsland(','fun Gone(')" "N0 $LIB: BottomNavSearchHtml.kt no longer declares"
 
 # ── W1-W4 (#1158): a WebView app draws the same bars from a declaration the guard holds to the libs ──
@@ -323,9 +323,9 @@ mutate "a web app's page gradient drifts from the lib"         "$NAVJ" "$(J "d['
 mutate "a web app's bottom accent drifts from the lib"         "$NAVJ" "$(J "d['bars']['bottom_colors']['dark']['accent']='0xFF123456'")" "bars.bottom_colors.dark.accent is '0xFF123456'"
 mutate "the lib changes the second row; the web app did not follow" "$LIBSRC/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt" \
     "s=s.replace('val TAB_HEIGHT: Dp = 36.dp','val TAB_HEIGHT: Dp = 30.dp')" "SecondRowSpec.TAB_HEIGHT is 30"
-mutate "the lib changes the bar's gutter (through SearchHtmlTokens); the web app did not follow" "$LIB/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" \
+mutate "the lib changes the bar's gutter (through SearchHtmlTokens); the web app did not follow" "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt" \
     "s=s.replace('val sideGutter: Dp = 16.dp','val sideGutter: Dp = 12.dp')" "BottomSpec.SIDE_GUTTER is 12"
-mutate "the lib loses a spec object the web app is held to"     "$LIBSRC/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" \
+mutate "the lib loses a spec object the web app is held to"     "$LIBSRC/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" \
     "s=s.replace('object BottomSpec','object Gone')" "no longer declares \`object BottomSpec\`"
 mutate "a web app's tab list differs from build.json ui"        "$NAVJ" "$(J "d['tabs'].pop()")" "W2 ac_cloud-code: $NAVJ tabs"
 mutate "a web app's default differs from build.json ui"         "$NAVJ" "$(J "d['default_tab']='backlog'")" "W2 ac_cloud-code: $NAVJ default_tab 'backlog'"
@@ -348,7 +348,7 @@ echo
 # N13: the nav UI setting (Classic / Clean, scroll-hide) is declared once, held equal to the lib, and every held app exposes it
 NAVUI="$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt"
 TOKENS="$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt"
-CARD="$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"
+CARD="$UIBARS/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt"
 mutate "an app that does not list nav_ui in configs_ui"       "$FIX/build.json" "$(J "del d['ui']['configs_ui']")" "N13 $FIX: build.json ui.configs_ui must list 'nav_ui'"
 mutate "an app that lists another id only"                    "$FIX/build.json" "$(J "d['ui']['configs_ui']=['other']")" "N13 $FIX: build.json ui.configs_ui must list 'nav_ui'"
 mutate "an app that draws no Configs > UI card"               "$KT" "s=s.replace('NavUiConfigCard()','')" "N13 $FIX: no source draws the Configs > UI card"
@@ -376,7 +376,7 @@ mutate "scroll-hide loses its policy"                         "$NAVUI" "s=s.repl
 mutate "the first row gets a grey fill"                       "$TOKENS" "s=s.replace('val topRowFill: Color = Color(0x00000000)','val topRowFill: Color = Color(0xFF303030)')" "topRowFill must be a fully transparent colour"
 mutate "the Clean bottom nav loses its size token"            "$TOKENS" "s=s.replace('val cleanBarHeight: Dp = 44.dp,','')" "no longer declares the Clean size token cleanBarHeight"
 mutate "the shared Configs card is gone"                      "$CARD" "s=s.replace('fun NavUiConfigCard(','fun Gone(')" "no longer declares \`fun NavUiConfigCard(\`"
-mutate "the first row loses its Configs > General page (the UI card's home)" "$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt" "s=s.replace('FleetConfigsScreen(p, dark','NavGone(p, dark')" "no longer carries \`FleetConfigsScreen(p, dark\`"
+mutate "the first row loses its Configs > General page (the UI card's home)" "$UIBARS/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt" "s=s.replace('FleetConfigsScreen(p, dark','NavGone(p, dark')" "no longer carries \`FleetConfigsScreen(p, dark\`"
 mutate "an exempt-style pending entry without a reason"       "$DATA" "$(J "d['nav_ui']['pending']['ac_cloud-old']='tbd'")" "N13 ac_cloud-old: in"
 
 # N13 must_hold: every behaviour the tests above describe is still in the lib's source (a mutation of each is red)

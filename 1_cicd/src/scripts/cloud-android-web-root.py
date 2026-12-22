@@ -7,7 +7,9 @@ reads, so the wasm compiles the app's own source:
     libs:platform (+ libs:ui-kit, which it draws with) and the android-shim. The lib list is the module map, never a typed list.
   - R: one object per namespace (the app's, and each module with res/) from the real res/values*, res/drawable, res/raw and the app gradle's resValue
     lines; ids are unique across them; the table behind stringResource/colorResource/painterResource/... (vector drawables become ImageVectors).
-  - BuildConfig: the fields the app gradle declares, each derived by ab_cloud-libs-shared/web/web-root/buildconfig.json (a field not listed there fails).
+  - BuildConfig: the fields the app gradle declares, each derived by ab_cloud-libs-shared/web/web-root/buildconfig.json (a field not listed there fails);
+    a lib's own BuildConfig (e.g. libs:ui-nav-bars' FLEET_CONFIGS_B64) the same way, for each lib whose shared sources name it. The app's String fields
+    are also installed in ShimHost.buildConfig: what the Android side reads of the host app's BuildConfig by reflection, the browser side reads there.
   - the document bundle: the assets the published (debug) APK packs (main + debug source sets of the app and its modules) and build.json::web.docs.
   - Main.kt: the host that calls build.json::web.entry (the app's AppRoot), the one function MainActivity calls too.
 
@@ -19,9 +21,13 @@ USAGE
   cloud-android-web-root.py render <app-dir> <out-dir>   write the web root (refuses on any error above)
   cloud-android-web-root.py inputs <app-dir>             the repo paths the wasm is built from (the wasm job hashes and watches these)
   cloud-android-web-root.py audit  [<app-dir> ...]       G6 only, for every shared app when none is named; exit 1 on a private input
+  cloud-android-web-root.py libgen <out-dir> <lib-dir>... R, the resource table and each lib's BuildConfig for a web root that compiles shared libs
+                                                         without an app (ab_cloud-libs-shared/web/fleet-ui, the hand-written shells' composite)
 ROOT is found upward from this script (.git). EXIT 0 ok - 1 refused - 2 usage
 """
 import base64, glob, json, os, re, shutil, subprocess, sys, xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cloud_android_fleet_configs as fleet_configs  # noqa: E402  (#2216 FLEET_CONFIGS_B64, derived as libs:ui-nav-bars' gradle does)
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -461,19 +467,28 @@ def short_sha(root):
     return (os.environ.get("GITHUB_SHA") or git(root, "rev-parse", "--short=8", "HEAD"))[:8]
 
 
-def buildconfig(root, app, cfg):
-    """(package, [(type, name, kotlin literal)]) for the app module's BuildConfig."""
-    app_dir = dict(module_dirs(root, app))["app"]
+def buildconfig(root, app, cfg, module_dir=None):
+    """(package, [(type, name, kotlin literal)]) for the BuildConfig of the app module, or of the lib at [module_dir] (an Android library's
+    BuildConfig: DEBUG, LIBRARY_PACKAGE_NAME, BUILD_TYPE and its declared fields). [app] None: a lib compiled without an app (libgen)."""
+    is_app = module_dir is None
+    app_dir = dict(module_dirs(root, app))["app"] if is_app else module_dir
     g = os.path.join(root, app_dir, "build.gradle")
     text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
     text = re.sub(r"(?m)^\s*//.*$", "", text)
     cat = load(os.path.join(root, TEMPLATE, "buildconfig.json"))["fields"]
-    ns = namespace_of(root, app_dir) or (cfg.get("android") or {}).get("application_id")
-    code, vname = version(root, cfg)
-    fields = [("Boolean", "DEBUG", "true"), ("String", "APPLICATION_ID", kotlin_str((cfg.get("android") or {}).get("application_id") or ns)),
-              ("String", "BUILD_TYPE", kotlin_str("debug")), ("Int", "VERSION_CODE", str(code)), ("String", "VERSION_NAME", kotlin_str(vname))]
+    if is_app:
+        ns = namespace_of(root, app_dir) or (cfg.get("android") or {}).get("application_id")
+        code, vname = version(root, cfg)
+        fields = [("Boolean", "DEBUG", "true"), ("String", "APPLICATION_ID", kotlin_str((cfg.get("android") or {}).get("application_id") or ns)),
+                  ("String", "BUILD_TYPE", kotlin_str("debug")), ("Int", "VERSION_CODE", str(code)), ("String", "VERSION_NAME", kotlin_str(vname))]
+    else:
+        ns = namespace_of(root, app_dir)
+        if not ns:
+            raise Refused("%s: its shared sources name BuildConfig but its gradle declares no namespace" % app_dir)
+        code, vname = None, None
+        fields = [("Boolean", "DEBUG", "true"), ("String", "LIBRARY_PACKAGE_NAME", kotlin_str(ns)), ("String", "BUILD_TYPE", kotlin_str("debug"))]
     types = {"String": "String", "int": "Int", "boolean": "Boolean", "long": "Long"}
-    for m in re.finditer(r'buildConfigField\s*\(?\s*"(\w+)"\s*,\s*"(\w+)"', text):
+    for m in re.finditer(r"""buildConfigField\s*\(?\s*['"](\w+)['"]\s*,\s*['"](\w+)['"]""", text):
         typ, name = m.group(1), m.group(2)
         if typ not in types:
             raise Refused("%s: BuildConfig.%s has type %s (String, int, boolean, long are generated)" % (g, name, typ))
@@ -486,11 +501,18 @@ def buildconfig(root, app, cfg):
             v = short_sha(root)
         elif src == "build_timestamp":
             v = source_time(root).strftime("%Y-%m-%d %H:%M:%S UTC")
-        elif src == "version_name":
+        elif src == "version_name" and is_app:
             v = vname
-        elif src == "version_code":
+        elif src == "version_code" and is_app:
             v = code
-        elif src == "build_json":
+        elif src == "fleet_configs":
+            # the CONSUMING app's Configs declaration (libs/ui-nav-bars/fleet-configs.gradle), public inputs only (G6); '' with no app, as the gradle
+            app_file = os.path.join(root, app, "build.json") if app else None
+            if app_file and '"configs_pages"' not in open(app_file, encoding="utf-8").read():
+                app_file = None
+            v = fleet_configs.b64(app_file, os.path.join(root, "ab_cloud-libs-shared/libs"), os.environ.get("GITHUB_SHA") or short_sha(root),
+                                  source_time(root), public_only=True)
+        elif src == "build_json" and cfg is not None:
             v = dig(cfg, spec["path"])
             if v is None and "default_path" in spec:
                 v = dig(cfg, spec["default_path"])
@@ -511,6 +533,35 @@ def buildconfig(root, app, cfg):
         lit = kotlin_str(str(v)) if kt == "String" else (str(v).lower() if kt == "Boolean" else str(v) + ("L" if kt == "Long" else ""))
         fields.append((kt, name, lit))
     return ns, fields
+
+
+def lib_buildconfigs(root, dirs, app=None, cfg=None):
+    """[(package, fields)] for every lib in [dirs] whose src/commonMain or src/wasmJsMain names BuildConfig (that lib's own, in its package)."""
+    out = []
+    for d in dirs:
+        names = False
+        for ss in ("commonMain", "wasmJsMain"):
+            for dp, _, fn in os.walk(os.path.join(root, d, "src", ss)):
+                for f in fn:
+                    if f.endswith(".kt") and re.search(r"\bBuildConfig\b", code_text(open(os.path.join(dp, f), encoding="utf-8", errors="replace").read())):
+                        names = True
+        if names:
+            out.append(buildconfig(root, app, cfg, module_dir=d))
+    return out
+
+
+def code_text(text):
+    """Kotlin with comments and string literals blanked: what the compiler reads as names."""
+    text = re.sub(r"//[^\n]*|/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"', '""', text)
+
+
+def write_buildconfig(path, ns, fields, origin):
+    with open(path, "w") as f:
+        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py from %s (#2216 S3).\npackage %s\n\nobject BuildConfig {\n" % (origin, ns))
+        for kt, name, lit in fields:
+            f.write("    const val %s: %s = %s\n" % (name, kt, lit))
+        f.write("}\n")
 
 
 # ── render ───────────────────────────────────────────────────────────────────
@@ -543,12 +594,18 @@ def render(root, app, out):
     gen = os.path.join(out, "src/generated/kotlin")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(gen)
-    # BuildConfig of the app module
-    with open(os.path.join(gen, "BuildConfig.kt"), "w") as f:
-        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py from %s/build.json and its gradle (#2216 S3).\npackage %s\n\nobject BuildConfig {\n" % (app, app_ns))
-        for kt, name, lit in fields:
-            f.write("    const val %s: %s = %s\n" % (name, kt, lit))
-        f.write("}\n")
+    # BuildConfig of the app module, and of each lib whose shared sources name its own
+    write_buildconfig(os.path.join(gen, "BuildConfig.kt"), app_ns, fields, "%s/build.json and its gradle" % app)
+    for lns, lfields in lib_buildconfigs(root, [d for n, d in module_dirs(root, app) if n != "app"], app, cfg):
+        if lns == app_ns:
+            raise Refused("a lib's namespace %s equals the app's: two BuildConfig objects in one package" % lns)
+        write_buildconfig(os.path.join(gen, "BuildConfig_%s.kt" % lns.replace(".", "_")), lns, lfields, "the gradle of the %s lib" % lns)
+    # the host app's String fields, for the code that reads the host's BuildConfig by name on Android (reflection) and here from ShimHost
+    with open(os.path.join(gen, "GeneratedBuildConfig.kt"), "w") as f:
+        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py (#2216 S3): the host app's BuildConfig String fields, by name.\n"
+                "package com.diegonmarcos.fleet.webroot\n\nimport com.diegonmarcos.fleet.shim.ShimHost\n\n"
+                "internal fun installBuildConfig() {\n    ShimHost.buildConfig.putAll(mapOf(%s))\n}\n"
+                % ", ".join("%s to %s.BuildConfig.%s" % (kotlin_str(n), app_ns, n) for kt, n, _ in fields if kt == "String"))
     # R per namespace + the table
     next_id = 0x7f000001
     ids = {}
@@ -665,6 +722,55 @@ object GeneratedResources : ResourceTable {
         app, len(source_dirs(root, app)), sum(len(v) for v in table.values()), len(res), len(fields), len(bundle["assets"]), len(bundle["docs"]), out))
 
 
+def libgen(root, out, lib_dirs):
+    """R per lib namespace, the resource table (FleetUiResources, installed by nobody: the shells' hosts never draw a moved page) and each lib's
+    BuildConfig, for fleet-ui: a wasm build that compiles shared libs' sources without an app. The same generators as render, so the two agree."""
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    res = {}
+    for d in lib_dirs:
+        rdir = os.path.join(root, d, "src", "main", "res")
+        if not os.path.isdir(rdir):
+            continue
+        ns = namespace_of(root, d)
+        if not ns:
+            raise Refused("%s has res/ but its gradle declares no namespace" % d)
+        vals = res.setdefault(ns, {t: {} for t in RES_TYPES})
+        for t, m in read_values(rdir, d).items():
+            vals[t].update(m)
+    next_id = 0x7f000001
+    strings = []
+    for rns in sorted(res):
+        with open(os.path.join(out, "R_%s.kt" % rns.replace(".", "_")), "w") as f:
+            f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py libgen from the res/ of the %s lib (#2216 S3).\npackage %s\n\n" % (rns, rns))
+            f.write("@Suppress(\"ClassName\", \"ObjectPropertyName\")\nobject R {\n")
+            for t in ("string", "plurals", "array", "color", "dimen", "integer", "bool"):
+                items = res[rns][t]
+                if not items:
+                    continue
+                f.write("    object %s {\n" % t)
+                for n in sorted(items):
+                    f.write("        const val %s: Int = 0x%08x\n" % (n, next_id))
+                    if t == "string":
+                        strings.append((next_id, items[n]))
+                    next_id += 1
+                f.write("    }\n")
+            f.write("}\n")
+    with open(os.path.join(out, "FleetUiResources.kt"), "w") as f:
+        f.write("// GENERATED by 1_cicd/src/scripts/cloud-android-web-root.py libgen (#2216 S3): the strings of the libs fleet-ui compiles.\n"
+                "package com.diegonmarcos.fleet.web\n\n"
+                "import androidx.compose.ui.graphics.vector.ImageVector\nimport com.diegonmarcos.fleet.shim.Dimen\nimport com.diegonmarcos.fleet.shim.ResourceTable\n\n"
+                "object FleetUiResources : ResourceTable {\n    private val strings: Map<Int, String> = mapOf(%s)\n"
+                "    override fun string(id: Int): String? = strings[id]\n    override fun plurals(id: Int): Map<String, String>? = null\n"
+                "    override fun stringArray(id: Int): List<String>? = null\n    override fun color(id: Int): Long? = null\n    override fun dimen(id: Int): Dimen? = null\n"
+                "    override fun integer(id: Int): Int? = null\n    override fun bool(id: Int): Boolean? = null\n    override fun drawable(id: Int): ImageVector? = null\n"
+                "    override fun raw(id: Int): ByteArray? = null\n    override fun name(id: Int): String? = null\n}\n"
+                % ", ".join("0x%08x to %s" % (i, kotlin_str(v)) for i, v in strings))
+    for lns, lfields in lib_buildconfigs(root, lib_dirs):
+        write_buildconfig(os.path.join(out, "BuildConfig_%s.kt" % lns.replace(".", "_")), lns, lfields, "the gradle of the %s lib (no consuming app)" % lns)
+    print("libgen: %d lib(s), %d namespace(s) with res -> %s" % (len(lib_dirs), len(res), out))
+
+
 def inputs(root, app):
     """The repo paths the wasm of a shared app is built from: the publish gate hashes them, the ship workflow watches them."""
     cfg = load(os.path.join(root, app, "build.json"))
@@ -702,11 +808,14 @@ def shared_apps(root):
 
 def main(argv):
     root = repo_root()
-    if not argv or argv[0] not in ("render", "inputs", "audit"):
+    if not argv or argv[0] not in ("render", "inputs", "audit", "libgen"):
         print(__doc__); return 2
     try:
         if argv[0] == "render" and len(argv) == 3:
             render(root, argv[1].rstrip("/"), os.path.abspath(argv[2]))
+            return 0
+        if argv[0] == "libgen" and len(argv) >= 2:
+            libgen(root, os.path.abspath(argv[1]), [os.path.relpath(os.path.abspath(d), root) if os.path.isabs(d) else d.rstrip("/") for d in argv[2:]])
             return 0
         if argv[0] == "inputs" and len(argv) == 2:
             print("\n".join(inputs(root, argv[1].rstrip("/"))))

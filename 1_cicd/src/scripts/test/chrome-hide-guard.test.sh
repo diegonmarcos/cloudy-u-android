@@ -71,7 +71,7 @@ fresh; green "a clean app on the shared Compose host (comments naming widgets ar
 
 fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt" "    HideWithChrome {" "    run {"; red "the pill strips stop following the hide state" CH0
 fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt" "releaseContentRoom(away)" "Unit"; red "the island stops releasing the content's room" CH0
-fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt" "hidden: Boolean = chromeHidden()," "hidden: Boolean = false,"; red "ChromeBarVisibility stops defaulting to the shared state" CH0
+fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt" "hidden: Boolean = chromeHidden()," "hidden: Boolean = false,"; red "ChromeBarVisibility stops defaulting to the shared state" CH0
 fresh; rm "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt"; red "the hide state file is gone" CH0
 
 fresh; mutate "$T/$FIX/app/src/main/kotlin/Main.kt" "NavBarBottomHost(" "OwnBar("; red "an app whose bottom bar is not the shared host" CH1
@@ -148,7 +148,7 @@ fresh; mutate "$GI" "hideStep { gestures.onPreScroll(available, source) }" "run 
 fresh; mutate "$GI" "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> hideStep { touch.onUp() }" "android.view.MotionEvent.ACTION_UP -> hideStep { touch.onUp() }"; red "the island never ends a cancelled gesture" CH0
 fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt" "latch != NO_GESTURE && latch == gesture) return ChromeGestureStep(state, latch)" "false) return ChromeGestureStep(state, latch)"; red "the machine forgets which gesture hid the bars" CH0
 fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt" "public class ChromeTouchWatch(" "public class OwnTouchWatch("; red "the shared finger watcher is gone" CH0
-fresh; mutate "$T/$L/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt" "val watch = ChromeTouchWatch(collapse)" "val watch = OwnWatch(collapse)"; red "the Compose chrome watches the finger with a copy of its own" CH0
+fresh; mutate "$T/$L/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt" "val watch = ChromeTouchWatch(collapse)" "val watch = OwnWatch(collapse)"; red "the Compose chrome watches the finger with a copy of its own" CH0
 
 # the ratchet
 ledger() { python3 - "$T/$DATA" "$FIX" "$1" "$2" <<'PY'

@@ -431,7 +431,7 @@
     "allow": [
       "ac_cloud-account/",
       "ab_cloud-libs-shared/libs/account",
-      "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
+      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
       "ab_cloud-libs-shared/libs/fleet-endpoints-android/"
     ],
     "tolerated": {

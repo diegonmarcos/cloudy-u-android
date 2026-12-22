@@ -13,7 +13,7 @@ ok()   { printf 'ok     %s\n' "$1"; }
 fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$WORK/t"
-LAUNCH=ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
+LAUNCH=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
 VIEW=ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
 SA_BJ=aa_cloud-superapp/build.json
 SA_ROUTER=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt
@@ -24,7 +24,7 @@ out="$(cd "$ROOT" && python3 -I "$GUARD" . 2>&1)"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "the real tree passes"; else fail "the real tree is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL | head; fi
 
 fresh() {
-    rm -rf "$T"; mkdir -p "$T/1_cicd/src/data" "$T/$(dirname "$LAUNCH")" "$T/$(dirname "$APPK")"
+    rm -rf "$T"; mkdir -p "$T/1_cicd/src/data" "$T/$(dirname "$LAUNCH")" "$T/$(dirname "$VIEW")" "$T/$(dirname "$APPK")"
     cp "$ROOT/1_cicd/src/data/app-profile.json" "$T/1_cicd/src/data/app-profile.json"
     cp "$ROOT/$LAUNCH" "$T/$LAUNCH"; cp "$ROOT/$VIEW" "$T/$VIEW"
     for f in "$SA_BJ" "$SA_ROUTER" "$SA_FRAG"; do mkdir -p "$T/$(dirname "$f")"; cp "$ROOT/$f" "$T/$f"; done

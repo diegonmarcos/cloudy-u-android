@@ -1,0 +1,129 @@
+package com.diegonmarcos.superapp.bottomnav
+
+import android.content.Context
+
+/**
+ * #1842 THE Url-Uri dropdown of every app's top bar: the far-left control of the first row, automatic (an app that declares
+ * nothing still has it), listing with icons
+ *   A) Pages  the parent (bottom-nav) pages of the app, AI, the app's own pages slot, Settings > Profile, Settings > Configs;
+ *   B) Tools  back, up, home; send the app to the background, force close, restart; the app's own tools slot.
+ * The two slots are DECLARED (`build.json::ui.url_uri = {"pages": [{id,label,icon,page}], "tools": [{id,label,icon}]}`; an app hands it
+ * to the first row ([UrlUriDecl.parse]) from a declaration it already carries, or bakes it as the plain JSON field `UI_URL_URI`): an app fills them from its build.json and draws nothing itself. Pure here ([urlUriModel]); the first row in
+ * libs:ui-nav-bars draws it and routes a tap ([UrlUriSystem] for the platform actions).
+ */
+public object UrlUriIds {
+    public const val AI: String = "ai"
+    public const val PROFILE: String = "profile"
+    public const val CONFIGS: String = "configs"
+    public const val BACK: String = "back"
+    public const val UP: String = "up"
+    public const val HOME: String = "home"
+    public const val BACKGROUND: String = "background"
+    public const val FORCE_CLOSE: String = "force_close"
+    public const val RESTART: String = "restart"
+    public const val SECTION_PREFIX: String = "section:"
+    public const val PAGE_SLOT_PREFIX: String = "slot_page:"
+    public const val TOOL_SLOT_PREFIX: String = "slot_tool:"
+    public fun section(id: String): String = SECTION_PREFIX + id
+    public fun pageSlot(id: String): String = PAGE_SLOT_PREFIX + id
+    public fun toolSlot(id: String): String = TOOL_SLOT_PREFIX + id
+
+    /** The fixed Pages entries after the bottom-nav pages, in order (the app's slot sits between AI and Profile). */
+    public val FIXED_PAGES: List<String> = listOf(AI, PROFILE, CONFIGS)
+
+    /** The fixed Tools, in order (the app's slot follows them). */
+    public val FIXED_TOOLS: List<String> = listOf(BACK, UP, HOME, BACKGROUND, FORCE_CLOSE, RESTART)
+}
+
+/** One entry an app declares in a slot. [page] = the section id (or "section/page") a pages-slot entry opens; a tools-slot entry is handed to the host as [id]. */
+public data class UrlUriItem(val id: String, val label: String, val icon: String, val page: String = "")
+
+/** `build.json::ui.url_uri`: the two app-specific slots. Empty (the default) is valid: the dropdown is still there. */
+public data class UrlUriDecl(val pages: List<UrlUriItem> = emptyList(), val tools: List<UrlUriItem> = emptyList()) {
+    /** What is wrong with this declaration (empty = valid): a slot entry needs an id, a label and an icon, ids are unique, a pages entry names its page. */
+    public fun problems(): List<String> = buildList {
+        for ((slot, items) in listOf("pages" to pages, "tools" to tools)) {
+            items.forEach { if (it.id.isBlank() || it.label.isBlank() || it.icon.isBlank()) add("ui.url_uri.$slot entry '${it.id}' needs id, label and icon") }
+            if (items.map { it.id }.toSet().size != items.size) add("ui.url_uri.$slot repeats an id")
+        }
+        pages.filter { it.page.isBlank() }.forEach { add("ui.url_uri.pages entry '${it.id}' names no page") }
+    }
+
+    public companion object {
+        private fun items(o: Any?): List<UrlUriItem> = (o as? List<*>)?.mapNotNull { e ->
+            val m = e as? Map<*, *> ?: return@mapNotNull null
+            UrlUriItem(m["id"] as? String ?: "", m["label"] as? String ?: "", m["icon"] as? String ?: "", m["page"] as? String ?: "")
+        } ?: emptyList()
+
+        /** From the object's JSON text; fail-soft (a malformed blob is the empty declaration, never a crash on launch). */
+        public fun parse(json: String): UrlUriDecl = runCatching {
+            val o = MiniJson.parse(json) as? Map<*, *> ?: return@runCatching UrlUriDecl()
+            UrlUriDecl(items(o["pages"]), items(o["tools"]))
+        }.getOrDefault(UrlUriDecl())
+    }
+}
+
+/** One row of the dropdown. [icon] is a libs:ui-icons name. */
+public data class UrlUriEntry(val id: String, val label: String, val icon: String, val selected: Boolean = false, val enabled: Boolean = true)
+
+/** The two groups, as drawn: Pages above Tools. */
+public data class UrlUriModel(val pages: List<UrlUriEntry>, val tools: List<UrlUriEntry>)
+
+/**
+ * The model, pure. [sections] are the app's bottom-nav parent pages in order ([currentSectionId] is marked); [canUp] says whether the
+ * page shown has a parent to go up to (otherwise Up is disabled, not dropped).
+ */
+public fun urlUriModel(sections: List<NavSection>, currentSectionId: String?, decl: UrlUriDecl, canUp: Boolean): UrlUriModel {
+    val pages = buildList {
+        sections.forEach { add(UrlUriEntry(UrlUriIds.section(it.id), it.label, it.icon, selected = it.id == currentSectionId)) }
+        add(UrlUriEntry(UrlUriIds.AI, "AI", "ai"))
+        decl.pages.forEach { add(UrlUriEntry(UrlUriIds.pageSlot(it.id), it.label, it.icon)) }
+        add(UrlUriEntry(UrlUriIds.PROFILE, "Settings / Profile", "profile"))
+        add(UrlUriEntry(UrlUriIds.CONFIGS, "Settings / Configs", "configs"))
+    }
+    val tools = buildList {
+        add(UrlUriEntry(UrlUriIds.BACK, "Back", "arrow_back"))
+        add(UrlUriEntry(UrlUriIds.UP, "Up", "arrow_upward", enabled = canUp))
+        add(UrlUriEntry(UrlUriIds.HOME, "Home", "home"))
+        add(UrlUriEntry(UrlUriIds.BACKGROUND, "Send app to background", "minimize"))
+        add(UrlUriEntry(UrlUriIds.FORCE_CLOSE, "Force close", "power_settings_new"))
+        add(UrlUriEntry(UrlUriIds.RESTART, "Restart app", "restart_alt"))
+        decl.tools.forEach { add(UrlUriEntry(UrlUriIds.toolSlot(it.id), it.label, it.icon)) }
+    }
+    return UrlUriModel(pages, tools)
+}
+
+/** The platform actions of the Tools group (#2216: each one is a platform twin, UrlUriAndroid.kt / UrlUriWasm.kt). */
+public object UrlUriSystem {
+    /** What the system Back does now (the host's BackHandlers run first). */
+    public fun back(ctx: Context): Unit = platformUrlUriBack(ctx)
+
+    /** Send the app to the background (the task stays, the launcher shows). */
+    public fun toBackground(ctx: Context): Unit = platformUrlUriToBackground(ctx)
+
+    /** Remove the task and end the process: the next launch is cold. */
+    public fun forceClose(ctx: Context): Unit = platformUrlUriForceClose(ctx)
+
+    /** Close the process and launch the app again (an alarm a moment later: the new task starts after this process is gone). */
+    public fun restart(ctx: Context): Unit = platformUrlUriRestart(ctx)
+}
+
+/**
+ * What the Url-Uri dropdown reads of the HOST app's build.json without the app passing anything (so every app has it by default):
+ * the app's own generated BuildConfig, found by name ([platformHostBuildConfigField]: reflection on Android, the generated host's table in the
+ * browser). A field the app does not bake answers blank / empty, never a crash.
+ */
+public object UrlUriBuildConfig {
+    /** The string constant [name] of the host's BuildConfig; blank when absent. */
+    public fun field(ctx: Context, name: String): String = platformHostBuildConfigField(ctx, name)
+
+    /** `build.json::ui.url_uri` as plain JSON text in the field UI_URL_URI (an app that passes the declaration itself does not need it). */
+    public fun decl(ctx: Context): UrlUriDecl = UrlUriDecl.parse(field(ctx, "UI_URL_URI"))
+
+    /** `build.json::ui.default_section`, what Home opens. */
+    public fun defaultSection(ctx: Context): String = field(ctx, "UI_DEFAULT_SECTION")
+
+    /** The bottom-nav parent pages (`ui.bottom_nav` over `ui.sections`); empty when the app bakes none. */
+    public fun bottomPages(ctx: Context): List<NavSection> =
+        runCatching { NavDecl.fromBuildConfig(field(ctx, "UI_SECTIONS_B64"), field(ctx, "UI_BOTTOM_NAV"), field(ctx, "UI_DEFAULT_SECTION")).bottomSections() }.getOrDefault(emptyList())
+}

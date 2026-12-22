@@ -118,36 +118,36 @@
     "write_secure_settings": "Held through a one-time adb grant so the adb-shell channel can keep wireless debugging available; the app does not write settings itself."
   },
   "lib": {
-    "decl": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
+    "decl": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
     "must_hold": [
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "public fun FleetGeneralPage(",
         "why": "the General page"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
         "needle": "public fun FleetAboutPage(",
         "why": "the About page"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "FleetConfigsTags.anchor(s.id)",
         "why": "General's anchor grid"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "\"ui\" -> NavUiConfigCard(",
         "why": "the nav UI card is General's UI section"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
-        "needle": "launchApp(ctx, decl.storePkg)",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "needle": "platformLaunchApp(ctx, decl.storePkg)",
         "why": "About's Open Cloud Store button"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
-        "needle": "launchApp(ctx, decl.superappPkg)",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "needle": "platformLaunchApp(ctx, decl.superappPkg)",
         "why": "About's Open Cloud SuperApp button"
       },
       {
@@ -166,12 +166,12 @@
         "why": "#2031 Cache & Data exports its report (Copy as Markdown)"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
         "needle": "public const val STORE_TEXT: String",
         "why": "About's Cloud Store section"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
         "needle": "public const val SUPERAPP_TEXT: String",
         "why": "About's Cloud SuperApp section"
       },
@@ -181,32 +181,32 @@
         "why": "the Views / WebView equivalent"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "needle": "FleetConfigsScreen(p, dark",
         "why": "the scaffold hosts both pages"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "needle": "modifier = Modifier.testTag(TopFirstRowTags.CONFIGS_GENERAL)",
         "why": "the title dropdown's Configs ▸ General entry"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "needle": "modifier = Modifier.testTag(TopFirstRowTags.CONFIGS_ABOUT)",
         "why": "the title dropdown's Configs ▸ About entry"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "needle": "onConfigsUi = openGeneral, onConfigsAbout = openAbout,\n                )",
         "why": "the first row is given both entries"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "needle": "close = close,\n            onConfigsUi = openGeneral, onConfigsAbout = openAbout,",
         "why": "the Clean drawer is given both entries"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt",
         "needle": "testTag(CleanDrawerTags.CONFIGS_ABOUT)",
         "why": "the Clean drawer's Configs ▸ About entry"
       },
@@ -221,47 +221,57 @@
         "why": "the build-time resolver reads build.json::configs_pages"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "sections.chunked(COLUMNS)",
         "why": "the anchors are a compact two-column index (icon, name, live state)"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "FleetConfigs.UPDATE_SECTION -> UpdateSection(decl, c)",
         "why": "General's Update section"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
         "needle": "FleetReleases.openStore(ctx, decl)",
         "why": "Update hands off to Cloud Store"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt",
         "needle": "public fun withDefaults(",
         "why": "every app gets the Update section by default"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt",
-        "needle": "BuiltFrom.fetchReleaseCommit(\"https://github.com/${u.repo}/releases/download/${u.tag}/$asset\")",
-        "why": "Check for updates reads the Cloud Store release (its .source sidecar, through the one reader BuiltFrom.fetchReleaseCommit)"
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetReleases.kt",
+        "needle": "platformReleaseCommit(\"https://github.com/${u.repo}/releases/download/${u.tag}/$asset\")",
+        "why": "Check for updates reads the Cloud Store release (its .source sidecar; #2216 through the platform twin, below on Android)"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
+        "needle": "BuiltFrom.fetchReleaseCommit(url)",
+        "why": "#2216 the Android twin reads the .source sidecar through the one reader BuiltFrom.fetchReleaseCommit"
+      },
+      {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
+        "needle": "internal fun platformCachePage(dark: Boolean) {\n    FleetCachePage(dark)\n}",
+        "why": "#2031 / #2216 the generic Cache & Data page (FleetCachePage) is behind the tab's platform twin on Android"
+      },
+      {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
         "needle": "FleetConfigsTags.about(\"changelog\")",
         "why": "About's changelog"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
         "needle": "FleetConfigsTags.about(\"perms\")",
         "why": "About's permissions and why"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
         "needle": "FleetConfigsTags.about(\"related\")",
         "why": "About's related fleet apps"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetAboutPage.kt",
         "needle": "FleetConfigsTags.about(\"guide\")",
         "why": "About's quick guide"
       },
@@ -310,7 +320,7 @@
       "about"
     ],
     "lib": {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
       "enum": "public enum class FleetConfigsPage(",
       "screen_needle": "FleetConfigsTabs(shown, dark)",
       "tabs_needle": "FleetConfigsExtensions.stripOrder()"
@@ -333,7 +343,7 @@
     },
     "tail": {
       "_doc": "#1852 THE shared tabs of every app's Configs strip: {the app's own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. The lib draws the order (FleetConfigsExtensions.stripOrder / withTail) over whatever the app registers; Agents, Logcat and X-Ray App come from the opt-in libs `libs`, which an app links in build.json::modules and app/build.gradle (they register themselves, no Kotlin); General, Perms and About are always drawn. An app may draw its OWN X-Ray App page (render diagnostics etc.) with FleetConfigsExtensions.registerXrayPage { dark -> ... } (the tab keeps its place in the tail). `pending` is the roll-out ledger: an app not yet wired, each with a reason; delete the entry in the commit that wires it (the guard fails a stale one). `divider` = the lib draws the `|` before the first tail tab when the app has tabs of its own (needle `separatorBefore = true` and the `own.isNotEmpty()` condition); `own_first` = the lib puts the own tabs before the tail (needle `return own + tail`).",
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt",
       "ids": [
         "general",
         "agents",
@@ -352,7 +362,7 @@
         "return own + tail",
         "public const val CACHE_ID: String = \"cache\"",
         "CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }",
-        "FleetConfigsTab(CACHE_ID, CACHE_LABEL, CACHE_ICON) { dark -> FleetCachePage(dark) }"
+        "FleetConfigsTab(CACHE_ID, CACHE_LABEL, CACHE_ICON) { dark -> platformCachePage(dark) }"
       ],
       "_doc_cache": "#2031 Cache & Data is the third shared tab, right before Perms, in EVERY app: libs:ui-nav-bars draws it with no declaration and no opt-in lib (FleetCachePage: Android's storage figures, Cache and Data by folder, WebView site storage per origin, Clear cache folder, export as Markdown / CSV / JSON; static first, each row read in the background with its own reading / error / timeout state). The last three needles hold that: the id, the tail building the tab for every app, and the generic page behind it. An app with a richer page keeps the id `cache`: it declares the page in its own strip (withTail moves it right before Perms and the host draws it: Cloud Me, Cloud Nav) or registers a FleetConfigsTab `cache`. A host that names the tail ids itself (a `when` over agents / logcat / xray, Cloud Calc's ConfigsTail.KINDS, a web strip) names `cache` too.",
       "libs": [

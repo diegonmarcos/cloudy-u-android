@@ -4,7 +4,7 @@
     "ac_cloud-me": "Cloud Me renders Profile as its own app page; it hosts the credential inventory and the vault exposure there (#2140 P5).",
     "ac_cloud-vault": "Bitwarden fork with its own account switcher; no shared top bar."
   },
-  "launcher_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
+  "launcher_file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt",
   "view_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt",
   "hosted": {
     "aa_cloud-superapp": {

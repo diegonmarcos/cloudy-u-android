@@ -46,6 +46,7 @@ private fun startRoute(): String? = window.location.hash.removePrefix("#").takeI
 
 fun main() {
     ShimResources.install(GeneratedResources, "@APP_PACKAGE@")
+    installBuildConfig()
     MainScope().launch {
         val bundle = Json.parseToJsonElement(Res.readBytes("files/app-bundle.json").decodeToString()).jsonObject
         val docs = bundle["docs"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }

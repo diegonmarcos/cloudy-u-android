@@ -6,8 +6,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 GUARD="$ROOT/1_cicd/src/scripts/cloud-android-configs-tabs-guard.py"
 DATA=1_cicd/src/data/configs-pages.json
-LIB=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
-EXT=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+LIB=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
+EXT=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
 for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$LIB" "$ROOT/$EXT"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
 done
@@ -130,7 +130,7 @@ mutant "the tail stops building the Cache & Data tab for every app" T7 "
 p = '$EXT'; s = open(p).read(); a = 'CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }'; assert s.count(a) == 2
 open(p, 'w').write(s.replace(a, 'CACHE_ID -> null'))"
 mutant "the generic Cache & Data page is no longer behind the tab" T7 "
-p = '$EXT'; s = open(p).read(); a = '{ dark -> FleetCachePage(dark) }'; assert a in s
+p = '$EXT'; s = open(p).read(); a = '{ dark -> platformCachePage(dark) }'; assert a in s
 open(p, 'w').write(s.replace(a, '{ }'))"
 mutant "Cloud Calc stops declaring its Cache & Data mode" T7 "$J
 d = load('ac_cloud-calc/build.json'); d['ui']['modes'] = [m for m in d['ui']['modes'] if m.get('kind') != 'fleet_cache']; save('ac_cloud-calc/build.json', d)"

@@ -186,3 +186,20 @@ internal fun platformTopBarIcons(): TopBarIcons = ANDROID_TOP_BAR_ICONS
 /** #2207 Back closes the open drawer. */
 @Composable
 internal fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)
+
+/**
+ * #2216 the window's root View carries the chrome's collapse connection under CHROME_SINK_TAG (NavChromeScroll): a Fragment's ComposeView is
+ * its own composition, and ui-kit's KitPage (which cannot depend on this lib) reads the connection from there.
+ */
+@Composable
+internal fun platformPublishChromeSink(own: BottomNavCollapse) {
+    val root = androidx.compose.ui.platform.LocalView.current.rootView
+    androidx.compose.runtime.DisposableEffect(root, own) {
+        root.setTag(CHROME_SINK_TAG, own)
+        onDispose { if (root.getTag(CHROME_SINK_TAG) === own) root.setTag(CHROME_SINK_TAG, null) }
+    }
+}
+
+/** #2099 the hide state published on the window (its root View), shared by every composition of the window. */
+@Composable
+internal fun platformWindowChromeHideState(): ChromeHideState = androidx.compose.ui.platform.LocalView.current.chromeHideState()

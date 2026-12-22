@@ -1,16 +1,17 @@
 {
   "_doc": "#1852 FIELD PARITY of Configs > General (rule 16): every entry, row, state and action the General page drew before the compact redesign. `fields` are strings the General sources (`files`) must still hold, recorded from the former layout (every needle is present in the tile layout of commit 5daae32a0 and in the compact one). `state` = the live state words the redesign adds, one per section (FleetGeneralState.kt). `forbidden` = what the redesign removed on purpose (the big saturated tiles) and must not come back. Read by 1_cicd/src/scripts/cloud-android-configs-general-parity-guard.py (step of configs-tabs-guard.yml), mutation-tested by 1_cicd/src/scripts/test/configs-general-parity.test.sh.",
   "files": [
-    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
-    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt"
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt",
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt",
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
   ],
-  "state_file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt",
+  "state_file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetGeneralState.kt",
   "state": {
     "perms": "out[\"perms\"] = perms(granted, total)",
     "update": "out[FleetConfigs.UPDATE_SECTION] = update(",
-    "battery": "out[\"battery\"] = runCatching",
+    "battery": "out[\"battery\"] = platformBatteryState(ctx)",
     "storage": "out[\"storage\"] = storage(dataBytes)",
-    "notifications": "out[\"notifications\"] = runCatching",
+    "notifications": "out[\"notifications\"] = platformNotificationsState(ctx)",
     "ui": "out[\"ui\"] = theme(dark)",
     "language": "out[\"language\"] = language(ctx)",
     "app": "out[FleetConfigs.APP_SECTION] = decl.name"
@@ -23,6 +24,10 @@
     {
       "needle": "\"perms\" -> PermsSection(c, tick)",
       "why": "General draws a Perms section although Perms has its own tab (#1890)"
+    },
+    {
+      "needle": "\"perms\" -> platformPermsSection(c, tick)",
+      "why": "General draws a Perms section although Perms has its own tab (#1890; #2216 the section is a platform twin)"
     },
     {
       "needle": "Modifier.size(56.dp).clip(tile)",
@@ -76,7 +81,7 @@
     {
       "section": "perms",
       "what": "the Perms TAB draws the same section (every row General's Perms drew, #1890)",
-      "needle": "verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { PermsSection(c, tick) }"
+      "needle": "verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { platformPermsSection(c, tick) }"
     },
     {
       "section": "perms",

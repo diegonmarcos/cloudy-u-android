@@ -62,7 +62,7 @@ APP=ac_cloud-mail            # on the shared scaffold, talks to the jmap service
 PEND=ac_c3-watchdog          # a WebView app wired through the lib's menu helper (FleetConfigsMenu)
 APPKT="$(cd "$BASE" && grep -rl 'NavBarTopFirstRowScaffold(' "$APP" | head -1)"
 [ -n "$APPKT" ] || { echo "ERROR: no scaffold call found under $APP — the fixture moved"; exit 1; }
-DECL=$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt
+DECL=$UIBARS/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigs.kt   # #2216 the declaration moved to src/commonMain
 
 stage
 out="$(python3 "$GUARD" "$T")"; rc=$?

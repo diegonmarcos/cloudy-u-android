@@ -54,11 +54,11 @@
     "settings_scroll_hide": "scroll_hide",
     "configs_ui_id": "nav_ui",
     "card": {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavUiConfigCard.kt",
       "symbol": "fun NavUiConfigCard("
     },
     "scaffold": {
-      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+      "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
       "needle": "FleetConfigsScreen(p, dark"
     },
     "card_call": "NavUiConfigCard(",
@@ -69,17 +69,17 @@
       {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRows.kt", "needle": "val on = page.isOn(selectedId) || page.id in selectedIds", "why": "#2141 the grouped rows use the same selection rule"},
       {"file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt", "needle": "val on = selectedId != null && page.carries(selectedId)", "why": "#2141 PageTabs marks a container while one of its pages is shown"},
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
             "needle": ".background(palette.island, shape)",
             "why": "side menu panel is an OPAQUE theme surface (the translucent tabStrip let the page show through)"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
             "needle": "if (overlay) Spacer(",
             "why": "side menu: while the expanded overlay is open the rail is not drawn (one menu at a time)"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
             "needle": "clickable(onClick = toggle).testTag(SideMenuTags.SCRIM)",
             "why": "side menu: the scrim over the page closes the overlay on tap"
         },
@@ -99,37 +99,37 @@
             "why": "scroll-hide: lifting the finger does not bring the bars back"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
+            "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt",
             "needle": "own.policy = currentScrollPolicy()",
             "why": "the shared scroll connection follows the settings' scroll policy"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
             "needle": "own.policy = currentScrollPolicy()",
             "why": "the bottom host's own connection follows the settings' scroll policy"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
             "needle": "!NavUiDecl.plan(currentNavUi().mode).bottomLabels",
             "why": "Clean's bottom nav is icons only"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
             "needle": "tokens.cleanBarHeight",
             "why": "Clean's bottom nav has the smaller height"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
             "needle": "drawerOverride = if (plan.hamburger) cleanDrawerBody else null",
             "why": "Clean's hamburger opens the drawer with the three rows"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
             "needle": ".background(navTopRowFill(), shape)",
             "why": "the first row's title box has no grey fill in any mode"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt",
             "needle": ".background(navTopRowFill())",
             "why": "Clean's first row is transparent"
         },
@@ -144,7 +144,7 @@
             "why": "Clean removes the two-rows second row"
         },
         {
-            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
+            "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt",
             "needle": "NavUiDecl.plan(currentNavUi().mode).secondRow",
             "why": "Clean removes the side menu layout"
         },
@@ -159,7 +159,7 @@
         "why": "#1369 with nav_ui.actions = drawer the strips carry no launch page (they are the drawer's actions row)"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavCleanDrawer.kt",
         "needle": "DrawerRow.AppActions ->",
         "why": "#1369 the Clean drawer draws the app's actions row"
       }
@@ -265,7 +265,7 @@
     },
     "parity": {
       "first_row": {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt",
         "object": "TopFirstRowSpec",
         "map": {
           "height": "HEIGHT",
@@ -298,7 +298,7 @@
         }
       },
       "bottom": {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt",
         "object": "BottomSpec",
         "map": {
           "cell": "CELL",
@@ -317,13 +317,13 @@
         }
       },
       "search_tokens": {
-        "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt",
+        "file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt",
         "object": "SearchHtmlTokens",
         "map": {}
       }
     },
     "theme_file": "ab_cloud-libs-shared/libs/theme-background/src/commonMain/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt",
-    "bottom_colors_file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt",
+    "bottom_colors_file": "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt",
     "sources": [
       "ac_cloud-code/src/cloud/bars-dom.js",
       "ac_cloud-code/src/cloud/chrome.js"

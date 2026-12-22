@@ -189,7 +189,7 @@ public object FleetCacheAndroid {
     }
 
     public fun meta(ctx: Context, decl: FleetConfigsDecl = FleetConfigs.current): FleetCacheReport.Meta =
-        FleetCacheReport.Meta(decl.name, ctx.packageName, runCatching { installedVersion(ctx, decl) }.getOrDefault(decl.version), decl.sha, System.currentTimeMillis())
+        FleetCacheReport.Meta(decl.name, ctx.packageName, runCatching { platformInstalledVersion(ctx, decl) }.getOrDefault(decl.version), decl.sha, System.currentTimeMillis())
 
     /** Puts [markdown] on the clipboard; false when the clipboard refused it. */
     public fun copyMarkdown(ctx: Context, markdown: String): Boolean = runCatching {

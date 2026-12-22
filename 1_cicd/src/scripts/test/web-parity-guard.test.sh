@@ -46,6 +46,7 @@ stage2; python3 "$GUARD" "$T" --app ac_cloud-sh >/dev/null && ok "--app passes t
 stage2; printf '@Composable fun Screen() {}\n' > "$S/app/src/main/java/Screen.kt"; expect "G2 " "G2 an Android-only screen file"
 stage2; sed -i 's/AppRoot(AndroidAppPlatform(this, docs), null)/ShopShell()/' "$S/app/src/main/java/MainActivity.kt"; expect "G2 " "G2 setContent not calling AppRoot"
 stage2; printf 'package com.x\nval label = "lives in the Android app"\n' > "$S/app/src/commonMain/kotlin/L.kt"; expect "G5 " "G5 stand-in text in shared source"
+stage2; printf 'package com.x\nval label = f(placeholder = "Mock data here")\n' > "$S/app/src/commonMain/kotlin/L.kt"; expect "G5 " "G5 stand-in text handed to a parameter named placeholder"
 stage2; rm "$S/app/src/wasmJsMain/kotlin/Twin.kt"; expect "G7 " "G7 a platform function with no browser twin"
 stage2; sed -i 's/: String = "default"/: Int = 0/' "$S/app/src/wasmJsMain/kotlin/Twin.kt"; expect "G7 " "G7 twins with different signatures"
 stage2; sed -i 's/"page":"radio"/"page":"nope"/' "$S/build.json"; expect "U " "U unavailable names an undeclared page"

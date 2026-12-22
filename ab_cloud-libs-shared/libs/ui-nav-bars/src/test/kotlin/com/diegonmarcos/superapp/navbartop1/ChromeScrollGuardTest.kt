@@ -63,13 +63,14 @@ class ChromeScrollGuardTest {
         }
         var dir: File? = File("").absoluteFile
         while (dir != null && !File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main").isDirectory) dir = dir.parentFile
-        val row = File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main").walkTopDown()
+        // #2216 the first row is drawn from src/commonMain (shared with the wasm page) and src/main: both are the lib's sources
+        val row = listOf("src/main", "src/commonMain").flatMap { File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/$it").walkTopDown().toList() }
             // Clean mode (NavUiMode) brings the hamburger back ON PURPOSE, in ONE file: NavBarTopCleanRow.kt. Everywhere else the first row has none.
             .filter { it.isFile && it.extension == "kt" && it.name != "NavBarTopCleanRow.kt" }.joinToString("\n") { it.readText() }
-        assertTrue("the first row draws a Menu icon again", !Regex("""Icons\.\w+\.Menu\b""").containsMatchIn(row))
+        assertTrue("the first row draws a Menu icon again", !Regex("""Icons\.\w+\.Menu\b|UiIcons\.filled\("Menu"\)""").containsMatchIn(row))
         assertTrue("the first row takes an onMenu again", "onMenu" !in row)
-        val clean = File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt")
-        assertTrue("Clean mode's hamburger lives in NavBarTopCleanRow.kt", clean.isFile && Regex("""Icons\.\w+\.Menu\b""").containsMatchIn(clean.readText()))
+        val clean = File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopCleanRow.kt")
+        assertTrue("Clean mode's hamburger lives in NavBarTopCleanRow.kt", clean.isFile && Regex("""Icons\.\w+\.Menu\b|UiIcons\.filled\("Menu"\)""").containsMatchIn(clean.readText()))
     }
 
     @Test fun `no app hides the first row from its own state`() {
@@ -118,7 +119,7 @@ class ChromeScrollGuardTest {
         val tagRe = Regex("CHROME_SINK_TAG: Int = (0x[0-9a-fA-F]+)")
         var libDir: File? = File("").absoluteFile
         var scrollSrc: File? = null
-        while (libDir != null && scrollSrc == null) { File(libDir, "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt").takeIf { it.isFile }?.let { scrollSrc = it }; libDir = libDir.parentFile }
+        while (libDir != null && scrollSrc == null) { File(libDir, "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavChromeScroll.kt").takeIf { it.isFile }?.let { scrollSrc = it }; libDir = libDir.parentFile }
         assertEquals("the chrome sink tag differs between libs:bottomnav and libs:ui-kit", tagRe.find((scrollSrc ?: throw AssertionError("NavChromeScroll.kt not found")).readText())?.groupValues?.get(1), tagRe.find(kit)?.groupValues?.get(1))
         assertTrue("KitPage must wrap every page, with or without a host sink", !Regex("""sink == null\) content\(\)""").containsMatchIn(kit))
         // And the bridge into the host composition must stay: the hosting AndroidFragment/FragmentContainerView sits under the scaffold.

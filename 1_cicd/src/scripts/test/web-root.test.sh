@@ -11,7 +11,7 @@ FIX=ab_cloud-libs-shared/web/web-root/fixture
 
 stage() {
     rm -rf "$T/t"; mkdir -p "$T/t/.git" "$T/t/1_cicd/src/scripts" "$T/t/1_cicd/src/data" "$T/t/ab_cloud-libs-shared/web" "$T/t/ab_cloud-libs-shared/libs" "$T/t/fleet-private-data"
-    cp "$ROOT/1_cicd/src/scripts/cloud-android-web-root.py" "$T/t/1_cicd/src/scripts/"
+    cp "$ROOT/1_cicd/src/scripts/cloud-android-web-root.py" "$ROOT/1_cicd/src/scripts/cloud_android_fleet_configs.py" "$T/t/1_cicd/src/scripts/"
     cp "$ROOT/1_cicd/src/data/version-floor.json" "$ROOT/1_cicd/src/data/fleet-private-paths.json" "$T/t/1_cicd/src/data/"
     cp -r "$ROOT/ab_cloud-libs-shared/web/web-root" "$ROOT/ab_cloud-libs-shared/web/android-shim" "$ROOT/ab_cloud-libs-shared/web/gradle" "$T/t/ab_cloud-libs-shared/web/"
     cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"

@@ -9,10 +9,14 @@ class Intent(var action: String? = null, var data: Uri? = null) {
     private val extras = Bundle()
     var flags: Int = 0
         private set
+    /** The package a pinned intent names (`setPackage`): the browser resolves no package, so a pinned custom action is a phone action. */
+    var `package`: String? = null
+        private set
 
     fun setAction(a: String?): Intent = apply { action = a }
     fun setData(u: Uri?): Intent = apply { data = u }
     fun setType(t: String?): Intent = apply { type = t }
+    fun setPackage(p: String?): Intent = apply { `package` = p }
     fun setDataAndType(u: Uri?, t: String?): Intent = apply { data = u; type = t }
     fun addFlags(f: Int): Intent = apply { flags = flags or f }
     fun setFlags(f: Int): Intent = apply { flags = f }
