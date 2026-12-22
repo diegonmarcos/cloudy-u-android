@@ -558,7 +558,6 @@
    "ship-builders.yml": "PIPELINE/Build",
    "ship-cloud-terminal.yml": "PIPELINE/Ship",
    "ship-containers.yml": "PIPELINE/Ship",
-   "ship-my-konsole-iso.yml": "PIPELINE/Ship",
    "update-flake-hashes.yml": "TESTS/Unit & contract"
   }
  },

@@ -99,8 +99,7 @@
   "cloudy-t-infra": [],
   "cloudy-h-webapps-mob": [],
   "cloudy-u-desktop": [
-   "ship-cloud-terminal.yml::build",
-   "ship-my-konsole-iso.yml::build-slim-iso"
+   "ship-cloud-terminal.yml::build"
   ]
  },
  "lint_pending_ceiling": {
@@ -108,7 +107,7 @@
   "cloudy-u-containers": 0,
   "cloudy-t-infra": 0,
   "cloudy-h-webapps-mob": 0,
-  "cloudy-u-desktop": 2
+  "cloudy-u-desktop": 1
  },
  "actionlint_baseline": {
   "cloudy-u-android|.github/workflows/hardtech-cad-step-proof.yml|property \"only\" is not defined in object type {gpu: any; ship_run_id: any}": 1,
