@@ -42,12 +42,19 @@ const SCROLL = `(async () => { let scs = [], scAt = -1; const sc = (n) => { if (
   let id = 0; const pend = new Map();
   ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } };
   const ev = (expr, awaitPromise = false) => new Promise(res => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: expr, awaitPromise, returnByValue: true } })); });
+  /* #1980 the walks reported 'no answer from the page WebView' with an empty eval.err: say WHICH way the answer was missing (socket closed mid-call, no reply
+   * within the call's own budget, or a reply with an exception and no value) and what the reply was, then exit non-zero so the walk logs it */
+  const t0 = Date.now(); let phase = 'start';
+  const die = (code, why, extra) => { console.error(`EVAL_${why} cmd=${cmd} phase=${phase} after=${Date.now() - t0}ms target=${t.url}${extra ? ' ' + extra : ''}`); process.exit(code); };
+  ws.onclose = () => die(5, 'WS_CLOSED', 'the page WebView or its render process went away during the call');
+  const budget = setTimeout(() => die(6, 'NO_REPLY', 'no DevTools reply within 200 s'), 200000);
+  const val = (r, what) => { phase = what; const v = r && r.result && r.result.result && r.result.result.value; if (v === undefined) die(4, 'NO_VALUE', 'reply=' + JSON.stringify(r).slice(0, 600)); return v; };
   let out;
-  if (cmd === 'count') out = (await ev(COUNT)).result.result.value;
-  else if (cmd === 'fullscroll') { await ev(SCROLL, true); out = (await ev(COUNT)).result.result.value; }
+  if (cmd === 'count') out = val(await ev(COUNT), 'count');
+  else if (cmd === 'fullscroll') { phase = 'scroll'; const sr = await ev(SCROLL, true); if (sr && sr.result && sr.result.exceptionDetails) die(4, 'SCROLL_EXCEPTION', JSON.stringify(sr.result.exceptionDetails).slice(0, 600)); out = val(await ev(COUNT), 'count-after-scroll'); }
   else if (cmd === 'scrollto') out = (await ev(`(() => { const sc = [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); const h = Math.max(document.body.scrollHeight, ...sc.map(e => e.scrollHeight)); const y = Math.round(h * ${Number(arg) || 0}); window.scrollTo(0, y); sc.forEach(e => { e.scrollTop = y; }); return String(y); })()`)).result.result.value;
   else if (cmd === 'collections') out = (await ev(require('fs').readFileSync(__dirname + '/collections-probe-1981.expr.js', 'utf8'), true)).result.result.value;   /* #1981: the Collections guard, the same expression Playwright runs on the site */
   else if (cmd === 'pageinfo') out = (await ev('location.href + " " + document.readyState')).result.result.value;
-  console.log(out);
+  clearTimeout(budget); ws.onclose = null; console.log(out);
   ws.close(); process.exit(0);
 })().catch(e => { console.error(String(e)); process.exit(3); });
