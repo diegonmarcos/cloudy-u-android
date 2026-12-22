@@ -153,7 +153,7 @@ def chk_A_drawer_draws_row(p):
     d = open(p['drawer']).read(); sc = open(p['scaffold']).read(); st = open(p['strip']).read()
     return ('DrawerRow.AppActions ->' in d and 'onAppAction(e)' in d and 'for (e in model.appActions)' in d
             and 'actionsInDrawer = ui.actionsInDrawer' in sc and 'onAppAction = {' in sc
-            and 'val shown = NavUiDecl.stripPages(currentNavUi(), pages)' in st and 'shown.forEachIndexed' in st)
+            and 'val shown = NavUiDecl.stripPages(platformCurrentNavUi(), pages)' in st and 'shown.forEachIndexed' in st)
 
 def chk_S_both_blocks(p):
     b = blocks(open(p['css']).read())
@@ -226,7 +226,7 @@ CHECKS = [
       ('navui', 'DrawerRow.Actions, DrawerRow.AppActions, DrawerRow.SubPageDropdown', 'DrawerRow.Actions, DrawerRow.SubPageDropdown')]),
     ('A4 the drawer draws the Actions row; the strip filters', chk_A_drawer_draws_row,
      [('drawer', 'for (e in model.appActions)', 'for (e in emptyList<CleanDrawerEntry>())'),
-      ('strip', 'val shown = NavUiDecl.stripPages(currentNavUi(), pages)', 'val shown = pages')]),
+      ('strip', 'val shown = NavUiDecl.stripPages(platformCurrentNavUi(), pages)', 'val shown = pages')]),
     ('S1 light and dark blocks differ', chk_S_both_blocks, [('css', '[data-theme=dark] {', '[data-theme=dim] {')]),
     ('S2 the web half reports its resolved theme', chk_S_web_reports, [('webtheme', "darkMode: resolvedTheme === 'dark'", 'darkMode: true')]),
     ('S3 the native shell follows it', chk_S_native_follows,
