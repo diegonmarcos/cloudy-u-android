@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudc3.pages.RoutesTableModel.Column as Col
 
 /** #2207 stage B: the test tags, the filter-chip row and the filter chip, moved unchanged out of RoutesTable.kt (an Android screen) so the shared pages that draw it compile on the wasm page. */
 @Composable

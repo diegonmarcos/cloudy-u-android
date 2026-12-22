@@ -194,7 +194,7 @@ object HealthModel {
         },
         if (!v.internetRan) Check("vantage.internet", "vantage", INTERNET_LABEL, St.PENDING, "not probed yet", kind = "device")
         else v.internet.let { p ->
-            if (p == null) Check("vantage.internet", "vantage", INTERNET_LABEL, St.NOT_SERVED, "${com.diegonmarcos.cloudlib.healthcore.HealthCore.NOT_IN_BUILD}", kind = "device")
+            if (p == null) Check("vantage.internet", "vantage", INTERNET_LABEL, St.NOT_SERVED, "phone probe engine not in this build"   /* HealthCore.NOT_IN_BUILD of libs:health-core-rs: the wasm page has no phone probe engine either */, kind = "device")
             else Check("vantage.internet", "vantage", INTERNET_LABEL, if (p.status == St.OK) St.OK else St.WARN, p.error.ifBlank { "tcp answered" }, kind = "device", phases = p.phases)
         },
     )

@@ -204,7 +204,7 @@
   "ab_cloud-libs-shared/libs/ui-icons": {},
   "ab_cloud-libs-shared/libs/ui-kit": {},
   "ab_cloud-libs-shared/libs/ui-nav-bars": {
-   "ktlint:no-unused-imports": 90
+   "ktlint:no-unused-imports": 86
   },
   "ab_cloud-libs-shared/libs/updater": {
    "ktlint:no-unused-imports": 16

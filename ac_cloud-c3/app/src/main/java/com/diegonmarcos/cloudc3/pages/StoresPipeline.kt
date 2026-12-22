@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.sortedByKey
 import com.diegonmarcos.cloudc3.pages.TopologyModel.Health as H
 import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
 import kotlinx.serialization.json.Json
@@ -171,7 +172,7 @@ object StoresPipeline {
 
     /** Per APK app Cloud Store reports (across phones): downloading / installing / current / behind, with the newest install time. */
     fun apkRows(phones: Map<String, PR.Report>): List<AppRow> =
-        phones.values.flatMap { r -> r.apps }.groupBy { it.id }.toSortedMap().map { (id, apps) ->
+        phones.values.flatMap { r -> r.apps }.groupBy { it.id }.sortedByKey().map { (id, apps) ->
             val state = when {
                 apps.any { it.install.state == "installing" || it.install.state == "handed_off" } -> "installing"
                 apps.any { it.download.state == "downloading" } -> "downloading"

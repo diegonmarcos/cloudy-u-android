@@ -145,7 +145,7 @@ object StoresNet {
             val all = ((json.parseToJsonElement(list.body) as JsonObject)["tags"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             val rows = orderTags(all).take(limit).map { t -> manifestOf(image, t, token) }
             Tags(image, rows, all.size, "")
-        }.getOrElse { Tags(image, emptyList(), 0, "failed: ${it.javaClass.simpleName}") }
+        }.getOrElse { Tags(image, emptyList(), 0, "failed: ${it::class.simpleName}") }
     }
 
     private suspend fun manifestOf(image: String, tag: String, token: String): Tag = runCatching {

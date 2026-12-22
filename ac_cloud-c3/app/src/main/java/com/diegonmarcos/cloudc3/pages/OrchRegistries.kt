@@ -42,9 +42,9 @@ object OrchRegistries {
             val name = ref.substringAfterLast('/')
             val clean = if (':' in name) ref.substringBeforeLast(':') else ref
             val o = clean.substringBefore('/', ""); val n = clean.substringAfter('/', "")
-            if (o.isNotBlank() && n.isNotBlank()) out.putIfAbsent(o to n, Pkg(o, n, ""))
+            if (o.isNotBlank() && n.isNotBlank()) out.getOrPut(o to n) { Pkg(o, n, "") }
         }
-        repos.forEach { r -> out.putIfAbsent(owner to "cgc-db-$r", Pkg(owner, "cgc-db-$r", r)) }
+        repos.forEach { r -> out.getOrPut(owner to "cgc-db-$r") { Pkg(owner, "cgc-db-$r", r) } }
         return out.values.toList()
     }
 

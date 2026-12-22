@@ -157,8 +157,8 @@ object ShipProgress {
                     if (st == BuildState.FAILED) failedStep else "", s.reason, s.errorLines, buildHealth(st), s.startedAt)
             }
             // the services the banner counted but whose header the log has not reached: they wait for one of the parallel slots
-            if (j.state == "running" && l.pending > 0) out.putIfAbsent("~${r.number}/${j.vm}", BuildRow("${l.pending} more service(s)", j.vm, BuildState.WAITING, r.number, r.url, r.sha,
-                j.queuedS, null, null, null, "", "waiting for one of ${l.parallel} parallel slots", emptyList(), H.WARN, null))
+            if (j.state == "running" && l.pending > 0) out.getOrPut("~${r.number}/${j.vm}") { BuildRow("${l.pending} more service(s)", j.vm, BuildState.WAITING, r.number, r.url, r.sha,
+                j.queuedS, null, null, null, "", "waiting for one of ${l.parallel} parallel slots", emptyList(), H.WARN, null) }
         }
         for ((name, lb) in f.lastBuilds) if (!out.containsKey(name))
             out[name] = BuildRow(name, lb.vm, BuildState.NOT_SEEN, lb.runNumber, "", lb.sha, lb.queuedS, lb.slotWaitS, lb.runS, lb, "", "", emptyList(), H.UNKNOWN, null)

@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.navbartop1
 
-/*
+/**
  * #2207 THE PLATFORM SEAM OF THE SHARED NAV BARS. Like libs/bottomnav's NavPlatform.kt: the functions are declared by NAME here (the contract) and DEFINED once per
  * platform in the one source tree that platform compiles:
  *
@@ -12,3 +12,4 @@ package com.diegonmarcos.superapp.navbartop1
  *   internal fun Modifier.platformTestTagsAsResourceId(): Modifier         test tags as resource ids (Android UI tests; nothing on the web)
  *   internal fun platformWindowHeightPx(): () -> Int                       @Composable  the window's height, read on each layout
  */
+internal object NavBarsPlatform
