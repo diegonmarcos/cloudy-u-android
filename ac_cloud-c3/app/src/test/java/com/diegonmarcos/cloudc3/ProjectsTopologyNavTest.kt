@@ -71,14 +71,32 @@ class ProjectsTopologyNavTest {
     @Test
     fun `every page of today's Containers and Projects is still declared with its label and icon`() {
         val have = (nav.section("projects")!!.pages + nav.section("containers")!!.pages).flatMap { flat(it) }.associateBy { it.id }
+        // #2219 Projects moved three things and nothing else: an area page is a ROW now (group), `<project>_services` is `<project>_docs_services` under Docs, and a project's own
+        // children are Docs | its row services; a service's Docs page sits under Docs > Services labelled with the service. Containers pages are unchanged.
+        val rows = nav.section("projects")!!.groups.associateBy { it.id }
+        fun moved(id: String) = when {
+            id.endsWith("_services_none") -> id.removeSuffix("_services_none") + "_docs_services_none"
+            id.startsWith("prj-") && id.endsWith("_services") -> id.removeSuffix("_services") + "_docs_services"
+            else -> id
+        }
         fun walk(o: JsonObject, what: String) {
             val id = o["id"]!!.jsonPrimitive.content
-            val p = have[id]
-            assertNotNull("$what page $id is gone", p)
-            assertEquals("$what $id label", o["label"]!!.jsonPrimitive.content, p!!.label)
-            assertEquals("$what $id icon", o["icon"]!!.jsonPrimitive.content, p.icon)
             val kids = o["pages"]?.jsonArray?.map { it.jsonObject }.orEmpty()
-            assertEquals("$what $id children", kids.map { it["id"]!!.jsonPrimitive.content }, p.pages.map { it.id })
+            if (what == "Projects" && rows.containsKey(id)) {
+                assertEquals("$what area $id label", o["label"]!!.jsonPrimitive.content, rows.getValue(id).label)
+                assertEquals("$what area $id projects", kids.map { it["id"]!!.jsonPrimitive.content }, rows.getValue(id).pages.map { it.id })
+                kids.forEach { walk(it, what) }
+                return
+            }
+            val p = have[if (what == "Projects") moved(id) else id]
+            assertNotNull("$what page $id is gone", p)
+            val svcDoc = what == "Projects" && o["label"]!!.jsonPrimitive.content == "Docs" && id.startsWith("svc_") && have.containsKey(id.removeSuffix("_docs"))
+            if (!svcDoc) {
+                assertEquals("$what $id label", o["label"]!!.jsonPrimitive.content, p!!.label)
+                assertEquals("$what $id icon", o["icon"]!!.jsonPrimitive.content, p.icon)
+            }
+            if (what == "Containers") assertEquals("$what $id children", kids.map { it["id"]!!.jsonPrimitive.content }, p!!.pages.map { it.id })
+            else kids.forEach { k -> assertNotNull("$what $id lost its child ${k["id"]!!.jsonPrimitive.content}", have[moved(k["id"]!!.jsonPrimitive.content)]) }
             kids.forEach { walk(it, what) }
         }
         before["containers"]!!.jsonObject["pages"]!!.jsonArray.forEach { walk(it.jsonObject, "Containers") }
@@ -97,8 +115,8 @@ class ProjectsTopologyNavTest {
         before["aliases"]!!.jsonObject["pages"]!!.jsonObject.forEach { (old, tgt) ->
             val got = C3Nav.resolve(nav, aliases, old)
             assertNotNull("alias $old resolves", got)
-            // a Containers target lives in Projects now, same page id; the other sections' aliases may have moved on with their own redesigns
-            if (tgt.jsonPrimitive.content.startsWith("containers/")) assertEquals("alias $old", tgt.jsonPrimitive.content.replace("containers/", "projects/"), got!!.section + (got.page?.let { "/$it" } ?: ""))
+            // a Containers target is the hidden containers section (#2219), same page id; the other sections' aliases may have moved on with their own redesigns
+            if (tgt.jsonPrimitive.content.startsWith("containers/")) assertEquals("alias $old", tgt.jsonPrimitive.content, got!!.section + (got.page?.let { "/$it" } ?: ""))
         }
     }
 
