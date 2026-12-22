@@ -218,8 +218,8 @@
     {"id": "CERT_TRUST", "label": "certificate trust", "action": "open_dns_caddy", "fix": "The mesh certificate is DNS & Caddy's row."}
   ],
   "actions": [
-    {"id": "run_all", "label": "Run all", "effect": "DEV", "backing": "run:all", "pages": ["vpn_probes", "vpn_tiers", "vpn_health"], "what": "Re-read the hub, the tunnel app report and this phone's links, and run the on-device probe suite."},
-    {"id": "run_tier", "label": "Run tier", "effect": "DEV", "backing": "run:tier", "pages": ["vpn_probes"], "what": "Run the on-device probes of one tier."},
+    {"id": "run_all", "label": "Run all", "effect": "DEV", "backing": "run:all", "pages": ["vpn_probes", "vpn_tiers", "vpn_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3"], "what": "Re-read the hub, the tunnel app report and this phone's links, and run the on-device probe suite."},
+    {"id": "run_tier", "label": "Run tier", "effect": "DEV", "backing": "run:tier", "pages": ["vpn_probes", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3"], "what": "Run the on-device probes of one tier."},
     {"id": "run_layer", "label": "Run layer", "effect": "DEV", "backing": "run:layer", "pages": ["vpn_probes"], "what": "Run the on-device probes of one layer."},
     {"id": "clear", "label": "Clear", "effect": "DEV", "backing": "run:clear", "pages": ["vpn_probes"], "what": "Forget the on-device probe results; every probe row reads UNTESTED again."},
     {"id": "export_redacted", "label": "Export (redacted)", "effect": "RO", "backing": "copy:report", "pages": ["vpn_probes", "vpn_health"], "what": "Copy the report as text with public addresses masked."},
@@ -277,8 +277,12 @@
     {"id": "mesh_cert", "unread": "UNTESTED", "label": "Mesh wildcard certificate", "kind": "link", "source": "hub_read", "row": "l6.tls.mesh_wildcard", "fields": ["issuer", "SAN", "days to expiry"], "actions": ["open_dns_caddy"], "what": "Owned by DNS & Caddy; linked, not recomputed here."}
   ],
   "pages": {
-    "_doc": "What each Network > VPN page (build.json ui.sections[network].pages, the vpn group) shows: the blocks in order and the layers whose rows it lists. `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
+    "_doc": "What each Network > VPN page (build.json ui.sections[network].pages, the vpn group) shows: the blocks in order and the layers whose rows it lists. #2218 vpn_t0..vpn_t3 are the tier pages (Network > VPN rows): one tier each (`tier`), its card and every one of its rows by layer (block tier_rows). `legacy` is the #2011 view, kept whole. A page renders rows by id from this binding; no status is spelled in Kotlin. `secure` blocks screenshots of the page.",
     "vpn_tiers": {"blocks": ["strip", "selector", "tier_cards", "matrix", "actions", "legacy"], "layers": ["L0", "L1", "L2", "L3"]},
+    "vpn_t0": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T0"},
+    "vpn_t1": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T1"},
+    "vpn_t2": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T2"},
+    "vpn_t3": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T3"},
     "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "actions", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"], "include": ["vpn_probes"]},
     "vpn_peers": {"blocks": ["strip", "selector", "peers", "actions", "legacy"], "layers": []},
     "vpn_probes": {"blocks": ["strip", "selector", "actions", "diff", "matrix", "rows", "legacy"], "layers": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]},

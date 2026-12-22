@@ -324,12 +324,13 @@ class VpnFrameworkTest {
 
     @Test
     fun `every page binds blocks the console knows and every declared reference resolves`() {
-        val known = setOf("strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy")
-        val nav = read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "network" }["pages"]!!.jsonArray
-            .map { it.jsonObject["id"]!!.jsonPrimitive.content }.filter { it.startsWith("vpn_") }   // #2167 the pillars are flat pages of the VPN row; Topo (a group of its own pages) is not one
+        val known = setOf("strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy", "tier_rows")
+        fun ids(a: kotlinx.serialization.json.JsonArray): List<String> = a.flatMap { listOf(it.jsonObject["id"]!!.jsonPrimitive.content) + ids(it.jsonObject["pages"]?.jsonArray ?: kotlinx.serialization.json.JsonArray(emptyList())) }
+        val nav = ids(read("build.json")["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "network" }["pages"]!!.jsonArray)
+            .filter { it.startsWith("vpn_") }   // #2218 the pillars and the tier pages, nested ones included (VPN Tiers in Topo, VPN Health in Health)
         assertEquals((nav + d.pages.values.flatMap { it.include }).toSet(), d.pages.keys)   // Probes is INCLUDED in Health: it keeps its own binding
         d.pages.forEach { (id, p) ->
-            assertTrue("$id binds an unknown block", known.containsAll(p.blocks)); assertTrue("$id dropped the legacy view", "legacy" in p.blocks)
+            assertTrue("$id binds an unknown block", known.containsAll(p.blocks)); assertTrue("$id dropped the legacy view", "legacy" in p.blocks || p.tier.isNotBlank())
             assertTrue("$id binds an unknown layer", d.layers.map { it.id }.containsAll(p.layers))
         }
         val ids = VpnFramework.evaluate(d, VpnFramework.Readings()).map { it.id }.toSet()

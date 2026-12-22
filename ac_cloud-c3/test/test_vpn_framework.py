@@ -122,12 +122,12 @@ def declaration(d, bj, ops, devtools_manifest):
     net = next(s for s in bj["ui"]["sections"] if s["id"] == "network")
     # #2047 Topo (the former Ops > Network, a group of its own pages) opens VPN; the framework pages are the VPN pillars
     # #2167 the pillar pages are flat pages of the VPN row; Probes is a section INCLUDED in Health (it keeps its own binding)
-    vpn = [p["id"] for p in net["pages"] if p["id"].startswith("vpn_")] + [i for q in pages.values() for i in q.get("include", [])]
+    vpn = [p["id"] for p in flat_pages(net["pages"]) if p["id"].startswith("vpn_")] + [i for q in pages.values() for i in q.get("include", [])]
     if sorted(pages) != sorted(vpn):
         bad.append(f"pages {sorted(pages)} are not the Network > VPN pages {sorted(vpn)}")
-    blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy"}
+    blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy", "tier_rows"}
     for k, p in pages.items():
-        if "legacy" not in p["blocks"]:
+        if "legacy" not in p["blocks"] and not p.get("tier"):
             bad.append(f"page {k} dropped the legacy view")
         if not set(p["blocks"]) <= blocks or not set(p["layers"]) <= set(layers):
             bad.append(f"page {k} binds an unknown block or layer")
@@ -146,6 +146,13 @@ def declaration(d, bj, ops, devtools_manifest):
     if f'android:name="{pkg}"' not in devtools_manifest:
         bad.append(f"tunnel app {pkg} is not visible to the fleet IPC library")
     return bad
+
+
+def flat_pages(ps):
+    """#2218 every page of a section, nested ones included (Home > Topo > VPN Tiers, Home > Health > VPN)."""
+    for p in ps:
+        yield p
+        yield from flat_pages(p.get("pages", []))
 
 
 def page_ids(bj):
@@ -208,7 +215,7 @@ def parity(before, cur_files, bj, ops):
             if decl not in nowc:
                 bad.append(f"{f}: declaration removed: {decl}")
     net = next(s for s in bj["ui"]["sections"] if s["id"] == before["nav"]["section"])
-    ids = [p["id"] for p in net["pages"]]
+    ids = [p["id"] for p in flat_pages(net["pages"])]
     al = bj["ui"]["aliases"]["pages"]
     # #2167 Network is two rows (VPN, Routing): the flat page list holds the pillar pages; a former page (the VPN group, Probes, Public Auth/Open, C3, DNS & Caddy)
     # is declared OR an alias that resolves to a declared page
@@ -217,11 +224,12 @@ def parity(before, cur_files, bj, ops):
     for p in before["nav"]["network_pages"]:
         if not kept(p):
             bad.append(f"nav: Network page {p} removed and not aliased")
-    vpn = {p["id"]: p for p in net["pages"]}
+    vpn = {p["id"]: p for p in flat_pages(net["pages"])}
+    renamed = {"vpn_tiers": "VPN Tiers", "vpn_health": "VPN"}  # #2218 the page keeps its id and moves under Home (Topo, Health): only the label says where
     for p in before["nav"]["pages"]:
         if not kept(p["id"]):
             bad.append(f"nav: VPN page {p['id']} removed and not aliased")
-        elif p["id"] in vpn and any(vpn[p["id"]].get(k) != p[k] for k in ("label", "icon")):
+        elif p["id"] in vpn and any(vpn[p["id"]].get(k) != renamed.get(p["id"], p[k]) if k == "label" else vpn[p["id"]].get(k) != p[k] for k in ("label", "icon")):
             bad.append(f"nav: VPN page {p['id']} changed")
     # the declared pillar pages keep their relative order (Probes folded into Health, #2167)
     # (Health moved to the front of the row by the owner's order, #2167: the others keep their order)
@@ -305,7 +313,11 @@ def parity2(before, cur_files, d, cur_tests):
     for kind in ("causes", "actions"):
         now = {x["id"]: x for x in d[kind]}
         for x in b[kind]:
-            if now.get(x["id"]) != x:
+            n = now.get(x["id"])
+            # #2218 an action may be offered on more pages (the tier pages): the page list only grows
+            if n is not None and kind == "actions" and all(q in n.get("pages", []) for q in x.get("pages", [])):
+                n = dict(n, pages=x.get("pages", []))
+            if n != x:
                 bad.append(f"{kind[:-1]} {x['id']} removed or changed")
     keys = {k["id"]: k for k in d["keys"]}
     for k in b["keys"]:

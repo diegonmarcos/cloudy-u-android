@@ -71,8 +71,8 @@ class Hierarchy(unittest.TestCase):
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row", "projects_row"])
         self.assertEqual([g["id"] for g in by["ops"]["children"]], ["alerts", "ops_health", "analytics", "obs"])  # #2206 Alerts first, Logs last
         self.assertEqual([g["id"] for g in by["ops"]["children"][0]["children"]], ["apps", "websites", "infra", "network", "stores", "obsv"])  # #2206 Alerts is only the six channel pages
-        self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["vpn_health", "net"])  # #2167 VPN row: Health | Topo | Tiers | Peers | Keys
-        self.assertEqual([g["id"] for g in by["network"]["children"]], ["vpn", "routing"])
+        self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net_readme", "net"])  # #2218 Home row: ReadMe | Topo | Health
+        self.assertEqual([g["id"] for g in by["network"]["children"]], ["home", "vpn", "routing", "dns"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)
         self.assertEqual([g["id"] for g in by["projects"]["children"]][:3], ["prj-home", "prj-repos", "prj-unix"])
         self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "topology", "stores", "ops"])  # #2171 Topology took Containers' slot

@@ -39,8 +39,8 @@ class VpnTest {
     @Test
     fun `#2012 the VPN group moved from Ops to the Network tab, first, with a page per pillar`() {
         assertFalse("vpn left Ops", ops.map(::id).contains("vpn"))
-        // #2167 the VPN row is Health | Topo | Tiers | Peers | Keys, flat pages of the Network tab (Probes is a section of Health, the id vpn_probes an alias)
-        assertEquals(listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), network.map(::id).take(5))
+        // #2218 Home (ReadMe | Topo | Health) then the VPN row T0 | T1 | T2 | T3 | Peers | Keys, pages of the Network tab (Probes is a section of Health, the id vpn_probes an alias; VPN Tiers sits in Topo, VPN Health in Health)
+        assertEquals(listOf("net_readme", "net", "net_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"), network.map(::id).take(9))
         assertEquals(listOf("health", "tiers", "peers", "keys", "probes"), VpnTags.VIEWS.take(5).sortedBy { listOf("health", "tiers", "peers", "keys", "probes").indexOf(it) })
     }
 

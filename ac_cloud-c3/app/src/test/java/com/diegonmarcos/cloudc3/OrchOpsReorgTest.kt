@@ -193,8 +193,8 @@ class OrchOpsReorgTest {
         assertEquals("Summary", ops.pages.first { it.id == "ops_health" }.pages.first().label)
         val topo = nav.section("network")!!.pages.first { it.id == "net" }
         assertEquals("#2047 Ops > Network is renamed Topo", "Topo", topo.label)
-        assertEquals("Mesh WG WS CF1", topo.pages.first { it.id == "net_wgmesh" }.label)
-        assertEquals(listOf("net_hub", "net_wgmesh", "net_network", "net_security"), topo.pages.map { it.id })
+        assertEquals("Mesh", topo.pages.first { it.id == "net_wgmesh" }.label)
+        assertEquals(listOf("net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"), topo.pages.map { it.id })
         assertFalse("#2047 Network left Ops", ops.pages.any { it.id == "net" })
         val obs = ops.pages.first { it.id == "obs" }
         assertEquals("#2047 Obsv > Obsv is renamed Logs", "Logs", obs.label)

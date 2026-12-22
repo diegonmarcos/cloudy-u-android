@@ -196,10 +196,12 @@ class DeclarationsTest {
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Stores`() {
         assertEquals("#2047 Network is Network > VPN > Topo now; #2206 Alerts first, Logs last", listOf("alerts", "ops_health", "analytics", "obs"), pageIds("ops"))
-        assertEquals("#2167 Network is two rows: VPN, then Routing", listOf("vpn", "routing"), nav().section("network")!!.groups.map { it.id })
-        assertEquals("#2167 the VPN row", listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[0].pages.map { it.id })
-        assertEquals("#2167 the Routing row", listOf("rt_public", "rt_private", "rt_dns", "rt_caddy"), nav().section("network")!!.groups[1].pages.map { it.id })
-        assertEquals("#2167 the flat page list", listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_dns", "rt_caddy"), pageIds("network"))
+        assertEquals("#2218 Network rows: Home, VPN, Reverse Proxy, DNS", listOf("home", "vpn", "routing", "dns"), nav().section("network")!!.groups.map { it.id })
+        assertEquals("#2218 the Home row", listOf("net_readme", "net", "net_health"), nav().section("network")!!.groups[0].pages.map { it.id })
+        assertEquals("#2218 the VPN row", listOf("vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[1].pages.map { it.id })
+        assertEquals("#2218 the Reverse Proxy row", listOf("rt_public", "rt_private", "rt_caddy"), nav().section("network")!!.groups[2].pages.map { it.id })
+        assertEquals("#2218 the DNS row", listOf("rt_dns"), nav().section("network")!!.groups[3].pages.map { it.id })
+        assertEquals("#2218 the flat page list", listOf("net_readme", "net", "net_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_caddy", "rt_dns"), pageIds("network"))
         // #2047 the Services tab is Projects > Unix > Cloudy > Services (same ids, the User | Infra boundary is the separator before DNS & Caddy)
         val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_services" }.pages
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network"), cloudy.map { it.id })

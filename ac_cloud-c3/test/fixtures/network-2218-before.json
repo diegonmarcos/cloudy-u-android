@@ -1,0 +1,107 @@
+{
+ "_doc": "#2218 the Network page tree before the reorganisation (build.json ui.sections[network] at ada4c9aeda): the field-parity baseline of test_network_2167.py N6.",
+ "groups": [
+  {
+   "id": "vpn",
+   "label": "VPN",
+   "pages": [
+    "vpn_health",
+    "net",
+    "vpn_tiers",
+    "vpn_peers",
+    "vpn_keys"
+   ]
+  },
+  {
+   "id": "routing",
+   "label": "Routing",
+   "pages": [
+    "rt_public",
+    "rt_private",
+    "rt_dns",
+    "rt_caddy"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "id": "vpn_health",
+   "label": "Health",
+   "icon": "ic_p_c3_health",
+   "pages": []
+  },
+  {
+   "id": "net",
+   "label": "Topo",
+   "icon": "ic_wg",
+   "pages": [
+    {
+     "id": "net_hub",
+     "label": "Hub",
+     "icon": "ic_wg",
+     "pages": []
+    },
+    {
+     "id": "net_wgmesh",
+     "label": "Mesh WG WS CF1",
+     "icon": "ic_wg",
+     "pages": []
+    },
+    {
+     "id": "net_network",
+     "label": "Routes",
+     "icon": "ic_wg",
+     "pages": []
+    },
+    {
+     "id": "net_security",
+     "label": "Security",
+     "icon": "security",
+     "pages": []
+    }
+   ]
+  },
+  {
+   "id": "vpn_tiers",
+   "label": "Tiers",
+   "icon": "ic_wg",
+   "pages": []
+  },
+  {
+   "id": "vpn_peers",
+   "label": "Peers",
+   "icon": "ic_wg",
+   "pages": []
+  },
+  {
+   "id": "vpn_keys",
+   "label": "Keys",
+   "icon": "security",
+   "pages": []
+  },
+  {
+   "id": "rt_public",
+   "label": "Public",
+   "icon": "security",
+   "pages": []
+  },
+  {
+   "id": "rt_private",
+   "label": "Private",
+   "icon": "ic_wg",
+   "pages": []
+  },
+  {
+   "id": "rt_dns",
+   "label": "DNS",
+   "icon": "ic_link_tile",
+   "pages": []
+  },
+  {
+   "id": "rt_caddy",
+   "label": "Caddy",
+   "icon": "ic_p_c3_stack",
+   "pages": []
+  }
+ ]
+}

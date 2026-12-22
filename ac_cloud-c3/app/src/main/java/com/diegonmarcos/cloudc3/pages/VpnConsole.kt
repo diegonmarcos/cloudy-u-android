@@ -111,7 +111,8 @@ fun VpnConsoleBlock(block: String, view: String, c: VpnConsole, mesh: JsonObject
     when (block) {
         "strip" -> Strip(c, cells)
         "selector" -> Selector(c)
-        "tier_cards" -> TierCards(c, cells)
+        "tier_cards" -> TierCards(c, cells, d.page(view)?.tier.orEmpty())
+        "tier_rows" -> TierRows(c, cells, d.page(view)?.tier.orEmpty())
         "matrix" -> d.selected(c.sel).forEach { Matrix(c, cells, it) }
         "rows" -> Rows(c, cells, layers ?: d.page(view)?.layers.orEmpty())
         "verdict" -> VerdictDetail(c, cells)
@@ -159,9 +160,9 @@ private fun Selector(c: VpnConsole) {
 }
 
 @Composable
-private fun TierCards(c: VpnConsole, cells: List<VpnFramework.Cell>) {
+private fun TierCards(c: VpnConsole, cells: List<VpnFramework.Cell>, tier: String = "") {
     val p = LocalKitPalette.current
-    val cards = VpnFramework.tierCards(c.decl, cells, c.readings, c.sel)
+    val cards = VpnFramework.tierCards(c.decl, cells, c.readings, c.sel).filter { tier.isBlank() || it.tier.id == tier }
     Head("Tiers, declared and live (${cards.size}); fallback order ${c.decl.fallbackOrder.joinToString(" > ")}")
     cards.forEach { k ->
         Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag(VpnConsoleTags.tier(k.tier.id))) {
@@ -241,6 +242,19 @@ private fun Rows(c: VpnConsole, cells: List<VpnFramework.Cell>, layers: List<Str
         if (mine.isNotEmpty()) {
             Head("${l.id} ${l.label} (${mine.size}): ${VpnFramework.tally(d, mine)}")
             (d.tiers.map { it.id } + listOf("", VpnFramework.UNKNOWN_TIER)).forEach { t -> mine.filter { it.tier == t }.forEach { ItemRow(c, it) } }
+        }
+    }
+}
+
+/** #2218 a tier page (T0 Underlay .. T3 CF Zero Trust): every row of the declared [tier], layer by layer, the same rows the Probes and Tiers pages list. */
+@Composable
+private fun TierRows(c: VpnConsole, cells: List<VpnFramework.Cell>, tier: String) {
+    val d = c.decl
+    d.layers.forEach { l ->
+        val mine = cells.filter { it.layer == l.id && it.tier == tier }
+        if (mine.isNotEmpty()) {
+            Head("${l.id} ${l.label} (${mine.size}): ${VpnFramework.tally(d, mine)}")
+            mine.forEach { ItemRow(c, it) }
         }
     }
 }

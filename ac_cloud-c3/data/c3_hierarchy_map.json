@@ -10,7 +10,7 @@
   "topology"
  ],
  "catalog_pages": [
-  "network/vpn/net/security",
+  "network/home/net/security",
   "configs/plugins"
  ],
  "nodes": {
@@ -169,7 +169,7 @@
     "obs.debug.profile_service"
    ]
   },
-  "network/vpn/net/network": {
+  "network/home/net/network": {
    "api": [
     "/cloud-data/firewall-rules",
     "/cloud-data/topology/network",
@@ -379,14 +379,14 @@
     "plugin.*"
    ]
   },
-  "network/vpn/net/wgmesh": {
+  "network/home/net/wgmesh": {
    "api": [
     "/security/wireguard",
     "/cloud-data/wireguard-peers"
    ],
    "mcp": []
   },
-  "network/vpn/net/security": {
+  "network/home/net/security": {
    "api": [
     "/cloud-data/authelia-acl",
     "/cloud-data/ntfy-acl",
@@ -400,14 +400,24 @@
     "devops.build.secrets_status"
    ]
   },
-  "network/vpn/vpn_tiers": {
+  "network/home/net/vpn_tiers": {
    "api": [],
    "mcp": []
   },
-  "network/vpn/vpn_health": {
+  "network/home/net_health/vpn_health": {
    "api": [],
    "mcp": []
   },
+  "network/home/net_readme": {"api": [], "mcp": []},
+  "network/home/net/repos": {"api": [], "mcp": []},
+  "network/home/net/containers": {"api": [], "mcp": []},
+  "network/home/net_health/containers": {"api": [], "mcp": []},
+  "network/home/net_health/public": {"api": [], "mcp": []},
+  "network/home/net_health/private": {"api": [], "mcp": []},
+  "network/vpn/vpn_t0": {"api": [], "mcp": []},
+  "network/vpn/vpn_t1": {"api": [], "mcp": []},
+  "network/vpn/vpn_t2": {"api": [], "mcp": []},
+  "network/vpn/vpn_t3": {"api": [], "mcp": []},
   "network/vpn/vpn_peers": {
    "api": [],
    "mcp": []
@@ -424,7 +434,7 @@
    "api": [],
    "mcp": []
   },
-  "network/routing/rt_dns": {
+  "network/dns/rt_dns": {
    "api": [
     "/cloud-data/dns-services"
    ],
@@ -481,7 +491,7 @@
    "api": [],
    "mcp": []
   },
-  "network/vpn/net/hub": {
+  "network/home/net/hub": {
    "api": [],
    "mcp": []
   }

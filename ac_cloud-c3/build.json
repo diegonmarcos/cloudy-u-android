@@ -852,21 +852,26 @@
         "nav_mode": "horizontal_two_rows",
         "_doc": "#2167 Network is TWO ROWS drawn by libs:ui-nav-bars NavBarTopSecondRows from `nav_mode: horizontal_two_rows` + `groups` (the way Infra declares its rows; no custom tab or chip row): VPN = Health | Topo | Tiers | Peers | Keys (Probes is a section INSIDE Health, with its Run and Clear), Routing = Public | Private | DNS | Caddy. Routing > Public is Public Auth + Public Open merged into ONE table that pings every public endpoint (data/services_public.json plus the c3 endpoints, data/api_providers.json fleet_endpoints); Routing > Private is the same table for the mesh-only endpoints; Routing > DNS and Routing > Caddy are the declarative viewers and editors over data/routing_decl.json (data/gen_routing_decl.py); each Routing page draws its own topology section, and the former DNS & Caddy graph and table (net_dns) is kept on both. Network > C3 and DNS & Caddy are gone as pages: every old id is in ui.aliases.pages (vpn, vpn_probes -> Health; net_public_auth, net_public_open -> Public; net_c3 -> Private; net_dns -> DNS). #2047 Topo (Ops > Network RENAMED and MOVED here): Hub | Mesh WG WS CF1 | Routes | Security, a third strip drawn by NestedPagesFragment. Guard: test/test-c3-network-2167.sh and NetworkRows2167Test.",
         "groups": [
-          {"id": "vpn", "label": "VPN", "icon": "ic_wg", "pages": ["vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"]},
-          {"id": "routing", "label": "Routing", "icon": "ic_link_tile", "pages": ["rt_public", "rt_private", "rt_dns", "rt_caddy"]}
+          {"id": "home", "label": "Home", "icon": "ic_p_c3_health", "pages": ["net_readme", "net", "net_health"]},
+          {"id": "vpn", "label": "VPN", "icon": "ic_wg", "pages": ["vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"]},
+          {"id": "routing", "label": "Reverse Proxy", "icon": "ic_link_tile", "pages": ["rt_public", "rt_private", "rt_caddy"]},
+          {"id": "dns", "label": "DNS", "icon": "ic_link_tile", "pages": ["rt_dns"]}
         ],
         "pages": [
-          {"id": "vpn_health", "label": "Health", "icon": "ic_p_c3_health", "_doc": "Per-tier and per-peer health: tunnel up, handshake freshness, DNS reachability, cert trust, from real probes. #2167 the Probes page is a section of this page (the on-device probe suite with its Run and Clear), ids vpn_probes and vpn aliased here."},
+          {"id": "net_readme", "label": "ReadMe", "icon": "ic_code", "_doc": "#2218 Home > ReadMe: the README of the Cloudy repo (cloudy-___) that carries the network documentation, the same viewer as every project README (ReadmeFragment over the declared prj-unix-cloudy_readme page)."},
           {
             "id": "net",
             "label": "Topo",
             "icon": "ic_wg",
-            "_doc": "#2167 VPN > Topo: Hub (the hub, the VMs and the devices drawn over the two meshes) | Mesh WG WS CF1 | Routes | Security. #2047 RENAMED Topo (was Ops > Network) and MOVED here (same id `net`, same pages and ids; ui.aliases.pages points every old ops/net* id here). Rule 16: nothing dropped.",
+            "_doc": "#2218 MOVED to Home > Topo (Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security; VPN Tiers is the former VPN > Tiers page, same id vpn_tiers). Former: #2167 VPN > Topo: Hub (the hub, the VMs and the devices drawn over the two meshes) | Mesh WG WS CF1 | Routes | Security. #2047 RENAMED Topo (was Ops > Network) and MOVED here (same id `net`, same pages and ids; ui.aliases.pages points every old ops/net* id here). Rule 16: nothing dropped.",
             "pages": [
+              {"id": "net_repos", "label": "Repos", "icon": "ic_link_tile", "_doc": "#2218 Home > Topo > Repos: the declared repos (data/container_projects.json, the Containers table over the repo rows), one row per repo."},
+              {"id": "net_containers", "label": "Containers", "icon": "ic_p_c3_stack", "_doc": "#2218 Home > Topo > Containers (declaration): the declared containers of the fleet (data/containers_declared.json) as the Containers table, one row per container, repos excluded."},
               {"id": "net_hub", "label": "Hub", "icon": "ic_wg", "_doc": "#2167 the VPN topology: the hub, the VMs and the devices over the meshes (wg0 and wg-public), each peer coloured by its live handshake."},
+              {"id": "vpn_tiers", "label": "VPN Tiers", "icon": "ic_wg", "_doc": "The three carry tiers (Direct WireGuard UDP, wstunnel WSS TLS-443 relay, Cloudflare One / Zero Trust Gateway), the active path and per-tier up/down."},
               {
                 "id": "net_wgmesh",
-                "label": "Mesh WG WS CF1",
+                "label": "Mesh",
                 "icon": "ic_wg",
                 "_doc": "#2012 WireGuard + WG Mesh merged (RULE 16: the owner named this merge). Sections Wg | Mesh | Ws fallback | Zero Trust CF One, each a real page (NetViewerFragment net_wg / net_mesh, VpnFragment ws / cf1); data/ops_maps.json nav_views.net_wgmesh."
               },
@@ -884,13 +889,28 @@
               }
             ]
           },
-          {"id": "vpn_tiers", "label": "Tiers", "icon": "ic_wg", "_doc": "The three carry tiers (Direct WireGuard UDP, wstunnel WSS TLS-443 relay, Cloudflare One / Zero Trust Gateway), the active path and per-tier up/down."},
+          {
+            "id": "net_health",
+            "label": "Health",
+            "icon": "ic_p_c3_health",
+            "_doc": "#2218 Home > Health: the health of the network side, one page per area: VPN (the former VPN > Health page, same id vpn_health, Probes included), Containers (production: docker state and uptime per VM, the HealthBoard containers page), Public Routes and Private Routes (route uptime: the probed tables, the same probe stores as Reverse Proxy).",
+            "pages": [
+              {"id": "vpn_health", "label": "VPN", "icon": "ic_p_c3_health", "_doc": "Per-tier and per-peer health: tunnel up, handshake freshness, DNS reachability, cert trust, from real probes. #2167 the Probes page is a section of this page (the on-device probe suite with its Run and Clear), ids vpn_probes and vpn aliased here."},
+              {"id": "net_health_containers", "label": "Containers", "icon": "ic_p_c3_stack", "_doc": "#2218 Home > Health > Containers: container production health per VM (HealthBoard containers page)."},
+              {"id": "net_health_public", "label": "Public Routes", "icon": "security", "_doc": "#2218 Home > Health > Public Routes: the public endpoint uptime table (status, latency, TLS days), the probe store of Reverse Proxy > Public Routes."},
+              {"id": "net_health_private", "label": "Private Routes", "icon": "ic_wg", "_doc": "#2218 Home > Health > Private Routes: the mesh-only endpoint uptime table, the probe store of Reverse Proxy > Private Routes."}
+            ]
+          },
+          {"id": "vpn_t0", "label": "T0 Underlay", "icon": "ic_wg", "_doc": "#2218 VPN > T0 Underlay: the network the phone is on before any tunnel and how the hub address is found (bootstrap): its tier card and every T0 row by layer (data/vpn_framework_decl.json pages.vpn_t0)."},
+          {"id": "vpn_t1", "label": "T1 Direct UDP", "icon": "ic_wg", "_doc": "#2218 VPN > T1 Direct UDP: WireGuard over UDP straight to each mesh hub, the default path: its tier card and every T1 row by layer."},
+          {"id": "vpn_t2", "label": "T2 wstunnel", "icon": "ic_wg", "_doc": "#2218 VPN > T2 wstunnel: WireGuard inside a WebSocket on TCP 443 behind Caddy layer 4, for networks that block UDP: its tier card and every T2 row by layer."},
+          {"id": "vpn_t3", "label": "T3 CF Zero Trust", "icon": "ic_wg", "_doc": "#2218 VPN > T3 CF Zero Trust: the Cloudflare One / Zero Trust Gateway tier: its tier card and every T3 row by layer."},
           {"id": "vpn_peers", "label": "Peers", "icon": "ic_wg", "_doc": "Peers Watch: live peer list with handshake age, endpoint, allowed-IPs, last-seen (GET /security/wireguard), grouped Hub | VMs | Devices | Undeclared | Retired, a row and a detail sheet each."},
           {"id": "vpn_keys", "label": "Keys", "icon": "security", "_doc": "Auth / Keys Management: WG key fingerprints per peer, TLS-443 relay key status, Cloudflare One enrollment state. Status and fingerprints only."},
-          {"id": "rt_public", "label": "Public", "icon": "security", "_doc": "#2167 Public Auth and Public Open merged: ONE table of every public endpoint with an auth/open column, pinged from the phone (HTTP status, latency, TLS days left, gated or open as declared vs as observed, checked at, Run). Carries the public half of the former C3 page (the c3 endpoints with a public URL) and its own topology: internet, edge, Caddy, service, with the gates."},
-          {"id": "rt_private", "label": "Private", "icon": "ic_wg", "_doc": "#2167 the same table for every private / mesh-only endpoint (the mesh names, mesh_only and mesh_first services, the c3 endpoints with a mesh URL: the mesh half of the former C3 page), probed over the mesh with no token. Own topology: device, mesh hub, VM, service."},
-          {"id": "rt_dns", "label": "DNS", "icon": "ic_link_tile", "_doc": "#2167 every DNS declaration of the fleet (hickory mesh zones, the public Cloudflare zone, resolver settings) with source file, generated-from chain, live answer and drift; edits stage the exact diff of the declaration (never the live server). Own topology: resolver chain, zones, records, targets. Carries the former DNS & Caddy graph and table."},
-          {"id": "rt_caddy", "label": "Caddy", "icon": "ic_p_c3_stack", "_doc": "#2167 every Caddy route, host, upstream, gate and header strip from the declarations next to the generated Caddyfile route and the live status; edits stage the exact diff, refusing a route that exposes a mesh-only service without its gate. Own topology: host, route, upstream, gates. Carries the former DNS & Caddy graph and table."}
+          {"id": "rt_public", "label": "Public Routes", "icon": "security", "_doc": "#2167 Public Auth and Public Open merged: ONE table of every public endpoint with an auth/open column, pinged from the phone (HTTP status, latency, TLS days left, gated or open as declared vs as observed, checked at, Run). Carries the public half of the former C3 page (the c3 endpoints with a public URL) and its own topology: internet, edge, Caddy, service, with the gates."},
+          {"id": "rt_private", "label": "Private Routes", "icon": "ic_wg", "_doc": "#2167 the same table for every private / mesh-only endpoint (the mesh names, mesh_only and mesh_first services, the c3 endpoints with a mesh URL: the mesh half of the former C3 page), probed over the mesh with no token. Own topology: device, mesh hub, VM, service."},
+          {"id": "rt_caddy", "label": "Caddy", "icon": "ic_p_c3_stack", "_doc": "#2167 every Caddy route, host, upstream, gate and header strip from the declarations next to the generated Caddyfile route and the live status; edits stage the exact diff, refusing a route that exposes a mesh-only service without its gate. Own topology: host, route, upstream, gates. Carries the former DNS & Caddy graph and table."},
+          {"id": "rt_dns", "label": "Hickory", "icon": "ic_link_tile", "_doc": "#2167 every DNS declaration of the fleet (hickory mesh zones, the public Cloudflare zone, resolver settings) with source file, generated-from chain, live answer and drift; edits stage the exact diff of the declaration (never the live server). Own topology: resolver chain, zones, records, targets. Carries the former DNS & Caddy graph and table."}
         ]
       },
       {

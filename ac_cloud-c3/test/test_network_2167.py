@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """#2167 Network is two rows (VPN, Routing) on the fleet's shared navbar, and nothing of the former pages is lost.
 
-  N1 NAV SHAPE   ui.sections[network] declares `nav_mode: horizontal_two_rows` and exactly two groups, in order: VPN = Health | Topo | Tiers | Peers | Keys,
-                 Routing = Public | Private | DNS | Caddy; the flat page list is exactly those pages (Topo alone nests: Hub | Mesh WG WS CF1 | Routes | Security);
+  N1 NAV SHAPE   ui.sections[network] declares `nav_mode: horizontal_two_rows` and its groups, in order (#2218): Home = ReadMe | Topo | Health, VPN = T0 | T1 | T2 | T3 | Peers | Keys,
+                 Reverse Proxy = Public Routes | Private Routes | Caddy, DNS = Hickory; the page list is exactly those pages (Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes);
                  there is no Probes, C3, DNS & Caddy, Public Auth or Public Open page and no Routing Topo page
   N2 NO CUSTOM ROWS  the Kotlin of the new pages draws no tab or page strip of its own (no NavBarTopSecondRow(s), PageTabs or TabRow outside PagedFragment)
   N3 ALIASES     every id of the baseline (test/fixtures/network-2167-before.json) is declared or resolves through ui.aliases.pages to a declared page; the six
@@ -30,9 +30,14 @@ def text(p):
 
 
 WANT_GROUPS = [
-    ("vpn", "VPN", [("vpn_health", "Health"), ("net", "Topo"), ("vpn_tiers", "Tiers"), ("vpn_peers", "Peers"), ("vpn_keys", "Keys")]),
-    ("routing", "Routing", [("rt_public", "Public"), ("rt_private", "Private"), ("rt_dns", "DNS"), ("rt_caddy", "Caddy")]),
+    ("home", "Home", [("net_readme", "ReadMe"), ("net", "Topo"), ("net_health", "Health")]),
+    ("vpn", "VPN", [("vpn_t0", "T0 Underlay"), ("vpn_t1", "T1 Direct UDP"), ("vpn_t2", "T2 wstunnel"), ("vpn_t3", "T3 CF Zero Trust"), ("vpn_peers", "Peers"), ("vpn_keys", "Keys")]),
+    ("routing", "Reverse Proxy", [("rt_public", "Public Routes"), ("rt_private", "Private Routes"), ("rt_caddy", "Caddy")]),
+    ("dns", "DNS", [("rt_dns", "Hickory")]),
 ]
+# #2218 the nested pages: Home > Topo and Home > Health (the former VPN > Health, VPN > Tiers and Topo pages keep their ids)
+WANT_NESTED = {"net": ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"],
+               "net_health": ["vpn_health", "net_health_containers", "net_health_public", "net_health_private"]}
 WANT_ALIAS = {"vpn": "network/vpn_health", "vpn_probes": "network/vpn_health", "net_public_auth": "network/rt_public", "net_public_open": "network/rt_public",
               "net_c3": "network/rt_private", "net_dns": "network/rt_dns"}
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow")
@@ -53,7 +58,7 @@ def nav_problems(bj):
         bad.append("N1 nav_mode is %r, not horizontal_two_rows" % net.get("nav_mode"))
     groups = net.get("groups", [])
     if [(g["id"], g["label"], g["pages"]) for g in groups] != [(i, l, [p for p, _ in ps]) for i, l, ps in WANT_GROUPS]:
-        bad.append("N1 the groups are not VPN (Health Topo Tiers Peers Keys) then Routing (Public Private DNS Caddy)")
+        bad.append("N1 the groups are not Home (ReadMe Topo Health), VPN (T0 T1 T2 T3 Peers Keys), Reverse Proxy (Public Routes Private Routes Caddy), DNS (Hickory)")
     top = {p["id"]: p for p in net["pages"]}
     if list(top) != [p for _, _, ps in WANT_GROUPS for p, _ in ps]:
         bad.append("N1 the flat page list is %s" % list(top))
@@ -62,17 +67,46 @@ def nav_problems(bj):
             if pid in top and top[pid]["label"] != label:
                 bad.append("N1 page %s is labelled %r, not %r" % (pid, top[pid]["label"], label))
     for pid, p in top.items():
-        if pid != "net" and p.get("pages"):
-            bad.append("N1 page %s nests pages: only Topo does" % pid)
-    topo = [p["id"] for p in top.get("net", {}).get("pages", [])]
-    if topo != ["net_hub", "net_wgmesh", "net_network", "net_security"]:
-        bad.append("N1 VPN Topo nests %s" % topo)
+        if pid not in WANT_NESTED and p.get("pages"):
+            bad.append("N1 page %s nests pages: only Topo and Health do" % pid)
+    for pid, want in WANT_NESTED.items():
+        got = [p["id"] for p in top.get(pid, {}).get("pages", [])]
+        if got != want:
+            bad.append("N1 page %s nests %s, not %s" % (pid, got, want))
     gone = {"vpn_probes", "net_c3", "net_dns", "net_public_auth", "net_public_open", "vpn"}
     for p in flat(net["pages"]):
         if p["id"] in gone:
             bad.append("N1 the removed page %s is still declared" % p["id"])
         if p["label"] in ("Probes", "C3", "DNS & Caddy", "Public Auth", "Public Open"):
             bad.append("N1 a page is still labelled %s" % p["label"])
+    return bad
+
+
+RENAMED_2218 = {"rt_public": "Public Routes", "rt_private": "Private Routes", "rt_dns": "Hickory", "vpn_tiers": "VPN Tiers", "vpn_health": "VPN", "net_wgmesh": "Mesh"}
+
+
+def reorg_problems(bj, before2218):
+    """N6 #2218 reorganise only: every page of the previous Network tree is still declared with the same id and icon (nested pages included), its label changed only
+    where the owner renamed it, and it is still reachable from a group row (directly, or through the page that now nests it)."""
+    bad = []
+    net = next(s for s in bj["ui"]["sections"] if s["id"] == "network")
+    now = {p["id"]: p for p in flat(net["pages"])}
+    for p in flat(before2218["pages"]):
+        n = now.get(p["id"])
+        if n is None:
+            bad.append("N6 the page %s of the previous Network tree is gone" % p["id"])
+            continue
+        if n.get("icon") != p.get("icon"):
+            bad.append("N6 the page %s changed its icon" % p["id"])
+        if n["label"] != RENAMED_2218.get(p["id"], p["label"]):
+            bad.append("N6 the page %s is labelled %r, not %r" % (p["id"], n["label"], RENAMED_2218.get(p["id"], p["label"])))
+    rows = {pid for g in net["groups"] for pid in g["pages"]}
+    reach = set(rows)
+    for pid in list(rows):
+        reach.update(q["id"] for q in flat(now[pid].get("pages", []))) if pid in now else None
+    for p in flat(before2218["pages"]):
+        if p["id"] not in reach:
+            bad.append("N6 the page %s is no longer reachable from a group row" % p["id"])
     return bad
 
 
@@ -160,8 +194,8 @@ def parity_problems(bj, decl, fw, before, srcs, services_public, endpoints, opsm
     return bad
 
 
-def all_problems(bj, decl, fw, before, srcs, sp, ep, om):
-    return nav_problems(bj) + source_problems({k: v for k, v in srcs.items() if k in ("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt")}) + alias_problems(bj, before) + parity_problems(bj, decl, fw, before, srcs, sp, ep, om)
+def all_problems(bj, decl, fw, before, srcs, sp, ep, om, before2218=None):
+    return reorg_problems(bj, before2218 or load("test/fixtures/network-2218-before.json")) + nav_problems(bj) + source_problems({k: v for k, v in srcs.items() if k in ("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt")}) + alias_problems(bj, before) + parity_problems(bj, decl, fw, before, srcs, sp, ep, om)
 
 
 def main():
@@ -181,7 +215,10 @@ def main():
     def net(b):
         return next(s for s in b["ui"]["sections"] if s["id"] == "network")
     muts = []
-    b = copy.deepcopy(bj); net(b)["groups"][0]["pages"].remove("vpn_keys"); muts.append(("Keys dropped from the VPN row", (b, decl, fw, srcs, sp, ep)))
+    b = copy.deepcopy(bj); n_ = net(b); n_["pages"] = [p for p in n_["pages"] if p["id"] != "vpn_keys"]; n_["groups"][1]["pages"].remove("vpn_keys"); muts.append(("the Keys page dropped", (b, decl, fw, srcs, sp, ep)))
+    b = copy.deepcopy(bj); next(p for p in net(b)["pages"] if p["id"] == "net")["pages"] = [q for q in next(p for p in net(b)["pages"] if p["id"] == "net")["pages"] if q["id"] != "vpn_tiers"]; muts.append(("VPN Tiers dropped from Topo", (b, decl, fw, srcs, sp, ep)))
+    b = copy.deepcopy(bj); next(p for p in net(b)["pages"] if p["id"] == "rt_caddy")["label"] = "Proxy"; muts.append(("a page renamed without the owner's word", (b, decl, fw, srcs, sp, ep)))
+    b = copy.deepcopy(bj); net(b)["groups"][1]["pages"].remove("vpn_keys"); muts.append(("Keys dropped from the VPN row", (b, decl, fw, srcs, sp, ep)))
     b = copy.deepcopy(bj); net(b)["groups"].reverse(); muts.append(("rows swapped", (b, decl, fw, srcs, sp, ep)))
     b = copy.deepcopy(bj); net(b)["nav_mode"] = "horizontal_one_row"; muts.append(("one row", (b, decl, fw, srcs, sp, ep)))
     b = copy.deepcopy(bj)

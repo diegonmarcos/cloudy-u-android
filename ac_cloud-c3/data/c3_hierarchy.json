@@ -175,12 +175,12 @@
    "label": "Network",
    "children": [
     {
-     "id": "vpn",
-     "label": "VPN",
+     "id": "home",
+     "label": "Home",
      "children": [
       {
-       "id": "vpn_health",
-       "label": "Health",
+       "id": "net_readme",
+       "label": "ReadMe",
        "api": [],
        "mcp": []
       },
@@ -189,14 +189,32 @@
        "label": "Topo",
        "children": [
         {
+         "id": "repos",
+         "label": "Repos",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "containers",
+         "label": "Containers",
+         "api": [],
+         "mcp": []
+        },
+        {
          "id": "hub",
          "label": "Hub",
          "api": [],
          "mcp": []
         },
         {
+         "id": "vpn_tiers",
+         "label": "VPN Tiers",
+         "api": [],
+         "mcp": []
+        },
+        {
          "id": "wgmesh",
-         "label": "Mesh WG WS CF1",
+         "label": "Mesh",
          "api": [
           "/security/wireguard",
           "/cloud-data/wireguard-peers"
@@ -232,8 +250,62 @@
        ]
       },
       {
-       "id": "vpn_tiers",
-       "label": "Tiers",
+       "id": "net_health",
+       "label": "Health",
+       "children": [
+        {
+         "id": "vpn_health",
+         "label": "VPN",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "containers",
+         "label": "Containers",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "public",
+         "label": "Public Routes",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "private",
+         "label": "Private Routes",
+         "api": [],
+         "mcp": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "vpn",
+     "label": "VPN",
+     "children": [
+      {
+       "id": "vpn_t0",
+       "label": "T0 Underlay",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "vpn_t1",
+       "label": "T1 Direct UDP",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "vpn_t2",
+       "label": "T2 wstunnel",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "vpn_t3",
+       "label": "T3 CF Zero Trust",
        "api": [],
        "mcp": []
       },
@@ -253,26 +325,18 @@
     },
     {
      "id": "routing",
-     "label": "Routing",
+     "label": "Reverse Proxy",
      "children": [
       {
        "id": "rt_public",
-       "label": "Public",
+       "label": "Public Routes",
        "api": [],
        "mcp": []
       },
       {
        "id": "rt_private",
-       "label": "Private",
+       "label": "Private Routes",
        "api": [],
-       "mcp": []
-      },
-      {
-       "id": "rt_dns",
-       "label": "DNS",
-       "api": [
-        "/cloud-data/dns-services"
-       ],
        "mcp": []
       },
       {
@@ -284,6 +348,20 @@
        "mcp": [
         "devops.caddy.*"
        ]
+      }
+     ]
+    },
+    {
+     "id": "dns",
+     "label": "DNS",
+     "children": [
+      {
+       "id": "rt_dns",
+       "label": "Hickory",
+       "api": [
+        "/cloud-data/dns-services"
+       ],
+       "mcp": []
       }
      ]
     }

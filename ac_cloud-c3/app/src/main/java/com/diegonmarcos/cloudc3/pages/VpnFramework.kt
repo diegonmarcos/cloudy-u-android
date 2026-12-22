@@ -86,7 +86,7 @@ object VpnFramework {
         val tierField: String = "", val meshesField: String = "", val fields: Map<String, ReportField> = emptyMap(), val facts: List<ReportFact> = emptyList(),
     )
     /** [include] (#2167): pages whose blocks this page draws after its own, in the same scroll (Health holds the Probes section). */
-    data class PageDecl(val blocks: List<String>, val layers: List<String>, val secure: Boolean, val include: List<String> = emptyList())
+    data class PageDecl(val blocks: List<String>, val layers: List<String>, val secure: Boolean, val include: List<String> = emptyList(), val tier: String = "")
     data class VInput(val id: String, val label: String, val mode: String, val rows: List<String>)
     data class Rung(val input: String, val id: String, val text: String, val up: Boolean)
     /** A tier-independent row under the matrix: [tier] "" = rows on no tier, "?" = rows of the carrying tier when none is known, "*" = any; [layer] "*" = any. */
@@ -151,7 +151,7 @@ object VpnFramework {
             effects = root.objs("effects").associate { it.s("id") to it.s("label") },
             keys = root.objs("keys").map { KeyDecl(it.s("id"), it.s("label"), it.s("kind"), it.s("source"), it.s("match_source"), it.s("row"), it.strs("fields"), it.strs("actions"), it.s("unread"), it.s("what"),
                 it.strMap("report"), it.s("fingerprint"), it.o("compare").filterValues { c -> c is JsonObject }.mapValues { (_, c) -> (c as JsonObject).let { x -> Compare(x.s("with"), x.s("source"), x.s("why")) } }) },
-            pages = root.o("pages").filterValues { it is JsonObject }.map { (k, e) -> (e as JsonObject).let { k to PageDecl(it.strs("blocks"), it.strs("layers"), it.b("secure"), it.strs("include")) } }.toMap(),
+            pages = root.o("pages").filterValues { it is JsonObject }.map { (k, e) -> (e as JsonObject).let { k to PageDecl(it.strs("blocks"), it.strs("layers"), it.b("secure"), it.strs("include"), it.s("tier")) } }.toMap(),
             meshes = fleet.objs("meshes").map { m ->
                 Mesh(m.s("id"), m.s("label"), m.s("cidr"), m.s("cidr6"), m.s("hub"), m.s("hub6"), m.s("resolver"), m.s("name"), m.s("hub_vm"), m.s("hub_alias"), m.s("port"),
                     m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) })

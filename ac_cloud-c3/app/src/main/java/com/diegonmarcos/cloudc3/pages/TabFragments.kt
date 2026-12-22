@@ -142,7 +142,8 @@ class NetworkFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.networkPages
     override fun section() = Declarations.nav.section("network")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "vpn_health", "vpn_tiers", "vpn_peers", "vpn_keys" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
+        "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
+        "net_readme" -> ReadmeFragment.newInstance("prj-unix-cloudy_readme")
         "rt_public" -> RoutingFragment.newInstance(RoutingModel.Kind.PUBLIC)
         "rt_private" -> RoutingFragment.newInstance(RoutingModel.Kind.PRIVATE)
         "rt_dns" -> RoutingFragment.newInstance(RoutingModel.Kind.DNS)
@@ -152,8 +153,18 @@ class NetworkFragment : PagedFragment() {
     /** A page of VPN > Topo (`net_<view>`: Hub, then the former Ops > Network pages). */
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (parentId) {
         "net" -> networkTopoLeaf(leafId)
+        "net_health" -> networkHealthLeaf(leafId)
         else -> null
     }
+}
+
+/** #2218 Home > Health: VPN (the former VPN > Health, Probes included), Containers (production), Public and Private Routes (uptime). */
+internal fun networkHealthLeaf(leafId: String): Fragment? = when (leafId) {
+    "vpn_health" -> VpnFragment.newInstance("health")
+    "net_health_containers" -> HealthPageFragment.newInstance(HealthBoard.CONTAINERS)
+    "net_health_public" -> RoutingFragment.newInstance(RoutingModel.Kind.PUBLIC)
+    "net_health_private" -> RoutingFragment.newInstance(RoutingModel.Kind.PRIVATE)
+    else -> null
 }
 
 /**
@@ -162,6 +173,10 @@ class NetworkFragment : PagedFragment() {
  * #2171 shared: the Topology tab draws the same four through this one function (`net_<view>` ids, or the bare view).
  */
 internal fun networkTopoLeaf(leafId: String): Fragment? = when (leafId.removePrefix("net_")) {
+    // #2218 Home > Topo: Repos and Containers (the declaration tables) and VPN Tiers (the former VPN > Tiers page, id vpn_tiers) join the four views
+    "repos" -> RoutesTableFragment.newInstance(only = ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet())
+    "containers" -> RoutesTableFragment.newInstance(only = ContainersSource.current().entries.filter { it.role != "repo" }.map { it.name }.toSet())
+    "vpn_tiers" -> VpnFragment.newInstance("tiers")
     "hub" -> VpnTopoFragment.newInstance()
     "wgmesh" -> SubTabsFragment.newInstance("net_wgmesh")
     "network" -> NetViewerFragment.newInstance("net_network")

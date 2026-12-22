@@ -95,10 +95,11 @@ class NavParity2047Test {
         assertEquals("Logs", ops.pages.first { it.id == "obs" }.label)
         assertEquals("Health", ops.pages.first { it.id == "ops_health" }.label)
         // #2167 the VPN row of the two-row Network tab: Health | Topo | Tiers | Peers | Keys (flat pages); Topo nests Hub, then the three #2047 pages
-        val vpn = nav.section("network")!!.groups.first { it.id == "vpn" }
-        assertEquals(listOf("vpn_health", "net", "vpn_tiers", "vpn_peers", "vpn_keys"), vpn.pages.map { it.id })
-        assertEquals("Topo", vpn.pages[1].label)
-        assertEquals(listOf("net_hub", "net_wgmesh", "net_network", "net_security"), vpn.pages[1].pages.map { it.id })
+        // #2218 Topo moved to the Home row: ReadMe | Topo | Health; Topo nests Repos, Containers, Hub, VPN Tiers, then the three #2047 pages
+        val home = nav.section("network")!!.groups.first { it.id == "home" }
+        assertEquals(listOf("net_readme", "net", "net_health"), home.pages.map { it.id })
+        assertEquals("Topo", home.pages[1].label)
+        assertEquals(listOf("net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"), home.pages[1].pages.map { it.id })
         // deep links to the moved pages land on the Network tab
         listOf("net", "topo", "net_wgmesh", "net_network", "net_security", "net_wg", "net_mesh", "net_auth", "mesh").forEach {
             assertEquals(it, "network", C3Nav.resolve(nav, aliases, it)?.section)
