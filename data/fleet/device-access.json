@@ -222,6 +222,83 @@
     "routes": []
    },
    {
+    "tool": "peers.webview_read",
+    "legacy": "superapp_webview_read",
+    "tree": "c3_infra personal.gadgets.peers_webview_read",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_click",
+    "legacy": "superapp_webview_click",
+    "tree": "c3_infra personal.gadgets.peers_webview_click",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_fill",
+    "legacy": "superapp_webview_fill",
+    "tree": "c3_infra personal.gadgets.peers_webview_fill",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_navigate",
+    "legacy": "superapp_webview_navigate",
+    "tree": "c3_infra personal.gadgets.peers_webview_navigate",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_tabs",
+    "legacy": "superapp_webview_tabs",
+    "tree": "c3_infra personal.gadgets.peers_webview_tabs",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_scroll",
+    "legacy": "superapp_webview_scroll",
+    "tree": "c3_infra personal.gadgets.peers_webview_scroll",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_screenshot",
+    "legacy": "superapp_webview_screenshot",
+    "tree": "c3_infra personal.gadgets.peers_webview_screenshot",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_status",
+    "legacy": "superapp_webview_status",
+    "tree": "c3_infra personal.gadgets.peers_webview_status",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webview_stop",
+    "legacy": "superapp_webview_stop",
+    "tree": "c3_infra personal.gadgets.peers_webview_stop",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.opendive_run_goal",
+    "legacy": "superapp_opendive_run_goal",
+    "tree": "c3_infra personal.gadgets.peers_opendive_run_goal",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.webbrain_run_goal",
+    "legacy": "superapp_webbrain_run_goal",
+    "tree": "c3_infra personal.gadgets.peers_webbrain_run_goal",
+    "door": "debug",
+    "routes": []
+   },
+   {
     "tool": "obs.debug.phone_public",
     "legacy": null,
     "tree": "c3_infra personal.gadgets.obs_debug_phone_public",

@@ -55,7 +55,7 @@
    "endpoint": "https://mcp.diegonmarcos.com/c3-infra-mcp/mcp",
    "auth": "two_factor + bearer + mesh only",
    "api": "cloudy-c3-api",
-   "tools_count": 195,
+   "tools_count": 206,
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
@@ -956,6 +956,83 @@
      "route": "/infra/personal/gadgets (no API route: MCP only)",
      "node": "infra/personal/gadgets",
      "legacy": "superapp_adb_status"
+    },
+    {
+     "tool": "peers.webview_read",
+     "tree": "c3_infra personal.gadgets.peers_webview_read",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_read"
+    },
+    {
+     "tool": "peers.webview_click",
+     "tree": "c3_infra personal.gadgets.peers_webview_click",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_click"
+    },
+    {
+     "tool": "peers.webview_fill",
+     "tree": "c3_infra personal.gadgets.peers_webview_fill",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_fill"
+    },
+    {
+     "tool": "peers.webview_navigate",
+     "tree": "c3_infra personal.gadgets.peers_webview_navigate",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_navigate"
+    },
+    {
+     "tool": "peers.webview_tabs",
+     "tree": "c3_infra personal.gadgets.peers_webview_tabs",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_tabs"
+    },
+    {
+     "tool": "peers.webview_scroll",
+     "tree": "c3_infra personal.gadgets.peers_webview_scroll",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_scroll"
+    },
+    {
+     "tool": "peers.webview_screenshot",
+     "tree": "c3_infra personal.gadgets.peers_webview_screenshot",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_screenshot"
+    },
+    {
+     "tool": "peers.webview_status",
+     "tree": "c3_infra personal.gadgets.peers_webview_status",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_status"
+    },
+    {
+     "tool": "peers.webview_stop",
+     "tree": "c3_infra personal.gadgets.peers_webview_stop",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webview_stop"
+    },
+    {
+     "tool": "peers.opendive_run_goal",
+     "tree": "c3_infra personal.gadgets.peers_opendive_run_goal",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_opendive_run_goal"
+    },
+    {
+     "tool": "peers.webbrain_run_goal",
+     "tree": "c3_infra personal.gadgets.peers_webbrain_run_goal",
+     "route": "/infra/personal/gadgets (no API route: MCP only)",
+     "node": "infra/personal/gadgets",
+     "legacy": "superapp_webbrain_run_goal"
     },
     {
      "tool": "obs.debug.phone_public",

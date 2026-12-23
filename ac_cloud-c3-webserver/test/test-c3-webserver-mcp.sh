@@ -51,7 +51,7 @@ else:
         if t["node"] not in nodes: bad.append("MC2 tool %s names node %s which the hierarchy does not have" % (t["tool"], t["node"]))
         if not t["route"].startswith("/" + t["node"]) or not t["tree"].startswith("c3_"): bad.append("MC2 tool %s has no route or tree method" % t["tool"])
     peers = {t["tool"] for t in c3["tools"] if t["tool"].startswith("peers.")}
-    want = {"peers." + x for x in "apps logcat crashes docs wake call shell logcat_full grant force_stop input screencap adb_pair adb_autoconnect adb_status mesh_call mesh_health mesh_tools".split()}
+    want = {"peers." + x for x in "apps logcat crashes docs wake call shell logcat_full grant force_stop input screencap adb_pair adb_autoconnect adb_status mesh_call mesh_health mesh_tools opendive_run_goal webbrain_run_goal webview_click webview_fill webview_navigate webview_read webview_screenshot webview_scroll webview_status webview_stop webview_tabs".split()}
     if peers != want: bad.append("MC3 the peers-control tools are %s, want %s" % (sorted(peers), sorted(want)))
     if not {"cloudy-android-mcp", "cloud-superapp-mcp"} <= set(c3["aliases"]): bad.append("MC3 cloudy-android-mcp and cloud-superapp-mcp are not aliases of cloudy-c3-mcp")
 if "cloudy-android-mcp" in srv: bad.append("MC3 cloudy-android-mcp is still a server of its own")
