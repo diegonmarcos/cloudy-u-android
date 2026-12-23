@@ -481,8 +481,13 @@ class HealthPageFragment : KitComposeFragment() {
     companion object {
         private const val ARG_PAGE = "page"
         private const val ARG_VIEW = "view"
-        /** The public edge the phone times: the C3 API's own declared public route. */
-        private const val PUBLIC_EDGE = "https://api.diegonmarcos.com/c3-infra-api/health"
+        /** The public edge the phone times: the C3 API's own declared public route (api_providers.json, service c3-infra-api),
+         *  read from the declaration so no fleet host is named here (FleetHostGuardTest). Empty when not declared: the probe then
+         *  reports the public leg as not reached instead of timing an undeclared address. */
+        private val PUBLIC_EDGE: String by lazy {
+            com.diegonmarcos.cloudc3.Declarations.fleetEndpoints.services.firstOrNull { it.id == "c3-infra-api" }?.publicUrl
+                ?.trimEnd('/')?.let { "$it/health" } ?: ""
+        }
 
         /** [page] is one of [HealthBoard.PAGES]: the declared page ops_health_<page>; [view] the #2248 second-row view of Infra or Network ("" = the page itself). */
         fun newInstance(page: String, view: String = "") = HealthPageFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page); putString(ARG_VIEW, view) } }
