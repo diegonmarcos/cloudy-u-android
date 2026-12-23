@@ -34,7 +34,9 @@ class IntelModelsTest {
         assertEquals(0.95, t.targetPrecision!!, 0.0)
         assertEquals(0.71, t.threshold!!, 0.0)
         val a = t.labels.first { it.label == "1a1" }
-        assertEquals(0.97, a.precision!!, 0.0); assertEquals(0.9, a.recall!!, 0.0); assertEquals(30L, a.trained)
+        assertEquals(0.97, a.precision!!, 0.0); assertEquals(0.9, a.recall!!, 0.0)
+        // trained = export_per_class (what the apply gate counts), never the hold-out n
+        assertEquals(300L, a.trained); assertEquals(30L, a.heldOutN)
         assertEquals(10L, a.decided); assertEquals(9L, a.agree); assertEquals(0.9, a.agreementRate!!, 1e-9)
         assertEquals(4L, a.written)
         // a label only in the agreement table still shows, with no metrics
@@ -170,8 +172,8 @@ class IntelModelsTest {
           "folders_tier1":{"backlog":8,"counters":{"changes":20,"shadow_scored":12},"health":"ok","last_error":null,"last_outcome":"caught_up","last_run":1797992268,"switch":true,
             "tier1":{"mode":"shadow","apply":{"target_precision":"0.95","halted":null,"outcomes":{"shadow":12},"keywords_written":{"${'$'}c3s_1a1":{"total":4,"last_7_days":4}},"manual_labels":{}},
               "model":"mail-sender","gateway_service":"mail-smart-folders","served_version":3,
-              "held_out":{"per_label":{"1a1":{"precision":0.97,"recall":0.9,"n":30},"1c1":{"precision":1.0,"recall":1.0,"n":6},"1b4":{"precision":0.8,"recall":0.7,"n":40}}},
-              "held_out_precision":0.93,"thresholds":{"0.95":0.71},"export_per_class":{"1a1":30,"1c1":6,"1b4":40},
+              "held_out":{"per_label":{"1a1":{"precision":0.97,"recall":0.9,"n":30},"1c1":{"precision":1.0,"recall":1.0,"n":2},"1b4":{"precision":0.8,"recall":0.7,"n":40}}},
+              "held_out_precision":0.93,"thresholds":{"0.95":0.71},"export_per_class":{"1a1":300,"1c1":6,"1b4":400},
               "agreement_with_tier0":{"1a1":{"decided":10,"agree":9,"rate":0.9},"1z9":{"decided":2,"agree":0,"rate":0.0}}}},
           "folders_tier2":{"backlog":0,"counters":{},"health":"off","switch":false},
           "search_graph":{"backlog":0,"counters":{"changes":237},"health":"ok","switch":true,

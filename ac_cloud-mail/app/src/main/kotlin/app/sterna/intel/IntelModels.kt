@@ -26,7 +26,10 @@ data class LabelMetric(
     val label: String,
     val precision: Double?,
     val recall: Double?,
+    /** Training mails of this label (the service's export_per_class, what its apply gate counts). */
     val trained: Long?,
+    /** Hold-out mails the precision and recall were measured on (held_out.per_label[].n). */
+    val heldOutN: Long?,
     val decided: Long?,
     val agree: Long?,
     val written: Long?,
@@ -164,7 +167,8 @@ object IntelJson {
                 label = l,
                 precision = p?.let { dbl(it, "precision") },
                 recall = p?.let { dbl(it, "recall") },
-                trained = p?.let { long(it, "n") } ?: long(trained, l),
+                trained = long(trained, l),
+                heldOutN = p?.let { long(it, "n") },
                 decided = a?.let { long(it, "decided") },
                 agree = a?.let { long(it, "agree") },
                 written = written.optJSONObject("\$c3s_$l")?.let { long(it, "total") },

@@ -153,7 +153,7 @@ private fun Tier1(s: IntelStatus) {
         t?.labels?.forEach { l ->
             ValueRow(
                 l.label,
-                "P ${l.precision?.let { "%.2f".format(it) } ?: "-"} · R ${l.recall?.let { "%.2f".format(it) } ?: "-"} · n ${l.trained ?: "-"} · " +
+                "P ${l.precision?.let { "%.2f".format(it) } ?: "-"} · R ${l.recall?.let { "%.2f".format(it) } ?: "-"} · trained ${l.trained ?: "-"} · held-out ${l.heldOutN ?: "-"} · " +
                     "tier 0 ${l.agree ?: 0}/${l.decided ?: 0}" + (l.written?.let { " · written $it" } ?: ""),
             )
         }
