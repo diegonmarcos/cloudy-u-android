@@ -99,7 +99,7 @@ class NavParityTest {
     }
 
     @Test
-    fun `the bar holds the six sections (#2250 Topology is under Infra > Diagrams) and the old five are all still sections`() {
+    fun `the bar holds the six sections (#2250 Topology is under Infra, Diagrams) and the old five are all still sections`() {
         assertEquals(listOf("infra", "network", "projects", "home", "stores", "ops"), nav.bottomNav)
         listOf("infra", "stores", "home", "topology", "ops", "configs", "projects").forEach { assertTrue("$it was dropped", nav.section(it) != null) }
         assertEquals(emptyList<String>(), nav.problems())
