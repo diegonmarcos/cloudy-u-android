@@ -634,7 +634,15 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
-  "ops_backup-media.yaml": {
+  "ops_backup-gitea-check.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
+ "ops_backup-gitea.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
+ "ops_backup-media.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
@@ -666,7 +674,11 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
-  "ops_git-sync.yaml": {
+  "ops_git-remote-creds-scrub.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
+ "ops_git-sync.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
@@ -706,7 +718,11 @@
    "category": "OPS/Dagu jobs",
    "group": "security"
   },
-  "security_ssh-audit.yaml": {
+  "security_git-remote-creds.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "security"
+  },
+ "security_ssh-audit.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "security"
   },
