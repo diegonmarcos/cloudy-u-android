@@ -524,6 +524,10 @@ diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/Declarations
 similarity index 100%
 rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt
 rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/NavHierarchy.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/NavHierarchy.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/NavHierarchy.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/NavHierarchy.kt
 diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Clock.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Clock.kt
 similarity index 100%
 rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Clock.kt
@@ -920,14 +924,14 @@ index e0b7142522..7dd570edac 100644
      private const val PREFS = "gh_feed_cache"
 diff --git a/ac_cloud-c3/data/web_shared.json b/ac_cloud-c3/data/web_shared.json
 deleted file mode 100644
-index 291713a149..0000000000
+index cab8d0e8a3..0000000000
 --- a/ac_cloud-c3/data/web_shared.json
 +++ /dev/null
-@@ -1,92 +0,0 @@
+@@ -1,93 +0,0 @@
 -{
 -  "_doc": "#2203 the Kotlin files of ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3 that the wasm page compiles as they are (web/build.gradle.kts copies exactly these into its source set). Every listed file must be wasm-pure (no android, androidx outside compose, java, javax, org.json, R, BuildConfig, Context, String.format, Locale, System) and may only depend on listed files, Kotlin, Compose, kotlinx and the fleet ui-kit / bottomnav (cloud-android-web-shared-guard.py). The list only grows: `count` equals its length and is never lowered. Stage B of #2203 decouples the Android-bound models in place and adds their files here; the wasm page replaces the mock section by section.",
 -  "root": "app/src/main/java/com/diegonmarcos/cloudc3",
--  "count": 85,
+-  "count": 86,
 -  "files": [
 -    "cloud/StackAnchors.kt",
 -    "pages/Alerts.kt",
@@ -977,6 +981,7 @@ index 291713a149..0000000000
 -    "pages/NetScene.kt",
 -    "pages/MailStackScreens.kt",
 -    "C3Nav.kt",
+-    "NavHierarchy.kt",
 -    "pages/GitProxy.kt",
 -    "pages/RoutesExport.kt",
 -    "pages/VpnReport.kt",
@@ -1019,10 +1024,10 @@ index 291713a149..0000000000
 diff --git a/ac_cloud-c3/test/test-c3-infra.sh b/ac_cloud-c3/test/test-c3-infra.sh
 old mode 100755
 new mode 100644
-index 4f7a82ed45..889cf1c585
+index f0c8ed37ab..349365e5cd
 --- a/ac_cloud-c3/test/test-c3-infra.sh
 +++ b/ac_cloud-c3/test/test-c3-infra.sh
-@@ -167,7 +167,6 @@ generated |= {"vpn_framework.json"}
+@@ -173,7 +173,6 @@ generated |= {"vpn_framework.json"}
  carried |= {"alert_channels.json"}   # #2119 the alert channel catalogue: a BYTE COPY of cloudy-u-containers infra-api_cloudy-c3-api/src/code/api/alert-channels.json, generated there from the fleet declarations (guarded by test-c3-alert-channels.sh: every declared app has a channel)
  carried |= {"mesh_peers.json"}   # #2167 Network > VPN > Peers: a BYTE MIRROR of cloudy-t-infra 1_cloud-configs/dist/mesh-peers.json (the mesh peer SoT), generated there, guarded by test-mesh-peers-mirror.sh
  carried |= {"vpn_framework_decl.json"}   # #2015 the VPN framework declaration (tiers, layers, row states, rows, verdict ladder, actions, page bindings): no fleet fact is typed in it, the meshes, profiles and resolvers are merged by gen_vpn_framework.py from the tunnel app's declaration and data/infra_slice.json
