@@ -126,6 +126,7 @@ log_step "verify engine ↔ vendored build.sh parity"
 _parity_bad=0
 for _bj in "$CLOUD_ANDROID_ROOT"/*/build.json; do
     [ -e "$_bj" ] || continue
+    ! python3 "$CICD_SRC/scripts/cloud_android_app_dirs.py" "$CLOUD_ANDROID_ROOT" "$(dirname "$_bj")" || continue
     _app="$(basename "$(dirname "$_bj")")"
     _eng="$(jq -r '.vendored_engine // empty' "$_bj")"
     [ -n "$_eng" ] || continue
@@ -161,9 +162,13 @@ python3 - "$CLOUD_ANDROID_ROOT" <<'PYRENDER' || exit 1
 import glob, json, os, re, sys
 
 root = sys.argv[1]
+sys.path.insert(0, os.path.join(root, "1_cicd/src/scripts")); sys.dont_write_bytecode = True
+from cloud_android_app_dirs import foreign  # noqa: E402
 bad = []
 
 for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
+    if foreign(root, os.path.dirname(build_json)):
+        continue
     config = json.load(open(build_json))
     build = config.get("build") if isinstance(config.get("build"), dict) else {}
     mode = build.get("mode")
@@ -227,6 +232,8 @@ python3 - "$CLOUD_ANDROID_ROOT" <<'PYWASM' || exit 1
 import glob, json, os, re, sys
 
 root = sys.argv[1]
+sys.path.insert(0, os.path.join(root, "1_cicd/src/scripts")); sys.dont_write_bytecode = True
+from cloud_android_app_dirs import foreign  # noqa: E402
 bad = []
 template = os.path.join(root, "1_cicd/src/templates/ship-wasm.yml.in")
 web_libs = json.load(open(os.path.join(root, "ab_cloud-libs-shared/web/web.json"))).get("libs") or []
@@ -241,6 +248,8 @@ for a in pending["apps"]:
         bad.append("web-rollout-pending.json: %s has no build.json" % a)
 
 for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
+    if foreign(root, os.path.dirname(build_json)):
+        continue
     config = json.load(open(build_json))
     web = config.get("web")
     if not isinstance(web, dict):
@@ -404,8 +413,10 @@ python3 - "$CLOUD_ANDROID_ROOT" <<'PYEOF' || exit 1
 import glob, json, os, re, sys
 
 root = sys.argv[1]
+sys.path.insert(0, os.path.join(root, "1_cicd/src/scripts")); sys.dont_write_bytecode = True
+from cloud_android_app_dirs import foreign  # noqa: E402
 apps = {d for d in os.listdir(root)
-        if os.path.exists(os.path.join(root, d, "build.json"))}
+        if os.path.exists(os.path.join(root, d, "build.json")) and not foreign(root, os.path.join(root, d))}
 bad = []
 pending = []   # (wf, name, text, lines, start, end, final, app) -- written after pass 2 (#836)
 

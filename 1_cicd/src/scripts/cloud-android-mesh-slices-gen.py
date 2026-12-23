@@ -31,6 +31,7 @@ import glob, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
+from cloud_android_app_dirs import foreign  # noqa: E402
 from cloud_android_lib_closure import inputs, lib_edges, shared_libs  # noqa: E402
 
 TABLE = "1_cicd/src/data/debug-ports.json"
@@ -71,6 +72,8 @@ def roots(root):
     for pat in ROOT_GLOBS:
         for bj in sorted(glob.glob(os.path.join(root, pat))):
             r = os.path.relpath(os.path.dirname(bj), root)
+            if foreign(root, os.path.dirname(bj)):
+                continue
             try:
                 cfg = load(root, bj)
             except ValueError:
