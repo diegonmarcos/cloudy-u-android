@@ -72,7 +72,8 @@ class InfraFragment : PagedFragment() {
         val diagrams = parents.firstOrNull { p -> p.hosts.isNotBlank() && Declarations.nav.section(p.hosts)?.allPages()?.any { it.id == want } == true }
         val parent = parents.firstOrNull { it.id == want } ?: diagrams ?: return
         if (diagrams != null) diagramPage = want
-        if (selectedTop == null) openPage(pages().firstOrNull()?.id.orEmpty())
+        // a parent picked by itself (drawer, title dropdown) shows the first page of its own first row, never another parent's
+        if (selectedTop == null) openPage((Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == parent.groups.firstOrNull() }?.pages?.firstOrNull() ?: pages().firstOrNull())?.id.orEmpty())
         parentSel = parent.id
     }
 

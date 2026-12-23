@@ -247,6 +247,28 @@ def screen_size():
     return (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
 
 
+def nest_hosted(sections):
+    """#2250 the sections as the app's title dropdown lists them (NavHierarchy.tree): a section a declared parent `hosts` is no peer, and the section with
+    parents lists them as its pages, each holding the pages of its rows (`groups`) and of the section it hosts. Same ids, same pages, only nested."""
+    by = {s["id"]: s for s in sections}
+    hosted = {p["hosts"] for s in sections for p in s.get("parents") or [] if p.get("hosts")}
+    out = {}
+    for s in sections:
+        if s["id"] in hosted:
+            continue
+        parents = s.get("parents") or []
+        if parents:
+            groups = {g["id"]: g for g in s.get("groups") or []}
+            pages = {p["id"]: p for p in s.get("pages") or []}
+            rows = [{"id": p["id"], "label": p.get("label", p["id"]),
+                     "pages": [pages[i] for g in p.get("groups") or [] for i in (groups.get(g) or {}).get("pages") or [] if i in pages]
+                              + list((by.get(p.get("hosts")) or {}).get("pages") or [])} for p in parents]
+            held = {c["id"] for r in rows for c in r["pages"]}
+            s = dict(s, pages=rows + [p for p in s.get("pages") or [] if p["id"] not in held])
+        out[s["id"]] = s
+    return out
+
+
 def pages_of(section):
     """Every destination page of a declared section, depth-first: [(id, label, is_launch, ancestor ids)]."""
     out = []
@@ -286,7 +308,7 @@ class Walk:
         # ui.bottom_labels false: the app DECLARES an icon-only bottom bar (Cloud Shopping's one search item): no label is ever
         # drawn, so the restore after scrolling back up is asserted against zero labels; every other app keeps one label per item
         self.labels_declared = ui.get("bottom_labels", True) is not False
-        self.sections = {s["id"]: s for s in ui.get("sections", [])}
+        self.sections = nest_hosted(ui.get("sections", []))
         self.fill_registry_labels(a.build_json, ui)
         self.w, self.h = screen_size()
         self.results = []

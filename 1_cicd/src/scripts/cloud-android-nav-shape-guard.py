@@ -482,20 +482,47 @@ def check_app(root, app, ui, spec, bad):
     # N14 (#1483) the title dropdown's section list holds EVERY declared section, so a user (and the runtime walk, P6) reaches
     # every page from it: each NavBarTopFirstRowScaffold call passes `sections =` the declaration's whole list (NavDecl.sections),
     # never the bar's subset (bottomSections) or none at all (the dropdown then lists the open section alone).
-    check_section_peers(app, code, rel, bad)
+    check_section_peers(app, code, rel, bad, sections)
 
 
 SCAFFOLD_CALL = re.compile(r"\bNavBarTopFirstRowScaffold\s*\(")
 ALL_SECTIONS = re.compile(r"\bsections\s*=\s*([\w.]*\.sections\b|Sections\.all\b)")
 
 
-def check_section_peers(app, code, rel, bad):
+# #2250 the one exemption: a section a declared parent `hosts` (ui.sections[].parents[].hosts) is listed inside that parent, not as a peer. The app then passes
+# the nested tree (NavHierarchy.tree), and that builder must drop exactly the hosted sections from the peers and list every one of their pages under the parent.
+NESTED_SECTIONS = re.compile(r"\bsections\s*=\s*(\w+(?:\.\w+)*)")
+TREE_DROPS = (re.compile(r"val\s+whole\s*=\s*\w+\.parents\.map\s*\{\s*it\.hosts\s*\}"), re.compile(r"\bnav\.sections\.filter\s*\{\s*it\.id\s*!in\s*whole\s*\}\.map\b"))
+TREE_LISTS = re.compile(r"\bnav\.section\(\s*p\.hosts\s*\)\?\.pages\b")
+
+
+def check_section_peers(app, code, rel, bad, sections):
+    ids = {s.get("id") for s in sections}
+    hosted = []
+    for s in sections:
+        for parent in s.get("parents") or []:
+            h = parent.get("hosts")
+            if h and h not in ids:
+                bad.append(f"N14 {app}: ui.sections[{s.get('id')}] parent {parent.get('id')!r} hosts {h!r}, which is no declared section")
+            elif h:
+                hosted.append(h)
+    bodies = [b for b in (kt_object(t, "NavHierarchy") for t in code.values()) if b]
     for p, text in code.items():
         for m in SCAFFOLD_CALL.finditer(text):
             if text[:m.start()].rstrip().endswith("fun"):
                 continue  # the scaffold's own declaration
             args = top_level(text, m.end() - 1)
-            if not ALL_SECTIONS.search(args):
+            where = f"N14 {app}: {rel(p)}:{line_of(text, m.start())}"
+            passed = NESTED_SECTIONS.search(args)
+            nested = bool(passed) and (passed.group(1) == "NavHierarchy.tree" or bool(re.search(r"\bval\s+%s\s*=\s*NavHierarchy\.tree\(" % re.escape(passed.group(1)), text)))
+            if nested and hosted:
+                if not any(TREE_LISTS.search(b) for b in bodies):
+                    bad.append(f"{where} NavHierarchy.tree does not list the pages of the hosted section(s) {', '.join(hosted)} under their parent (nav.section(p.hosts)?.pages)")
+                if not any(all(r.search(b) for r in TREE_DROPS) for b in bodies):
+                    bad.append(f"{where} NavHierarchy.tree does not drop exactly the hosted sections from the peers: every other declared section must stay a peer, a hosted one only nested")
+            elif ALL_SECTIONS.search(args) and hosted:
+                bad.append(f"{where} NavBarTopFirstRowScaffold passes every section as a peer while a parent hosts {', '.join(hosted)}: listed twice (pass NavHierarchy.tree)")
+            elif not ALL_SECTIONS.search(args):
                 bad.append(f"N14 {app}: {rel(p)}:{line_of(text, m.start())} NavBarTopFirstRowScaffold does not pass sections = <NavDecl>.sections "
                            f"(every declared section, bar and off-bar, must be a peer in the title dropdown)")
 

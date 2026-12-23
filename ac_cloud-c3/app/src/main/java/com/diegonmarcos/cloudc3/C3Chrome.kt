@@ -71,7 +71,8 @@ fun C3Chrome(
             title = section?.label ?: stringResource(R.string.app_name),
             hierarchy = section?.let { titleHierarchy(it, selectedPage) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
-            sections = Declarations.nav.sections,
+            // #2250 a section a parent draws whole is listed inside it (nav-shape N14), every other one is a peer
+            sections = tree,
             onNavigate = { e -> onOpen(C3Nav.Target(e.sectionId, e.id.takeIf { e.depth > 0 })) },
             onAccount = onAccount,
             onConfigs = { onConfigs() },

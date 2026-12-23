@@ -358,6 +358,35 @@ green  "the lib's first-row scaffold is the card's host (its Configs > UI entry)
 mutate "a scaffold that passes no section list"  "$KT" "s+='\nfun h() { NavBarTopFirstRowScaffold(title = t, hierarchy = h) { NavUiConfigCard() } }\n'" "N14 $FIX: $KT:"
 mutate "a scaffold that passes only the bar's sections" "$KT" "s+='\nfun h() { NavBarTopFirstRowScaffold(title = t, sections = nav.bottomSections()) { NavUiConfigCard() } }\n'" "N14 $FIX: $KT:"
 green  "a scaffold that passes every declared section" "$KT" "s+='\nfun h() { NavBarTopFirstRowScaffold(title = t, sections = nav.sections) { NavUiConfigCard() } }\n'"
+# #2250 the nested shape: section c is hosted by a parent of section a, so it is listed inside it and is no peer
+stage_nested() {
+    stage
+    python3 - "$T/$FIX/build.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d["ui"]["sections"][0]["parents"] = [{"id": "x", "label": "X", "icon": "x", "hosts": "c"}]
+d["ui"]["sections"].append({"id": "c", "label": "C", "icon": "z", "pages": [{"id": "r1", "label": "R1"}]})
+json.dump(d, open(sys.argv[1], "w"))
+PY
+    cat >> "$T/$KT" <<'K'
+object NavHierarchy {
+    fun tree(nav: NavDecl, d: Decl): List<NavSection> {
+        val whole = d.parents.map { it.hosts }.filter { it.isNotBlank() }.toSet()
+        return nav.sections.filter { it.id !in whole }.map { s -> s.copy(pages = d.parentsOf(s.id).map { p -> NavPage(p.id, p.label, p.icon, pages = nav.section(p.hosts)?.pages.orEmpty()) }) }
+    }
+}
+fun h() { val tree = NavHierarchy.tree(nav, hierarchy)
+    NavBarTopFirstRowScaffold(title = t, sections = tree) { NavUiConfigCard() } }
+K
+}
+stage_nested
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 0 ]; then ok "a hosted section listed inside its parent passes"; else fail "the nested shape is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+STAGE=stage_nested mutate "a hosted section missing from its parent's tree" "$KT" "s=s.replace('pages = nav.section(p.hosts)?.pages.orEmpty()','pages = emptyList()')" "does not list the pages of the hosted section(s) c"
+STAGE=stage_nested mutate "a hosted section also shown as a peer" "$KT" "s=s.replace('sections = tree','sections = nav.sections')" "listed twice"
+STAGE=stage_nested mutate "a tree that keeps the hosted section among the peers" "$KT" "s=s.replace('nav.sections.filter { it.id !in whole }.map','nav.sections.map')" "does not drop exactly the hosted sections"
+STAGE=stage_nested mutate "a tree that drops a section nobody hosts" "$KT" "s=s.replace('it.id !in whole }.map','it.id !in whole && it.id != \"b\" }.map')" "does not drop exactly the hosted sections"
+STAGE=stage_nested mutate "hosts names an undeclared section" "$FIX/build.json" "$(J "d['ui']['sections'][0]['parents'][0]['hosts']='zzz'")" "hosts 'zzz', which is no declared section"
 mutate "a nav_ui mode that is no mode"                        "$FIX/build.json" "$(J "d['ui']['nav_ui']={'mode':'neon'}")" "N13 $FIX: ui.nav_ui must be an object with mode one of"
 mutate "a scroll_hide that is no boolean"                     "$FIX/build.json" "$(J "d['ui']['nav_ui']={'mode':'clean','scroll_hide':'yes'}")" "N13 $FIX: ui.nav_ui must be an object with mode one of"
 mutate "a Clean default the ledger does not know"             "$FIX/build.json" "$(J "d['ui']['nav_ui']={'mode':'clean'}")" "N13 $FIX: ui.nav_ui.mode is 'clean' but"
