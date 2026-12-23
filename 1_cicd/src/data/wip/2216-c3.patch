@@ -1,3 +1,88 @@
+diff --git a/.github/workflows/ship-superapp-data-regen.yml b/.github/workflows/ship-superapp-data-regen.yml
+index 9716bfc069..4ed21df4e5 100644
+--- a/.github/workflows/ship-superapp-data-regen.yml
++++ b/.github/workflows/ship-superapp-data-regen.yml
+@@ -68,6 +68,12 @@ jobs:
+           repository: diegonmarcos/cloudy-t-infra
+           path: .inputs/cloud-infra
+ 
++      - name: Checkout cloudy-u-containers (the edge auth tiers of Cloud C3's Table)
++        uses: actions/checkout@v4
++        with:
++          repository: diegonmarcos/cloudy-u-containers
++          path: .inputs/containers
++
+       - name: Checkout cloud-me-pub-profiles-_lnktree (linktree input)
+         uses: actions/checkout@v4
+         with:
+@@ -120,6 +126,18 @@ jobs:
+             git add -- "ac_cloud-c3/data/$f" || echo "::warning::could not stage c3 $f"
+           done
+ 
++          # #2216 Cloud C3's generated datasets follow the same upstream commits: the copies above alone left the Table behind
++          # the service catalogue and turned its ship red. Each output names its pin, and nothing is committed unless the testers pass.
++          cp -- .inputs/cloud-infra/1_cloud-configs/dist/mesh-peers.json ac_cloud-c3/data/mesh_peers.json
++          INFRA_SHA="$(git -C .inputs/cloud-infra rev-parse HEAD)" CONTAINERS_SHA="$(git -C .inputs/containers rev-parse HEAD)" \
++            python3 ac_cloud-c3/data/gen_infra_slice.py .inputs/cloud-infra/1_cloud-configs/dist/_cloud-data-consolidated.json .inputs/containers/infra-sec_caddy/build.json
++          python3 ac_cloud-c3/data/gen_vpn_framework.py
++          for t in full-copy infra-pin; do bash "ac_cloud-c3/test/test-c3-$t.sh"; done
++          bash ac_cloud-c3/test/test-mesh-peers-mirror.sh
++          for f in mesh_peers.json infra_slice.json routes.json declarations.json vpn_framework.json; do
++            git add -- "ac_cloud-c3/data/$f"
++          done
++
+           # The expected steady state. Only a real upstream change commits.
+           if git diff --cached --quiet; then
+             echo "::notice::topology snapshots already current — nothing to commit"
+diff --git a/1_cicd/dist/cicd/ship-superapp-data-regen.yml b/1_cicd/dist/cicd/ship-superapp-data-regen.yml
+index 9716bfc069..4ed21df4e5 100644
+--- a/1_cicd/dist/cicd/ship-superapp-data-regen.yml
++++ b/1_cicd/dist/cicd/ship-superapp-data-regen.yml
+@@ -68,6 +68,12 @@ jobs:
+           repository: diegonmarcos/cloudy-t-infra
+           path: .inputs/cloud-infra
+ 
++      - name: Checkout cloudy-u-containers (the edge auth tiers of Cloud C3's Table)
++        uses: actions/checkout@v4
++        with:
++          repository: diegonmarcos/cloudy-u-containers
++          path: .inputs/containers
++
+       - name: Checkout cloud-me-pub-profiles-_lnktree (linktree input)
+         uses: actions/checkout@v4
+         with:
+@@ -120,6 +126,18 @@ jobs:
+             git add -- "ac_cloud-c3/data/$f" || echo "::warning::could not stage c3 $f"
+           done
+ 
++          # #2216 Cloud C3's generated datasets follow the same upstream commits: the copies above alone left the Table behind
++          # the service catalogue and turned its ship red. Each output names its pin, and nothing is committed unless the testers pass.
++          cp -- .inputs/cloud-infra/1_cloud-configs/dist/mesh-peers.json ac_cloud-c3/data/mesh_peers.json
++          INFRA_SHA="$(git -C .inputs/cloud-infra rev-parse HEAD)" CONTAINERS_SHA="$(git -C .inputs/containers rev-parse HEAD)" \
++            python3 ac_cloud-c3/data/gen_infra_slice.py .inputs/cloud-infra/1_cloud-configs/dist/_cloud-data-consolidated.json .inputs/containers/infra-sec_caddy/build.json
++          python3 ac_cloud-c3/data/gen_vpn_framework.py
++          for t in full-copy infra-pin; do bash "ac_cloud-c3/test/test-c3-$t.sh"; done
++          bash ac_cloud-c3/test/test-mesh-peers-mirror.sh
++          for f in mesh_peers.json infra_slice.json routes.json declarations.json vpn_framework.json; do
++            git add -- "ac_cloud-c3/data/$f"
++          done
++
+           # The expected steady state. Only a real upstream change commits.
+           if git diff --cached --quiet; then
+             echo "::notice::topology snapshots already current — nothing to commit"
+diff --git a/1_cicd/dist/data/test-coverage.json b/1_cicd/dist/data/test-coverage.json
+index b424c39e5d..69f615354c 100644
+--- a/1_cicd/dist/data/test-coverage.json
++++ b/1_cicd/dist/data/test-coverage.json
+@@ -94,7 +94,7 @@
+     },
+     "ac_cloud-c3": {
+       "first_test": "#648 NEW APP, extracted from the SuperApp's C3 section. Its first tester is test/test-c3-shell.sh, which pins the chrome as DECLARED: build.json::ui.tabs is the ONE tab declaration and is diffed against C3Screens' dispatch in BOTH directions, so a declared tab with no screen and a screen with no declared tab are each a build failure - which is what makes 'no orphaned page' an ASSERTED property in an extraction rather than a hope. It also pins that the five tabs are Topology/Observ/Home/Apps/Configs in declared order with Home centre, that reordering the array reorders the nav and changes nothing else, that every declared icon name is in IconCatalog's vocabulary and every vocabulary entry is reachable, that the Apps tab LAUNCHES the three EXISTING sibling APKs (com.diegonmarcos.watchdog / .morpheus / .watchtower) through packages resolved against the device and declared in <queries> rather than re-implementing them as pages, that no Kotlin file holds a caption, colour, dp or sp literal, and that the four shared libs:bottomnav symbols are reused while cloud-mail's bottomNavItems table is NOT. Its second tester is test/test-c3-full-copy.sh (#648, owner-escalated full copy): the WHOLE SuperApp c3 surface is enumerated and 'lost nothing' is a TESTED property - the carried ui.sections[c3] block must hold every page id (visible, action and hidden), the five feed cards by source, the ntfy centre, the three container dashboards and both address cards; every declared panel kind and feed source must have a renderer arm in C3StackFragment; a source->dest copy manifest pins every carried artifact (Kotlin, layouts, drawables, data snapshots, the libs:ops module wiring) as present AND still carrying its content; every carried BuildConfig blob must actually be baked; and every stack tile target must resolve (anchor/extapp/page), so a dead tap is a red. STILL NOT COVERED: whether a tap actually lands in each of the three sibling APKs, and the live feeds' network behaviour - both need a device on the mesh. 2026-10-20 INFRA REWORK: the Infra section is five fleet pages (Providers, VMs, Storage, Electronics, Domains) over data/fleet_slice.json, which data/gen_fleet_slice.py derives from cloud-infra's own declarations. Its tester is test/test-c3-infra.sh (declaration == dispatch == screens; NO DB container under Infra; NO fleet fact spelled outside the slice; the slice baked and complete; the live half only through OpsClient; 13 mutations red) and its JVM suites are FleetModelTest (declaration to model, the live-answer parsers) and InfraScreensComposeTest (declaration to screen, one test per section). STILL NOT COVERED: the live reads against the real c3-infra-api (they need the Authelia bearer and the mesh).",
+-      "shell_testers": 25,
++      "shell_testers": 26,
+       "ship_has_published_nothing_guard": true,
+       "ship_runs_testers": true,
+       "unit_task_declared": true,
 diff --git a/1_cicd/src/cicd/ship-superapp-data-regen.yml b/1_cicd/src/cicd/ship-superapp-data-regen.yml
 index 9716bfc069..4ed21df4e5 100644
 --- a/1_cicd/src/cicd/ship-superapp-data-regen.yml
@@ -35,138 +120,18 @@ index 9716bfc069..4ed21df4e5 100644
            if git diff --cached --quiet; then
              echo "::notice::topology snapshots already current — nothing to commit"
 diff --git a/1_cicd/src/data/wasm-migration.json b/1_cicd/src/data/wasm-migration.json
-index 78f56d1893..af03110f85 100644
+index 6015c4b469..1530c48b60 100644
 --- a/1_cicd/src/data/wasm-migration.json
 +++ b/1_cicd/src/data/wasm-migration.json
-@@ -9,8 +9,14 @@
-     "BuildConfig": "\\bBuildConfig\\b",
-     "R.<resource>": "\\bR\\.(string|dimen|color|drawable|id|layout|plurals|array|integer|fraction|style|raw|attr|bool|xml|mipmap|font|anim|menu)\\b"
-   },
-+  "app_exempt": [
-+    {"file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "line": "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom",
-+     "why": "FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt). Fable-delegated approval."},
-+    {"file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "line": "import androidx.compose.ui.res.painterResource",
-+     "why": "REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes; move to multiplatform compose resources, then delete this entry. Fable-delegated approval."}
-+  ],
+@@ -16,7 +16,7 @@
+      "why": "REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes; move to multiplatform compose resources, then delete this entry. Fable-delegated approval."}
+   ],
    "baseline": {
 -    "apps": {"ac_cloud-c3": 16278},
-+    "apps": {"ac_cloud-c3": 16297},
++    "apps": {"ac_cloud-c3": 16317},
      "libs": {
        "ui-kit": 1390,
        "bottomnav": 3643,
-diff --git a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
-index b5fa16cc65..942dfa6adf 100644
---- a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
-+++ b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
-@@ -31,7 +31,7 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
- 
- #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
- <app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig), W2 its own only-goes-up line count, W3 its web build
--compiles the directory, W4 app/build.gradle adds it to the APK's sources. It succeeds the hand-kept list of data/web_shared.json.
-+compiles the directory, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
- 
- USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
- EXIT   0 pure and ratcheted - 1 failure(s)
-@@ -68,6 +68,19 @@ def lines_of(path):
-     return sum(1 for l in open(path, encoding="utf-8", errors="replace") if l.strip())
- 
- 
-+# #2216 step 6: what the deleted web-shared-guard forbade in a file the wasm shares (its H2), still forbidden in an app's commonMain, pattern for pattern
-+APP_FORBIDDEN = re.compile(
-+    r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
-+    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
-+    r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
-+# The ONLY lines APP_FORBIDDEN may pass (Fable-delegated approval, not the owner's own). wasm-migration.json::app_exempt names the ones still in use
-+# with why; an entry outside this set is red, and so is one that no longer matches: the list only ever shrinks.
-+APP_EXEMPT = {
-+    # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
-+    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
-+    # REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes
-+    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "import androidx.compose.ui.res.painterResource"),
-+}
- W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim", "ab_cloud-libs-shared/web/web-root")
- BUILDCONFIG_CATALOGUE = "ab_cloud-libs-shared/web/web-root/buildconfig.json"
- NAMESPACE = re.compile(r"""^\s*namespace\s*(?:=\s*)?['"]([\w.]+)['"]""", re.M)
-@@ -183,6 +196,10 @@ def main(root):
-     if want_total is not None and want_total != total:
-         fail("W2", "total commonMain lines are %d, baseline.total %d -- the per-lib baselines and the total move together in %s" % (total, want_total, DATA))
- 
-+    exempt = [(e["file"], e["line"]) for e in plan.get("app_exempt", [])]
-+    for e in exempt:
-+        if e not in APP_EXEMPT:
-+            fail("W1", "app_exempt entry (%s: %s) is not one of the approved two -- the list only shrinks" % e)
-     for app, want in sorted(app_baseline.items()):
-         n = sum(lines_of(f) for f in kotlin_files(apps[app]))
-         if n < want:
-@@ -193,8 +210,31 @@ def main(root):
-         if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
-             fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
-         w = os.path.join(root, app, "web/build.gradle.kts")
--        if not os.path.isfile(w) or '"../app/src/commonMain/kotlin"' not in open(w, encoding="utf-8").read():
-+        web_gradle = open(w, encoding="utf-8").read() if os.path.isfile(w) else ""
-+        if '"../app/src/commonMain/kotlin"' not in web_gradle:
-             fail("W3", "%s/web/build.gradle.kts does not compile ../app/src/commonMain/kotlin -- the wasm build would never compile it" % app)
-+        # W5 (the deleted guard's H4): the web build takes the app's Kotlin from commonMain only, never a file of src/main
-+        main_src = os.path.join(root, app, "app/src/main/java")
-+        for f in kotlin_files(main_src):
-+            rel = os.path.relpath(f, main_src)
-+            for name in (rel, os.path.basename(rel)):
-+                if re.search(r'["/]' + re.escape(name) + r'"', web_gradle):
-+                    fail("W5", "%s/web/build.gradle.kts names %s of app/src/main -- the wasm shares commonMain only" % (app, rel))
-+                    break
-+        if "app/src/main/java" in web_gradle or "app/src/main/kotlin" in web_gradle:
-+            fail("W5", "%s/web/build.gradle.kts compiles from app/src/main -- the wasm shares commonMain only" % app)
-+        for f in kotlin_files(apps[app]):
-+            body = code(open(f, encoding="utf-8", errors="replace").read())
-+            rel = os.path.relpath(f, root)
-+            for m in APP_FORBIDDEN.finditer(body):
-+                line = body[body.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0].strip()
-+                if (rel, line) in exempt:
-+                    exempt.remove((rel, line))   # one entry passes one line, once
-+                    continue
-+                fail("W1", "%s is not wasm-pure: %s" % (rel, m.group(0).strip()[:50]))
-+                break
-+    for rel, line in exempt:
-+        fail("W1", "stale app_exempt entry (%s: %s) -- delete it from %s: the list only shrinks" % (rel, line, DATA))
- 
-     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
-     generated = generated_root_libs(root)
-diff --git a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
-index f98fa77f2e..5b2c0280b7 100755
---- a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
-+++ b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
-@@ -52,7 +52,7 @@ PY
-     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
-     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
-     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
--    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
-+    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; mkdir -p "$T/$APP/app/src/main/java"; echo "class MainActivity" > "$T/$APP/app/src/main/java/MainActivity.kt"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
-     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
-     printf 'package fix\n// a comment may name android.util.Log and java.io.File and BuildConfig freely\nval s = "R.string.x android.os"\nfun main() {}\n' \
-         > "$T/ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt"
-@@ -130,6 +130,22 @@ mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in
- mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
- mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
- mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
-+mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
-+mutate "a JVM import in the app's commonMain"      "$AKT" "s='import java.util.UUID\n'+s" "is not wasm-pure: import java."
-+mutate "an unshared fleet lib in the app's commonMain" "$AKT" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "is not wasm-pure: import com.diegonmarcos."
-+mutate "compose resources in the app's commonMain" "$AKT" "s='import androidx.compose.ui.res.stringResource\n'+s" "is not wasm-pure: androidx.compose.ui.res"
-+mutate "System in the app's commonMain"            "$AKT" "s+='\nval t = System.currentTimeMillis()\n'" "is not wasm-pure: System."
-+mutate "the web build takes a file of app/src/main" "$APP/web/build.gradle.kts" "s+='\nval extra = \"MainActivity.kt\"\n'" "W5 ac_cloud-c3"
-+mutate "the web build compiles app/src/main"       "$APP/web/build.gradle.kts" "s+='\nval extra = \"../app/src/main/java\"\n'" "W5 ac_cloud-c3"
-+# the two approved lines (Fable-delegated): exactly those, each once; a stale or a third entry is red
-+ANAV=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
-+ATILES=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
-+mutate "a second forbidden hit in C3BottomNav"   "$ANAV" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "C3BottomNav.kt is not wasm-pure"
-+mutate "the exempt line twice in C3BottomNav"     "$ANAV" "s+='\nimport com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n'" "C3BottomNav.kt is not wasm-pure"
-+mutate "a second forbidden hit in IndexTiles"     "$ATILES" "s+='\nval t = System.currentTimeMillis()\n'" "IndexTiles.kt is not wasm-pure"
-+mutate "another compose resource in IndexTiles"   "$ATILES" "s+='\nimport androidx.compose.ui.res.stringResource\n'" "IndexTiles.kt is not wasm-pure"
-+mutate "a stale exemption (the debt is gone, the entry stays)" "$ATILES" "s=s.replace('import androidx.compose.ui.res.painterResource\n','')" "stale app_exempt entry"
-+mutate "a third exemption entry"                  "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "not one of the approved two"
- stage; rm -rf "$T/$APP/app/src/commonMain"
- out="$(python3 "$GUARD" "$T")"; rc=$?
- if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
 diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppsCatalog.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppsCatalog.kt
 index 4942b40cf8..cde1885f44 100644
 --- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppsCatalog.kt
@@ -214,6 +179,21 @@ index 51e56e495f..41224ab11b 100644
          }
          "mesh_transports" -> listOf(Section(title, s.mesh.arr("transports").map { t ->
              val state = if ((t["primary"] as? JsonPrimitive)?.contentOrNull == "true") "primary" else if ((t["fallback"] as? JsonPrimitive)?.contentOrNull == "true") "fallback" else ""
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
+index e9c8fb17d0..7bea0ecfaa 100644
+--- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
+@@ -85,8 +85,8 @@ object RoutingTopo {
+ 
+     /** Devices -> the meshes -> the hub -> the VMs, from the VPN declaration; a peer is coloured by its last handshake read. */
+     fun vpnTopology(decl: VpnFramework.Decl, peers: List<VpnFramework.PeerRow>): List<TopoLayer> {
+-        fun t(p: VpnFramework.PeerRow) = when { p.present == true && p.state == VpnFramework.St.PASS -> 1; p.present == false -> 3; p.state == VpnFramework.St.WARN -> 2; else -> 0 }
+-        val devices = peers.filter { it.role == "client" || it.role == "device" || it.role == "phone" }.distinctBy { it.name }
++        fun t(p: VpnFramework.PeerRow) = when { p.state == VpnFramework.St.STANDBY -> 0; p.present == true && p.state == VpnFramework.St.PASS -> 1; p.present == false -> 3; p.state == VpnFramework.St.WARN -> 2; else -> 0 }
++        val devices = peers.filter { it.role == "client" || it.role == "device" || it.role == "phone" || it.role == VpnFramework.STANDBY_ROLE }.distinctBy { it.name }
+         val vms = peers.filter { it.role != "hub" && it !in devices }.distinctBy { it.name }
+         return listOf(
+             TopoLayer("Devices", devices.map { TopoNode(it.name + if (it.thisPhone) " (this phone)" else "", it.wgIp, t(it)) }.ifEmpty { listOf(TopoNode("no client declared")) }),
 diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/TopologyModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/TopologyModel.kt
 index 050b301055..eee18bbdc1 100644
 --- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/TopologyModel.kt
@@ -255,8 +235,86 @@ index 050b301055..eee18bbdc1 100644
          }
          // two declarations of one name (a service whose containers both declare it) are TWO rows with two ids: nothing is merged away
          val dnsIds = uniqueIds(i.infra.dns.map { it.name }, i.infra.dns.map { it.service })
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
+index f656f1ee73..118c976534 100644
+--- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
+@@ -28,10 +28,10 @@ import kotlinx.serialization.json.putJsonObject
+  */
+ object VpnFramework {
+ 
+-    enum class St { PASS, FAIL, WARN, NA, BLOCKED, PROBE_ERROR, UNTESTED, NOT_PROVISIONED }
++    enum class St { PASS, FAIL, WARN, NA, BLOCKED, PROBE_ERROR, UNTESTED, NOT_PROVISIONED, STANDBY }
+ 
+     /** Most severe first: what a matrix cell shows for several rows. UNTESTED outranks PASS, so a cell is never green over a gap. */
+-    private val SEVERITY = listOf(St.FAIL, St.PROBE_ERROR, St.BLOCKED, St.WARN, St.UNTESTED, St.NOT_PROVISIONED, St.PASS, St.NA)
++    private val SEVERITY = listOf(St.FAIL, St.PROBE_ERROR, St.BLOCKED, St.WARN, St.UNTESTED, St.NOT_PROVISIONED, St.PASS, St.NA, St.STANDBY)
+ 
+     const val BOTH = "both"
+     const val ACTIVE = "ACTIVE"
+@@ -50,6 +50,8 @@ object VpnFramework {
+     data class Mesh(
+         val id: String, val label: String, val cidr: String, val cidr6: String, val hub: String, val hub6: String, val resolver: String,
+         val name: String, val hubVm: String, val hubAlias: String, val port: String, val endpoints: List<String>, val peers: List<DeclPeer>,
++        /** Members the mesh declares standby: not peers, no tunnel expected. */
++        val standby: List<DeclPeer> = emptyList(),
+     )
+     data class Profile(val id: String, val label: String, val dns: List<String>, val routing: String)
+     data class Row(
+@@ -154,7 +156,8 @@ object VpnFramework {
+             pages = root.o("pages").filterValues { it is JsonObject }.map { (k, e) -> (e as JsonObject).let { k to PageDecl(it.strs("blocks"), it.strs("layers"), it.b("secure"), it.strs("include"), it.s("tier")) } }.toMap(),
+             meshes = fleet.objs("meshes").map { m ->
+                 Mesh(m.s("id"), m.s("label"), m.s("cidr"), m.s("cidr6"), m.s("hub"), m.s("hub6"), m.s("resolver"), m.s("name"), m.s("hub_vm"), m.s("hub_alias"), m.s("port"),
+-                    m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) })
++                    m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) },
++                    m.objs("standby").map { DeclPeer(it.s("name"), it.s("wg_ip"), STANDBY_ROLE) })
+             },
+             profiles = fleet.objs("profiles").map { Profile(it.s("id"), it.s("label"), it.strs("dns"), it.s("routing")) },
+             resolvers = fleet.strs("resolvers"), interfaceMtu = fleet.s("interface_mtu"), relayHost = fleet.s("relay_host"),
+@@ -750,6 +753,8 @@ object VpnFramework {
+ 
+     // ── peers ──
+ 
++    const val STANDBY_ROLE = "standby"
++
+     data class PeerRow(
+         val mesh: String, val name: String, val wgIp: String, val role: String, val declared: Boolean, val present: Boolean?, val endpoint: String,
+         val ageS: Long?, val transfer: String, val moving: Boolean?, val allowedIps: List<String>, val via: String, val keepalive: String,
+@@ -798,14 +803,30 @@ object VpnFramework {
+                     peer?.allowedIps.orEmpty(), peer?.let { via(it.endpoint) }.orEmpty(),
+                     keepalive(m, p.name), fp(p.name), state, why, p.wgIp in mine)
+             }
+-            val known = m.peers.map { it.wgIp }.toSet()
++            // a standby member keeps its row (declared, and it may be this phone) and is judged by what the hub holds on THIS mesh's interface only:
++            // a phone's wg-public peer also routes its wg0 address, and that is not a wg0 peer
++            val standby = m.standby.filter { it.wgIp.isNotBlank() }.map { p ->
++                val holders = if (unread == null) vm!!.peers.filter { x -> x.allowedIps.any { it.substringBefore('/') == p.wgIp } } else emptyList()
++                val peer = holders.firstOrNull { it.iface.isBlank() || it.iface == m.id }
++                val (state, why) = when {
++                    unread != null -> unread
++                    peer != null -> St.WARN to "declared standby, present on the hub"
++                    else -> St.STANDBY to "declared standby: the hub holds no ${m.id} peer for this address" +
++                        holders.map { it.iface }.distinct().joinToString("") { "; its $it peer routes it" }
++                }
++                val age = peer?.let { NetLive.handshakeAgeS(it.latestHandshake) }
++                val moving = peer?.let { cur -> prev?.get("${m.id}|${p.wgIp}")?.let { it != cur.transfer } }
++                PeerRow(m.id, p.name, p.wgIp, p.role, true, if (unread != null) null else peer != null, peer?.endpoint.orEmpty(), age, peer?.transfer.orEmpty(), moving,
++                    peer?.allowedIps.orEmpty(), peer?.let { via(it.endpoint) }.orEmpty(), keepalive(m, p.name), fp(p.name), state, why, p.wgIp in mine)
++            }
++            val known = (m.peers + m.standby).map { it.wgIp }.toSet()
+             val extra = if (unread != null) emptyList() else vm!!.peers.filter { p -> p.allowedIps.any { it.substringAfter('/', "") != "0" && inMesh(it, m) } && p.allowedIps.none { it.substringBefore('/') in known } }.map { p ->
+                 val ip = p.allowedIps.firstOrNull { inMesh(it, m) }.orEmpty().substringBefore('/')
+                 val age = NetLive.handshakeAgeS(p.latestHandshake)
+                 PeerRow(m.id, "undeclared $ip", ip, "", false, true, p.endpoint, age, p.transfer, prev?.get("${m.id}|$ip")?.let { it != p.transfer }, p.allowedIps,
+                     via(p.endpoint), "", "", St.WARN, "present on the hub, not declared", ip in mine)
+             }
+-            declared + extra
++            declared + standby + extra
+         }
+     }
+ 
 diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt
-index 63427a1272..759b68b106 100644
+index 63427a1272..a5eb99a1e2 100644
 --- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt
 +++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt
 @@ -132,7 +132,7 @@ object VpnModel {
@@ -264,10 +322,85 @@ index 63427a1272..759b68b106 100644
          }.toMutableList()
          // #2166 a standby member (gcp-proxy) is no node of the mesh any more, but its key row stays (nothing the page drew is removed)
 -        out += mesh.strs("standby").map { Key("wg key: $it", "-", "standby member: out of the mesh path, holds no declared key") }
-+        out += mesh.strs("standby").map { Key("wg key: $it", "-", "standby member: out of the mesh path, the hub holds no key for it") }
++        out += mesh.strs("standby").map { Key("wg key: $it", "-", "standby member: out of the mesh path") }
          out += Key("TLS-443 relay key", "-", "held by the mesh app on the device, never read or shown here; relay reachability: " +
              (probe(probes, "relay")?.let { if (it.ok == true) "reachable" else "unreachable" } ?: "not probed"))
          val cf = probe(probes, "cloudflare")
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
+index d6f4002edd..1bb533b826 100644
+--- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
+@@ -78,7 +78,7 @@ object VpnPeers {
+         val p = declPeer(row, decl) ?: return ""
+         return when {
+             p.legacyCi -> "CI identity, retiring" + (p.retireStep?.let { " (step $it)" } ?: "")
+-            p.status == "standby" -> "standby"
++            p.status == "standby" || row.role == VpnFramework.STANDBY_ROLE -> "standby"
+             else -> ""
+         }
+     }
+diff --git a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/NetGraphTest.kt b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/NetGraphTest.kt
+index 6b8043255c..d2e18a38f6 100644
+--- a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/NetGraphTest.kt
++++ b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/NetGraphTest.kt
+@@ -68,6 +68,18 @@ class NetGraphTest {
+         binds.forEach { assertNotNull("container:$it is no catalog container", catalog.entry(it)) }
+     }
+ 
++    @Test fun `WireGuard - standby and retired rows are drawn apart from the live hosts, with no tunnel edge`() {
++        val (_, g) = page("net_wg")
++        listOf("standby", "retired").forEach { ns ->
++            val nodes = g.nodes.filter { it.id.startsWith("$ns:") }.map { it.id }.toSet()
++            assertTrue("$ns rows are drawn", nodes.isNotEmpty())
++            assertEquals("$ns draws no edge", emptyList<Any>(), g.edges.filter { it.from in nodes || it.to in nodes })
++        }
++        val sections = OpsMaps.build("wg", src, Int.MAX_VALUE).map { it.title }
++        assertEquals("each rule takes its own sections only", sections.filter { "Standby" in it || "Retired" in it },
++            sections.filter { it.startsWith("Standby, not a peer") || it.startsWith("Retired") })
++    }
++
+     @Test fun `parity - each page's graph draws exactly its table`() {
+         netPages.forEach { id ->
+             val (t, g) = page(id)
+diff --git a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/VpnFrameworkTest.kt b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/VpnFrameworkTest.kt
+index a48a50076f..1f7c429117 100644
+--- a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/VpnFrameworkTest.kt
++++ b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/VpnFrameworkTest.kt
+@@ -214,8 +214,17 @@ class VpnFrameworkTest {
+ 
+     @Test
+     fun `peers are declared against present - handshake and counters only, the hub is not judged, an unread interface is UNTESTED`() {
+-        val rows = VpnFramework.peers(d, mesh, healthy())
+-        val me = rows.first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
++        // as the live hub is (2026-12-23): this phone (termux) is declared standby on wg0; its wg-public peer also routes its wg0 address
++        val live = hubs().map { h -> h.copy(peers = h.peers.filterNot { "10.0.0.9/32" in it.allowedIps }
++            .map { p -> if ("10.1.0.9/32" in p.allowedIps) p.copy(allowedIps = p.allowedIps + "10.0.0.9/32", iface = "wg-public") else p }) }
++        val rows = VpnFramework.peers(d, mesh, healthy(wg = live))
++        val standby = rows.first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
++        assertEquals(St.STANDBY, standby.state); assertTrue(standby.declared); assertTrue(standby.thisPhone); assertEquals(false, standby.present)
++        assertEquals("declared standby: the hub holds no wg0 peer for this address; its wg-public peer routes it", standby.evidence)
++        val held = VpnFramework.peers(d, mesh, healthy()).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
++        assertEquals(St.WARN, held.state); assertEquals("declared standby, present on the hub", held.evidence); assertTrue(held.declared)
++        assertEquals(St.UNTESTED, VpnFramework.peers(d, mesh, healthy(wg = null)).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.state)
++        val me = rows.first { it.mesh == "wg-public" && it.wgIp == "10.1.0.9" }
+         assertEquals(St.PASS, me.state); assertTrue(me.thisPhone); assertEquals(true, me.present); assertEquals("T1", me.via); assertEquals(12L, me.ageS)
+         assertNull("one sample cannot say whether the counters move", me.moving)
+         assertEquals(St.NA, rows.first { it.mesh == "wg0" && it.role == "hub" }.state)
+@@ -232,9 +241,11 @@ class VpnFrameworkTest {
+         val extra = VpnFramework.peers(d, mesh, healthy(wg = hubs().let { h -> listOf(h[0].copy(peers = h[0].peers + peer("10.0.0.77", "5 seconds ago", "203.0.113.1:1"))) }))
+         assertEquals(St.WARN, extra.first { it.wgIp == "10.0.0.77" }.state); assertFalse(extra.first { it.wgIp == "10.0.0.77" }.declared)
+         // two samples say whether the counters move
+-        val prev = VpnFramework.transfers(rows).toMutableMap().apply { put("wg0|10.0.0.9", "1 KiB received, 1 KiB sent") }
+-        assertEquals(true, VpnFramework.peers(d, mesh, healthy(), prev = prev).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.moving)
+-        assertEquals(false, VpnFramework.peers(d, mesh, healthy(), prev = VpnFramework.transfers(rows)).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.moving)
++        val prev = VpnFramework.transfers(rows).toMutableMap().apply { put("wg-public|10.1.0.9", "1 KiB received, 1 KiB sent"); put("wg0|10.0.0.3", "1 KiB received, 1 KiB sent") }
++        listOf("wg-public" to "10.1.0.9", "wg0" to "10.0.0.3").forEach { (m, ip) ->
++            assertEquals(true, VpnFramework.peers(d, mesh, healthy(wg = live), prev = prev).first { it.mesh == m && it.wgIp == ip }.moving)
++            assertEquals(false, VpnFramework.peers(d, mesh, healthy(wg = live), prev = VpnFramework.transfers(rows)).first { it.mesh == m && it.wgIp == ip }.moving)
++        }
+     }
+ 
+     @Test
 diff --git a/ac_cloud-c3/data/gen_infra_slice.py b/ac_cloud-c3/data/gen_infra_slice.py
 index 6fc560e89c..253a06259f 100644
 --- a/ac_cloud-c3/data/gen_infra_slice.py
@@ -597,11 +730,58 @@ index b0d514d750..ba6dd0a02e 100644
   }
  }
 \ No newline at end of file
+diff --git a/ac_cloud-c3/data/ops_maps.json b/ac_cloud-c3/data/ops_maps.json
+index c9dc89f6e2..152b3f9518 100644
+--- a/ac_cloud-c3/data/ops_maps.json
++++ b/ac_cloud-c3/data/ops_maps.json
+@@ -545,6 +545,28 @@
+             "vm_id_to_alias"
+           ],
+           "sections": [
++            {
++              "match": "Standby, not a peer",
++              "ns": "standby",
++              "lane": "mesh",
++              "column": 0,
++              "targets": [
++                "host"
++              ],
++              "edge_kind": "wg_tunnel",
++              "dep": "none"
++            },
++            {
++              "match": "Retired",
++              "ns": "retired",
++              "lane": "mesh",
++              "column": 0,
++              "targets": [
++                "host"
++              ],
++              "edge_kind": "wg_tunnel",
++              "dep": "none"
++            },
+             {
+               "match": "Subnets: hub and peers",
+               "ns": "host",
 diff --git a/ac_cloud-c3/data/vpn_framework.json b/ac_cloud-c3/data/vpn_framework.json
-index f0885ed763..d6b445fb4b 100644
+index f0885ed763..94d7465f52 100644
 --- a/ac_cloud-c3/data/vpn_framework.json
 +++ b/ac_cloud-c3/data/vpn_framework.json
-@@ -1792,16 +1792,6 @@
+@@ -314,6 +314,13 @@
+    "short": "N-PRV",
+    "ink": "neutral",
+    "meaning": "the declared thing itself is not provisioned"
++  },
++  {
++   "id": "STANDBY",
++   "word": "STANDBY",
++   "short": "STBY",
++   "ink": "neutral",
++   "meaning": "declared standby in the mesh: no tunnel is expected"
+   }
+  ],
+  "tier_states": [
+@@ -1792,16 +1799,6 @@
        "wg_ip": "10.0.0.5",
        "role": "client"
       },
@@ -618,7 +798,7 @@ index f0885ed763..d6b445fb4b 100644
       {
        "name": "gha-runner",
        "wg_ip": "10.0.0.200",
-@@ -1811,17 +1801,25 @@
+@@ -1811,17 +1808,25 @@
        "name": "health-runner",
        "wg_ip": "10.0.0.201",
        "role": "client"
@@ -650,7 +830,7 @@ index f0885ed763..d6b445fb4b 100644
       }
      ]
     },
-@@ -1867,11 +1865,6 @@
+@@ -1867,11 +1872,6 @@
        "wg_ip": "10.1.0.9",
        "role": "client"
       },
@@ -662,7 +842,7 @@ index f0885ed763..d6b445fb4b 100644
       {
        "name": "health-runner",
        "wg_ip": "10.1.0.11",
-@@ -1881,32 +1874,29 @@
+@@ -1881,32 +1881,29 @@
        "name": "samsung-a37",
        "wg_ip": "10.1.0.12",
        "role": "client"
@@ -710,6 +890,20 @@ index f0885ed763..d6b445fb4b 100644
       }
      ]
     }
+diff --git a/ac_cloud-c3/data/vpn_framework_decl.json b/ac_cloud-c3/data/vpn_framework_decl.json
+index 62a8de6bbd..30460c9700 100644
+--- a/ac_cloud-c3/data/vpn_framework_decl.json
++++ b/ac_cloud-c3/data/vpn_framework_decl.json
+@@ -80,7 +80,8 @@
+     {"id": "BLOCKED", "word": "BLOCKED", "short": "BLKD", "ink": "neutral", "meaning": "a prerequisite row failed; the dependency is named"},
+     {"id": "PROBE_ERROR", "word": "PROBE-ERROR", "short": "P-ERR", "ink": "probe", "meaning": "the prober failed, not the target"},
+     {"id": "UNTESTED", "word": "UNTESTED", "short": "UNTST", "ink": "neutral", "meaning": "no reading: the source did not answer, was not run, or does not exist yet"},
+-    {"id": "NOT_PROVISIONED", "word": "NOT-PROVISIONED", "short": "N-PRV", "ink": "neutral", "meaning": "the declared thing itself is not provisioned"}
++    {"id": "NOT_PROVISIONED", "word": "NOT-PROVISIONED", "short": "N-PRV", "ink": "neutral", "meaning": "the declared thing itself is not provisioned"},
++    {"id": "STANDBY", "word": "STANDBY", "short": "STBY", "ink": "neutral", "meaning": "declared standby in the mesh: no tunnel is expected"}
+   ],
+   "tier_states": ["ACTIVE", "AVAILABLE", "UNAVAILABLE", "NOT-PROVISIONED", "UNTESTED"],
+   "layers": [
 diff --git a/ac_cloud-c3/test/test-c3-infra-pin.sh b/ac_cloud-c3/test/test-c3-infra-pin.sh
 new file mode 100755
 index 0000000000..71af8530fc
@@ -775,9 +969,20 @@ index 52d4403f3c..c9f9dd295d 100755
  mut "two hubs" '[x.__setitem__("class", "hub") for x in d["peers"] if x["class"] == "vm" and x["status"] == "active"][:1]'
  echo "mesh-peers-mirror: $pass ok, $fail failed"; [ "$fail" -eq 0 ]
 diff --git a/ac_cloud-c3/test/test_vpn_framework.py b/ac_cloud-c3/test/test_vpn_framework.py
-index bfc560b393..eab1660bb7 100644
+index bfc560b393..6721ce3b0a 100644
 --- a/ac_cloud-c3/test/test_vpn_framework.py
 +++ b/ac_cloud-c3/test/test_vpn_framework.py
+@@ -69,8 +69,8 @@ def declaration(d, bj, ops, devtools_manifest):
+         bad.append(f"the two meshes are not declared: {meshes}")
+     if tiers != ["T0", "T1", "T2", "T3"] or layers != ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]:
+         bad.append("tiers or layers are not the framework's")
+-    if [s["id"] for s in d["states"]] != ["PASS", "FAIL", "WARN", "NA", "BLOCKED", "PROBE_ERROR", "UNTESTED", "NOT_PROVISIONED"]:
+-        bad.append("the eight row states are not declared in order")
++    if [s["id"] for s in d["states"]] != ["PASS", "FAIL", "WARN", "NA", "BLOCKED", "PROBE_ERROR", "UNTESTED", "NOT_PROVISIONED", "STANDBY"]:
++        bad.append("the nine row states are not declared in order")
+     if [s["id"] for s in d["states"] if s["ink"] == "bad"] != ["FAIL"] or [s["id"] for s in d["states"] if s["ink"] == "up"] != ["PASS"]:
+         bad.append("only FAIL may be red and only PASS green")
+     for r in d["rows"]:
 @@ -353,7 +353,7 @@ def parity2(before, cur_files, d, cur_tests):
      for m in b["fleet_meshes"]:
          now = meshes.get(m["id"])
