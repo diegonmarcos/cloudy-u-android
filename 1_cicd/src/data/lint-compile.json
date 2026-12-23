@@ -307,9 +307,7 @@
      "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlin"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-media-center": {
     "dir": "src-tauri/gen/android",
     "wrapper": true,
@@ -336,32 +334,30 @@
      "skip_prepare": false
     }
    }
-  }
+  },
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
   "ac_cloud-matrix": 15,
-  "ac_cloud-chat": 15,
-  "ac_cloud-notes": 10
+  "ac_cloud-chat": 15
  },
  "compile_pending": {
   "android": [
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
-   "ship-cloud-media-center.yml",
    "ship-cloud-superapp.yml",
    "ship-firestack-aar.yml",
    "ship-lib-calc-native.yml"
   ]
  },
  "compile_pending_ceiling": {
-  "android": 6
+  "android": 5
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
-  "ac_cloud-media-center": "Tauri 2: the Gradle project needs tauri.settings.gradle, which only `cargo tauri android build` (the pinned tauri CLI, then the Rust crate for the ABI) writes before it calls Gradle (compile check run 51205369113: 'Could not read script tauri.settings.gradle'). A compile twin would be that full Rust build; a probe is needed with the pinned CLI and its cost measured"
+  "resolved at run time or lib aggregators": "keyboard-libs, libs, firestack, lib-calc-native, superapp"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
@@ -406,7 +402,7 @@
   ]
  },
  "compile_timeout_review": {
-  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored. Removed so far: ac_cloud-code (runs 412 s, 355 s, 249 s, checks 51194639716, 51207456927 and 51212063451; the prepared-tree cache and the dependency retries made it fit the 8-minute cap). Removed 2026-12-23: ac_cloud-office (runs 273 s, 292 s, 333 s, checks 51207456927, 51212063451 and 51217558709).",
+  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored. Removed so far: ac_cloud-code (runs 412 s, 355 s, 249 s, checks 51194639716, 51207456927 and 51212063451; the prepared-tree cache and the dependency retries made it fit the 8-minute cap). Removed 2026-12-23: ac_cloud-office (runs 273 s, 292 s, 333 s, checks 51207456927, 51212063451 and 51217558709). Removed 2026-12-23: ac_cloud-notes (runs 351 s, 357 s, 342 s, checks 51230215810, 51242587755 and its job re-run 158330276914).",
   "ac_cloud-chat": {
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
    "warm_seconds": [
@@ -426,7 +422,9 @@
     434,
     458,
     335,
-    351
+    351,
+    357,
+    342
    ]
   },
   "ac_cloud-office": {
