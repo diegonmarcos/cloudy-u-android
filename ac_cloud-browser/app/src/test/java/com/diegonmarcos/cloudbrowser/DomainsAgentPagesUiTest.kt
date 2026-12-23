@@ -49,10 +49,11 @@ class DomainsAgentPagesUiTest {
         }
     }).around(compose)
 
+    private val palette = KitPalette.fromArgb(0xFF1A0033.toInt(), 0xFF2D0A55.toInt(), 0xFFFFFFFF.toInt(), 0x99FFFFFF.toInt(), 0xFF7C3AED.toInt(), 0x33FFFFFF, 0xFF000000.toInt())
     private val domains = JSONObject(File("../build.json").readText()).getJSONObject("ui").getJSONObject("domains")
 
     private fun draw(page: String) = compose.setContent {
-        CloudKitTheme(KitPalette.Dark) { DomainsPage(page, SitesDecl(JSONObject().put("domains", domains))) }
+        CloudKitTheme(palette) { DomainsPage(page, SitesDecl(JSONObject().put("domains", domains))) }
     }
 
     private fun shown(text: String) {
