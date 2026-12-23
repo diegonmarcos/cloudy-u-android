@@ -145,7 +145,7 @@ class StdinDoorTest {
     @Test fun theShippedAllowlistLetsOnlyTheInstallersStream() {
         val real = Allowlist.parse(File("../../../fleet-private-data/shell-allowlist.json").readText())
         val sz = 40_000_000L
-        for (pkg in listOf("com.diegonmarcos.cloudstore", "com.diegonmarcos.cloudaccount", "com.diegonmarcos.clouddrive")) {
+        for (pkg in listOf("com.diegonmarcos.cloudstore", "com.diegonmarcos.clouddrive")) {
             assertTrue(pkg, real.decideStdin(pkg, "pm install -r -d -S $sz", sz) is Decision.Allow)
             assertTrue(pkg, real.decideStdin(pkg, "pm install-write -S $sz 17 split1-x.apk -", sz) is Decision.Allow)
             assertTrue(pkg, real.decideStdin(pkg, "pm install -r -d -S $sz 2>&1", sz) is Decision.Allow)
@@ -154,15 +154,18 @@ class StdinDoorTest {
             assertTrue(pkg, real.decideStdin(pkg, "pm install -S ${600L * 1024 * 1024}", 600L * 1024 * 1024) is Decision.Deny)
         }
         for (pkg in listOf("com.diegonmarcos.cloudwebserver", "com.diegonmarcos.cloudbrowser", "com.diegonmarcos.cloudc3", "cld.termux",
-                           "cld.termux.nix", "com.diegonmarcos.cloudtoolssmallllms", "some.stranger"))
+                           "cld.termux.nix", "com.diegonmarcos.cloudtoolssmallllms", "some.stranger",
+                           "com.diegonmarcos.cloudaccount"))   // #2159 retired: it may stream nothing any more
             assertTrue(pkg, real.decideStdin(pkg, "pm install -r -d -S $sz", sz) is Decision.Deny)
     }
 
     @Test fun theInstallVerbsOfTheSessionAreAllowedForTheInstallersWithAMergedStderr() {
         val real = Allowlist.parse(File("../../../fleet-private-data/shell-allowlist.json").readText())
-        for (pkg in listOf("com.diegonmarcos.cloudstore", "com.diegonmarcos.cloudaccount", "com.diegonmarcos.clouddrive"))
+        for (pkg in listOf("com.diegonmarcos.cloudstore", "com.diegonmarcos.clouddrive"))
             for (c in listOf("pm install-create -r -d -S 123 2>&1", "pm install-commit 17 2>&1", "pm install-abandon 17 2>&1", "echo shell-ok"))
                 assertTrue("$pkg $c", real.decide(pkg, c) is Decision.Allow)
+        // #2159 the retired Cloud Account installs nothing
+        assertTrue(real.decide("com.diegonmarcos.cloudaccount", "pm install-commit 17") is Decision.Deny)
         // the merge is the ONLY redirect
         assertTrue(real.decide("com.diegonmarcos.cloudstore", "pm install-commit 17 2>/sdcard/x") is Decision.Deny)
         assertTrue(real.decide("com.diegonmarcos.cloudstore", "pm install-commit 17 2>&1; id") is Decision.Deny)
