@@ -205,6 +205,9 @@ dependencies {
     // (libs:appstore FleetInstall -> libs:updater, one PackageInstaller session; REQUEST_INSTALL_PACKAGES comes with libs:updater).
     implementation project(':libs:appstore')
     implementation project(':libs:updater')
+    // #2217 A3 e5-small on the phone (specialists/E5Embedder, nlp/embed): ONNX Runtime's CPU session, the version Cloud
+    // Gallery resolves (its native libraries are 16 KB-aligned: no page-size exemption).
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.27.0'
 
     implementation platform('androidx.compose:compose-bom:2025.11.01')
     implementation 'androidx.compose.ui:ui'

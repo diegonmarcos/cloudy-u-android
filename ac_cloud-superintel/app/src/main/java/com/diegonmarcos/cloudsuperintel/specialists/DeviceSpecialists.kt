@@ -90,7 +90,36 @@ class DeviceSpecialists(ctx: Context, private val doors: () -> List<SpecialistsC
     fun uninstall(id: String): String = when {
         id in SpecialistsCore.NEEDS_BUNDLE -> "the built-in specialists share one bundle and stay installed"
         id == "lang-detect" -> "lang-detect is built in"
-        else -> installer().uninstall(id)
+        else -> {
+            if (id == SpecialistsCore.EMBED_ID) dropEmbedder()   // the session holds model.onnx open: close it before the files go
+            installer().uninstall(id)
+        }
+    }
+
+    @Volatile private var e5: E5Embedder? = null
+    private val e5Lock = Any()
+
+    /**
+     * #2217 A3 e5-small on this phone (nlp/embed): loaded on the first call once every declared file is installed (the
+     * tokenizer checked against the gateway's canary before the session is built), then kept while the engine service
+     * lives. Null = not installed. A load that fails throws (route answers expert_not_installed with the reason).
+     */
+    fun embedder(): E5Embedder? {
+        e5?.let { return it }
+        synchronized(e5Lock) {
+            e5?.let { return it }
+            val files = SpecialistsCore.files(SpecialistsCore.expert(Specialists.cachedExperts(app), SpecialistsCore.EMBED_ID) ?: return null)
+            if (!SpecialistsCore.installed(root, SpecialistsCore.EMBED_ID, files)) return null
+            return E5Embedder.load(File(root, SpecialistsCore.EMBED_ID)).also { e5 = it }
+        }
+    }
+
+    /** Close the held e5-small session (uninstall, the engine service's end). */
+    fun dropEmbedder() {
+        synchronized(e5Lock) {
+            e5?.let { runCatching { it.close() } }
+            e5 = null
+        }
     }
 
     fun rows(): List<SpecialistsCore.Row> = SpecialistsCore.rows(Specialists.cachedExperts(app), bundle() != null, root)

@@ -153,7 +153,7 @@ class EngineService : Service() {
         override fun specialists(): Array<String> = specialistInfos().map { it.encode() }.toTypedArray()
 
         override fun route(requestJson: String?): String =
-            runCatching { meterLocal(SpecialistsCore.route(requestJson, specialists.localExperts(), requestId())) }
+            runCatching { meterLocal(SpecialistsCore.route(requestJson, specialists.localExperts(), requestId(), embedder = { specialists.embedder() })) }
                 .getOrElse { SpecialistsCore.error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
 
         override fun routeFd(requestJson: String?, input: android.os.ParcelFileDescriptor?): String {
@@ -191,6 +191,7 @@ class EngineService : Service() {
     override fun onDestroy() {
         running.values.forEach { it.set(true) }
         pool.shutdownNow()
+        specialists.dropEmbedder()   // #2217 A3 the e5-small session (its native memory) goes with the service
         super.onDestroy()
     }
 

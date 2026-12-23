@@ -76,10 +76,11 @@ object SpecialistsCore {
      * One `route()` call: {task, payload, options} in, {task, result, route_taken, latency_ms, cost_usd, request_id} out.
      * [experts] is null when the bundle-dependent specialists are not installed yet (their tasks answer expert_not_installed).
      */
-    fun route(requestJson: String?, experts: LocalExperts?, requestId: String, now: () -> Long = System::currentTimeMillis): String {
+    fun route(requestJson: String?, experts: LocalExperts?, requestId: String, now: () -> Long = System::currentTimeMillis, embedder: Embedder? = null): String {
         val req = runCatching { JSONObject(requestJson ?: "") }.getOrNull() ?: return error("bad_request", "the request is not a JSON object")
         val task = req.opt("task") as? String ?: return error("bad_request", "task (string) is required")
         val payload = when (val p = req.opt("payload")) { null, JSONObject.NULL -> JSONObject(); is JSONObject -> p; else -> return error("bad_request", "payload must be an object") }
+        if (task == EMBED_TASK) return embed(task, payload, embedder, requestId, now)
         val id = LocalExperts.TASKS[task] ?: return error("unknown_task", "no specialist on this phone answers $task")
         val t0 = now()
         val ex = experts ?: LocalExperts.langOnly
@@ -93,6 +94,45 @@ object SpecialistsCore {
         } catch (t: Throwable) {
             error("internal", "the specialist failed: ${t.javaClass.simpleName}")
         }
+    }
+
+    /** #2217 A3 the on-device embedder's task and model (the gateway's nlp/embed default, e5-small). */
+    const val EMBED_TASK = "nlp/embed"
+    const val EMBED_MODEL = "local/e5-small"
+    const val EMBED_ID = "e5-small"
+    /** The gateway's runtime.gateway.models.max_inputs. */
+    const val MAX_EMBED_INPUTS = 256
+
+    /** A loaded text embedder: the vectors of the texts (one inference each) and the tokens fed. [E5Embedder] is the real one. */
+    interface TextEmbedder {
+        fun embed(texts: List<String>): Pair<List<FloatArray>, Int>
+    }
+
+    /** The installed e5-small on this phone: null when its files are not installed; throws when it does not load (DeviceSpecialists.embedder). */
+    fun interface Embedder {
+        fun get(): TextEmbedder?
+    }
+
+    /**
+     * nlp/embed {texts[], model?} -> {model, dimensions, tokens, vectors}: the gateway's answer (api.rs model_task), made
+     * on the phone by e5-small. Another model (bge-m3 is proxied by the gateway) runs on the gateway only.
+     */
+    private fun embed(task: String, payload: JSONObject, embedder: Embedder?, requestId: String, now: () -> Long): String {
+        val texts = (payload.opt("texts") as? JSONArray)?.takeIf { it.length() > 0 }
+            ?.let { a -> (0 until a.length()).map { a.opt(it) as? String ?: return error("bad_request", "payload.texts is a non-empty array of strings") } }
+            ?: return error("bad_request", "payload.texts is a non-empty array of strings")
+        val model = when (val m = payload.opt("model")) { null, JSONObject.NULL -> EMBED_MODEL; is String -> m; else -> return error("bad_request", "payload.model must be a string") }
+        if (model != EMBED_MODEL) return error("expert_not_installed", "$model is not on this phone: it runs on the C3 ML Routing gateway") { put("expert", model) }
+        if (texts.size > MAX_EMBED_INPUTS) return error("bad_request", "at most $MAX_EMBED_INPUTS texts per call")
+        val t0 = now()
+        val e5 = runCatching { embedder?.get() }.getOrElse { return error("expert_not_installed", "$EMBED_ID does not load on this phone: ${it.message}") { put("expert", EMBED_ID) } }
+            ?: return error("expert_not_installed", "$EMBED_ID is not installed on this phone: install it in Cloud SI > Models") { put("expert", EMBED_ID) }
+        val (vecs, tokens) = runCatching { e5.embed(texts) }.getOrElse { return error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
+        val vectors = JSONArray()
+        for (v in vecs) vectors.put(JSONArray().also { a -> v.forEach { a.put(it as Any) } })
+        val result = JSONObject().put("model", model).put("dimensions", vecs.firstOrNull()?.size ?: 0).put("tokens", tokens).put("vectors", vectors)
+        return JSONObject().put("task", task).put("result", result).put("route_taken", ROUTE_TAKEN).put("latency_ms", now() - t0)
+            .put("cost_usd", 0.0).put("request_id", requestId).toString()
     }
 
     /** The largest payload routeFd() reads (the gateway's body limit). */
