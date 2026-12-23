@@ -151,6 +151,12 @@ class Hierarchy2250Test {
     // ── R ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
     fun `moved places resolve, Topology opens under Infra Diagrams`() {
+        // the drawer and the title dropdown list it there too, every page kept, and no section of its own
+        val drawer = C3Nav.drawerRows(nav, hierarchy)
+        assertTrue(drawer.none { it.section == "topology" })
+        assertEquals(1, drawer.first { it.page == "infra_diagrams" }.depth)
+        for (p in nav.section("topology")!!.allPages()) assertTrue(p.id, drawer.any { it.section == "infra" && it.page == p.id })
+        for (p in nav.section("infra")!!.allPages()) assertTrue(p.id, drawer.any { it.section == "infra" && it.page == p.id })
         assertEquals(Target("projects", "prj-table"), C3Nav.resolvePath(nav, aliases, "infra/projects"))
         assertEquals(Target("infra", "topo_infra_release"), NavHierarchy.place(hierarchy, C3Nav.resolve(nav, aliases, "release")!!))
         assertEquals(Target("infra", "infra_diagrams"), NavHierarchy.place(hierarchy, Target("topology")))

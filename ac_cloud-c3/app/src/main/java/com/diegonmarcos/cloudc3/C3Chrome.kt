@@ -65,12 +65,13 @@ fun C3Chrome(
     } else {
         // #1154 the first row is libs:ui-nav-bars's: the open section's name is the island, whose dropdown lists the
         // section and its pages (the drawer's tree); a pick opens that place like a drawer row does.
-        val section = Declarations.nav.section(selectedTab)
+        val tree = NavHierarchy.tree(Declarations.nav, Declarations.hierarchy)
+        val section = tree.firstOrNull { it.id == selectedTab } ?: Declarations.nav.section(selectedTab)
         NavBarTopFirstRowScaffold(
             title = section?.label ?: stringResource(R.string.app_name),
             hierarchy = section?.let { titleHierarchy(it, selectedPage) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
-            sections = Declarations.nav.sections,
+            sections = tree,
             onNavigate = { e -> onOpen(C3Nav.Target(e.sectionId, e.id.takeIf { e.depth > 0 })) },
             onAccount = onAccount,
             onConfigs = { onConfigs() },
@@ -87,7 +88,7 @@ fun C3Chrome(
  */
 @Composable
 private fun ColumnScope.DrawerTree(tab: String?, page: String?, go: (C3Nav.Target) -> Unit) {
-    C3Nav.drawerRows(Declarations.nav).forEach { row ->
+    C3Nav.drawerRows(Declarations.nav, Declarations.hierarchy).forEach { row ->
         val isSection = row.page == null
         val here = if (isSection) row.section == tab else row.section == tab && row.page == page
         Text(

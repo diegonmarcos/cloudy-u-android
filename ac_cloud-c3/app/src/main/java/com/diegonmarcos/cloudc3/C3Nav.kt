@@ -51,8 +51,8 @@ object C3Nav {
     /** One line of the drawer tree: a section header (page == null) or one of its pages, [depth] 1 and down. */
     data class DrawerRow(val section: String, val page: String?, val label: String, val depth: Int)
 
-    /** The drawer's tree: EVERY declared section (bar or not) in declared order, each followed by its pages. */
-    fun drawerRows(nav: NavDecl): List<DrawerRow> = nav.sections.flatMap { s ->
+    /** The drawer's tree: EVERY declared section (bar or not) in declared order, each followed by its pages; #2250 one drawn inside a parent is listed there ([NavHierarchy.tree]). */
+    fun drawerRows(nav: NavDecl, hierarchy: NavHierarchy.Decl = NavHierarchy.Decl()): List<DrawerRow> = NavHierarchy.tree(nav, hierarchy).flatMap { s ->
         listOf(DrawerRow(s.id, null, s.label, 0)) + s.pages.flatMap { pageRows(s.id, it, 1) }
     }
 

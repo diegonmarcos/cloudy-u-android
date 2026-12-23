@@ -1,5 +1,9 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.SecondRowMode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -32,6 +36,21 @@ object NavHierarchy {
             objs.flatMap { s -> s.list("parents").mapNotNull { it as? JsonObject }.map { p -> Parent(s.s("id"), p.s("id"), p.s("label"), p.s("icon"), p.list("groups").mapNotNull { (it as? JsonPrimitive)?.content }, p.s("hosts")) } },
             objs.flatMap { s -> s.list("hosts").mapNotNull { it as? JsonObject }.map { h -> Hosted(s.s("id"), h.s("page"), h.s("section"), h.s("group")) } },
         )
+    }
+
+    /**
+     * The sections as the side drawer and the title dropdown list them: a section a parent draws whole is no section of its own, and a section with parents lists
+     * them as its pages, each holding the pages of its rows and of the section it hosts (Infra > Bare | Services | Diagrams > the Topology pages).
+     */
+    fun tree(nav: NavDecl, d: Decl): List<NavSection> {
+        val whole = d.parents.map { it.hosts }.filter { it.isNotBlank() }.toSet()
+        return nav.sections.filter { it.id !in whole }.map { s ->
+            val rows = d.parentsOf(s.id).map { p ->
+                NavPage(p.id, p.label, p.icon, pages = p.groups.flatMap { g -> s.groups.firstOrNull { it.id == g }?.pages.orEmpty() } + nav.section(p.hosts)?.pages.orEmpty())
+            }
+            val held = rows.flatMap { it.pages }.map { it.id }.toSet()
+            if (rows.isEmpty()) s else s.copy(pages = rows + s.pages.filter { it.id !in held }, groups = emptyList(), rows = SecondRowMode.OneRow)
+        }
     }
 
     /** A place in a section that a parent draws whole opens in that parent's section: on the parent itself when no page is named. */

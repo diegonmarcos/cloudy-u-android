@@ -169,17 +169,19 @@ class C3ShellComposeTest {
         assertFalse(exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN))
         tap(TopBarTags.TITLE)
         compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN).assertIsDisplayed()
-        for (s in Declarations.nav.sections) assertTrue("section ${s.id} is a Parent Page", exists(parentPage(s.id)))
+        // #2250 a section drawn inside a parent (Topology, under Infra > Diagrams) is listed there, not as a Parent Page of its own
+        assertFalse(exists(parentPage("topology")))
+        for (s in NavHierarchy.tree(Declarations.nav, Declarations.hierarchy)) assertTrue("section ${s.id} is a Parent Page", exists(parentPage(s.id)))
         for (p in Declarations.nav.section(start)!!.pages) assertTrue("page $start/${p.id} is in the open section's tree", exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.entry(p.id)))
     }
 
     @Test
     fun `a tree page opens its section and page, and closes the dropdown`() {
-        show("topology")
+        show("infra")
         tap(TopBarTags.TITLE)
         val page = Declarations.nav.section("topology")!!.pages.first()
         tapIn(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.entry(page.id))
-        assertEquals(C3Nav.Target("topology", page.id), opened.last())
+        assertEquals(C3Nav.Target("infra", page.id), opened.last())
         assertFalse("the dropdown closes after a tap", exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN))
     }
 
