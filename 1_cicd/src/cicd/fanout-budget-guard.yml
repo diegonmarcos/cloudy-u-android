@@ -22,10 +22,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels the older push run (cancel-superseded). A scheduled run sits in a group of its own ("-schedule"), so only the next
-# scheduled run can supersede it, never a push. Hand-written (cloud-android-guard-triggers.py keeps a workflow's own concurrency).
+# A newer push cancels the older push run (cancel-superseded). A scheduled or a dispatched run sits in a group of its own, keyed on the event
+# ("-schedule", "-workflow_dispatch"), so only the next run of that same event can supersede it, never a push (GitHub drops most of this
+# repo's scheduled slots, so a dispatch is the dependable full run). Hand-written (cloud-android-guard-triggers.py keeps a workflow's own concurrency).
 concurrency:
-  group: fanout-budget-guard-${{ github.ref }}${{ github.event_name == 'schedule' && '-schedule' || '' }}
+  group: fanout-budget-guard-${{ github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('-{0}', github.event_name) || '' }}
   cancel-in-progress: true
 
 jobs:
