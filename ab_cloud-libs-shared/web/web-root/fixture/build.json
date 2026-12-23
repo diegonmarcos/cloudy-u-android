@@ -25,13 +25,19 @@
         "libs:ui-nav-bars",
         "libs:bottomnav",
         "libs:ui-icons",
-        "libs:theme-background"
+        "libs:theme-background",
+        "libs:fleetconfig-model"
       ]
     },
     "_doc": "#2216 L1 the fixture compiles the shared chrome libs as an app that links them does (their src/commonMain + src/wasmJsMain, R and BuildConfig): the wasm side of every lib batch is proven here before the push that ships it.",
     "libs:ui-nav-bars": {
       "dir": "../../../libs/ui-nav-bars",
       "type": "library"
+    },
+    "libs:fleetconfig-model": {
+      "dir": "../../../libs/fleetconfig-model",
+      "type": "library",
+      "_doc": "#2216 BuiltFrom (src/commonMain): libs:ui-nav-bars' wasm platformReleaseCommit reads the release .source sidecar through it, as every app that links ui-nav-bars links it"
     },
     "libs:bottomnav": {
       "dir": "../../../libs/bottomnav",
