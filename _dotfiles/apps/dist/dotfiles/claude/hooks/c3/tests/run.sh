@@ -33,6 +33,32 @@ t no-secrets-commit 0 "git -C $T commit -m wip"
 git -C "$T" rm -qf --cached c.txt; echo "key=s""k-$(printf %s abcdefghijklmnopqrstuvwxyz0123456789AB)" > "$T/d.txt"; git -C "$T" add d.txt
 t no-secrets-commit 2 "git -C $T commit -m wip"
 rm -rf "$T"
+# env dumps (container / process environment values never reach the transcript)
+e(){ # expect command
+  t no-env-dump "$1" "$2"; }
+e 2 'docker inspect dagu'; e 2 'docker inspect mm | grep PASSWORD'; e 2 'sudo docker container inspect mm'
+e 2 "docker inspect --format '{{json .Config}}' mm"; e 2 "docker inspect -f '{{.Config.Env}}' mm"; e 2 "docker inspect --format='{{json .}}' mm"
+e 2 "docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' mm"; e 2 'docker image inspect app:latest'; e 2 "ssh oci-apps 'docker inspect mm'"
+e 2 'docker exec dagu env'; e 2 'docker exec -it dagu printenv'; e 2 'docker exec dagu sh -c "env | grep NOREPLY"'; e 2 'docker exec dagu set'
+e 2 'docker exec dagu printenv NOREPLY_PASSWORD'; e 2 'docker compose exec dagu env'; e 2 'docker exec dagu bash -lc "echo $MM_CLAUDE_PASSWORD"'
+e 2 'env'; e 2 'env | grep TOKEN'; e 2 'printenv'; e 2 'x=$(env); echo ok'; e 2 'export -p'; e 2 'echo $API_KEY | base64'; e 2 'echo "$GITHUB_TOKEN"'
+e 2 'cat /proc/1/environ'; e 2 "tr '\\0' '\\n' < /proc/1/environ"; e 2 'sudo cat /proc/*/environ | strings'; e 2 'ps auxe'; e 2 'ps eww 1'
+e 2 'docker compose config'; e 2 'docker-compose -f a.yml config'; e 2 'docker compose -f a.yml config | grep PASSWORD'
+e 2 'cat /opt/dagu/.env'; e 2 'grep NOREPLY /srv/x/.env'; e 2 'docker exec dagu env | tee /tmp/a | cut -d= -f1'
+e 2 'timeout 20 ssh -p 2200 u@h "sudo docker exec dagu env"'; e 2 "$(printf 'ssh h bash <<X\ndocker exec d env\nX')"; e 2 'echo a && docker exec d env'
+e 0 'docker exec dagu env | cut -d= -f1'; e 0 "docker exec dagu env | cut -d '=' -f 1 | sort"; e 0 "env | awk -F= '{print \$1}'"; e 0 "env | sed 's/=.*//'"
+e 0 'env | grep -c TOKEN'; e 0 "ssh h 'docker exec d env' | cut -d= -f1"; e 0 "docker inspect --format '{{.State.Status}}' mm"; e 0 "docker inspect -f '{{.Config.Image}}' mm"
+e 0 "docker inspect --format='{{json .State.Health}}' mm"; e 0 'docker compose config --no-interpolate'; e 0 'docker compose config --services'; e 0 'docker compose up -d'
+e 0 'env FOO=1 make build'; e 0 '/usr/bin/env bash x.sh'; e 0 'printenv HOME'; e 0 'set -euo pipefail'; e 0 'export PATH=$PATH:/x'; e 0 'echo "$HOME ${#GITHUB_TOKEN}"'
+e 0 'echo "$TOKEN" | gh auth login --with-token'; e 0 'echo "docker inspect mm prints env"'; e 0 'grep -rn "docker exec d env" hooks/'; e 0 'git commit -m "env: fix docker inspect"'
+e 0 "grep -n '/proc/self/environ' a.kt"; e 0 'ps aux | grep foo'; e 0 'ps -ef'; e 0 'cut -d= -f1 /opt/x/.env'; e 0 'docker logs --tail 20 mm'; e 0 'docker exec d ls /etc'
+e 0 "$(printf 'cat > x.py <<X\nenv = 1\nset\nX')"
+# the fleet router: the command sits in tool_input.args
+r(){ # expect args-json
+  local out rc; out="$(printf '{"tool_name":"mcp__cloudy-all-mcp__call_tool","tool_input":{"name":"fleet.vm.ssh_exec","args":%s}}' "$2" | "$H/no-env-dump.sh" 2>&1)"; rc=$?; n=$((n+1))
+  [ "$rc" = "$1" ] || { echo "FAIL no-env-dump router expected $1 got $rc: $2"; fail=$((fail+1)); }; }
+r 2 '{"vm":"oci-apps","command":"docker exec dagu env"}'; r 2 '{"vm":"oci-apps","cmd":"docker inspect mm"}'; r 2 '{"params":{"script":"cat /proc/1/environ"}}'
+r 0 '{"vm":"oci-apps","command":"docker ps"}'; r 0 '{"vm":"oci-apps","command":"docker exec dagu env | cut -d= -f1"}'
 # mass delete
 W="$(mktemp -d)"; git -C "$W" init -q -b main; git -C "$W" config user.email t@t; git -C "$W" config user.name t
 for i in $(seq 1 20); do echo $i > "$W/f$i.txt"; done; git -C "$W" add -A

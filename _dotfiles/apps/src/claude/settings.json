@@ -5297,6 +5297,16 @@
         ]
       },
       {
+        "matcher": "Bash|mcp__cloudy-all-mcp__call_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/no-env-dump.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "AskUserQuestion",
         "hooks": [
           {
