@@ -19,6 +19,7 @@ const COUNT = `(() => { const DEAD = new Set(); (function w(o, d) { if (!o || ty
   pendingVisible: im.filter(i => !i.complete && (i.currentSrc || i.getAttribute('src')) && (i.checkVisibility ? i.checkVisibility({ visibilityProperty: true }) : i.offsetParent !== null)).length,
   pendingVisibleSample: im.filter(i => !i.complete && (i.currentSrc || i.getAttribute('src')) && (i.checkVisibility ? i.checkVisibility({ visibilityProperty: true }) : i.offsetParent !== null)).slice(0, 5).map(i => (i.currentSrc || i.getAttribute('src')).slice(-80) + ' loading=' + i.loading + ' box=' + Math.round(i.getBoundingClientRect().width) + 'x' + Math.round(i.getBoundingClientRect().height) + ' doc=' + Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) + ' sy=' + Math.round(window.scrollY) + ' ih=' + window.innerHeight + ' at=' + Math.round(i.getBoundingClientRect().left) + ',' + Math.round(i.getBoundingClientRect().top) + ' ' + (() => { const o = []; for (let e = i.parentElement; e && o.length < 4; e = e.parentElement) { const c = getComputedStyle(e); o.push(e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : '') + '[ox=' + c.overflowX + ',sw=' + e.scrollWidth + '/' + e.clientWidth + ',disp=' + c.display + ']'); } return o.join('<'); })()),
   placeholders: im.filter(i => i.getAttribute('data-fb') === 'done' && !DEAD.has(i.getAttribute('data-fb-src'))).length,
+  settleMs: window.__settleMs, settleLeft: window.__settleLeft,
   placeholdersDeclaredDead: im.filter(i => i.getAttribute('data-fb') === 'done' && DEAD.has(i.getAttribute('data-fb-src'))).length,
   placeholderSample: im.filter(i => i.getAttribute('data-fb') === 'done' && !DEAD.has(i.getAttribute('data-fb-src'))).slice(0, 5).map(i => (i.getAttribute('data-fb-src') || i.getAttribute('data-orig-src') || i.getAttribute('src') || '').slice(0, 160) + ' alt=' + (i.alt || '').slice(0, 40)),
   videoAsImg: im.filter(i => /\\.(mp4|webm|mov)(\\?|$)/i.test(i.currentSrc || i.src)).length,
@@ -31,7 +32,12 @@ const SCROLL = `(async () => { let scs = [], scAt = -1; const sc = (n) => { if (
   /* #1980 (2026-12-09) horizontal rows (story strips, carousels) too: a lazy image off to the side loads only when its row is swiped */
   const hx = () => [...document.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowX));
   for (const e of hx()) { e.scrollIntoView({ block: 'center' }); for (let x = 0; x < Math.min(e.scrollWidth, 60000); x += 300) { e.scrollLeft = x; await new Promise(r => setTimeout(r, 80)); } }
-  await new Promise(r => setTimeout(r, 4000)); return 'scrolled'; })()`;
+  await new Promise(r => setTimeout(r, 4000));
+  /* the lazy images the scroll reached are still loading when the scroll ends (a warm open replays them from the app cache one by one): wait until none that is rendered is pending, up to 60 s, and report how long it took, so a slow settle and an image that never loads are told apart (face0 warm, run 51207386926: 28 pending at the count) */
+  const pendingNow = () => [...document.images].filter(i => !i.complete && (i.currentSrc || i.getAttribute('src')) && (i.checkVisibility ? i.checkVisibility({ visibilityProperty: true }) : i.offsetParent !== null)).length;
+  const t1 = Date.now(); let left = pendingNow();
+  while (left > 0 && Date.now() - t1 < 60000) { await new Promise(r => setTimeout(r, 1000)); left = pendingNow(); }
+  window.__settleMs = Date.now() - t1; window.__settleLeft = left; return 'scrolled'; })()`;
 (async () => {
   const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
   const re = new RegExp(match);
