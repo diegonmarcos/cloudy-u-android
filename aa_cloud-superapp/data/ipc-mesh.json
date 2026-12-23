@@ -1825,6 +1825,17 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-browser/app/src/main/AndroidManifest.xml",
+     "component": ".webagent.OpenDiveProvider",
+     "id": "provider:<pkg>.opendive",
+     "kind": "provider",
+     "name": "OpenDiveProvider",
+     "authority": "<pkg>.opendive",
+     "callers": []
+    },
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-browser/app/src/main/AndroidManifest.xml",
      "component": ".provider.WebAuthMetaProvider",
      "id": "provider:<pkg>.webauth",
      "kind": "provider",
@@ -1833,6 +1844,17 @@
      "callers": [
       "me"
      ]
+    },
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-browser/app/src/main/AndroidManifest.xml",
+     "component": ".webagent.WebBrainProvider",
+     "id": "provider:<pkg>.webbrain",
+     "kind": "provider",
+     "name": "WebBrainProvider",
+     "authority": "<pkg>.webbrain",
+     "callers": []
     },
     {
      "permission": "${authMissionPermission}",

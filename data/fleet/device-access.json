@@ -772,6 +772,326 @@
      "legacy_route": null,
      "class": "package:com.diegonmarcos.cloudbrowser",
      "what": "turn CDP on or off (body {on: bool})"
+    },
+    {
+     "route": "opendive/read",
+     "path": "/ipc/browser/opendive/read",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "read"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: the engine's page: address, title, text and numbered elements"
+    },
+    {
+     "route": "opendive/click",
+     "path": "/ipc/browser/opendive/click",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "click"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: tap element {ref}"
+    },
+    {
+     "route": "opendive/fill",
+     "path": "/ipc/browser/opendive/fill",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "fill"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: type {text} into field {ref} (submit: press Enter); password, card and code fields are refused"
+    },
+    {
+     "route": "opendive/navigate",
+     "path": "/ipc/browser/opendive/navigate",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "navigate"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: open {url} in the engine's tab"
+    },
+    {
+     "route": "opendive/tabs",
+     "path": "/ipc/browser/opendive/tabs",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "tabs"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: the engine's own tabs: {action: list|open|close|select, url, tab}"
+    },
+    {
+     "route": "opendive/scroll",
+     "path": "/ipc/browser/opendive/scroll",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "scroll"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: scroll the page by {dy}"
+    },
+    {
+     "route": "opendive/screenshot",
+     "path": "/ipc/browser/opendive/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: a JPEG of the engine's page (stays between the phone and the caller)"
+    },
+    {
+     "route": "opendive/run_goal",
+     "path": "/ipc/browser/opendive/run_goal",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "run_goal"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: run the engine's agent loop on {goal, url, wait_ms, max_steps}"
+    },
+    {
+     "route": "opendive/status",
+     "path": "/ipc/browser/opendive/status",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "status"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: the engine's tabs and goal jobs ({id} for one job)"
+    },
+    {
+     "route": "opendive/stop",
+     "path": "/ipc/browser/opendive/stop",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.opendive",
+     "methods": [
+      "stop"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Open Dive: stop the running goal ({id} for one job)"
+    },
+    {
+     "route": "webbrain/read",
+     "path": "/ipc/browser/webbrain/read",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "read"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: the engine's page: address, title, text and numbered elements"
+    },
+    {
+     "route": "webbrain/click",
+     "path": "/ipc/browser/webbrain/click",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "click"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: tap element {ref}"
+    },
+    {
+     "route": "webbrain/fill",
+     "path": "/ipc/browser/webbrain/fill",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "fill"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: type {text} into field {ref} (submit: press Enter); password, card and code fields are refused"
+    },
+    {
+     "route": "webbrain/navigate",
+     "path": "/ipc/browser/webbrain/navigate",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "navigate"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: open {url} in the engine's tab"
+    },
+    {
+     "route": "webbrain/tabs",
+     "path": "/ipc/browser/webbrain/tabs",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "tabs"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: the engine's own tabs: {action: list|open|close|select, url, tab}"
+    },
+    {
+     "route": "webbrain/scroll",
+     "path": "/ipc/browser/webbrain/scroll",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "scroll"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: scroll the page by {dy}"
+    },
+    {
+     "route": "webbrain/screenshot",
+     "path": "/ipc/browser/webbrain/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: a JPEG of the engine's page (stays between the phone and the caller)"
+    },
+    {
+     "route": "webbrain/run_goal",
+     "path": "/ipc/browser/webbrain/run_goal",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "run_goal"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: run the engine's agent loop on {goal, url, wait_ms, max_steps}"
+    },
+    {
+     "route": "webbrain/status",
+     "path": "/ipc/browser/webbrain/status",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "status"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: the engine's tabs and goal jobs ({id} for one job)"
+    },
+    {
+     "route": "webbrain/stop",
+     "path": "/ipc/browser/webbrain/stop",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+     "methods": [
+      "stop"
+     ],
+     "acl": "browser.control",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudbrowser",
+     "what": "Browser Use / WebBrain: stop the running goal ({id} for one job)"
     }
    ]
   },
