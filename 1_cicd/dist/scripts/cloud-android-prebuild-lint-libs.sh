@@ -33,6 +33,8 @@ lv="$(jq -r '.lintdebug.lint_version // empty' "$DATA")"
 # the pin only RAISES lint: a root on a newer AGP (superapp, lib-apks, the keyboard graphs: 8.13) refuses an older lint and runs its own
 agp="$(grep -hoE "com\.android\.(application|library)['\"]?[[:space:]]+version[[:space:]]+['\"][0-9.]+" "$ROOT/$APP/build.gradle" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 [ -z "$lv" ] || [ "$(printf '%s\n%s\n' "$lv" "$agp" | sort -V | tail -1)" != "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
+# a graph with libs:firewall / libs:net-wg consumes the pinned prebuilt firestack aar: fetched as its ship does, never built here
+! grep -qs fetch-firestack "$ROOT/$APP/build.sh" || bash "$ROOT/ab_cloud-libs-shared/libs/firewall/fetch-firestack.sh"
 cd "$ROOT/$APP"
 t0="$(date +%s)"
 echo "── lint libs [$BATCH via $APP]:$tasks $flag ──"
