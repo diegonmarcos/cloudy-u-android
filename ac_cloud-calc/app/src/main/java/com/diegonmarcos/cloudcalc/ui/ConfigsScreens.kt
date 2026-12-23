@@ -85,11 +85,11 @@ fun CalcRoundingMode(@Suppress("UNUSED_PARAMETER") mode: com.diegonmarcos.cloudc
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter).testTag(CalcTags.ROUND_PAGE)) {
         Text(stringResource(R.string.calc_rounding_doc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ChoiceField(stringResource(R.string.calc_rounding_mode), spec.options, state.rounding.mode.id, CalcTags.ROUND_MODE) { id ->
-            Rounding.mode(id)?.let { state.setRounding(state.rounding.copy(mode = it)) }
+            Rounding.mode(id)?.let { state.rounding = state.rounding.copy(mode = it) }
         }
         OutlinedTextField(
             value = typed,
-            onValueChange = { v -> typed = v.filter(Char::isDigit).take(3); Rounding.decimals(typed, spec)?.let { state.setRounding(state.rounding.copy(decimals = it)) } },
+            onValueChange = { v -> typed = v.filter(Char::isDigit).take(3); Rounding.decimals(typed, spec)?.let { state.rounding = state.rounding.copy(decimals = it) } },
             label = { Text(stringResource(R.string.calc_rounding_decimals)) },
             supportingText = { Text(stringResource(R.string.calc_rounding_limits, spec.minDecimals, spec.maxDecimals)) },
             isError = bad,

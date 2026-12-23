@@ -167,12 +167,12 @@ class CalcBasic2240Test {
         val state = CalcState(null)
         state.remember(Logic.Entry(standard.id, "1/7", "0.1428571429"), 10)
         state.remember(Logic.Entry("scientific", "sin(1)", "0.8414709848"), 10)
-        state.setRounding(Rounding.Setting(Rounding.Mode.ROUND_UP, 2))
+        state.rounding = Rounding.Setting(Rounding.Mode.ROUND_UP, 2)
         launch(state)
         compose.onNodeWithTag(CalcTags.tapeResult(0)).assertTextContains("= 0.15")
         listOf("1", "/", "7").forEach { compose.onNodeWithTag(CalcTags.key(it)).performClick() }
         typeAndWait(state, emptyList(), "= 0.15")
-        compose.runOnIdle { state.setRounding(Rounding.Setting(Rounding.Mode.ROUND_DOWN, 3)) }
+        compose.runOnIdle { state.rounding = Rounding.Setting(Rounding.Mode.ROUND_DOWN, 3) }
         compose.waitForIdle()
         compose.onNodeWithTag(CalcTags.RESULT).assertTextContains("= 0.142")
         val history = Declarations.modes.first { it.kind == "history" }

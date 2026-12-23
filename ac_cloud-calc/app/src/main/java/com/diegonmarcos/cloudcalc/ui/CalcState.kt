@@ -112,15 +112,15 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
     }
 
     /** #2240 Configs ▸ Calc result rounding (Rounding), kept in this same store under its own two keys. */
-    var rounding by mutableStateOf(
+    private var roundingState by mutableStateOf(
         Rounding.restore(prefs?.getString(KEY_ROUND_MODE, null), prefs?.takeIf { it.contains(KEY_ROUND_DECIMALS) }?.getInt(KEY_ROUND_DECIMALS, 0)),
     )
-        private set
-
-    fun setRounding(next: Rounding.Setting) {
-        rounding = next
-        prefs?.edit()?.putString(KEY_ROUND_MODE, next.mode.id)?.putInt(KEY_ROUND_DECIMALS, next.decimals)?.apply()
-    }
+    var rounding: Rounding.Setting
+        get() = roundingState
+        set(next) {
+            roundingState = next
+            prefs?.edit()?.putString(KEY_ROUND_MODE, next.mode.id)?.putInt(KEY_ROUND_DECIMALS, next.decimals)?.apply()
+        }
 
     fun clearHistory() {
         history.clear()
