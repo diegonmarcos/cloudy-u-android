@@ -78,6 +78,8 @@
  "ml-l-image-ocr": 1,
  "ml-l-sound": 1,
  "ml-l-sound-yamnet": 0,
+ "ml-l-text-mlkit": 0,
+ "ml-l-voice-vosk": 8,
  "model-catalogue": 3,
  "mounts": 3,
  "mounts-engine": 11,
