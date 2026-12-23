@@ -52,7 +52,7 @@ done
 if grep -q "Unexpected failure during lint analysis" "$LOG"; then
     echo "::error title=Android Lint libs [$BATCH]::Lint crashed (a detector bug), the result is not trustworthy"; exit 1
 fi
-count() { [ -f "$BASE/$1.xml" ] && grep -c '<issue\b' "$BASE/$1.xml" || echo 0; }
+count() { if [ -f "$BASE/$1.xml" ]; then grep -c '<issue\b' "$BASE/$1.xml" || true; else echo 0; fi; }   # grep -c prints 0 AND exits 1 on no match
 if [ "$MODE" = "--generate" ]; then
     for l in $LIBS; do echo "LIBCEILING $l $(count "$l")"; done
     exit 0
