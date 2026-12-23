@@ -44,7 +44,7 @@ class ApiProvidersTest {
             .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "infra" }
         val pages = infra["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
         val rows = infra["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Infra Cloud", "Infra Bare", "Services API", "Services Domains", "Projects"), rows.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Infra Cloud", "Infra Bare", "Services API", "Services Domains"), rows.map { it["label"]!!.jsonPrimitive.content })
         assertEquals(decl.groups.map { it.page }.distinct(), rows[2]["pages"]!!.jsonArray.map { it.jsonPrimitive.content })
         decl.groups.forEach { g ->
             assertTrue("${g.page} is declared", g.page in pages)

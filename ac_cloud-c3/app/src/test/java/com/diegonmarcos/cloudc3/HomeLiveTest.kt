@@ -56,7 +56,7 @@ class HomeLiveTest {
                 val row = r.first { it.page == page }
                 assertTrue("$page shows its reason: ${row.reading.text}", row.reading.text.contains(why)); assertEquals(StatusLight.State.UNKNOWN, row.reading.light)
             }
-        assertTrue(r.first { it.page == "projects" }.reading.text.contains("NETWORK: no route"))
+        assertTrue(r.first { it.page == "prj-table" }.reading.text.contains("NETWORK: no route"))
         assertTrue("a measured container count is never shown as up when the read failed", r.filter { it.source == "containers_project" && it.page != null }.none { it.reading.light == StatusLight.State.ON })
     }
 

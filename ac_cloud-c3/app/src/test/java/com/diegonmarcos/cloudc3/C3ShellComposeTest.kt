@@ -177,7 +177,8 @@ class C3ShellComposeTest {
 
     @Test
     fun `a tree page opens its section and page, and closes the dropdown`() {
-        show("infra")
+        // the dropdown lists the children of the page shown: Diagrams holds the Topology pages
+        show("infra", "infra_diagrams")
         tap(TopBarTags.TITLE)
         val page = Declarations.nav.section("topology")!!.pages.first()
         tapIn(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.entry(page.id))
