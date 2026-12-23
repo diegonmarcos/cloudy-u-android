@@ -5,8 +5,10 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
@@ -87,8 +90,10 @@ public fun DataSourcesSection(
                 parsed == null -> {
                     Text(DataSources.NOT_SYNCED, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton({ tick++ }, Modifier.testTag(DataSources.SYNC_TAG)) { Text("Sync") }
-                        OutlinedButton({ note = openProvider(ctx) }, Modifier.testTag(DataSources.OPEN_TAG)) { Text("Open Cloud Store") }
+                        // the dense 32dp button every Configs page holds: this section is also drawn inside the SuperApp's pages
+                        val pad = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                        OutlinedButton({ tick++ }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), contentPadding = pad) { Text("Sync") }
+                        OutlinedButton({ note = openProvider(ctx) }, Modifier.height(32.dp).testTag(DataSources.OPEN_TAG), contentPadding = pad) { Text("Open Cloud Store") }
                     }
                 }
                 parsed.isFailure -> Text("The synced list cannot be read: update this app.", style = MaterialTheme.typography.bodySmall)
@@ -105,9 +110,11 @@ public fun DataSourcesSection(
 private fun SourceRow(s: DataSources.Source) {
     val uri = LocalUriHandler.current
     Column(Modifier.fillMaxWidth().testTag(DataSources.tag(s.repo)).clickable { runCatching { uri.openUri(s.url) } }) {
-        Text(s.repo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-        Text(s.data, style = MaterialTheme.typography.bodySmall)
-        Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+        // three 14sp lines: a source row stays within the fleet's 44dp row
+        val small = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp)
+        Text(s.repo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp))
+        Text(s.data, style = small)
+        Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = small)
     }
 }
 
