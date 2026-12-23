@@ -49,6 +49,10 @@ walk_tab() {  # ID URLREGEX STATE ; the app is (re)started by the caller
     # #1980 no answer at all: record what is in the foreground (the launcher there = the app process was killed)
     [ -n "$res" ] || { echo "== $id $state: no page target after $tries tries; foreground:"; $T adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "mResumedActivity|topResumedActivity" | head -2; } >> "$OUT/eval.err"
     echo "$id $state: $res" >> "$OUT/results.txt"
+    # #1980 the emulator itself can go (run 51223407019: "device 'emulator-5554' not found" at face0 cold): say what the host saw, once
+    if [ ! -f "$OUT/emulator-lost.txt" ] && [ "$($T adb get-state 2>/dev/null | tr -d '\r')" != device ]; then
+        { echo "emulator lost at $id $state"; free -m; sudo -n dmesg 2>/dev/null | grep -iE "out of memory|oom|killed process|segfault|qemu" | tail -20; ps -eo rss,comm --sort=-rss | head -8; } 2>&1 | tee "$OUT/emulator-lost.txt"
+    fi
     if [ -z "$res" ] || ! grep -q '"total"' <<<"$res"; then fail "$id $state: no answer from the page WebView ($res)"; return; fi
     local total broken pending ph vid url
     total=$(echo "$res" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log([d.total,d.broken,d.pending,d.placeholders,d.videoAsImg,d.url].join("|"))')
