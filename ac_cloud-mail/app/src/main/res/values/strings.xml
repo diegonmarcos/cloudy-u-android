@@ -1770,4 +1770,9 @@
     <string name="intel_refile_done">Refiled to %1$s</string>
     <string name="intel_refile_failed">Refile failed: %1$s</string>
     <string name="intel_why">Why this folder</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Keyword</string>
+    <string name="search_mode_semantic">Semantic</string>
+    <string name="search_mode_hybrid">Hybrid</string>
+    <string name="search_mode_graph">Graph</string>
 </resources>

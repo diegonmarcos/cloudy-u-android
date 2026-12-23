@@ -316,10 +316,13 @@ object Refile {
 }
 
 /**
- * #2214 M10 the search box's mode selector: Keyword (the app's own search) | Semantic | Graph. A mode whose module is off or
- * whose service cannot be reached is greyed out with its reason, and a search in it falls back to Keyword and says so.
+ * #2214 M10 the search box's mode selector: Keyword (the app's own search) | Semantic | Hybrid | Graph. Every mode is ALWAYS
+ * offered; one whose module is off or whose service cannot be reached is greyed out (disabled, never hidden) with its reason, and
+ * a search in it falls back to Keyword and says so. Semantic and Hybrid need search_semantic, Graph needs search_graph.
  */
-enum class SearchMode { KEYWORD, SEMANTIC, GRAPH }
+enum class SearchMode(val wire: String, val module: String?) {
+    KEYWORD("keyword", null), SEMANTIC("semantic", "search_semantic"), HYBRID("hybrid", "search_semantic"), GRAPH("graph", "search_graph")
+}
 
 data class ModeAvailability(val mode: SearchMode, val available: Boolean, val reason: String?)
 
@@ -330,7 +333,7 @@ object SearchModes {
         when (m) {
             SearchMode.KEYWORD -> ModeAvailability(m, true, null)
             else -> {
-                val id = if (m == SearchMode.SEMANTIC) "search_semantic" else "search_graph"
+                val id = m.module!!
                 val mod = status?.module(id)
                 val why = when {
                     status == null -> unreachable ?: UNREACHABLE
@@ -348,5 +351,15 @@ object SearchModes {
     fun effective(requested: SearchMode, availability: List<ModeAvailability>): Pair<SearchMode, String?> {
         val a = availability.firstOrNull { it.mode == requested }
         return if (a == null || a.available) requested to null else SearchMode.KEYWORD to "Keyword search: ${a.reason}"
+    }
+
+    /**
+     * The mail ids a Semantic/Hybrid answer (`/v1/search`: results[].email_id) or a Graph answer (`/v1/graph/threads`:
+     * threads[].last_email_id) names, in the service's order, without duplicates. The app draws them as its own list rows.
+     */
+    fun hitIds(mode: SearchMode, o: JSONObject): List<String> {
+        val (arr, field) = if (mode == SearchMode.GRAPH) o.optJSONArray("threads") to "last_email_id" else o.optJSONArray("results") to "email_id"
+        if (arr == null) return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString(field)?.ifBlank { null } }.distinct()
     }
 }

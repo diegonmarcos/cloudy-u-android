@@ -1661,4 +1661,9 @@
     <string name="intel_refile_done">Eingeordnet in %1$s</string>
     <string name="intel_refile_failed">Einordnen fehlgeschlagen: %1$s</string>
     <string name="intel_why">Warum dieser Ordner</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Stichwort</string>
+    <string name="search_mode_semantic">Semantisch</string>
+    <string name="search_mode_hybrid">Hybrid</string>
+    <string name="search_mode_graph">Graph</string>
 </resources>

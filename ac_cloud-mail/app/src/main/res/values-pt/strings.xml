@@ -1672,4 +1672,9 @@
     <string name="intel_refile_done">Reclassificado em %1$s</string>
     <string name="intel_refile_failed">Falha ao reclassificar: %1$s</string>
     <string name="intel_why">Porquê esta pasta</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Palavra-chave</string>
+    <string name="search_mode_semantic">Semântica</string>
+    <string name="search_mode_hybrid">Híbrida</string>
+    <string name="search_mode_graph">Grafo</string>
 </resources>

@@ -1668,4 +1668,9 @@
     <string name="intel_refile_done">Riclassificato in %1$s</string>
     <string name="intel_refile_failed">Riclassificazione non riuscita: %1$s</string>
     <string name="intel_why">Perché questa cartella</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Parola chiave</string>
+    <string name="search_mode_semantic">Semantica</string>
+    <string name="search_mode_hybrid">Ibrida</string>
+    <string name="search_mode_graph">Grafo</string>
 </resources>

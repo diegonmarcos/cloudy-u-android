@@ -1664,4 +1664,9 @@
     <string name="intel_refile_done">Ingedeeld in %1$s</string>
     <string name="intel_refile_failed">Herindelen mislukt: %1$s</string>
     <string name="intel_why">Waarom deze map</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Trefwoord</string>
+    <string name="search_mode_semantic">Semantisch</string>
+    <string name="search_mode_hybrid">Hybride</string>
+    <string name="search_mode_graph">Graaf</string>
 </resources>

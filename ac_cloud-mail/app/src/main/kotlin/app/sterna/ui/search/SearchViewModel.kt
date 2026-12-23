@@ -124,7 +124,35 @@ class SearchViewModel(
     /** Accounts, for the result rows' account pill (shown only when there is more than one). */
     val accounts: StateFlow<List<StoredAccount>> = store.accountsFlow
 
+    // #2214 M10 the search box's mode selector: Keyword (this screen's own search) | Semantic | Hybrid | Graph, every mode always
+    // drawn, a mode whose Mail Intelligence module is off or unreachable greyed out with its reason (SearchModes).
+    private val intel = application.container.intel
+    private val _mode = MutableStateFlow(app.sterna.intel.SearchMode.KEYWORD)
+    val mode: StateFlow<app.sterna.intel.SearchMode> = _mode.asStateFlow()
+    private val _modes = MutableStateFlow(app.sterna.intel.SearchModes.availability(null))
+    val modes: StateFlow<List<app.sterna.intel.ModeAvailability>> = _modes.asStateFlow()
+    /** Why the last search ran in another mode than the one picked (null = it ran as picked). */
+    private val _modeNote = MutableStateFlow<String?>(null)
+    val modeNote: StateFlow<String?> = _modeNote.asStateFlow()
+
+    /** Re-reads which modes the service offers now (its /v1/status through the communication MCP). */
+    fun refreshModes() {
+        viewModelScope.launch {
+            _modes.value = when (val r = intel.status()) {
+                is app.sterna.intel.IntelRepository.Result.Ok -> app.sterna.intel.SearchModes.availability(r.value)
+                is app.sterna.intel.IntelRepository.Result.Failed -> app.sterna.intel.SearchModes.availability(null, "${app.sterna.intel.SearchModes.UNREACHABLE} (${r.type})")
+            }
+        }
+    }
+
+    /** A greyed-out mode cannot be picked; the chip says why. */
+    fun setMode(m: app.sterna.intel.SearchMode) {
+        if (_modes.value.firstOrNull { it.mode == m }?.available != true) return
+        _mode.value = m
+    }
+
     init {
+        refreshModes()
         // The screen was showing results when the process died: run the restored criteria again
         // rather than come back to an empty list under a summary that promises hits.
         if (handle.get<Boolean>(KEY_SUBMITTED) == true && !_form.value.query.isEmpty()) {
@@ -186,6 +214,23 @@ class SearchViewModel(
         handle[KEY_SUBMITTED] = true
         _state.value = SearchState.Searching
         viewModelScope.launch {
+            val (effective, note) = app.sterna.intel.SearchModes.effective(_mode.value, _modes.value)
+            _modeNote.value = note
+            if (effective != app.sterna.intel.SearchMode.KEYWORD && query.text.isNotBlank()) {
+                when (val r = intel.searchIds(effective, query.text)) {
+                    is app.sterna.intel.IntelRepository.Result.Ok -> {
+                        // The service's hits drawn as the list's own rows: the cached copies of those mails, in the service's order.
+                        val ids = r.value
+                        val keys = accounts.value.flatMap { a -> ids.map { app.sterna.core.data.mail.EmailKey(a.id, it) } }
+                        val found = runCatching { repo.cachedEmailsByIds(keys) }.getOrDefault(emptyList())
+                        val order = ids.withIndex().associate { it.value to it.index }
+                        _state.value = SearchState.Results(query, found.sortedBy { order[it.id] ?: Int.MAX_VALUE }, complete = found.size == ids.size)
+                        return@launch
+                    }
+                    // Unreachable or refused: the box falls back to Keyword and says so.
+                    is app.sterna.intel.IntelRepository.Result.Failed -> _modeNote.value = "Keyword search: ${effective.wire} answered ${r.type}"
+                }
+            }
             try {
                 // Global search screen: span every account, not just the active one.
                 val credentials = store.allCredentials()

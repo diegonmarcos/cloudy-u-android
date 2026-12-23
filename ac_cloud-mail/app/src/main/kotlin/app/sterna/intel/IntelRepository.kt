@@ -60,6 +60,16 @@ class IntelRepository(
     suspend fun refile(emailId: String, folder: IntelFolder): Result<JSONObject> =
         call { http.write("POST", intel("feedback"), Refile.body(emailId, folder)) }.map { it }
 
+    /**
+     * #2214 M10 the mail ids of a non-keyword search: Semantic/Hybrid through `/v1/intel/search`, Graph through
+     * `/v1/intel/graph/threads` with the typed words as the node (a person, an address or a domain).
+     */
+    suspend fun searchIds(mode: SearchMode, q: String, limit: Int = 50): Result<List<String>> = when (mode) {
+        SearchMode.KEYWORD -> Result.Failed("bad_request", "keyword search is the app's own")
+        SearchMode.GRAPH -> read({ intel("graph/threads?node=${enc(q.trim())}&limit=$limit") }) { SearchModes.hitIds(mode, it) }
+        else -> read({ intel("search?q=${enc(q.trim())}&mode=${mode.wire}&limit=$limit") }) { SearchModes.hitIds(mode, it) }
+    }
+
     /** The gateway's spend, by service, model or service_model; read mesh first and token-free. */
     suspend fun usage(group: String): Result<Usage> = read({ gateway("v1/usage?group=${enc(group)}") }) { IntelJson.usage(it) }
 

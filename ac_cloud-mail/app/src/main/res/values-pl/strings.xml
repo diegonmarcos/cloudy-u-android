@@ -1685,4 +1685,9 @@
     <string name="intel_refile_done">Przeniesiono do %1$s</string>
     <string name="intel_refile_failed">Nie udało się przeklasyfikować: %1$s</string>
     <string name="intel_why">Dlaczego ten folder</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Słowo kluczowe</string>
+    <string name="search_mode_semantic">Semantyczne</string>
+    <string name="search_mode_hybrid">Hybrydowe</string>
+    <string name="search_mode_graph">Graf</string>
 </resources>

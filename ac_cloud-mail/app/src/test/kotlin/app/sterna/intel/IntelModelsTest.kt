@@ -104,13 +104,15 @@ class IntelModelsTest {
         val sem = a.first { it.mode == SearchMode.SEMANTIC }
         assertFalse(sem.available); assertEquals("search_semantic is switched off", sem.reason)
         assertTrue(a.first { it.mode == SearchMode.GRAPH }.available)
+        val hyb = a.first { it.mode == SearchMode.HYBRID }
+        assertFalse(hyb.available); assertEquals("search_semantic is switched off", hyb.reason)
         assertEquals(SearchMode.KEYWORD to "Keyword search: search_semantic is switched off", SearchModes.effective(SearchMode.SEMANTIC, a))
         assertEquals(SearchMode.GRAPH to null, SearchModes.effective(SearchMode.GRAPH, a))
     }
 
     @Test fun `an unreachable service greys out both and keyword stays`() {
         val a = SearchModes.availability(null)
-        assertEquals(listOf(true, false, false), a.map { it.available })
+        assertEquals(listOf(true, false, false, false), a.map { it.available })
         assertEquals(SearchModes.UNREACHABLE, a[1].reason)
         assertEquals(SearchMode.KEYWORD, SearchModes.effective(SearchMode.GRAPH, a).first)
     }

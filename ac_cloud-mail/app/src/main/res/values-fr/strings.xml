@@ -1674,4 +1674,9 @@
     <string name="intel_refile_done">Reclassé dans %1$s</string>
     <string name="intel_refile_failed">Échec du reclassement : %1$s</string>
     <string name="intel_why">Pourquoi ce dossier</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Mot-clé</string>
+    <string name="search_mode_semantic">Sémantique</string>
+    <string name="search_mode_hybrid">Hybride</string>
+    <string name="search_mode_graph">Graphe</string>
 </resources>

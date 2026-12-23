@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,6 +102,9 @@ fun SearchScreen(
     val form by viewModel.form.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val openingAttachment by viewModel.openingAttachment.collectAsStateWithLifecycle()
+    val mode by viewModel.mode.collectAsStateWithLifecycle()
+    val modes by viewModel.modes.collectAsStateWithLifecycle()
+    val modeNote by viewModel.modeNote.collectAsStateWithLifecycle()
     val query = form.query
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -267,6 +271,13 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16, vertical = MailMetrics.s8),
                 )
             }
+            // #2214 M10 the mode selector: every mode drawn, a mode that cannot run now greyed out (disabled) with its reason.
+            SearchModeSelector(
+                modes = modes,
+                selected = mode,
+                note = modeNote,
+                onPick = { viewModel.setMode(it) },
+            )
             // clipToBounds hides the panel where it rests above the handle; weight(1f) is the
             // results' space AND the overlay's stage, so opening the panel never resizes the list.
             Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
@@ -611,3 +622,47 @@ private fun SearchDateRow(label: String, boundMillis: Long?, onPick: (Long?) -> 
 
 private fun formatSearchDate(day: LocalDate): String =
     day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+/**
+ * #2214 M10 Keyword | Semantic | Hybrid | Graph. ALL four are drawn always: a mode whose Mail Intelligence module is off or whose
+ * service cannot be reached is a disabled (grey) chip, and its reason is written under the row, so nothing is hidden.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun SearchModeSelector(
+    modes: List<app.sterna.intel.ModeAvailability>,
+    selected: app.sterna.intel.SearchMode,
+    note: String?,
+    onPick: (app.sterna.intel.SearchMode) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16).testTag(SEARCH_MODE_TAG)) {
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MailMetrics.s8)) {
+            modes.forEach { a ->
+                androidx.compose.material3.FilterChip(
+                    selected = a.mode == selected,
+                    onClick = { onPick(a.mode) },
+                    enabled = a.available,
+                    label = { Text(stringResource(searchModeLabel(a.mode))) },
+                    modifier = Modifier.testTag("$SEARCH_MODE_TAG-${a.mode.wire}"),
+                )
+            }
+        }
+        modes.filter { !it.available }.map { it.reason }.distinct().forEach { why ->
+            Text(
+                "${modes.filter { m -> !m.available && m.reason == why }.joinToString(", ") { m -> m.mode.wire }}: $why",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+    }
+}
+
+internal const val SEARCH_MODE_TAG = "search_mode"
+
+internal fun searchModeLabel(m: app.sterna.intel.SearchMode): Int = when (m) {
+    app.sterna.intel.SearchMode.KEYWORD -> R.string.search_mode_keyword
+    app.sterna.intel.SearchMode.SEMANTIC -> R.string.search_mode_semantic
+    app.sterna.intel.SearchMode.HYBRID -> R.string.search_mode_hybrid
+    app.sterna.intel.SearchMode.GRAPH -> R.string.search_mode_graph
+}

@@ -1688,4 +1688,9 @@
     <string name="intel_refile_done">Перемещено в %1$s</string>
     <string name="intel_refile_failed">Не удалось переложить: %1$s</string>
     <string name="intel_why">Почему эта папка</string>
+    <!-- #2214 M10 search mode selector -->
+    <string name="search_mode_keyword">Ключевые слова</string>
+    <string name="search_mode_semantic">Смысловой</string>
+    <string name="search_mode_hybrid">Гибридный</string>
+    <string name="search_mode_graph">Граф</string>
 </resources>
