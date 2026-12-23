@@ -19,6 +19,7 @@ FLEET=aa_cloud-superapp/data/constellation-fleet.json
 PORTS=1_cicd/src/data/debug-ports.json
 GEN=1_cicd/src/scripts/cloud-android-mesh-slices-gen.py
 CLOSURE=1_cicd/src/scripts/cloud_android_lib_closure.py
+APPDIRS=1_cicd/src/scripts/cloud_android_app_dirs.py   # the generator imports it
 GRADLE=ab_cloud-libs-shared/libs/devtools/build.gradle
 SERVER=ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt
 PROBE=ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreMesh.kt
@@ -36,7 +37,7 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 stage() {
     rm -rf "$WORK/t"; mkdir -p "$WORK/t"
-    (cd "$ROOT" && cp --parents -t "$WORK/t" $(printf '%s\n' 1_cicd/src/scripts/cloud-android-debug-ports-guard.py "$FLEET" "$PORTS" "$GRADLE" "$SERVER" "$PROBE" "$FLEETIPC" "$DEVCONTROL" "$GATEWAY" "$GEN" "$CLOSURE" \
+    (cd "$ROOT" && cp --parents -t "$WORK/t" $(printf '%s\n' 1_cicd/src/scripts/cloud-android-debug-ports-guard.py "$FLEET" "$PORTS" "$GRADLE" "$SERVER" "$PROBE" "$FLEETIPC" "$DEVCONTROL" "$GATEWAY" "$GEN" "$CLOSURE" "$APPDIRS" \
         $(ls -d a[acd]_*/build.json ab_cloud-libs-shared/*/build.json a_solutions/*/build.json \
                 a[acd]_*/debug-api.json ab_cloud-libs-shared/*/debug-api.json 2>/dev/null) \
         $(ls ab_cloud-libs-shared/libs/*/build.gradle) \
