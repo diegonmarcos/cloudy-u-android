@@ -87,6 +87,8 @@ for e in sorted(json.load(open(sys.argv[1]))["entries"], key=lambda e: e["sectio
 PY
 [ -s "$OUT/.tabs" ] || { echo "no tabs in me-links.json"; rc=1; }
 while read -r sec page url id <&3; do
+    # a dead emulator fails here and now instead of waiting out every remaining tab
+    [ "$($T adb get-state 2>/dev/null </dev/null)" = device ] || { echo "EMULATOR LOST before $id"; rc=1; break; }
     $T adb shell am force-stop "$ME" </dev/null   # a fresh process: the page loads (and logs) again even when it is the one already on top
     $T adb logcat -c </dev/null
     open_page "$ME" "page:$sec/$page" </dev/null; shot "me-tab-$id" 12 </dev/null

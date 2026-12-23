@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# emulator-me-geo-1981 - #1981 on a booted emulator, from the Ship APK: Pers > Achieves > Geo is a container with the subpages Summary | Globe | Atlas | Collections | Stats | Timeline.
+# emulator-me-geo-1981 - #1981 on a booted emulator, from the Ship APK: Pers > Achieves > Geo is a container with the subpages Summary | Globe | Atlas | Collections | Stats (#2089: Timeline is Trackers > Nav).
 # Each subpage is opened and screenshotted (geo-1981-<page>.png): Summary (Long Stay with time buckets, Short Stay Places table), Globe (MyTrips Home), Atlas (continent switcher, the layers
 # Countries | Cities | NomadMania regions, legend with counts and %), Collections (the MyTrips cards), Stats, Timeline.
 # Collections (#1981): the page is asked, over the WebView DevTools socket, for its image state (test/collections-probe-1981.expr.js through webview-eval-1980.js collections): 16 cards, every card and
@@ -50,15 +50,21 @@ swipe_up() { $T adb shell input swipe 70 1600 70 600 600; sleep 2; }
 warm() { dump "$1"; sleep 4; dump "$1"; }   # the first dump switches the WebView accessibility tree on
 open_page "page:configs/general"; sleep 12
 open_page "page:pers/geo-summary"; sleep 14; shot geo-1981-summary 6
-for t in Summary Globe Atlas Collections Stats Timeline "Long Stay" "Cities and the time spent in each"; do want "$t" geo-1981-summary "geo subpage strip / long stay"; done
+. "$(dirname "$0")/walk-lib.sh"
+kids=$(decl pages pers geo)
+row_is geo-1981-strip "${kids%%$'\t'*}" "$kids" "geo subpage strip"
+want "Long Stay" geo-1981-summary "long stay"
 unwant "Places" geo-1981-summary "no Places ledger"; unwant "Languages" geo-1981-summary "no Languages"
-sl=0; sh=0; bk=0
+sl=0; sh=0; bk=0; ct=0
 for i in 1 2 3 4 5 6; do
     swipe_up; shot "geo-1981-summary-$i" 3; n="geo-1981-summary-$i"
+    has "Cities and the time spent in each" "$n" && ct=1
     if [ $sl = 0 ] && has "São Paulo" "$n"; then sl=1; cp "$OUT/$n.png" "$OUT/geo-1981-summary-long-stay.png"; fi
     for b in "More than 1 y" "Up to 1 y" "Up to 3 m" "Up to 1 m"; do has "$b" "$n" && bk=$((bk+1)); done
     if [ $sh = 0 ] && has "Continent / Region" "$n"; then sh=1; cp "$OUT/$n.png" "$OUT/geo-1981-summary-short-stay.png"; for t in "Cities" "NM" "Countries" "Days"; do want "$t" "$n" "places column"; done; fi
 done
+has "Cities and the time spent in each" geo-1981-summary && ct=1
+[ $ct = 1 ] && verdict "PASS long stay: 'Cities and the time spent in each' on screen" || verdict "FAIL long stay: 'Cities and the time spent in each' never on screen"
 [ $sl = 1 ] || { echo "FAIL long stay cities never on screen" | tee -a "$OUT/verdict.txt"; rc=1; }
 [ $bk -ge 2 ] && echo "PASS long stay time is a bucket text ($bk bucket cells seen)" | tee -a "$OUT/verdict.txt" || { echo "FAIL no Long Stay bucket text seen" | tee -a "$OUT/verdict.txt"; rc=1; }
 [ $sh = 1 ] || { echo "FAIL Places columns never on screen" | tee -a "$OUT/verdict.txt"; rc=1; }
@@ -90,7 +96,9 @@ warm geo-1981-collections-fixed-overlay; want "CITIES INCLUDED" geo-1981-collect
 if grep -q 'Photo: ' "$OUT/geo-1981-collections-fixed-overlay.xml"; then echo "PASS overlay shows the photo credit" | tee -a "$OUT/verdict.txt"; else echo "FAIL overlay shows no 'Photo: ' credit" | tee -a "$OUT/verdict.txt"; rc=1; fi
 open_page "page:pers/geo-stats"; sleep 14; shot geo-1981-stats 6; warm geo-1981-stats
 for t in Overview Continents Countries "NomadMania Regions"; do want "$t" geo-1981-stats "stats"; done
-open_page "page:pers/trk-nav"; sleep 14; shot geo-1981-timeline 6; warm geo-1981-timeline
+# #2089 Timeline moved to Trackers > Nav: the old Geo id must land there
+open_page "page:pers/geo-timeline"; sleep 14; shot geo-1981-timeline 6; warm geo-1981-timeline
+titled "$(decl label pers trk-nav)" geo-1981-timeline "old id pers/geo-timeline"
 for t in "All Continents" "All Countries" Reset; do want "$t" geo-1981-timeline "timeline filters"; done
 $T adb logcat -d > "$OUT/logcat.txt"
 grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && { echo "FAIL crash in logcat" | tee -a "$OUT/verdict.txt"; rc=1; }

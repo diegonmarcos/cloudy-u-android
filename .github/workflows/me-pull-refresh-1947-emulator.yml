@@ -22,7 +22,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          sparse-checkout: ac_cloud-me/test
+          sparse-checkout: |
+            ac_cloud-me/test
+            ac_cloud-me/data/ui
 
       - name: Fetch the APK
         env:

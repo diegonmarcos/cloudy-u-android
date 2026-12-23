@@ -38,15 +38,11 @@ open_page "page:lnktree/pj-repos"; sleep 20   # warm-up: the first WebView of a 
 dump warm; sleep 5   # the first uiautomator dump switches the WebView accessibility tree on; the second one carries its nodes
 shot repos-1973-list 6
 for want in "Table" "Canvas" "List"; do grep -q "text=\"$want\"\|content-desc=\"$want\"" "$OUT/repos-1973-list.xml" && echo "PASS chip $want present" | tee -a "$OUT/verdict.txt" || { echo "FAIL chip $want missing" | tee -a "$OUT/verdict.txt"; rc=1; }; done
-python3 -I - "$OUT/repos-1973-list.xml" <<'PY' | tee -a "$OUT/verdict.txt" || rc=1
-import re, sys, xml.etree.ElementTree as ET
-nodes = list(ET.parse(sys.argv[1]).getroot().iter("node")); pos = {}
-for n in nodes:
-    t = re.sub(r"^[^A-Za-z0-9]+", "", (n.get("text") or "").strip()); m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
-    if t in ("Home", "Repos", "Unix") and m and 200 < int(m.group(2)) < 360: pos.setdefault(t, int(m.group(1)))   # the Proj strip row, left edge
-ok = "Home" in pos and "Repos" in pos and "Unix" in pos and pos["Home"] < pos["Repos"] < pos["Unix"]
-print("%s Proj strip order Home | Repos | Unix: x=%s" % ("PASS" if ok else "FAIL", pos)); sys.exit(0 if ok else 1)
-PY
+. "$(dirname "$0")/walk-lib.sh"
+# the Proj strip: exactly the declared Projects row (Home | Repos | Unix ...), wherever it sits on screen
+want_row=$(decl groups lnktree | grep '^Projects' | cut -f2-)
+case "$want_row" in *"Home"$'\t'*"Repos"$'\t'*"Unix"*) verdict "PASS declared Proj order Home | Repos | Unix" ;; *) verdict "FAIL declared Proj row is not Home | Repos | Unix: $want_row" ;; esac
+row_is repos-1973-strip "Projects ▾" "$want_row" "Proj strip"
 $T adb shell input swipe 540 1700 540 900 400; shot repos-1973-list-scrolled 3
 $T adb shell input swipe 540 900 540 1700 400; sleep 1; dump repos-1973-list
 tap_text "Table" repos-1973-list && shot repos-1973-table 8 || rc=1

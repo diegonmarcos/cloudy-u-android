@@ -23,8 +23,10 @@ for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE REQUEST_IN
 open_page "page:configs/general"; sleep 12
 for i in 1 2 3 4 5 6; do case "$($T adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)" in *"$ME"*) break ;; esac; $T adb shell input keyevent KEYCODE_BACK; sleep 2; done
 tabs() {  # SHOT WANT...: the chip labels of the selector, left to right, must equal WANT; the row scrolls, so it is dumped again scrolled to its end and merged
-    local s="$1"; shift
-    $T adb shell input swipe 1000 590 80 590 300; shot "$s-tabs-end" 2; $T adb shell input swipe 80 590 1000 590 300; sleep 1
+    local s="$1" y1 y2 over yc; shift
+    read -r y1 y2 over <<<"$(python3 -I "$HERE/walk-decl.py" band "$OUT/$s.xml" README.html)"   # the tab row is where the dump says it is
+    yc=$(( (${y1:-600} + ${y2:-600}) / 2 ))
+    $T adb shell input swipe 1000 $yc 80 $yc 300; shot "$s-tabs-end" 2; $T adb shell input swipe 80 $yc 1000 $yc 300; sleep 1
     python3 -I - "$OUT/$s.xml" "$OUT/$s-tabs-end.xml" "$@" <<'PY' | tee -a "$OUT/verdict.txt"
 import re, sys, xml.etree.ElementTree as ET
 want = sys.argv[3:]; known = {"README.html", "GH Repo Page", "README.canvas", "README.md", "Site"}

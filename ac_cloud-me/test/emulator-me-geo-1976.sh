@@ -2,6 +2,7 @@
 # emulator-me-geo-1976 (Pers nav and Media; the Geo subpages are walked by emulator-me-geo-1981.sh) — #1976 on a booted emulator, from the Ship APK: Pers is two rows (Profiles | Media Health Astro DD over Achieves | Geo ... By 50), Media shows its three tabs
 # (ONE flat strip Personal | ig0 | ig1 | ig2 | face0 | Pinterest | ...), Geo shows Long Stay, the Short Stay Places table (Continent / Region, Cities, NM, Countries, Days), the visited-countries map with a continent
 # switcher (no world button) and MyTrips; each is screenshotted (pers-1976-nav.png, pers-1976-media.png, geo-1976-*.png).
+# The rows, their labels and the Media strip are read from the declared build.json (walk-decl.py): Health sits under Trackers (#2089) and DD under ID (#2050), both checked through their old ids.
 # Usage: emulator-me-geo-1976.sh ME_APK OUT_DIR. Exit 1 on any failed assertion.
 set -uo pipefail
 ME_APK="$1"; OUT="$2"; mkdir -p "$OUT"
@@ -35,56 +36,36 @@ PY
 }
 for op in GET_USAGE_STATS SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE REQUEST_INSTALL_PACKAGES; do $T adb shell appops set "$ME" "$op" allow; done
 has() { grep -q "text=\"$1\"\|content-desc=\"$1\"" "$OUT/$2.xml"; }
-hasp() { grep -q "text=\"$1[ \"]\|content-desc=\"$1[ \"]" "$OUT/$2.xml"; }   # a group label draws "Profiles ▾"
 want() { if has "$1" "$2"; then echo "PASS $3: '$1' on screen" | tee -a "$OUT/verdict.txt"; else echo "FAIL $3: '$1' missing in $2.xml" | tee -a "$OUT/verdict.txt"; rc=1; fi; }
-wantp() { if hasp "$1" "$2"; then echo "PASS $3: '$1' on screen" | tee -a "$OUT/verdict.txt"; else echo "FAIL $3: '$1' missing in $2.xml" | tee -a "$OUT/verdict.txt"; rc=1; fi; }
 unwant() { if has "$1" "$2"; then echo "FAIL $3: '$1' must not be on screen" | tee -a "$OUT/verdict.txt"; rc=1; else echo "PASS $3: no '$1'" | tee -a "$OUT/verdict.txt"; fi; }
 swipe_up() { $T adb shell input swipe 70 1750 70 750 600; sleep 2; }   # x=70: clear of the system back-gesture edge
 open_page "page:configs/general"; sleep 12
+. "$(dirname "$0")/walk-lib.sh"
+nav_rows() {  # every declared Pers group is one row, holding exactly its declared pages, the rows stacked in the declared order; then the Media strip
+    local line label prev=0 i=0
+    while IFS= read -r line <&3; do
+        label="${line%%$'\t'*}"; i=$((i+1))
+        row_is "$1-row$i" "$label ▾" "${line#*$'\t'}" "nav row $i '$label'"
+        if [ "$ROW_Y" -gt "$prev" ]; then verdict "PASS nav row $i '$label' below the row above (y=$ROW_Y)"; else verdict "FAIL nav row $i '$label' not below the row above (y=$ROW_Y after $prev)"; fi
+        prev=$ROW_Y
+    done 3<<<"$(decl groups pers)"
+    local kids; kids=$(decl pages pers pers-profiles)
+    row_is "$1-media" "${kids%%$'\t'*}" "$kids" "media tab (one flat strip)" "$((prev + 100))"
+}
 open_page "page:pers/pers-profiles"; sleep 12
 shot pers-1976-nav 6
-wantp Profiles pers-1976-nav "nav row 1 label"; wantp Achieves pers-1976-nav "nav row 2 label"
-for t in Media Health Astro DD Geo Endurance "Personal Growth"; do want "$t" pers-1976-nav "nav"; done
-unwant "Personal Archives" pers-1976-nav "nav"
-python3 -I - "$OUT/pers-1976-nav.xml" <<'PY' | tee -a "$OUT/verdict.txt" || rc=1
-import re, sys, xml.etree.ElementTree as ET
-pos = {}
-for n in ET.parse(sys.argv[1]).getroot().iter("node"):
-    t = re.sub(r"^[^A-Za-z0-9]+", "", (n.get("text") or n.get("content-desc") or "").strip()); m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
-    if t in ("Media", "Health", "Astro", "DD", "Geo", "Endurance") and m and 150 < int(m.group(2)) < 700: pos.setdefault(t, (int(m.group(2)), int(m.group(1))))
-row1 = [pos.get(k) for k in ("Media", "Health", "Astro", "DD")]; row2 = [pos.get(k) for k in ("Geo", "Endurance")]
-ok = all(row1) and all(row2) and max(r[0] for r in row1) < min(r[0] for r in row2) and row1[0][1] < row1[1][1] < row1[2][1]
-print("%s two rows: Media Health Astro DD above Geo Endurance (y,x: %s %s)" % ("PASS" if ok else "FAIL", row1, row2)); sys.exit(0 if ok else 1)
-PY
-for t in Personal Shelf Vinyl Bar Menu Theater; do want "$t" pers-1976-nav "media tab (one flat strip)"; done; unwant Instagram pers-1976-nav "media: no Instagram grouping"
+titled "$(decl label pers pers-profiles) / Personal" pers-1976-nav "pers/pers-profiles opens Media"
+unwant "Personal Archives" pers-1976-nav "nav"; unwant Instagram pers-1976-nav "media: no Instagram grouping"
 cp "$OUT/pers-1976-nav.png" "$OUT/pers-1976-media.png"
-$T adb shell input swipe 950 380 150 380 500; sleep 2; shot pers-1976-nav-row2-scrolled 3
-for t in "By 30" "By 40" "By 50"; do want "$t" pers-1976-nav-row2-scrolled "nav row 2 end"; done
+nav_rows pers-1976-nav
 open_page "page:pers/pers-social"; sleep 10; shot pers-1976-social-alias 6   # the retired Social grouping id opens its first page, face0
-$T adb shell input swipe 1000 549 60 549 500; sleep 1; $T adb shell input swipe 1000 549 60 549 500; sleep 2; shot pers-1976-media-end 3
-for t in Orkut ICQ DMs; do want "$t" pers-1976-media-end "media strip end"; done
-open_page "page:pers/pers-profiles"; sleep 12
-shot pers-1976-nav 6
-wantp Profiles pers-1976-nav "nav row 1 label"; wantp Achieves pers-1976-nav "nav row 2 label"
-for t in Media Health Astro DD Geo Endurance "Personal Growth"; do want "$t" pers-1976-nav "nav"; done
-unwant "Personal Archives" pers-1976-nav "nav"
-python3 -I - "$OUT/pers-1976-nav.xml" <<'PY' | tee -a "$OUT/verdict.txt" || rc=1
-import re, sys, xml.etree.ElementTree as ET
-pos = {}
-for n in ET.parse(sys.argv[1]).getroot().iter("node"):
-    t = re.sub(r"^[^A-Za-z0-9]+", "", (n.get("text") or n.get("content-desc") or "").strip()); m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
-    if t in ("Media", "Health", "Astro", "DD", "Geo", "Endurance") and m and 150 < int(m.group(2)) < 700: pos.setdefault(t, (int(m.group(2)), int(m.group(1))))
-row1 = [pos.get(k) for k in ("Media", "Health", "Astro", "DD")]; row2 = [pos.get(k) for k in ("Geo", "Endurance")]
-ok = all(row1) and all(row2) and max(r[0] for r in row1) < min(r[0] for r in row2) and row1[0][1] < row1[1][1] < row1[2][1]
-print("%s two rows: Media Health Astro DD above Geo Endurance (y,x: %s %s)" % ("PASS" if ok else "FAIL", row1, row2)); sys.exit(0 if ok else 1)
-PY
-for t in Personal Shelf Vinyl Bar Menu Theater; do want "$t" pers-1976-nav "media tab (one flat strip)"; done; unwant Instagram pers-1976-nav "media: no Instagram grouping"
-cp "$OUT/pers-1976-nav.png" "$OUT/pers-1976-media.png"
-$T adb shell input swipe 950 380 150 380 500; sleep 2; shot pers-1976-nav-row2-scrolled 3
-for t in "By 30" "By 40" "By 50"; do want "$t" pers-1976-nav-row2-scrolled "nav row 2 end"; done
-open_page "page:pers/pers-social"; sleep 10; shot pers-1976-social 6
-for t in Pinterest YouTube Tidal LinkedIn Orkut face0; do want "$t" pers-1976-social "social"; done
-open_page "page:pers/pers-profiles"; sleep 10; shot pers-1976-legacy-profiles 4; want "Personal" pers-1976-legacy-profiles "legacy id pers/pers-profiles resolves to Media"
+titled "face0" pers-1976-social-alias "legacy id pers/pers-social"
+# #2089 Health moved under Trackers, #2050 DD moved to ID: both keep every sub-page and their old ids still land on them
+open_page "page:pers/health"; sleep 10; shot pers-1976-health 6
+for p in trackers-top trk-health; do IFS=$'\t' read -r -a kids <<<"$(decl pages pers "$p")"; for t in "${kids[@]}"; do want "$t" pers-1976-health "Health under Trackers ($p)"; done; done
+open_page "page:pers/dd"; sleep 10; shot pers-1976-dd 6
+IFS=$'\t' read -r -a kids <<<"$(decl pages id due-diligence)"; for t in "${kids[@]}"; do want "$t" pers-1976-dd "DD under ID (old id pers/dd)"; done
+open_page "page:pers/pers-profiles"; sleep 10; shot pers-1976-legacy-profiles 4; titled "Media / Personal" pers-1976-legacy-profiles "legacy id pers/pers-profiles resolves to Media"
 $T adb logcat -d > "$OUT/logcat.txt"
 grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && { echo "FAIL crash in logcat" | tee -a "$OUT/verdict.txt"; rc=1; }
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"

@@ -23,7 +23,11 @@ open_page() {  # open_page PKG TARGET
     wake; local comp; comp="$(launcher "$1")"
     $T adb shell am start -W -n "$comp" -f 0x14000000 --es shortcut_action "$2" >/dev/null
 }
-shot() { sleep "${2:-6}"; $T adb exec-out screencap -p > "$OUT/$1.png"; $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1; echo "shot $1"; }
+# a failed dump (an animating web page) is retried and never leaves the previous page's file behind
+dump() { rm -f "$OUT/$1.xml"; $T adb shell rm -f /sdcard/ui.xml
+    for _ in 1 2 3; do $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 && break; sleep 2; done; }
+shot() { sleep "${2:-6}"; $T adb exec-out screencap -p > "$OUT/$1.png"; dump "$1"; echo "shot $1"; }
+. "$(dirname "$0")/walk-lib.sh"
 
 # First start runs Cloud Me's start-up permission walk (special pages open once); come back on top of it.
 open_page "$ME" "page:configs/general"; sleep 12; $T adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -54,7 +58,22 @@ tap_text() {  # tap_text SUBSTRING: tap the first node whose text contains it
 }
 $T adb shell settings delete global cloud_nav_ui_mode
 ewh=$($T adb shell wm size | tr -d '\r' | sed 's/.*: //'); EW=${ewh%x*}; EH=${ewh#*x}
-for t in work roadmap geo endurance growth community by30 by40 by50; do
+# #1937 removed Work and Roadmap, #1976/#1981 made Geo a container: their old ids must still land where the content went
+open_page "$ME" "page:experiences/work"; shot me-exp-work 6; titled "Professional" me-exp-work "old id experiences/work"
+open_page "$ME" "page:experiences/roadmap"; shot me-exp-roadmap 6; titled "Professional" me-exp-roadmap "old id experiences/roadmap"
+open_page "$ME" "page:experiences/geo"; shot me-exp-geo 6; titled "Geo / Summary" me-exp-geo "old id experiences/geo"
+# the tabs that hold a Done | Planned ledger are the Achieves pages whose declaration is a ledger
+ledgers=$(python3 -I - "$(dirname "$0")/.." <<'PY'
+import json, os, sys
+app = sys.argv[1]
+pers = next(s for s in json.load(open(os.path.join(app, "build.json")))["ui"]["sections"] if s["id"] == "pers")
+for t in next(g for g in pers["groups"] if g["id"] == "achieves")["pages"]:
+    f = os.path.join(app, "data/ui/pers", t + ".json")
+    if os.path.isfile(f) and any(b.get("view") == "done_plan" for b in json.load(open(f))): print(t)
+PY
+)
+[ "$(wc -w <<<"$ledgers")" -ge 6 ] || { echo "FAIL fewer than 6 Achieves ledger tabs declared: $ledgers"; rc=1; }
+for t in $ledgers; do
     open_page "$ME" "page:experiences/$t"; shot "me-exp-$t-done" 5
     $T adb shell input swipe $((EW/2)) $((EH*70/100)) $((EW/2)) $((EH*25/100)) 600; shot "me-exp-$t-done-scrolled" 2
     open_page "$ME" "page:experiences/$t"; sleep 5
@@ -64,11 +83,12 @@ for t in work roadmap geo endurance growth community by30 by40 by50; do
     else echo "no Planned segment on experiences/$t"; rc=1; fi
 done
 
-# #1390 Health redesign, dark mode: opens on Tracked (section:health), then every redesigned page (page:health/<id>), top and scrolled
+# #1390 Health redesign, dark mode: section:health (it lands on Pers), then every redesigned page (old id page:health/<id>, now under Trackers > Health), top and scrolled
 $T adb shell cmd uimode night yes
 open_page "$ME" "section:health"; shot me-health-default 6
 for h in tracked activities bodycomp hr sleep workout home; do
     open_page "$ME" "page:health/$h"; shot "me-health-$h" 5
+    titled "$(decl label pers "$h")" "me-health-$h" "old id health/$h"
     $T adb shell input swipe $((EW/2)) $((EH*70/100)) $((EW/2)) $((EH*25/100)) 600; shot "me-health-$h-scrolled" 2
     $T adb shell input swipe $((EW/2)) $((EH*70/100)) $((EW/2)) $((EH*25/100)) 600; shot "me-health-$h-scrolled2" 2
 done

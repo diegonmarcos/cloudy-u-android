@@ -20,7 +20,7 @@ permissions:
 jobs:
   socials:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 100
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -58,13 +58,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Boot emulator + walk the pages
-        timeout-minutes: 60
+        timeout-minutes: 80
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash ac_cloud-me/test/emulator-me-socials.sh me.apk superapp.apk out
 
