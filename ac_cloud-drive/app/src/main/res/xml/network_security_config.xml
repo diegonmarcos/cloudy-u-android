@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- #2217 A5 (Drive) HTTPS everywhere except the WireGuard mesh: the C3 ML Routing gateway (c3-ml-routing-api) is http on
      its mesh address (WireGuard encrypts the hop), read for the auto-commit model picker's catalogue (GET /v1/models, no
-     key); its host is generated from the fleet endpoint declaration (1_cicd/src/data/fleet-nsc.json). openrouter.ai (the
+     key), and the fleet agent gateway (my-ai-api, the auto-commit message ask through AiGatewayBackend, which Android refused
+     as cleartext before this file existed); both hosts are generated from the fleet endpoint declaration (1_cicd/src/data/fleet-nsc.json). openrouter.ai (the
      public model list the picker falls back to) stays https. Loopback stays cleartext for the fleet debug server
      libs:devtools runs on 127.0.0.1. -->
 <network-security-config>
@@ -13,6 +14,7 @@
     <domain-config cleartextTrafficPermitted="true">
         <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
         <domain includeSubdomains="false">c3-ml-routing-api.mesh.diegonmarcos.com</domain>
+        <domain includeSubdomains="false">my-ai-api.mesh.diegonmarcos.com</domain>
         <!-- END fleet-mesh-cleartext -->
         <domain includeSubdomains="false">localhost</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>

@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * #2217 A5 (Drive) the auto-commit picker's model list: the C3 ML Routing gateway's catalogue first, without the gateway's own
- * local experts, and the public list only when the gateway leaves nothing; the gateway host is the one cleartext mesh host.
+ * local experts, and the public list only when the gateway leaves nothing; the two gateways (C3 ML Routing for the list, my-ai-api for the commit message ask) are the only cleartext mesh hosts.
  */
 class AutoCommitModelsTest {
     private var publicAsked = 0
@@ -32,11 +32,11 @@ class AutoCommitModelsTest {
         assertEquals(emptyList<String>(), AutoCommitDrive.liveIds({ emptyList() }, { throw IllegalStateException("offline") }))
     }
 
-    @Test fun theGatewayHostIsTheOneCleartextMeshHost() {
+    @Test fun theTwoGatewayHostsAreTheOnlyCleartextMeshHosts() {
         val nsc = listOf("src/main/res/xml/network_security_config.xml", "app/src/main/res/xml/network_security_config.xml").map { File(it) }.first { it.exists() }.readText()
         assertTrue(nsc.contains("<base-config cleartextTrafficPermitted=\"false\">"))
         val hosts = Regex("<domain includeSubdomains=\"false\">([^<]+)</domain>").findAll(nsc).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("c3-ml-routing-api.mesh.diegonmarcos.com", "localhost", "127.0.0.1"), hosts)
+        assertEquals(listOf("c3-ml-routing-api.mesh.diegonmarcos.com", "my-ai-api.mesh.diegonmarcos.com", "localhost", "127.0.0.1"), hosts)
         val manifest = listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").map { File(it) }.first { it.exists() }.readText()
         assertTrue(manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\""))
     }
