@@ -638,6 +638,10 @@
   }
  },
  "assets": {
+  "ab_cloud-libs-shared/web/web-root/fonts/Roboto-VariableFont.ttf": {
+   "licence": "OFL-1.1",
+   "licence_source": "Roboto (google/fonts ofl/roboto, Roboto[wdth,wght].ttf) is published by the Roboto Project Authors under the SIL Open Font License 1.1; the licence text sits next to it (OFL.txt). #2216: the generated web host's fallback font, Android's own UI font, for the symbols the browser's built-in font lacks (the row bullets)"
+  },
   "ab_cloud-libs-shared/libs/gitsync/fonts/AtkinsonHyperlegible/AtkinsonHyperlegible-Bold.ttf": {
    "licence": "OFL-1.1",
    "licence_source": "Atkinson Hyperlegible is published by the Braille Institute under the SIL Open Font License 1.1"

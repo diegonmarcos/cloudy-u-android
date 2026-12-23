@@ -1,15 +1,13 @@
 package android.util
 
 /** #2216 S3 android.util.Log for the browser: the console, with Android's "<level>/<tag>: msg" shape. */
-@JsFun("(level, line) => { const c = console; (level === 'E' ? c.error : level === 'W' ? c.warn : level === 'I' ? c.info : c.log)(line); }")
-private external fun consoleLine(level: String, line: String)
 
 object Log {
     const val VERBOSE = 2; const val DEBUG = 3; const val INFO = 4; const val WARN = 5; const val ERROR = 6; const val ASSERT = 7
 
     private fun out(level: String, tag: String?, msg: String?, tr: Throwable?): Int {
         val line = "$level/${tag.orEmpty()}: ${msg.orEmpty()}" + (tr?.let { "\n" + it.stackTraceToString() } ?: "")
-        consoleLine(level, line); return line.length
+        com.diegonmarcos.fleet.shim.shimConsoleLine(level, line); return line.length
     }
 
     fun v(tag: String?, msg: String): Int = out("V", tag, msg, null)

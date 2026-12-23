@@ -18,7 +18,12 @@ kotlin {
             commonWebpackConfig {
                 outputFileName = "@APP_NAME@.js"
             }
-            testTask { enabled = false }
+            // #2216 G1/G3/G4 the browser half of the runtime parity job: only the parity job passes -PfleetParity (and renders src/wasmJsTest through
+            // cloud-android-web-parity-run.py wasm); the dist build never runs a test
+            testTask {
+                enabled = providers.gradleProperty("fleetParity").isPresent
+                useKarma { useChromeHeadless() }
+            }
         }
         binaries.executable()
     }
@@ -34,6 +39,11 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.resources)
             implementation(libs.kotlinx.serialization.json)
+        }
+        wasmJsTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

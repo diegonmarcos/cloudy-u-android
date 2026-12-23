@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# #876 Cloud Shopping, web edition: the Kotlin/Wasm page that web/ builds.
+# #876 / #2216 Cloud Shopping, web edition: the Kotlin/Wasm page the generated web root builds from the app's own src/commonMain
+# (_ship-wasm.yml renders it with cloud-android-web-root.py and runs this tester with CLOUD_WEB_DIST pointing at the dist).
 #
 # What this holds about the built page (build/dist/wasmJs/productionExecutable):
 #  1. it is a page: index.html loads the app's script, and beside that script sit
@@ -7,9 +8,9 @@
 #     the bundler names both by content hash, so they are recognised by the \0asm magic;
 #  2. it fits the budget declared in build.json::web.size_budget_mb (an accidental
 #     dependency is a megabyte count before it is a complaint);
-#  3. it carries the fleet's nav (#876): composeResources/ holds cloud-shopping-nav.json, the build.json::ui the Android shell
-#     bakes (island ids, every section's child page ids), and the app's wasm module holds the strings of the shared
-#     island and tab strip (bottomnav_island, bottomnav_item_, pagetabs_strip) and the mock page ("sample data");
+#  3. it carries the fleet's nav (#876): the document bundle (composeResources/.../app-bundle.json, docs.ui) is the build.json::ui the
+#     APK bakes (island ids, every section's child page ids), and the wasm module holds the strings of the shared island and tab strip
+#     (bottomnav_island, bottomnav_item_, pagetabs_strip) and of the app's own shell (shop_shell: the APK's screens, not a mock page);
 #  4. it names no Android: the app's own JS glue carries no `android.` platform name and no
 #     androidx.(activity|fragment|core|lifecycle|navigation|appcompat) (a shared lib that
 #     leaked an Android type into commonMain shows up here even if the purity guard missed
@@ -19,16 +20,16 @@
 # the checks to go red, so a check that cannot fail does not count as a check. That part
 # needs no build and always runs.
 #
-# The REAL dist exists only after `./gradlew wasmJsBrowserDistribution` in web/. Locally,
-# without one, the real-dist half SKIPS with its reason. ship-cloud-shopping-wasm.yml builds
-# first and sets CLOUD_WEB_REQUIRE_DIST=1: there a missing dist is a FAILURE, because a
+# The REAL dist exists only after the wasm job built the generated root. Locally, without one,
+# the real-dist half SKIPS with its reason. _ship-wasm.yml builds first and sets CLOUD_WEB_DIST and
+# CLOUD_WEB_REQUIRE_DIST=1: there a missing dist is a FAILURE, because a
 # green run that checked nothing is the lie this tester exists to refuse.
 #
 # Usage: ./test-cloud-shopping-web.sh   (static, no network)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APPD="$(cd "$HERE/.." && pwd)"
-DIST="$APPD/web/build/dist/wasmJs/productionExecutable"
+DIST="${CLOUD_WEB_DIST:-$APPD/build/web-root/build/dist/wasmJs/productionExecutable}"
 BUDGET_MB="$(jq -r '.web.size_budget_mb // empty' "$APPD/build.json")"
 [ -n "$BUDGET_MB" ] || { echo "FAIL build.json::web.size_budget_mb is not declared"; exit 1; }
 
@@ -49,18 +50,19 @@ check() {
     else echo "FAIL  $(basename "$w") is not a WebAssembly module (no \\0asm magic)"; n=$((n + 1)); fi
   done
   [ "$nw" -ge 2 ] || { echo "FAIL  $nw WebAssembly module(s); the page needs its own and skiko's"; n=$((n + 1)); }
-  find "$dist/composeResources" -name cloud-shopping-nav.json 2>/dev/null | head -1 | xargs grep -q '"bottom_nav"' 2>/dev/null \
-    || { echo "FAIL  composeResources/ carries no cloud-shopping-nav.json with a bottom_nav"; n=$((n + 1)); }
-  # #896 the baked nav IS build.json::ui: the island's ids and every section's child page ids.
-  local navf want have
-  navf="$(find "$dist/composeResources" -name cloud-shopping-nav.json 2>/dev/null | head -1)"
-  if [ -n "$navf" ] && grep -q '"bottom_nav"' "$navf" 2>/dev/null; then
+  local navf want have nav
+  navf="$(find "$dist/composeResources" -name app-bundle.json 2>/dev/null | head -1)"
+  nav="$( [ -n "$navf" ] && jq -r '.docs.ui // empty' "$navf" 2>/dev/null)"
+  printf '%s' "$nav" | jq -e '.bottom_nav' >/dev/null 2>&1 \
+    || { echo "FAIL  composeResources/ carries no app-bundle.json whose docs.ui has a bottom_nav"; n=$((n + 1)); }
+  # #896 the bundled nav IS build.json::ui: the island's ids and every section's child page ids.
+  if printf '%s' "$nav" | jq -e '.bottom_nav' >/dev/null 2>&1; then
     want="$(jq -c '[.ui.bottom_nav, [.ui.sections[] | [.id, [.pages[]?.id]]], .ui.default_section]' "$APPD/build.json")"
-    have="$(jq -c '[.bottom_nav, [.sections[] | [.id, [.pages[]?.id]]], .default_section]' "$navf" 2>/dev/null)"
-    [ "$want" = "$have" ] || { echo "FAIL  cloud-shopping-nav.json is not build.json::ui (island, sections or child pages differ)"; n=$((n + 1)); }
+    have="$(printf '%s' "$nav" | jq -c '[.bottom_nav, [.sections[] | [.id, [.pages[]?.id]]], .default_section]' 2>/dev/null)"
+    [ "$want" = "$have" ] || { echo "FAIL  app-bundle.json docs.ui is not build.json::ui (island, sections or child pages differ)"; n=$((n + 1)); }
   fi
   # Kotlin/Wasm keeps string literals in the module's data, not in the JS glue: look in both.
-  for t in bottomnav_island bottomnav_item_ pagetabs_strip sample data; do
+  for t in bottomnav_island bottomnav_item_ pagetabs_strip shop_shell; do
     grep -qa -e "$t" "$dist"/*.wasm "$dist"/cloud-shopping.js 2>/dev/null \
       || { echo "FAIL  the island string '$t' is in neither the wasm modules nor the glue"; n=$((n + 1)); }
   done
@@ -81,21 +83,21 @@ check() {
 if [ -d "$DIST" ]; then
   out="$(check "$DIST" "$BUDGET_MB")"; rc=$?
   printf '%s\n' "$out" | sed 's/^/  /'
-  [ "$rc" -eq 0 ] && ok "the built dist holds (web/build/dist/wasmJs/productionExecutable)" || bad "the built dist is red"
+  [ "$rc" -eq 0 ] && ok "the built dist holds ($DIST)" || bad "the built dist is red"
 elif [ "${CLOUD_WEB_REQUIRE_DIST:-}" = "1" ]; then
   bad "CLOUD_WEB_REQUIRE_DIST=1 but $DIST does not exist — the wasm build produced nothing"
 else
-  echo "SKIP  built dist: $DIST is absent (run ./gradlew wasmJsBrowserDistribution in web/; CI sets CLOUD_WEB_REQUIRE_DIST=1 and fails instead)"
+  echo "SKIP  built dist: $DIST is absent (the wasm job of ship-cloud-shopping.yml builds it and sets CLOUD_WEB_REQUIRE_DIST=1, failing instead)"
 fi
 
 # ── the checks can fail: plant each defect in a synthetic dist ───────────────
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 stage() {
-  rm -rf "$W/d"; mkdir -p "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files"
+  rm -rf "$W/d"; mkdir -p "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files"
   printf '<html><script src="cloud-shopping.js"></script></html>' > "$W/d/index.html"
   printf 'var app = "androidx.compose.ui.window";' > "$W/d/cloud-shopping.js"
-  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip sample data' > "$W/d/bbbb2222.wasm"
-  jq -c '{sections: .ui.sections, bottom_nav: .ui.bottom_nav, default_section: .ui.default_section}' "$APPD/build.json" > "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"
+  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip shop_shell' > "$W/d/bbbb2222.wasm"
+  jq -c '{docs: {ui: (.ui | tojson)}, assets: {}}' "$APPD/build.json" > "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"
 }
 mutant() {  # mutant <label> <shell-edit-of-$W/d> <expected-substring>
   stage
@@ -112,12 +114,13 @@ mutant "index.html forgets the script"  'printf "<html></html>" > "$W/d/index.ht
 mutant "no script"                      'rm "$W/d/cloud-shopping.js"'                                        "cloud-shopping.js is missing"
 mutant "only one wasm module"           'rm "$W/d/bbbb2222.wasm"'                                         "1 WebAssembly module(s)"
 mutant "a wasm that is not wasm"        'printf "<html>404</html>" > "$W/d/bbbb2222.wasm"'                "not a WebAssembly module"
-mutant "no nav declaration"             'rm "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "no cloud-shopping-nav.json with a bottom_nav"
-mutant "a nav declaration with no bar"  'printf "{}" > "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "no cloud-shopping-nav.json with a bottom_nav"
-mutant "a stale nav declaration (an island that is not build.json::ui)" 'jq -c ".bottom_nav = [\"stale\"]" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "cloud-shopping-nav.json is not build.json::ui"
-mutant "a nav declaration without Shop's child pages" 'jq -c "(.sections[] | select(.id == \"shop\") | .pages) = []" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.cloudshopping.web.generated/files/cloud-shopping-nav.json"' "cloud-shopping-nav.json is not build.json::ui"
+mutant "no nav declaration"             'rm "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "no app-bundle.json whose docs.ui has a bottom_nav"
+mutant "a nav declaration with no bar"  'jq -c ".docs.ui = \"{}\"" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "no app-bundle.json whose docs.ui has a bottom_nav"
+mutant "a stale nav declaration (an island that is not build.json::ui)" 'jq -c ".docs.ui |= (fromjson | .bottom_nav = [\"stale\"] | tojson)" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "docs.ui is not build.json::ui"
+mutant "a nav declaration without Shop's child pages" 'jq -c ".docs.ui |= (fromjson | (.sections[] | select(.id == \"shop\") | .pages) = [] | tojson)" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.fleet.webroot.generated/files/app-bundle.json"' "docs.ui is not build.json::ui"
 mutant "no island in the page"          'printf "\0asm\1\0\0\0" > "$W/d/bbbb2222.wasm"'                  "the island string 'bottomnav_island'"
-mutant "no page-tab strip in the page"  'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_" > "$W/d/bbbb2222.wasm"' "the island string 'pagetabs_strip'"
+mutant "no page-tab strip in the page"  'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_ shop_shell" > "$W/d/bbbb2222.wasm"' "the island string 'pagetabs_strip'"
+mutant "a mock page instead of the app's shell" 'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip" > "$W/d/bbbb2222.wasm"' "the island string 'shop_shell'"
 mutant "over the size budget"           'head -c $(( (BUDGET_MB + 1) * 1048576 )) /dev/zero > "$W/d/cloud-shopping.js.map"' "over the ${BUDGET_MB} MB budget"
 mutant "android.* in the glue"          'printf "var c = \"android.content.Context\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"
 mutant "androidx.fragment in the glue"  'printf "var c = \"androidx.fragment.app.Fragment\";" > "$W/d/cloud-shopping.js"' "cloud-shopping.js names android"

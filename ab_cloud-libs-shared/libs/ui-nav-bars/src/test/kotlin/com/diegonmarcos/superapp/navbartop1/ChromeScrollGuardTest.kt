@@ -38,7 +38,9 @@ class ChromeScrollGuardTest {
                     ?.let { Regex(""""ui_module_dirs"\s*:\s*\[([^\]]*)]""").find(it)?.groupValues?.get(1) }
                     ?.let { Regex(""""([^"]+)"""").findAll(it).map { m -> File(File(dir, app), m.groupValues[1] + "/src/main").canonicalFile }.filter { d -> d.isDirectory }.toList() }
                     .orEmpty()
-                return (listOf(root) + extra).flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+                // #2216 an app whose wasm is the app itself keeps its UI in app/src/commonMain (compiled into the APK as well): read it too
+                val common = listOf(File(root.parentFile, "commonMain")).filter { it.isDirectory }
+                return (listOf(root) + common + extra).flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
             }
             dir = dir.parentFile
         }

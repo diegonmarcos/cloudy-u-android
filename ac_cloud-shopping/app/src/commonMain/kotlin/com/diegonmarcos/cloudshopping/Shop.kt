@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudshopping
 
+import com.diegonmarcos.fleet.platform.FleetFmt
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -104,7 +105,7 @@ object Shop {
 
     /** A price as shown: whole numbers without decimals, otherwise two, then the unit. */
     fun price(item: Item, currency: String): String {
-        val n = if (item.price % 1.0 == 0.0) item.price.toLong().toString() else "%.2f".format(java.util.Locale.ROOT, item.price)
+        val n = if (item.price % 1.0 == 0.0) item.price.toLong().toString() else FleetFmt.fixed(item.price, 2)
         return listOf(n, item.unit.ifEmpty { currency }).joinToString(" ")
     }
 }

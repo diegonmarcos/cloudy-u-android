@@ -269,7 +269,8 @@ def module_dirs(root, app):
 def app_code(root, app):
     """{path: comment-blanked source} of an app's main Kotlin/Java."""
     out = {}
-    for t in (os.path.join(d, "src", "main") for d in module_dirs(root, app)):
+    # #2216 an app whose wasm is the app keeps its UI in src/commonMain (compiled into the APK too): it is the app's code as well
+    for t in (os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")):
         for p in walk(t, (".kt", ".java")):
             out[p] = blank_comments(read(p))
     return out
@@ -430,7 +431,7 @@ def check_app(root, app, ui, spec, bad):
             bad.append(f"N4 {app}: build.gradle does not bake {field}")
 
     # sources
-    tops = [os.path.join(d, "src", "main") for d in module_dirs(root, app)]
+    tops = [os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")]   # #2216 src/commonMain is app code too
     kt, xml = [], []
     for t in tops:
         kt += list(walk(t, (".kt", ".java")))

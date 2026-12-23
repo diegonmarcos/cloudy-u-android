@@ -14,6 +14,8 @@ compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-m
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
+# #2216 G1/G3/G4 the browser half of the runtime parity job (runSkikoComposeUiTest, captureToImage) in the generated web root's src/wasmJsTest.
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.10.0" }
 # #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run in headless Chrome by the foundation root (web/foundation).

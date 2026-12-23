@@ -36,16 +36,17 @@
     "log_sink_stream": "cloud-shopping"
   },
   "web": {
-    "_doc": "#876 Cloud Shopping as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-shopping-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-shopping-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
+    "_doc": "#2216 Cloud Shopping's wasm IS the app: compiled from the same app/src/commonMain the APK compiles (AppRoot, called by MainActivity and by the generated web host), with the libs of the module map, by the WASM-MANAGED jobs of ship-cloud-shopping.yml (_ship-wasm.yml, cloud-android-web-root.py). No per-app web project. docs: the documents the page bundles (ui: the nav declaration; shop: the same mock data file the debug APK packs as an asset).",
+    "kind": "wasm",
+    "shared": true,
+    "entry": "com.diegonmarcos.cloudshopping.AppRoot",
     "artifact": "Cloud-Shopping.wasm.zip",
     "gh_asset": "Cloud-Shopping.wasm.zip",
     "portal_slug": "cloud-shopping",
-    "entry": "index.html",
-    "tester": "test-cloud-shopping-web.sh",
-    "size_budget_mb": 20
+    "size_budget_mb": 20,
+    "docs": {"ui": "build.json::ui", "shop": "app/src/debug/assets/shop/shop.json"}
   },
+
   "release": {
     "artifact": {
       "debug": "Cloud-Shopping.apk",
@@ -128,9 +129,13 @@
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
-        "libs:ui-kit"
+        "libs:ui-kit",
+        "libs:platform"
       ]
     },
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2216 the seam catalogue AppRoot receives (AndroidAppPlatform) and FleetFmt (the price); every generated web root compiles it into the wasm."},
+    "libs:web-core": {"dir": "../ab_cloud-libs-shared/libs/web-core", "type": "library", "_doc": "#2216 libs:platform's WebPane (CloudWeb); listed so settings.gradle resolves the path."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2216 libs:platform's Geo (Cloud Nav's location provider); listed so settings.gradle resolves the path."},
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
       "type": "library"

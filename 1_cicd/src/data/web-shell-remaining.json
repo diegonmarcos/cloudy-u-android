@@ -19,7 +19,6 @@
     "ac_cloud-notes",
     "ac_cloud-office",
     "ac_cloud-search",
-    "ac_cloud-shopping",
     "ac_cloud-store",
     "ac_cloud-superintel",
     "ac_cloud-tools-small-llms",
@@ -30,7 +29,7 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "count": 28,
+  "count": 27,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-browser",
@@ -48,7 +47,6 @@
     "ac_cloud-notes",
     "ac_cloud-office",
     "ac_cloud-search",
-    "ac_cloud-shopping",
     "ac_cloud-store",
     "ac_cloud-superintel",
     "ac_cloud-tools-small-llms",
@@ -59,6 +57,6 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "unshared_count": 26,
+  "unshared_count": 25,
   "web_shared_files_max": 85
 }

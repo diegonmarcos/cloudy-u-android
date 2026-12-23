@@ -21,9 +21,12 @@ import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.cloudshopping.Decl
 import com.diegonmarcos.cloudshopping.R
 import com.diegonmarcos.cloudshopping.ShopStore
+import com.diegonmarcos.cloudshopping.platformOpenFleetConfigs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
@@ -50,18 +53,25 @@ object Tags {
  * shows (its filter tabs and rows) is assets/shop/shop.json, drawn by [ShopPage].
  */
 @Composable
-fun ShopShell() {
+fun ShopShell(start: String? = null) {
     val ctx = LocalContext.current
-    val data = remember { ShopStore.load(ctx.applicationContext) }
+    val docs = LocalAppPlatform.current.docs
+    val data = remember { ShopStore.load(docs) }
     val nav = Decl.nav
     val shop = nav.section(Decl.SECTION_SHOP) ?: return
     val groupOf = remember { Decl.groupOf() }
-    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_SHOP) }
-    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    // #2216 S2 the ONE router: [start] is a page id of build.json::ui, a section without pages (search) or a page of the shop section (the parity run
+    // opens every one of them; the page's #hash too)
+    val startPage = start?.takeIf { s -> shop.allPages().any { it.id == s } }
+    var section by rememberSaveable { mutableStateOf(start?.takeIf { s -> nav.section(s) != null } ?: startPage?.let { Decl.SECTION_SHOP } ?: nav.default()?.id ?: Decl.SECTION_SHOP) }
+    var page by rememberSaveable { mutableStateOf(startPage) }
     val searching = section == Decl.SECTION_SEARCH
     val pageId = page?.takeIf { p -> shop.allPages().any { it.id == p } } ?: shop.pages.first().id
     val entries = nav.islandEntries().map { if (data.bottomLabels) it else it.copy(label = "") }
     BackHandler(enabled = searching) { section = Decl.SECTION_SHOP }
+    // #2216 the fleet's Configs: the APK opens its Configs activity (platformOpenFleetConfigs); a page has no activity and draws the same screen here
+    var inlineConfigs by remember { mutableStateOf(false) }
+    if (inlineConfigs) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { inlineConfigs = false }, onAppConfigs = {})
 
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
@@ -71,7 +81,7 @@ fun ShopShell() {
             sections = nav.sections,
             onNavigate = { e -> section = Decl.SECTION_SHOP; if (e.depth > 0) page = e.id },
             onAccount = rememberAccountLauncher(),
-            onConfigs = { FleetConfigsEntries.open(ctx, FleetConfigsPage.General) },
+            onConfigs = { if (!platformOpenFleetConfigs(ctx)) inlineConfigs = true },
             dark = true,
         ) {
             NavBarBottomHost(
@@ -84,7 +94,7 @@ fun ShopShell() {
                 NavSectionLayout(
                     shop, if (searching) null else pageId,
                     onSelect = { section = Decl.SECTION_SHOP; page = it.id },
-                    modifier = Modifier.fillMaxSize().testTag(Tags.MENU),
+                    modifier = Modifier.fillMaxSize().testTag(Tags.MENU).fleetPage(if (searching) Decl.SECTION_SEARCH else pageId),
                 ) {
                     ShopPage(data, groupOf, shop, if (searching) null else pageId)
                 }

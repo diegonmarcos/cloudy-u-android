@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
 import com.diegonmarcos.fleet.platform.FleetPlatform
@@ -30,6 +32,7 @@ import com.diegonmarcos.fleet.platform.WasmAppPlatform
 import com.diegonmarcos.fleet.shim.ShimHost
 import com.diegonmarcos.fleet.shim.ShimResources
 import com.diegonmarcos.fleet.webroot.generated.Res
+import androidx.compose.ui.text.platform.Font
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
@@ -55,13 +58,33 @@ fun main() {
         FleetPlatform.install(platform)
         ComposeViewport(document.body!!) {
             CompositionLocalProvider(LocalAppPlatform provides platform) {
-                Box(Modifier.fillMaxSize()) {
-                    @ENTRY@(platform, startRoute())
-                    ToastHost(Modifier.align(Alignment.BottomCenter))
+                FleetFonts({ Res.readBytes("files/$FALLBACK_FONT") }) {
+                    Box(Modifier.fillMaxSize()) {
+                        @ENTRY@(platform, startRoute())
+                        ToastHost(Modifier.align(Alignment.BottomCenter))
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * #2216 the fallback fonts, before anything draws: Android draws a symbol its UI font lacks (the row bullets) through the system fallback, a
+ * browser has none and draws a missing-glyph box. The generated root bundles the fallback (ab_cloud-libs-shared/web/web-root/fonts: Roboto,
+ * Android's own UI font, OFL) and the font resolver gets it here; the parity run draws through the same gate.
+ */
+internal const val FALLBACK_FONT = "fleet-fallback-symbols.ttf"
+
+@Composable
+internal fun FleetFonts(load: suspend () -> ByteArray, content: @Composable () -> Unit) {
+    val resolver = LocalFontFamilyResolver.current
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        resolver.preload(FontFamily(Font("fleet-fallback-symbols", load())))
+        ready = true
+    }
+    if (ready) content()
 }
 
 /** android.widget.Toast on the page: one line at the bottom for a few seconds, as the system draws it on the phone. */

@@ -13,8 +13,6 @@ typealias LinkedHashMap<K, V> = kotlin.collections.LinkedHashMap<K, V>
 typealias HashSet<E> = kotlin.collections.HashSet<E>
 typealias LinkedHashSet<E> = kotlin.collections.LinkedHashSet<E>
 
-@JsFun("() => (navigator.language || 'en-US')")
-private external fun browserLanguage(): String
 
 class Locale(val language: String, val country: String = "", val variant: String = "") {
     fun getLanguage(): String = language
@@ -31,13 +29,11 @@ class Locale(val language: String, val country: String = "", val variant: String
         val UK = Locale("en", "GB")
         val GERMAN = Locale("de")
         val FRENCH = Locale("fr")
-        fun getDefault(): Locale = forLanguageTag(browserLanguage())
+        fun getDefault(): Locale = forLanguageTag(com.diegonmarcos.fleet.shim.shimBrowserLanguage())
         fun forLanguageTag(tag: String): Locale = tag.split('-', '_').let { Locale(it.getOrElse(0) { "" }.lowercase(), it.getOrElse(1) { "" }.uppercase()) }
     }
 }
 
-@JsFun("() => crypto.randomUUID()")
-private external fun randomUuid(): String
 
 class UUID private constructor(private val text: String) : Comparable<UUID> {
     override fun toString(): String = text
@@ -47,7 +43,7 @@ class UUID private constructor(private val text: String) : Comparable<UUID> {
 
     companion object {
         private val SHAPE = Regex("^[0-9a-fA-F]{1,8}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,4}-[0-9a-fA-F]{1,12}$")
-        fun randomUUID(): UUID = UUID(randomUuid())
+        fun randomUUID(): UUID = UUID(com.diegonmarcos.fleet.shim.shimRandomUuid())
         fun fromString(name: String): UUID {
             require(SHAPE.matches(name)) { "Invalid UUID string: $name" }
             val p = name.split('-'); val w = intArrayOf(8, 4, 4, 4, 12)

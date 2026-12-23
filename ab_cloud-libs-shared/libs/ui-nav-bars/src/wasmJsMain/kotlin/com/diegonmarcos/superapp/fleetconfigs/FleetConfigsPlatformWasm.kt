@@ -137,7 +137,8 @@ internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
 internal fun platformAppIcon(): ImageBitmap? = null
 
 /** The page's own title (the generated host's index.html names the app). */
-internal fun platformAppLabel(ctx: Context): String = document.title
+// #2216 the APK's own label (manifest application android:label), which the generated host installs; the page title only without one
+internal fun platformAppLabel(ctx: Context): String = com.diegonmarcos.fleet.shim.ShimHost.appLabel.ifEmpty { document.title }
 
 /** A page is not installed: no install time. */
 internal fun platformInstalledAt(ctx: Context): String? = null

@@ -1,0 +1,36 @@
+// #2216 G3/G4 the Android half of the runtime parity job (_ship-wasm.yml, job parity_android), applied with `--init-script` to the app's OWN Gradle
+// root so the APK build files are never edited: adds the generated FleetParityTest (cloud-android-web-parity-run.py android) to :app's unit tests,
+// with the Robolectric / Roborazzi / Compose ui-test versions of the shared-lib screenshot baseline (ab_cloud-libs-shared/ui-baseline/shots), and
+// passes the fixture and the output directory. Only the parity job uses it; the APK ship never does.
+def genDir = System.getenv('FLEET_PARITY_TEST_SRC') ?: { throw new GradleException('FLEET_PARITY_TEST_SRC is not set') }()
+def outDir = System.getenv('FLEET_PARITY_OUT') ?: { throw new GradleException('FLEET_PARITY_OUT is not set') }()
+def fixture = System.getenv('FLEET_PARITY_FIXTURE') ?: { throw new GradleException('FLEET_PARITY_FIXTURE is not set') }()
+
+allprojects { p ->
+    if (p.path != ':app') return
+    p.plugins.withId('com.android.application') {
+        p.android.sourceSets.test.java.srcDir(genDir)
+        p.android.testOptions.unitTests.includeAndroidResources = true
+        p.android.testOptions.unitTests.all { t ->
+            t.systemProperty 'fleet.parity.out', outDir
+            t.systemProperty 'fleet.parity.fixture', fixture
+            t.systemProperty 'roborazzi.test.record', 'true'
+            t.systemProperty 'robolectric.graphicsMode', 'NATIVE'
+            // #2050 Robolectric fetches android-all itself; the fleet asks Google's Maven Central mirror (cloud-android-maven-mirror-guard.py)
+            t.systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
+            t.systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+            t.maxHeapSize = '3g'
+            t.testLogging { events 'failed', 'standardOut'; exceptionFormat 'full' }
+        }
+        p.dependencies {
+            testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+            testImplementation 'androidx.compose.ui:ui-test-junit4'
+            testImplementation 'androidx.compose.ui:ui-test-manifest'
+            debugImplementation 'androidx.compose.ui:ui-test-manifest'
+            testImplementation 'junit:junit:4.13.2'
+            testImplementation 'org.robolectric:robolectric:4.16.1'
+            testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.43.0'
+            testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.43.0'
+        }
+    }
+}
