@@ -87,4 +87,20 @@ mutant 3 's|Os.chmod(tmp.getAbsolutePath(), 0600);||' A2
 mutant 3 's|Logger.logInfo(LOG_TAG, "Wrote the agent credentials to " + file);|Logger.logInfo(LOG_TAG, "Wrote " + body);|' A4
 mutant 4 's|AgentAuth.provision(this);||' A5
 
+# #2217 A5 (Fable decision (a)) the c3-gateway profile is OPT-IN: login-init.sh (the default path every session runs) never
+# sources it, and AgentAuth never writes a gateway variable into the agent-auth env file it does source.
+G1() {  # $1 = login-init.sh, $2 = AgentAuth.java; prints violations
+    if grep -nE 'c3-gateway|CLOUD_C3ML|gateway_profile|OPENAI_CUSTOM_HEADERS|HERMES_HOME' "$1"; then echo "G1 login-init.sh reaches the opt-in c3-gateway profile: the default path changed"; fi
+    if ! grep -q 'static String gatewayProfile(' "$2" || ! grep -q 'BuildConfig.CLOUD_C3ML_PROFILE' "$2"; then echo "G2 AgentAuth does not write the opt-in profile to its own file"; fi
+    if sed -n '/static String render(/,/^    }/p' "$2" | grep -qE 'OPENAI_|GOOSE_|HERMES_|C3ML'; then echo "G3 the sourced env file's render names a gateway variable"; fi
+}
+LI="$DIR/../ab_cloud-terminal-store/login-init.sh"; AA="$J/cloud/AgentAuth.java"
+[ -f "$LI" ] || { echo "FAIL missing $LI"; exit 1; }
+g="$(G1 "$LI" "$AA")"
+if [ -z "$g" ]; then echo "ok   the c3-gateway profile is opt-in: login-init.sh never sources it ($(basename "$DIR"))"
+else echo "$g" | sed 's/^/FAIL /'; fails=$((fails + 1)); fi
+cp "$LI" "$T/li"; printf '. "${HOME:-/root}/.config/cloud-agent-auth/c3-gateway.sh"  # c3-gateway\n' >> "$T/li"
+if G1 "$T/li" "$AA" | grep -q '^G1 '; then echo "ok   mutation caught by G1: login-init.sh sources the profile"
+else echo "FAIL MUTATION SURVIVED (G1 silent): login-init.sh sources the profile"; fails=$((fails + 1)); fi
+
 [ "$fails" -eq 0 ] || { echo "$fails assertion(s) failed"; exit 1; }

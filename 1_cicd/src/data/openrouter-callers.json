@@ -560,9 +560,15 @@
    "path": "ac_cloud-nix-on-droid/app/src/main/java/com/termux/cloud/AgentAuth.java",
    "class": "key",
    "app": "Cloud Nix-on-Droid",
-   "transport": "exports OPENROUTER_API_KEY to goose and hermes",
+   "transport": "exports OPENROUTER_API_KEY to goose and hermes (the default, sourced by login-init.sh); beside it the OPT-IN c3-gateway profile (goose OPENAI_HOST + OPENAI_CUSTOM_HEADERS x-c3-service, hermes generated config.yaml custom provider with extra_headers), never sourced by default",
    "key_source": "the terminal agent-auth store (imported from Account)",
-   "switch": "A5 last: export the gateway base URL once each CLI honours it"
+   "switch": "A5 done as Fable decision (a): opt-in gateway profile beside the key; the default (the key) stays until A7"
+  },
+  {
+   "path": "ac_cloud-nix-on-droid/app/src/test/java/com/termux/cloud/AgentAuthGatewayTest.java",
+   "class": "reference",
+   "app": "ac_cloud-nix-on-droid",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
    "path": "ac_cloud-nix-on-droid/test/test-terminal-debug-api.sh",
@@ -677,9 +683,15 @@
    "path": "ac_cloud-termux/app/src/main/java/com/termux/cloud/AgentAuth.java",
    "class": "key",
    "app": "Cloud Termux",
-   "transport": "exports OPENROUTER_API_KEY to goose and hermes",
+   "transport": "exports OPENROUTER_API_KEY to goose and hermes (the default, sourced by login-init.sh); beside it the OPT-IN c3-gateway profile (goose OPENAI_HOST + OPENAI_CUSTOM_HEADERS x-c3-service, hermes generated config.yaml custom provider with extra_headers), never sourced by default",
    "key_source": "the terminal agent-auth store (imported from Account)",
-   "switch": "A5 last: export the gateway base URL once each CLI honours it"
+   "switch": "A5 done as Fable decision (a): opt-in gateway profile beside the key; the default (the key) stays until A7"
+  },
+  {
+   "path": "ac_cloud-termux/app/src/test/java/com/termux/cloud/AgentAuthGatewayTest.java",
+   "class": "reference",
+   "app": "ac_cloud-termux",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
    "path": "ac_cloud-termux/rootfs/verify-rootfs.sh",

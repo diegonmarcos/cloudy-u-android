@@ -75,6 +75,15 @@
     "_doc": "#790 where a login finds the agent CLIs' credentials. Both terminals keep them in their libs:core fleet-config.json store `agent-auth` (class secret), which Configs ▸ Account imports from the declared profile over the #783 FleetConfig contract -- so a fresh install, a re-unpack or a new phone is logged in without /login. The app (AgentAuth.java in each terminal) writes that store, on every start, to THIS file under $HOME, mode 0600 in a 0700 dir, one `export NAME='value'` per key (the store's keys ARE the variable names: CLAUDE_CODE_OAUTH_TOKEN for claude, OPENROUTER_API_KEY for goose and hermes), and deletes it when the store is empty. login-init.sh sources it, so every session -- typed, RUN_COMMAND or /api/terminal/exec -- starts with them in its environment, and no secret sits in a file the user edits, in the rootfs, or in a log. Relative to $HOME, which both terminals keep outside the tree an update replaces (termux binds it as /root).",
     "env_file": ".config/cloud-agent-auth/env"
   },
+  "gateway_profile": {
+    "_doc": "#2217 A5 (Termux and Nix-on-Droid; Fable decision (a), 2026-12-23) an OPT-IN profile that points the agent CLIs at the C3 ML Routing gateway instead of their own OpenRouter key. AgentAuth (byte-identical in both terminals) writes, on every start, `profile_file` (under $HOME): GOOSE_PROVIDER=openai, OPENAI_HOST = the gateway's mesh base (fleet-urls.gradle fleetMeshUrl('c3-ml-routing-api'), never a literal), OPENAI_BASE_PATH, OPENAI_CUSTOM_HEADERS=x-c3-service=<this terminal's service> (goose 1.44.0 honours all three; verified against a local listener 2026-12-23), and HERMES_HOME = `hermes_home`, where it also writes a GENERATED config.yaml whose custom provider c3-gateway is the gateway with extra_headers x-c3-service (hermes-agent 0.19.0 takes headers only from config). login-init.sh does NOT source it: the default stays byte-identical to today (OPENROUTER_API_KEY from agent_auth.env_file) until A7. A session opts in with `. ~/<profile_file>`. The service ids are declared in cloudy-u-containers infra-ai_c3-ml-routing-api/build.json runtime.gateway.services (pii reversible, media block). No secret is written: the gateway is keyless on the mesh; OPENAI_API_KEY in the profile is a placeholder goose requires.",
+    "profile_file": ".config/cloud-agent-auth/c3-gateway.sh",
+    "hermes_home": ".config/cloud-agent-auth/hermes-c3-gateway",
+    "services": {
+      "ac_cloud-termux": "termux-agents",
+      "ac_cloud-nix-on-droid": "nix-agents"
+    }
+  },
   "terminals": {
     "nix": {
       "_doc": "ac_cloud-nix-on-droid. The package layer IS a nix profile, so targets are a fixed prefix under it (never a /nix/store hash: every hash moves with the nixpkgs pin, which is how a literal rots into a dangling link silently) and updates/package-generation rollback are delegated to nix itself.",

@@ -2,6 +2,9 @@ plugins {
     id "com.android.application"
 }
 
+// #2217 A5 the C3 ML Routing gateway's mesh base URL from the fleet declaration (fleet-urls.gradle: fleetMeshUrl): the opt-in c3-gateway profile.
+apply from: "$rootDir/../ab_cloud-libs-shared/libs/fleet-urls.gradle"
+
 // #470 — the glibc root filesystem this terminal ships (see ../rootfs/rootfs.json).
 def cloudRootfs = new groovy.json.JsonSlurper().parse(file("$projectDir/../rootfs/rootfs.json"))
 // #741 the shell's DNS bridge: its port and its one source, both libs/sysdns's (rootfs.json::dns_bridge).
@@ -137,6 +140,17 @@ android {
         // #790 the file AgentAuth writes the agent CLIs' credentials to and login-init.sh sources:
         // ab_cloud-terminal-store/store.json::agent_auth.env_file, the one declaration both read.
         buildConfigField "String", "CLOUD_AGENT_AUTH_ENV", "\"${new groovy.json.JsonSlurper().parse(file("$projectDir/../../ab_cloud-terminal-store/store.json")).agent_auth.env_file}\""
+        // #2217 A5 (Fable decision (a)) the OPT-IN c3-gateway profile AgentAuth writes beside the env file (login-init.sh never
+        // sources it): store.json::gateway_profile names the files and this terminal's gateway service; the gateway's mesh base
+        // comes from the fleet declaration (fleet-urls.gradle fleetMeshUrl), never a literal.
+        def cloudGatewayProfile = new groovy.json.JsonSlurper().parse(file("$projectDir/../../ab_cloud-terminal-store/store.json")).gateway_profile
+        def cloudGatewayService = cloudGatewayProfile.services[projectDir.parentFile.name]
+        if (!cloudGatewayService)
+            throw new GradleException("ab_cloud-terminal-store/store.json gateway_profile.services declares no service for " + projectDir.parentFile.name)
+        buildConfigField "String", "CLOUD_C3ML_URL", "\"${fleetMeshUrl('c3-ml-routing-api')}\""
+        buildConfigField "String", "CLOUD_C3ML_SERVICE", "\"${cloudGatewayService}\""
+        buildConfigField "String", "CLOUD_C3ML_PROFILE", "\"${cloudGatewayProfile.profile_file}\""
+        buildConfigField "String", "CLOUD_C3ML_HERMES_HOME", "\"${cloudGatewayProfile.hermes_home}\""
 
         // #787 the session wake lock: build.json::wake_lock, the one declaration (ON by default).
         buildConfigField "boolean", "CLOUD_WAKE_LOCK_DEFAULT_ON", "${cloudWakeLock().default_on}"
