@@ -24,7 +24,7 @@ runs:
       run: |
         set -eu
         d="1_cicd/src/data/lint-compile.json"
-        g() { jq -r --arg a "${{ inputs.app }}" "(.compile.android[\$a] // .compile.proving[\$a] // {}).env // {} | $1" "$d"; }
+        g() { jq -r --arg a "${{ inputs.app }}" "(.compile.android[\$a] // .compile.proving[\$a] // .lintlibs.roots[\$a] // {}).env // {} | $1" "$d"; }
         {
           { echo "java<<JAVAEOF"; g '.java // "17"'; echo "JAVAEOF"; } >> "$GITHUB_OUTPUT"
           echo "gradle=$(g '.gradle // "8.10.2"')"

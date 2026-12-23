@@ -389,6 +389,27 @@
  },
  "lintlibs": {
   "_doc": "#2208 P1c: Android Lint of the SHARED LIBS (ab_cloud-libs-shared/libs), which no ship gates (an app's lintDebug reads their models only). batches: named groups, each {root: an app whose module graph includes the libs, libs: [...]} run by lint-libs-gen.yml (baselines + ceilings) and lint-libs-check.yml (daily), each inside the 8-minute cap. Baselines 1_cicd/src/data/lint-baselines/libs/<lib>.xml, ceilings 1_cicd/src/data/lint-libs-ceiling.json, both shrink-only.",
+  "roots": {
+   "_doc": "toolchain of a batch root that is not a compile.android app (read by android-compile-env): the pins of that graph's ship (ship-cloud-libs, ship-cloud-keyboard-libs, ship-cloud-superapp)",
+   "ab_cloud-libs-shared/lib-apks": {
+    "env": {
+     "gradle": "8.14",
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125"
+    }
+   },
+   "ab_cloud-libs-shared/keyboard-engines": {
+    "env": {
+     "gradle": "8.14",
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;28.0.13004108 ndk;26.1.10909125"
+    }
+   },
+   "aa_cloud-superapp": {
+    "env": {
+     "gradle": "8.14",
+     "sdk": "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools cmake;3.22.1 ndk;28.0.13004108 ndk;26.1.10909125"
+    }
+   }
+  },
   "batches": {
    "core1": {
     "root": "ac_cloud-tasks",
@@ -431,6 +452,225 @@
      "repo-workspace",
      "ai",
      "model-catalogue"
+    ]
+   },
+   "apks1": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "account-ui",
+     "adb-grants",
+     "adb-readiness",
+     "analytics-sink",
+     "apify",
+     "appstore",
+     "auth",
+     "autofill",
+     "bluetooth"
+    ]
+   },
+   "apks2": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "browser-core-rs",
+     "cal",
+     "calc",
+     "canvas-core",
+     "cymatics",
+     "datamanager",
+     "decisions-engine",
+     "feed",
+     "fleet-data-provider"
+    ]
+   },
+   "apks3": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "fleetconfig",
+     "gh",
+     "git-sync",
+     "git-ui",
+     "headless-browser",
+     "json-viewer",
+     "location-client",
+     "log-export",
+     "mail"
+    ]
+   },
+   "apks4": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "media",
+     "media-convert-audio",
+     "ml-l-image",
+     "ml-l-image-mlkit",
+     "ml-l-image-ocr",
+     "ml-l-sound",
+     "ml-l-sound-yamnet",
+     "mounts",
+     "mounts-engine"
+    ]
+   },
+   "apks5": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "net",
+     "net-wg",
+     "news",
+     "ops",
+     "ops-engine",
+     "pdf",
+     "rclone",
+     "rclone-engine",
+     "shared-store"
+    ]
+   },
+   "apks6": {
+    "root": "ab_cloud-libs-shared/lib-apks",
+    "libs": [
+     "shell-broker",
+     "shell-client",
+     "shizuku-adb-debug-tools",
+     "sysdns",
+     "text-tools",
+     "translate",
+     "usb-drive",
+     "voice"
+    ]
+   },
+   "drive": {
+    "root": "ac_cloud-drive",
+    "libs": [
+     "disk",
+     "drive-core-rs",
+     "editor-core",
+     "file-editor",
+     "local-serve",
+     "media-viewer",
+     "ocr",
+     "odf"
+    ]
+   },
+   "me": {
+    "root": "ac_cloud-me",
+    "libs": [
+     "account",
+     "fin",
+     "fleet-data-ui",
+     "health",
+     "json-canvas",
+     "proj-home"
+    ]
+   },
+   "cad": {
+    "root": "ad_Hardtech-CAD",
+    "libs": [
+     "cad-3dm",
+     "cad-brep",
+     "cad-core",
+     "cad-dxf",
+     "cad-ifc",
+     "cad-mesh",
+     "cgc-3d"
+    ]
+   },
+   "calc": {
+    "root": "ac_cloud-calc",
+    "libs": [
+     "light",
+     "nfc",
+     "tile-grid",
+     "wifi"
+    ]
+   },
+   "keyboard": {
+    "root": "ac_cloud-keyboard",
+    "libs": [
+     "keyboard",
+     "writer-ui"
+    ]
+   },
+   "keyboardlibs": {
+    "root": "ab_cloud-libs-shared/keyboard-engines",
+    "libs": [
+     "ml-l-text-mlkit",
+     "ml-l-voice-vosk"
+    ]
+   },
+   "canvas": {
+    "root": "ac_cloud-canvas",
+    "libs": [
+     "canvas-draw",
+     "canvas-painter",
+     "canvas-play"
+    ]
+   },
+   "browser": {
+    "root": "ac_cloud-browser",
+    "libs": [
+     "browser"
+    ]
+   },
+   "superapp": {
+    "root": "aa_cloud-superapp",
+    "libs": [
+     "adb-shell-core",
+     "battery",
+     "chat",
+     "firewall",
+     "kde-connect",
+     "launcher-apptabs",
+     "launcher-onehand",
+     "launcher-zoomies",
+     "search",
+     "webserver"
+    ]
+   },
+   "superintel": {
+    "root": "ac_cloud-superintel",
+    "libs": [
+     "ai-engine"
+    ]
+   },
+   "contacts": {
+    "root": "ac_cloud-contacts",
+    "libs": [
+     "contacts"
+    ]
+   },
+   "wiki": {
+    "root": "ac_cloud-wiki",
+    "libs": [
+     "graph-view"
+    ]
+   },
+   "nav": {
+    "root": "ac_cloud-nav",
+    "libs": [
+     "maps"
+    ]
+   },
+   "store": {
+    "root": "ac_cloud-store",
+    "libs": [
+     "torrent"
+    ]
+   },
+   "wallet": {
+    "root": "ac_cloud-wallet",
+    "libs": [
+     "wallet"
+    ]
+   },
+   "watchdog": {
+    "root": "ac_c3-watchdog",
+    "libs": [
+     "watchdog"
+    ]
+   },
+   "c3": {
+    "root": "ac_cloud-c3",
+    "libs": [
+     "health-core-rs"
     ]
    }
   }
