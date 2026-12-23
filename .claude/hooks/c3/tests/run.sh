@@ -101,4 +101,5 @@ printf '%s' "$o" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",(
 bash "$(dirname "$0")/memory-hooks.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/beacon-ensure.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/usage-heartbeat.sh" || fail=$((fail+1)); n=$((n+1))
+bash "$(dirname "$0")/git-sync.sh" || fail=$((fail+1)); n=$((n+1))
 echo "hook tests: $n cases, $fail failed"; [ "$fail" = 0 ]
