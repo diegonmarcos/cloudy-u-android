@@ -183,6 +183,11 @@ def wasm(root, app, web_root, receiver):
 def receive(out_dir, port, fixture_file, bundle_file):
     os.makedirs(out_dir, exist_ok=True)
     served = {"/fixture": fixture_file, "/app-bundle.json": bundle_file}
+    font = os.path.join(os.path.dirname(bundle_file), "fleet-fallback-symbols.ttf")   # the font file the page bundles, for the host's FleetFonts gate
+    if os.path.isfile(font):
+        b = os.path.join(out_dir, "..", "fallback-font.b64")
+        open(b, "w").write(base64.b64encode(open(font, "rb").read()).decode())
+        served["/fallback-font.b64"] = b
 
     class H(http.server.BaseHTTPRequestHandler):
         def cors(self):
