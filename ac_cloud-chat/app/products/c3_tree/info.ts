@@ -4,9 +4,37 @@
 // #2243 what Channel Info and the channel long-press show about a channel: its group (the tree path), its link, its
 // description and its feeds (the cloud_chat/channel_feeds preference, written by mm-provision.py). Pure.
 
-import {placeSlug, splitPreference, type ChatTree} from './tree';
+import {placeSlug, type ChatTree} from './tree';
 
 export const PREF_FEEDS = 'channel_feeds';
+
+/** A cloud_chat value the server writes: the value itself, or its head {"parts": n} and the parts <name>.1..n joined in order (the
+ *  server splits a value over its length limit). Null when absent, incomplete or an unreadable head. */
+function splitPreference(prefs: Array<{name: string; value: string}>, name: string): string | null {
+    const byName = new Map(prefs.map((p) => [p.name, p.value]));
+    const head = byName.get(name);
+    if (!head) {
+        return null;
+    }
+    let parts: unknown;
+    try {
+        parts = JSON.parse(head)?.parts;
+    } catch {
+        return null;
+    }
+    if (typeof parts !== 'number') {
+        return head;
+    }
+    const chunks: string[] = [];
+    for (let i = 1; i <= parts; i++) {
+        const c = byName.get(`${name}.${i}`);
+        if (c === undefined) {
+            return null;
+        }
+        chunks.push(c);
+    }
+    return chunks.join('');
+}
 
 /** [RSS URL 1, RSS URL 2] of a channel: its original source first, then a second subscribed feed. Empty when it has none. */
 export function channelFeeds(prefs: Array<{name: string; value: string}>, channelName: string): string[] {

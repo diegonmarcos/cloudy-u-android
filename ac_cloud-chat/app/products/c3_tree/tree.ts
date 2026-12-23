@@ -62,11 +62,11 @@ export function parseTree(text?: string | null): ChatTree | null {
     }
 }
 
-/** A cloud_chat value the server writes: the value itself, or its head {"parts": n} and the parts <name>.1..n joined in order (the
- *  server splits a value over its length limit). Null when absent, incomplete or an unreadable head. */
-export function splitPreference(prefs: Array<{name: string; value: string}>, name: string): string | null {
+/** The live tree of the cloud_chat/channel_tree preference: the value itself, or its head {"parts": n} and the parts channel_tree.1..n
+ *  joined in order (the server splits a value over its length limit). Null when absent, incomplete or not a tree. */
+export function treeFromPreferences(prefs: Array<{name: string; value: string}>): ChatTree | null {
     const byName = new Map(prefs.map((p) => [p.name, p.value]));
-    const head = byName.get(name);
+    const head = byName.get(PREF_TREE);
     if (!head) {
         return null;
     }
@@ -78,22 +78,17 @@ export function splitPreference(prefs: Array<{name: string; value: string}>, nam
         return null;
     }
     if (parts === undefined) {
-        return head;
+        return parseTree(head);
     }
     const chunks: string[] = [];
     for (let i = 1; i <= parts; i++) {
-        const c = byName.get(`${name}.${i}`);
+        const c = byName.get(`${PREF_TREE}.${i}`);
         if (c === undefined) {
             return null;
         }
         chunks.push(c);
     }
-    return chunks.join('');
-}
-
-/** The live tree of the cloud_chat/channel_tree preference; null when absent, incomplete or not a tree. */
-export function treeFromPreferences(prefs: Array<{name: string; value: string}>): ChatTree | null {
-    return parseTree(splitPreference(prefs, PREF_TREE));
+    return parseTree(chunks.join(''));
 }
 
 /** Every node as its path of nodes, depth first, in declared order. */
