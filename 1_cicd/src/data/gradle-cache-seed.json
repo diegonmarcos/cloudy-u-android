@@ -1,0 +1,12 @@
+{
+ "_doc": "#2208 cache pilot: the ONLY writer of the Gradle home caches for the piloted workflows is gradle-cache-seed.yml. roots: apps it builds (the debug assemble, the variant a push ships). readers: the workflows that restore a seed key and write nothing (each setup-gradle step carries `# cache-managed` lines, dropped from the publish identity). Parity: android-compile-env-parity P9 and P11.",
+ "roots": [
+  "ac_cloud-me",
+  "ac_cloud-superintel"
+ ],
+ "readers": {
+  "ship-cloud-me.yml": "seed-ac_cloud-me",
+  "ship-cloud-superintel.yml": "seed-ac_cloud-superintel",
+  "wasm-platform-compile.yml": "seed-wasm"
+ }
+}

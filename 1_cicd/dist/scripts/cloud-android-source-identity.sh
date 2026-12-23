@@ -510,10 +510,11 @@ _fleet_identity() {
 # #2216 S6: the same holds for the wasm job of a shared app (cloud-android-wasm-inject.py): the fenced block (`# ── WASM-MANAGED` ..
 # `# ── end WASM-MANAGED`) and the trigger lines ending in `# wasm-managed` build the wasm, not the APK, so they are dropped the same way (and the
 # trigger lines are not read as identity paths above).
+# #2208 cache: lines ending in `# cache-managed` say which Gradle cache a ship restores and that it writes none; no byte of the APK.
 _lint_neutral() {
     case "$1" in *.yml) ;; *) printf '%s' "$2"; return 0 ;; esac
     _t="$(git -C "$ROOT" show "HEAD:$1" 2>/dev/null || true)"
-    case "$_t" in *"# ── LINT-MANAGED"*|*"# ── WASM-MANAGED"*|*"# wasm-managed"*|*"# claude-excl"*) ;; *) printf '%s' "$2"; return 0 ;; esac
+    case "$_t" in *"# ── LINT-MANAGED"*|*"# ── WASM-MANAGED"*|*"# wasm-managed"*|*"# claude-excl"*|*"# cache-managed"*) ;; *) printf '%s' "$2"; return 0 ;; esac
     git -C "$ROOT" show "HEAD:$1" | awk '
         /# ── LINT-MANAGED/     { skip = 1 }
         /# ── WASM-MANAGED/     { skip = 2 }
@@ -522,6 +523,7 @@ _lint_neutral() {
         /# lint-managed[[:space:]]*$/ { next }
         /# wasm-managed[[:space:]]*$/ { next }
         /# claude-excl[[:space:]]*$/ { next }
+        /# cache-managed[[:space:]]*$/ { next }
         { print }' | git -C "$ROOT" hash-object --stdin
 }
 

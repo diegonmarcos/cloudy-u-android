@@ -14,6 +14,10 @@ inputs:
   app:
     description: the app directory (key of compile.android in lint-compile.json)
     required: true
+  seed:
+    description: "'true' only in gradle-cache-seed.yml: this run WRITES the Gradle home caches, under the key seed-<app> its ship restores"
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -59,10 +63,10 @@ runs:
     - name: Set up Gradle (cached, read-only)
       uses: gradle/actions/setup-gradle@v6
       env:
-        GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build_and_publish
+        GRADLE_BUILD_ACTION_CACHE_KEY_JOB: ${{ inputs.seed == 'true' && format('seed-{0}', inputs.app) || 'build_and_publish' }}
       with:
         gradle-version: ${{ steps.cfg.outputs.gradle }}
-        cache-read-only: true
+        cache-read-only: ${{ inputs.seed != 'true' }}
     - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
       uses: ./.github/actions/gradle-cache-hygiene
     - name: Dependency resolution retries with backoff (Maven Central 429 when many jobs resolve at once)

@@ -309,8 +309,11 @@ jobs:
         # cache and the build cache were all discarded every run — org.gradle.caching
         # was on and had nowhere to persist, and every build ran fully cold.
         uses: gradle/actions/setup-gradle@v6
+        env:  # cache-managed
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: seed-ac_cloud-me  # cache-managed
         with:
           gradle-version: "8.10.2"
+          cache-read-only: true  # cache-managed
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)

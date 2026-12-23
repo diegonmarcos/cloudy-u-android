@@ -151,7 +151,7 @@ def writes(where, steps):
     for s in steps:
         u, w = s.get("uses", ""), s.get("with") or {}
         if u.startswith("actions/setup-java@") and "cache" in w: yield "%s: setup-java cache saves the Gradle home" % where
-        if u.startswith("gradle/actions/setup-gradle@") and w.get("cache-read-only") is not True: yield "%s: setup-gradle without cache-read-only: true" % where
+        if u.startswith("gradle/actions/setup-gradle@") and w.get("cache-read-only") not in (True, "${{ inputs.seed != 'true' }}"): yield "%s: setup-gradle without cache-read-only: true" % where
         if (u.startswith("actions/cache@") or u.startswith("actions/cache/save@")) and ".gradle" in str(w): yield "%s: saves ~/.gradle" % where
 bad = list(writes("android-compile-env", yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))["runs"]["steps"]))
 for f in glob.glob(S + "/cicd/*.yml"):
@@ -160,6 +160,38 @@ for f in glob.glob(S + "/cicd/*.yml"):
         steps = job.get("steps") or []
         if j.startswith("lint") or n.startswith(("lint-", "prebuild-")) or any(s.get("uses") == "./.github/actions/android-compile-env" for s in steps):
             bad += writes("%s %s" % (n, j), steps)
+# the action writes only when a caller passes seed: off by default, and only the seed workflow may pass it
+act = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))
+if str(act["inputs"].get("seed", {}).get("default")) != "false": bad.append("the env action's seed input does not default to false")
+for f in glob.glob(S + "/cicd/*.yml"):
+    for j, job in (yaml.safe_load(open(f)).get("jobs") or {}).items():
+        for s in job.get("steps") or []:
+            if s.get("uses") == "./.github/actions/android-compile-env" and "seed" in (s.get("with") or {}) and f.split("/")[-1] != "gradle-cache-seed.yml":
+                bad.append("%s %s: only gradle-cache-seed.yml may seed" % (f.split("/")[-1], j))
+for b in bad: print("       " + b)
+sys.exit(1 if bad else 0)
+PY
+
+python3 - "$S" <<'PY' && ok "P11 every declared cache reader writes no Gradle home cache and restores a key the seed writes" || fail "P11 a cache reader writes, or restores a key nothing seeds"
+import json, sys, yaml
+S = sys.argv[1]
+d = json.load(open(S + "/data/gradle-cache-seed.json"))
+seed = yaml.safe_load(open(S + "/cicd/gradle-cache-seed.yml"))["jobs"]
+bad = []
+if sorted(seed["apps"]["strategy"]["matrix"]["app"]) != sorted(d["roots"]): bad.append("the seed matrix differs from roots")
+written = {"seed-" + a for a in d["roots"]} | {(s.get("env") or {}).get("GRADLE_BUILD_ACTION_CACHE_KEY_JOB") for s in seed["wasm"]["steps"]}
+for wf, key in d["readers"].items():
+    n = 0
+    for j, job in yaml.safe_load(open(S + "/cicd/" + wf))["jobs"].items():
+        if j.startswith("lint"): continue
+        for s in job.get("steps") or []:
+            if not s.get("uses", "").startswith("gradle/actions/setup-gradle@"): continue
+            n += 1
+            if (s.get("with") or {}).get("cache-read-only") is not True: bad.append("%s %s: a setup-gradle step writes" % (wf, j))
+            k = (s.get("env") or {}).get("GRADLE_BUILD_ACTION_CACHE_KEY_JOB")
+            if j != "ui-baseline" and k != key: bad.append("%s %s: restores %s, declared %s" % (wf, j, k, key))
+    if not n: bad.append("%s: no setup-gradle step" % wf)
+    if key not in written: bad.append("%s: %s is seeded by nothing" % (wf, key))
 for b in bad: print("       " + b)
 sys.exit(1 if bad else 0)
 PY

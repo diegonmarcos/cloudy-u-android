@@ -77,6 +77,10 @@ jobs:
           java-version: "17"
       - name: Set up Gradle (cached)
         uses: gradle/actions/setup-gradle@v6
+        env:  # cache-managed
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: seed-wasm  # cache-managed
+        with:  # cache-managed
+          cache-read-only: true  # cache-managed
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
@@ -181,7 +185,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.11.1' }
+        env:  # cache-managed
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: seed-wasm  # cache-managed
+        with: { gradle-version: '8.11.1', cache-read-only: true }
       # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
       # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
