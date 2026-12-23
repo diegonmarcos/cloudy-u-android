@@ -626,6 +626,12 @@
               "url": "https://archive.org/details/worms_team17",
               "icon": "device-gamepad.svg",
               "item": 3
+            },
+            {
+              "label": "Prakriti",
+              "url": "https://diegonmarcos.github.io/pakriti/",
+              "icon": "world-longitude.svg",
+              "item": 4
             }
           ],
           "group": 4

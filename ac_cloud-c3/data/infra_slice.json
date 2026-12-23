@@ -4,8 +4,8 @@
   "source": "cloud-infra 1_cloud-configs/dist/_cloud-data-consolidated.json",
   "note": "peer/secret NAMES only - no key or password value is ever carried",
   "upstream": {
-   "cloudy-t-infra": "3425d490a3b6a162a641ac9fb4946b8a2d33ae58",
-   "cloudy-u-containers": "e823edfe1046ab263b01498740062203490c4509"
+   "cloudy-t-infra": "20fd988d4853d3441f0d3e8031fb42fcbc872479",
+   "cloudy-u-containers": "9c4ada8e7bc4fcd9dfcc163a21f58f1cdc209105"
   }
  },
  "tools": {
