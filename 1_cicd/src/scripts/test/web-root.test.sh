@@ -73,5 +73,12 @@ refused "an @color reference to nothing" "@color/missing"
 stage; sed -i 's|resValue "string", "fixture_literal", "From gradle"|resValue "string", "fixture_literal", someGroovy()|' "$T/t/$FIX/app/build.gradle"
 refused "a resValue the generator cannot evaluate" "resValue fixture_literal"
 
+# #2216 the title names the app as the phone does: the manifest's application label, resolved from the app's res/
+MF="$FIX/app/src/main/AndroidManifest.xml"
+stage; printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Fixture App"/></manifest>\n' > "$T/t/$MF"
+render && grep -q 'ShimHost.appLabel = "Fixture App"' "$T/out/src/generated/kotlin/GeneratedBuildConfig.kt" && ok "the manifest label reaches the page (ShimHost.appLabel)" || { no "manifest label"; cat "$T/log"; }
+stage; printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="@string/no_such_label"/></manifest>\n' > "$T/t/$MF"
+refused "a manifest label naming no string" "names no string"
+
 echo "web-root generator: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

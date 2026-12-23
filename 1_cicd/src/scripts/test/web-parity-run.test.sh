@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # web-parity-run.test (#2216 G1 G3 G4): the runtime parity comparison (cloud-android-web-parity-run.py compare) is green on two equal halves and red,
 # naming the rule, on each way the wasm can stop being the same app as the APK; the declared differences pass only when they are real.
-# Needs numpy and Pillow (the parity job installs the same pins).
+# Needs numpy and Pillow (the parity job installs the same pins: numpy 2.5.5, Pillow 12.3.0, wheels only).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 RUN="$ROOT/1_cicd/src/scripts/cloud-android-web-parity-run.py"

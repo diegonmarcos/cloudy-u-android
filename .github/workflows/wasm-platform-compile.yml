@@ -68,7 +68,7 @@ jobs:
       - name: The runtime parity comparison (G1 G3 G4) fails on each way the wasm stops being the same app, declared differences only when real
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet numpy==2.2.1 pillow==11.1.0
+          python3 -m pip install --quiet --only-binary=:all: numpy==2.5.5 pillow==12.3.0
           bash 1_cicd/src/scripts/test/web-parity-run.test.sh
       - name: Set up JDK 17
         uses: actions/setup-java@v4

@@ -62,6 +62,7 @@ jobs:
   # <asset>.source sidecar on the release, exactly as the APK gate does it. A probe never skips.
   gate:
     name: "Publish gate: is the wasm source unchanged since the release (${{ inputs.app_name }})"
+    needs: [lint_parity]   # the static parity is the gating lint of everything below (lint-coverage-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -337,7 +338,7 @@ jobs:
       - name: "G1 G3 G4: every page resolved on both, equal semantics, pictures within 2% (declared differences checked as such)"
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet numpy==2.2.1 pillow==11.1.0
+          python3 -m pip install --quiet --only-binary=:all: numpy==2.5.5 pillow==12.3.0
           python3 1_cicd/src/scripts/cloud-android-web-parity-run.py compare "$APP_DIR" "$RUNNER_TEMP/parity-android" "$RUNNER_TEMP/parity-wasm" "$RUNNER_TEMP/parity-report"
       - name: Both picture sets, the diffs and the report (one artifact per run)
         if: always()
