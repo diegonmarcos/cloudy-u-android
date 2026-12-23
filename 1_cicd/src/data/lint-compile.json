@@ -295,14 +295,40 @@
     "task": ":app:compileDebugKotlin"
    }
   },
-  "proving": {}
+  "proving": {
+   "ac_cloud-media-center": {
+    "dir": "src-tauri/gen/android",
+    "wrapper": true,
+    "env": {
+     "java": "17",
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android"
+     ],
+     "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
+    },
+    "prepare": [
+     "b=build.json; a=\"$(jq -r .toolchain.tauri_cli.asset $b)\"; v=\"$(jq -r .toolchain.tauri_cli.version $b)\"; u=\"$(jq -r .toolchain.tauri_cli.url $b | sed \"s|{version}|$v|; s|{asset}|$a|\")\"; curl -fsSL -o \"$RUNNER_TEMP/$a\" \"$u\" && echo \"$(jq -r .toolchain.tauri_cli.sha256 $b)  $RUNNER_TEMP/$a\" | sha256sum -c - && tar -C \"$HOME/.cargo/bin\" -xzf \"$RUNNER_TEMP/$a\" cargo-tauri",
+     "t=$(date +%s); cd src-tauri && NDK_HOME=\"$ANDROID_NDK_HOME\" cargo tauri android build --debug --apk --ci --target aarch64 && echo \"tauri android build: $(( $(date +%s) - t )) s\""
+    ],
+    "task": ":app:compileUniversalDebugKotlin",
+    "prep_cache": {
+     "paths": [
+      "src-tauri/target"
+     ],
+     "files": [
+      "src-tauri/Cargo.lock"
+     ],
+     "skip_prepare": false
+    }
+   }
+  }
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
   "ac_cloud-matrix": 15,
   "ac_cloud-chat": 15,
-  "ac_cloud-notes": 10,
-  "ac_cloud-office": 10
+  "ac_cloud-notes": 10
  },
  "compile_pending": {
   "android": [
@@ -366,24 +392,38 @@
   ]
  },
  "compile_timeout_review": {
-  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored. Removed so far: ac_cloud-code (runs 412 s, 355 s, 249 s, checks 51194639716, 51207456927 and 51212063451; the prepared-tree cache and the dependency retries made it fit the 8-minute cap).",
+  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored. Removed so far: ac_cloud-code (runs 412 s, 355 s, 249 s, checks 51194639716, 51207456927 and 51212063451; the prepared-tree cache and the dependency retries made it fit the 8-minute cap). Removed 2026-12-23: ac_cloud-office (runs 273 s, 292 s, 333 s, checks 51207456927, 51212063451 and 51217558709).",
   "ac_cloud-chat": {
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
    "warm_seconds": [
-    444
+    444,
+    506,
+    580
    ],
    "ceiling_minutes": 15
   },
   "ac_cloud-notes": {
    "why": "Yarn monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
    "ceiling_minutes": 10,
-   "warm_seconds": []
+   "warm_seconds": [
+    462,
+    403,
+    409,
+    434,
+    458,
+    335,
+    351
+   ]
   },
   "ac_cloud-office": {
    "why": "LibreOffice Online fork: the pinned upstream .git is seeded once by office-clone-seed.yml (ten-minute fetch, outside the gate); the compile then restores it by revision and fails with 'seed the cache' when it is missing. Override probe at 15 minutes (Fable/coordinator 2026-12-22); promote only if it fits. The seeded cache was evicted within 30 minutes (check run 51188985971: 'seed the cache', the gate message works) and the cold fetch is only about 2m41 (seed run 51184463946), so the cache is opportunistic (require=false) and the cold fetch must fit",
    "ceiling_minutes": 10,
    "warm_seconds": [
-    487
+    487,
+    273,
+    292,
+    333,
+    289
    ]
   }
  },
