@@ -10,8 +10,9 @@ Both sides dump the semantics with the ONE shared dumper (libs:platform ParitySe
   G1  every declared leaf page is resolved by the router: the dump of page P carries exactly one page mark (Modifier.fleetPage), equal to P, on
       both targets, and both targets produced every page
   G3  the two semantics dumps of every page are EQUAL, line for line, after the declared differences only
-  G4  the two pictures differ in at most 2% of the pixels (a pixel counts as changed when no pixel of the other picture within one pixel of it is
-      within 24 of it on every channel: anti-aliasing and the two rasterisers' text are tolerated, layout and colour drift are not)
+  G4  the two pictures differ in at most 2% of the pixels (a pixel counts as changed when no pixel of the other picture within 0.8 dp of it is
+      within 24 of it on every channel: anti-aliasing and the two rasterisers' sub-pixel glyph placement are tolerated, layout and colour drift
+      are not), and no 3 dp x 3 dp area is 75% changed or more (one wrong glyph or element, e.g. a missing-glyph box)
 Declared differences (build.json::web), each checked AS such, never silently ignored:
   unavailable    [{page, seam, reason}]  the browser draws KitUnavailable (tag platform_unavailable) with the reason and the APK draws the real page:
                  the page is held to G1, and to "browser shows the pane with that reason, APK does not"; G3/G4 do not apply to it. A pane on a page
@@ -38,7 +39,17 @@ PKG_DIR = "com/diegonmarcos/fleet/parity/generated"
 WIDTH_DP, HEIGHT_DP, DENSITY = 412, 915, 2.625
 WIDTH_PX, HEIGHT_PX = round(WIDTH_DP * DENSITY), round(HEIGHT_DP * DENSITY)
 THRESHOLD = 0.02      # changed pixels at most 2% (plan 3.2 G4)
-TOLERANCE = 24        # per channel, after the one-pixel anti-alias neighbourhood
+TOLERANCE = 24        # per channel, after the anti-alias neighbourhood
+# #2216 G4 calibration (Fable decision 2026-12-23, recorded in 4___ASSETS___/2216/webapps-contract.md section 7): the anti-alias neighbourhood
+# is defined in dp, below one dp, so it scales with the density: Robolectric's and the browser's Skia advance glyphs by different sub-pixel
+# amounts, which places text 1 to 2 px apart along a line at 2.625. floor(0.8 dp x 2.625) = 2 px. A shift of a whole dp or more stays red.
+RADIUS_DP = 0.8
+RADIUS = max(1, int(RADIUS_DP * DENSITY))
+# ...and a LOCAL rule the share cannot express: one wrong glyph (the missing-glyph box G4 caught first) is far below 2% of a page, but it
+# changes nearly every pixel of a small area. Any LOCAL_DP x LOCAL_DP area with at least LOCAL_SHARE of its pixels changed is red.
+LOCAL_DP = 3
+LOCAL = max(2, round(LOCAL_DP * DENSITY))
+LOCAL_SHARE = 0.75
 SIZE_SLACK = 2        # px: the two hosts may round the window by a pixel or two
 PANE_TAG = "platform_unavailable"   # libs:platform UnavailableTags.PANE
 FORMAT_SEM = "fleet-parity-semantics/1"
@@ -243,7 +254,8 @@ def rgba_to_png(rgba_path, png_path):
 
 
 def changed_ratio(a, b, diff_png=None):
-    """G4: the share of pixels with no match within one pixel in the other picture (both directions), and the diff picture."""
+    """G4: (the share of pixels with no match within RADIUS px in the other picture, both directions; the densest LOCAL x LOCAL area's share
+    and its top-left pixel), and the diff picture."""
     import numpy as np
     from PIL import Image
     h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
@@ -251,10 +263,10 @@ def changed_ratio(a, b, diff_png=None):
     b = b[:h, :w, :3].astype(np.int16)
 
     def unmatched(x, y):
-        pad = np.pad(y, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        pad = np.pad(y, ((RADIUS, RADIUS), (RADIUS, RADIUS), (0, 0)), mode="edge")
         best = None
-        for dy in (0, 1, 2):
-            for dx in (0, 1, 2):
+        for dy in range(2 * RADIUS + 1):
+            for dx in range(2 * RADIUS + 1):
                 d = np.abs(x - pad[dy:dy + h, dx:dx + w]).max(axis=2)
                 best = d if best is None else np.minimum(best, d)
         return best > TOLERANCE
@@ -264,7 +276,11 @@ def changed_ratio(a, b, diff_png=None):
         img = (a // 3).astype(np.uint8)
         img[bad] = (255, 0, 255)
         Image.fromarray(img, "RGB").save(diff_png)
-    return float(bad.sum()) / float(h * w)
+    n = min(LOCAL, h, w)
+    c = np.pad(bad.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    win = c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
+    at = np.unravel_index(int(win.argmax()), win.shape)
+    return float(bad.sum()) / float(h * w), float(win.max()) / float(n * n), (int(at[1]), int(at[0]))
 
 
 def compare(root, app, adir, wdir, report):
@@ -352,15 +368,19 @@ def compare(root, app, adir, wdir, report):
         if abs(a.shape[0] - b.shape[0]) > SIZE_SLACK or abs(a.shape[1] - b.shape[1]) > SIZE_SLACK:
             bad.append("G4 %s/%s: the pictures are %dx%d (APK) and %dx%d (wasm): not the same viewport" % (app, p, a.shape[1], a.shape[0], b.shape[1], b.shape[0]))
             rows.append(row); continue
-        r = changed_ratio(a, b, os.path.join(report, p + ".diff.png"))
+        r, local, (lx, ly) = changed_ratio(a, b, os.path.join(report, p + ".diff.png"))
         row["changed"] = round(r * 100, 2)
+        row["local"] = round(local * 100)
         if r > THRESHOLD:
             bad.append("G4 %s/%s: %.2f%% of the pixels changed (at most %.0f%%): layout or colour drift" % (app, p, r * 100, THRESHOLD * 100))
+        if local >= LOCAL_SHARE:
+            bad.append("G4 %s/%s: a %d dp area at (%.0f, %.0f) dp is %.0f%% changed (at most %.0f%%): one glyph or element differs (a missing-glyph box, a "
+                       "misplaced icon)" % (app, p, LOCAL_DP, lx / DENSITY, ly / DENSITY, local * 100, LOCAL_SHARE * 100))
         rows.append(row)
     json.dump({"app": app, "pages": rows, "threshold_pct": THRESHOLD * 100, "violations": bad}, open(os.path.join(report, "parity.json"), "w"), indent=1)
-    lines = ["| page | semantics | changed px % | declared |", "|---|---|---|---|"]
+    lines = ["| page | semantics | changed px %% | densest %d dp area %% | declared |" % LOCAL_DP, "|---|---|---|---|---|"]
     for r in rows:
-        lines.append("| %s | %s | %s | %s |" % (r["page"], r.get("semantics", "-"), r.get("changed", "-"), r.get("declared", "")))
+        lines.append("| %s | %s | %s | %s | %s |" % (r["page"], r.get("semantics", "-"), r.get("changed", "-"), r.get("local", "-"), r.get("declared", "")))
     summary = "### #2216 runtime parity of %s (G1 G3 G4)\n\n%s\n\n%s\n" % (app, "\n".join(lines), "\n".join("- " + b for b in bad) or "all pages equal")
     open(os.path.join(report, "parity.md"), "w").write(summary)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

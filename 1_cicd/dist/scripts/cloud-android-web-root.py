@@ -740,11 +740,11 @@ object GeneratedResources : ResourceTable {
     os.makedirs(files)
     json.dump(bundle, open(os.path.join(files, "app-bundle.json"), "w"), separators=(",", ":"), sort_keys=True)
     # #2216 the fallback font the host preloads before AppRoot draws (Main.kt.in FleetFonts): the symbols Android draws through its system fallback
-    font = os.path.join(tpl, "fonts", "NotoSansSymbols2-Regular.ttf")
     if "FALLBACK_FONT" in open(os.path.join(tpl, "Main.kt.in"), encoding="utf-8").read():
-        if not os.path.isfile(font):
-            raise Refused("Main.kt.in preloads the fallback font but %s is missing" % os.path.relpath(font, root))
-        shutil.copy(font, os.path.join(files, "fleet-fallback-symbols.ttf"))
+        fonts = sorted(glob.glob(os.path.join(tpl, "fonts", "*.ttf")))
+        if len(fonts) != 1:
+            raise Refused("Main.kt.in preloads the fallback font: %s/fonts must hold exactly one .ttf (found %d)" % (TEMPLATE, len(fonts)))
+        shutil.copy(fonts[0], os.path.join(files, "fleet-fallback-symbols.ttf"))
     print("web root for %s: %d source dir(s), %d resource(s) in %d namespace(s), %d BuildConfig field(s), %d asset(s), %d document(s) -> %s" % (
         app, len(source_dirs(root, app)), sum(len(v) for v in table.values()), len(res), len(fields), len(bundle["assets"]), len(bundle["docs"]), out))
 

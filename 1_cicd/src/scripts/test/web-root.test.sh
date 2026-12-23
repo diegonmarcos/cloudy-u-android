@@ -81,9 +81,9 @@ stage; printf '<manifest xmlns:android="http://schemas.android.com/apk/res/andro
 refused "a manifest label naming no string" "names no string"
 # #2216 the host's fallback font: bundled when the host preloads it, refused when the host preloads one the template lacks
 WR=ab_cloud-libs-shared/web/web-root
-stage; echo '// FALLBACK_FONT' >> "$T/t/$WR/Main.kt.in"; rm -f "$T/t/$WR/fonts/NotoSansSymbols2-Regular.ttf"
+stage; echo '// FALLBACK_FONT' >> "$T/t/$WR/Main.kt.in"; rm -rf "$T/t/$WR/fonts"
 refused "the host preloads a fallback font the template does not carry" "fallback font"
-stage; echo '// FALLBACK_FONT' >> "$T/t/$WR/Main.kt.in"; mkdir -p "$T/t/$WR/fonts"; printf 'ttf' > "$T/t/$WR/fonts/NotoSansSymbols2-Regular.ttf"
+stage; echo '// FALLBACK_FONT' >> "$T/t/$WR/Main.kt.in"; mkdir -p "$T/t/$WR/fonts"; rm -f "$T/t/$WR/fonts/"*.ttf; printf 'ttf' > "$T/t/$WR/fonts/Fallback.ttf"
 render && [ -f "$T/out/src/generated/composeResources/files/fleet-fallback-symbols.ttf" ] && ok "the fallback font is bundled into the page's files" || { no "fallback font not bundled"; cat "$T/log"; }
 
 echo "web-root generator: $pass passed, $fail failed"
