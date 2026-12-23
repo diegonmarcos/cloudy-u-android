@@ -15,9 +15,16 @@ import java.time.ZoneOffset
  * fetched. A failed refresh never loses what is on screen: the last stored prices stay, marked stale.
  * The network and the disk are the host's ([CatalogueFetch], [CatalogueStore]): Cloud Search hands
  * it its one network door, Cloud Code its Cordova plugin's (#shared since the Cloud Code chat).
+ *
+ * #2217 A5 (catalogue readers) a host that declares the C3 ML Routing gateway hands its mesh address as
+ * [gateway]: the chat list is then read from the gateway's GET /v1/models first (its cached copy of the
+ * same list, no key; its own `local/` experts dropped), and from [Catalogue.urls] only when the gateway
+ * does not answer with at least one model. The embeddings, images and videos lists and the per-model
+ * endpoints reads stay on the public catalogue: the gateway serves no copy of them.
  */
-class ModelCatalogueRepository(
+class ModelCatalogueRepository @JvmOverloads constructor(
     private val cat: Catalogue, private val http: CatalogueFetch, private val cache: CatalogueStore,
+    private val gateway: String = "",
     private val clock: () -> Long,
 ) {
     enum class Origin { LIVE, CACHED, STALE, SNAPSHOT }
@@ -48,7 +55,7 @@ class ModelCatalogueRepository(
     fun refresh(): Priced? {
         val used = cat.sections.map { it.source }.toMutableSet()
         if (Source.IMAGES in used) used += Source.VIDEOS
-        val lists = used.mapNotNull { s -> cat.urls.list(s)?.let { u -> fetch(u)?.let { s to it } } }.toMap()
+        val lists = used.mapNotNull { s -> list(s)?.let { s to it } }.toMap()
         if (lists.isEmpty()) return null
         val tokens = lists.filterKeys { it == Source.CHAT || it == Source.EMBEDDINGS }.mapValues { (_, j) -> runCatching { OpenRouterPrices.list(j) }.getOrNull() }
         val images = lists[Source.IMAGES]?.let { runCatching { OpenRouterPrices.ids(it) }.getOrNull() }
@@ -85,9 +92,31 @@ class ModelCatalogueRepository(
 
     private fun fetch(url: String): String? = runCatching { http.get(url) }.getOrNull()
 
+    /** A section's list: the chat list from the gateway first when one is declared, else (and on any gateway miss) the public URL. */
+    private fun list(s: Source): String? {
+        if (s == Source.CHAT) gatewayChatList()?.let { return it }
+        return cat.urls.list(s)?.let { fetch(it) }
+    }
+
+    /** The gateway's list without its local experts; null when no gateway is declared or it leaves no model (down, unreadable, its cache unavailable). */
+    private fun gatewayChatList(): String? {
+        val url = gatewayModelsUrl(gateway) ?: return null
+        val body = fetch(url) ?: return null
+        return runCatching { OpenRouterPrices.withoutLocal(body, GATEWAY_LOCAL_PREFIX) }.getOrNull()
+            ?.takeIf { runCatching { OpenRouterPrices.ids(it).isNotEmpty() }.getOrDefault(false) }
+    }
+
     companion object {
         const val KEY = "model-catalogue|v1"
         private const val HOUR = 3_600_000L
+
+        /** #2217 the C3 ML Routing gateway's copy of the chat list, and the id prefix of its own self-hosted experts in it. */
+        const val GATEWAY_PATH = "/v1/models"
+        const val GATEWAY_LOCAL_PREFIX = "local/"
+
+        /** The gateway's list URL for a declared mesh base ('' or blank = no gateway: null). */
+        fun gatewayModelsUrl(base: String): String? =
+            base.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { it + GATEWAY_PATH }
 
         fun encode(p: Priced): String {
             val prices = JSONObject()

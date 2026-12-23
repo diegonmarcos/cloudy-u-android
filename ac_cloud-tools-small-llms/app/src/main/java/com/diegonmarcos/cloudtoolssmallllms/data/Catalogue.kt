@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudtoolssmallllms.data
 
 import android.content.Context
+import com.diegonmarcos.cloudtoolssmallllms.BuildConfig
 import com.diegonmarcos.cloudtoolssmallllms.core.Price
 import com.diegonmarcos.cloudtoolssmallllms.core.PriceBook
 import com.diegonmarcos.superapp.decisions.Http
@@ -14,7 +15,9 @@ import java.io.File
  * The shared model catalogue (libs:model-catalogue) as this app prices with it: the curated
  * selection merged into assets, its prices through [ModelCatalogueRepository] (live from OpenRouter
  * at most once a day, cached under filesDir/[CACHE_DIR], the bundled snapshot offline). No price
- * fetcher of this app's own: the "Prices as of" date is the repository's.
+ * fetcher of this app's own: the "Prices as of" date is the repository's. #2217 A5: the chat list is
+ * read from the C3 ML Routing gateway on the mesh first (BuildConfig.ML_ROUTING_URL; this app's nsc
+ * already lists its host), the public list when the gateway leaves nothing.
  */
 class Catalogue(context: Context, http: Http, timeoutMs: Int) {
     val catalogue: ModelCatalogue.Catalogue? = runCatching {
@@ -23,7 +26,7 @@ class Catalogue(context: Context, http: Http, timeoutMs: Int) {
 
     private val repo: ModelCatalogueRepository? = catalogue?.let {
         val fetch = CatalogueFetch { url -> runCatching { http.send(url, null, null, timeoutMs) }.getOrNull()?.takeIf { r -> r.code in 200..299 }?.body }
-        ModelCatalogueRepository(it, fetch, FileCatalogueStore(File(context.filesDir, CACHE_DIR)), System::currentTimeMillis)
+        ModelCatalogueRepository(it, fetch, FileCatalogueStore(File(context.filesDir, CACHE_DIR)), BuildConfig.ML_ROUTING_URL, System::currentTimeMillis)
     }
 
     @Volatile private var priced: ModelCatalogueRepository.Priced? = null

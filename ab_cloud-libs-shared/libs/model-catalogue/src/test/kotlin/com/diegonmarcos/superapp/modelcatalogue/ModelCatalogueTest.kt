@@ -357,6 +357,71 @@ class ModelCatalogueTest {
         assertNull(p.prices!!["qwen/qwen-image-3"])
     }
 
+    // ── #2217 A5 (catalogue readers): the C3 ML Routing gateway's chat list first, the public one as the fallback ──
+
+    private val gw = "http://c3-ml-routing-api.mesh.example:4190"
+
+    /** The recorded models.json as the gateway serves it: the same list plus its own local/ experts. */
+    private fun gatewayModels(): String = JSONObject(fx("models.json")).also { o ->
+        o.getJSONArray("data").put(JSONObject().put("id", "local/e5-small").put("name", "E5 small (C3 local, lite)")
+            .put("pricing", JSONObject().put("prompt", "0").put("completion", "0")))
+    }.toString()
+
+    private fun gwRepo(http: CatalogueFetch, base: String = gw) = ModelCatalogueRepository(cat, http, FileCatalogueStore(tmp.root), base) { now }
+
+    @Test fun theGatewayListUrlIsDeclaredOrNone() {
+        assertEquals("$gw/v1/models", ModelCatalogueRepository.gatewayModelsUrl("$gw/"))
+        assertNull(ModelCatalogueRepository.gatewayModelsUrl(""))
+        assertNull(ModelCatalogueRepository.gatewayModelsUrl("  "))
+    }
+
+    @Test fun theGatewaysLocalExpertsAreDroppedFromItsList() {
+        val kept = OpenRouterPrices.ids(OpenRouterPrices.withoutLocal(gatewayModels(), ModelCatalogueRepository.GATEWAY_LOCAL_PREFIX))
+        assertEquals(OpenRouterPrices.ids(fx("models.json")), kept)
+        assertTrue(OpenRouterPrices.ids(OpenRouterPrices.withoutLocal("""{"data":[{"id":"local/e5-small"},{"name":"no id"}]}""", "local/")).isEmpty())
+    }
+
+    @Test fun theGatewayPricesTheChatListAndThePublicOneIsNotAsked() {
+        val inner = Recorded()
+        val asked = mutableListOf<String>()
+        val http = CatalogueFetch { url -> asked += url; if (url.startsWith(gw)) gatewayModels() else inner.get(url) }
+        val p = gwRepo(http).load()
+        val public = repo(Recorded(), cat).refresh()!!
+        assertEquals(Origin.LIVE, p.origin)
+        assertEquals("the same prices as the public list", public.prices, p.prices)
+        assertEquals(public.missing, p.missing)
+        assertNull(p.prices!!["local/e5-small"])
+        assertEquals("$gw/v1/models", asked.first())
+        assertFalse("the public chat list is not asked when the gateway answers", cat.urls.chat in asked)
+        assertTrue("embeddings stay public", cat.urls.embeddings in asked)
+        assertTrue("the floors stay public", asked.any { it.startsWith("https://openrouter.ai/api/v1/models/") && it.endsWith("/endpoints") })
+    }
+
+    @Test fun thePublicChatListAnswersWhenTheGatewayCannot() {
+        for ((why, gwAnswer) in listOf<Pair<String, () -> String?>>(
+                "the gateway unreachable" to { throw java.net.ConnectException("refused") },
+                "no answer" to { null },
+                "only its local experts (its OpenRouter cache unavailable)" to { """{"data":[{"id":"local/e5-small","name":"E5"}],"c3":{"catalogue":"unavailable"}}""" },
+                "not a list" to { "<html>bad gateway</html>" })) {
+            val inner = Recorded()
+            val asked = mutableListOf<String>()
+            val http = CatalogueFetch { url -> asked += url; if (url.startsWith(gw)) gwAnswer() else inner.get(url) }
+            File(tmp.root, "c").deleteRecursively()
+            val p = ModelCatalogueRepository(cat, http, FileCatalogueStore(File(tmp.root, "c").also { it.mkdirs() }), gw) { now }.refresh()!!
+            assertEquals(why, Price(PriceUnit.TOKENS, 0.0126, 1.28, 0.0126, 0.18), p.prices!!["deepseek/deepseek-v4-flash-0731"])
+            assertTrue(why, p.missing.isEmpty())
+            assertEquals(why, listOf("$gw/v1/models", cat.urls.chat), asked.filter { it.startsWith(gw) || it == cat.urls.chat })
+        }
+    }
+
+    @Test fun noGatewayDeclaredReadsOnlyThePublicLists() {
+        val asked = mutableListOf<String>()
+        val inner = Recorded()
+        gwRepo(CatalogueFetch { url -> asked += url; inner.get(url) }, base = "").load()
+        assertTrue(asked.none { it.startsWith("http://") })
+        assertTrue(cat.urls.chat in asked)
+    }
+
     @Test fun freshnessIsADayAndNeverTheFuture() {
         val r = repo(Recorded())
         assertTrue(r.fresh(now, now))

@@ -30,6 +30,17 @@ object OpenRouterPrices {
         m.getString("id") to Price(PriceUnit.TOKENS, perMillion(p?.opt("prompt")), perMillion(p?.opt("completion")))
     }
 
+    /**
+     * #2217 the same list without the entries whose id starts with [prefix] (the C3 ML Routing gateway's own `local/` experts,
+     * which it lists next to its copy of the public chat list). Entries without an id are dropped too; the rest is unchanged.
+     */
+    fun withoutLocal(json: String, prefix: String): String {
+        val o = JSONObject(json)
+        val kept = JSONArray()
+        data(json).filter { it.optString("id").let { id -> id.isNotBlank() && !id.startsWith(prefix) } }.forEach { kept.put(it) }
+        return o.put("data", kept).toString()
+    }
+
     /** The ids a catalogue lists (any of the four). */
     fun ids(json: String): Set<String> = data(json).map { it.getString("id") }.toSet()
 
