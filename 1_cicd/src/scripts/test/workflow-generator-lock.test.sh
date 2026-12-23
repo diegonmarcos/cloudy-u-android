@@ -16,6 +16,12 @@ sh "$T/gen.sh" & sh "$T/gen.sh" & wait
 WORKFLOW_LOCK_TIMEOUT=5 timeout 20 flock "$T/.git/agents.lock" sh "$T/gen.sh"; rc=$?
 { [ "$rc" -eq 0 ] && [ "$(wc -l < "$T/log")" -eq 2 ]; } && ok "a caller holding the lock is not asked for it again" || fail "nested flock: rc=$rc"
 : > "$T/log"
+# the holder is NOT an ancestor here (the descriptor scan cannot see it): the exported promise is what lets the run through
+flock "$T/.git/agents.lock" sleep 4 & sleep 1
+AGENTS_LOCK_HELD=1 WORKFLOW_LOCK_TIMEOUT=1 timeout 3 sh "$T/gen.sh" 2>/dev/null; rc=$?
+{ [ "$rc" -eq 0 ] && [ "$(wc -l < "$T/log")" -eq 2 ]; } && ok "a caller exporting AGENTS_LOCK_HELD=1 does not block the run" || fail "AGENTS_LOCK_HELD=1 blocked or failed: rc=$rc"
+wait
+: > "$T/log"
 flock "$T/.git/agents.lock" sleep 4 & sleep 1
 WORKFLOW_LOCK_TIMEOUT=1 sh "$T/gen.sh" 2>/dev/null; rc=$?; wait
 { [ "$rc" -ne 0 ] && [ ! -s "$T/log" ]; } && ok "a lock held elsewhere past the timeout fails the run before it changes anything" || fail "ran without the lock: rc=$rc"

@@ -1,6 +1,7 @@
 # cloud-android-workflow-lock -- sourced by the workflow generator: it purges and re-emits dist, so two runs in one clone corrupt each
 # other. It takes the clone's ONE lock (<root>/.git/agents.lock, the lock of every git write) for the life of the run, waiting up to
-# WORKFLOW_LOCK_TIMEOUT seconds; a caller that already holds it (`flock .git/agents.lock -c 'sh build.sh workflow'`) is not asked twice.
+# WORKFLOW_LOCK_TIMEOUT seconds; a caller that already holds it (`flock .git/agents.lock -c 'sh build.sh workflow'`, or one that
+# exports AGENTS_LOCK_HELD=1 while it holds the flock) is not asked twice.
 #   workflow_lock <repo-root>
 _workflow_lock_held() {   # does this process or an ancestor already hold the flock on $1? (Linux: fdinfo lists the locks of a descriptor)
     _p=$$
@@ -14,6 +15,7 @@ _workflow_lock_held() {   # does this process or an ancestor already hold the fl
     return 1
 }
 workflow_lock() {
+    [ "${AGENTS_LOCK_HELD:-}" != 1 ] || return 0
     [ -d "$1/.git" ] && command -v flock >/dev/null 2>&1 || return 0
     _lk="$(cd "$1/.git" && pwd -P)/agents.lock"
     _workflow_lock_held "$_lk" && return 0
