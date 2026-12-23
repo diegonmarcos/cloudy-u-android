@@ -88,6 +88,8 @@ def debugLogDir   = (buildJson.diagnostics?.debug_log_dir   ?: 'drive-debug')
 def b64 = { obj -> groovy.json.JsonOutput.toJson(obj).bytes.encodeBase64().toString() }
 // The AI tab's gateway: libs:ai's contract names the service, the fleet catalogue its mesh address (sets aiGatewayUrl).
 apply from: "$rootDir/../ab_cloud-libs-shared/libs/ai/ai-gateway.gradle"
+// #2217 A5 (Drive) the C3 ML Routing gateway's mesh base URL from the fleet declaration (fleet-urls.gradle: fleetMeshUrl): the picker's model list.
+apply from: "$rootDir/../ab_cloud-libs-shared/libs/fleet-urls.gradle"
 // The storage back ends the Apps tab lists. They used to live in the SuperApp's
 // build.json as ui.drive_connections and were read there through
 // BuildConfig.DRIVE_CONNECTIONS_B64; task 302 moved the Drive surface out into
@@ -562,6 +564,7 @@ android {
             abiFilters.addAll(abis as List)
         }
         buildConfigField "String", "AI_GATEWAY_URL",  "\"${aiGatewayUrl}\""
+        buildConfigField "String", "ML_ROUTING_URL",  "\"${fleetMeshUrl('c3-ml-routing-api')}\""
         buildConfigField "String", "GIT_SHORT_SHA",   "\"${shortSha}\""
         buildConfigField "String", "GIT_SHA",         "\"${fullSha}\""
         buildConfigField "String", "BUILD_TIMESTAMP", "\"${buildTimestamp}\""

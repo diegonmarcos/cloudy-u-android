@@ -527,8 +527,8 @@
    "path": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/AutoCommitDrive.kt",
    "class": "catalogue",
    "app": "Cloud Drive",
-   "transport": "AiOpenRouterBackend list only (public model list, no key)",
-   "switch": "A5 Drive: models_url from ai.json (gateway /v1/models)"
+   "transport": "auto-commit picker: the C3 ML Routing gateway's GET /v1/models on the mesh first (AiC3mlBackend, no service, no key; its local/ experts dropped), the public openrouter.ai list only when the gateway leaves nothing (AutoCommitDrive.liveIds)",
+   "switch": "A5 Drive done (gateway first); the public list stays as the fallback (public data)"
   },
   {
    "path": "ac_cloud-mail/build.json",

@@ -11,6 +11,7 @@ import com.diegonmarcos.cloudlib.gitsync.GitOpResult
 import com.diegonmarcos.superapp.ai.AiConfig
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
 import com.diegonmarcos.superapp.ai.AiMsg
+import com.diegonmarcos.superapp.ai.AiC3mlBackend
 import com.diegonmarcos.superapp.ai.AiOpenRouterBackend
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiToken
@@ -39,12 +40,29 @@ object AutoCommitDrive {
         cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }.getOrDefault(false)
 
-    /** The model ids the picker offers, blocking: OpenRouter's public list, else the configured default alone. */
+    /**
+     * The model ids the picker offers, blocking: #2217 A5 (Drive) the C3 ML Routing gateway's catalogue first (its cached
+     * OpenRouter list on the mesh; no service, no key), OpenRouter's public list when the gateway cannot list, else the
+     * configured default alone.
+     */
     fun models(ctx: Context): List<String> {
         val cfg = runCatching { AiConfig.load(ctx) }.getOrNull() ?: return emptyList()
-        val live = runCatching { AiOpenRouterBackend(cfg, "Cloud Drive", { AiToken(null, "list only") }).models().map { it.id } }.getOrDefault(emptyList())
+        val public = AiOpenRouterBackend(cfg, "Cloud Drive", { AiToken(null, "list only") })
+        val live = liveIds({ AiC3mlBackend(cfg, BuildConfig.ML_ROUTING_URL, "").models().map { it.id } }, { public.models().map { it.id } })
         return (listOf(cfg.defaultModel) + live).filter { it.isNotBlank() }.distinct()
     }
+
+    /** The id prefix of the C3 ML Routing gateway's self-hosted experts in its /v1/models (embeddings and classifiers, no chat). */
+    const val GATEWAY_LOCAL_PREFIX = "local/"
+
+    /**
+     * #2217 A5 (Drive) the picker's live ids: [gateway]'s list without the gateway's own local experts (not chat models), or,
+     * when that leaves nothing (the gateway down, unreachable, not declared, or its OpenRouter cache unavailable), [public]'s.
+     * Neither may throw through: a failure is an empty list.
+     */
+    fun liveIds(gateway: () -> List<String>, public: () -> List<String>): List<String> =
+        runCatching(gateway).getOrDefault(emptyList()).filter { !it.startsWith(GATEWAY_LOCAL_PREFIX) }
+            .ifEmpty { runCatching(public).getOrDefault(emptyList()) }
 
     /** One non-streamed ask through the gateway; null on any error (the caller falls back to the rule). */
     fun ask(ctx: Context): (String, String) -> String? = { model, prompt ->
