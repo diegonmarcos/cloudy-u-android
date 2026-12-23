@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
@@ -25,7 +27,23 @@ class VpnTopoFragment : KitComposeFragment() {
             RHead("VPN topology: devices, the meshes, the hub, the VMs (${peers.size} peers over ${decl.meshes.size} meshes)")
             RCap(if (st.wg == null) "colours: the hub is not read (${st.wgWhy}); open Health to read it" else "colours: the last hub read, ${VpnFramework.age(st.wgAtMs, st.nowMs)}")
             TopoDiagram(RoutingTopo.vpnTopology(decl, peers), "vpn_topo_diagram")
+            MeshLinkState()
         }
+    }
+
+    /** #2248 the hub's live link to each VM (handshake, round trip, loss): the map Obsv > Health > Network > Topology draws, from the same reads. */
+    @Composable
+    private fun MeshLinkState() {
+        val ctx = LocalContext.current.applicationContext
+        val paths = listOf(HealthHeadroom.PATHS, HealthBoard.WIREGUARD)
+        LaunchedEffect(Unit) {
+            HealthStore.prime(ctx, paths)
+            HealthStore.refresh(ctx, paths, force = false)
+        }
+        val reads = paths.map { HealthStore.reads[it] }
+        val asOf = reads.mapNotNull { it?.takeIf { r -> r.body != null }?.at }.minOrNull() ?: 0L
+        HrNote(HealthBoard.stampText(HealthBoard.Stamp(asOf, emptyList(), reads.any { it == null }), com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()))
+        TopologyMap(meshLinks(Declarations.fleet.vms.filter { it.wgIp != null }, reads[1]?.body?.let { NetLive.parseWireguard(it) }, HealthHeadroom.parsePaths(reads[0]?.body)))
     }
 
     companion object {

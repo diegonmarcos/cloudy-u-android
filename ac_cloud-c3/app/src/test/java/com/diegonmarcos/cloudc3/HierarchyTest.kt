@@ -45,7 +45,7 @@ class HierarchyTest {
         if (p.pages.isEmpty() || p.id in viewsOnly) listOf(if (parent == null) p.id else p.id.removePrefix(parent + "_")) else leaves(p.pages, p.id)
     }
 
-    /** #2248 pages whose second-row pages are views of their own data, no nodes of the tree (gen_c3_hierarchy.split_sections): Health > Infra and Network. */
+    /** #2248 pages whose second-row pages are views of their own data, no nodes of the tree (gen_c3_hierarchy.split_sections): Health > Infra and Network. Adding an id to this set needs a new owner/Fable decision. */
     private val viewsOnly: Set<String> by lazy {
         fun find(e: kotlinx.serialization.json.JsonElement): List<String> = when (e) {
             is JsonObject -> listOfNotNull(e["id"]?.jsonPrimitive?.content?.takeIf { e.containsKey("views_only") }) + e.values.flatMap(::find)

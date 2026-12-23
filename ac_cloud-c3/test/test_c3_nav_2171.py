@@ -28,6 +28,7 @@ TOPO_ROWS = [
 # components that are maps because of what they draw, hosted by a component that IS a Topology page (name -> host named in TopologyPages.kt)
 HOSTED = {
     "NetGraphHost": "networkTopoLeaf", "NetGraphScreen": "networkTopoLeaf",
+    "TopologyMap": "networkTopoLeaf",   # #2248 drawn by VpnTopoFragment (Topology > Network > Hub)
     "OpsMapBody": "OpsMapFragment", "OpsMapScreen": "OpsMapFragment",
     "TopoDiagram": "RoutingFragment", "RoutingTopoOnly": "RoutingFragment",
     "MailTopologyCanvas": "MailStackFragment", "MailTopologyScreen": "MailStackFragment", "PlanCanvas": "MailStackFragment",
@@ -39,7 +40,6 @@ VIA = {"NetViewerFragment": "networkTopoLeaf", "VpnTopoFragment": "networkTopoLe
 # discovered by name but not a map: why
 NOT_A_MAP = {
     "TopologyFragment": "the Topology tab itself", "TopologyOverviewFragment": "the Topology All page",
-    "TopologyMap": "#2248 the live link state of Obsv > Health > Network > Topology (handshake and round trip), placed there by that ticket; the declared topology maps stay in the Topology tab",
 }
 
 
