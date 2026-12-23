@@ -28,6 +28,7 @@ jobs:
           sparse-checkout: |
             ac_cloud-me/test
             ac_cloud-me/data/web
+            ac_cloud-me/data/ui
 
       - name: Fetch the APKs
         env:

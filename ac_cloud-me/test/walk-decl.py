@@ -6,6 +6,7 @@
   band XML TEXT [MIN_Y]          "y1 y2 overflow" of the topmost node reading TEXT below MIN_Y; overflow=1 when its row reaches the right edge (it scrolls)
   row Y1 Y2 XML...               the labels of the row centred in [Y1,Y2], left to right, merged over the scrolled dumps, TAB separated
   titled XML TAIL                exit 0 when a node ends with "/ TAIL" (the top bar's breadcrumb)
+  centre XML TEXT                "x y" of the topmost node reading TEXT
   webview XML                    "y1 y2" of the page WebView
 """
 import json, os, re, sys
@@ -70,6 +71,12 @@ def main(cmd, a):
         width = max(n[2] for n in all_nodes)
         right = max(n[2] for n in all_nodes if y1 <= (n[1] + n[3]) / 2 <= y2 and n[4])
         print(y1, y2, int(right >= width - 30))
+        return 0
+    if cmd == "centre":
+        hits = sorted((n for n in nodes(a[0]) if n[4] == a[1]), key=lambda n: n[1])
+        if not hits:
+            return 1
+        print((hits[0][0] + hits[0][2]) // 2, (hits[0][1] + hits[0][3]) // 2)
         return 0
     if cmd == "titled":
         return 0 if any(n[4].endswith("/ " + a[1]) for n in nodes(a[0])) else 1

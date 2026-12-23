@@ -68,7 +68,9 @@ for i in 1 2 3 4 5; do $T adb shell input tap $((W*61/100)) $((H*58/100)); sleep
 shot superapp-cloud-apps 3
 # the Me row (Lnktree first, Socials fifth) sits at ~80% height; scroll the page so it is fully in view
 $T adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*40/100)) 500; shot superapp-cloud-apps-me-row 3
-walk_tab section:proj me-proj Proj   # #2048 section:proj resolves through ui.renamed to Lnktree (test-nav-reorg N5 pins it)
+# #2048 section:proj resolves through ui.renamed to Lnktree (test-nav-reorg N5 pins it): the label is that declared section's
+PROJ_LABEL=$(python3 -I -c 'import json,sys;ui=json.load(open(sys.argv[1]))["ui"];t=ui["renamed"]["sections"]["proj"];print(next(s["label"] for s in ui["sections"] if s["id"]==t))' "$(dirname "$0")/../build.json")
+walk_tab section:proj me-proj "$PROJ_LABEL"
 open_page "$ME" "page:lnktree/pj-home"; shot me-proj-home 8   # #1914 the icon grid of every group and leaf
 # #1918 the Home grid wears the emoji of Linktree and the banners of its categories; Repos (the bundled repos tree) loads in the page WebView
 python3 -c "import html,sys;sys.exit(0 if '\U0001F427' in html.unescape(open(sys.argv[1],errors='ignore').read()) else 1)" "$OUT/me-proj-home.xml" 2>/dev/null || { echo "me-proj-home: the Linktree emoji is not on the Proj tabs"; rc=1; }
@@ -79,19 +81,32 @@ grep -q "MAINFRAME_OK page=pj-repos " "$OUT/tab-proj-repos.log" && echo "proj-re
 # #1911 every Pers/Prof/Proj tab of data/web/me-links.json: open it, screenshot it, and assert its main frame did not hit an error page
 # (WebPage logs MAINFRAME_ERROR / MAINFRAME_OK page=<id> url=<url> title=<title>; the title must not be "Web page not available")
 TABLES="$(dirname "$0")/../data/web/me-links.json"
+# #1932/#1961 a repo entry (its page file declares views) opens on README.html; its url is behind the "GH Repo Page" tab (a site url: the "Site" tab), the 5th column
 python3 - "$TABLES" > "$OUT/.tabs" <<'PY'
-import json, sys
+import json, os, sys
+ui = os.path.join(os.path.dirname(sys.argv[1]), "..", "ui")
+def tab(e):
+    f = os.path.join(ui, e["section"], *e["path"]) + ".json"
+    if not os.path.isfile(f) or not any(b.get("views") for b in json.load(open(f))): return "-"
+    return "GH Repo Page" if e["url"].startswith("https://github.com/") else "Site"
 # the Lnktree site (a heavy animated page) is walked last: a lost emulator then costs no other tab
 for e in sorted(json.load(open(sys.argv[1]))["entries"], key=lambda e: e["section"] == "lnktree"):
-    if "path" in e: print(e["section"], e["path"][-1], e["url"], e["id"])
+    if "path" in e: print(e["section"], e["path"][-1], e["url"], e["id"], tab(e))
 PY
 [ -s "$OUT/.tabs" ] || { echo "no tabs in me-links.json"; rc=1; }
-while read -r sec page url id <&3; do
+while read -r sec page url id view <&3; do
     # a dead emulator fails here and now instead of waiting out every remaining tab
     [ "$($T adb get-state 2>/dev/null </dev/null)" = device ] || { echo "EMULATOR LOST before $id"; rc=1; break; }
     $T adb shell am force-stop "$ME" </dev/null   # a fresh process: the page loads (and logs) again even when it is the one already on top
     $T adb logcat -c </dev/null
     open_page "$ME" "page:$sec/$page" </dev/null; shot "me-tab-$id" 12 </dev/null
+    if [ "$view" != - ]; then
+        grep -q 'text="README.html"' "$OUT/me-tab-$id.xml" 2>/dev/null || { echo "$id: the repo entry does not show its README.html tab"; rc=1; }
+        read -r y1 y2 over <<<"$(python3 -I "$(dirname "$0")/walk-decl.py" band "$OUT/me-tab-$id.xml" README.html)"
+        if [ -n "${y1:-}" ] && ! grep -q "text=\"$view\"" "$OUT/me-tab-$id.xml"; then $T adb shell input swipe $((W * 9 / 10)) $(((y1 + y2) / 2)) $((W / 10)) $(((y1 + y2) / 2)) 300 </dev/null; shot "me-tab-$id" 2 </dev/null; fi
+        xy=$(python3 -I "$(dirname "$0")/walk-decl.py" centre "$OUT/me-tab-$id.xml" "$view")
+        if [ -n "$xy" ]; then $T adb shell input tap $xy </dev/null; else echo "$id: no '$view' tab"; rc=1; fi
+    fi
     # a heavy page (Warehouse's 3D) finishes late and the image check runs 8 s after the finish: poll the log up to 40 s for both lines
     for _ in $(seq 1 8); do
         $T adb logcat -d -s CloudMeWeb:V < /dev/null > "$OUT/tab-$id.log"
