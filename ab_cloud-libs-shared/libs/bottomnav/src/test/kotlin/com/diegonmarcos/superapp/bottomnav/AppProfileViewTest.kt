@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.superapp.fleetendpoints.AppProfileContract
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import org.junit.Assert.assertEquals
@@ -60,12 +61,14 @@ class AppProfileViewTest {
         show(AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "ada@x", emptyList(), emptyList(), listOf(c), now - 3_600_000L), ""))
         loaded()
         compose.onNodeWithTag(AppProfileTags.USER).assertIsDisplayed()
-        compose.onNodeWithText("Connected user: Ada · ada@x").assertIsDisplayed()
-        compose.onNodeWithTag(AppProfileTags.state(c.id)).assertIsDisplayed()
-        compose.onNodeWithText("fingerprint: ${c.fingerprint}").assertIsDisplayed()
-        compose.onNodeWithText("issuer: github.com").assertIsDisplayed()
-        compose.onNodeWithText("audience: api.github.com").assertIsDisplayed()
-        compose.onNodeWithText("received by: com.diegonmarcos.cloudstore").assertIsDisplayed()
+        compose.onNodeWithText("Connected user").assertIsDisplayed()
+        compose.onNodeWithText("Ada").assertIsDisplayed()
+        compose.onNodeWithText("ada@x").assertIsDisplayed()
+        compose.onNodeWithTag(AppProfileTags.state(c.id)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("fingerprint: ${c.fingerprint}").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("issuer: github.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("audience: api.github.com").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("received by: com.diegonmarcos.cloudstore").performScrollTo().assertIsDisplayed()
         assertTrue(AppProfileContract.carriesNone(AppProfileFormat.lines(c, now).joinToString { it.second }, listOf(secret)))
     }
 
@@ -73,8 +76,8 @@ class AppProfileViewTest {
         val c = cred("git.github_store_token", AppProfileContract.State.MISSING, "").copy(note = AppProfileContract.MISSING_SCOPED)
         show(AccountClient.ProfileResult(AppProfileContract.Profile("", "", emptyList(), emptyList(), listOf(c), 0), ""))
         loaded()
-        compose.onNodeWithText("GitHub read token · MISSING").assertIsDisplayed()
-        compose.onNodeWithText(AppProfileContract.MISSING_SCOPED).assertIsDisplayed()
+        compose.onNodeWithText("GitHub read token · MISSING").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(AppProfileContract.MISSING_SCOPED).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun `no answer from Cloud Account reads not connected with the reason`() {
@@ -111,10 +114,38 @@ class AppProfileViewTest {
         compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { r }, now = { now }, embedded = true) } }
         loaded()
         compose.onNodeWithTag(AppProfileTags.USER).assertIsDisplayed()
-        compose.onNodeWithText("GitHub read token · MISSING").assertIsDisplayed()
+        compose.onNodeWithText("GitHub read token · MISSING").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(AppProfileTags.REFRESH).assertIsDisplayed()
         compose.onNodeWithTag(AppProfileTags.SYNC_NOW).assertIsDisplayed()
         assertTrue(compose.onAllNodesWithTag(AppProfileTags.CLOSE).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithTag(AppProfileTags.OPEN_ACCOUNT).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** #2264 field parity: every field and action of the sheet before the rebuild is still on it. */
+    @Test fun `every field and action of the previous sheet is still there (parity)`() {
+        show(AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "ada@x", emptyList(), emptyList(), emptyList(), 0), ""))
+        loaded()
+        for (text in listOf("Profile", "Connected user", "Ada", "ada@x", "Last synced: never: no credential is declared for this app",
+            "Credentials shared with this app (0); fingerprints only, a value is never shown.", "Cloud Account declares no credential for this app.",
+            "Refresh", "Sync now", "Cloud Account", "Close")) compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun `a sync run with nothing to hand over is shown as run, with its result`() {
+        val r = AccountClient.ProfileResult(AppProfileContract.Profile("Ada", "", emptyList(), emptyList(), emptyList(), 0), "")
+        compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { r }) } }
+        loaded()
+        compose.onNodeWithTag(AppProfileTags.SYNC_NOW).performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Last sync run: just now · no credential is declared for this app").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun `data sources are read by package, a build suffix included, and linked to the repo`() {
+        val json = """{"owner":"o","apps":{"a.b":{"app":"x","data_sources":[{"repo":"r","role":"reads","data":"d","transport":"web","visibility":"private"}]}}}"""
+        val s = DataSources.forPackage(json, "a.b.debug")!!.single()
+        assertEquals("https://github.com/o/r", s.url)
+        assertEquals("reads · private · web page built from the repo", s.line)
+        assertEquals(null, DataSources.forPackage(json, "a.c"))
+        compose.setContent { MaterialTheme { DataSourcesSection(sources = listOf(s)) } }
+        compose.onNodeWithText("Data sources (1)").assertIsDisplayed()
+        compose.onNodeWithTag(DataSources.tag("r")).assertIsDisplayed()
     }
 }
