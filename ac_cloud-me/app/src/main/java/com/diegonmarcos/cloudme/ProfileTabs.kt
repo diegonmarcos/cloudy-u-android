@@ -37,6 +37,7 @@ import com.diegonmarcos.superapp.profile.rememberLiveProviders
 import com.diegonmarcos.superapp.profile.SyncEngine
 import com.diegonmarcos.superapp.profile.YouLine
 import com.diegonmarcos.cloudaccount.hub.Providers
+import com.diegonmarcos.superapp.bottomnav.DataSourcesSection
 import com.diegonmarcos.superapp.profile.AccountDrift
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspaceClient
 import com.diegonmarcos.superapp.settings.AccountVault
@@ -255,6 +256,8 @@ private fun ReposTab(decl: JSONObject, details: List<Sections.Detail>, open: (St
                 }
             }
             scan?.forgeNotes?.forEach { n -> item { Text(n, color = p.textSecondary, fontSize = 11.sp, modifier = Modifier.testTag("me:repos:forge-note")) } }
+            // #2264 the repositories that are Cloud Me's database: the same section every app's Profile sheet shows
+            item(key = "data-sources") { DataSourcesSection(Modifier.padding(top = 8.dp)) }
         }
     }
 }

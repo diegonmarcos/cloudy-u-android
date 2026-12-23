@@ -53,12 +53,14 @@ on:
       - "1_cicd/src/scripts/cloud-android-cache-stores-guard.py"
       - "1_cicd/src/scripts/cloud-android-chrome-hide-guard.py"
       - "1_cicd/src/scripts/cloud-android-configs-pages-guard.py"
+      - "1_cicd/src/scripts/cloud-android-data-sources-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-icons-guard.py"
       - "1_cicd/src/scripts/cloud-android-nav-shape-guard.py"
       - "1_cicd/src/scripts/test/app-profile-guard.test.sh"
       - "1_cicd/src/scripts/test/cache-stores-guard.test.sh"
       - "1_cicd/src/scripts/test/chrome-hide-guard.test.sh"
       - "1_cicd/src/scripts/test/configs-pages-guard.test.sh"
+      - "1_cicd/src/scripts/test/data-sources-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-icons-guard.test.sh"
       - "1_cicd/src/scripts/test/nav-shape-guard.test.sh"
       - "a[acd]_*/**/*.java"
@@ -74,12 +76,15 @@ on:
       - "ab_cloud-libs-shared/libs/*/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/*/src/main/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/src/main/assets/data-sources.json"
       - "ab_cloud-libs-shared/libs/perms/**"
+      - "ab_cloud-libs-shared/libs/repos/repos-github.sot.json"
       - "ab_cloud-libs-shared/libs/theme-background/**"
       - "ab_cloud-libs-shared/libs/ui-icons/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ac_cloud-code/src/cloud/**"
       - "ac_cloud-notes/packages/frontend/apps/android/App/**"
+      - "data/fleet/manifest.json"
       - "licenses/curated.json"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
@@ -133,3 +138,7 @@ jobs:
         run: python3 1_cicd/src/scripts/cloud-android-app-profile-guard.py
       - name: The app-profile guard still fails on each way an app can bypass or hollow out the shared Profile
         run: bash 1_cicd/src/scripts/test/app-profile-guard.test.sh
+      - name: "#2264 every app that reads repo-backed data declares its data_sources, and Profile shows them (DS0..DS4)"
+        run: python3 1_cicd/src/scripts/cloud-android-data-sources-guard.py
+      - name: The data-sources guard still fails on each way an app can hide or misstate its repositories
+        run: bash 1_cicd/src/scripts/test/data-sources-guard.test.sh

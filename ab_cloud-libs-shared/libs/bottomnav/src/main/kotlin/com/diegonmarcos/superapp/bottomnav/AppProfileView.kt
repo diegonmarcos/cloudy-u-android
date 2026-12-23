@@ -1,15 +1,20 @@
 package com.diegonmarcos.superapp.bottomnav
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +61,13 @@ public object AppProfileFormat {
         else -> "in ${(ms - now) / 86_400_000} d ${((ms - now) % 86_400_000) / 3_600_000} h"
     }
 
+    /** "never" says why: nothing is declared for the app, or nothing was handed over yet. */
+    public fun synced(p: AppProfileContract.Profile, now: Long): String = when {
+        p.syncedMs > 0L -> ago(p.syncedMs, now)
+        p.creds.isEmpty() -> "never: no credential is declared for this app"
+        else -> "never: no credential handed over yet"
+    }
+
     public fun created(ms: Long, now: Long): String = if (ms <= 0L) "unknown" else ago(ms, now)
 
     /** Every line the card shows, as label to value, in order: the field list the parity test pins. */
@@ -71,7 +84,6 @@ public object AppProfileFormat {
  * The Profile page of an app, read from Cloud Account over the provider the app already uses ([AccountClient.appProfile]). No secret value
  * is requested or shown: only metadata and fingerprints. [source] is a seam for tests; [embedded] draws it as a page (no Close, no Cloud Account link).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun AppProfileView(
     onClose: () -> Unit,
@@ -83,45 +95,116 @@ public fun AppProfileView(
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var result by remember { mutableStateOf<AccountClient.ProfileResult?>(null) }
+    var lastRun by remember { mutableStateOf<AppProfileSync.Run?>(null) }
     var syncLine by remember { mutableStateOf("") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    LaunchedEffect(tick) { result = withContext(Dispatchers.IO) { source(ctx) } }
+    LaunchedEffect(tick) {
+        lastRun = withContext(Dispatchers.IO) { AppProfileSync.last(ctx) }
+        result = withContext(Dispatchers.IO) { source(ctx) }
+    }
     val r = result
     val t = now()
+    val p = r?.profile
     Surface(Modifier.fillMaxSize().testTag(AppProfileTags.ROOT), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Profile", style = MaterialTheme.typography.headlineSmall)
-            val p = r?.profile
-            when {
-                r == null -> Text("Reading Cloud Account…", Modifier.testTag(AppProfileTags.STATE))
-                p == null -> Text("Not connected: ${r.reason}", Modifier.testTag(AppProfileTags.STATE), color = MaterialTheme.colorScheme.error)
-                else -> {
-                    Text("Connected user: ${p.user.ifBlank { "(no name set in Cloud Account)" }}" + if (p.email.isNotBlank()) " · ${p.email}" else "", Modifier.testTag(AppProfileTags.USER))
-                    Text("Last synced: ${AppProfileFormat.ago(p.syncedMs, t)}", Modifier.testTag(AppProfileTags.SYNCED))
-                    Text("Credentials shared with this app (${p.creds.size}); fingerprints only, a value is never shown.", style = MaterialTheme.typography.bodySmall)
-                    if (p.creds.isEmpty()) Text("Cloud Account declares no credential for this app.")
-                    for (c in p.creds) CredCard(c, t)
-                }
-            }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Profile", style = MaterialTheme.typography.titleLarge)
+            Header(r)
+            ProfileActions(
+                embedded = embedded,
+                onRefresh = { result = null; tick++ },
+                onSync = {
+                    scope.launch {
+                        syncLine = "syncing…"
+                        val out = withContext(Dispatchers.IO) { AppProfileSync.run(ctx, p?.let { AppProfileSync.declared(it) }.orEmpty()) }
+                        syncLine = out.entries.joinToString("; ") { (k, v) -> "$k: $v" }.ifBlank { "nothing declared" }
+                        result = null
+                        tick++
+                    }
+                },
+                onOpenAccount = onOpenAccount,
+                onClose = onClose,
+            )
             if (syncLine.isNotBlank()) Text(syncLine, Modifier.testTag(AppProfileTags.SYNC_LINE), style = MaterialTheme.typography.bodySmall)
-            // a FlowRow: four buttons are wider than a phone (the dialog form drew Close off screen in a Row)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val btn = if (embedded) Modifier.height(32.dp) else Modifier   // a page of the SuperApp draws the dense 32dp button every Configs page holds
-                val pad = if (embedded) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.ContentPadding
-                Button({ result = null; tick++ }, btn.testTag(AppProfileTags.REFRESH), contentPadding = pad) { Text("Refresh") }
-                OutlinedButton({ scope.launch { syncLine = "syncing…"; syncLine = withContext(Dispatchers.IO) { AppProfileSync.run(ctx, p?.let { AppProfileSync.declared(it) }.orEmpty()) }.entries.joinToString("; ") { (k, v) -> "$k: $v" }.ifBlank { "nothing declared" }; result = null; tick++ } },
-                    btn.testTag(AppProfileTags.SYNC_NOW), contentPadding = pad) { Text("Sync now") }
-                // [embedded] = the view is a page of the app (the SuperApp's Account strip), not a dialog over it: nothing to close, and the account page is where it already is.
-                if (!embedded) OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
-                if (!embedded) OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
+            SyncCard(p, lastRun, t)
+            if (p != null) {
+                CredentialSummary(p)
+                for (c in p.creds) CredCard(c, t)
+            }
+            DataSourcesSection()
+        }
+    }
+}
+
+/** Avatar initials, name, email, and the Cloud Account link state (the real answer of the provider, never a guess). */
+@Composable
+private fun Header(r: AccountClient.ProfileResult?) {
+    val p = r?.profile
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp).testTag(AppProfileTags.USER), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                Text(AccountClient.Profile(mapOf("name" to p?.user.orEmpty())).initials(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium)
+            }
+            Column {
+                if (p != null) {
+                    Text("Connected user", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    Text(p.user.ifBlank { "(no name set in Cloud Account)" }, style = MaterialTheme.typography.titleMedium)
+                    if (p.email.isNotBlank()) Text(p.email, style = MaterialTheme.typography.bodySmall)
+                    Text("Cloud Account: linked", color = OK, style = MaterialTheme.typography.labelSmall)
+                    if (p.accounts.isNotEmpty()) Text("accounts: " + p.accounts.joinToString(", "), style = MaterialTheme.typography.labelSmall)
+                    if (p.services.isNotEmpty()) Text("services: " + p.services.joinToString(", "), style = MaterialTheme.typography.labelSmall)
+                } else if (r == null) {
+                    Text("Reading Cloud Account…", Modifier.testTag(AppProfileTags.STATE))
+                } else {
+                    Text("Not connected: ${r.reason}", Modifier.testTag(AppProfileTags.STATE), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProfileActions(embedded: Boolean, onRefresh: () -> Unit, onSync: () -> Unit, onOpenAccount: () -> Unit, onClose: () -> Unit) {
+    // a FlowRow: four buttons are wider than a phone (the dialog form drew Close off screen in a Row)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val btn = if (embedded) Modifier.height(32.dp) else Modifier   // a page of the SuperApp draws the dense 32dp button every Configs page holds
+        val pad = if (embedded) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.ContentPadding
+        Button(onRefresh, btn.testTag(AppProfileTags.REFRESH), contentPadding = pad) { Text("Refresh") }
+        OutlinedButton(onSync, btn.testTag(AppProfileTags.SYNC_NOW), contentPadding = pad) { Text("Sync now") }
+        // [embedded] = the view is a page of the app (the SuperApp's Account strip), not a dialog over it: nothing to close, and the account page is where it already is.
+        if (!embedded) OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
+        if (!embedded) OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
+    }
+}
+
+/** Two different facts, never merged: the last credential Cloud Account handed over, and the last time Sync now ran here. */
+@Composable
+private fun SyncCard(p: AppProfileContract.Profile?, run: AppProfileSync.Run?, now: Long) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Sync", style = MaterialTheme.typography.titleSmall)
+            if (p != null) Text("Last synced: " + AppProfileFormat.synced(p, now), Modifier.testTag(AppProfileTags.SYNCED), style = MaterialTheme.typography.bodySmall)
+            Text("Last sync run: " + (run?.let { AppProfileFormat.ago(it.atMs, now) + " · " + it.result } ?: "not run from this app yet"), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun CredentialSummary(p: AppProfileContract.Profile) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Credentials shared with this app (${p.creds.size}); fingerprints only, a value is never shown.", style = MaterialTheme.typography.bodySmall)
+            if (p.creds.isEmpty()) Text("Cloud Account declares no credential for this app.", style = MaterialTheme.typography.bodySmall)
+            else Text(AppProfileContract.State.values().joinToString(" · ") { s -> "${p.creds.count { it.state == s }} ${s.word}" }, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+private val OK = Color(0xFF2E7D32)
+
 @Composable
 private fun CredCard(c: AppProfileContract.Cred, now: Long) {
-    val color = when (c.state) { AppProfileContract.State.VALID -> Color(0xFF2E7D32); AppProfileContract.State.EXPIRED -> Color(0xFFEF6C00); AppProfileContract.State.MISSING -> Color(0xFFC62828) }
+    val color = when (c.state) { AppProfileContract.State.VALID -> OK; AppProfileContract.State.EXPIRED -> Color(0xFFEF6C00); AppProfileContract.State.MISSING -> Color(0xFFC62828) }
     Card(Modifier.fillMaxWidth().testTag(AppProfileTags.card(c.id))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(c.label + " · " + c.state.word.uppercase(), color = color, style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag(AppProfileTags.state(c.id)))

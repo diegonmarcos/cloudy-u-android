@@ -1,0 +1,146 @@
+{
+ "_doc": "#2264 THE ONE declaration of each app's data_sources: the owner's repositories that are the app's database, shown in Settings > Profile > Data sources (libs:bottomnav DataSources.kt), each app reading its own entry by package name. role: reads | manages | publishes-from. transport: web (page or raw file built from the repo) | git (git / gh) | mesh (mesh API) | app (handed over on the phone). visibility is as the GitHub API reports it (guard: 1_cicd/src/scripts/cloud-android-data-sources-guard.py against libs/repos/repos-github.sot.json); unverified = not readable yet. An empty sources list states the app reads no repository. Names only: no repository content is ever shown.",
+ "owner": "diegonmarcos",
+ "apps": {
+  "com.diegonmarcos.cloudme": {"app": "ac_cloud-me", "data_sources": [
+    {"repo": "cloud-me-pub-profiles-_lnktree", "role": "reads", "transport": "web", "visibility": "public", "data": "Lnktree, Prof and Personal pages"},
+    {"repo": "cloud-me-pub-profiles-prf-prs", "role": "reads", "transport": "web", "visibility": "public", "data": "personal and professional profile pages"},
+    {"repo": "cloud-me-pub-profiles-leaf.y", "role": "reads", "transport": "web", "visibility": "public", "data": "Leaf.y profile page"},
+    {"repo": "cloud-me-pub-profiles-nexus.z", "role": "reads", "transport": "web", "visibility": "public", "data": "Nexus.z profile page"},
+    {"repo": "cloud-me-pub-profiles-stark.x", "role": "reads", "transport": "web", "visibility": "public", "data": "Stark.x profile page"},
+    {"repo": "diegonmarcos.github.io", "role": "publishes-from", "transport": "web", "visibility": "public", "data": "the published site that serves the profile and social pages"},
+    {"repo": "cloud-me-pvt-vault", "role": "manages", "transport": "git", "visibility": "private", "data": "Vault: identities, shared secrets and money identity folders"},
+    {"repo": "cloud-me-pvt-configs", "role": "reads", "transport": "mesh", "visibility": "private", "data": "wallet, health and repository records (cloud-me-api), and the Configs section"},
+    {"repo": "cloud-me-pvt-data", "role": "reads", "transport": "git", "visibility": "private", "data": "Text, Media and Bin sections"},
+    {"repo": "cloud-me-pvt-buro", "role": "reads", "transport": "git", "visibility": "unverified", "data": "Inventory, Buro and LLC sections"},
+    {"repo": "cloudy-u-desktop", "role": "reads", "transport": "web", "visibility": "public", "data": "desktop OS declarations (Configs)"},
+    {"repo": "cloudy_db_assets-cdn", "role": "reads", "transport": "web", "visibility": "public", "data": "images of the social pages"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.superapp": {"app": "aa_cloud-superapp", "data_sources": [
+    {"repo": "cloud-me-pvt-data", "role": "reads", "transport": "web", "visibility": "private", "data": "consolidated fleet data and notification channels (formerly cloud-data)"},
+    {"repo": "cloud-me-pvt-configs", "role": "reads", "transport": "git", "visibility": "private", "data": "account configuration files"},
+    {"repo": "cloudy-u-desktop", "role": "reads", "transport": "web", "visibility": "public", "data": "desktop OS declarations (Configs)"},
+    {"repo": "diegonmarcos.github.io", "role": "publishes-from", "transport": "web", "visibility": "public", "data": "the web pages opened inside the app"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet datasets, store releases and builds"},
+    {"repo": "cloudy_db_infra-ops-obsv_configs-sync", "role": "reads", "transport": "web", "visibility": "public", "data": "build history"}
+  ]},
+  "com.diegonmarcos.cloudc3": {"app": "ac_cloud-c3", "data_sources": [
+    {"repo": "cloud-me-pvt-data", "role": "reads", "transport": "mesh", "visibility": "private", "data": "reports and consolidated fleet data (formerly cloud-data)"},
+    {"repo": "cloud-me-pvt-tasks", "role": "reads", "transport": "mesh", "visibility": "private", "data": "tickets (Stores > Tickets)"},
+    {"repo": "cloud-me-pvt-configs", "role": "reads", "transport": "git", "visibility": "private", "data": "the owner's mail identity list (Domains)"}
+  ]},
+  "com.diegonmarcos.cloudagenda": {"app": "ac_cloud-tasks", "data_sources": [
+    {"repo": "cloud-me-pvt-tasks", "role": "reads", "transport": "git", "visibility": "private", "data": "backlog tickets, roadmap and assets"}
+  ]},
+  "com.diegonmarcos.code": {"app": "ac_cloud-code", "data_sources": [
+    {"repo": "cloud-me-pvt-tasks", "role": "reads", "transport": "git", "visibility": "private", "data": "backlog page and docs tree"}
+  ]},
+  "com.diegonmarcos.cloudnotes": {"app": "ac_cloud-notes", "data_sources": [
+    {"repo": "cloud-me-pvt-notes", "role": "manages", "transport": "git", "visibility": "private", "data": "the notes vault (clone synced by Cloud Drive)"}
+  ]},
+  "com.diegonmarcos.clouddrive": {"app": "ac_cloud-drive", "data_sources": [
+    {"repo": "_git-repos-master", "role": "reads", "transport": "web", "visibility": "public", "data": "the repository registry behind Sync > Git"},
+    {"repo": "cloud-me-pvt-notes", "role": "manages", "transport": "git", "visibility": "private", "data": "the notes clone other apps open"},
+    {"repo": "cloud-me-pvt-tasks", "role": "manages", "transport": "git", "visibility": "private", "data": "the backlog clone other apps read"},
+    {"repo": "cloud-me-pvt-vault", "role": "manages", "transport": "git", "visibility": "private", "data": "the vault clone"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudwebserver": {"app": "ac_cloud-c3-webserver", "data_sources": [
+    {"repo": "_git-repos-master", "role": "reads", "transport": "git", "visibility": "public", "data": "served local clone of the repository index"},
+    {"repo": "_front-html___", "role": "reads", "transport": "git", "visibility": "public", "data": "served local clone of the web pages"},
+    {"repo": "cloud-me-pvt-notes", "role": "reads", "transport": "git", "visibility": "private", "data": "served local clone of the notes"}
+  ]},
+  "com.diegonmarcos.cloudsearch": {"app": "ac_cloud-search", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
+    {"repo": "cloudy-t-infra", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
+    {"repo": "cloudy-u-desktop", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
+    {"repo": "cloud-me-pvt-data", "role": "reads", "transport": "mesh", "visibility": "private", "data": "personal search index"},
+    {"repo": "cloud-me-pvt-my-ai", "role": "reads", "transport": "mesh", "visibility": "private", "data": "personal search index"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudsuperintel": {"app": "ac_cloud-superintel", "data_sources": [
+    {"repo": "cloud-me-pvt-configs", "role": "reads", "transport": "app", "visibility": "private", "data": "private values handed over by the Account app"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudwiki": {"app": "ac_cloud-wiki", "data_sources": [
+    {"repo": "lib-chronos", "role": "reads", "transport": "git", "visibility": "public", "data": "wiki pages and simulators (own read-only clone)"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudkgstore": {"app": "ac_cloud-kg-store", "data_sources": [
+    {"repo": "lib-chronos", "role": "reads", "transport": "git", "visibility": "public", "data": "library board (Me tab, own clone)"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudbrowser": {"app": "ac_cloud-browser", "data_sources": [
+    {"repo": "_front-html___", "role": "reads", "transport": "web", "visibility": "public", "data": "favourites feed"},
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "page list of the site"}
+  ]},
+  "com.diegonmarcos.cloudmediacenter": {"app": "ac_cloud-media-center", "data_sources": [
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "media catalogue images and files"}
+  ]},
+  "com.diegonmarcos.cloudwallet": {"app": "ac_cloud-wallet", "data_sources": [
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "cellar and social card pages"},
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.watchtower": {"app": "ac_c3-watchtower", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "git", "visibility": "public", "data": "CI runs (GitHub API)"},
+    {"repo": "cloudy-t-infra", "role": "reads", "transport": "git", "visibility": "public", "data": "CI runs (GitHub API)"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "git", "visibility": "public", "data": "CI runs (GitHub API)"},
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "git", "visibility": "public", "data": "CI runs (GitHub API)"},
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "git", "visibility": "public", "data": "CI runs (GitHub API)"}
+  ]},
+  "com.diegonmarcos.cloudstore": {"app": "ac_cloud-store", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "git", "visibility": "public", "data": "releases, builds and store data"},
+    {"repo": "cloudy_db_infra-ops-obsv_configs-sync", "role": "reads", "transport": "web", "visibility": "public", "data": "build history"}
+  ]},
+  "com.diegonmarcos.cgomniverse": {"app": "ad_CG-Omniverse", "data_sources": [
+    {"repo": "hardtech-db-models", "role": "reads", "transport": "web", "visibility": "public", "data": "3D models and photos"},
+    {"repo": "CG-voxel-rust", "role": "reads", "transport": "web", "visibility": "public", "data": "the voxel build plan"}
+  ]},
+  "com.diegonmarcos.hardtechcad": {"app": "ad_Hardtech-CAD", "data_sources": [
+    {"repo": "hardtech-db-models", "role": "reads", "transport": "web", "visibility": "public", "data": "3D models"},
+    {"repo": "HardTech-Stack-CAD-Simulators", "role": "reads", "transport": "web", "visibility": "public", "data": "simulator sources"}
+  ]},
+  "com.diegonmarcos.hardtechbiomed": {"app": "ad_Hardtech-BioMed", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "3D body models"}
+  ]},
+  "com.diegonmarcos.morpheus": {"app": "ac_c3-morpheus", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudcalc": {"app": "ac_cloud-calc", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "cld.camera": {"app": "ac_cloud-camera", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudcanvas": {"app": "ac_cloud-canvas", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.comms.dialer": {"app": "ac_cloud-dialer", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudnav": {"app": "ac_cloud-nav", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.cloudtoolssmallllms": {"app": "ac_cloud-tools-small-llms", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.capitalfinterm": {"app": "ad_Capital-Stack-FinTerminal", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "cld.termux": {"app": "ac_cloud-termux", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+  ]},
+  "com.diegonmarcos.watchdog": {"app": "ac_c3-watchdog", "data_sources": []},
+  "com.diegonmarcos.comms.chat": {"app": "ac_cloud-chat", "data_sources": []},
+  "com.diegonmarcos.cloudcontacts": {"app": "ac_cloud-contacts", "data_sources": []},
+  "com.diegonmarcos.cloudkeyboard": {"app": "ac_cloud-keyboard", "data_sources": []},
+  "com.diegonmarcos.comms.mail": {"app": "ac_cloud-mail", "data_sources": []},
+  "com.diegonmarcos.ide": {"app": "ac_cloud-myterminal", "data_sources": []},
+  "com.diegonmarcos.cloudnews": {"app": "ac_cloud-news", "data_sources": []},
+  "com.diegonmarcos.cloudshopping": {"app": "ac_cloud-shopping", "data_sources": []},
+  "com.diegonmarcos.cloudvault": {"app": "ac_cloud-vault", "data_sources": []}
+ }
+}
