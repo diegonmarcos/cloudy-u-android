@@ -1,0 +1,1099 @@
+diff --git a/.github/workflows/c3-web-compile.yml b/.github/workflows/c3-web-compile.yml
+index 6aca10bbb4..178e5a0ba5 100644
+--- a/.github/workflows/c3-web-compile.yml
++++ b/.github/workflows/c3-web-compile.yml
+@@ -1,7 +1,7 @@
+ name: "Test → Cloud C3 web compile (Kotlin/Wasm, never published)"
+ 
+ # #2207 the Cloud C3 wasm page is not shipped yet (web.kind none until it renders the real screens), so nothing builds it, and a page nobody builds rots: the
+-# Android files listed in ac_cloud-c3/data/web_shared.json are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
++# Android files in ac_cloud-c3/app/src/commonMain/kotlin (the directory rule, held by the wasm purity guard) are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
+ # root. This job compiles that Kotlin/Wasm target on every change of its inputs and publishes NOTHING. When C3 flips to kind wasm the ship workflow takes over.
+ # #2216 step 6 PROBE (main only, no branch, the wasm-platform-compile pattern): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (C3's move
+ # into app/src/commonMain, compile-only). Both jobs apply it on top of main in the runner and commit nothing back: the wasm compile, the pages the web
+@@ -19,7 +19,7 @@ on:
+     branches: [main]
+     paths:
+       - "ac_cloud-c3/web/**"
+-      - "ac_cloud-c3/data/web_shared.json"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/**"
+       - "ac_cloud-c3/build.json"
+       - "ab_cloud-libs-shared/web/**"
+@@ -65,13 +65,9 @@ jobs:
+       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+         uses: ./.github/actions/gradle-cache-hygiene
+       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+-      - name: The shared Android files are wasm-pure and closed
+-        # #2216 the move deletes web_shared.json and this guard (plan 3.5: the directory rule and the purity guard replace them): a patch that removes
+-        # them is held by the purity guard instead, never by nothing.
+-        run: |
+-          set -euo pipefail
+-          if [ -f 1_cicd/src/scripts/cloud-android-web-shared-guard.py ]; then python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+-          else python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .; fi
++      - name: The shared Android files are wasm-pure (app/src/commonMain, the wasm purity guard)
++        # #2216 step 6: web_shared.json and its guard are gone (plan 3.5): the directory rule and the purity guard replace them.
++        run: python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
+       - name: Compile the wasm target
+         env:
+           YARN_IGNORE_PATH: "1"
+diff --git a/.github/workflows/wasm-staleness-guard.yml b/.github/workflows/wasm-staleness-guard.yml
+index 97ddce4564..f40d08ac75 100644
+--- a/.github/workflows/wasm-staleness-guard.yml
++++ b/.github/workflows/wasm-staleness-guard.yml
+@@ -22,10 +22,8 @@ on:
+       - "*/build.json"
+       - "*/web/**"
+       - "*/ui/**"
+-      - "1_cicd/src/scripts/cloud-android-web-shared-guard.py"
+-      - "1_cicd/src/scripts/test/web-shared-guard.test.sh"
+-      - "*/data/web_shared.json"
+       - "ac_cloud-c3/app/src/main/**"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "1_cicd/src/data/web-shell-remaining.json"
+       - "1_cicd/src/data/wasm-migration.json"
+       - "ab_cloud-libs-shared/web/android-shim/**"
+@@ -56,10 +54,6 @@ jobs:
+         run: |
+           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
+           python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py
+-      - name: The Kotlin files the wasm page shares with the Android app stay wasm-pure and closed
+-        run: |
+-          bash 1_cicd/src/scripts/test/web-shared-guard.test.sh
+-          python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+       - name: Every published wasm page is built from its newest sources
+         env:
+           GH_TOKEN: ${{ github.token }}
+diff --git a/1_cicd/dist/cicd/c3-web-compile.yml b/1_cicd/dist/cicd/c3-web-compile.yml
+index 6aca10bbb4..178e5a0ba5 100644
+--- a/1_cicd/dist/cicd/c3-web-compile.yml
++++ b/1_cicd/dist/cicd/c3-web-compile.yml
+@@ -1,7 +1,7 @@
+ name: "Test → Cloud C3 web compile (Kotlin/Wasm, never published)"
+ 
+ # #2207 the Cloud C3 wasm page is not shipped yet (web.kind none until it renders the real screens), so nothing builds it, and a page nobody builds rots: the
+-# Android files listed in ac_cloud-c3/data/web_shared.json are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
++# Android files in ac_cloud-c3/app/src/commonMain/kotlin (the directory rule, held by the wasm purity guard) are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
+ # root. This job compiles that Kotlin/Wasm target on every change of its inputs and publishes NOTHING. When C3 flips to kind wasm the ship workflow takes over.
+ # #2216 step 6 PROBE (main only, no branch, the wasm-platform-compile pattern): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (C3's move
+ # into app/src/commonMain, compile-only). Both jobs apply it on top of main in the runner and commit nothing back: the wasm compile, the pages the web
+@@ -19,7 +19,7 @@ on:
+     branches: [main]
+     paths:
+       - "ac_cloud-c3/web/**"
+-      - "ac_cloud-c3/data/web_shared.json"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/**"
+       - "ac_cloud-c3/build.json"
+       - "ab_cloud-libs-shared/web/**"
+@@ -65,13 +65,9 @@ jobs:
+       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+         uses: ./.github/actions/gradle-cache-hygiene
+       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+-      - name: The shared Android files are wasm-pure and closed
+-        # #2216 the move deletes web_shared.json and this guard (plan 3.5: the directory rule and the purity guard replace them): a patch that removes
+-        # them is held by the purity guard instead, never by nothing.
+-        run: |
+-          set -euo pipefail
+-          if [ -f 1_cicd/src/scripts/cloud-android-web-shared-guard.py ]; then python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+-          else python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .; fi
++      - name: The shared Android files are wasm-pure (app/src/commonMain, the wasm purity guard)
++        # #2216 step 6: web_shared.json and its guard are gone (plan 3.5): the directory rule and the purity guard replace them.
++        run: python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
+       - name: Compile the wasm target
+         env:
+           YARN_IGNORE_PATH: "1"
+diff --git a/1_cicd/dist/cicd/wasm-staleness-guard.yml b/1_cicd/dist/cicd/wasm-staleness-guard.yml
+index 97ddce4564..f40d08ac75 100644
+--- a/1_cicd/dist/cicd/wasm-staleness-guard.yml
++++ b/1_cicd/dist/cicd/wasm-staleness-guard.yml
+@@ -22,10 +22,8 @@ on:
+       - "*/build.json"
+       - "*/web/**"
+       - "*/ui/**"
+-      - "1_cicd/src/scripts/cloud-android-web-shared-guard.py"
+-      - "1_cicd/src/scripts/test/web-shared-guard.test.sh"
+-      - "*/data/web_shared.json"
+       - "ac_cloud-c3/app/src/main/**"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "1_cicd/src/data/web-shell-remaining.json"
+       - "1_cicd/src/data/wasm-migration.json"
+       - "ab_cloud-libs-shared/web/android-shim/**"
+@@ -56,10 +54,6 @@ jobs:
+         run: |
+           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
+           python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py
+-      - name: The Kotlin files the wasm page shares with the Android app stay wasm-pure and closed
+-        run: |
+-          bash 1_cicd/src/scripts/test/web-shared-guard.test.sh
+-          python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+       - name: Every published wasm page is built from its newest sources
+         env:
+           GH_TOKEN: ${{ github.token }}
+diff --git a/1_cicd/dist/scripts/cloud-android-web-parity-guard.py b/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
+old mode 100755
+new mode 100644
+index 026a9758b4..7449493244
+--- a/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
++++ b/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
+@@ -22,7 +22,7 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
+   F1  the hand-written web shells (<app>/web/settings.gradle.kts) are exactly the listed ones, count == the list: a new shell fails, a deleted one
+       must leave the list in the same commit (the list only shrinks)
+   F2  every app of kind wasm without shared true is listed (unshared), count == the list; the list only shrinks
+-  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) holds at most web_shared_files_max files: it never grows again
++  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) is gone (#2216 step 6) and never comes back: a file joins the wasm by moving to app/src/commonMain
+   S1  the android-shim declares exactly the names of 1_cicd/src/data/wasm-migration.json::shim_allowed (a name outside it is a device API: a seam)
+ USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass - 1 fail
+ """
+@@ -220,10 +220,8 @@ def fleet_checks(root, bad):
+     if data.get("unshared_count") != len(ulist):
+         bad.append("F2 %s: unshared_count %s != %d (it only goes down)" % (FREEZE, data.get("unshared_count"), len(ulist)))
+     ws = os.path.join(root, "ac_cloud-c3/data/web_shared.json")
+-    if os.path.isfile(ws):
+-        n = len(json.load(open(ws)).get("files") or [])
+-        if n > int(data.get("web_shared_files_max", 0)):
+-            bad.append("F3 ac_cloud-c3/data/web_shared.json lists %d files, over the frozen %s: a file joins the wasm by moving to app/src/commonMain, never by a list" % (n, data.get("web_shared_files_max")))
++    if os.path.exists(ws):
++        bad.append("F3 ac_cloud-c3/data/web_shared.json is back: a file joins the wasm by moving to app/src/commonMain, never by a list")
+     mig = os.path.join(root, MIGRATION)
+     if os.path.isdir(os.path.join(root, SHIM)) and os.path.isfile(mig):
+         allowed = set(json.load(open(mig)).get("shim_allowed") or [])
+diff --git a/1_cicd/dist/scripts/cloud-android-web-shared-guard.py b/1_cicd/dist/scripts/cloud-android-web-shared-guard.py
+deleted file mode 100755
+index 6485dac7e9..0000000000
+--- a/1_cicd/dist/scripts/cloud-android-web-shared-guard.py
++++ /dev/null
+@@ -1,78 +0,0 @@
+-# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-web-shared-guard.py ───
+-#!/usr/bin/env python3
+-"""cloud-android-web-shared-guard -- #2203: the Kotlin files the wasm page shares with the Android app stay wasm-pure and closed.
+-
+-An app with data/web_shared.json lists the files of its Android sources that its wasm page compiles as they are
+-(the web build copies exactly those into its source set). Rules:
+-  H1  every listed file exists, and `count` equals the list length (the list only grows; a removal lowers nothing)
+-  H2  no listed file names Android, java.*, javax.*, org.json, R.<resource>, BuildConfig, Context, Locale, System, String.format
+-      (comments and string literals are not code)
+-  H3  a listed file names no top-level declaration that lives in an unlisted file of the same source tree
+-      (it would not compile in the wasm set)
+-  H4  a file of the same tree that is not listed is not named by web/build.gradle.kts (the copy task reads the list only)
+-USAGE  cloud-android-web-shared-guard.py [ROOT]     EXIT 0 pass - 1 fail
+-"""
+-import glob, json, os, re, sys
+-
+-COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+-STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
+-BAD = re.compile(
+-    r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
+-    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
+-    r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
+-TDECL = re.compile(r"^(?:(?:internal|public|data|sealed|enum|abstract|open|inline|value|annotation)\s+)*(?:class|object|interface|typealias)\s+(\w+)", re.M)
+-FDECL = re.compile(r"^(?:(?:internal|public|inline)\s+)*(?:fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)", re.M)
+-
+-
+-def code(t):
+-    blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
+-    return STRING.sub(lambda m: '""', COMMENT.sub(blank, t))
+-
+-
+-def main(root):
+-    bad, n = [], 0
+-    for sj in sorted(glob.glob(os.path.join(root, "*", "data", "web_shared.json"))):
+-        d = json.load(open(sj)); app = os.path.dirname(os.path.dirname(sj)); an = os.path.basename(app)
+-        base = os.path.join(app, d["root"]); n += 1
+-        listed = d["files"]
+-        if d.get("count") != len(listed):
+-            bad.append("H1 %s: count %s != %d listed files (the list only grows)" % (an, d.get("count"), len(listed)))
+-        src = {}
+-        for dp, _, fs in os.walk(base):
+-            for f in fs:
+-                if f.endswith(".kt"):
+-                    p = os.path.join(dp, f); src[os.path.relpath(p, base)] = code(open(p).read())
+-        owner = {}
+-        for rel, c in src.items():
+-            for rx in (TDECL, FDECL):
+-                for m in rx.finditer(c):
+-                    owner.setdefault(m.group(1), set()).add(rel)
+-        # what the wasm page declares itself (one per target, same package and signature as the Android file) is provided
+-        provided = set()
+-        for kt in glob.glob(os.path.join(app, "web", "src", "**", "*.kt"), recursive=True):
+-            c = code(open(kt).read())
+-            for rx in (TDECL, FDECL):
+-                provided |= {m.group(1) for m in rx.finditer(c)}
+-        for rel in listed:
+-            if rel not in src:
+-                bad.append("H1 %s: %s is not a file of the Android sources" % (an, rel)); continue
+-            for m in BAD.finditer(src[rel]):
+-                bad.append("H2 %s/%s: not wasm-pure: %s" % (an, rel, m.group(0).strip()[:50])); break
+-            for w in sorted(set(re.findall(r"\b[A-Za-z_]\w*\b", src[rel]))):
+-                o = owner.get(w)
+-                if o and rel not in o and not (o & set(listed)) and w not in provided:
+-                    bad.append("H3 %s/%s: names %s, declared only in unlisted %s" % (an, rel, w, sorted(o)[0])); break
+-        g = os.path.join(app, "web", "build.gradle.kts")
+-        if os.path.isfile(g):
+-            t = open(g).read()
+-            for rel in src:
+-                if rel not in listed and re.search(r'["/]' + re.escape(rel) + r'"', t):
+-                    bad.append("H4 %s: web/build.gradle.kts names unlisted %s" % (an, rel))
+-    for b in bad:
+-        print("FAIL " + b)
+-    print("web shared: %d app(s) checked, %d failure(s)" % (n, len(bad)))
+-    return 1 if bad else 0
+-
+-
+-if __name__ == "__main__":
+-    sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")))
+diff --git a/1_cicd/src/cicd/c3-web-compile.yml b/1_cicd/src/cicd/c3-web-compile.yml
+index 6aca10bbb4..178e5a0ba5 100644
+--- a/1_cicd/src/cicd/c3-web-compile.yml
++++ b/1_cicd/src/cicd/c3-web-compile.yml
+@@ -1,7 +1,7 @@
+ name: "Test → Cloud C3 web compile (Kotlin/Wasm, never published)"
+ 
+ # #2207 the Cloud C3 wasm page is not shipped yet (web.kind none until it renders the real screens), so nothing builds it, and a page nobody builds rots: the
+-# Android files listed in ac_cloud-c3/data/web_shared.json are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
++# Android files in ac_cloud-c3/app/src/commonMain/kotlin (the directory rule, held by the wasm purity guard) are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
+ # root. This job compiles that Kotlin/Wasm target on every change of its inputs and publishes NOTHING. When C3 flips to kind wasm the ship workflow takes over.
+ # #2216 step 6 PROBE (main only, no branch, the wasm-platform-compile pattern): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (C3's move
+ # into app/src/commonMain, compile-only). Both jobs apply it on top of main in the runner and commit nothing back: the wasm compile, the pages the web
+@@ -19,7 +19,7 @@ on:
+     branches: [main]
+     paths:
+       - "ac_cloud-c3/web/**"
+-      - "ac_cloud-c3/data/web_shared.json"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/**"
+       - "ac_cloud-c3/build.json"
+       - "ab_cloud-libs-shared/web/**"
+@@ -65,13 +65,9 @@ jobs:
+       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+         uses: ./.github/actions/gradle-cache-hygiene
+       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+-      - name: The shared Android files are wasm-pure and closed
+-        # #2216 the move deletes web_shared.json and this guard (plan 3.5: the directory rule and the purity guard replace them): a patch that removes
+-        # them is held by the purity guard instead, never by nothing.
+-        run: |
+-          set -euo pipefail
+-          if [ -f 1_cicd/src/scripts/cloud-android-web-shared-guard.py ]; then python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+-          else python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .; fi
++      - name: The shared Android files are wasm-pure (app/src/commonMain, the wasm purity guard)
++        # #2216 step 6: web_shared.json and its guard are gone (plan 3.5): the directory rule and the purity guard replace them.
++        run: python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
+       - name: Compile the wasm target
+         env:
+           YARN_IGNORE_PATH: "1"
+diff --git a/1_cicd/src/cicd/wasm-staleness-guard.yml b/1_cicd/src/cicd/wasm-staleness-guard.yml
+index 97ddce4564..f40d08ac75 100644
+--- a/1_cicd/src/cicd/wasm-staleness-guard.yml
++++ b/1_cicd/src/cicd/wasm-staleness-guard.yml
+@@ -22,10 +22,8 @@ on:
+       - "*/build.json"
+       - "*/web/**"
+       - "*/ui/**"
+-      - "1_cicd/src/scripts/cloud-android-web-shared-guard.py"
+-      - "1_cicd/src/scripts/test/web-shared-guard.test.sh"
+-      - "*/data/web_shared.json"
+       - "ac_cloud-c3/app/src/main/**"
++      - "ac_cloud-c3/app/src/commonMain/**"
+       - "1_cicd/src/data/web-shell-remaining.json"
+       - "1_cicd/src/data/wasm-migration.json"
+       - "ab_cloud-libs-shared/web/android-shim/**"
+@@ -56,10 +54,6 @@ jobs:
+         run: |
+           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
+           python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py
+-      - name: The Kotlin files the wasm page shares with the Android app stay wasm-pure and closed
+-        run: |
+-          bash 1_cicd/src/scripts/test/web-shared-guard.test.sh
+-          python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
+       - name: Every published wasm page is built from its newest sources
+         env:
+           GH_TOKEN: ${{ github.token }}
+diff --git a/1_cicd/src/data/web-shell-remaining.json b/1_cicd/src/data/web-shell-remaining.json
+index 014b3a0496..ec86d8f45f 100644
+--- a/1_cicd/src/data/web-shell-remaining.json
++++ b/1_cicd/src/data/web-shell-remaining.json
+@@ -1,5 +1,5 @@
+ {
+-  "_doc": "#2216 Phase 0, the freeze of the hand-made web editions (cloud-android-web-parity-guard.py F1 F2 F3). An app's wasm is the app's own src/commonMain compiled through the generated web root (build.json::web kind wasm with shared true); nothing else is built any more. shells: the hand-written <app>/web gradle roots that still serve until their app flips (deleted in the flip commit, never added). unshared: the apps of kind wasm whose page is not their own source yet (web-shell-remaining of plan E6; Phase 6 sets it to 0 and makes it a hard rule). web_shared_files_max: Cloud C3's hand-kept shared-file list (data/web_shared.json) is frozen at its size; its files move to app/src/commonMain when C3 flips. Each list only shrinks: remove an entry and lower its count in the same commit; never raise one. web_shared_files_max is the list's size on main when this freeze landed (85: #2218 added one file at 18:19, before the freeze commit 93fc2b9d11).",
++  "_doc": "#2216 Phase 0, the freeze of the hand-made web editions (cloud-android-web-parity-guard.py F1 F2 F3). An app's wasm is the app's own src/commonMain compiled through the generated web root (build.json::web kind wasm with shared true); nothing else is built any more. shells: the hand-written <app>/web gradle roots that still serve until their app flips (deleted in the flip commit, never added). unshared: the apps of kind wasm whose page is not their own source yet (web-shell-remaining of plan E6; Phase 6 sets it to 0 and makes it a hard rule). F3: Cloud C3's hand-kept shared-file list (data/web_shared.json) is gone (#2216 step 6: its files moved to app/src/commonMain) and never comes back. Each list only shrinks: remove an entry and lower its count in the same commit; never raise one.",
+   "shells": [
+     "aa_cloud-superapp",
+     "ac_cloud-browser",
+@@ -57,6 +57,5 @@
+     "ad_Hardtech-BioMed",
+     "ad_Hardtech-CAD"
+   ],
+-  "unshared_count": 25,
+-  "web_shared_files_max": 85
++  "unshared_count": 25
+ }
+diff --git a/1_cicd/src/scripts/cloud-android-web-parity-guard.py b/1_cicd/src/scripts/cloud-android-web-parity-guard.py
+old mode 100755
+new mode 100644
+index 7064cc7277..91fb118b5a
+--- a/1_cicd/src/scripts/cloud-android-web-parity-guard.py
++++ b/1_cicd/src/scripts/cloud-android-web-parity-guard.py
+@@ -21,7 +21,7 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
+   F1  the hand-written web shells (<app>/web/settings.gradle.kts) are exactly the listed ones, count == the list: a new shell fails, a deleted one
+       must leave the list in the same commit (the list only shrinks)
+   F2  every app of kind wasm without shared true is listed (unshared), count == the list; the list only shrinks
+-  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) holds at most web_shared_files_max files: it never grows again
++  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) is gone (#2216 step 6) and never comes back: a file joins the wasm by moving to app/src/commonMain
+   S1  the android-shim declares exactly the names of 1_cicd/src/data/wasm-migration.json::shim_allowed (a name outside it is a device API: a seam)
+ USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass - 1 fail
+ """
+@@ -219,10 +219,8 @@ def fleet_checks(root, bad):
+     if data.get("unshared_count") != len(ulist):
+         bad.append("F2 %s: unshared_count %s != %d (it only goes down)" % (FREEZE, data.get("unshared_count"), len(ulist)))
+     ws = os.path.join(root, "ac_cloud-c3/data/web_shared.json")
+-    if os.path.isfile(ws):
+-        n = len(json.load(open(ws)).get("files") or [])
+-        if n > int(data.get("web_shared_files_max", 0)):
+-            bad.append("F3 ac_cloud-c3/data/web_shared.json lists %d files, over the frozen %s: a file joins the wasm by moving to app/src/commonMain, never by a list" % (n, data.get("web_shared_files_max")))
++    if os.path.exists(ws):
++        bad.append("F3 ac_cloud-c3/data/web_shared.json is back: a file joins the wasm by moving to app/src/commonMain, never by a list")
+     mig = os.path.join(root, MIGRATION)
+     if os.path.isdir(os.path.join(root, SHIM)) and os.path.isfile(mig):
+         allowed = set(json.load(open(mig)).get("shim_allowed") or [])
+diff --git a/1_cicd/src/scripts/cloud-android-web-shared-guard.py b/1_cicd/src/scripts/cloud-android-web-shared-guard.py
+deleted file mode 100644
+index a60a90847b..0000000000
+--- a/1_cicd/src/scripts/cloud-android-web-shared-guard.py
++++ /dev/null
+@@ -1,77 +0,0 @@
+-#!/usr/bin/env python3
+-"""cloud-android-web-shared-guard -- #2203: the Kotlin files the wasm page shares with the Android app stay wasm-pure and closed.
+-
+-An app with data/web_shared.json lists the files of its Android sources that its wasm page compiles as they are
+-(the web build copies exactly those into its source set). Rules:
+-  H1  every listed file exists, and `count` equals the list length (the list only grows; a removal lowers nothing)
+-  H2  no listed file names Android, java.*, javax.*, org.json, R.<resource>, BuildConfig, Context, Locale, System, String.format
+-      (comments and string literals are not code)
+-  H3  a listed file names no top-level declaration that lives in an unlisted file of the same source tree
+-      (it would not compile in the wasm set)
+-  H4  a file of the same tree that is not listed is not named by web/build.gradle.kts (the copy task reads the list only)
+-USAGE  cloud-android-web-shared-guard.py [ROOT]     EXIT 0 pass - 1 fail
+-"""
+-import glob, json, os, re, sys
+-
+-COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+-STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
+-BAD = re.compile(
+-    r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
+-    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
+-    r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
+-TDECL = re.compile(r"^(?:(?:internal|public|data|sealed|enum|abstract|open|inline|value|annotation)\s+)*(?:class|object|interface|typealias)\s+(\w+)", re.M)
+-FDECL = re.compile(r"^(?:(?:internal|public|inline)\s+)*(?:fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)", re.M)
+-
+-
+-def code(t):
+-    blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))
+-    return STRING.sub(lambda m: '""', COMMENT.sub(blank, t))
+-
+-
+-def main(root):
+-    bad, n = [], 0
+-    for sj in sorted(glob.glob(os.path.join(root, "*", "data", "web_shared.json"))):
+-        d = json.load(open(sj)); app = os.path.dirname(os.path.dirname(sj)); an = os.path.basename(app)
+-        base = os.path.join(app, d["root"]); n += 1
+-        listed = d["files"]
+-        if d.get("count") != len(listed):
+-            bad.append("H1 %s: count %s != %d listed files (the list only grows)" % (an, d.get("count"), len(listed)))
+-        src = {}
+-        for dp, _, fs in os.walk(base):
+-            for f in fs:
+-                if f.endswith(".kt"):
+-                    p = os.path.join(dp, f); src[os.path.relpath(p, base)] = code(open(p).read())
+-        owner = {}
+-        for rel, c in src.items():
+-            for rx in (TDECL, FDECL):
+-                for m in rx.finditer(c):
+-                    owner.setdefault(m.group(1), set()).add(rel)
+-        # what the wasm page declares itself (one per target, same package and signature as the Android file) is provided
+-        provided = set()
+-        for kt in glob.glob(os.path.join(app, "web", "src", "**", "*.kt"), recursive=True):
+-            c = code(open(kt).read())
+-            for rx in (TDECL, FDECL):
+-                provided |= {m.group(1) for m in rx.finditer(c)}
+-        for rel in listed:
+-            if rel not in src:
+-                bad.append("H1 %s: %s is not a file of the Android sources" % (an, rel)); continue
+-            for m in BAD.finditer(src[rel]):
+-                bad.append("H2 %s/%s: not wasm-pure: %s" % (an, rel, m.group(0).strip()[:50])); break
+-            for w in sorted(set(re.findall(r"\b[A-Za-z_]\w*\b", src[rel]))):
+-                o = owner.get(w)
+-                if o and rel not in o and not (o & set(listed)) and w not in provided:
+-                    bad.append("H3 %s/%s: names %s, declared only in unlisted %s" % (an, rel, w, sorted(o)[0])); break
+-        g = os.path.join(app, "web", "build.gradle.kts")
+-        if os.path.isfile(g):
+-            t = open(g).read()
+-            for rel in src:
+-                if rel not in listed and re.search(r'["/]' + re.escape(rel) + r'"', t):
+-                    bad.append("H4 %s: web/build.gradle.kts names unlisted %s" % (an, rel))
+-    for b in bad:
+-        print("FAIL " + b)
+-    print("web shared: %d app(s) checked, %d failure(s)" % (n, len(bad)))
+-    return 1 if bad else 0
+-
+-
+-if __name__ == "__main__":
+-    sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")))
+diff --git a/1_cicd/src/scripts/test/web-parity-guard.test.sh b/1_cicd/src/scripts/test/web-parity-guard.test.sh
+old mode 100755
+new mode 100644
+index 9d9d2f3b09..dbce60a134
+--- a/1_cicd/src/scripts/test/web-parity-guard.test.sh
++++ b/1_cicd/src/scripts/test/web-parity-guard.test.sh
+@@ -37,7 +37,7 @@ stage2() {
+   printf 'class MainActivity : ComponentActivity() {\n  override fun onCreate(b: Bundle?) { super.onCreate(b); setContent { AppRoot(AndroidAppPlatform(this, docs), null) } }\n}\n' > "$S/app/src/main/java/MainActivity.kt"
+   printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"
+   echo '{"shim_allowed":["android.util.Log"]}' > "$T/1_cicd/src/data/wasm-migration.json"
+-  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":["ac_cloud-fix"],"unshared_count":1,"web_shared_files_max":2}' > "$T/1_cicd/src/data/web-shell-remaining.json"
++  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"
+   printf 'pluginManagement {}\n' > "$A/web/settings.gradle.kts"
+ }
+ S="$T/ac_cloud-sh"
+@@ -54,7 +54,7 @@ stage2; sed -i 's/"seam":"BLUETOOTH"/"seam":"TELEPORT"/' "$S/build.json"; expect
+ stage2; sed -i 's/"shared":true,/"shared":true,"dir":"web",/' "$S/build.json"; expect "E1 " "E1 a shared app that still declares a web dir"
+ stage2; mkdir -p "$T/ac_cloud-new/web"; printf 'x\n' > "$T/ac_cloud-new/web/settings.gradle.kts"; expect "F1 " "F1 a new hand-written web shell"
+ stage2; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"wasm","dir":"web"}}' > "$T/ac_cloud-mock/build.json"; expect "F2 " "F2 a new mock wasm page"
+-stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list grows"
++stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list comes back"
+ stage2; printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\nobject Slog\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"; expect "S1 " "S1 a shim name outside shim_allowed"
+-stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1,"web_shared_files_max":2}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
++stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
+ [ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1
+diff --git a/1_cicd/src/scripts/test/web-shared-guard.test.sh b/1_cicd/src/scripts/test/web-shared-guard.test.sh
+deleted file mode 100755
+index 76180b4a13..0000000000
+--- a/1_cicd/src/scripts/test/web-shared-guard.test.sh
++++ /dev/null
+@@ -1,26 +0,0 @@
+-#!/usr/bin/env bash
+-# web-shared-guard.test (#2203): green on a conforming synthetic app, red naming H1..H4 on each break.
+-set -uo pipefail
+-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+-GUARD="$ROOT/1_cicd/src/scripts/cloud-android-web-shared-guard.py"
+-export PYTHONDONTWRITEBYTECODE=1
+-F=0; ok(){ printf 'ok     %s\n' "$1"; }; bad(){ printf 'FAIL   %s\n' "$1"; F=$((F+1)); }
+-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; T="$W/t"; A="$T/ac_cloud-fix"; K="$A/app/src/main/java/p"
+-stage() {
+-  rm -rf "$T"; mkdir -p "$K" "$A/data" "$A/web"
+-  printf 'package p\nimport androidx.compose.runtime.Composable\nobject Pure { fun one() = Other.two() }\nobject Other { fun two() = 2 }\n' > "$K/Pure.kt"
+-  printf 'package p\nobject Droid { fun x() = 1 }\n' > "$K/Droid.kt"
+-  echo '{"root":"app/src/main/java/p","count":1,"files":["Pure.kt"]}' > "$A/data/web_shared.json"
+-  echo 'val x = 1' > "$A/web/build.gradle.kts"
+-}
+-expect() { local out; out="$(python3 "$GUARD" "$T")"; [[ $? -ne 0 && "$out" == *"$1"* ]] && ok "$2" || bad "$2 not caught: $out"; }
+-stage; python3 "$GUARD" "$T" >/dev/null && ok "conforming app passes" || bad "conforming app is red"
+-stage; printf 'package p\nimport com.diegonmarcos.superapp.updater.report.PhoneStoreReport\nimport com.diegonmarcos.superapp.fleetxray.FleetXrayExport\nimport com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; python3 "$GUARD" "$T" >/dev/null && ok "the shared libs (updater.report, fleetxray, navbartop, themebg, uiicons) may be imported" || bad "a shared lib import is refused"
+-stage; printf 'package p\nimport com.diegonmarcos.superapp.perms.PermsPlan\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; expect "H2 " "H2 an import of a lib the wasm root does not compile"
+-stage; echo '{"root":"app/src/main/java/p","count":2,"files":["Pure.kt"]}' > "$A/data/web_shared.json"; expect "H1 " "H1 count differs from the list"
+-stage; echo '{"root":"app/src/main/java/p","count":1,"files":["Gone.kt"]}' > "$A/data/web_shared.json"; expect "H1 " "H1 listed file missing"
+-stage; printf 'package p\nimport android.content.Context\nobject Pure { fun one() = 1 }\n' > "$K/Pure.kt"; expect "H2 " "H2 android import"
+-stage; printf 'package p\nobject Pure { fun one() = "%%d".format(1) }\n' > "$K/Pure.kt"; expect "H2 " "H2 String.format"
+-stage; printf 'package p\nobject Pure { fun one() = Droid.x() }\n' > "$K/Pure.kt"; expect "H3 " "H3 dependency outside the list"
+-stage; echo 'val s = "Droid.kt"' > "$A/web/build.gradle.kts"; expect "H4 " "H4 gradle names an unlisted file"
+-[ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1
+diff --git a/ac_cloud-c3/app/build.gradle b/ac_cloud-c3/app/build.gradle
+index fe85b556ce..b881a71898 100644
+--- a/ac_cloud-c3/app/build.gradle
++++ b/ac_cloud-c3/app/build.gradle
+@@ -269,6 +269,8 @@ def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"
+ // The About page shows the language and framework tallies above instead.
+ 
+ android {
++    // #2216 step 6: the wasm-pure files live in src/commonMain/kotlin; the APK and the wasm compile the same directory (the lib pattern)
++    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+     namespace 'com.diegonmarcos.cloudc3'
+     compileSdk 36
+ 
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/AppsCatalog.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppsCatalog.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/AppsCatalog.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppsCatalog.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3AndroidDecl.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3AndroidDecl.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3AndroidDecl.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3AndroidDecl.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Chrome.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Chrome.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Chrome.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Chrome.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Nav.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Nav.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Nav.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Nav.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Clock.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Clock.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Clock.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Clock.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+similarity index 92%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+index 4f1573d690..306008cf9b 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudc3.cloud
+ 
+ /**
+  * #2203 stage B: the documents the app bakes in, asked for by name. The screens and models in the wasm-shared files
+- * (data/web_shared.json) never read BuildConfig or android.util.Base64; they ask [C3Data]. One source per target,
++ * (app/src/commonMain) never read BuildConfig or android.util.Base64; they ask [C3Data]. One source per target,
+  * found through [platformDataSource]: this app declares it in PlatformDataSource.kt (BuildConfig), the wasm page
+  * declares the same function in web/src/wasmJsMain (the declared fleet routes, data/routing_decl.json).
+  */
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Date.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Date.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Date.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Date.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Fmt.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Fmt.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Fmt.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Fmt.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Http.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Http.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Http.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3Http.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/ContainerConfigs.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/ContainerConfigs.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/ContainerConfigs.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/ContainerConfigs.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/DaguRunsFeed.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/DaguRunsFeed.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/DaguRunsFeed.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/DaguRunsFeed.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDown.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/FleetDown.kt
+similarity index 99%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDown.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/FleetDown.kt
+index 205dd324b1..9b14ac5a70 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDown.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/FleetDown.kt
+@@ -166,7 +166,7 @@ object FleetDown {
+     const val STOP = "stop"
+     private const val RUNNING = "running"
+ 
+-    // the network half (declared, lifecycle, state, load, logs) is FleetDownLoad: Android-bound, not in data/web_shared.json
++    // the network half (declared, lifecycle, state, load, logs) is FleetDownLoad: Android-bound, stays in src/main
+ 
+     fun lifecycleFrom(body: String): Map<String, Lifecycle> = runCatching {
+         json.parseToJsonElement(body).jsonObject["containers"]!!.jsonArray.map { it.jsonObject }
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeed.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/GitHubFeed.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeed.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/GitHubFeed.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/MeshDecl.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/MeshDecl.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/MeshDecl.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/MeshDecl.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/MeshView.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/MeshView.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/MeshView.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/MeshView.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NetDecl.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NetDecl.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NetDecl.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NetDecl.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NtfyCatalog.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NtfyCatalog.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NtfyCatalog.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NtfyCatalog.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NtfyScopes.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NtfyScopes.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/NtfyScopes.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/NtfyScopes.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/OpsOutcome.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/OpsOutcome.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/OpsOutcome.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/OpsOutcome.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PureCodec.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/PureCodec.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PureCodec.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/PureCodec.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/Services.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/Services.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/Services.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/Services.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StackAnchors.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StackAnchors.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StackAnchors.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StackAnchors.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StackFilters.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StackFilters.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StackFilters.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StackFilters.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/Stacks.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/Stacks.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/Stacks.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/Stacks.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StatusLight.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StatusLight.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/StatusLight.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/StatusLight.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ActionTaxonomy.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ActionTaxonomy.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ActionTaxonomy.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ActionTaxonomy.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Alerts.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Alerts.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Alerts.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Alerts.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Analytics.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Analytics.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Analytics.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Analytics.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ApiProviders.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ApiProviders.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ApiProviders.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ApiProviders.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/C3Card.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/C3Card.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/C3Card.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/C3Card.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/C3Mcp.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/C3Mcp.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/C3Mcp.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/C3Mcp.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ConfigImport.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ConfigImport.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ConfigImport.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ConfigImport.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerHosts.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerHosts.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerHosts.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerHosts.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerTopology.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerTopology.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerTopology.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainerTopology.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersPage.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersPage.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersPage.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ContainersPage.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/DeclEdit.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/DeclEdit.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/DeclEdit.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/DeclEdit.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/DeclarationModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/DeclarationModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/DeclarationModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/DeclarationModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/EnginesModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/EnginesModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/EnginesModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/EnginesModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetLiveApi.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetLiveApi.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetLiveApi.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetLiveApi.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetModelAndroid.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetModelAndroid.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetModelAndroid.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/FleetModelAndroid.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/GitProxy.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/GitProxy.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/GitProxy.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/GitProxy.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthBoard.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthBoard.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthBoard.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthBoard.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthMdReport.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthMdReport.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthMdReport.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthMdReport.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthPhone.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthPhone.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HealthPhone.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HealthPhone.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HomeLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HomeLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraPages.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraPages.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraProjects.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraProjects.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraProjects.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraProjects.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraSections.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraSections.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraSections.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/InfraSections.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/MailStack.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/MailStack.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/MailStack.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/MailStack.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/MailStackScreens.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/MailStackScreens.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/MailStackScreens.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/MailStackScreens.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraph.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraph.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraph.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraph.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraphLayout.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraphLayout.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraphLayout.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraphLayout.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraphScreens.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraphScreens.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetGraphScreens.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetGraphScreens.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetHost.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetHost.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetHost.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetHost.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetLabel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetLabel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetLabel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetLabel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetScene.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetScene.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/NetScene.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/NetScene.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OpsLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OpsLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OpsLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OpsLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OpsMaps.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OpsMaps.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OpsMaps.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OpsMaps.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchFlow.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OrchFlow.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchFlow.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OrchFlow.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchRegistries.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OrchRegistries.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchRegistries.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/OrchRegistries.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PrivateData.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/PrivateData.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PrivateData.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/PrivateData.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ProbeModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ProbeModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ProbeModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ProbeModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Probes.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Probes.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/Probes.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/Probes.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ReportMd.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ReportMd.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ReportMd.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ReportMd.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesChip.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesChip.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesChip.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesChip.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesExport.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesExport.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesExport.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesExport.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTableModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesTableModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTableModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesTableModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingKit.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingKit.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingKit.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingKit.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingReport.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingReport.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingReport.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingReport.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutingTopo.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ShipProgress.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ShipProgress.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ShipProgress.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/ShipProgress.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresActions.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresActions.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresActions.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresActions.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoard.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresBoard.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoard.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresBoard.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardScreen.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresBoardScreen.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardScreen.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresBoardScreen.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresFeeds.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresFeeds.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresFeeds.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresFeeds.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresHostApi.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresHostApi.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresHostApi.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresHostApi.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresLive.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresLive.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresLive.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresLive.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresNet.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresNet.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresNet.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresNet.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresPipeline.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresPipeline.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresPipeline.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresPipeline.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/TopologyModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TopologyModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/TopologyModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnConsole.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnConsole.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnConsole.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnConsole.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnFramework.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnFramework.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnPeers.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnPeers.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnReport.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnReport.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/VpnReport.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/VpnReport.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/XrayModel.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/XrayModel.kt
+similarity index 100%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/XrayModel.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/XrayModel.kt
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDownLoad.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDownLoad.kt
+index 3159845fae..d00be33e4f 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDownLoad.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/FleetDownLoad.kt
+@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonObject
+ 
+ /**
+  * #2207 stage B: the Android-bound half of [FleetDown] (the declared estate from the baked mesh and services, the lifecycle from BuildConfig, the
+- * OpsClient reads). [FleetDown] itself is pure and shared with the wasm page (data/web_shared.json); this object stays in the app until the wasm
++ * OpsClient reads). [FleetDown] itself is pure and shared with the wasm page (app/src/commonMain); this object stays in the app until the wasm
+  * page has its own fleet source.
+  */
+ object FleetDownLoad {
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeedLoad.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeedLoad.kt
+index e0b7142522..7dd570edac 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeedLoad.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/GitHubFeedLoad.kt
+@@ -8,7 +8,7 @@ import java.net.URL
+ 
+ /**
+  * #2207 stage B: the Android half of [GitHubFeed] (SharedPreferences cache, HttpURLConnection). The types, the parsers and [GitHubFeed.ago]
+- * are in GitHubFeed.kt, shared with the wasm page (data/web_shared.json). See there for the budget and the never-silent failure rule.
++ * are in GitHubFeed.kt, shared with the wasm page (app/src/commonMain). See there for the budget and the never-silent failure rule.
+  */
+ object GitHubFeedLoad {
+     private const val PREFS = "gh_feed_cache"
+diff --git a/ac_cloud-c3/data/web_shared.json b/ac_cloud-c3/data/web_shared.json
+deleted file mode 100644
+index 291713a149..0000000000
+--- a/ac_cloud-c3/data/web_shared.json
++++ /dev/null
+@@ -1,92 +0,0 @@
+-{
+-  "_doc": "#2203 the Kotlin files of ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3 that the wasm page compiles as they are (web/build.gradle.kts copies exactly these into its source set). Every listed file must be wasm-pure (no android, androidx outside compose, java, javax, org.json, R, BuildConfig, Context, String.format, Locale, System) and may only depend on listed files, Kotlin, Compose, kotlinx and the fleet ui-kit / bottomnav (cloud-android-web-shared-guard.py). The list only grows: `count` equals its length and is never lowered. Stage B of #2203 decouples the Android-bound models in place and adds their files here; the wasm page replaces the mock section by section.",
+-  "root": "app/src/main/java/com/diegonmarcos/cloudc3",
+-  "count": 85,
+-  "files": [
+-    "cloud/StackAnchors.kt",
+-    "pages/Alerts.kt",
+-    "pages/C3Mcp.kt",
+-    "pages/DeclEdit.kt",
+-    "pages/DeclarationModel.kt",
+-    "pages/NetLabel.kt",
+-    "pages/OpsLive.kt",
+-    "cloud/C3DataSource.kt",
+-    "pages/ContainersModel.kt",
+-    "pages/FleetModel.kt",
+-    "pages/FleetLiveApi.kt",
+-    "pages/RoutesTableModel.kt",
+-    "pages/TopologyModel.kt",
+-    "pages/ContainersLive.kt",
+-    "pages/ProbeModel.kt",
+-    "cloud/PureCodec.kt",
+-    "cloud/OpsOutcome.kt",
+-    "cloud/FleetDown.kt",
+-    "cloud/StatusLight.kt",
+-    "cloud/GitHubFeed.kt",
+-    "cloud/DaguRunsFeed.kt",
+-    "pages/MailStack.kt",
+-    "pages/OpsMaps.kt",
+-    "pages/ContainerProjects.kt",
+-    "pages/InfraProjects.kt",
+-    "pages/InfraSections.kt",
+-    "pages/ActionTaxonomy.kt",
+-    "pages/ApiProviders.kt",
+-    "pages/ContainerHosts.kt",
+-    "pages/FleetEndpoints.kt",
+-    "pages/HomeLive.kt",
+-    "pages/PrivateData.kt",
+-    "pages/OrchFlow.kt",
+-    "cloud/C3Clock.kt",
+-    "Declarations.kt",
+-    "AppsCatalog.kt",
+-    "pages/VpnPeers.kt",
+-    "pages/VpnFramework.kt",
+-    "pages/NetLive.kt",
+-    "pages/RoutingKit.kt",
+-    "pages/NetGraph.kt",
+-    "pages/VpnModel.kt",
+-    "pages/NetGraphScreens.kt",
+-    "pages/RoutesChip.kt",
+-    "pages/NetGraphLayout.kt",
+-    "pages/NetScene.kt",
+-    "pages/MailStackScreens.kt",
+-    "C3Nav.kt",
+-    "pages/GitProxy.kt",
+-    "pages/RoutesExport.kt",
+-    "pages/VpnReport.kt",
+-    "pages/ReportMd.kt",
+-    "cloud/C3Fmt.kt",
+-    "cloud/Services.kt",
+-    "pages/C3Card.kt",
+-    "cloud/C3Date.kt",
+-    "pages/Analytics.kt",
+-    "pages/FleetModelAndroid.kt",
+-    "pages/FleetLive.kt",
+-    "pages/InfraPages.kt",
+-    "cloud/C3Http.kt",
+-    "pages/ContainersPage.kt",
+-    "pages/ContainerTopology.kt",
+-    "pages/StoresPipeline.kt",
+-    "pages/StoresBoard.kt",
+-    "pages/XrayModel.kt",
+-    "pages/StoresActions.kt",
+-    "pages/StoresBoardScreen.kt",
+-    "pages/StoresNet.kt",
+-    "pages/HealthBoard.kt",
+-    "pages/HealthMdReport.kt",
+-    "pages/EnginesModel.kt",
+-    "pages/RoutingReport.kt",
+-    "pages/VpnConsole.kt",
+-    "pages/HealthModel.kt",
+-    "pages/RoutingModel.kt",
+-    "pages/ShipProgress.kt",
+-    "cloud/ContainerConfigs.kt",
+-    "pages/NetHost.kt",
+-    "cloud/MeshDecl.kt",
+-    "cloud/NetDecl.kt",
+-    "pages/StoresHostApi.kt",
+-    "pages/OrchRegistries.kt",
+-    "pages/RoutingTopo.kt",
+-    "pages/StoresLive.kt"
+-  ]
+-}
+diff --git a/ac_cloud-c3/test/test-c3-infra.sh b/ac_cloud-c3/test/test-c3-infra.sh
+old mode 100755
+new mode 100644
+index 4f7a82ed45..889cf1c585
+--- a/ac_cloud-c3/test/test-c3-infra.sh
++++ b/ac_cloud-c3/test/test-c3-infra.sh
+@@ -167,7 +167,6 @@ generated |= {"vpn_framework.json"}
+ carried |= {"alert_channels.json"}   # #2119 the alert channel catalogue: a BYTE COPY of cloudy-u-containers infra-api_cloudy-c3-api/src/code/api/alert-channels.json, generated there from the fleet declarations (guarded by test-c3-alert-channels.sh: every declared app has a channel)
+ carried |= {"mesh_peers.json"}   # #2167 Network > VPN > Peers: a BYTE MIRROR of cloudy-t-infra 1_cloud-configs/dist/mesh-peers.json (the mesh peer SoT), generated there, guarded by test-mesh-peers-mirror.sh
+ carried |= {"vpn_framework_decl.json"}   # #2015 the VPN framework declaration (tiers, layers, row states, rows, verdict ladder, actions, page bindings): no fleet fact is typed in it, the meshes, profiles and resolvers are merged by gen_vpn_framework.py from the tunnel app's declaration and data/infra_slice.json
+-carried |= {"web_shared.json"}   # #2203 the Android files the wasm page compiles as they are (names of source files, no fleet fact; held by cloud-android-web-shared-guard.py)
+ carried |= {"ci_taxonomy.json"}   # #2210 a byte copy of 1_cicd/src/data/ci-taxonomy.json (the CI agent's Group > Category per workflow): names and categories, no fleet fact
+ generated |= {"alert_layout.json"}   # #2206 data/gen_alert_layout.py: the Obsv > Alerts group of each channel, read from cloudy-t-infra notify-policy alert_layout (no fleet fact: channel names and categories)
+ for f in os.listdir(app + "/data"):
+diff --git a/ac_cloud-c3/web/build.gradle.kts b/ac_cloud-c3/web/build.gradle.kts
+index 2609d6e67c..1b407b0553 100644
+--- a/ac_cloud-c3/web/build.gradle.kts
++++ b/ac_cloud-c3/web/build.gradle.kts
+@@ -94,16 +94,7 @@ val copyNav by tasks.registering(Copy::class) {
+     into(navResources.map { it.dir("files") })
+ }
+ 
+-// #2203 the Android app's own Kotlin files that are wasm-pure (data/web_shared.json, held by
+-// cloud-android-web-shared-guard.py) are compiled into this page as they are: one source, two targets.
+-val sharedKotlin = layout.buildDirectory.dir("generated/c3-shared/kotlin")
+-val copyShared by tasks.registering(Sync::class) {
+-    val list = rootProject.file("../data/web_shared.json")
+-    inputs.file(list)
+-    val spec = JsonSlurper().parse(list) as Map<*, *>
+-    from(rootProject.file("../" + spec["root"])) { include((spec["files"] as List<*>).map { it.toString() }) }
+-    into(sharedKotlin)
+-}
++// #2216 step 6: the Android app's wasm-pure Kotlin is its src/commonMain/kotlin (the directory rule; the purity guard holds it), compiled here as it is.
+ 
+ kotlin {
+     @OptIn(ExperimentalWasmDsl::class)
+@@ -122,7 +113,7 @@ kotlin {
+ 
+     sourceSets {
+         // the shared Android files see the wasm PlatformDataSource (same package), so they join the wasm source set itself
+-        wasmJsMain { kotlin.srcDir(copyShared.map { it.destinationDir }) }
++        wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
+         commonMain.dependencies {
+             implementation("com.diegonmarcos.fleet:fleet-ui")
+             implementation(libs.compose.runtime)
