@@ -173,4 +173,44 @@ class OpenRouterModelsTest {
     @Test fun noCacheAndNoNetworkIsNull() {
         assertNull(store({ null }, { 0 }).get())
     }
+
+    // ---- #2217 A5 (catalogue readers): the C3 ML Routing gateway's copy of the list first, openrouter.ai as the fallback ----
+
+    private val gw = "http://c3-ml-routing-api.mesh.example:4190"
+    private fun withLocal(base: String) = org.json.JSONObject(base).also { o ->
+        o.getJSONArray("data").put(org.json.JSONObject().put("id", "local/e5-small").put("name", "E5 small (C3 local, lite)")
+            .put("pricing", org.json.JSONObject().put("prompt", "0").put("completion", "0")))
+    }.toString()
+
+    @Test fun theSourcesAreTheGatewayThenOpenRouter() {
+        assertEquals(listOf("$gw/v1/models", OpenRouterModels.URL), OpenRouterModels.sources("$gw/"))
+        assertEquals(listOf(OpenRouterModels.URL), OpenRouterModels.sources(""))
+        assertEquals(listOf(OpenRouterModels.URL), OpenRouterModels.sources("  "))
+    }
+
+    @Test fun theGatewaysLocalExpertsAreNotOpenRouterModels() {
+        val ids = OpenRouterModels.parse(withLocal(fixture)).map { it.id }
+        assertEquals(4, ids.size)
+        assertFalse(ids.any { it.startsWith("local/") })
+        assertTrue(OpenRouterModels.parse("""{"data":[{"id":"local/e5-small","name":"E5"}]}""").isEmpty())
+    }
+
+    @Test fun theGatewayAnswersFirstAndOpenRouterOnlyWhenItCannot() {
+        val asked = ArrayList<String>()
+        val first = OpenRouterStore(File(tmp.root, "gw1"), { url -> asked += url; if (url.startsWith(gw)) withLocal(fixture) else error("not asked") }, { 5L }, OpenRouterModels.sources(gw))
+        assertEquals(4, first.refresh()!!.models.size)
+        assertEquals(listOf("$gw/v1/models"), asked)
+        for ((why, gwAnswer) in listOf<Pair<String, (String) -> String?>>(
+                "the gateway unreachable" to { _ -> throw java.net.ConnectException("refused") },
+                "no answer" to { _ -> null },
+                "only its local experts (its OpenRouter cache unavailable)" to { _ -> """{"data":[{"id":"local/e5-small","name":"E5"}],"c3":{"catalogue":"unavailable"}}""" },
+                "not a list" to { _ -> "<html>bad gateway</html>" })) {
+            asked.clear()
+            val st = OpenRouterStore(File(tmp.root, "gw-" + why.length), { url -> asked += url; if (url.startsWith(gw)) gwAnswer(url) else fixture }, { 5L }, OpenRouterModels.sources(gw))
+            assertEquals(why, 4, st.refresh()!!.models.size)
+            assertEquals(why, listOf("$gw/v1/models", OpenRouterModels.URL), asked)
+        }
+        val none = OpenRouterStore(File(tmp.root, "gw-none"), { null }, { 5L }, OpenRouterModels.sources(gw))
+        assertNull("every source failed: no snapshot, the old cache stays", none.refresh())
+    }
 }

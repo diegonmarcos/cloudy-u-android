@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.OpenRouterModels
 import com.diegonmarcos.cloudsuperintel.OpenRouterStore
 import com.diegonmarcos.cloudsuperintel.OrRow
@@ -64,7 +65,7 @@ object ModelsTags {
 @Composable
 fun ModelsPage(chat: AiChatState, theme: AiTheme, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current.applicationContext
-    val store = remember { OpenRouterStore(File(ctx.filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }) }
+    val store = remember { OpenRouterStore(File(ctx.filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }, sources = OpenRouterModels.sources(BuildConfig.ML_ROUTING_URL)) }
     var snap by remember { mutableStateOf<OrSnapshot?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }

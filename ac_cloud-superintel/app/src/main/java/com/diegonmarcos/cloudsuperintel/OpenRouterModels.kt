@@ -35,6 +35,16 @@ data class OrSnapshot(val models: List<OrModel>, val at: Long)
 object OpenRouterModels {
     const val URL = "https://openrouter.ai/api/v1/models"
 
+    /** #2217 A5 (catalogue readers) the C3 ML Routing gateway's copy of the same list (GET /v1/models, cached there, no key). */
+    const val GATEWAY_PATH = "/v1/models"
+
+    /** The id prefix of the gateway's own self-hosted experts in its list (embeddings and classifiers): not OpenRouter models. */
+    const val GATEWAY_LOCAL_PREFIX = "local/"
+
+    /** Where the list is read, in order: the gateway on the mesh when [gatewayBase] is declared, then openrouter.ai. */
+    fun sources(gatewayBase: String): List<String> =
+        listOfNotNull(gatewayBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { it + GATEWAY_PATH }, URL)
+
     /** The list is refreshed when the cache is older than this (once a day). */
     const val MAX_AGE_MS = 24L * 60 * 60 * 1000
 
@@ -42,7 +52,7 @@ object OpenRouterModels {
     fun parse(json: String): List<OrModel> {
         val data = runCatching { JSONObject(json).optJSONArray("data") }.getOrNull() ?: return emptyList()
         return (0 until data.length()).mapNotNull { data.optJSONObject(it) }.mapNotNull { m ->
-            val id = m.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = m.optString("id").takeIf { it.isNotBlank() && !it.startsWith(GATEWAY_LOCAL_PREFIX) } ?: return@mapNotNull null
             val a = m.optJSONObject("architecture")
             val p = m.optJSONObject("pricing")
             val tp = m.optJSONObject("top_provider")
@@ -138,7 +148,13 @@ object OpenRouterModels {
  * older than [OpenRouterModels.MAX_AGE_MS] (or [force]d: the Refresh button); a failed fetch keeps the old cache. [fetch] is the
  * network door (the host passes libs:ai's public fetch, a test a fake); the clock is injected for the same reason.
  */
-class OpenRouterStore(private val dir: File, private val fetch: (String) -> String?, private val clock: () -> Long = System::currentTimeMillis) {
+class OpenRouterStore(
+    private val dir: File,
+    private val fetch: (String) -> String?,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** #2217 A5 the URLs read in order (OpenRouterModels.sources: the gateway first); the first that parses to a model wins. */
+    private val sources: List<String> = listOf(OpenRouterModels.URL),
+) {
     private val body = File(dir, "openrouter-models.json")
     private val stamp = File(dir, "openrouter-models.at")
 
@@ -157,11 +173,16 @@ class OpenRouterStore(private val dir: File, private val fetch: (String) -> Stri
         return age < 0 || age >= OpenRouterModels.MAX_AGE_MS
     }
 
-    /** One fetch now; the new list replaces the cache only when it parses to at least one model. Null = it failed (the old cache stays). */
+    /**
+     * One fetch now, from each of [sources] in order until one parses to at least one model (the gateway's list without its
+     * local experts counts only when OpenRouter models remain); that list replaces the cache. Null = every source failed (the
+     * old cache stays).
+     */
     fun refresh(): OrSnapshot? {
-        val text = runCatching { fetch(OpenRouterModels.URL) }.getOrNull() ?: return null
-        val models = OpenRouterModels.parse(text)
-        if (models.isEmpty()) return null
+        val (text, models) = sources.asSequence()
+            .mapNotNull { url -> runCatching { fetch(url) }.getOrNull() }
+            .map { it to OpenRouterModels.parse(it) }
+            .firstOrNull { it.second.isNotEmpty() } ?: return null
         val now = clock()
         dir.mkdirs()
         // The body first, the stamp last: a half-written pair reads as the old stamp over a new body, which parses and is only refreshed sooner.

@@ -7,6 +7,7 @@ import android.os.Binder
 import android.os.IBinder
 import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.OpenRouterKey
+import com.diegonmarcos.cloudsuperintel.OpenRouterModels
 import com.diegonmarcos.cloudsuperintel.OpenRouterStore
 import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.ai.AiBackend
@@ -47,7 +48,7 @@ class EngineService : Service() {
     private val catalogue by lazy {
         runCatching { AgentCatalogue.parse(app.assets.open(AgentCatalogue.ASSET).bufferedReader().use { it.readText() }) }.getOrNull()
     }
-    private val orStore by lazy { OpenRouterStore(File(filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }) }
+    private val orStore by lazy { OpenRouterStore(File(filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }, sources = OpenRouterModels.sources(BuildConfig.ML_ROUTING_URL)) }
     private val ledger by lazy { EngineUsage(File(filesDir, "engine-usage.json")) }
     private val key by lazy { OpenRouterKey.source(app) }
     private val specialists by lazy { DeviceSpecialists(app) }
