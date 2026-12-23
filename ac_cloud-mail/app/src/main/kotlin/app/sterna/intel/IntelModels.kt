@@ -141,7 +141,10 @@ object IntelJson {
             )
         }.toList()
         val t1 = mods.optJSONObject("folders_tier1")?.optJSONObject("tier1")?.let(::tier1)
-        val graph = mods.optJSONObject("search_graph")?.optJSONObject("graph")?.let(::graph)
+        // the status block nests the counts under graph.stats, with the backfill beside them; /v1/graph/stats is flat
+        val graph = mods.optJSONObject("search_graph")?.optJSONObject("graph")?.let { g ->
+            g.optJSONObject("stats")?.let { st -> graph(JSONObject(st.toString()).put("backfill", g.opt("backfill") ?: JSONObject.NULL)) } ?: graph(g)
+        }
         return IntelStatus(
             service = o.optString("service", ""),
             version = str(o, "version"),

@@ -51,6 +51,17 @@ class IntelModelsTest {
         assertFalse("precision under the target", t.labels.first { it.label == "1b4" }.meetsBar(0.95))
     }
 
+    @Test fun `the live status nests the graph counts under stats and the backfill is a cursor`() {
+        val live = JSONObject("""{"service":"cloud-mail-intel-api","modules":{"search_graph":{"switch":true,"health":"ok","counters":{},
+            "graph":{"backfill":"pos:12000","stats":{"edges":214036,"messages":12162,"nodes":23523,"nodes_by_kind":{"person":300},"edges_by_kind":{"introduced":28}}}}}}""")
+        val g = IntelJson.status(live).graph!!
+        assertEquals(23523L, g.nodes); assertEquals(214036L, g.edges); assertEquals(12162L, g.messages)
+        assertEquals(300L, g.nodesByKind["person"]); assertEquals(28L, g.edgesByKind["introduced"]); assertEquals("pos:12000", g.backfill)
+        // /v1/graph/stats is flat, with the same backfill string
+        val flat = IntelJson.graph(JSONObject("""{"backfill":"pos:12000","edges":5,"messages":2,"nodes":3,"nodes_by_kind":{},"edges_by_kind":{}}"""))
+        assertEquals(3L, flat.nodes); assertEquals("pos:12000", flat.backfill)
+    }
+
     @Test fun `graph stats parse`() {
         val g = IntelJson.status(status).graph!!
         assertEquals(120L, g.nodes); assertEquals(300L, g.edges); assertEquals(40L, g.messages)
