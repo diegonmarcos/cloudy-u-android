@@ -279,9 +279,7 @@
      "sdk": "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlin"
-   }
-  },
-  "proving": {
+   },
    "ac_cloud-c3-webserver": {
     "dir": "src-tauri/gen/android",
     "wrapper": true,
@@ -295,22 +293,9 @@
      "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlin"
-   },
-   "ac_cloud-media-center": {
-    "dir": "src-tauri/gen/android",
-    "wrapper": true,
-    "env": {
-     "java": "17",
-     "ndk": "27.2.12479018",
-     "rust_targets": [
-      "aarch64-linux-android",
-      "x86_64-linux-android"
-     ],
-     "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
-    },
-    "task": ":app:compileDebugKotlin"
    }
-  }
+  },
+  "proving": {}
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
@@ -322,7 +307,6 @@
  },
  "compile_pending": {
   "android": [
-   "ship-cloud-c3-webserver.yml",
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-cloud-media-center.yml",
@@ -332,12 +316,13 @@
   ]
  },
  "compile_pending_ceiling": {
-  "android": 7
+  "android": 6
  },
  "compile_pending_reasons": {
   "fork apps (termux, nix-on-droid, gallery, vault, matrix, dialer, chat, camera, mail, code, office, notes)": "their ship builds through a per-fork engine (tracker dir, build.json forks[key] gradle props, the fork's own wrapper and JDK); a generic compile fails there (matrix: needs the fork's Gradle 8.13+; gallery: JetBrains JDK 21 toolchain) until the engine exposes a compile hook",
   "apps with NDK/Rust/Node preparation": "declared pins are not proven on CI yet",
-  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native"
+  "resolved at run time or lib aggregators": "c3, c3-webserver, media-center, browser, drive, keyboard-libs, libs, firestack, lib-calc-native",
+  "ac_cloud-media-center": "Tauri 2: the Gradle project needs tauri.settings.gradle, which only `cargo tauri android build` (the pinned tauri CLI, then the Rust crate for the ABI) writes before it calls Gradle (compile check run 51205369113: 'Could not read script tauri.settings.gradle'). A compile twin would be that full Rust build; a probe is needed with the pinned CLI and its cost measured"
  },
  "lintdebug": {
   "_doc": "#2208 P1c stage C: apps whose ship runs lintDebug in its own lint_android job (8-minute cap, parallel to lint and lint_compile), against 1_cicd/src/data/lint-baselines/<app> and the shrink-only ceiling in lint-android-ceiling.json. An app is added only once prebuild-lintdebug-check.yml is green for it inside the cap.",
