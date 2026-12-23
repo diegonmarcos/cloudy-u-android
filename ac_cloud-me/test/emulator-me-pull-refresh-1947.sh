@@ -112,7 +112,7 @@ else
     [ "$(n "MAINFRAME_SOURCE page=personal source=offline-cache")" -ge 1 ] && ok "d1: the main frame came from the offline copy" || fail "d1: no MAINFRAME_SOURCE source=offline-cache in airplane mode (copy complete lines: $complete)"
     grep -q "Offline copy from" "$OUT/pull-refresh-offline.xml" 2>/dev/null && ok "d2: the offline-copy note is on screen" || fail "d2: no 'Offline copy from' note on screen"
 fi
-grep -q "Web page not available" "$OUT/pull-refresh-offline.xml" 2>/dev/null && fail "d3: the screen shows Web page not available" || ok "d3: no error page offline"
+grep -qE "Web ?page not available" "$OUT/pull-refresh-offline.xml" 2>/dev/null && fail "d3: the screen shows Web page not available" || ok "d3: no error page offline"
 python3 "$HERE/render_check.py" pixels "$OUT/pull-refresh-offline.png" | tee -a "$OUT/verdict.txt" || rc=1
 $T adb shell cmd connectivity airplane-mode disable; $T adb shell svc wifi enable; $T adb shell svc data enable
 $T adb logcat -d > "$OUT/logcat.txt"; $T adb logcat -d -s CloudMeWeb:V > "$OUT/cloudmeweb.log"

@@ -56,6 +56,7 @@ object LnktreeCache {
 
     private val refreshing = ConcurrentHashMap.newKeySet<String>()
     private val background by lazy { Executors.newFixedThreadPool(config.prefetchConcurrency) }
+    private val userRefill by lazy { Executors.newSingleThreadExecutor() }
 
     /** The cacheable pages of the declared section, read from the same page files the app shows. */
     fun pages(ctx: Context, cfg: LnktreeCacheConfig = config): List<LnktreePage> {
@@ -144,8 +145,11 @@ object LnktreeCache {
      * manifest and stored. Nothing here runs for a fresh, complete copy.
      */
     private fun ttlBackground(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String, user: Boolean = false) {
-        if (!refreshing.add("$pageId $url")) return
-        background.execute {
+        // #2238 a pull-down's refill has a key and a thread of its own: it has just deleted the page's documents, so it must not be dropped (or queued) behind the page's
+        // still-running fill, which has already stored its main document and will not store it again (the offline copy stayed gone)
+        val key = if (user) "user $pageId $url" else "$pageId $url"
+        if (!refreshing.add(key)) return
+        (if (user) userRefill else background).execute {
             try {
                 PrefetchGate.waitIdle(15_000)   // #1951 the page on screen paints first: its background completion starts once it has loaded
                 // #2028 everything here goes through the one fetch path: nothing on a metered network, each page a declared number of times a day,
@@ -161,7 +165,7 @@ object LnktreeCache {
                     LnktreePrefetch.fetchCapped(url, config, s) { a.fetch(it, pageId, "miss") }?.let { if (it.status == 200 || it.status == 404 || it.status == 410 || it.status == LnktreePrefetch.VIDEO_CAPPED) s.put(pageId, url, it, if (it.status == LnktreePrefetch.VIDEO_CAPPED) it.encoding else null) else it.discard() }
                     android.util.Log.i("CloudMeWeb", "CACHE_MISS page=$pageId url=$url stored=${s.get(pageId, url) != null}")
                 }
-            } finally { refreshing.remove("$pageId $url") }
+            } finally { refreshing.remove(key) }
         }
     }
 

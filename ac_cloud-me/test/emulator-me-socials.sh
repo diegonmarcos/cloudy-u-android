@@ -101,7 +101,7 @@ while read -r sec page url id <&3; do
     done
     # the page loaded when its own id reports a finished main frame; a redirect (LinkedIn's auth wall) changes the final url, which is printed
     if grep -q MAINFRAME_ERROR "$OUT/tab-$id.log"; then echo "$id: main frame error: $(grep -m1 MAINFRAME_ERROR "$OUT/tab-$id.log")"; rc=1
-    elif grep -q "title=Web page not available" "$OUT/tab-$id.log"; then echo "$id: error page title"; rc=1
+    elif grep -qE "title=Web ?page not available" "$OUT/tab-$id.log"; then echo "$id: error page title"; rc=1
     elif ! grep -q "MAINFRAME_OK page=$page " "$OUT/tab-$id.log"; then echo "$id: the page did not load $url ($(tail -1 "$OUT/tab-$id.log"))"; rc=1
     else echo "$id: loaded $url as $(grep -m1 -o "MAINFRAME_OK page=$page url=[^ ]*" "$OUT/tab-$id.log")"; fi
     # #1913 no broken image on our own pages: WebPage logs IMG_CHECK page=<id> images_broken="<images> <broken> <first broken src>" (naturalWidth 0 on a finished img).
@@ -109,7 +109,7 @@ while read -r sec page url id <&3; do
     case "$url" in https://diegonmarcos.*|https://*.diegonmarcos.com/*|https://linktree.diegonmarcos.com/*)
     if ! grep -q IMG_CHECK "$OUT/tab-$id.log"; then echo "$id: no IMG_CHECK line (the page was not checked for images)"; rc=1
     elif ! grep -q 'images_broken="[0-9]* 0 ' "$OUT/tab-$id.log"; then echo "$id: broken images: $(grep -m1 IMG_CHECK "$OUT/tab-$id.log")"; rc=1; fi ;; esac
-    if grep -q "Web page not available" "$OUT/me-tab-$id.xml" 2>/dev/null; then echo "$id: the screen shows Web page not available"; rc=1; fi
+    if grep -qE "Web ?page not available" "$OUT/me-tab-$id.xml" 2>/dev/null; then echo "$id: the screen shows Web page not available"; rc=1; fi
 done 3< "$OUT/.tabs"   # fd 3: adb inside the loop must not eat the tab list from stdin
 # the Lnktree bottom-nav entry (the remote site, an animated loader that kills the emulator under a UI dump) is covered by the lnktree-default tab above: its main frame must load
 $T adb logcat -d > "$OUT/logcat.txt"
