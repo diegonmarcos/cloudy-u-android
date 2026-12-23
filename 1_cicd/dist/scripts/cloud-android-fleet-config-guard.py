@@ -47,6 +47,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_POLICY = os.path.join(HERE, "..", "data", "fleet-config-guard.json")
+# The kinds the migration contract carries: the mirror of libs:fleetconfig-model FleetPolicy `portable`
+# (the tester parses that file and fails on a mismatch).
+PORTABLE = ("prefs", "encrypted", "file", "provider", "datastore")
+# Of those, the kinds with no default handler: carried only when the app's own code registers one.
+NEEDS_HANDLER = ("provider", "datastore")
+REGISTER = re.compile(r'SetupStores\.register\(\s*"([^"]+)"')
 
 
 def strip_comments(text):
@@ -130,6 +136,28 @@ def scan(repo, cfg):
                     found[key][mid].add(rel)
                     kinds[key].add(kind)
     return found, kinds, seen
+
+
+def registrations(repo, cfg):
+    """{module: store names it registers a SetupStores handler for}, from non-test source."""
+    prune = set(cfg["prune_dirs"])
+    out = collections.defaultdict(set)
+    for mid, root in modules(repo, cfg):
+        for r, ds, ns in os.walk(root):
+            ds[:] = [d for d in ds if d not in prune]
+            for n in ns:
+                if n.endswith(tuple(cfg["extensions"])):
+                    with open(os.path.join(r, n), encoding="utf-8", errors="replace") as f:
+                        out[mid] |= set(REGISTER.findall(strip_comments(f.read())))
+    return out
+
+
+def carried(manifest, app, registered, name):
+    """Does the contract move store `name` for this app?"""
+    kind = manifest["stores"].get(name, {}).get("kind")
+    if kind not in PORTABLE:
+        return False
+    return kind not in NEEDS_HANDLER or any(name in registered.get(m, ()) for m in set(app.get("libs", [])) | {app["module"]})
 
 
 def check(repo, cfg, manifest, roster):
@@ -222,24 +250,24 @@ def libs_drift(manifest, consumers):
             for aid, a in sorted(manifest["apps"].items()) if sorted(a.get("libs", [])) != sorted(built[a["module"]])]
 
 
-def coverage(manifest, app):
-    """(covered store names, gaps) — the same rule as libs:core FleetConfig.Manifest.coverage."""
+def coverage(manifest, app, registered):
+    """(covered store names, gaps) — FleetPolicy.coverage, except that a DataStore or provider store
+    nobody registered a handler for is a gap."""
     mods = set(app.get("libs", [])) | {app["module"]}
-    mig, portable = set(manifest["migrate"]), {"prefs", "encrypted"}
+    mig = set(manifest["migrate"])
     aid = next(k for k, v in manifest["apps"].items() if v is app)
     mine = sorted((n for n, s in manifest["stores"].items()
                    if set(s.get("used_by", [])) & mods and s.get("class_by_app", {}).get(aid, s["class"]) in mig))
     items = [i for i in app.get("items", []) + [i for l in app.get("libs", []) for i in manifest.get("libs", {}).get(l, {}).get("items", [])]
              if i.get("class") in mig]
     def moved(i):   # an item held in a portable store, reinstalled, or re-fetched on Connect
-        st = manifest["stores"].get(i.get("store", ""))
-        return i.get("via") in ("install", "connect") or (st is not None and st["kind"] in portable)
-    covered = [n for n in mine if manifest["stores"][n]["kind"] in portable] + ["file:" + (i.get("path") or i.get("id")) for i in items if moved(i)]
-    gaps = [n for n in mine if manifest["stores"][n]["kind"] not in portable] + ["file:" + (i.get("path") or i.get("id")) for i in items if not moved(i)]
+        return i.get("via") in ("install", "connect") or carried(manifest, app, registered, i.get("store", ""))
+    covered = [n for n in mine if carried(manifest, app, registered, n)] + ["file:" + (i.get("path") or i.get("id")) for i in items if moved(i)]
+    gaps = [n for n in mine if not carried(manifest, app, registered, n)] + ["file:" + (i.get("path") or i.get("id")) for i in items if not moved(i)]
     return covered, gaps
 
 
-def matrix(manifest, roster):
+def matrix(manifest, roster, registered):
     """The human matrix, rendered from the manifest alone."""
     labels = {a["id"]: a.get("label", a["id"]) for a in roster["apps"]}
     out = ["# Fleet configuration matrix (#783)", "",
@@ -249,18 +277,18 @@ def matrix(manifest, roster):
            "Classes: " + "; ".join("**%s** — %s" % (k, v) for k, v in manifest["classes"].items()), "",
            "Kinds: " + "; ".join("**%s** — %s" % (k, v) for k, v in manifest["kinds"].items()), "",
            "## Coverage per app", "",
-           "Covered = migrating (config/secret) stores the libs:core contract moves by itself; gaps = migrating",
-           "DataStore / Room stores and declared files it cannot move yet.", "",
+           "Covered = migrating (config/secret) stores the fleet contract moves; gaps = migrating Room stores, DataStore or",
+           "provider stores with no handler registered in the app's own code, and declared files no carried store holds.", "",
            "| app | package | covered | gaps | coverage |", "|---|---|---:|---:|---:|"]
     tc = tt = 0
     for aid, a in manifest["apps"].items():
-        c, g = coverage(manifest, a)
+        c, g = coverage(manifest, a, registered)
         tc += len(c); tt += len(c) + len(g)
         pct = 100 if not (c or g) else len(c) * 100 // (len(c) + len(g))
         out.append("| %s | `%s` | %d | %d | %d%% |" % (labels.get(aid, aid), a["package"], len(c), len(g), pct))
     out += ["| **fleet** | | **%d** | **%d** | **%d%%** |" % (tc, tt - tc, tc * 100 // max(tt, 1)), ""]
     for aid, a in manifest["apps"].items():
-        c, g = coverage(manifest, a)
+        c, g = coverage(manifest, a, registered)
         mods = set(a.get("libs", [])) | {a["module"]}
         out += ["## %s — `%s`" % (labels.get(aid, aid), a["package"]), "",
                 "Module `%s`; libs: %s." % (a["module"], ", ".join(a.get("libs", [])) or "none"), "",
@@ -269,7 +297,7 @@ def matrix(manifest, roster):
             if not set(s.get("used_by", [])) & mods:
                 continue
             cls = s.get("class_by_app", {}).get(aid, s["class"])
-            moves = "yes" if cls in manifest["migrate"] and s["kind"] in ("prefs", "encrypted") else ("GAP" if cls in manifest["migrate"] else "no")
+            moves = ("yes" if carried(manifest, a, registered, n) else "GAP") if cls in manifest["migrate"] else "no"
             narrowed = ", ".join("%s→%s" % kv for kv in sorted(s.get("keys", {}).items()))
             out.append("| `%s` | %s | %s%s | %s | %s |" % (n, s["kind"], cls, (" (keys: %s)" % narrowed) if narrowed else "", moves,
                                                           s["doc"].replace("|", "\\|").replace("\n", " ")))
@@ -301,7 +329,7 @@ def main(argv):
     if "--matrix" in argv:
         os.makedirs(os.path.dirname(doc), exist_ok=True)
         with open(doc, "w", encoding="utf-8") as f:
-            f.write(matrix(manifest, roster))
+            f.write(matrix(manifest, roster, registrations(repo, cfg)))
         print("wrote " + cfg["matrix"])
         return 0
     bad = check(repo, cfg, manifest, roster)
@@ -311,7 +339,7 @@ def main(argv):
             bad += libs_drift(manifest, json.load(f))
     if os.path.isfile(os.path.join(repo, cfg["roster"])) and manifest.get("kinds"):
         current = open(doc, encoding="utf-8").read() if os.path.isfile(doc) else ""
-        if current != matrix(manifest, roster):
+        if current != matrix(manifest, roster, registrations(repo, cfg)):
             bad.append("C10 %s is not what the manifest renders — run the guard with --matrix and commit it" % cfg["matrix"])
     if bad:
         print("fleet config guard: %d violation(s). Rule: %s" % (len(bad), cfg.get("_rule", "")))
