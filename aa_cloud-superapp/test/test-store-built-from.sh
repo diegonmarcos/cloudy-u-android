@@ -10,7 +10,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 L="$ROOT/ab_cloud-libs-shared/libs"
-BF="$L/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/BuiltFrom.kt"
+BF="$L/fleetconfig-model/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfig/BuiltFrom.kt"   # #2216 commonMain: the APK and the wasm compile it
 DS="$L/appstore/src/main/java/com/diegonmarcos/superapp/appstore/ApkDetailSheet.kt"
 GATE="$ROOT/1_cicd/src/scripts/cloud-android-publish-gate.sh"
 SG="$ROOT/aa_cloud-superapp/app/build.gradle"

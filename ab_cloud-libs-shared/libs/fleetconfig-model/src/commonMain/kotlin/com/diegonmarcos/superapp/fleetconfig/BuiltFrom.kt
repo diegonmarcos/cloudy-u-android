@@ -12,6 +12,10 @@ package com.diegonmarcos.superapp.fleetconfig
  *    declaration that bakes BuildConfig.GIT_SHORT_SHA, which each app's About shows.
  *
  * Anything that does not parse is "unknown" — never a guess.
+ *
+ * #2216 pure Kotlin in src/commonMain, so the APK and the wasm compile this one file: the URL rule and the parsing live
+ * only here. The transport is each platform's: the APK's blocking GET is [fetchReleaseSidecar] (src/main BuiltFromFetch.kt),
+ * the browser's is libs:ui-nav-bars' wasm platformReleaseCommit over libs:platform's fetch.
  */
 object BuiltFrom {
     const val UNKNOWN = "unknown"
@@ -66,18 +70,9 @@ object BuiltFrom {
     /** What the `.source` sidecar of a release asset says. */
     data class Sidecar(val commit: String?, val compileSeconds: Long?)
 
-    /** Network: GET `<assetUrl>.source` (the release asset's URL) and read line 2 (commit) and line 3 (compile seconds). Null on any failure. */
-    fun fetchReleaseSidecar(assetUrl: String): Sidecar? = runCatching {
-        if (assetUrl.isBlank()) return null
-        val c = java.net.URL("$assetUrl.source").openConnection() as java.net.HttpURLConnection
-        c.instanceFollowRedirects = true
-        c.connectTimeout = 10_000
-        c.readTimeout = 10_000
-        val body = if (c.responseCode in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null
-        c.disconnect()
-        if (body == null) null else Sidecar(commitFromSidecar(body), compileSecondsFromSidecar(body))
-    }.getOrNull()
+    /** The `.source` sidecar of a release asset: `<assetUrl>.source` (the publish gate's `stamp` writes it next to the asset). */
+    fun sidecarUrl(assetUrl: String): String = "$assetUrl.source"
 
-    /** Network: GET `<assetUrl>.source` (the release asset's URL) and read line 2. Null on any failure. */
-    fun fetchReleaseCommit(assetUrl: String): String? = fetchReleaseSidecar(assetUrl)?.commit
+    /** Line 2 (commit) and line 3 (compile seconds) of a fetched sidecar body. */
+    fun sidecar(body: String): Sidecar = Sidecar(commitFromSidecar(body), compileSecondsFromSidecar(body))
 }

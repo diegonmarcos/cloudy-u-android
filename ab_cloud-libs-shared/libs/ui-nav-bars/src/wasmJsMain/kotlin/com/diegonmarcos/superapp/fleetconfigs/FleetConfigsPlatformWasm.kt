@@ -15,6 +15,7 @@ import com.diegonmarcos.fleet.platform.FleetFmt
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.get
+import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import kotlinx.browser.document
 import kotlinx.coroutines.await
@@ -171,10 +172,10 @@ internal fun platformCachePage(dark: Boolean) {
 /** The phone build the fleet publishes first (arm64-v8a): the release asset whose commit the page compares. */
 internal fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
 
-/** The `.source` sidecar of the release asset over fetch; line 2 is the commit (BuiltFrom.commitFromSidecar's rule). Null on any failure. */
+/** The `.source` sidecar of the release asset over fetch, read by BuiltFrom (the one reader: its URL and its line 2). Null on any failure. */
 internal suspend fun platformReleaseCommit(url: String): String? = runCatching {
-    val r = FleetPlatform.current.http.get("$url.source")
-    if (!r.ok) null else r.body.lines().getOrNull(1)?.trim()?.lowercase()?.takeIf { Regex("^[0-9a-f]{40}$").matches(it) }
+    val r = FleetPlatform.current.http.get(BuiltFrom.sidecarUrl(url))
+    if (!r.ok) null else BuiltFrom.commitFromSidecar(r.body)
 }.getOrNull()
 
 /** A GitHub REST read over fetch. */

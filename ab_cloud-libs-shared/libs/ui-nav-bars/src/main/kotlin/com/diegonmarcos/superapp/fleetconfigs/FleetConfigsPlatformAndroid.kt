@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
+import com.diegonmarcos.superapp.fleetconfig.fetchReleaseCommit
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

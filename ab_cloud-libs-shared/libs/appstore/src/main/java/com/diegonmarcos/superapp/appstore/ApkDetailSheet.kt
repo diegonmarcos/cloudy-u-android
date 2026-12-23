@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.appstore
 
 import android.content.Context
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
+import com.diegonmarcos.superapp.fleetconfig.fetchReleaseSidecar
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -22,6 +22,9 @@ android {
         minSdk 26
     }
 
+    // #2216 BuiltFrom (the one reader of the release .source sidecar) is pure Kotlin in src/commonMain/kotlin, so the wasm web root compiles the very same file
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     // #873 the setup contract's JVM suite (SetupProviderTest) runs a real provider under Robolectric.
     testOptions {
         unitTests {
