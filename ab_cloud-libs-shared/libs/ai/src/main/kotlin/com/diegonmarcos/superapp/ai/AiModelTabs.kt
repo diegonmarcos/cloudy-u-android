@@ -119,11 +119,21 @@ private fun JSONArray.strings(): List<String> = (0 until length()).map { getStri
 
 /** The live OpenRouter model search: the list parsed to entries, and the filter by name, id, provider and modality. */
 object AiModelSearch {
-    /** OpenRouter's GET /api/v1/models as entries; a router (negative price) or an entry with no id is skipped. */
+    /** #2217 A5 (catalogue readers) the C3 ML Routing gateway's copy of the same list (GET /v1/models, cached there, no key). */
+    const val GATEWAY_PATH = "/v1/models"
+
+    /** The id prefix of the gateway's own self-hosted experts in its list (embeddings and classifiers): not models to pick. */
+    const val GATEWAY_LOCAL_PREFIX = "local/"
+
+    /** Where the live list is read, in order: the gateway on the mesh when [gatewayBase] is declared, then the declared public [url]. */
+    fun sources(gatewayBase: String, url: String): List<String> =
+        listOfNotNull(gatewayBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { it + GATEWAY_PATH }, url).distinct()
+
+    /** OpenRouter's GET /api/v1/models as entries; a router (negative price), an entry with no id or the gateway's own `local/` experts are skipped. */
     fun parseLive(json: String, labels: Map<String, String> = emptyMap()): List<AiModelEntry> {
         val data = JSONObject(json).optJSONArray("data") ?: return emptyList()
         return (0 until data.length()).mapNotNull { data.optJSONObject(it) }.mapNotNull { m ->
-            val id = m.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = m.optString("id").takeIf { it.isNotBlank() && !it.startsWith(GATEWAY_LOCAL_PREFIX) } ?: return@mapNotNull null
             val a = m.optJSONObject("architecture")
             val p = m.optJSONObject("pricing")
             fun perMillion(k: String): Double? = p?.optString(k)?.toDoubleOrNull()?.takeIf { it >= 0 }?.let { Math.round(it * 1e12) / 1e6 }
@@ -160,10 +170,14 @@ object AiModelSearch {
 /**
  * The live list for the search box: fetched on demand only (no background polling), kept [ttlMs] in memory and in [store], so typing
  * again within the TTL asks nothing. A failed fetch answers the stale copy when there is one, else null.
+ * #2217 A5: [sources] are read in order (AiModelSearch.sources: the gateway first) and the first that parses to at least one entry is the
+ * list; the gateway's list counts only when models remain after its local experts are dropped.
  */
 class AiModelListCache(
-    private val url: String, private val ttlMs: Long, private val fetch: CatalogueFetch, private val store: CatalogueStore?,
-    private val labels: Map<String, String> = emptyMap(), private val clock: () -> Long = System::currentTimeMillis,
+    url: String, private val ttlMs: Long, private val fetch: CatalogueFetch, private val store: CatalogueStore?,
+    private val labels: Map<String, String> = emptyMap(),
+    private val sources: List<String> = listOf(url),
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private var memory: Pair<Long, List<AiModelEntry>>? = null
 
@@ -173,9 +187,11 @@ class AiModelListCache(
         store?.get(KEY)?.let { hit ->
             if (now - hit.at in 0 until ttlMs) runCatching { AiModelSearch.parseLive(hit.body, labels) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { memory = hit.at to it; return it }
         }
-        val body = runCatching { fetch.get(url) }.getOrNull()
-        val fresh = body?.let { runCatching { AiModelSearch.parseLive(it, labels) }.getOrNull() }?.takeIf { it.isNotEmpty() }
-        if (fresh != null) { memory = now to fresh; store?.put(KEY, body, now); return fresh }
+        for (src in sources) {
+            val body = runCatching { fetch.get(src) }.getOrNull() ?: continue
+            val fresh = runCatching { AiModelSearch.parseLive(body, labels) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: continue
+            memory = now to fresh; store?.put(KEY, body, now); return fresh
+        }
         return memory?.second ?: store?.get(KEY)?.let { runCatching { AiModelSearch.parseLive(it.body, labels) }.getOrNull() }?.takeIf { it.isNotEmpty() }
     }
 

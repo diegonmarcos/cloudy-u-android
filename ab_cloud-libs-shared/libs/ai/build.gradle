@@ -25,16 +25,23 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+apply from: '../fleet-urls.gradle'   // #2217 fleetMeshUrl(): the C3 ML Routing gateway's mesh address comes from the one fleet declaration
+
 android {
     namespace 'com.diegonmarcos.superapp.ai'
     compileSdk 36
 
     defaultConfig {
         minSdk 26
+        // #2217 A5 (catalogue readers) the Model Catalogue's live search reads the gateway's GET /v1/models first
+        // (AiModelSearch.sources), the public list when it leaves nothing. '' when the service is not declared. A host whose
+        // network security config does not list the mesh host has that read refused at once and reads the public list.
+        buildConfigField "String", "ML_ROUTING_URL", "\"${fleetMeshUrl('c3-ml-routing-api')}\""
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

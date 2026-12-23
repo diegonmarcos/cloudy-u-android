@@ -172,7 +172,11 @@ private object LiveList {
 /** The process's one live list per door and URL, so the TTL holds across visits to the page. */
 private fun liveList(ctx: android.content.Context, data: AiModelTabs, fetch: CatalogueFetch): AiModelListCache {
     LiveList.held?.let { (f, u, cache) -> if (f === fetch && u == data.search.url) return cache }
-    val cache = AiModelListCache(data.search.url, data.search.ttlMs, fetch, FileCatalogueStore(File(ctx.filesDir, "model-catalogue")), data.providerLabels)
+    // #2217 A5 the C3 ML Routing gateway's list on the mesh first, the declared public list when it leaves nothing.
+    val cache = AiModelListCache(
+        data.search.url, data.search.ttlMs, fetch, FileCatalogueStore(File(ctx.filesDir, "model-catalogue")), data.providerLabels,
+        AiModelSearch.sources(BuildConfig.ML_ROUTING_URL, data.search.url),
+    )
     LiveList.held = Triple(fetch, data.search.url, cache)
     return cache
 }

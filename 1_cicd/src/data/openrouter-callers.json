@@ -132,8 +132,8 @@
    "path": "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
    "class": "catalogue",
    "app": "libs:ai",
-   "transport": "public model list URL (no key)",
-   "switch": "A5 catalogue readers: gateway /v1/models first"
+   "transport": "the live search's public model list URL, read after the C3 ML Routing gateway's GET /v1/models on the mesh (AiModelSearch.sources, BuildConfig.ML_ROUTING_URL; its local/ experts dropped; refused at once in a host whose nsc lists no mesh host) (no key)",
+   "switch": "A5 catalogue readers done for the Model Catalogue search (gateway first); the public list stays as the fallback"
   },
   {
    "path": "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json",
@@ -316,8 +316,8 @@
    "path": "ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/models/catalogue.json",
    "class": "catalogue",
    "app": "libs:model-catalogue",
-   "transport": "public chat, embeddings, images, videos model lists and endpoints pricing (no key)",
-   "switch": "A5 catalogue readers"
+   "transport": "chat list: the C3 ML Routing gateway's GET /v1/models on the mesh first when the host declares it (Cloud Tools Small LLMs; its local/ experts dropped), the public list when the gateway leaves nothing; embeddings, images, videos lists and endpoints pricing stay public, the gateway has no copy of them (no key)",
+   "switch": "A5 catalogue readers done for the chat list (gateway first where the host declares it; Cloud Code's Cordova bridge passes none and reads public); the other public lists stay"
   },
   {
    "path": "ab_cloud-libs-shared/libs/model-catalogue/src/test/kotlin/com/diegonmarcos/superapp/modelcatalogue/ModelCatalogueTest.kt",
