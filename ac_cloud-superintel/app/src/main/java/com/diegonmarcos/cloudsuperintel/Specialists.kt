@@ -4,8 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * #2217 slice A3: Models > Specialists Lite and Specialists Tiny, the small models this phone can run (or will run)
@@ -117,24 +115,21 @@ object Specialists {
     const val ACTION_REMOVE = "remove"
 
     /** The gateway's /v1/experts over the mesh (the base URL baked from the fleet declaration), else null. */
-    fun fetchExperts(base: String, connectMs: Int = 3000, readMs: Int = 8000): JSONObject? {
-        if (base.isBlank()) return null
-        return runCatching {
-            val c = URL(base.trimEnd('/') + "/v1/experts").openConnection() as HttpURLConnection
-            try {
-                c.connectTimeout = connectMs; c.readTimeout = readMs
-                c.setRequestProperty("Accept", "application/json")
-                c.setRequestProperty("X-C3-Service", "si-engine")
-                if (c.responseCode in 200..299) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else null
-            } finally { c.disconnect() }
+    /** #2217 A3 GET /v1/experts through the gateway's doors (mesh, then the public address with the fleet bearer); null = no door answered a list. */
+    fun fetchExperts(doors: List<com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.Door>): JSONObject? =
+        runCatching {
+            com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.getThrough(doors, "/v1/experts",
+                com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists::httpGet).body?.let { JSONObject(it) }
         }.getOrNull()
-    }
 
     private fun cacheFile(ctx: Context) = File(ctx.filesDir, "specialists-experts.json")
 
     /** Live answer (kept on disk), else the last one kept, else null. Call off the main thread. */
-    fun experts(ctx: Context, base: String = BuildConfig.ML_ROUTING_URL): JSONObject? {
-        val live = fetchExperts(base)
+    fun experts(
+        ctx: Context,
+        doors: List<com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.Door> = com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists.gatewayDoors(ctx),
+    ): JSONObject? {
+        val live = fetchExperts(doors)
         if (live != null) {
             runCatching { cacheFile(ctx).writeText(live.toString()) }
             return live

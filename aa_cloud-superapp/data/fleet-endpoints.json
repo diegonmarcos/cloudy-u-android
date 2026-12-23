@@ -18,11 +18,14 @@
      "id": "c3-ml-routing-api",
      "kind": "ai",
      "source": "cloudy-u-containers/infra-ai_c3-ml-routing-api/build.json",
-     "_doc": "#2217 the C3 ML Routing gateway (Rust, WireGuard-only on oci-apps): OpenAI-compatible POST /v1/chat/completions (SSE), POST /v1/decisions, GET /v1/key and GET /v1/models in OpenRouter's shapes, POST /v1/route to the local tiny experts, POST /v1/train. Every call names X-C3-Service (a declared service id); every cap starts at 0 USD, so a refused call answers over_budget and the Decisions Engine falls through to the direct provider. The Decisions Engine relay provider c3ml (decisions.json) dials this mesh address with no key; the public path /ai/ml behind cloudy-ai-api comes with slice G5.",
+     "_doc": "#2217 the C3 ML Routing gateway (Rust, WireGuard-only on oci-apps): OpenAI-compatible POST /v1/chat/completions (SSE), POST /v1/decisions, GET /v1/key and GET /v1/models in OpenRouter's shapes, POST /v1/route to the local tiny experts, POST /v1/train. Every call names X-C3-Service (a declared service id); every cap starts at 0 USD, so a refused call answers over_budget and the Decisions Engine falls through to the direct provider. The Decisions Engine relay provider c3ml (decisions.json) dials this mesh address with no key; #2217 A3 its public address is the c3-pvt tier, c3-pvt.diegonmarcos.com/ai/ml: cloudy-ai-api's ROUTES row ml (to 10.0.0.6:4190) behind the hub Caddy's c3PvtAliases /ai, a session cookie or the fleet bearer at the edge (an unauthenticated read answers the sign-in redirect, checked 2026-12-23). Cloud SI's Specialists read the device list, bundle and model files mesh first and this public address with the fleet bearer second.",
      "mesh_dns": "c3-ml-routing-api.mesh.diegonmarcos.com",
      "mesh_port": 4190,
      "mesh_scheme": "http",
-     "policy": "mesh_only",
+     "public_domain": "c3-pvt.diegonmarcos.com",
+     "public_path": "/ai/ml",
+     "public_scheme": "https",
+     "policy": "mesh_first",
      "health": "/health"
    },
    {

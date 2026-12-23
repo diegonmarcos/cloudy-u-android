@@ -19,6 +19,11 @@ import java.security.MessageDigest
 object SpecialistsCore {
     const val ROUTE_TAKEN = "device:si"
     const val DEFAULT_QUOTA_BYTES = 500L * 1024 * 1024
+    /** #2217 A3 the storage quota setting's choices (Models > Specialists Lite): 500 MB is the plan's default. */
+    val QUOTA_CHOICES_MB = listOf(250L, 500L, 1000L, 2000L)
+
+    /** A stored quota as one of the choices: an unknown or missing value is the default (the setting never holds anything else). */
+    fun quotaOf(stored: Long?): Long = stored?.takeIf { b -> QUOTA_CHOICES_MB.any { it * 1024 * 1024 == b } } ?: DEFAULT_QUOTA_BYTES
     /** Free space kept after an install, on top of the files themselves. */
     const val FREE_MARGIN_BYTES = 200L * 1024 * 1024
 
@@ -211,9 +216,65 @@ object SpecialistsCore {
     /** The expert row of [id] in a /v1/experts answer. */
     fun expert(experts: JSONObject?, id: String): JSONObject? = experts?.optJSONArray("experts")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("id") == id } }
 
-    /** The file URLs of an expert, resolved against the gateway base (the gateway's own download route). */
+    /** The file URLs of an expert, resolved against the gateway base (the gateway's own download route; "" = the path alone, for [DoorFetch]). */
     fun withUrls(base: String, id: String, files: List<FileDecl>): List<FileDecl> =
         files.map { it.copy(url = base.trimEnd('/') + "/v1/experts/models/" + id + "/file?name=" + java.net.URLEncoder.encode(it.name, "UTF-8")) }
+
+    // ---- #2217 A3 public-address fallback (plan 8.2: "mesh first, public with the fleet bearer") ----
+
+    /** One address of the gateway: the mesh (no credential) or the public c3-pvt path with the fleet bearer. Never logged. */
+    data class Door(val name: String, val base: String, val headers: Map<String, String>) {
+        override fun toString(): String = "Door($name)"   // the bearer never reaches a log line or a refusal
+    }
+
+    const val DOOR_MESH = "mesh"
+    const val DOOR_PUBLIC = "public"
+
+    /** The doors in order: the mesh when declared, then the public address when declared AND a fleet bearer is filed. */
+    fun doors(mesh: String, public: String, bearer: String?): List<Door> = listOfNotNull(
+        mesh.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { Door(DOOR_MESH, it, emptyMap()) },
+        public.trim().trimEnd('/').takeIf { it.isNotEmpty() && !bearer.isNullOrBlank() }?.let { Door(DOOR_PUBLIC, it, com.diegonmarcos.superapp.aiengine.AiRoute.publicHeaders(bearer!!)) },
+    )
+
+    /**
+     * Is the next door tried after this answer: a transport failure (code <= 0), the edge's sign-in redirect (3xx; redirects
+     * are never followed), the edge refusing the bearer (401, 403) or a server fault (5xx). Any other answer is the answer.
+     */
+    fun nextDoor(code: Int): Boolean = code <= 0 || code in 300..399 || code == 401 || code == 403 || code >= 500
+
+    /** What one door answered: the code (0 = no answer) and, on a 2xx, the body text. */
+    class Answer(val code: Int, val body: String?)
+
+    /** A GET through the doors in order; the first answer that is not [nextDoor] wins. Null body = no door gave a 2xx. */
+    fun getThrough(doors: List<Door>, path: String, open: (url: String, headers: Map<String, String>) -> Answer): Answer {
+        var last = Answer(0, null)
+        for (d in doors) {
+            val a = runCatching { open(d.base + path, d.headers) }.getOrElse { Answer(0, null) }
+            if (!nextDoor(a.code)) return a
+            last = a
+        }
+        return last
+    }
+
+    /**
+     * The installer's [Fetch] over the doors: a file URL is the gateway PATH ([withUrls] with base ""), opened at each door in
+     * order with that door's headers and the same Range; a door whose answer is [nextDoor] is closed and the next one tried.
+     */
+    class DoorFetch(private val doors: () -> List<Door>, private val open: (url: String, headers: Map<String, String>, from: Long) -> Response) : Fetch {
+        override fun open(url: String, from: Long): Response {
+            val ds = doors()
+            if (ds.isEmpty()) throw java.io.IOException("no gateway address is declared in this build")
+            var last: Response? = null
+            var failure: Throwable? = null
+            for (d in ds) {
+                val r = runCatching { open(d.base + url, d.headers, from) }.getOrElse { failure = it; null }
+                if (r != null && !nextDoor(r.code)) return r
+                r?.body?.let { b -> runCatching { b.close() } }
+                if (r != null) last = Response(r.code, r.contentLength, r.sha256Header, null)
+            }
+            return last ?: throw (failure ?: java.io.IOException("no gateway door answered"))
+        }
+    }
 
     internal fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 }

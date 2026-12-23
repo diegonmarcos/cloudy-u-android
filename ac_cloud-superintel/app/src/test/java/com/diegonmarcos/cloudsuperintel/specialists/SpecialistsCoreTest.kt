@@ -123,6 +123,84 @@ class SpecialistsCoreTest {
         assertTrue(!SpecialistsCore.installed(root, "e5-small", decl()))
     }
 
+    // ---- #2217 A3 public-address fallback: mesh first, then the public c3-pvt address with the fleet bearer ----
+
+    private val mesh = "http://c3-ml-routing-api.mesh.diegonmarcos.com:4190"
+    private val pub = "https://c3-pvt.example.org/ai/ml"
+
+    @Test fun theDoorsAreTheMeshThenThePublicAddressWithTheBearer() {
+        val d = SpecialistsCore.doors("$mesh/", "$pub/", " tok ")
+        assertEquals(listOf("mesh", "public"), d.map { it.name })
+        assertEquals(listOf(mesh, pub), d.map { it.base })
+        assertEquals(emptyMap<String, String>(), d[0].headers)
+        assertEquals(mapOf("Authorization" to "Bearer tok"), d[1].headers)
+        assertTrue("the bearer never reaches a log line", !d.toString().contains("tok"))
+        assertEquals("no bearer filed: the mesh alone", listOf("mesh"), SpecialistsCore.doors(mesh, pub, null).map { it.name })
+        assertEquals(listOf("mesh"), SpecialistsCore.doors(mesh, pub, " ").map { it.name })
+        assertEquals("no public address declared", listOf("mesh"), SpecialistsCore.doors(mesh, "", "tok").map { it.name })
+        assertEquals("off the mesh build: the public door alone", listOf("public"), SpecialistsCore.doors("", pub, "tok").map { it.name })
+        assertTrue(SpecialistsCore.doors("", "", "tok").isEmpty())
+    }
+
+    @Test fun theNextDoorIsTriedOnlyOnTransportEdgeOrServerFailures() {
+        for (c in listOf(0, -1, 301, 302, 401, 403, 500, 502, 503)) assertTrue("$c", SpecialistsCore.nextDoor(c))
+        for (c in listOf(200, 206, 400, 404, 409, 416)) assertTrue("$c", !SpecialistsCore.nextDoor(c))
+    }
+
+    @Test fun aGetFallsToThePublicDoorWithTheBearerAndNotOnAnAnswer() {
+        val doors = SpecialistsCore.doors(mesh, pub, "tok")
+        val asked = ArrayList<Pair<String, Map<String, String>>>()
+        val down = SpecialistsCore.getThrough(doors, "/v1/experts") { url, h -> asked += url to h; if (url.startsWith(mesh)) throw java.net.ConnectException("off mesh") else SpecialistsCore.Answer(200, "{}") }
+        assertEquals("{}", down.body)
+        assertEquals(listOf("$mesh/v1/experts" to emptyMap<String, String>(), "$pub/v1/experts" to mapOf("Authorization" to "Bearer tok")), asked)
+        asked.clear()
+        val signIn = SpecialistsCore.getThrough(doors, "/v1/experts") { url, h -> asked += url to h; if (url.startsWith(mesh)) SpecialistsCore.Answer(503, null) else SpecialistsCore.Answer(302, null) }
+        assertEquals("the edge's sign-in redirect is no answer", null, signIn.body)
+        assertEquals(2, asked.size)
+        asked.clear()
+        val missing = SpecialistsCore.getThrough(doors, "/v1/experts/device") { url, h -> asked += url to h; SpecialistsCore.Answer(404, null) }
+        assertEquals("a 404 on the mesh is the answer: the public door is not asked", 404, missing.code)
+        assertEquals(1, asked.size)
+    }
+
+    @Test fun anInstallResumesThroughThePublicDoorWhenTheMeshDrops() {
+        val root = tmp()
+        val opened = ArrayList<Triple<String, String?, Long>>()
+        var meshUp = true
+        val inner = FakeGateway(payload, cutAt = 120_000)
+        val fetch = SpecialistsCore.DoorFetch({ SpecialistsCore.doors(mesh, pub, "tok") }) { url, h, from ->
+            opened += Triple(url, h["Authorization"], from)
+            if (url.startsWith(mesh) && !meshUp) throw java.net.ConnectException("off mesh")
+            inner.open(url, from)
+        }
+        val files = SpecialistsCore.withUrls("", "e5-small", SpecialistsCore.files(SpecialistsCore.expert(gatewayExperts, "e5-small")!!))
+        assertEquals("/v1/experts/models/e5-small/file?name=model.onnx", files.single().url)
+        val inst = SpecialistsCore.Installer(root, SpecialistsCore.DEFAULT_QUOTA_BYTES, { Long.MAX_VALUE }, fetch)
+        assertTrue(inst.install("e5-small", files) { }.contains("120000 of 300000"))
+        meshUp = false
+        assertEquals("", inst.install("e5-small", files) { })
+        assertTrue(SpecialistsCore.installed(root, "e5-small", files))
+        assertEquals(listOf(
+            Triple("$mesh/v1/experts/models/e5-small/file?name=model.onnx", null, 0L),
+            Triple("$mesh/v1/experts/models/e5-small/file?name=model.onnx", null, 120_000L),
+            Triple("$pub/v1/experts/models/e5-small/file?name=model.onnx", "Bearer tok", 120_000L)), opened)
+        val none = SpecialistsCore.DoorFetch({ emptyList() }) { _, _, _ -> error("not asked") }
+        assertTrue(SpecialistsCore.Installer(tmp(), SpecialistsCore.DEFAULT_QUOTA_BYTES, { Long.MAX_VALUE }, none).install("e5-small", files) { }.contains("did not answer"))
+    }
+
+    @Test fun theQuotaSettingHoldsOnlyItsChoicesAndDefaultsTo500Mb() {
+        assertEquals(500L * 1024 * 1024, SpecialistsCore.DEFAULT_QUOTA_BYTES)
+        assertTrue(500L in SpecialistsCore.QUOTA_CHOICES_MB)
+        assertEquals(SpecialistsCore.DEFAULT_QUOTA_BYTES, SpecialistsCore.quotaOf(null))
+        assertEquals(SpecialistsCore.DEFAULT_QUOTA_BYTES, SpecialistsCore.quotaOf(123L))
+        for (mb in SpecialistsCore.QUOTA_CHOICES_MB) assertEquals(mb * 1024 * 1024, SpecialistsCore.quotaOf(mb * 1024 * 1024))
+        // A raised quota lets the install the default refused go through.
+        val big = ByteArray(1) { 1 }
+        val q = SpecialistsCore.Installer(tmp(), SpecialistsCore.quotaOf(250L * 1024 * 1024), { Long.MAX_VALUE }, FakeGateway(big))
+            .install("x", listOf(SpecialistsCore.FileDecl("m", "00", 300L * 1024 * 1024, "/f"))) { }
+        assertTrue(q, q.contains("quota is 250.0 MB"))
+    }
+
     @Test fun downloadUrlsAreTheGatewaysFileRoute() {
         val u = SpecialistsCore.withUrls("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/", "e5-small", SpecialistsCore.files(SpecialistsCore.expert(gatewayExperts, "e5-small")!!))
         assertEquals("http://c3-ml-routing-api.mesh.diegonmarcos.com:4190/v1/experts/models/e5-small/file?name=model.onnx", u.single().url)

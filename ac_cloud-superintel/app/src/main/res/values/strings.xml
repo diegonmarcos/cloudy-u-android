@@ -239,4 +239,6 @@
     <string name="sp_install">Install</string>
     <string name="sp_remove">Remove</string>
     <string name="sp_done">done</string>
+    <string name="sp_quota">Storage for downloaded specialists: %1$s used of %2$s</string>
+    <string name="sp_quota_set">Quota set to %1$s</string>
 </resources>

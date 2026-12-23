@@ -8,6 +8,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
+import com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +42,9 @@ object SpecialistsTags {
     const val SOURCE = "sp_source"
     const val ACTION = "sp_action_"
     const val PROGRESS = "sp_progress"
+    /** #2217 A3 the storage quota line and its choices (sp_quota_<MB>). */
+    const val QUOTA = "sp_quota"
+    const val QUOTA_CHOICE = "sp_quota_"
 }
 
 /** The columns of the Specialists tables (one table per tier). */
@@ -89,6 +94,8 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
     var progress by remember(tier) { mutableStateOf("") }
     var busy by remember(tier) { mutableStateOf(false) }
     var reload by remember(tier) { mutableStateOf(0) }
+    var quota by remember(tier) { mutableStateOf(SpecialistsCore.DEFAULT_QUOTA_BYTES) }
+    var used by remember(tier) { mutableStateOf(0L) }
     val local = remember { DeviceSpecialists(ctx) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(tier, reload) {
@@ -99,6 +106,8 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             // #2217 A3 the state on this phone (the binder's specialists() rows), merged over the gateway's.
             device = runCatching { local.rows().associate { it.id to it.state } }.getOrDefault(emptyMap())
             rows = Specialists.page(tier, experts, fleet, device, Specialists.installed(ctx))
+            quota = local.quotaBytes()
+            used = runCatching { local.usedBytes() }.getOrDefault(0L)
         }
     }
     val installedText = stringResource(R.string.sp_done)
@@ -170,6 +179,23 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
                 Text(r.label + " · " + Specialists.size(r.bytes), Modifier.weight(1f), color = c.text, style = t.style(t.small))
                 TextButton(onClick = { act(r, what) }, enabled = !busy, modifier = Modifier.testTag(SpecialistsTags.ACTION + r.id)) {
                     Text(stringResource(if (what == Specialists.ACTION_REMOVE) R.string.sp_remove else R.string.sp_install), color = c.accent, style = t.style(t.small))
+                }
+            }
+        }
+        // #2217 A3 the storage quota setting (plan 8.2, default 500 MB): what the downloaded model files take, and the choices.
+        Text(
+            stringResource(R.string.sp_quota, Specialists.size(used), Specialists.size(quota)),
+            Modifier.testTag(SpecialistsTags.QUOTA), color = c.text, style = t.style(t.small),
+        )
+        val quotaSet = stringResource(R.string.sp_quota_set)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SpecialistsCore.QUOTA_CHOICES_MB.forEach { mb ->
+                val on = quota == mb * 1024 * 1024
+                TextButton(
+                    onClick = { if (!on && local.setQuotaMb(mb)) { quota = local.quotaBytes(); progress = quotaSet.format(Specialists.size(quota)) } },
+                    enabled = !busy, modifier = Modifier.testTag(SpecialistsTags.QUOTA_CHOICE + mb),
+                ) {
+                    Text(Specialists.size(mb * 1024 * 1024), color = if (on) c.accent else c.text2, style = t.style(t.small, if (on) FontWeight.SemiBold else FontWeight.Normal))
                 }
             }
         }

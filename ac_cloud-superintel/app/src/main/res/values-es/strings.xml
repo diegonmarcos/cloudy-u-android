@@ -103,4 +103,6 @@
     <string name="sp_install">Instalar</string>
     <string name="sp_remove">Quitar</string>
     <string name="sp_done">hecho</string>
+    <string name="sp_quota">Almacenamiento para especialistas descargados: %1$s usados de %2$s</string>
+    <string name="sp_quota_set">Cuota fijada en %1$s</string>
 </resources>

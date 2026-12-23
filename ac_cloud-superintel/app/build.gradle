@@ -116,6 +116,9 @@ android {
         buildConfigField "String", "EMBED_API_URL",      "\"${fleetMeshUrl('embeddings-api')}\""
         // #2217 the C3 ML Routing gateway's mesh base URL (Models > Specialists read its /v1/experts), same declaration.
         buildConfigField "String", "ML_ROUTING_URL",     "\"${fleetMeshUrl('c3-ml-routing-api')}\""
+        // #2217 A3 the gateway's public c3-pvt address (fleetUrl: c3-pvt.diegonmarcos.com/ai/ml behind cloudy-ai-api), the Specialists' second door
+        // with the fleet bearer when the mesh does not answer.
+        buildConfigField "String", "ML_ROUTING_PUBLIC_URL", "\"${fleetUrl('c3-ml-routing-api')}\""
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

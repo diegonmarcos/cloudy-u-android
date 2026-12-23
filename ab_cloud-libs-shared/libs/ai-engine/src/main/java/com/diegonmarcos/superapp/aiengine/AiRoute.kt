@@ -50,6 +50,12 @@ class AiRoute(
     }
 
     companion object {
+        /**
+         * #2217 A3 the headers of the gateway's PUBLIC address: the fleet bearer the edge checks. The one place an app's
+         * gateway call builds that header (Cloud SI's Specialists downloads use it too), so no app spells it. Never logged.
+         */
+        fun publicHeaders(bearer: String): Map<String, String> = mapOf("Authorization" to "Bearer " + bearer.trim())
+
         const val NO_ROUTE = "no_route"
         const val NOT_INSTALLED = "not_installed"
         const val ROUTE_PATH = "/v1/route"
@@ -101,7 +107,7 @@ class AiRoute(
         val tried = ArrayList<String>()
         if (meshBase.isNotBlank()) when (val s = gateway(meshBase, emptyMap(), req, "gateway:mesh")) { is Step.Done -> return s.a; is Step.Next -> tried += s.why }
         val token = if (publicBase.isNotBlank()) runCatching { bearer() }.getOrNull() else null
-        if (!token.isNullOrBlank()) when (val s = gateway(publicBase, mapOf("Authorization" to "Bearer $token"), req, "gateway:public")) { is Step.Done -> return s.a; is Step.Next -> tried += s.why }
+        if (!token.isNullOrBlank()) when (val s = gateway(publicBase, publicHeaders(token), req, "gateway:public")) { is Step.Done -> return s.a; is Step.Next -> tried += s.why }
         val sp = local?.let { l -> runCatching { l.specialists() }.getOrDefault(emptyList()).firstOrNull { it.task == task } }
         val si = local
         if (si != null && sp != null && sp.usable) {
