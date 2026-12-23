@@ -1,7 +1,7 @@
 # #2038 D libs:updater ApkCache purge mutation proof: the purge that runs on every app start (installed, superseded, a second
 # pending copy, corrupt files and finished .part leftovers go; one pending build per package stays; the declared bound holds)
 # is pinned by libs:updater's ApkCachePurgeTest over fixture files. This job runs that suite once on the real tree (GREEN
-# expected), then once per planted mutant (RED expected, one break each). It fails if the real tree is red or any mutant stays green.
+# expected; #2237: EmulatorHoldTest too), then once per planted mutant (RED expected, one break each). It fails if the real tree is red or any mutant stays green.
 name: updater-apk-cache-mutation
 on:
   workflow_dispatch:
@@ -15,6 +15,7 @@ on:
     paths:
       - "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/cache/**"
       - "ab_cloud-libs-shared/libs/updater/src/test/**"
+      - "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/EmulatorHold.kt"
       - ".github/workflows/updater-apk-cache-mutation.yml"
 permissions:
   contents: read
@@ -83,12 +84,13 @@ jobs:
           suite || { tail -120 /tmp/suite.log; echo "::error::the real tree is RED"; exit 1; }
           R=ab_cloud-libs-shared/libs/updater/build/test-results
           grep -rq "ApkCachePurgeTest" "$R" 2>/dev/null || { echo "::error::ApkCachePurgeTest did not run"; exit 1; }
+          grep -rq "EmulatorHoldTest" "$R" 2>/dev/null || { echo "::error::EmulatorHoldTest did not run"; exit 1; }
           echo "real tree: GREEN"
           stayed=0
           while IFS='@' read -r name file a b; do
             [ -z "$name" ] && continue
             [ "$ONLY" != "all" ] && [ "$ONLY" != "$name" ] && continue
-            git checkout -- "$D"
+            git checkout -- "$D" "$D/../EmulatorHold.kt"
             sub "$file" "$a" "$b" || { echo "::error::$name: mutation anchor missing"; stayed=$((stayed + 1)); continue; }
             if suite; then echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1)); else echo "RED (caught): $name"; fi
           done <<'MUTANTS'
@@ -106,7 +108,10 @@ jobs:
           bound-drops-latest@ApkCache.kt@if (e === latest) continue@if (false) continue
           newest-first@ApkCache.kt@for (e in left.sortedBy { it.modifiedAt })@for (e in left.sortedByDescending { it.modifiedAt })
           record-no-size@ApkCache.kt@lines.getOrNull(4)?.trim()?.toLongOrNull())@null)
+          held-on-every-device@../EmulatorHold.kt@(hardware == "ranchu" || hardware == "goldfish") &&@true &&
+          marker-ignored@../EmulatorHold.kt@&& !markerExists()@&& true
+          never-held@../EmulatorHold.kt@(hardware == "ranchu" || hardware == "goldfish")@false
           MUTANTS
-          git checkout -- "$D"
+          git checkout -- "$D" "$D/../EmulatorHold.kt"
           [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) stayed GREEN"; exit 1; }
           echo "every mutant RED"

@@ -52,6 +52,7 @@ adb shell dumpsys connectivity > "$OUT/connectivity.txt" 2>&1
 if grep -q "NOT_METERED" <(sed -n '/Active default network/,/^$/p' "$OUT/connectivity.txt") 2>/dev/null; then bad "the active network is not metered"; fi
 adb shell dumpsys wifi | grep -m1 "Wi-Fi is" | tee -a "$V"
 
+adb shell touch /data/local/tmp/cloud-updater-on-emulator   # #2237 the self-update job is under test here: not held
 # 2. open once, HOME, kill in the background (jobs stay scheduled)
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1

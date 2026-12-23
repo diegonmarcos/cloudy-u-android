@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.updater
 
 import android.content.Context
+import android.util.Log
 import androidx.work.NetworkType
 import com.diegonmarcos.superapp.core.BackgroundNet
 import com.diegonmarcos.superapp.core.BackgroundPolicy
@@ -35,6 +36,8 @@ object BackgroundGate {
     fun userNetwork(jobId: String): NetworkType = NetworkType.valueOf(BackgroundNet.workNetworkType(jobId, userInitiated = true))
 
     /** May this app do background work this instant (auto-update switch and the ACTIVE network). */
-    fun mayRun(ctx: Context): Boolean =
-        BackgroundPolicy.mayBackground(pkg(ctx), AutoUpdatePrefs.enabled(ctx), AutoUpdatePrefs.onUnmetered(ctx))
+    fun mayRun(ctx: Context): Boolean {
+        if (EmulatorHold.held()) { Log.i("Updater/Worker", "unattended update held: emulator without ${EmulatorHold.MARKER} (#2237)"); return false }
+        return BackgroundPolicy.mayBackground(pkg(ctx), AutoUpdatePrefs.enabled(ctx), AutoUpdatePrefs.onUnmetered(ctx))
+    }
 }

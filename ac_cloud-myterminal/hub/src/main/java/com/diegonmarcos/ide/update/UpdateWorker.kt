@@ -23,6 +23,9 @@ class UpdateWorker(appContext: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (!com.diegonmarcos.ide.BuildConfig.AUTO_UPDATE_ENABLED) return@withContext Result.success()
         val job = inputData.getString(Updater.KEY_JOB) ?: Updater.JOB_SELF_UPDATE
+        // #2237 no unattended update on a CI emulator (libs:updater EmulatorHold's rule; this fork has its own updater)
+        if (job == Updater.JOB_SELF_UPDATE && (android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish") &&
+            !java.io.File("/data/local/tmp/cloud-updater-on-emulator").exists()) { Log.i("Ide/Update/Worker", "held: emulator without the adb marker"); return@withContext Result.success() }
         val s = BackgroundNet.open(applicationContext, job, userInitiated = job == Updater.JOB_UPDATE_NOW)
         if (!s.admit.allowed) { s.close(); Log.i("Ide/Update/Worker", "skipped: ${s.admit.reason}"); return@withContext Result.success() }
         try {

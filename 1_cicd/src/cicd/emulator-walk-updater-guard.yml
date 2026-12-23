@@ -1,0 +1,27 @@
+# #2237 no emulator walk can have the in-app updater replace its APK under test (unattended updates are held on the emulator; a walk that arms them says why)
+name: emulator-walk-updater-guard
+on:
+  push:
+    branches: [main]
+    paths:
+      - '1_cicd/src/cicd/**'
+      - '1_cicd/src/scripts/**'
+      - '**/test/**'
+      - '**/UpdateWorker.kt'
+      - '**/BackgroundGate.kt'
+      - '.github/workflows/emulator-walk-updater-guard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: emulator-walk-updater-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard (every installing walk keeps its APK under test; mutants refused)
+        run: bash 1_cicd/src/scripts/test/walk-updater-hold-2237.test.sh
