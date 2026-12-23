@@ -3,6 +3,7 @@
 
 import {FlashList, type ListRenderItem, type ViewToken} from '@shopify/flash-list';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useIntl} from 'react-intl';
 import {DeviceEventEmitter, View, type LayoutChangeEvent} from 'react-native';
 
 import {fetchDirectChannelsInfo, switchToChannelById} from '@actions/remote/channel';
@@ -24,6 +25,7 @@ import {typography} from '@utils/typography';
 
 import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from '../../../../../products/c3_tree/components';
 
+import {openChannelMenu} from './channel_menu';
 import Empty from './empty_unreads';
 import LoadCategoriesError from './error';
 import CategoryHeader from './header';
@@ -69,6 +71,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
     const styles = getStyleSheet(theme);
     const listRef = useRef<FlashList<FlattenedItem>>(null);
     const serverUrl = useServerUrl();
+    const intl = useIntl();
     const switchingTeam = useTeamSwitch();
     const [initialLoad, setInitialLoad] = useState(flattenedItems.length === 0);
     const [isChannelScreenActive, setChannelScreenActive] = useState(true);
@@ -104,6 +107,10 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
         PerformanceMetricsManager.startMetric('mobile_channel_switch');
         switchToChannelById(serverUrl, c.id);
     }, [serverUrl]);
+
+    const onChannelLongPress = useCallback((c: Channel | ChannelModel, isMuted: boolean) => {
+        openChannelMenu(serverUrl, c, isMuted, intl, theme);
+    }, [serverUrl, intl, theme]);
 
     const renderItem: ListRenderItem<FlattenedItem> = useCallback(({item}) => {
         if (item.type === 'unreads_header') {
@@ -142,6 +149,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
             <ChannelItem
                 channel={item.channel}
                 onPress={onChannelSwitch}
+                onLongPress={onChannelLongPress}
                 testID={`channel_list.category.${testIdSuffix}.channel_item`}
                 shouldHighlightActive={isChannelScreenActive}
                 shouldHighlightState={true}
@@ -153,7 +161,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
             return <View style={{paddingLeft: item.indent * INDENT_PX}}>{channelItem}</View>;
         }
         return channelItem;
-    }, [styles, onChannelSwitch, isChannelScreenActive]);
+    }, [styles, onChannelSwitch, onChannelLongPress, isChannelScreenActive]);
 
     const overrideItemLayout = useCallback((
         layout: {span?: number; size?: number},

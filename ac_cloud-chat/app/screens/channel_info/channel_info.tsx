@@ -17,6 +17,7 @@ import {dismissModal} from '@screens/navigation';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
 import ChannelInfoAppBindings from './app_bindings';
+import C3Info from './c3_info';
 import DestructiveOptions from './destructive_options';
 import Extra from './extra';
 import Options from './options';
@@ -127,6 +128,7 @@ const ChannelInfo = ({
                         testID='channel_info.channel_actions'
                     />
                     <Extra channelId={channelId}/>
+                    <C3Info channelId={channelId}/>
                     <View style={styles.separator}/>
                     <Options
                         channelId={channelId}

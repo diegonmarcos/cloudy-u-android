@@ -32,6 +32,7 @@ type Props = {
     mentionsCount: number;
     unreadCount?: number;
     onPress: (channel: ChannelModel | Channel) => void;
+    onLongPress?: (channel: ChannelModel | Channel, isMuted: boolean) => void;
     teamDisplayName?: string;
     testID?: string;
     hasCall: boolean;
@@ -121,6 +122,7 @@ const ChannelItem = ({
     mentionsCount,
     unreadCount = 0,
     onPress,
+    onLongPress,
     teamDisplayName = '',
     testID,
     hasCall,
@@ -158,6 +160,10 @@ const ChannelItem = ({
         onPress(channel);
     }, [channel, onPress]);
 
+    const handleOnLongPress = useCallback(() => {
+        onLongPress?.(channel, isMuted);
+    }, [channel, isMuted, onLongPress]);
+
     const textStyles = useMemo(() => [
         isBolded && !isMuted ? textStyle.bold : textStyle.regular,
         styles.text,
@@ -179,7 +185,10 @@ const ChannelItem = ({
     ], [height, showActive, styles, isOnHome]);
 
     return (
-        <TouchableOpacity onPress={handleOnPress}>
+        <TouchableOpacity
+            onPress={handleOnPress}
+            onLongPress={onLongPress && handleOnLongPress}
+        >
             <View
                 style={containerStyle}
                 testID={channelItemTestId}
