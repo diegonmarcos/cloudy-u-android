@@ -17,19 +17,20 @@ import {PREF_CATEGORY, treeFromPreferences} from '../../../products/c3_tree/tree
 import C3Info from './c3_info';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
+import type PreferenceModel from '@typings/database/models/servers/preference';
 
 type Props = WithDatabaseArgs & {
     channelId: string;
     serverUrl: string;
 }
 
+const pairs = (list: PreferenceModel[]) => list.map((p) => ({name: p.name, value: p.value}));
+
 const enhanced = withObservables(['channelId', 'serverUrl'], ({channelId, database, serverUrl}: Props) => {
     const channel = observeChannel(database, channelId);
     const info = observeChannelInfo(database, channelId);
     const team = observeCurrentTeam(database);
-    const prefs = queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(
-        map((list) => list.map((p) => ({name: p.name, value: p.value}))),
-    );
+    const prefs = queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(map(pairs));
 
     return {
         name: channel.pipe(switchMap((c) => of$(c?.displayName || '')), distinctUntilChanged()),

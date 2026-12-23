@@ -9,23 +9,36 @@ import {bottomSheet} from '@screens/navigation';
 
 import {openChannelMenu} from './channel_menu';
 
+import type {ServerDatabase} from '@typings/database/database';
+import type ChannelModel from '@typings/database/models/servers/channel';
+import type TeamModel from '@typings/database/models/servers/team';
+import type {IntlShape} from 'react-intl';
+
 jest.mock('@queries/servers/preference', () => ({queryPreferencesByCategoryAndName: jest.fn()}));
 jest.mock('@queries/servers/team', () => ({getCurrentTeam: jest.fn()}));
 jest.mock('@screens/navigation', () => ({bottomSheet: jest.fn(), dismissBottomSheet: jest.fn()}));
 
-const intl = {formatMessage: ({defaultMessage}: {defaultMessage: string}) => defaultMessage};
+const intl = {formatMessage: ({defaultMessage}: {defaultMessage: string}) => defaultMessage} as unknown as IntlShape;
+
+const channel = {id: 'c1', name: 'commits', displayName: 'Commits'} as unknown as ChannelModel;
+
+type Item = {props: {text: string}};
+
+const textOf = (e: Item) => e.props.text;
 
 const items = async (feeds: string, isMuted: boolean) => {
-    jest.mocked(queryPreferencesByCategoryAndName).mockReturnValue({fetch: async () => [{name: 'channel_feeds', value: feeds}]} as any);
-    jest.mocked(getCurrentTeam).mockResolvedValue({name: 'team'} as any);
-    await openChannelMenu('https://chat.test', {id: 'c1', name: 'commits', displayName: 'Commits'} as any, isMuted, intl as any, Preferences.THEMES.denim);
+    const prefs = [{name: 'channel_feeds', value: feeds}];
+    jest.mocked(queryPreferencesByCategoryAndName).mockReturnValue({fetch: () => Promise.resolve(prefs)} as unknown as ReturnType<typeof queryPreferencesByCategoryAndName>);
+    jest.mocked(getCurrentTeam).mockResolvedValue({name: 'team'} as unknown as TeamModel);
+    await openChannelMenu('https://chat.test', channel, isMuted, intl, Preferences.THEMES.denim);
     const {renderContent} = jest.mocked(bottomSheet).mock.calls.at(-1)![0];
-    return (renderContent() as any).props.children.map((e: any) => e.props.text);
+    const sheet = renderContent() as unknown as {props: {children: Item[]}};
+    return sheet.props.children.map(textOf);
 };
 
 describe('channel long-press menu', () => {
     beforeAll(() => {
-        DatabaseManager.serverDatabases['https://chat.test'] = {database: {}} as any;
+        DatabaseManager.serverDatabases['https://chat.test'] = {database: {}} as unknown as ServerDatabase;
     });
 
     it('offers mark all read, mute, copy URL and copy RSS 1', async () => {
