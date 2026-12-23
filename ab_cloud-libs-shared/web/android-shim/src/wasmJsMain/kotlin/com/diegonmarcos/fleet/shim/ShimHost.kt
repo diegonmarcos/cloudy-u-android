@@ -21,4 +21,7 @@ object ShimHost {
      * reflection (`Class.forName("<pkg>.BuildConfig")`, e.g. libs:bottomnav's UrlUriBuildConfig) its browser twin reads here.
      */
     val buildConfig = HashMap<String, String>()
+
+    /** The app's label, as the APK's manifest declares it (application android:label, resolved from res/): what the launcher and the title show. */
+    var appLabel: String = ""
 }

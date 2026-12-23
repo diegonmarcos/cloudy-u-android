@@ -334,18 +334,6 @@ index b7ab160..c8098b2 100644
 +        onDispose { live = false; handle?.let { com.diegonmarcos.fleet.shim.shimDisarm(it) } }
      }
  }
-diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
-index 5ff3387..1273565 100644
---- a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
-+++ b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimHost.kt
-@@ -21,4 +21,7 @@ object ShimHost {
-      * reflection (`Class.forName("<pkg>.BuildConfig")`, e.g. libs:bottomnav's UrlUriBuildConfig) its browser twin reads here.
-      */
-     val buildConfig = HashMap<String, String>()
-+
-+    /** The app's label, as the APK's manifest declares it (application android:label, resolved from res/): what the launcher and the title show. */
-+    var appLabel: String = ""
- }
 diff --git a/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt b/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/shim/ShimJs.kt
 new file mode 100644
 index 0000000..28c2d6a
