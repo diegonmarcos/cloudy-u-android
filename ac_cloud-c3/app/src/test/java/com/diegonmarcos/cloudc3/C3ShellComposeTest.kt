@@ -169,9 +169,7 @@ class C3ShellComposeTest {
         assertFalse(exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN))
         tap(TopBarTags.TITLE)
         compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.DROPDOWN).assertIsDisplayed()
-        // #2250 a section drawn inside a parent (Topology, under Infra > Diagrams) is listed there, not as a Parent Page of its own
-        assertFalse(exists(parentPage("topology")))
-        for (s in NavHierarchy.tree(Declarations.nav, Declarations.hierarchy)) assertTrue("section ${s.id} is a Parent Page", exists(parentPage(s.id)))
+        for (s in Declarations.nav.sections) assertTrue("section ${s.id} is a Parent Page", exists(parentPage(s.id)))
         for (p in Declarations.nav.section(start)!!.pages) assertTrue("page $start/${p.id} is in the open section's tree", exists(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.entry(p.id)))
     }
 
