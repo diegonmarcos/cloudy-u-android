@@ -97,6 +97,29 @@ for w in glob.glob(sys.argv[1] + "/ship-*.yml"):
 PY
 green --wf "$T/wfdoc" --files ab_cloud-libs-shared/libs/core/README.md && fail "M6 dropping the doc exclusion (a README starts every consumer) stayed green" || ok "M6 dropping the doc exclusion goes red"
 
+# #2216 replay of 97ecded2f4 (the Cloud Shopping flip; fixtures/fanout-97ecded2f4.files is its changed-file list): GitHub started
+# 67 app ships while the report said 'starts 2' (16 allowlisted shared-lib files were dropped before the count). The report's
+# total must be what the triggers start with no allowlist, and it must say so even when the budget holds.
+FX="$ROOT/1_cicd/src/scripts/test/fixtures/fanout-97ecded2f4.files"
+mapfile -t FXF < "$FX"
+total_of() { python3 "$1" --files "${FXF[@]}" 2>/dev/null | sed -n 's/.* starts \([0-9][0-9]*\) app ship(s) in total.*/\1/p'; }
+want="$(python3 - "$ROOT" "$FX" <<'PY'
+import sys; sys.path.insert(0, sys.argv[1] + "/1_cicd/src/scripts"); sys.dont_write_bytecode = True
+import importlib.util as u
+s = u.spec_from_file_location("g", sys.argv[1] + "/1_cicd/src/scripts/cloud-android-fanout-budget-guard.py"); g = u.module_from_spec(s); s.loader.exec_module(g)
+print(len(g.shipped(sys.argv[1] + "/1_cicd/src/cicd", open(sys.argv[2]).read().split())))
+PY
+)"
+got="$(total_of "$G")"
+[ "$(wc -l < "$FX")" -eq 58 ] && ok "the 97ecded2f4 replay fixture holds its 58 changed files" || fail "fixtures/fanout-97ecded2f4.files is not the 58-file change set"
+[ -n "$got" ] && [ "$got" = "$want" ] && [ "$want" -gt 5 ] \
+    && ok "replay 97ecded2f4: the report says it starts $got app ships in total, what the triggers start with no allowlist" \
+    || fail "replay 97ecded2f4: the report says '${got:-nothing}' in total, the triggers start $want"
+green --files "${FXF[@]}" && ok "replay 97ecded2f4: the budget verdict is unchanged (its wide files are allowlisted)" || fail "replay 97ecded2f4 went red: the budget verdict changed"
+# M7: a report that counts after dropping the allowlisted files (the pre-fix line) goes red
+sed 's/total = shipped(wf, files)/total = ships/' "$G" > "$T/g-m7.py"
+[ "$(total_of "$T/g-m7.py")" = "$want" ] && fail "M7 a total counted without the allowlisted files stayed green" || ok "M7 a total counted without the allowlisted files goes red"
+
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 fan-out budget): held =="; exit 0; }
 echo "== RESULT(#1783 fan-out budget): $FAILURES check(s) failed =="; exit 1

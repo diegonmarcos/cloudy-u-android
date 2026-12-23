@@ -101,10 +101,18 @@ def main(argv):
     bad = check_config(cfg)
     limit = cfg["budget"] if budget is None else budget
     ships, allowed = evaluate(wf, files, cfg)
+    # #2216 the TOTAL is what the push really starts (every ship-*.yml whose triggers match any changed file, the allowlist
+    # applied to nothing): 97ecded2f4 started 67 app ships while this line said 'starts 2' (its 16 allowlisted files were
+    # dropped before the count). The budget still judges only the files outside the allowlist.
+    total = shipped(wf, files)
     docs = doc_only(root, files)
     doc_ships = shipped(wf, docs)
-    print(f"{len(files)} changed file(s), {len(allowed)} allowlisted; starts {len(ships)} app ship(s) (budget {limit}); "
+    print(f"{len(files)} changed file(s), {len(allowed)} allowlisted; starts {len(total)} app ship(s) in total, "
+          f"{len(ships)} of them from files outside the allowlist (budget {limit}); "
           f"{len(docs)} doc-only file(s) start {len(doc_ships)}")
+    if len(total) > len(ships):
+        print(f"allowlisted file(s) {' '.join(allowed[:3])}{' ...' if len(allowed) > 3 else ''} start {len(total) - len(ships)} more: "
+              + " ".join(s[5:-4] for s in total[:12] if s not in ships) + (" ..." if len(total) > 12 else ""))
     if doc_ships:
         bad.append(f"documentation-only file(s) {' '.join(docs[:3])} start {len(doc_ships)} app ship(s): "
                    + " ".join(s[5:-4] for s in doc_ships[:12]) + (" ..." if len(doc_ships) > 12 else "")
