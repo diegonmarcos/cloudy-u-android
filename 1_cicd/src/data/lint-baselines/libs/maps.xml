@@ -1,0 +1,510 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.11.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.11.0">
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        Log.i(TAG, &quot;Detector buffer rehydrated: ${recentBuf.size}/$bufSize from DB&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="129"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                Log.i(TAG, &quot;Active stop restored id=$savedId&quot;)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="142"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                Log.i(TAG, &quot;Stale active_stop_id=$savedId cleared (row missing or already ended)&quot;)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="145"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="            Log.w(TAG, &quot;Tracker started without required permissions — stopping self&quot;)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="152"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="            Log.i(TAG, &quot;Tracker enabled=false — stopping self&quot;)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="157"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="            Log.i(TAG, &quot;Tracker start without the user&apos;s Start (${intent?.action}) — refused, tracking off&quot;)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="164"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        android.util.Log.d(&quot;TrackGate&quot;, &quot;offer ${loc.provider} ${o.reason} acc=${f.accuracyM} mode=${gate.mode}&quot;)   // #1851 evidence for the emulator walk"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/LocationTrackerService.kt"
+            line="261"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        android.util.Log.i(&quot;MapPins&quot;, &quot;Explored.pins mode=$mode pins=${pins.size}&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsExploredFragment.kt"
+            line="343"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        android.util.Log.i(&quot;MapPins&quot;, &quot;setPins ${newPins.size} inst=${System.identityHashCode(this)} styleReady=$styleReady&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsMapFragment.kt"
+            line="409"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        android.util.Log.i(&quot;MapPins&quot;, &quot;onStyleLoaded pins=${pins.size} inst=${System.identityHashCode(this)} firstLoad=$firstLoad&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsMapFragment.kt"
+            line="720"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="        android.util.Log.i("
+        errorLine2="        ^">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsMapFragment.kt"
+            line="759"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="            android.util.Log.i(&quot;MapPins&quot;, &quot;selfQuery SRC_PINS features=$n&quot;)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsMapFragment.kt"
+            line="773"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="                    Log.w(TAG, &quot;enrichOne failed for stop=${stop.id}: ${it.message}&quot;)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/StopsEnricher.kt"
+            line="75"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LogNotTimber"
+        message="Using &apos;Log&apos; instead of &apos;Timber&apos;"
+        errorLine1="            Log.w(&quot;TrackerWatchdog&quot;, &quot;Tracker enabled but dead — NOT restarted (#1666); tracking switched off&quot;)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/TrackerWatchdog.kt"
+            line="52"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O) return"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/NavCard.kt"
+            line="83"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        sp.edit().putString(&quot;key_$providerId&quot;, key.trim()).apply()"
+        errorLine2="        ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsApiKeyPrefs.kt"
+            line="24"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(KEY_EXPLICIT, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsBasemapPrefs.kt"
+            line="20"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(KEY_FAMILY, if (value) &quot;vector&quot; else &quot;raster&quot;).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsBasemapPrefs.kt"
+            line="24"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putBoolean(KEY_3D, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsBasemapPrefs.kt"
+            line="31"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SQLiteDatabase.transaction` instead?"
+        errorLine1="        db.beginTransaction()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsDb.kt"
+            line="499"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs(ctx).edit().putString(KEY_SEEDED_SIGNATURE, contentSignature()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsDemo.kt"
+            line="165"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    fun resetSeedFlag(ctx: Context) = prefs(ctx).edit().remove(KEY_SEEDED_SIGNATURE).apply()"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsDemo.kt"
+            line="175"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putInt(KEY_TERRAIN_EXAGGERATION, value.coerceIn(1, 100)).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsLayerPrefs.kt"
+            line="20"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(KEY_REVERSE, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsProviderPrefs.kt"
+            line="16"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(KEY_POI, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsProviderPrefs.kt"
+            line="20"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(KEY_SEARCH, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsProviderPrefs.kt"
+            line="24"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putBoolean(K_ENABLED, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="25"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(K_LAST_LAT, java.lang.Double.doubleToRawLongBits(v)).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="34"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(K_LAST_LON, java.lang.Double.doubleToRawLongBits(v)).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="37"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(K_LAST_TS, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="40"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(K_ACTIVE_STOP_ID, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="50"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putString(K_DECISION, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="63"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(K_DECISION_TS, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="66"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_BUF_FILL, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="77"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_BUF_SIZE, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="80"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putFloat(K_SPAN_MIN, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="83"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putFloat(K_P90, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="86"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putFloat(K_RAD_EFF, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="89"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putFloat(K_AVG_ACC, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackerPrefs.kt"
+            line="92"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_MOVING_MS, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackingPrefs.kt"
+            line="29"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_STOPPED_MS, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackingPrefs.kt"
+            line="33"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putFloat(K_MOVING_MPS, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackingPrefs.kt"
+            line="37"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_RADIUS_M, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackingPrefs.kt"
+            line="41"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(K_DWELL_MIN, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/MapsTrackingPrefs.kt"
+            line="45"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putLong(&quot;migrated_at&quot;, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/TimelineSync.kt"
+            line="93"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(v) { sp.edit().putInt(&quot;store_version&quot;, v).apply() }"
+        errorLine2="                 ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudnav/maps/TimelineSync.kt"
+            line="97"
+            column="18"/>
+    </issue>
+
+</issues>
