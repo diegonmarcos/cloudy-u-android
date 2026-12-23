@@ -335,8 +335,7 @@
       "ac_ANDROID_______________________________": "A docs marker folder holding one empty a.md, no app and no build.json."
     },
     "pending": {
-      "_doc": "Apps whose Configs does not follow {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About yet, each with its reason. Delete an entry in the commit that fixes the app (the guard fails a stale one).",
-      "ac_cloud-me": "#2031: build.json::ui.sections[configs].pages still lists its own page `cache` before `general` (nav, apps, cache, general, perms, about), the order of #2028. The strip on the device is already right: withTail moves that page right before Perms. Move the entry between general and perms in the app's next change (#2038) and delete this line."
+      "_doc": "Apps whose Configs does not follow {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About yet, each with its reason. Delete an entry in the commit that fixes the app (the guard fails a stale one)."
     },
     "app_order": {
       "_doc": "#1470 / #1852 apps whose OWNER chose another Configs order. Per app and explicit, never a pattern: the app's declarations must equal `order` exactly (instead of following `tail.ids`), every id of `shared` must be in it, and `reason` (30+ chars) says why. None today: since #1852 the fleet order is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About for every app, which is the order Cloud News (#1470) and Cloud Media Center (#1469) had chosen, so their entries are gone."
