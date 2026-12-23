@@ -255,13 +255,19 @@ def code_files(app_dir, extra_skip):
                 yield os.path.join(dirpath, f)
 
 
+def main_code(path):
+    """#2216 the code an APK ships: src/main, and src/commonMain (the UI an app or lib shares with its wasm; the Android build compiles it too)."""
+    p = path.replace(os.sep, "/")
+    return "/src/main/" in p or "/src/commonMain/" in p
+
+
 def scan(app_dir, policy, extra_skip):
     """{catalogue id or engine name: first file:line that needs it}"""
     sigs = [(i, re.compile(rx)) for i, rxs in policy["signatures"].items() for rx in rxs]
     engs = [(n, re.compile(rx)) for n, e in policy["engines"].items() for rx in e["code"]]
     found = {}
     for f in code_files(app_dir, extra_skip):
-        if "/src/main/" not in f.replace(os.sep, "/"):
+        if not main_code(f):
             continue
         text = strip(read(f) or "")
         for i, rx in sigs + engs:
@@ -465,7 +471,7 @@ def jit_grants(policy):
             if not f.endswith(".kt"):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace(os.sep, "/")
-            if "/src/main/" not in rel or any(rel.startswith(a) for a in allow):
+            if not main_code(rel) or any(rel.startswith(a) for a in allow):
                 continue
             t = strip(read(os.path.join(dirpath, f)) or "")
             if not (call.search(t) and uses.search(t)) or "GrantRetry" in t:
@@ -708,7 +714,7 @@ def main():
                     if key not in api_cache:
                         api_cache[key] = None
                         for f in code_files(d, policy.get("scan_skip", {}).get(name, []) if _own else []):
-                            if "/src/main/" not in f.replace(os.sep, "/"):
+                            if not main_code(f):
                                 continue
                             t = re.sub(r"(?m)^\s*import\s.*$", "", strip(read(f) or ""))
                             m = rx.search(t)
@@ -752,7 +758,7 @@ def main():
             for g, spec in GRANT_CAT.items():
                 rxs = [re.compile(x) for x in spec.get("signals", [])]
                 for f in code_files(app_dir, policy.get("scan_skip", {}).get(name, [])):
-                    if "/src/main/" not in f.replace(os.sep, "/"):
+                    if not main_code(f):
                         continue
                     t = strip(read(f) or "")
                     if any(r.search(t) for r in rxs):

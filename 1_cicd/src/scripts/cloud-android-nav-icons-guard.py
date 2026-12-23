@@ -37,8 +37,10 @@ def strip_comments(t):
 
 
 # The same places the workflow's path filter names (guard-triggers.json), so the filter and the reads cannot drift.
+# #2216 src/commonMain is compiled into the APK too (the shared chrome libs since L1, an app whose wasm is the app): it is read like src/main.
 ROOTS = ("*/app/src/main", "*/src/main", "*/hub/src/main", "ac_cloud-notes/packages/frontend/apps/android/App",
-         "ab_cloud-libs-shared/libs/*/src/main")
+         "ab_cloud-libs-shared/libs/*/src/main",
+         "*/app/src/commonMain", "*/src/commonMain", "ab_cloud-libs-shared/libs/*/src/commonMain")
 
 
 def kotlin_sources(root):

@@ -70,6 +70,9 @@ fixture; apply "$FIX/build.json" '"icon": "search"' '"icon": "no_such_page_glyph
 fixture; apply "$CAT" '"profile" to' '"profilx" to' && expect_red "a semantic name dropped from the catalog" "I1 .*profile"
 fixture; apply "$CAT" '"assistant" to assistantMark' '"assistan" to assistantMark' && expect_red "the brand entry dropped" "I1 .*assistant"
 fixture; rm "$T/$KT"; expect_red "no nav declaration at all (vacuous)" "I5"
+# #2216 a nav declaration in app/src/commonMain (the APK compiles it too) is read like one in src/main
+fixture; mkdir -p "$T/$FIX/app/src/commonMain/kotlin"; mv "$T/$KT" "$T/$FIX/app/src/commonMain/kotlin/FixNav.kt"; out="$(run)"; [ $? -eq 0 ] && ok "a nav declaration in app/src/commonMain is found (no I5)" || fail "a nav declaration in app/src/commonMain is not found: $out"
+fixture; mkdir -p "$T/$FIX/app/src/commonMain/kotlin"; mv "$T/$KT" "$T/$FIX/app/src/commonMain/kotlin/FixNav.kt"; apply "$FIX/app/src/commonMain/kotlin/FixNav.kt" "nav.islandEntries()" "nav.viewItems { 0 }" && expect_red "drawable-id feed in app/src/commonMain" "I2 .*viewItems"
 fixture; python3 - "$T/$DATA" "$KT" <<'PY'
 import json, sys
 p, kt = sys.argv[1:3]; d = json.load(open(p)); d["exceptions"] = {kt: "stale"}; json.dump(d, open(p, "w"))

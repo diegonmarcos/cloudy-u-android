@@ -63,6 +63,7 @@ r="$(mk)"; printf 'class B { fun g() = (c.getSystemService(UsageStatsManager::cl
 r="$(mk)"; printf 'class B { fun g() = Environment.getExternalStorageDirectory() }\n' > "$r/$A/java/a/B.kt"; expect "P1 code reading shared storage without all_files declared is red" 1 "$r"
 r="$(mk)"; printf 'class B { fun g() = am.setExactAndAllowWhileIdle(0, 0L, p) }\n' > "$r/$A/java/a/B.kt"; expect "P1 an exact alarm without exact_alarm declared is red" 1 "$r"
 r="$(mk)"; printf 'class B { // Environment.getExternalStorageDirectory()\n}\n' > "$r/$A/java/a/B.kt"; expect "a gated API named only in a comment is green" 0 "$r"
+r="$(mk)"; mkdir -p "$r/ac_cloud-a/app/src/commonMain/kotlin/a"; printf 'class B { fun g() = (c.getSystemService(UsageStatsManager::class.java)) }\n' > "$r/ac_cloud-a/app/src/commonMain/kotlin/a/B.kt"; expect "P1 (#2216) the same use in app/src/commonMain, which the APK compiles too, is red" 1 "$r"
 r="$(mk)"; printf 'class B { fun g() = UsageStatsManager::class }\n' > "$r/$A/java/a/B.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["waived"]={"usage_access":"only shows the toggle, reads nothing"}'; regen "$r"; expect "a waiver with a reason is green" 0 "$r"
 r="$(mk)"; printf 'class B { fun g() = UsageStatsManager::class }\n' > "$r/$A/java/a/B.kt"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["waived"]={"usage_access":"x"}'; regen "$r"; expect "a waiver without a reason is red" 1 "$r"
 r="$(mk)"; jset "$r/ac_cloud-a/build.json" 'd["perms"]["needs"].append("camera")'; regen "$r"; expect "P2 a declared need the manifest does not ask for is red" 1 "$r"

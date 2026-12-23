@@ -38,6 +38,8 @@ expect_red() {  # name rule
 fresh; o="$(python3 -I "$GUARD" "$T" 2>&1)"; [ $? -eq 0 ] && ok "the synthetic fleet is green" || { fail "the synthetic fleet is red"; printf '%s\n' "$o" | head -3; }
 
 fresh; sed -i 's/AppProfileDialog(/Nothing(/' "$T/$LAUNCH"; expect_red "launcher without the shared dialog" AP0
+# #2216 an app whose UI moved to app/src/commonMain (the APK compiles it too) is still read
+fresh; mkdir -p "$T/ac_cloud-fix/app/src/commonMain/kotlin/x"; printf 'fun y() { Scaffold(onAccount = {}, onConfigs = {}) }\n' > "$T/ac_cloud-fix/app/src/commonMain/kotlin/x/Shell.kt"; expect_red "an empty handler in app/src/commonMain" AP1
 fresh; sed -i 's/"fingerprint" to/"fp" to/' "$T/$VIEW"; expect_red "view lost the fingerprint field" AP0
 fresh; sed -i 's/"issuer" to/"iss" to/' "$T/$VIEW"; expect_red "view lost the issuer field" AP0
 fresh; printf 'val v = AccountClient.credential(ctx, id).value\n' >> "$T/$VIEW"; expect_red "view reads a credential value" AP0

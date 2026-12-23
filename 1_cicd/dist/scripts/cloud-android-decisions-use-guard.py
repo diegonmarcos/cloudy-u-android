@@ -120,7 +120,7 @@ def check(root):
                 if ident.search(n):
                     bad.append("D1 %s: `%s` is named like a credential -- the wire carries none; the engine holds the token"
                                % (os.path.relpath(aidl, root), n))
-    for src in sources(root, link + "/src/main", skip):
+    for src in (x for ss in ("/src/main", "/src/commonMain") for x in sources(root, link + ss, skip)):   # #2216 commonMain is the lib's code too
         for m in re.finditer(r"^(?!\s*private)\s*(?:internal\s+|inline\s+)*fun\s+(?:\w+\.)?(\w+)\s*\(([^)]*)\)", code(src), re.M):
             names = [m.group(1)] + [re.split(r"\s*:\s*", p.strip())[0].split()[-1] for p in m.group(2).split(",") if p.strip()]
             for n in names:

@@ -115,7 +115,8 @@ def generate(root):
         for m in libs:
             if m == skip:
                 continue
-            for dp, _, fs in os.walk(os.path.join(root, LIBS, m, "src", "main")):
+            # #2216 a lib's src/commonMain is compiled into the APK too (the shared chrome since L1)
+            for dp, _, fs in (w for ss in ("main", "commonMain") for w in os.walk(os.path.join(root, LIBS, m, "src", ss))):
                 if any(f.endswith((".kt", ".java")) and '"%s"' % pkg in open(os.path.join(dp, f), errors="replace").read() for f in fs):
                     out.add(m)
                     break

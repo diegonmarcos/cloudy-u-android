@@ -135,15 +135,20 @@ def client_sources(app_dir):
     """The app's own source, then the source of each shared lib its build.json links by `dir` (#867: the
     Account page, and the gh client with it, is libs:account now; the app still ships that client)."""
     yield from sources(main_dir(app_dir))
+    # #2216 src/commonMain is compiled into the APK too (an app whose wasm is the app, a lib's shared code)
+    common = os.path.join(app_dir, "app", "src", "commonMain")
+    if os.path.isdir(common):
+        yield from sources(common)
     try:
         mods = json.load(open(os.path.join(app_dir, "build.json"), encoding="utf-8")).get("modules", {})
     except (OSError, ValueError):
         return
     for name, spec in mods.items():
         if isinstance(spec, dict) and spec.get("dir") and not name.startswith("_"):
-            lib = os.path.normpath(os.path.join(app_dir, spec["dir"], "src", "main"))
-            if os.path.isdir(lib):
-                yield from sources(lib)
+            for ss in ("main", "commonMain"):
+                lib = os.path.normpath(os.path.join(app_dir, spec["dir"], "src", ss))
+                if os.path.isdir(lib):
+                    yield from sources(lib)
 
 
 def client_calls(app_dir, key):

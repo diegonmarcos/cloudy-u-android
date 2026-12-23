@@ -285,7 +285,8 @@ RUNTIME_FETCH = (
      "builds a URL. #628 leaves exactly one way the payload arrives, and it is "
      "not the network."),
 )
-RUNTIME_FETCH_SCAN = ("app/src/main/java", "app/src/main/kotlin")
+# #2216 app/src/commonMain/kotlin is compiled into the APK too (an app whose wasm is the app keeps its UI there)
+RUNTIME_FETCH_SCAN = ("app/src/main/java", "app/src/main/kotlin", "app/src/commonMain/kotlin")
 
 # The other half of the same rule. Removing the network is only half of #628's
 # safety: the app now unpacks ~400 MB of executables out of ANOTHER package's
