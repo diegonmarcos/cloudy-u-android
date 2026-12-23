@@ -44,6 +44,9 @@ for f in sorted(glob.glob(S + "/cicd/ship-*.yml")):
         n += 1
         # the sdk pin may be a SUBSET of the ship's package list (lint compiles sources: no NDK/CMake needed, a shorter install)
         ok_sub = k == "sdk" and any(set(v.split()) <= set(x.split()) for x in seen[k])
+        # a ship pin that is an EXPRESSION (${{ steps.tc.outputs.sdk_packages }}) is derived from build.json at run time (compile_sdk + NDK): not comparable here
+        if any("${{" in x for x in seen[k]):
+            continue
         if seen[k] and v not in seen[k] and not ok_sub:
             bad += 1
             print("DIFF %s %s: lint uses %r, the ship sets up %r" % (f.split("/")[-1], k, v, sorted(seen[k])))

@@ -79,7 +79,7 @@ done
 case "$dir" in /*) cd "$dir" ;; *) cd "$ROOT/$APP/${dir:-.}" ;; esac
 # the project's own wrapper when it prepared one (a React Native app pins its Gradle)
 BUILDTOOL=gradle
-{ [ -n "$prep" ] && [ -x ./gradlew ]; } && BUILDTOOL=./gradlew
+{ { [ -n "$prep" ] || [ "$(q 'wrapper | tostring')" = true ]; } && [ -x ./gradlew ]; } && BUILDTOOL=./gradlew   # wrapper: true = the project's committed wrapper pins its Gradle (c3-webserver: 9.6.1)
 if [ -n "$task" ]; then
     set -- "$task"
 else

@@ -281,7 +281,36 @@
     "task": ":app:compileDebugKotlin"
    }
   },
-  "proving": {}
+  "proving": {
+   "ac_cloud-c3-webserver": {
+    "dir": "src-tauri/gen/android",
+    "wrapper": true,
+    "env": {
+     "java": "21",
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android",
+      "x86_64-linux-android"
+     ],
+     "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
+    },
+    "task": ":app:compileDebugKotlin"
+   },
+   "ac_cloud-media-center": {
+    "dir": "src-tauri/gen/android",
+    "wrapper": true,
+    "env": {
+     "java": "17",
+     "ndk": "27.2.12479018",
+     "rust_targets": [
+      "aarch64-linux-android",
+      "x86_64-linux-android"
+     ],
+     "sdk": "platforms;android-36 build-tools;36.0.0 platform-tools"
+    },
+    "task": ":app:compileDebugKotlin"
+   }
+  }
  },
  "compile_timeout_minutes": {
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
