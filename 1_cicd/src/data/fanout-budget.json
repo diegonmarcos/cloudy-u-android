@@ -68,11 +68,6 @@
       "ticket": "#1783"
     },
     {
-      "glob": "ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain/**",
-      "reason": "the same lib's Android source (its build.gradle adds src/commonMain/kotlin to the main source set, the ui-nav-bars pattern): BuiltFrom, compiled by the APK and the wasm, is a genuine code edit of the same 44 consumers as src/main/java",
-      "ticket": "#2216"
-    },
-    {
       "glob": "ab_cloud-libs-shared/libs/fleetconfig-model/src/test/**",
       "reason": "static lib compiled by 44 app ship workflows (measured 2026-11-17): a genuine code edit ships every consumer; the manifest src/main/assets/fleet-config.json is deliberately NOT allowlisted: it starts only its planners",
       "ticket": "#1783"
