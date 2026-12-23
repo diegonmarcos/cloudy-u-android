@@ -18,8 +18,13 @@ class AiC3mlBackendTest {
 
     private class Http(val code: Int, val body: String, val fail: Boolean = false) : AiHttp {
         val seen = ArrayList<Pair<String, Map<String, String>>>()
+        val gets = ArrayList<Pair<String, Map<String, String>>>()
         var sent = ""
-        override fun get(url: String, headers: Map<String, String>, timeoutMs: Int) = AiHttp.Response(code, body)
+        override fun get(url: String, headers: Map<String, String>, timeoutMs: Int): AiHttp.Response {
+            gets += url to headers
+            if (fail) throw java.net.ConnectException("refused")
+            return AiHttp.Response(code, body)
+        }
         override fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Int, onChunk: ((String) -> Unit)?): AiHttp.Response {
             seen += url to headers; sent = body
             if (fail) throw java.net.ConnectException("refused")
@@ -27,10 +32,11 @@ class AiC3mlBackendTest {
         }
     }
 
-    private class Old : AiBackend {
+    private class Old(val list: List<AiModel> = emptyList()) : AiBackend {
         var calls = 0
+        var listed = 0
         override val id = "openrouter"
-        override fun models() = emptyList<AiModel>()
+        override fun models(): List<AiModel> { listed++; return list }
         override fun chat(req: AiRequest, onDelta: (String) -> Unit): AiReply { calls++; return AiReply("from the old road") }
     }
 
@@ -65,5 +71,34 @@ class AiC3mlBackendTest {
             val r = AiC3mlBackend(cfg, "http://c3ml.test:4190", "si-engine", old, Http(code, err(t))).chat(req()) {}
             assertNull(t, r.text); assertTrue(t, r.error != null); assertEquals(t, 0, old.calls)
         }
+    }
+
+    /** #2217 A5 (catalogue readers) the gateway's /v1/models first: its local/ experts are no chat models; the public list answers when it cannot. */
+    @Test fun theCatalogueIsTheGatewaysWithoutItsLocalExperts() {
+        val body = """{"data":[{"id":"openai/gpt-4o-mini","name":"GPT-4o mini","context_length":128000,"pricing":{"prompt":"0.00000015","completion":"0.0000006"}},""" +
+            """{"id":"local/e5-small","name":"E5 small (C3 local, lite)","context_length":null,"pricing":{"prompt":"0","completion":"0","request":"0"},"c3":{"local":true}}],"c3":{"catalogue":"ok","local_experts":1}}"""
+        val http = Http(200, body); val old = Old(listOf(AiModel("public/m", "Public")))
+        val ids = AiC3mlBackend(cfg, "http://c3ml.test:4190/", "", old, http).models().map { it.id }
+        assertEquals(listOf("openai/gpt-4o-mini"), ids)
+        assertEquals("http://c3ml.test:4190/v1/models", http.gets.single().first)
+        assertTrue("a reader with no declared service names none", http.gets.single().second.isEmpty())
+        assertEquals(0, old.listed)
+        val named = Http(200, body)
+        AiC3mlBackend(cfg, "http://c3ml.test:4190", "si-engine", old, named).models()
+        assertEquals("si-engine", named.gets.single().second["X-C3-Service"])
+    }
+
+    @Test fun theCatalogueFallsBackWhenTheGatewayCannotList() {
+        val pub = listOf(AiModel("public/m", "Public"))
+        val onlyLocal = """{"data":[{"id":"local/e5-small","name":"E5","pricing":{"prompt":"0","completion":"0"}}],"c3":{"catalogue":"unavailable","local_experts":1}}"""
+        for ((why, http) in listOf("only local experts" to Http(200, onlyLocal), "an error" to Http(503, err("upstream_error")),
+                "a transport failure" to Http(0, "", fail = true), "an empty list" to Http(200, """{"data":[]}"""))) {
+            val old = Old(pub)
+            assertEquals(why, listOf("public/m"), AiC3mlBackend(cfg, "http://c3ml.test:4190", "", old, http).models().map { it.id })
+            assertEquals(why, 1, old.listed)
+        }
+        val none = Http(200, onlyLocal); val old = Old(pub)
+        assertEquals("no address declared: the public list, nothing asked", listOf("public/m"), AiC3mlBackend(cfg, "", "", old, none).models().map { it.id })
+        assertTrue(none.gets.isEmpty())
     }
 }

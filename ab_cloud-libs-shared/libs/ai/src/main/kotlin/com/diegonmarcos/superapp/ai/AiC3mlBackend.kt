@@ -38,10 +38,16 @@ class AiC3mlBackend(
         return if (fall && fallback != null) fallback.chat(req, onDelta) else r
     }
 
-    /** The gateway's catalogue (/v1/models, the cached OpenRouter list), else the fallback's. */
+    /**
+     * The gateway's catalogue (/v1/models, the cached OpenRouter list), else the fallback's. The gateway appends its own
+     * self-hosted experts as `local/<id>` (embeddings and classifiers, no chat): they are not chat models, so they are
+     * dropped, and a list with nothing else (the gateway's OpenRouter cache unavailable) falls back like an empty one. A
+     * blank [service] (a catalogue reader with no declared gateway service) sends no X-C3-Service: the read needs none.
+     */
     override fun models(): List<AiModel> = runCatching {
-        val r = http.get(baseUrl.trimEnd('/') + MODELS_PATH, mapOf(SERVICE_HEADER to service), cfg.timeoutMs)
-        if (r.code !in 200..299) null else AiProtocol.parseModels(r.body, cfg.nativeWebParam)
+        if (baseUrl.isBlank()) return@runCatching null
+        val r = http.get(baseUrl.trimEnd('/') + MODELS_PATH, if (service.isBlank()) emptyMap() else mapOf(SERVICE_HEADER to service), cfg.timeoutMs)
+        if (r.code !in 200..299) null else AiProtocol.parseModels(r.body, cfg.nativeWebParam).filter { !it.id.startsWith(LOCAL_PREFIX) }
     }.getOrNull()?.takeIf { it.isNotEmpty() } ?: fallback?.models().orEmpty()
 
     /** Keeps the last response of this thread's call, so chat() can read the gateway's typed error. */
@@ -58,6 +64,8 @@ class AiC3mlBackend(
         const val CHAT_PATH = "/v1/chat/completions"
         const val MODELS_PATH = "/v1/models"
         const val SERVICE_HEADER = "X-C3-Service"
+        /** The id prefix of the gateway's self-hosted experts in /v1/models (not chat models). */
+        const val LOCAL_PREFIX = "local/"
         val FALL_THROUGH = setOf("switched_off", "over_budget", "lane_busy", "no_key", "auth_unavailable", "no_kek")
 
         /** The gateway's error type ({"error":{"type":...}}), or null. */
