@@ -22,6 +22,9 @@
 #   M12 a helper-opened store whose helper stopped passing its name -> C3
 #   M13 the human matrix edited by hand (or left stale)              -> C10
 #   M14 an app's libs drift from the libs its build compiles in    -> C11
+#   P   the guard's PORTABLE is libs:fleetconfig-model FleetPolicy's `portable`;
+#       mutants: `file` dropped from either side                    -> mismatch
+#   M15 a DataStore is GAP in the matrix until the app's code registers its handler
 # Controls stay green: a comment naming getSharedPreferences, and two
 # companion objects in one file each declaring `FILE`.
 set -uo pipefail
@@ -155,6 +158,33 @@ expect "M14 an app's libs miss a lib its build compiles in" 1 "$M" "C11 apps['de
 mutate_manifest "$M" 'm["apps"]["demo"]["libs"] = ["lib-demo"]'
 python3 "$GUARD" "$M" "$POLICY" --matrix >/dev/null
 expect "M14 control: the same libs as the build is green" 0 "$M"
+
+echo "== parity: the guard carries the kinds libs:core carries =="
+POLICY_KT="$ROOT/ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
+parity() {   # $1 = guard, $2 = FleetPolicy.kt
+  python3 - "$1" "$2" <<'PY'
+import importlib.util, re, sys
+spec = importlib.util.spec_from_file_location("guard", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+found = re.findall(r'val portable = setOf\(([^)]*)\)', open(sys.argv[2], encoding="utf-8").read())
+kt = set(re.findall(r'"(\w+)"', found[0])) if len(found) == 1 else None
+if kt != set(g.PORTABLE):
+    sys.exit("FleetPolicy portable %s, guard PORTABLE %s" % (kt and sorted(kt), sorted(g.PORTABLE)))
+PY
+}
+if parity "$GUARD" "$POLICY_KT" 2>/dev/null; then ok "P parity with FleetPolicy"; else fail "P parity with FleetPolicy: $(parity "$GUARD" "$POLICY_KT" 2>&1)"; fi
+sed 's/"file", "provider"/"provider"/' "$POLICY_KT" > "$WORK/FleetPolicy.kt"
+if parity "$GUARD" "$WORK/FleetPolicy.kt" 2>/dev/null; then fail "P mutant: file dropped from FleetPolicy stays green"; else ok "P mutant: file dropped from FleetPolicy"; fi
+sed 's/^PORTABLE = ("prefs", "encrypted", "file", /PORTABLE = ("prefs", "encrypted", /' "$GUARD" > "$WORK/guard.py"
+if parity "$WORK/guard.py" "$POLICY_KT" 2>/dev/null; then fail "P mutant: file dropped from the guard stays green"; else ok "P mutant: file dropped from the guard"; fi
+
+M="$WORK/m15"; fixture "$M"; MATRIX_REL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["matrix"])' "$POLICY")"
+printf 'val Context.ds by preferencesDataStore(name = "demo_ds")\n' > "$M/ac_cloud-demo/app/src/main/java/x/Ds.kt"
+mutate_manifest "$M" 'm["stores"]["datastore:demo_ds"] = {"kind": "datastore", "class": "config", "doc": "x", "used_by": ["ac_cloud-demo"]}; m["stores"]["demo_file"] = {"kind": "file", "class": "config", "doc": "x", "used_by": ["ac_cloud-demo"]}'
+python3 "$GUARD" "$M" "$POLICY" --matrix >/dev/null
+if grep -q '| `datastore:demo_ds` | datastore | config | GAP |' "$M/$MATRIX_REL" && grep -q '| `demo_file` | file | config | yes |' "$M/$MATRIX_REL"; then ok "M15 unregistered DataStore is GAP, a file store is carried"; else fail "M15 unregistered DataStore / file store rows"; fi
+printf 'fun reg() = SetupStores.register(\n    "datastore:demo_ds", H)\n' > "$M/ac_cloud-demo/app/src/main/java/x/Reg.kt"
+python3 "$GUARD" "$M" "$POLICY" --matrix >/dev/null
+if grep -q '| `datastore:demo_ds` | datastore | config | yes |' "$M/$MATRIX_REL"; then ok "M15 control: registered, it is carried"; else fail "M15 control: registered DataStore still GAP"; fi
 
 if [ "$FAILURES" -ne 0 ]; then echo "fleet-config-guard.test: $FAILURES failure(s)"; exit 1; fi
 echo "fleet-config-guard.test: all green"

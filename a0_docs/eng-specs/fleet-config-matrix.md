@@ -10,8 +10,8 @@ Kinds: **prefs** — SharedPreferences — exported and imported by the contract
 
 ## Coverage per app
 
-Covered = migrating (config/secret) stores the libs:core contract moves by itself; gaps = migrating
-DataStore / Room stores and declared files it cannot move yet.
+Covered = migrating (config/secret) stores the fleet contract moves; gaps = migrating Room stores, DataStore or
+provider stores with no handler registered in the app's own code, and declared files no carried store holds.
 
 | app | package | covered | gaps | coverage |
 |---|---|---:|---:|---:|
@@ -22,19 +22,19 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-tasks | `com.diegonmarcos.cloudagenda` | 12 | 0 | 100% |
 | cloud-browser | `com.diegonmarcos.cloudbrowser` | 18 | 0 | 100% |
 | cloud-c3-webserver | `com.diegonmarcos.cloudwebserver` | 9 | 0 | 100% |
-| cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 4 | 2 | 66% |
+| cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 6 | 0 | 100% |
 | cloud-c3 | `com.diegonmarcos.cloudc3` | 15 | 0 | 100% |
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
 | cloud-camera | `cld.camera` | 11 | 0 | 100% |
 | cloud-canvas | `com.diegonmarcos.cloudcanvas` | 11 | 0 | 100% |
 | cloud-chat | `com.diegonmarcos.comms.chat` | 8 | 0 | 100% |
-| cloud-code | `com.diegonmarcos.code` | 12 | 5 | 70% |
-| cloud-contacts | `com.diegonmarcos.cloudcontacts` | 8 | 2 | 80% |
-| cloud-dialer | `com.diegonmarcos.comms.dialer` | 9 | 2 | 81% |
-| cloud-drive | `com.diegonmarcos.clouddrive` | 17 | 6 | 73% |
+| cloud-code | `com.diegonmarcos.code` | 14 | 3 | 82% |
+| cloud-contacts | `com.diegonmarcos.cloudcontacts` | 10 | 0 | 100% |
+| cloud-dialer | `com.diegonmarcos.comms.dialer` | 11 | 0 | 100% |
+| cloud-drive | `com.diegonmarcos.clouddrive` | 19 | 4 | 82% |
 | cloud-keyboard | `com.diegonmarcos.cloudkeyboard` | 11 | 0 | 100% |
-| cloud-mail | `com.diegonmarcos.comms.mail` | 13 | 2 | 86% |
-| cloud-matrix | `com.diegonmarcos.comms.matrix` | 4 | 9 | 30% |
+| cloud-mail | `com.diegonmarcos.comms.mail` | 15 | 0 | 100% |
+| cloud-matrix | `com.diegonmarcos.comms.matrix` | 10 | 3 | 76% |
 | cloud-me | `com.diegonmarcos.cloudme` | 31 | 1 | 96% |
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 7 | 1 | 87% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
@@ -43,21 +43,21 @@ DataStore / Room stores and declared files it cannot move yet.
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
 | cloud-notes | `com.diegonmarcos.cloudnotes` | 8 | 1 | 88% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
-| cloud-search | `com.diegonmarcos.cloudsearch` | 7 | 4 | 63% |
+| cloud-search | `com.diegonmarcos.cloudsearch` | 11 | 0 | 100% |
 | cloud-store | `com.diegonmarcos.cloudstore` | 14 | 0 | 100% |
 | cloud-terminal-termux | `cld.termux` | 12 | 7 | 63% |
 | cloud-vault | `com.diegonmarcos.cloudvault` | 5 | 1 | 83% |
 | cloud-wallet | `com.diegonmarcos.cloudwallet` | 8 | 0 | 100% |
 | cloud-shopping | `com.diegonmarcos.cloudshopping` | 5 | 0 | 100% |
 | cloud-wiki | `com.diegonmarcos.cloudwiki` | 6 | 1 | 85% |
-| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 15 | 2 | 88% |
-| cloud-kg-store | `com.diegonmarcos.cloudkgstore` | 8 | 3 | 72% |
-| cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 12 | 2 | 85% |
+| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 17 | 0 | 100% |
+| cloud-kg-store | `com.diegonmarcos.cloudkgstore` | 10 | 1 | 90% |
+| cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 14 | 0 | 100% |
 | cg-omniverse | `com.diegonmarcos.cgomniverse` | 8 | 0 | 100% |
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **471** | **60** | **88%** |
+| **fleet** | | **499** | **32** | **93%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -495,7 +495,7 @@ Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-de
 | `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
 | `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
 | `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
-| `media_music_library` | file | config | GAP | Cloud Media Center > Music (#2263): the chosen view (Cards, Folders, Chart) and the user's folders of playlists, artists and albums, written by the app to files/music-library.json and carried whole to a new phone. |
+| `media_music_library` | file | config | yes | Cloud Media Center > Music (#2263): the chosen view (Cards, Folders, Chart) and the user's folders of playlists, artists and albums, written by the app to files/music-library.json and carried whole to a new phone. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
 | `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
 | `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
@@ -510,7 +510,7 @@ Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-de
 | `filesDir/music-library.json` | config | Music's chosen view and folders (#2263); the pages and their data are bundled in the APK. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 4 covered, 2 gaps — media_music_library, file:filesDir/music-library.json.
+Coverage: 6 covered, 0 gaps.
 
 ## cloud-c3 — `com.diegonmarcos.cloudc3`
 
@@ -744,7 +744,7 @@ Module `ac_cloud-code`; libs: lib-ai, lib-ai-engine, lib-bottomnav, lib-core, li
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `cloud_code_chat_secrets` | encrypted | secret | yes | Cloud Code Chat's OpenRouter token, pasted in Profile & Config: EncryptedSharedPreferences under a Keystore AES-256-GCM master key, shown masked, never handed to the WebView. A credential: migrates through the vault. |
-| `code_chat_sessions` | file | config | GAP | Cloud Code's chats, mirrored by the web layer from localStorage to files/chat-sessions.json (text and attachment names, never bytes or a token) and seeded back from it on a restored phone. |
+| `code_chat_sessions` | file | config | yes | Cloud Code's chats, mirrored by the web layer from localStorage to files/chat-sessions.json (text and attachment names, never bytes or a token) and seeded back from it on a restored phone. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -770,7 +770,7 @@ Module `ac_cloud-code`; libs: lib-ai, lib-ai-engine, lib-bottomnav, lib-core, li
 | `encrypted prefs cloud_code_chat_secrets` | secret | The OpenRouter token pasted in Profile & Config; vault. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 12 covered, 5 gaps — code_chat_sessions, file:filesDir or app storage: Acode settings (www/ settings, keybindings, installed plugins, themes, fonts), file:ac_cloud-code/src/lib/projects.js saved folders list (localStorage), file:ac_cloud-code/src/cloud/chat/model.js localStorage cloud-code.chat.settings, .mcp.<agent>, .toggles.<agent>, file:ac_cloud-code/src/cloud/chat/model.js localStorage cloud-code.chat.sessions.
+Coverage: 14 covered, 3 gaps — file:filesDir or app storage: Acode settings (www/ settings, keybindings, installed plugins, themes, fonts), file:ac_cloud-code/src/lib/projects.js saved folders list (localStorage), file:ac_cloud-code/src/cloud/chat/model.js localStorage cloud-code.chat.settings, .mcp.<agent>, .toggles.<agent>.
 
 ## cloud-contacts — `com.diegonmarcos.cloudcontacts`
 
@@ -783,7 +783,7 @@ Module `ac_cloud-contacts`; libs: lib-analytics, lib-bottomnav, lib-contacts, li
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
 | `contacts_groups` | prefs | device | no | #1671 (was #1626 in Cloud Account) Cloud Contacts' Groups section: which groups (Friends, Family, Job, Favorites or the owner's own) each merged person is in, keyed by the merged person id (ContactsBridge, ContactFacets.encode). The id is derived from the phone's and the imports' email / phone / name keys, so another phone's address book can merge differently: per-device, never migrates. |
-| `contacts_vcards` | provider | config | GAP | Cloud Contacts: every contact in the phone's system contacts (names, phones, emails, addresses, organisation, birthday, note; no photos) as vCard text, served by the handler the app registers. Carried in the device file so a new phone gets its contacts; restore adds the missing ones to a phone-local account and never deletes. |
+| `contacts_vcards` | provider | config | yes | Cloud Contacts: every contact in the phone's system contacts (names, phones, emails, addresses, organisation, birthday, note; no photos) as vCard text, served by the handler the app registers. Carried in the device file so a new phone gets its contacts; restore adds the missing ones to a phone-local account and never deletes. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -816,7 +816,7 @@ Module `ac_cloud-contacts`; libs: lib-analytics, lib-bottomnav, lib-contacts, li
 | `-` | device | keeps no configuration of its own; uses libs:contacts, libs:core, libs:updater, libs:analytics (contacts are system data). |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 8 covered, 2 gaps — contacts_vcards, file:system ContactsContract provider, exported as vCard.
+Coverage: 10 covered, 0 gaps.
 
 ## cloud-dialer — `com.diegonmarcos.comms.dialer`
 
@@ -826,7 +826,7 @@ Module `ac_cloud-dialer`; libs: lib-analytics, lib-bottomnav, lib-core, lib-cras
 |---|---|---|---|---|
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
-| `call_history` | provider | config | GAP | Cloud Dialer: the system call log and blocked numbers, served by the handler the app registers. Carried in the device file so a new phone keeps its call history; restore adds the missing calls and blocked numbers (needs the default phone app role) and never deletes. |
+| `call_history` | provider | config | yes | Cloud Dialer: the system call log and blocked numbers, served by the handler the app registers. Carried in the device file so a new phone keeps its call history; restore adds the missing calls and blocked numbers (needs the default phone app role) and never deletes. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
 | `cloud_dialer_sim_manual` | encrypted | secret | yes | #1411 Cloud Dialer Configs > SIM manual fields per SIM (provider, plan, price, allowance, renewal, number, PIN, PUK, APN notes, support) in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. |
 | `cloud_dialer_sms` | prefs | config | yes | Cloud Dialer SMS: which conversation threads the owner pinned or archived, the SIM the owner prefers, and the SIM each thread last sent on (SmsPrefs). The owner's own choices, so a new phone keeps them. |
@@ -855,7 +855,7 @@ Module `ac_cloud-dialer`; libs: lib-analytics, lib-bottomnav, lib-core, lib-cras
 | `assets/call_providers.json, assets/spam_patterns.json` | device | Read-only bundled assets. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 9 covered, 2 gaps — call_history, file:system CallLog and BlockedNumberContract providers.
+Coverage: 11 covered, 0 gaps.
 
 ## cloud-drive — `com.diegonmarcos.clouddrive`
 
@@ -865,7 +865,7 @@ Module `ac_cloud-drive`; libs: lib-ai, lib-analytics, lib-auth, lib-bottomnav, l
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
-| `ai_sessions` | file | config | GAP | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
+| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
@@ -919,7 +919,7 @@ Module `ac_cloud-drive`; libs: lib-ai, lib-analytics, lib-auth, lib-bottomnav, l
 | `filesDir/rclone/rclone.conf` | secret | rclone remotes (with embedded tokens/passwords); remote definitions are the config, credentials inside are secret |
 | `filesDir/rclone/jobs.json` | config | Saved rclone sync/copy jobs |
 
-Coverage: 17 covered, 6 gaps — ai_sessions, file:filesDir/ai-sessions.json, file:filesDir/git-sync/repos.json, file:filesDir/mounts/mounts.json, file:filesDir/rclone/rclone.conf, file:filesDir/rclone/jobs.json.
+Coverage: 19 covered, 4 gaps — file:filesDir/git-sync/repos.json, file:filesDir/mounts/mounts.json, file:filesDir/rclone/rclone.conf, file:filesDir/rclone/jobs.json.
 
 ## cloud-keyboard — `com.diegonmarcos.cloudkeyboard`
 
@@ -976,7 +976,7 @@ Module `ac_cloud-mail`; libs: lib-bottomnav, lib-core, lib-crash, lib-databacken
 | `body_cache_upgrade` | prefs | device | no | Sterna purge-once migration marker (purgedForVersion). |
 | `cloud_image_recognition` | prefs | config | yes | Chosen image recognition route (on-device vs openrouter) and decision model. |
 | `compose_templates` | prefs | content | no | Cloud Mail compose templates the owner saved (name, subject, body), encoded by ComposeTemplateCodec; carried to a new phone with the app's content. |
-| `datastore:settings` | datastore | config (keys: album_last_sort_obj→device, album_last_view_obj→device, album_media_sort_obj→device, forced_last_screen→device, has_primed_contacts→device, has_seen_welcome→device, header_banner_dismissed→device, last_screen→device, last_seen_version→device, search_history_v2→content, setup_completed_version→device) | GAP | Mail (sterna) settings: theme, app_style (CLOUD_DARK default, GMAIL_DARK, CLOUD_EINK - the whole-app look), density, swipe actions, signature, PGP provider, notification content, quiet hours, image allowlist, RSS feeds, and the offline settings (offline_window: how long mail is kept offline, default 90 days; offline_attachment_limit: largest attachment downloaded; offline_attachment_policy: Download attachments Always / Wi-Fi only / Off, default Wi-Fi only; all follow the user to a new phone as config, offline_last_sync is a device clock and is re-derived). Same file name used by gallery. |
+| `datastore:settings` | datastore | config (keys: album_last_sort_obj→device, album_last_view_obj→device, album_media_sort_obj→device, forced_last_screen→device, has_primed_contacts→device, has_seen_welcome→device, header_banner_dismissed→device, last_screen→device, last_seen_version→device, search_history_v2→content, setup_completed_version→device) | yes | Mail (sterna) settings: theme, app_style (CLOUD_DARK default, GMAIL_DARK, CLOUD_EINK - the whole-app look), density, swipe actions, signature, PGP provider, notification content, quiet hours, image allowlist, RSS feeds, and the offline settings (offline_window: how long mail is kept offline, default 90 days; offline_attachment_limit: largest attachment downloaded; offline_attachment_policy: Download attachments Always / Wi-Fi only / Off, default Wi-Fi only; all follow the user to a new phone as config, offline_last_sync is a device clock and is re-derived). Same file name used by gallery. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -991,7 +991,7 @@ Module `ac_cloud-mail`; libs: lib-bottomnav, lib-core, lib-crash, lib-databacken
 | `mail_core_projection` | prefs | device | no | #1837 the Rust mail core's projection cursors: per (account, mailbox) the core store's seq and last id the app's Inbox list rows were brought to. Device state: a new phone re-syncs the core store (filesDir/mail-core/mail.db) from the server and re-feeds the list from the start. |
 | `mail_db_health` | prefs | device | no | #2064 the mail database's health record: the journal mode and synchronous level read back at open, the last quick_check, a salvage armed by a failed check, and the weekly integrity check's report line (counts only, no message data). Device state: a new phone checks its own database. |
 | `mail_notifications` | prefs | config | yes | Mail new-message notification actions: remind_delay_minutes (default 60) is how long the Remind button waits before re-posting the notification. |
-| `mail_signatures` | provider | config | GAP | Mail signatures, one per sending identity (named, HTML source plus derived plain text, and which one is the default), keyed by the identity's ADDRESS because account ids are minted per install. Not a file of its own: a view onto the identities in the accounts blob (sterna_account) that composing reads, served by Mail's registered SetupStores handler (SignaturesSetupHandler) so Cloud Account's bundle export captures them and its import hands them back. The key * addresses every identity (a bare .html file imported on Cloud Account's Connections page). |
+| `mail_signatures` | provider | config | yes | Mail signatures, one per sending identity (named, HTML source plus derived plain text, and which one is the default), keyed by the identity's ADDRESS because account ids are minted per install. Not a file of its own: a view onto the identities in the accounts blob (sterna_account) that composing reads, served by Mail's registered SetupStores handler (SignaturesSetupHandler) so Cloud Account's bundle export captures them and its import hands them back. The key * addresses every identity (a bare .html file imported on Cloud Account's Connections page). |
 | `mail_tasks` | prefs | content | no | Mail's Assigned tasks (a task attached to a mail: deadline, target date, notes, links, location, priority, status, people, the mail's account/id and mid: link), as CalTodo JSON. Each is mirrored into the cal engine's task store, which Cloud Tasks shows under Tasks. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
 | `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
@@ -1022,7 +1022,7 @@ Module `ac_cloud-mail`; libs: lib-bottomnav, lib-core, lib-crash, lib-databacken
 | `Room SternaDatabase tables (mailboxes watched/muted/collapsed in account JSON)` | device | No settings tables in Room; per-account watched, muted (the Inbox's Notify about new mail, default on) and collapsed folders live in the account JSON. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 13 covered, 2 gaps — datastore:settings, mail_signatures.
+Coverage: 15 covered, 0 gaps.
 
 ## cloud-matrix — `com.diegonmarcos.comms.matrix`
 
@@ -1035,21 +1035,21 @@ Module `ac_cloud-matrix`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `datastore:elementx_announcement` | datastore | device | no | Which in-app announcements were already shown. |
 | `datastore:elementx_crash` | datastore | device | no | Crash-report flag/text left for the next launch. |
-| `datastore:elementx_featureflag` | datastore | config | GAP | Developer feature-flag overrides chosen by the user (flag key -> bool). |
+| `datastore:elementx_featureflag` | datastore | config | yes | Developer feature-flag overrides chosen by the user (flag key -> bool). |
 | `datastore:elementx_migration` | datastore | device | no | Last applied migration version marker. |
-| `datastore:elementx_preferences` | datastore | config (keys: notificationCallRingtoneChannelVersion→device, notificationCallRingtoneDisplayName→device, notificationCallRingtoneUri→device, notificationMessageSoundChannelVersion→device, notificationMessageSoundDisplayName→device, notificationMessageSoundUri→device) | GAP | App-wide preferences: theme, developerMode, elementCallBaseUrl, media preview, log level, notification sound/ringtone. |
-| `datastore:elementx_rageshake` | datastore | config | GAP | Rageshake enabled flag and sensitivity - user setting. |
-| `datastore:elementx_voice_player` | datastore | config | GAP | Voice message playback speed - user preference. |
+| `datastore:elementx_preferences` | datastore | config (keys: notificationCallRingtoneChannelVersion→device, notificationCallRingtoneDisplayName→device, notificationCallRingtoneUri→device, notificationMessageSoundChannelVersion→device, notificationMessageSoundDisplayName→device, notificationMessageSoundUri→device) | yes | App-wide preferences: theme, developerMode, elementCallBaseUrl, media preview, log level, notification sound/ringtone. |
+| `datastore:elementx_rageshake` | datastore | config | yes | Rageshake enabled flag and sensitivity - user setting. |
+| `datastore:elementx_voice_player` | datastore | config | yes | Voice message playback speed - user preference. |
 | `datastore:full_screen_intent_permissions` | datastore | device | no | Tracker of whether the full-screen-intent permission banner was dismissed/asked. |
 | `datastore:location_<hash>` | datastore | device | no | Live location disclaimer-accepted flag and expiry timestamps. |
 | `datastore:permissions_store` | datastore | device | no | Permission-asked trackers. |
-| `datastore:pin_code_store` | datastore | secret | GAP | App lock: encoded PIN, remaining attempts, biometric flag; PIN hash is a credential. |
+| `datastore:pin_code_store` | datastore | secret | yes | App lock: encoded PIN, remaining attempts, biometric flag; PIN hash is a credential. |
 | `datastore:push_client_secret_store` | datastore | device | no | Per-session push client secrets generated on this install for the push gateway; regenerated on the new phone. |
 | `datastore:push_store` | datastore | device | no | Push counter and battery-optimization banner state. |
 | `datastore:push_store_<userId>` | datastore | config (keys: currentPushKey→device, ignoreRegistrationError→device, pushProviderName→device) | GAP | Per-user notificationEnabled toggle (config); provider name, push key and registration-error flag are install-bound. |
 | `datastore:session_<hash>_preferences` | datastore | config | GAP | Per-account privacy/media prefs: presence, read receipts, typing, compress media, skip verification. |
 | `datastore:session_<hash>_seen-invites` | datastore | device | no | Invites already seen; notification dedupe state. |
-| `datastore:vector_analytics` | datastore | config (keys: analytics_id→device, did_ask_user_consent→device) | GAP | Analytics opt-in consent choice (user_consent); analytics_id and did_ask_user_consent are device-local. |
+| `datastore:vector_analytics` | datastore | config (keys: analytics_id→device, did_ask_user_consent→device) | yes | Analytics opt-in consent choice (user_consent); analytics_id and did_ask_user_consent are device-local. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -1072,7 +1072,7 @@ Module `ac_cloud-matrix`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools
 | `cacheDir/ (media, logs)` | device | Caches. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 4 covered, 9 gaps — datastore:elementx_featureflag, datastore:elementx_preferences, datastore:elementx_rageshake, datastore:elementx_voice_player, datastore:pin_code_store, datastore:push_store_<userId>, datastore:session_<hash>_preferences, datastore:vector_analytics, file:databases/ SessionDatabase (SQLDelight) sessions table.
+Coverage: 10 covered, 3 gaps — datastore:push_store_<userId>, datastore:session_<hash>_preferences, file:databases/ SessionDatabase (SQLDelight) sessions table.
 
 ## cloud-me — `com.diegonmarcos.cloudme`
 
@@ -1484,8 +1484,8 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
 | `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
-| `search_agents_state` | file | config | GAP | Cloud Search Agents (#913): the run log and the reports (drafts and their review state, never a message body sent anywhere, never a key), carried whole so a new phone keeps them. The agent settings, profile and templates are keys of the cloud_search prefs store (agents_*). |
-| `search_chat_sessions` | file | config | GAP | Cloud Search's AI chat history file (never a token), carried whole so a new phone keeps the conversations. |
+| `search_agents_state` | file | config | yes | Cloud Search Agents (#913): the run log and the reports (drafts and their review state, never a message body sent anywhere, never a key), carried whole so a new phone keeps them. The agent settings, profile and templates are keys of the cloud_search prefs store (agents_*). |
+| `search_chat_sessions` | file | config | yes | Cloud Search's AI chat history file (never a token), carried whole so a new phone keeps the conversations. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 
@@ -1498,7 +1498,7 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `filesDir/things` | device | cached Things answers (OpenStreetMap stores per area, Open Prices, the store-site price service, geocoded cities), refetched from the sources |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 7 covered, 4 gaps — search_agents_state, search_chat_sessions, file:filesDir/chat-sessions.json, file:filesDir/agents.
+Coverage: 11 covered, 0 gaps.
 
 ## cloud-store — `com.diegonmarcos.cloudstore`
 
@@ -1760,7 +1760,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
-| `ai_sessions` | file | config | GAP | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
+| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `apps_mesh` | prefs | config | yes | #793 the Apps Mesh page's chosen chip filter (`filter`): which members the page shows first. A view preference, so it moves with the phone; the probe cache itself is a cacheDir file and never migrates. |
@@ -1812,7 +1812,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 | `filesDir/ai-sessions.json` | config | The chat history of the sessions drawer (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 15 covered, 2 gaps — ai_sessions, file:filesDir/ai-sessions.json.
+Coverage: 17 covered, 0 gaps.
 
 ## cloud-kg-store — `com.diegonmarcos.cloudkgstore`
 
@@ -1822,7 +1822,7 @@ Module `ac_cloud-kg-store`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, li
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
-| `ai_sessions` | file | config | GAP | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
+| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
@@ -1850,7 +1850,7 @@ Module `ac_cloud-kg-store`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, li
 | `filesDir/git-sync/repos.json` | config | Registered repos to sync |
 | `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 8 covered, 3 gaps — ai_sessions, file:filesDir/ai-sessions.json, file:filesDir/git-sync/repos.json.
+Coverage: 10 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-tools-small-llms — `com.diegonmarcos.cloudtoolssmallllms`
 
@@ -1860,7 +1860,7 @@ Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-c
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
-| `ai_sessions` | file | config | GAP | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
+| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `cloud_tools_small_llms` | prefs | content (keys: backend→config, jev_checked_at→device, jev_listed→device, jev_price_in→device, pinned_model→config, router→config, workers→config) | no | Cloud Tools Small LLMs: the cost ledger (ledger: every priced call, for the day and month totals), the router choice (router), the AI chat's backend (backend: auto, openrouter or local) and pinned model (pinned_model), the local runtime usage (local_usage: calls as tokens and time, no cost; the user's content), the per-task worker overrides (workers) and the last read of Jev's availability on OpenRouter (jev_listed, jev_price_in, jev_checked_at). The ledger is the user's content (the AI tab's chat lives in filesDir/ai-sessions.json, an item of this app); router and workers are configuration; the Jev read is a cache of this phone's last network check. |
@@ -1892,7 +1892,7 @@ Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-c
 | `filesDir/ai-sessions.json` | config | AI tab chat history (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 12 covered, 2 gaps — ai_sessions, file:filesDir/ai-sessions.json.
+Coverage: 14 covered, 0 gaps.
 
 ## cg-omniverse — `com.diegonmarcos.cgomniverse`
 
