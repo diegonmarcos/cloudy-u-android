@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.11.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.11.0">
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    implementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="68"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.20.0"
+        errorLine1="    implementation &apos;androidx.core:core-ktx:1.15.0&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="73"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1"
+        errorLine1="    implementation &apos;androidx.activity:activity-compose:1.9.3&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="75"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1"
+        errorLine1="    testImplementation &apos;androidx.activity:activity-compose:1.9.3&apos;"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="78"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    testImplementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="80"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of org.robolectric:robolectric than 4.16.1 is available: 4.18.1"
+        errorLine1="    testImplementation &apos;org.robolectric:robolectric:4.16.1&apos;"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="79"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformPermsSection(c: ThemeColors, tick: Int) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="131"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformBatterySection(c: ThemeColors, tick: Int) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="141"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair&lt;Long, Long>, onCleared: () -> Unit) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="158"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="184"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformLanguageSection(c: ThemeColors, tick: Int) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="197"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformAppInfoAction(c: ThemeColors, tag: String) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="228"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformCachePage(dark: Boolean) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="256"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions that return Unit should start with an uppercase letter"
+        errorLine1="internal fun platformChromeBarVisibility(hidden: Boolean, content: @Composable () -> Unit) {"
+        errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt"
+            line="17"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="LocalContextConfigurationRead"
+        message="Reading Configuration using LocalContext.current.resources.configuration"
+        errorLine1="        if (app.isNotBlank()) app else &quot;System default (&quot; + ctx.resources.configuration.locales[0].displayName + &quot;)&quot;"
+        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="201"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Optional Modifier parameter should have a default value of `Modifier`"
+        errorLine1="    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
+            line="99"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Optional Modifier parameter should have a default value of `Modifier`"
+        errorLine1="public fun FleetConfigsButtons(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {"
+        errorLine2="                               ~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
+            line="138"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="public fun FleetConfigsPageBody(id: String, dark: Boolean = true, onAppConfigs: () -> Unit = {}, modifier: Modifier = Modifier) {"
+        errorLine2="                                                                                                 ~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt"
+            line="284"
+            column="98"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="private fun TableLine(cells: List&lt;String>, c: ThemeColors, head: Boolean, mark: String? = null, modifier: Modifier = Modifier) {"
+        errorLine2="                                                                                                ~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt"
+            line="138"
+            column="97"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="&quot;ok&quot; is usually capitalized as &quot;OK&quot;"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_result_ok&quot;>ok&lt;/string>"
+        errorLine2="                                                  ^">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="70"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;files&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_files&quot;>%1$d files&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="20"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;more&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_more&quot;>%1$d more folders (all are in the export)&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="23"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;entries&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_entries&quot;>%1$d entries&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="42"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;runs&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_data_use_runs&quot;>%1$d runs, %2$d refused this month&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="58"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;attempts&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_rule_attempts&quot;>%1$d attempts&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="66"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;entries&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_cleared&quot;>%1$s cleared (%2$d entries removed).&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="77"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
+        errorLine1="      var windowY by remember { mutableStateOf(0f) }"
+        errorLine2="                                ~~~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt"
+            line="545"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseOfNonLambdaOffsetOverload"
+        message="State backed values should use the lambda overload of Modifier.offset"
+        errorLine1="        Box(Modifier.offset(y = lift)) {"
+        errorLine2="                     ~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt"
+            line="335"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="ButtonCase"
+        message="The standard Android way to capitalize ok is &quot;OK&quot; (tip: use `@android:string/ok` instead)"
+        errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_result_ok&quot;>ok&lt;/string>"
+        errorLine2="                                                  ~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="70"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            prefs().edit().putString(id, JSONObject().put(&quot;at&quot;, value.at).put(&quot;reading&quot;, value.reading.toJson()).toString()).apply()"
+        errorLine2="            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt"
+            line="214"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(&quot;https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}&quot;))"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            line="111"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    if (url.isNotBlank()) open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))"
+        errorLine2="                                                               ~~~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsUi.kt"
+            line="140"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    override fun write(key: String, page: Int) { prefs.edit().putInt(key, page).apply() }"
+        errorLine2="                                                 ~~~~~~~~~~~~">
+        <location
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt"
+            line="226"
+            column="50"/>
+    </issue>
+
+</issues>
