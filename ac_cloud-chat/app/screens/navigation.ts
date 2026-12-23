@@ -963,6 +963,7 @@ export function openAttachmentOptions(
         maxFilesReached: boolean;
         canUploadFiles: boolean;
         showAttachLogs?: boolean;
+        onCheckList?: () => void;
         testID?: string;
         fileCount?: number;
         maxFileCount?: number;

@@ -3,7 +3,8 @@
 
 import React from 'react';
 
-import C3Poll from '@c3_poll/index';
+import {parseC3CheckList} from '@c3_poll/checklist';
+import C3Poll, {CheckList} from '@c3_poll/index';
 import {hasC3Poll, parseC3Poll} from '@c3_poll/poll';
 import {isMessageAttachmentArray} from '@utils/message_attachment';
 import {isYoutubeLink} from '@utils/url';
@@ -47,6 +48,17 @@ const Content = ({isReplyPost, layoutWidth, location, post, theme, showPermalink
                 theme={theme}
             />
         ) : null;
+    }
+
+    // #2243 a check list draws natively; its attachment buttons are the stock clients' copy.
+    if (parseC3CheckList(post.props)) {
+        return (
+            <CheckList
+                postId={post.id}
+                props={post.props}
+                theme={theme}
+            />
+        );
     }
 
     let type: string | undefined = post.metadata?.embeds?.[0].type;

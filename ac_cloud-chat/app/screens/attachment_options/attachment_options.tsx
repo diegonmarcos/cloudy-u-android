@@ -44,6 +44,7 @@ type Props = {
     maxFilesReached?: boolean;
     canUploadFiles?: boolean;
     showAttachLogs?: boolean;
+    onCheckList?: () => void;
     testID?: string;
 }
 
@@ -56,6 +57,7 @@ const AttachmentOptions: React.FC<Props> = ({
     maxFilesReached = false,
     canUploadFiles = true,
     showAttachLogs = false,
+    onCheckList,
     testID,
 }) => {
     const theme = useTheme();
@@ -186,6 +188,11 @@ const AttachmentOptions: React.FC<Props> = ({
         }
     };
 
+    const onNewCheckList = async () => {
+        await dismissBottomSheet(Screens.ATTACHMENT_OPTIONS);
+        onCheckList?.();
+    };
+
     const renderContent = () => {
         return (
             <View>
@@ -220,6 +227,14 @@ const AttachmentOptions: React.FC<Props> = ({
                     testID='file_attachment.attach_file'
                     text={intl.formatMessage({id: 'mobile.file_upload.browse', defaultMessage: 'Attach a file'})}
                 />
+                {onCheckList && (
+                    <SlideUpPanelItem
+                        leftIcon='check'
+                        onPress={onNewCheckList}
+                        testID='file_attachment.check_list'
+                        text={intl.formatMessage({id: 'c3_checklist.new', defaultMessage: 'Check list'})}
+                    />
+                )}
                 {showAttachLogs && (
                     <SlideUpPanelItem
                         leftIcon='file-text-outline'
@@ -236,10 +251,10 @@ const AttachmentOptions: React.FC<Props> = ({
     };
 
     const snapPoints = useMemo(() => {
-        const itemCount = showAttachLogs ? 5 : 4;
+        const itemCount = 4 + (showAttachLogs ? 1 : 0) + (onCheckList ? 1 : 0);
         const componentHeight = TITLE_HEIGHT + bottomSheetSnapPoint(itemCount, ITEM_HEIGHT);
         return [1, componentHeight];
-    }, [showAttachLogs]);
+    }, [showAttachLogs, onCheckList]);
 
     return (
         <BottomSheet

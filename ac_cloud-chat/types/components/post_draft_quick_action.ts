@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 export interface QuickActionAttachmentProps {
+    onCheckList?: () => void;
     disabled: boolean;
     fileCount?: number;
     maxFilesReached: boolean;

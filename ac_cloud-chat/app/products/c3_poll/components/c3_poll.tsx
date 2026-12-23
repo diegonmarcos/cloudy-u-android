@@ -32,6 +32,7 @@ const styles = StyleSheet.create({
     check: {width: 22, textAlign: 'center', fontSize: 15, fontWeight: '700'},
     circle: {width: 20, height: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center'},
     dot: {width: 10, height: 10},
+    voters: {fontSize: 12, marginTop: 3},
     total: {fontSize: 12, marginTop: 6},
     button: {marginTop: 8, borderRadius: 4, paddingVertical: 8, alignItems: 'center'},
 });
@@ -99,6 +100,7 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
             <Text style={[styles.question, {color: text}]}>{poll.question}</Text>
             <Text style={[styles.caption, {color: muted}]}>
                 {poll.multiple ? intl.formatMessage({id: 'c3_poll.caption_multiple', defaultMessage: 'Multiple-choice poll'}) : intl.formatMessage({id: 'c3_poll.caption', defaultMessage: 'Poll'})}
+                {poll.closed ? ` · ${intl.formatMessage({id: 'c3_poll.closed', defaultMessage: 'Closed'})}` : ''}
             </Text>
             {poll.options.map((option, i) => {
                 const picked = poll.multiple && ticked.includes(i);
@@ -128,6 +130,14 @@ const C3Poll = ({postId, props, username, theme}: Props) => {
                                         testID={`c3_poll.${postId}.bar.${i}`}
                                     />
                                 </View>
+                            )}
+                            {results && counts[i] > 0 && (
+                                <Text
+                                    style={[styles.voters, {color: muted}]}
+                                    testID={`c3_poll.${postId}.voters.${i}`}
+                                >
+                                    {(poll.votes[String(i)] || []).join(', ')}
+                                </Text>
                             )}
                         </View>
                         <Text style={[styles.check, {color: accent}]}>{results && (poll.multiple ? ticked : mineNow).includes(i) ? '✓' : ''}</Text>

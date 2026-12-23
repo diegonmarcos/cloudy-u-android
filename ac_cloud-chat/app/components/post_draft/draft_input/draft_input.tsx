@@ -4,9 +4,10 @@
 import RewritingIndicator from '@agents/components/rewriting_indicator';
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
-import {Keyboard, type LayoutChangeEvent, Platform, ScrollView, View} from 'react-native';
+import {Alert, Keyboard, type LayoutChangeEvent, Platform, ScrollView, View} from 'react-native';
 import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
 
+import {executeCommand} from '@actions/remote/command';
 import {Screens} from '@constants';
 import {useKeyboardAnimationContext} from '@context/keyboard_animation';
 import {useServerUrl} from '@context/server';
@@ -14,6 +15,7 @@ import {useTheme} from '@context/theme';
 import {useIsTablet} from '@hooks/device';
 import {usePersistentNotificationProps} from '@hooks/persistent_notification_props';
 import {openAsBottomSheet} from '@screens/navigation';
+import {getErrorMessage} from '@utils/errors';
 import {persistentNotificationsConfirmation} from '@utils/post';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -165,6 +167,14 @@ function DraftInput({
         postPriority,
     });
 
+    // #2243 "+" > Check list: the server opens the New check list form here (`/c3 checklist`).
+    const openCheckList = useCallback(async () => {
+        const {error} = await executeCommand(serverUrl, intl, '/c3 checklist', channelId, rootId);
+        if (error) {
+            Alert.alert(intl.formatMessage({id: 'mobile.link.error.title', defaultMessage: 'Error'}), getErrorMessage(error));
+        }
+    }, [serverUrl, intl, channelId, rootId]);
+
     const handleSendMessage = useCallback(async (schedulingInfoParam?: SchedulingInfo) => {
         const schedulingInfo = (schedulingInfoParam && 'scheduled_at' in schedulingInfoParam) ? schedulingInfoParam : undefined;
 
@@ -262,6 +272,7 @@ function DraftInput({
                             updatePostBoRStatus={updatePostBoRStatus}
                             focus={focus}
                             location={location}
+                            onCheckList={openCheckList}
                         />
                         <SendAction
                             testID={sendActionTestID}

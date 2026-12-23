@@ -27,6 +27,7 @@ type Props = {
     canShowEmojiPicker?: boolean;
     maxFileCount: number;
     showAttachLogs?: boolean;
+    onCheckList?: () => void;
     location?: AvailableScreens;
 
     // Draft Handler
@@ -64,6 +65,7 @@ export default function QuickActions({
     canShowEmojiPicker = true,
     maxFileCount,
     showAttachLogs,
+    onCheckList,
     updateValue,
     addFiles,
     postPriority,
@@ -102,6 +104,7 @@ export default function QuickActions({
             <AttachmentAction
                 testID={attachmentActionTestID}
                 {...uploadProps}
+                onCheckList={onCheckList}
             />
             <InputAction
                 testID={atInputActionTestID}

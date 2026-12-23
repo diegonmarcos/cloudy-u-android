@@ -5,7 +5,8 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {type LayoutChangeEvent, type StyleProp, View, type ViewStyle} from 'react-native';
 
-import {hasC3Poll} from '@c3_poll/poll';
+import {parseC3CheckList} from '@c3_poll/checklist';
+import {hasC3Poll, parseC3Poll} from '@c3_poll/poll';
 import Files from '@components/files';
 import FormattedText from '@components/formatted_text';
 import JumboEmoji from '@components/jumbo_emoji';
@@ -186,7 +187,8 @@ const Body = ({
                 value={post.message}
             />
         );
-    } else if (post.message.length || isEdited) { // isEdited is added to handle the case where the post is edited and the message is empty
+    } else if (!parseC3Poll(post.props) && !parseC3CheckList(post.props) && (post.message.length || isEdited)) { // isEdited is added to handle the case where the post is edited and the message is empty
+        // #2243 a poll or check list draws itself; its message text is the copy for stock clients
         message = (
             <Message
                 highlight={highlight}
