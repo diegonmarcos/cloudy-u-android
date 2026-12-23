@@ -9,6 +9,12 @@
     "BuildConfig": "\\bBuildConfig\\b",
     "R.<resource>": "\\bR\\.(string|dimen|color|drawable|id|layout|plurals|array|integer|fraction|style|raw|attr|bool|xml|mipmap|font|anim|menu)\\b"
   },
+  "app_exempt": [
+    {"file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "line": "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom",
+     "why": "FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt). Fable-delegated approval."},
+    {"file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "line": "import androidx.compose.ui.res.painterResource",
+     "why": "REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes; move to multiplatform compose resources, then delete this entry. Fable-delegated approval."}
+  ],
   "baseline": {
     "apps": {"ac_cloud-c3": 16278},
     "libs": {

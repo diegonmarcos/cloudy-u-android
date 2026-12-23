@@ -52,7 +52,7 @@ PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
-    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
+    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; mkdir -p "$T/$APP/app/src/main/java"; echo "class MainActivity" > "$T/$APP/app/src/main/java/MainActivity.kt"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
     printf 'package fix\n// a comment may name android.util.Log and java.io.File and BuildConfig freely\nval s = "R.string.x android.os"\nfun main() {}\n' \
         > "$T/ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt"
@@ -130,6 +130,22 @@ mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in
 mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
 mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
+mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
+mutate "a JVM import in the app's commonMain"      "$AKT" "s='import java.util.UUID\n'+s" "is not wasm-pure: import java."
+mutate "an unshared fleet lib in the app's commonMain" "$AKT" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "is not wasm-pure: import com.diegonmarcos."
+mutate "compose resources in the app's commonMain" "$AKT" "s='import androidx.compose.ui.res.stringResource\n'+s" "is not wasm-pure: androidx.compose.ui.res"
+mutate "System in the app's commonMain"            "$AKT" "s+='\nval t = System.currentTimeMillis()\n'" "is not wasm-pure: System."
+mutate "the web build takes a file of app/src/main" "$APP/web/build.gradle.kts" "s+='\nval extra = \"MainActivity.kt\"\n'" "W5 ac_cloud-c3"
+mutate "the web build compiles app/src/main"       "$APP/web/build.gradle.kts" "s+='\nval extra = \"../app/src/main/java\"\n'" "W5 ac_cloud-c3"
+# the two approved lines (Fable-delegated): exactly those, each once; a stale or a third entry is red
+ANAV=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
+ATILES=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
+mutate "a second forbidden hit in C3BottomNav"   "$ANAV" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "C3BottomNav.kt is not wasm-pure"
+mutate "the exempt line twice in C3BottomNav"     "$ANAV" "s+='\nimport com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n'" "C3BottomNav.kt is not wasm-pure"
+mutate "a second forbidden hit in IndexTiles"     "$ATILES" "s+='\nval t = System.currentTimeMillis()\n'" "IndexTiles.kt is not wasm-pure"
+mutate "another compose resource in IndexTiles"   "$ATILES" "s+='\nimport androidx.compose.ui.res.stringResource\n'" "IndexTiles.kt is not wasm-pure"
+mutate "a stale exemption (the debt is gone, the entry stays)" "$ATILES" "s=s.replace('import androidx.compose.ui.res.painterResource\n','')" "stale app_exempt entry"
+mutate "a third exemption entry"                  "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "not one of the approved two"
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"

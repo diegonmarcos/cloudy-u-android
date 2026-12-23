@@ -32,7 +32,7 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
 
 #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
 <app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig), W2 its own only-goes-up line count, W3 its web build
-compiles the directory, W4 app/build.gradle adds it to the APK's sources. It succeeds the hand-kept list of data/web_shared.json.
+compiles the directory, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
 
 USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
 EXIT   0 pure and ratcheted - 1 failure(s)
@@ -69,6 +69,19 @@ def lines_of(path):
     return sum(1 for l in open(path, encoding="utf-8", errors="replace") if l.strip())
 
 
+# #2216 step 6: what the deleted web-shared-guard forbade in a file the wasm shares (its H2), still forbidden in an app's commonMain, pattern for pattern
+APP_FORBIDDEN = re.compile(
+    r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|com\.diegonmarcos\.cloudc3\.R$|"
+    r"com\.diegonmarcos\.(?!cloudc3\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
+    r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
+# The ONLY lines APP_FORBIDDEN may pass (Fable-delegated approval, not the owner's own). wasm-migration.json::app_exempt names the ones still in use
+# with why; an entry outside this set is red, and so is one that no longer matches: the list only ever shrinks.
+APP_EXEMPT = {
+    # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
+    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
+    # REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes
+    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "import androidx.compose.ui.res.painterResource"),
+}
 W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim", "ab_cloud-libs-shared/web/web-root")
 BUILDCONFIG_CATALOGUE = "ab_cloud-libs-shared/web/web-root/buildconfig.json"
 NAMESPACE = re.compile(r"""^\s*namespace\s*(?:=\s*)?['"]([\w.]+)['"]""", re.M)
@@ -184,6 +197,10 @@ def main(root):
     if want_total is not None and want_total != total:
         fail("W2", "total commonMain lines are %d, baseline.total %d -- the per-lib baselines and the total move together in %s" % (total, want_total, DATA))
 
+    exempt = [(e["file"], e["line"]) for e in plan.get("app_exempt", [])]
+    for e in exempt:
+        if e not in APP_EXEMPT:
+            fail("W1", "app_exempt entry (%s: %s) is not one of the approved two -- the list only shrinks" % e)
     for app, want in sorted(app_baseline.items()):
         n = sum(lines_of(f) for f in kotlin_files(apps[app]))
         if n < want:
@@ -194,8 +211,31 @@ def main(root):
         if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
             fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
         w = os.path.join(root, app, "web/build.gradle.kts")
-        if not os.path.isfile(w) or '"../app/src/commonMain/kotlin"' not in open(w, encoding="utf-8").read():
+        web_gradle = open(w, encoding="utf-8").read() if os.path.isfile(w) else ""
+        if '"../app/src/commonMain/kotlin"' not in web_gradle:
             fail("W3", "%s/web/build.gradle.kts does not compile ../app/src/commonMain/kotlin -- the wasm build would never compile it" % app)
+        # W5 (the deleted guard's H4): the web build takes the app's Kotlin from commonMain only, never a file of src/main
+        main_src = os.path.join(root, app, "app/src/main/java")
+        for f in kotlin_files(main_src):
+            rel = os.path.relpath(f, main_src)
+            for name in (rel, os.path.basename(rel)):
+                if re.search(r'["/]' + re.escape(name) + r'"', web_gradle):
+                    fail("W5", "%s/web/build.gradle.kts names %s of app/src/main -- the wasm shares commonMain only" % (app, rel))
+                    break
+        if "app/src/main/java" in web_gradle or "app/src/main/kotlin" in web_gradle:
+            fail("W5", "%s/web/build.gradle.kts compiles from app/src/main -- the wasm shares commonMain only" % app)
+        for f in kotlin_files(apps[app]):
+            body = code(open(f, encoding="utf-8", errors="replace").read())
+            rel = os.path.relpath(f, root)
+            for m in APP_FORBIDDEN.finditer(body):
+                line = body[body.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0].strip()
+                if (rel, line) in exempt:
+                    exempt.remove((rel, line))   # one entry passes one line, once
+                    continue
+                fail("W1", "%s is not wasm-pure: %s" % (rel, m.group(0).strip()[:50]))
+                break
+    for rel, line in exempt:
+        fail("W1", "stale app_exempt entry (%s: %s) -- delete it from %s: the list only shrinks" % (rel, line, DATA))
 
     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
     generated = generated_root_libs(root)
