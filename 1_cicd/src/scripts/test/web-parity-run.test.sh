@@ -26,8 +26,8 @@ def sem(page, extra="", label="VM"):
     return "fleet-parity-semantics/1\npage=%s tag=menu\n  tag=shell\n    text=Title %s\n    tag=row:1 role=button text=%s\n%s" % (page, page, label, extra)
 for p in ["home", "list", "deep", "search", "radio"]:
     img = np.zeros((40, 30, 4), np.uint8); img[..., 3] = 255; img[5:15, 5:25, :3] = (200, 120, 40)
-    rng = np.random.default_rng(7); img[18:28, 2:28, :3] = rng.integers(0, 256, (10, 26, 3), dtype=np.uint8)   # a line of text
-    img[31:37, 3:9, :3] = (60, 200, 90)                                                                        # a row bullet
+    rng = np.random.default_rng(7); img[18:26, 2:28, :3] = rng.integers(0, 256, (8, 26, 3), dtype=np.uint8)    # a line of text
+    img[27:39, 2:14, :3] = (60, 200, 90)                                                                       # a row bullet (12 px, as at 2.625)
     Image.fromarray(img, "RGBA").save("%s/%s.png" % (a, p))
     open("%s/%s.rgba" % (b, p), "wb").write(b"30 40 " + base64.b64encode(img.tobytes()))
     open("%s/%s.pages" % (a, p), "w").write(p); open("%s/%s.pages" % (b, p), "w").write(p)
@@ -63,11 +63,11 @@ stage; echo home > "$A/list.pages"; expect "G1 ac_cloud-fix/list" "M5 the APK ro
 stage; rm "$B/search.sem"; expect "G1 ac_cloud-fix/search: the browser run produced no dump" "M6 a page missing from the browser run (G1)"
 stage; rm "$A/search.sem"; expect "G1 ac_cloud-fix/search: the Android run produced no dump" "M7 a page missing from the Android run (G1)"
 stage; img list 'x if (x.__setitem__((slice(0,4), slice(0,30), slice(0,3)), 255) or True) else x'; expect "G4 ac_cloud-fix/list" "M8 10% of the pixels changed (G4)"
-stage; img list 'x if (x.__setitem__((slice(30,31), slice(0,6), slice(0,3)), 255) or True) else x'; out="$(run)"; [[ $? -eq 0 ]] && ok "0.5% changed pixels pass (under 2%)" || bad "0.5% change is red: $out"
+stage; img list 'x if (x.__setitem__((slice(0,1), slice(24,30), slice(0,3)), 255) or True) else x'; out="$(run)"; [[ $? -eq 0 ]] && ok "0.5% changed pixels pass (under 2%)" || bad "0.5% change is red: $out"
 stage; img list 'np.roll(x, 1, axis=1)'; out="$(run)"; [[ $? -eq 0 ]] && ok "a one-pixel shift passes (anti-alias neighbourhood)" || bad "1 px shift is red: $out"
 stage; img list 'np.roll(x, 2, axis=1)'; out="$(run)"; [[ $? -eq 0 ]] && ok "a 2 px (0.76 dp) glyph-placement shift passes (radius floor(0.8 dp x 2.625))" || bad "2 px shift is red: $out"
-stage; img list 'x if (x.__setitem__((slice(18,28), slice(2,28)), np.roll(x[18:28, 2:28], 3, axis=1)) or True) else x'; expect "G4 ac_cloud-fix/list" "M19 a text block shifted by 1 dp (3 px) (G4)"
-stage; img list 'x if (x.__setitem__((slice(31,37), slice(3,9), slice(0,3)), 0) or x.__setitem__((slice(30,38), slice(3,4), slice(0,3)), 150) or x.__setitem__((slice(30,38), slice(8,9), slice(0,3)), 150) or x.__setitem__((slice(30,31), slice(3,9), slice(0,3)), 150) or x.__setitem__((slice(37,38), slice(3,9), slice(0,3)), 150) or True) else x'; expect "dp area" "M20 one missing-glyph box in place of a bullet (G4 local)"
+stage; img list 'x if (x.__setitem__((slice(18,26), slice(2,28)), np.roll(x[18:26, 2:28], 3, axis=1)) or True) else x'; expect "G4 ac_cloud-fix/list" "M19 a text block shifted by 1 dp (3 px) (G4)"
+stage; img list 'x if (x.__setitem__((slice(27,39), slice(2,14), slice(0,3)), 0) or x.__setitem__((slice(25,40), slice(2,3), slice(0,3)), 150) or x.__setitem__((slice(25,40), slice(13,14), slice(0,3)), 150) or x.__setitem__((slice(25,26), slice(2,14), slice(0,3)), 150) or x.__setitem__((slice(39,40), slice(2,14), slice(0,3)), 150) or True) else x'; expect "dp area" "M20 one missing-glyph box in place of a bullet (G4 local)"
 stage; img list 'x if (x.__setitem__((slice(5,15), slice(5,25), slice(0,3)), (40, 120, 200)) or True) else x'; expect "G4 ac_cloud-fix/list" "M9 a colour drift of a block (G4)"
 stage; img list 'x[:30]'; expect "not the same viewport" "M10 a different viewport (G4)"
 stage; sed -i 's/text=Title home/tag=platform_unavailable text=Title home/' "$B/home.sem"; expect "U ac_cloud-fix/home" "M11 an undeclared KitUnavailable on the web (U)"

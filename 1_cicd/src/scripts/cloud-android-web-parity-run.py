@@ -11,7 +11,8 @@ Both sides dump the semantics with the ONE shared dumper (libs:platform ParitySe
   G3  the two semantics dumps of every page are EQUAL, line for line, after the declared differences only
   G4  the two pictures differ in at most 2% of the pixels (a pixel counts as changed when no pixel of the other picture within 0.8 dp of it is
       within 24 of it on every channel: anti-aliasing and the two rasterisers' sub-pixel glyph placement are tolerated, layout and colour drift
-      are not), and no 3 dp x 3 dp area is 75% changed or more (one wrong glyph or element, e.g. a missing-glyph box)
+      are not), and no 3 dp x 3 dp area stays 75% changed or more under every rigid shift of it up to 1.5 dp (one wrong glyph or element, e.g. a
+      missing-glyph box; text whose sub-pixel advances drifted along a line matches again once shifted)
 Declared differences (build.json::web), each checked AS such, never silently ignored:
   unavailable    [{page, seam, reason}]  the browser draws KitUnavailable (tag platform_unavailable) with the reason and the APK draws the real page:
                  the page is held to G1, and to "browser shows the pane with that reason, APK does not"; G3/G4 do not apply to it. A pane on a page
@@ -49,6 +50,11 @@ RADIUS = max(1, int(RADIUS_DP * DENSITY))
 LOCAL_DP = 3
 LOCAL = max(2, round(LOCAL_DP * DENSITY))
 LOCAL_SHARE = 0.75
+# A dense area is a wrong glyph only if it stays dense under every rigid shift of the area up to SHIFT_DP: sub-pixel advances accumulate along
+# a line (the end of a long line lands ~1 dp off, same glyphs), and such text matches again once the patch is shifted; a missing-glyph box or
+# another glyph matches under no shift.
+SHIFT_DP = 1.5
+SHIFT = max(1, round(SHIFT_DP * DENSITY))
 SIZE_SLACK = 2        # px: the two hosts may round the window by a pixel or two
 PANE_TAG = "platform_unavailable"   # libs:platform UnavailableTags.PANE
 FORMAT_SEM = "fleet-parity-semantics/1"
@@ -278,8 +284,47 @@ def changed_ratio(a, b, diff_png=None):
     n = min(LOCAL, h, w)
     c = np.pad(bad.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
     win = c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
-    at = np.unravel_index(int(win.argmax()), win.shape)
-    return float(bad.sum()) / float(h * w), float(win.max()) / float(n * n), (int(at[1]), int(at[0]))
+    worst, at = 0.0, (0, 0)
+    dense = np.argwhere(win >= LOCAL_SHARE * n * n)
+    seen = set()
+    for y0, x0 in dense[np.argsort(-win[dense[:, 0], dense[:, 1]])] if len(dense) else []:
+        key = (y0 // n, x0 // n)
+        if key in seen:        # one check per n x n cell is enough: neighbouring windows are the same patch
+            continue
+        seen.add(key)
+        share = shifted_share(a, b, int(y0), int(x0), n)
+        if share > worst:
+            worst, at = share, (int(y0), int(x0))
+    return float(bad.sum()) / float(h * w), worst, (at[1], at[0])
+
+
+def shifted_share(a, b, y0, x0, n):
+    """The changed share of the n x n patch of [a] at (y0, x0) against [b] under its best rigid shift within SHIFT px (each pixel still with
+    the RADIUS neighbourhood), both directions; low = the same content, displaced."""
+    import numpy as np
+    h, w = a.shape[:2]
+    m = SHIFT + RADIUS
+    pa = np.pad(a, ((m, m), (m, m), (0, 0)), mode="edge")
+    pb = np.pad(b, ((m, m), (m, m), (0, 0)), mode="edge")
+
+    def unmatched(x, ys, xs, y):  # patch x against y's area at (ys, xs)
+        best = None
+        for dy in range(-RADIUS, RADIUS + 1):
+            for dx in range(-RADIUS, RADIUS + 1):
+                d = np.abs(x - y[ys + dy:ys + dy + n, xs + dx:xs + dx + n]).max(axis=2)
+                best = d if best is None else np.minimum(best, d)
+        return best > TOLERANCE
+
+    ya, xa = y0 + m, x0 + m
+    pa_patch, pb_patch = pa[ya:ya + n, xa:xa + n], pb[ya:ya + n, xa:xa + n]
+    best = 1.0
+    for sy in range(-SHIFT, SHIFT + 1):
+        for sx in range(-SHIFT, SHIFT + 1):
+            u = unmatched(pa_patch, ya + sy, xa + sx, pb) | unmatched(pb[ya + sy:ya + sy + n, xa + sx:xa + sx + n], ya, xa, pa)
+            best = min(best, float(u.mean()))
+            if best == 0.0:
+                return 0.0
+    return best
 
 
 def compare(root, app, adir, wdir, report):
