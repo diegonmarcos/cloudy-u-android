@@ -10,10 +10,18 @@
 //
 // Same derivation as the fleet: GITHUB_SHA first, `git rev-parse` when unset — run
 // in THIS repository (CLOUD_OFFICE_REPO_DIR, set by build.sh), never in the
-// materialized upstream clone, whose HEAD is Collabora's commit. versionCode is
-// untouched.
+// materialized upstream clone, whose HEAD is Collabora's commit.
+//
+// #2049: the version is the fleet's too. Upstream's build declares no versionCode
+// (every APK published as code 1), so 1_cicd/src/gradle/fleet-version.gradle is
+// applied here, like the other forks apply it, and sets both versionCode and
+// versionName (MAJOR.MINOR from build.json::android.version_name).
 allprojects {
+    def fleetProject = project
     pluginManager.withPlugin('com.android.application') {
+        fleetProject.apply from: new File(System.getenv('CLOUD_OFFICE_REPO_DIR'), '../1_cicd/src/gradle/fleet-version.gradle')
+        def fleetCode = fleetProject.extensions.extraProperties.get('fleetVersionCode') as Integer
+        def fleetName = fleetProject.extensions.extraProperties.get('fleetVersionName') as String
         def shortSha = (System.getenv('GITHUB_SHA')
                         ?: providers.exec {
                                commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
@@ -27,9 +35,8 @@ allprojects {
         extensions.getByName('androidComponents').with { components ->
             components.onVariants(components.selector().all()) { variant ->
                 variant.outputs.each { output ->
-                    // Read eagerly: a map() of the property it is set on is circular.
-                    def base = output.versionName.getOrNull()
-                    output.versionName.set("${base} (sha-${shortSha})".toString())
+                    output.versionCode.set(fleetCode)
+                    output.versionName.set("${fleetName} (sha-${shortSha})".toString())
                 }
             }
         }

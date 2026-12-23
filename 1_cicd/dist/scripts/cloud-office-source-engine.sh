@@ -1,5 +1,5 @@
-# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-office-source-engine.sh ───
 #!/usr/bin/env bash
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-office-source-engine.sh ───
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║ cloud-office-source-engine — Cloud Office from source, against  ║
 # ║ the engine taken prebuilt out of the pinned released APK         ║
@@ -275,8 +275,14 @@ step_build() {
     local init_script
     init_script="$SCRIPT_DIR/$(_json '.build.gradle_init_script')"
     [ -f "$init_script" ] || die "build.json::build.gradle_init_script does not name a file beside build.json"
-    log "build: gradle $task (init script $(basename "$init_script"))"
-    ( cd "$ONLINE_DIR/android" && CLOUD_OFFICE_REPO_DIR="$SCRIPT_DIR" \
+    # #2049: fleet-version.gradle walks up from the gradle root for
+    # 1_cicd/src/data/version-floor.json and would read HEAD of the upstream
+    # clone for the source time. Both belong to THIS repository.
+    ln -sfn "$(cd "$SCRIPT_DIR/../1_cicd" && pwd)" "$WORK_DIR/1_cicd"
+    local source_time
+    source_time="${FLEET_SOURCE_TIME:-$(TZ=UTC git -C "$SCRIPT_DIR" show -s --format=%cd --date=format-local:%Y%m%d.%H%M%S HEAD)}"
+    log "build: gradle $task (init script $(basename "$init_script"), source time $source_time)"
+    ( cd "$ONLINE_DIR/android" && CLOUD_OFFICE_REPO_DIR="$SCRIPT_DIR" FLEET_SOURCE_TIME="$source_time" \
         ./gradlew --no-daemon --stacktrace -I "$init_script" "$task" ) || die "gradle $task failed"
 
     apk="$(find "$ONLINE_DIR/android/build/app/outputs/apk/release" -name "*$ABI*.apk" | head -1)"

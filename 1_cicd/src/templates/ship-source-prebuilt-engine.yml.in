@@ -198,6 +198,14 @@ jobs:
           path: runtime-evidence/
           if-no-files-found: warn
 
+      - name: "Fleet version: declared, on the rule, above the published build"
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash 1_cicd/src/scripts/test/version-guard.test.sh
+          python3 1_cicd/dist/scripts/cloud-android-version-guard.py apk "@APP_DIR@" "" "" "$(bash "$WORK_DIR/build.sh" asset-path)"
+
       - name: Attach to rolling GH Release
         id: publish
         if: steps.gate.outputs.skip != 'true'

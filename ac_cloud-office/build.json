@@ -210,7 +210,9 @@
   },
   "android": {
     "application_id": "com.diegonmarcos.cloudoffice",
-    "_doc_application_id": "OURS NOW, AND IT CANNOT BE UPSTREAM'S. com.collabora.libreoffice belongs to bytes signed with Collabora's key; a rebuilt app signed with the fleet key cannot claim it, and Android would refuse the install anyway (signature mismatch on update). WHAT THE OWNER WILL EXPERIENCE: the new app does NOT replace the installed Collabora Office. It installs alongside it, as a second launcher icon, and the two coexist — different package names are different apps to Android in every respect. Documents opened by file association will offer both until the old one is removed. Nothing migrates automatically: the old app's settings and recent-files list stay with the old app. Removing the old one is a manual uninstall and is safe, because Collabora Office stores documents in normal storage rather than in its private data directory.",
+    "version_name": "26.04",
+    "_doc_version_name": "#2049: the MAJOR.MINOR of the fleet version rule (1_cicd/src/data/version-floor.json::rule): the Collabora release line of the pinned engine. gradle/cloud-build-sha.init.gradle applies the rule.",
+"_doc_application_id": "OURS NOW, AND IT CANNOT BE UPSTREAM'S. com.collabora.libreoffice belongs to bytes signed with Collabora's key; a rebuilt app signed with the fleet key cannot claim it, and Android would refuse the install anyway (signature mismatch on update). WHAT THE OWNER WILL EXPERIENCE: the new app does NOT replace the installed Collabora Office. It installs alongside it, as a second launcher icon, and the two coexist — different package names are different apps to Android in every respect. Documents opened by file association will offer both until the old one is removed. Nothing migrates automatically: the old app's settings and recent-files list stay with the old app. Removing the old one is a manual uninstall and is safe, because Collabora Office stores documents in normal storage rather than in its private data directory.",
     "min_sdk": 26,
     "abi_filters": [
       "arm64-v8a"
