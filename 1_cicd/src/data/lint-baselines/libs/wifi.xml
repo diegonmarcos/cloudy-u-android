@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.11.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.11.0">
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 33 (current min is 26): `android.Manifest.permission#NEARBY_WIFI_DEVICES`"
+        errorLine1="        if (sdk >= 33) listOf(Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/WifiPermissions.kt"
+            line="16"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 34 (current min is 33): `android.net.wifi.WifiInfo#getAssociatedMloLinks`"
+        errorLine1="            links = info.associatedMloLinks.map { l ->"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/AndroidWifiSource.kt"
+            line="147"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `usesPermissionFlags` is only used in API level 31 and higher (current min is 26)"
+        errorLine1="    &lt;uses-permission android:name=&quot;android.permission.NEARBY_WIFI_DEVICES&quot; android:usesPermissionFlags=&quot;neverForLocation&quot; />"
+        errorLine2="                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="16"
+            column="76"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    implementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="42"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1"
+        errorLine1="    implementation &apos;androidx.activity:activity-compose:1.9.3&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="46"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
+        errorLine1="    implementation &apos;androidx.lifecycle:lifecycle-runtime-compose:2.8.7&apos;   // #1666 the page&apos;s scans stop on ON_STOP (LocalLifecycleOwner)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="47"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.20.0"
+        errorLine1="    implementation &apos;androidx.core:core-ktx:1.13.1&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="49"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.7.3 is available: 1.11.0"
+        errorLine1="    implementation &apos;org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="48"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.google.zxing:core than 3.5.3 is available: 3.6.0"
+        errorLine1="    implementation &apos;com.google.zxing:core:3.5.3&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="51"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="SwitchIntDef"
+        message="Don&apos;t use a constant here; expected one of: `ScanResult.UNSPECIFIED`, `ScanResult.WIFI_BAND_24_GHZ`, `ScanResult.WIFI_BAND_5_GHZ`, `ScanResult.WIFI_BAND_60_GHZ`, `ScanResult.WIFI_BAND_6_GHZ`"
+        errorLine1="                val band = when (l.band) { 1 -> Band.B24; 2 -> Band.B5; 8 -> Band.B6; 16 -> Band.B60; else -> Band.Unknown }"
+        errorLine2="                                           ~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/AndroidWifiSource.kt"
+            line="90"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="SwitchIntDef"
+        message="Don&apos;t use a constant here; expected one of: `ScanResult.UNSPECIFIED`, `ScanResult.WIFI_BAND_24_GHZ`, `ScanResult.WIFI_BAND_5_GHZ`, `ScanResult.WIFI_BAND_60_GHZ`, `ScanResult.WIFI_BAND_6_GHZ`"
+        errorLine1="                MloLink(l.linkId, l.apMacAddress?.toString().orEmpty(), when (l.band) { 1 -> Band.B24; 2 -> Band.B5; 8 -> Band.B6; else -> Band.Unknown }, l.channel)"
+        errorLine2="                                                                                        ~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/AndroidWifiSource.kt"
+            line="148"
+            column="89"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="&quot;ningun&quot; is a common misspelling; did you mean &quot;ningún&quot;?"
+        errorLine1="    &lt;string name=&quot;scan_passive_note&quot;>Pasivo: solo tabla ARP y escucha mDNS y SSDP NOTIFY. No se envia ningun paquete a un host.&lt;/string>"
+        errorLine2="                                                                                                      ^">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="156"
+            column="103"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;scans&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_throttle_state&quot; formatted=&quot;true&quot;>%1$d of %2$d scans left · next free slot %3$s&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="18"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;results&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_last_scan&quot; formatted=&quot;true&quot;>Last scan %1$s · %2$d results&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="23"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;ports&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_ports_note&quot; formatted=&quot;true&quot;>Only scan hosts you own or are allowed to test. Bounded to %1$d ports.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="104"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;probed&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_ports_progress&quot; formatted=&quot;true&quot;>%1$d / %2$d probed · %3$d open&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="105"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;hosts&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_lan_progress&quot; formatted=&quot;true&quot;>%1$s · %2$d / %3$d hosts · %4$d devices&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="109"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;one&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_heat_body&quot; formatted=&quot;true&quot;>Stand at a spot and tap its cell: %1$d one-second samples of the target are recorded there.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="129"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;vendors&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_oui&quot; formatted=&quot;true&quot;>%1$d vendors loaded&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="138"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;hosts&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;scan_progress&quot; formatted=&quot;true&quot;>%1$s · %2$d / %3$d hosts probed · %4$d reachable&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="155"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;open&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;wifi_probe_counts&quot; formatted=&quot;true&quot;>%1$d open ports · %2$d http · %3$d https&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="170"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="TrustAllX509TrustManager"
+        message="`checkClientTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers"
+        errorLine1="            override fun checkClientTrusted(c: Array&lt;X509Certificate>, a: String) {}"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/LanScanner.kt"
+            line="308"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="TrustAllX509TrustManager"
+        message="`checkServerTrusted` is empty, which could cause insecure network traffic due to trusting arbitrary TLS/SSL certificates presented by peers"
+        errorLine1="            override fun checkServerTrusted(c: Array&lt;X509Certificate>, a: String) {}"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/LanScanner.kt"
+            line="309"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="CustomX509TrustManager"
+        message="Implementing a custom `X509TrustManager` is error-prone and likely to be insecure. It is likely to disable certificate validation altogether, and is non-trivial to implement correctly without calling Android&apos;s default implementation."
+        errorLine1="        SSLContext.getInstance(&quot;TLS&quot;).apply { init(null, arrayOf(object : X509TrustManager {"
+        errorLine2="                                                                 ~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/LanScanner.kt"
+            line="307"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `WifiController` which has field `ctx` pointing to `Context`); this is a memory leak"
+        errorLine1="    @Volatile private var controller: WifiController? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/wifi/WifiHub.kt"
+            line="16"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="TypographyEllipsis"
+        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
+        errorLine1="    &lt;string name=&quot;wifi_share_reading&quot;>leyendo...&lt;/string>"
+        errorLine2="                                      ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-es/strings.xml"
+            line="181"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="TypographyEllipsis"
+        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
+        errorLine1="    &lt;string name=&quot;wifi_share_reading&quot;>reading...&lt;/string>"
+        errorLine2="                                      ~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="181"
+            column="39"/>
+    </issue>
+
+</issues>

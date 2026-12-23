@@ -24,14 +24,18 @@
  "fleetconfigs-logcat": 2,
  "fleetconfigs-xray": 8,
  "health-core-rs": 0,
+ "light": 5,
  "model-catalogue": 3,
+ "nfc": 9,
  "perms": 19,
  "repo-workspace": 1,
  "theme-background": 4,
+ "tile-grid": 3,
  "ui-icons": 2,
  "ui-kit": 4,
  "ui-nav-bars": 33,
  "updater": 49,
  "web-core": 8,
+ "wifi": 27,
  "wysiwyg": 1
 }
