@@ -1641,4 +1641,37 @@
     <string name="reader_no_calendar_app">Aucune app d’agenda ne peut ajouter cet événement</string>
     <string name="reader_no_subject">(sans objet)</string>
     <string name="cloudmail_link_unknown">Ce lien de mail n’a pas pu être ouvert</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Intelligence</string>
+    <string name="intel_loading">Chargement…</string>
+    <string name="intel_unreachable">Mail Intelligence est injoignable : %1$s</string>
+    <string name="intel_retry">Réessayer</string>
+    <string name="intel_not_reported">non indiqué</string>
+    <string name="intel_switch_note">Modifiable uniquement par un déploiement (build.json)</string>
+    <string name="intel_section_modules">Modules</string>
+    <string name="intel_section_tree">Arborescence des dossiers</string>
+    <string name="intel_section_tier1">Modèle de niveau 1</string>
+    <string name="intel_section_labels">Validation par dossier</string>
+    <string name="intel_section_costs">Dépenses</string>
+    <string name="intel_section_index">Index et modes de recherche</string>
+    <string name="intel_section_graph">Graphe</string>
+    <string name="intel_section_tools">Outils MCP</string>
+    <string name="intel_section_key">Jeton OpenRouter</string>
+    <string name="intel_section_budgets">Plafonds</string>
+    <string name="intel_no_calls">Aucun appel sur cette période</string>
+    <string name="intel_key_phone">Sur ce téléphone (Decisions Engine)</string>
+    <string name="intel_key_gateway">Sur la passerelle</string>
+    <string name="intel_key_held">Présent, se termine par %1$s</string>
+    <string name="intel_key_missing">Absent</string>
+    <string name="intel_key_open">Saisir ou changer le jeton</string>
+    <string name="intel_key_no_engine">Decisions Engine n’est pas installé</string>
+    <string name="intel_cap_off">désactivé</string>
+    <string name="intel_cap_save">Enregistrer le plafond</string>
+    <string name="intel_cap_daily">Plafond journalier (USD)</string>
+    <string name="intel_cap_monthly">Plafond mensuel (USD)</string>
+    <string name="intel_refile">Reclasser</string>
+    <string name="intel_refile_title">Reclasser (Smart Folders)</string>
+    <string name="intel_refile_done">Reclassé dans %1$s</string>
+    <string name="intel_refile_failed">Échec du reclassement : %1$s</string>
+    <string name="intel_why">Pourquoi ce dossier</string>
 </resources>

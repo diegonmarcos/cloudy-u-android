@@ -33,7 +33,7 @@ t = open(os.path.join(app, "app/src/main/kotlin/app/sterna/ui/message/MessageScr
 EXPECTED = [
     ("menu_section_reply", ["message_reply", "message_reply_all", "message_forward", "message_forward_attachment"]),
     ("menu_section_triage", ["message_archive", "inbox_delete_forever/message_delete", "message_unflag/message_flag",
-                             "message_mark_unread", "message_snooze", "inbox_move_to_folder", "message_labels", "task_assign",
+                             "message_mark_unread", "message_snooze", "inbox_move_to_folder", "message_labels", "intel_refile", "task_assign",
                              "reader_add_to_task", "reader_add_to_event"]),
     ("menu_section_text_tools", ["TextTool.RESUME", "message_copy_code", "TextTool.others",
                                  "message_show_original/message_show_translated"]),
@@ -56,7 +56,8 @@ PREVIOUS = sorted([
 ])
 # #2064 entries added after #1870 (Add to a Task / Add to Event, to Cloud Tasks): each exactly once, on top of PREVIOUS.
 # #2195 entries added: the per-format Save / Share rows and the two copy rows of the Export section.
-ADDED = sorted(["reader_add_to_task", "reader_add_to_event", "export_menu_save_as", "export_menu_share_as", "message_copy_markdown", "message_copy_html"])
+# #2214 M9 entry added: Refile (Smart Folders), right after Labels in Triage.
+ADDED = sorted(["reader_add_to_task", "reader_add_to_event", "export_menu_save_as", "export_menu_share_as", "message_copy_markdown", "message_copy_html", "intel_refile"])
 # guard line -> the entry it must sit right above (S4)
 GUARDS = [
     ("if (folders.isNotEmpty() && messageMailboxIds.isNotEmpty()) {", "message_labels"),

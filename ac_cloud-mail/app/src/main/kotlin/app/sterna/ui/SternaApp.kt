@@ -470,6 +470,8 @@ private fun MainNavHost(
         composable("sender") { entry -> TagPageRoute(nav, entry, "sender", TagPages.SENDER, panes, accounts, currentAccountId, onSwitchAccount) }
         composable("proj") { entry -> TagPageRoute(nav, entry, "proj", TagPages.PROJ, panes, accounts, currentAccountId, onSwitchAccount) }
         composable("pipes") { entry -> TagPageRoute(nav, entry, "pipes", TagPages.PIPES, panes, accounts, currentAccountId, onSwitchAccount) }
+        // #2214 M9-M11 Intelligence: off the bar, opened from the first row's dropdown; its nine pages are row options of this one route.
+        composable("intel") { app.sterna.ui.intel.IntelRoute(nav) }
         composable(
             route = "message/{emailId}?accountId={accountId}&index={index}&src={src}&thread={thread}",
             arguments = listOf(

@@ -1631,4 +1631,37 @@
     <string name="reader_no_calendar_app">Geen agenda-app kan deze afspraak toevoegen</string>
     <string name="reader_no_subject">(geen onderwerp)</string>
     <string name="cloudmail_link_unknown">Deze maillink kon niet worden geopend</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Intelligentie</string>
+    <string name="intel_loading">Laden…</string>
+    <string name="intel_unreachable">Mail Intelligence is niet bereikbaar: %1$s</string>
+    <string name="intel_retry">Opnieuw</string>
+    <string name="intel_not_reported">niet gemeld</string>
+    <string name="intel_switch_note">Alleen te wijzigen via een deploy (build.json)</string>
+    <string name="intel_section_modules">Modules</string>
+    <string name="intel_section_tree">Mappenboom</string>
+    <string name="intel_section_tier1">Niveau-1-model</string>
+    <string name="intel_section_labels">Validatie per map</string>
+    <string name="intel_section_costs">Uitgaven</string>
+    <string name="intel_section_index">Index en zoekmodi</string>
+    <string name="intel_section_graph">Graaf</string>
+    <string name="intel_section_tools">MCP-tools</string>
+    <string name="intel_section_key">OpenRouter-token</string>
+    <string name="intel_section_budgets">Limieten</string>
+    <string name="intel_no_calls">Geen aanroepen in deze periode</string>
+    <string name="intel_key_phone">Op deze telefoon (Decisions Engine)</string>
+    <string name="intel_key_gateway">Op de gateway</string>
+    <string name="intel_key_held">Aanwezig, eindigt op %1$s</string>
+    <string name="intel_key_missing">Niet aanwezig</string>
+    <string name="intel_key_open">Token invoeren of wijzigen</string>
+    <string name="intel_key_no_engine">De Decisions Engine is niet geïnstalleerd</string>
+    <string name="intel_cap_off">uit</string>
+    <string name="intel_cap_save">Limiet opslaan</string>
+    <string name="intel_cap_daily">Daglimiet (USD)</string>
+    <string name="intel_cap_monthly">Maandlimiet (USD)</string>
+    <string name="intel_refile">Herindelen</string>
+    <string name="intel_refile_title">Herindelen (Smart Folders)</string>
+    <string name="intel_refile_done">Ingedeeld in %1$s</string>
+    <string name="intel_refile_failed">Herindelen mislukt: %1$s</string>
+    <string name="intel_why">Waarom deze map</string>
 </resources>

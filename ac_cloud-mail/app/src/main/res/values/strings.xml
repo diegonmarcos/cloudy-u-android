@@ -1737,4 +1737,37 @@
     <string name="reader_no_calendar_app">No calendar app can add this event</string>
     <string name="reader_no_subject">(no subject)</string>
     <string name="cloudmail_link_unknown">This mail link could not be opened</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Intelligence</string>
+    <string name="intel_loading">Loading…</string>
+    <string name="intel_unreachable">Mail Intelligence cannot be reached: %1$s</string>
+    <string name="intel_retry">Retry</string>
+    <string name="intel_not_reported">not reported</string>
+    <string name="intel_switch_note">Changed only by a deploy (build.json)</string>
+    <string name="intel_section_modules">Modules</string>
+    <string name="intel_section_tree">Folder tree</string>
+    <string name="intel_section_tier1">Tier 1 model</string>
+    <string name="intel_section_labels">Held-out per folder</string>
+    <string name="intel_section_costs">Spend</string>
+    <string name="intel_section_index">Index and search modes</string>
+    <string name="intel_section_graph">Graph</string>
+    <string name="intel_section_tools">MCP tools</string>
+    <string name="intel_section_key">OpenRouter token</string>
+    <string name="intel_section_budgets">Caps</string>
+    <string name="intel_no_calls">No calls in this period</string>
+    <string name="intel_key_phone">On this phone (Decisions Engine)</string>
+    <string name="intel_key_gateway">On the gateway</string>
+    <string name="intel_key_held">Held, ending %1$s</string>
+    <string name="intel_key_missing">Not held</string>
+    <string name="intel_key_open">Enter or change the token</string>
+    <string name="intel_key_no_engine">The Decisions Engine is not installed</string>
+    <string name="intel_cap_off">off</string>
+    <string name="intel_cap_save">Save cap</string>
+    <string name="intel_cap_daily">Daily cap (USD)</string>
+    <string name="intel_cap_monthly">Monthly cap (USD)</string>
+    <string name="intel_refile">Refile</string>
+    <string name="intel_refile_title">Refile (Smart Folders)</string>
+    <string name="intel_refile_done">Refiled to %1$s</string>
+    <string name="intel_refile_failed">Refile failed: %1$s</string>
+    <string name="intel_why">Why this folder</string>
 </resources>

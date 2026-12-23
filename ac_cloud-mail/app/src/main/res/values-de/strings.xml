@@ -1628,4 +1628,37 @@
     <string name="reader_no_calendar_app">Keine Kalender-App kann diesen Termin hinzufügen</string>
     <string name="reader_no_subject">(kein Betreff)</string>
     <string name="cloudmail_link_unknown">Dieser Mail-Link konnte nicht geöffnet werden</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Intelligenz</string>
+    <string name="intel_loading">Wird geladen…</string>
+    <string name="intel_unreachable">Mail Intelligence ist nicht erreichbar: %1$s</string>
+    <string name="intel_retry">Erneut versuchen</string>
+    <string name="intel_not_reported">nicht gemeldet</string>
+    <string name="intel_switch_note">Nur durch ein Deployment änderbar (build.json)</string>
+    <string name="intel_section_modules">Module</string>
+    <string name="intel_section_tree">Ordnerbaum</string>
+    <string name="intel_section_tier1">Stufe-1-Modell</string>
+    <string name="intel_section_labels">Zurückgehalten pro Ordner</string>
+    <string name="intel_section_costs">Ausgaben</string>
+    <string name="intel_section_index">Index und Suchmodi</string>
+    <string name="intel_section_graph">Graph</string>
+    <string name="intel_section_tools">MCP-Werkzeuge</string>
+    <string name="intel_section_key">OpenRouter-Token</string>
+    <string name="intel_section_budgets">Limits</string>
+    <string name="intel_no_calls">Keine Aufrufe in diesem Zeitraum</string>
+    <string name="intel_key_phone">Auf diesem Telefon (Decisions Engine)</string>
+    <string name="intel_key_gateway">Auf dem Gateway</string>
+    <string name="intel_key_held">Vorhanden, endet auf %1$s</string>
+    <string name="intel_key_missing">Nicht vorhanden</string>
+    <string name="intel_key_open">Token eingeben oder ändern</string>
+    <string name="intel_key_no_engine">Die Decisions Engine ist nicht installiert</string>
+    <string name="intel_cap_off">aus</string>
+    <string name="intel_cap_save">Limit speichern</string>
+    <string name="intel_cap_daily">Tageslimit (USD)</string>
+    <string name="intel_cap_monthly">Monatslimit (USD)</string>
+    <string name="intel_refile">Neu einordnen</string>
+    <string name="intel_refile_title">Neu einordnen (Smart Folders)</string>
+    <string name="intel_refile_done">Eingeordnet in %1$s</string>
+    <string name="intel_refile_failed">Einordnen fehlgeschlagen: %1$s</string>
+    <string name="intel_why">Warum dieser Ordner</string>
 </resources>

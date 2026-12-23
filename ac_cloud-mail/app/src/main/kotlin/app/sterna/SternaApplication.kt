@@ -132,6 +132,19 @@ class AppContainer(context: Context) {
             })
         }
 
+    /** #2214 M9-M11 the Intelligence pages' data: Mail Intelligence through the communication MCP's /v1/intel forward and
+     *  the C3 ML Routing gateway; reads mesh first and token-free, the public leg and every write with Authorization. */
+    val intel: app.sterna.intel.IntelRepository by lazy {
+        app.sterna.intel.IntelRepository(
+            http = app.sterna.intel.IntelHttp(
+                router = com.diegonmarcos.superapp.fleetendpoints.FleetTransport.router,
+                bearers = com.diegonmarcos.superapp.fleetendpoints.FleetTransport.bearers,
+            ),
+            intelBase = { app.sterna.fleet.MailFleetServices.communicationMcpBase() },
+            gatewayBase = { app.sterna.fleet.MailFleetServices.mlRoutingBase() },
+        )
+    }
+
     /** UnifiedPush transport state machine (issue #17); inert without a distributor. */
     val unifiedPushManager: UnifiedPushManager = UnifiedPushManager(
         context.applicationContext,

@@ -21,26 +21,34 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object MailFleetServices {
     const val COMMUNICATION_MCP = "communication-mcp"
+    /** #2214 M11 the C3 ML Routing gateway (OpenRouter token status, budgets, spend), the existing fleet entry. */
+    const val ML_ROUTING = "c3-ml-routing-api"
     const val TTL_MILLIS = 10 * 60_000L
 
     @Volatile private var context: Context? = null
-    @Volatile private var cached: Pair<String, Long>? = null
+    private val cached = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
 
     /** Called once at app start: the context the pull asks Cloud Account through. */
     fun bind(app: Context) { context = app.applicationContext }
 
     /** The base URL to address, after registering the pair. Throws (with the reason) when Cloud Account cannot say. */
-    fun communicationMcpBase(clock: () -> Long = System::currentTimeMillis): String {
+    fun communicationMcpBase(clock: () -> Long = System::currentTimeMillis): String = baseOf(COMMUNICATION_MCP, clock)
+
+    /** #2214 M11 the gateway's base URL, registered the same way (mesh first, the public `/ai/ml` path second). */
+    fun mlRoutingBase(clock: () -> Long = System::currentTimeMillis): String = baseOf(ML_ROUTING, clock)
+
+    /** [service]'s base URL (cached [TTL_MILLIS] per service), after registering its pair on the shared transport. */
+    fun baseOf(service: String, clock: () -> Long = System::currentTimeMillis): String {
         val now = clock()
-        cached?.takeIf { now - it.second < TTL_MILLIS }?.let { return it.first }
+        cached[service]?.takeIf { now - it.second < TTL_MILLIS }?.let { return it.first }
         val ctx = context ?: throw IOException("fleet services not bound")
         val published = when (val o = FleetEndpointsClient.pull(ctx)) {
             is FleetEndpointsClient.Outcome.Pulled -> o.published
             FleetEndpointsClient.Outcome.AccountMissing -> throw IOException("Cloud Account is not installed")
             is FleetEndpointsClient.Outcome.Refused -> throw IOException("Cloud Account: ${o.why} (fleet.endpoints)")
         }
-        val base = register(published, COMMUNICATION_MCP, FleetTransport.router, FleetTransport.bearers)
-        cached = base to now
+        val base = register(published, service, FleetTransport.router, FleetTransport.bearers)
+        cached[service] = base to now
         return base
     }
 

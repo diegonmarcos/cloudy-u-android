@@ -10,6 +10,8 @@
 #   N6  (#2214) the Sender, Proj and Pipes rows select the declared 10/20/30 tree: every declared page of the three sections has ONE
 #       TagOption in TagPages.kt, its FIRST code is the #2214 code of that page (1A1.., 2A1___.., 3A1..), the #2180 code it replaces is
 #       kept behind it (rollback), and Sender carries the new 1C4 Own Domains page
+#   N7  (#2214 M9-M11) Intelligence is a declared section off the bar: three rows (Smart Folders, Search, OpenRouter) of three
+#       pages, the first page the served route `intel`, the others row options (no composable of their own), opened from the dropdown
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 UI="$APP/app/src/main/kotlin/app/sterna/ui"
@@ -81,6 +83,24 @@ for page, (new, old) in want.items():
 ok = ok and "sender-own" in secs["sender"]["groups"][0]["pages"] and [p["label"] for p in secs["sender"]["pages"] if p["id"] == "sender-own"] == ["Own Domains"]
 sys.exit(0 if ok else 1)
 PY
+
+echo "== N7: the Intelligence section =="
+python3 - "$APP/build.json" "$UI/SternaApp.kt" "$UI/MailBottomNav.kt" <<'PY2' && ok "Intelligence: off the bar, three rows of three, one served route, pages are row options, the dropdown never navigates to a page id" || bad "the Intelligence section is not the declared shape"
+import json, re, sys
+ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
+app = open(sys.argv[2], encoding="utf-8").read(); bar = open(sys.argv[3], encoding="utf-8").read()
+secs = {s["id"]: s for s in ui["sections"]}
+s = secs.get("intel")
+ok = s is not None and "intel" not in ui["bottom_nav"]
+if ok:
+    groups = [(g["label"], g["pages"]) for g in s["groups"]]
+    ok = [g[0] for g in groups] == ["Smart Folders", "Search", "OpenRouter"] and all(len(p) == 3 for _, p in groups)
+    ok = ok and [p for _, ps in groups for p in ps] == [p["id"] for p in s["pages"]] and s["pages"][0]["id"] == "intel"
+    ok = ok and re.search(r'composable\(\s*"intel"', app) is not None
+    ok = ok and all(re.search(r'composable\(\s*"%s"' % re.escape(p["id"]), app) is None for p in s["pages"][1:])
+    ok = ok and "IntelPages.isSection(e.sectionId)" in bar
+sys.exit(0 if ok else 1)
+PY2
 
 echo
 echo "passed=$PASS failed=$FAIL"

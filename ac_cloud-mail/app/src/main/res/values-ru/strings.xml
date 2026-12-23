@@ -1655,4 +1655,37 @@
     <string name="reader_no_calendar_app">Нет приложения календаря, которое может добавить это событие</string>
     <string name="reader_no_subject">(без темы)</string>
     <string name="cloudmail_link_unknown">Не удалось открыть эту ссылку на письмо</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Интеллект</string>
+    <string name="intel_loading">Загрузка…</string>
+    <string name="intel_unreachable">Mail Intelligence недоступен: %1$s</string>
+    <string name="intel_retry">Повторить</string>
+    <string name="intel_not_reported">нет данных</string>
+    <string name="intel_switch_note">Меняется только деплоем (build.json)</string>
+    <string name="intel_section_modules">Модули</string>
+    <string name="intel_section_tree">Дерево папок</string>
+    <string name="intel_section_tier1">Модель уровня 1</string>
+    <string name="intel_section_labels">Проверка по папкам</string>
+    <string name="intel_section_costs">Расходы</string>
+    <string name="intel_section_index">Индекс и режимы поиска</string>
+    <string name="intel_section_graph">Граф</string>
+    <string name="intel_section_tools">Инструменты MCP</string>
+    <string name="intel_section_key">Токен OpenRouter</string>
+    <string name="intel_section_budgets">Лимиты</string>
+    <string name="intel_no_calls">Нет вызовов за этот период</string>
+    <string name="intel_key_phone">На этом телефоне (Decisions Engine)</string>
+    <string name="intel_key_gateway">На шлюзе</string>
+    <string name="intel_key_held">Сохранён, оканчивается на %1$s</string>
+    <string name="intel_key_missing">Не сохранён</string>
+    <string name="intel_key_open">Ввести или сменить токен</string>
+    <string name="intel_key_no_engine">Decisions Engine не установлен</string>
+    <string name="intel_cap_off">выкл.</string>
+    <string name="intel_cap_save">Сохранить лимит</string>
+    <string name="intel_cap_daily">Дневной лимит (USD)</string>
+    <string name="intel_cap_monthly">Месячный лимит (USD)</string>
+    <string name="intel_refile">Переложить</string>
+    <string name="intel_refile_title">Переложить (Smart Folders)</string>
+    <string name="intel_refile_done">Перемещено в %1$s</string>
+    <string name="intel_refile_failed">Не удалось переложить: %1$s</string>
+    <string name="intel_why">Почему эта папка</string>
 </resources>

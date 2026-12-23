@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,6 +43,7 @@ internal fun homeSectionIcon(id: String): ImageVector = when (id) {
     "chat" -> Icons.Filled.Chat
     "video" -> Icons.Filled.Videocam
     "contacts" -> Icons.Filled.Contacts
+    "intel" -> Icons.Filled.Psychology
     else -> Icons.Filled.Inbox
 }
 

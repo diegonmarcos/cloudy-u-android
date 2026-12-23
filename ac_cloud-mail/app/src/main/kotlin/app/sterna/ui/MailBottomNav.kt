@@ -75,7 +75,8 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
         onNavigate = { e ->
             // #2183 a page of Sender, Proj or Pipes is a row option of its section's route, never a route: the section opens and its strips take the pick.
-            if (e.id != e.sectionId && app.sterna.ui.tags.TagPages.of(e.sectionId) == null && subpageSection(e.id, mailNav.sections.associate { sec -> sec.id to sec.pages.map { it.id } }) == e.sectionId) {
+            // #2214 the same for the Intelligence pages: the dropdown opens the `intel` route (offBarItem), its rows take the pick.
+            if (e.id != e.sectionId && app.sterna.ui.tags.TagPages.of(e.sectionId) == null && !app.sterna.ui.intel.IntelPages.isSection(e.sectionId) && subpageSection(e.id, mailNav.sections.associate { sec -> sec.id to sec.pages.map { it.id } }) == e.sectionId) {
                 if (e.id != currentRoute) nav.currentBackStackEntry?.navigateOnce { nav.navigate(e.id) }
             } else entries.firstOrNull { it.id == e.sectionId }?.let(tap)
                 // a section that left the bar (Mail, Alerts, Video) is still opened from the dropdown, exactly as its bar item was
@@ -177,6 +178,7 @@ internal fun itemDescription(id: String): Int = when (id) {
     "sender" -> R.string.nav_bar_sender
     "proj" -> R.string.nav_bar_proj
     "pipes" -> R.string.nav_bar_pipes
+    "intel" -> R.string.nav_bar_intel
     else -> R.string.nav_bar_home
 }
 

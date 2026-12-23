@@ -940,6 +940,8 @@ private fun MessageActions(
     // account's mailboxes to name them by. Read here because the icon's own presence depends on
     // whether this protocol HAS a set to edit.
     var labelSheet by remember(active.emailId) { mutableStateOf(false) }
+    // #2214 M9 Refile (Smart Folders): one keyword on one axis, from the declared taxonomy.
+    var refileSheet by remember(active.emailId) { mutableStateOf(false) }
     val messageMailboxIds by viewModel.mailboxIds.collectAsStateWithLifecycle()
 
     // ── THE ACTION ROW, AND WHY IT HOLDS WHAT IT HOLDS (#293) ──────────────────────────────────
@@ -1198,6 +1200,12 @@ private fun MessageActions(
                     onClick = { menuOpen = false; labelSheet = true },
                 )
             }
+            // #2214 M9 Refile: the Smart Folders decision for this mail, as a human label tier 1 learns from.
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.intel_refile)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null) },
+                onClick = { menuOpen = false; refileSheet = true },
+            )
             // Assigned: attach a task (deadline + target date and details) to this mail.
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.task_assign)) },
@@ -1492,6 +1500,9 @@ private fun MessageActions(
             onRemoveKeyword = { name -> labelSheet = false; viewModel.setUserKeyword(name, false) },
             onDismiss = { labelSheet = false },
         )
+    }
+    if (refileSheet) {
+        app.sterna.ui.intel.RefileSheet(emailId = active.emailId, onDismiss = { refileSheet = false })
     }
     // The move-to-folder picker (#73): the same dialog the list's selection bar opens, fed the open
     // message's own account's folders. Picking one hands the message (stamped with the resolved

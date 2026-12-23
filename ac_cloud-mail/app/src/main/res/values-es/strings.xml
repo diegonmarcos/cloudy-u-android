@@ -1685,4 +1685,37 @@
     <string name="reader_no_calendar_app">Ninguna app de calendario puede añadir este evento</string>
     <string name="reader_no_subject">(sin asunto)</string>
     <string name="cloudmail_link_unknown">No se ha podido abrir este enlace de correo</string>
+    <!-- #2214 M9-M11 Intelligence section -->
+    <string name="nav_bar_intel">Inteligencia</string>
+    <string name="intel_loading">Cargando…</string>
+    <string name="intel_unreachable">No se puede acceder a Mail Intelligence: %1$s</string>
+    <string name="intel_retry">Reintentar</string>
+    <string name="intel_not_reported">no informado</string>
+    <string name="intel_switch_note">Solo cambia con un despliegue (build.json)</string>
+    <string name="intel_section_modules">Módulos</string>
+    <string name="intel_section_tree">Árbol de carpetas</string>
+    <string name="intel_section_tier1">Modelo de nivel 1</string>
+    <string name="intel_section_labels">Validación por carpeta</string>
+    <string name="intel_section_costs">Gasto</string>
+    <string name="intel_section_index">Índice y modos de búsqueda</string>
+    <string name="intel_section_graph">Grafo</string>
+    <string name="intel_section_tools">Herramientas MCP</string>
+    <string name="intel_section_key">Token de OpenRouter</string>
+    <string name="intel_section_budgets">Límites</string>
+    <string name="intel_no_calls">Sin llamadas en este periodo</string>
+    <string name="intel_key_phone">En este teléfono (Decisions Engine)</string>
+    <string name="intel_key_gateway">En la pasarela</string>
+    <string name="intel_key_held">Guardado, termina en %1$s</string>
+    <string name="intel_key_missing">No guardado</string>
+    <string name="intel_key_open">Introducir o cambiar el token</string>
+    <string name="intel_key_no_engine">Decisions Engine no está instalado</string>
+    <string name="intel_cap_off">desactivado</string>
+    <string name="intel_cap_save">Guardar límite</string>
+    <string name="intel_cap_daily">Límite diario (USD)</string>
+    <string name="intel_cap_monthly">Límite mensual (USD)</string>
+    <string name="intel_refile">Reclasificar</string>
+    <string name="intel_refile_title">Reclasificar (Smart Folders)</string>
+    <string name="intel_refile_done">Reclasificado en %1$s</string>
+    <string name="intel_refile_failed">Error al reclasificar: %1$s</string>
+    <string name="intel_why">Por qué esta carpeta</string>
 </resources>
