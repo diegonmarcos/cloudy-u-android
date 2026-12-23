@@ -30,7 +30,9 @@ export LINT_LIBS_BASELINE_DIR="$BASE" LINT_LIBS="$LIBS"
 tasks=""; for l in $LIBS; do tasks="$tasks :libs:$l:lintDebug"; done
 flag=""; [ "$MODE" != "--generate" ] || flag="-Dlint.baselines.continue=true"
 lv="$(jq -r '.lintdebug.lint_version // empty' "$DATA")"
-[ -z "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
+# the pin only RAISES lint: a root on a newer AGP (superapp, lib-apks, the keyboard graphs: 8.13) refuses an older lint and runs its own
+agp="$(grep -hoE "com\.android\.(application|library)['\"]?[[:space:]]+version[[:space:]]+['\"][0-9.]+" "$ROOT/$APP/build.gradle" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+[ -z "$lv" ] || [ "$(printf '%s\n%s\n' "$lv" "$agp" | sort -V | tail -1)" != "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
 cd "$ROOT/$APP"
 t0="$(date +%s)"
 echo "── lint libs [$BATCH via $APP]:$tasks $flag ──"
