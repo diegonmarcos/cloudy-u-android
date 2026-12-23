@@ -4,10 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.io.IOException
-import java.net.InetSocketAddress
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
@@ -45,17 +45,29 @@ class DownloadSingleFlight2231Test {
 
     @Test fun concurrentPassesOnOneTargetAllSucceedWithTheSameBytes() {
         val body = ByteArray(300_000) { (it % 251).toByte() }
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/a") { ex ->
-            ex.sendResponseHeaders(200, body.size.toLong())
-            ex.responseBody.use { it.write(body) }
-        }
-        server.start()
+        // Plain java.net.ServerSocket: com.sun.net.httpserver is not on the Android unit-test compile classpath.
+        val server = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+        val accept = Thread {
+            while (!server.isClosed) {
+                val sock = try { server.accept() } catch (e: IOException) { break }
+                Thread {
+                    sock.use { s ->
+                        val input = s.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                        while (true) { val line = input.readLine() ?: break; if (line.isEmpty()) break }
+                        val out = s.getOutputStream()
+                        out.write(("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\n" +
+                            "Content-Type: application/octet-stream\r\nConnection: close\r\n\r\n").toByteArray(Charsets.ISO_8859_1))
+                        out.write(body)
+                        out.flush()
+                    }
+                }.apply { isDaemon = true }.start()
+            }
+        }.apply { isDaemon = true; start() }
         try {
             val target = File(tmp(), "e.apk")
             val pool = Executors.newFixedThreadPool(4)
             val go = CountDownLatch(1)
-            val url = "http://127.0.0.1:${server.address.port}/a"
+            val url = "http://127.0.0.1:${server.localPort}/a"
             val results = (1..4).map {
                 pool.submit<Long> { go.await(); Download.toFile(url, target, expectedBytes = body.size.toLong()) }
             }
@@ -65,7 +77,8 @@ class DownloadSingleFlight2231Test {
             assertTrue(body.contentEquals(target.readBytes()))
             assertTrue(!File(target.parentFile, "e.apk.part").exists())
         } finally {
-            server.stop(0)
+            server.close()
+            accept.join(2_000)
         }
     }
 }
