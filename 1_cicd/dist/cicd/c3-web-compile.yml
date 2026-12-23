@@ -126,7 +126,7 @@ jobs:
         # the unpatched tree is HEAD, checked out beside the patched one (nothing runs before the apply step: the probe leg guard)
         run: |
           set -u
-          git worktree add -q --detach "$RUNNER_TEMP/base" HEAD
+          GIT_LFS_SKIP_SMUDGE=1 git worktree add -q --detach "$RUNNER_TEMP/base" HEAD
           cp -r .fleet-private "$RUNNER_TEMP/base/"
           sh 1_cicd/dist/scripts/cloud-android-fleet-private-materialise.sh "$RUNNER_TEMP/base"
           verdicts() { # <tree> <tag>
