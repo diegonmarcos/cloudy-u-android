@@ -221,7 +221,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    }
   ],
@@ -481,7 +482,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    },
    {
@@ -495,7 +497,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    },
    {
@@ -541,7 +544,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    },
    {
@@ -555,7 +559,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    },
    {
@@ -569,7 +574,8 @@
     "callers": [
      "aa_cloud-superapp",
      "me",
-     "store"
+     "store",
+     "superintel"
     ]
    },
    {
@@ -1142,6 +1148,7 @@
      "me",
      "nix-on-droid",
      "store",
+     "superintel",
      "termux"
     ]
    },
@@ -1601,7 +1608,8 @@
       "c3",
       "me",
       "search",
-      "store"
+      "store",
+      "superintel"
      ]
     },
     {
@@ -1657,6 +1665,7 @@
       "news",
       "nix-on-droid",
       "store",
+      "superintel",
       "tasks",
       "termux",
       "wallet"
@@ -1689,6 +1698,7 @@
       "news",
       "nix-on-droid",
       "store",
+      "superintel",
       "tasks",
       "termux",
       "wallet"
@@ -1883,6 +1893,7 @@
       "me",
       "nix-on-droid",
       "store",
+      "superintel",
       "termux"
      ]
     }
@@ -3132,6 +3143,7 @@
       "lib-rootfs-termux",
       "me",
       "store",
+      "superintel",
       "termux"
      ]
     }
@@ -3381,6 +3393,7 @@
       "nav",
       "news",
       "nix-on-droid",
+      "superintel",
       "tasks",
       "termux",
       "wallet"
@@ -3396,8 +3409,10 @@
    "dir": "ac_cloud-superintel",
    "door": true,
    "libs": [
+    "appstore",
     "core",
     "devtools",
+    "fleet-notify",
     "fleetconfig-model",
     "perms"
    ],
@@ -3618,7 +3633,8 @@
       "lib-rootfs-termux",
       "me",
       "nix-on-droid",
-      "store"
+      "store",
+      "superintel"
      ]
     },
     {
@@ -4267,6 +4283,7 @@
       "me",
       "nix-on-droid",
       "store",
+      "superintel",
       "termux"
      ]
     }
@@ -4391,6 +4408,7 @@
       "me",
       "nix-on-droid",
       "store",
+      "superintel",
       "termux"
      ]
     },
