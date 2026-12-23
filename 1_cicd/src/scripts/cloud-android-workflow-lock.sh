@@ -7,10 +7,10 @@ _workflow_lock_held() {   # does this process or an ancestor already hold the fl
     _p=$$
     while [ "${_p:-0}" -gt 1 ]; do
         for _fd in /proc/"$_p"/fd/*; do
-            [ "$(readlink "$_fd" 2>/dev/null)" = "$1" ] || continue
+            [ "$_fd" -ef "$1" ] || continue   # builtins: a fork per descriptor took seconds on a loaded machine
             grep -q '^lock:.*FLOCK' "/proc/$_p/fdinfo/${_fd##*/}" 2>/dev/null && return 0
         done
-        _p="$(awk '/^PPid:/ { print $2 }' "/proc/$_p/status" 2>/dev/null)"
+        while read -r _pk _pv; do [ "$_pk" != PPid: ] || { _p="$_pv"; break; }; done < "/proc/$_p/status"
     done
     return 1
 }
