@@ -5116,6 +5116,27 @@
         "_doc": "#772 Configs > Image recognition route: On-device ML (the default, offline) or an OpenRouter decision model, and that model, picked from the live decision catalogue the image engine reads. The choice is this app's (RecognitionPrefs); the routes, thresholds and the default model are libs:ml-l-image/recognition.json, shared with Cloud Camera."
       },
       {
+        "id": "configs_calc",
+        "label": "Calc",
+        "icon": "calculate",
+        "tab": "configs",
+        "kind": "calc_rounding",
+        "spec": {
+          "modes": [
+            {"value": "round_up", "label": "Round up (toward +∞)"},
+            {"value": "round_down", "label": "Round down (toward −∞)"},
+            {"value": "truncate", "label": "Truncate (toward zero)"}
+          ],
+          "default_mode": "truncate",
+          "default_decimals": 7,
+          "min_decimals": 0,
+          "max_decimals": 15,
+          "pages": ["calc"],
+          "preview": ["0.1428571429", "-0.6666666667", "2.5"]
+        },
+        "_doc": "#2240 Configs > Calc: how a Calc result is shown (app/Rounding.kt). `modes` are the choices of the selection field: round_up = toward +infinity (ceiling), round_down = toward -infinity (floor), truncate = toward zero (the digits past the last decimal are cut); a number with no more decimals than max is shown as the engine wrote it, a rounded one drops its trailing zeros. The max-decimals field takes min_decimals..max_decimals; the default is default_mode at default_decimals (truncate at 7). It applies to the results of the modes on `pages` (Calc: Basic, Sci, Prog in base 10, CAS, Phys) on their page and in their History rows; the engine's answer, the copy, the History store and the field after = keep every digit. `preview` are the sample values the page shows rounded. Kept in the cloud_calc store, keys calc_round_mode and calc_round_decimals (CalcState)."
+      },
+      {
         "id": "configs_general",
         "label": "General",
         "icon": "settings",

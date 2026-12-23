@@ -152,6 +152,10 @@
     <string name="image_model">Decision model</string>
     <string name="image_sees">sees images</string>
     <string name="image_no_catalogue">No live catalogue: the declared default %1$s is used.</string>
+    <string name="calc_rounding_doc">How the Calc page (Basic, Sci, Prog, CAS, Phys) and its History rows show a result: at most this many decimals. Round up goes toward +∞, round down toward −∞, truncate cuts toward zero. Only the display changes; the engine, the copy and History keep every digit.</string>
+    <string name="calc_rounding_mode">Rounding</string>
+    <string name="calc_rounding_decimals">Max decimals</string>
+    <string name="calc_rounding_limits">%1$d to %2$d</string>
     <string name="image_route_saved">Saved: Identify uses this route now.</string>
 
     <!-- #770 the Jev section and the follow-up question box -->

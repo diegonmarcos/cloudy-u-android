@@ -201,6 +201,15 @@ object CalcTags {
     fun historyKind(i: Int) = "calc_history_kind_$i"
     fun historyFilter(id: String) = "calc_history_filter_$id"
     const val HISTORY_CLEAR = "calc_history_clear"
+    /** #2240 the expression display's tape rows, 0 = the newest (next to the result). */
+    fun tapeRow(i: Int) = "calc_tape_row_$i"
+    fun tapeExpr(i: Int) = "calc_tape_expr_$i"
+    fun tapeResult(i: Int) = "calc_tape_result_$i"
+    /** #2240 Configs ▸ Calc: the rounding choice, the max-decimals field and the preview lines. */
+    const val ROUND_PAGE = "calc_round_page"
+    const val ROUND_MODE = "calc_round_mode"
+    const val ROUND_DECIMALS = "calc_round_decimals"
+    fun roundPreview(i: Int) = "calc_round_preview_$i"
     fun tab(id: String) = "calc_tab_$id"
     fun mode(id: String) = "calc_mode_$id"
     /** #1377 a form chip of a form mode (Tools ▸ Time & Date ▸ Calendars …). */

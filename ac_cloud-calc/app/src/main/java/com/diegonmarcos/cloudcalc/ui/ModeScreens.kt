@@ -69,6 +69,9 @@ import com.diegonmarcos.cloudcalc.Fx
 import com.diegonmarcos.cloudcalc.Latex
 import com.diegonmarcos.cloudcalc.Logic
 import com.diegonmarcos.cloudcalc.R
+import com.diegonmarcos.cloudcalc.Rounding
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.diegonmarcos.cloudcalc.decide.JevFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -111,6 +114,7 @@ fun ModeScreen(mode: Declarations.Mode) {
             "camera_colour" -> CameraColourMode(mode)
             "camera_text" -> CameraTextMode(mode)
             "image_route" -> ImageRouteMode(mode)
+            "calc_rounding" -> CalcRoundingMode(mode)   // #2240 Configs ▸ Calc result rounding
             "fleet_general" -> FleetGeneralMode()
             "fleet_perms" -> FleetPermsMode()
             "fleet_about" -> FleetAboutMode()
@@ -210,7 +214,11 @@ private fun ExpressionMode(mode: Declarations.Mode) {
                     }
                 }
             }
-            ResultBlock(result, Logic.optionValue(options, "out_base", 10), MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+            // #2240 between the input and the result: this mode's last two calculations, smaller, the newest next to the result.
+            val outBase = Logic.optionValue(options, "out_base", 10)
+            val rounding = state.rounding.takeIf { Rounding.appliesTo(mode.id) }
+            CalcTape(state.history.filter { it.mode == mode.id && it.kind.isEmpty() }.take(TAPE_ROWS), outBase, rounding) { state.send(mode.id, it) }
+            ResultBlock(result, outBase, MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), rounding, TextAlign.End)
             bases.forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(label, style = MaterialTheme.typography.labelLarge)
@@ -242,6 +250,27 @@ private fun ExpressionMode(mode: Declarations.Mode) {
     }
 }
 
+/** #2240 how many past calculations the expression display shows between the input and the result. */
+internal const val TAPE_ROWS = 2
+
+/**
+ * #2240 the expression display's tape: [rows] newest first (as History keeps them), drawn oldest on top so the newest sits next to
+ * the result; each row is its calculation on the left and its result on the right, smaller than the result. A tap reuses the
+ * calculation or the result at the cursor, like a History tap.
+ */
+@Composable
+internal fun CalcTape(rows: List<Logic.Entry>, outBase: Int, rounding: Rounding.Setting?, onReuse: (String) -> Unit) {
+    rows.withIndex().reversed().forEach { (i, e) ->
+        Row(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small).testTag(CalcTags.tapeRow(i)), verticalAlignment = Alignment.CenterVertically) {
+            Text(e.expr, Modifier.weight(1f).clickable { onReuse(e.expr) }.testTag(CalcTags.tapeExpr(i)),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("= " + Logic.shown(e.result, outBase, rounding), Modifier.padding(start = CalcMetrics.gap).clickable { onReuse(e.result) }.testTag(CalcTags.tapeResult(i)),
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End, maxLines = 1)
+        }
+    }
+}
+
 /** The history cap the History mode declares. */
 internal fun historyMax(): Int = Declarations.modes.firstOrNull { it.kind == "history" }?.historyMax ?: 200
 
@@ -259,24 +288,28 @@ private fun ChoiceRow(choices: List<Declarations.Choice>, options: String, onPic
 }
 
 @Composable
-internal fun ResultBlock(result: Logic.Result?, outBase: Int = 10, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium) {
+internal fun ResultBlock(
+    result: Logic.Result?, outBase: Int = 10, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium,
+    rounding: Rounding.Setting? = null, align: TextAlign = TextAlign.Start,
+) {
     if (result == null) return
     val clipboard = LocalClipboardManager.current
     Column(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.gap)) {
         if (result.error.isNotBlank()) {
-            Text(result.error, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(CalcTags.RESULT))
+            Text(result.error, color = MaterialTheme.colorScheme.error, textAlign = align, modifier = Modifier.fillMaxWidth().testTag(CalcTags.RESULT))
         } else {
             Text(
-                "= " + Logic.shown(result.text, outBase),
+                "= " + Logic.shown(result.text, outBase, rounding),
                 style = style,
+                textAlign = align,
                 color = if (result.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 // Long-press copies the plain number (no separators) so it pastes cleanly elsewhere.
-                modifier = Modifier.testTag(CalcTags.RESULT).pointerInput(result) {
+                modifier = Modifier.fillMaxWidth().testTag(CalcTags.RESULT).pointerInput(result) {
                     detectTapGestures(onLongPress = { if (result.ok) clipboard.setText(AnnotatedString(Logic.copied(result))) })
                 },
             )
         }
-        result.messages.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        result.messages.forEach { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = align) }
     }
 }
 
@@ -306,7 +339,7 @@ private fun CatalogMode(mode: Declarations.Mode) {
             ) {
                 Text(r.title.ifBlank { r.name }, style = MaterialTheme.typography.bodyLarge)
                 Text(r.name + "  ·  " + r.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                values[r.name]?.let { Text("= $it", color = MaterialTheme.colorScheme.primary) }
+                values[r.name]?.let { Text("= " + (state.rounding.takeIf { Rounding.appliesTo(mode.id) }?.let { s -> Rounding.apply(it, s) } ?: it), color = MaterialTheme.colorScheme.primary) }
             }
             HorizontalDivider()
         }
@@ -693,7 +726,7 @@ private fun HistoryMode(mode: Declarations.Mode) {
                         Text(stringResource(R.string.history_exchange_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.testTag(CalcTags.historyKind(i)))
                         Text(e.expr, Modifier.fillMaxWidth().clickable { if (m != null) state.openExchange(e.mode, m.optString("from"), m.optString("amount"), m.optString("to")) }.testTag(CalcTags.historyExpr(i)),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("= " + e.result, Modifier.fillMaxWidth().testTag(CalcTags.historyResult(i)), style = MaterialTheme.typography.titleMedium)
+                        Text("= " + e.result, Modifier.fillMaxWidth().testTag(CalcTags.historyResult(i)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                         if (m != null) Text("1 ${m.optString("from")} = ${if (m.isNull("rate")) "?" else "%.6g".format(m.optDouble("rate"))} ${m.optString("to")} · ${m.optString("source")}" +
                             (m.optLong("asof").takeIf { it > 0 }?.let { " · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it)) } ?: ""),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -704,8 +737,10 @@ private fun HistoryMode(mode: Declarations.Mode) {
                     val isLatex = Latex.isLatexEntry(e, Latex.config)
                     Text(e.expr, Modifier.fillMaxWidth().clickable { if (isLatex) state.openLatexEditor(LatexModel.Draft(e.expr, null, "")) else state.send(e.mode, e.expr) }.testTag(CalcTags.historyExpr(i)),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (!isLatex || e.result.isNotEmpty()) Text("= " + Logic.shown(e.result), Modifier.fillMaxWidth().clickable { state.send(e.mode, e.result) }.testTag(CalcTags.historyResult(i)),
-                        style = MaterialTheme.typography.titleMedium)
+                    // #2240 calculation on the left, result on the right, rounded per Configs ▸ Calc when its mode is a Calc one.
+                    if (!isLatex || e.result.isNotEmpty()) Text("= " + Logic.shown(e.result, rounding = state.rounding.takeIf { Rounding.appliesTo(e.mode) }),
+                        Modifier.fillMaxWidth().clickable { state.send(e.mode, e.result) }.testTag(CalcTags.historyResult(i)),
+                        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                     if (e.ts != 0L) Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(e.ts)),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // #770 a follow-up question kept with its result: every option's probability.

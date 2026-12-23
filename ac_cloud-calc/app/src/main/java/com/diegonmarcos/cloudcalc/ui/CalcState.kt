@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.diegonmarcos.cloudcalc.ConvertSearch
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Logic
+import com.diegonmarcos.cloudcalc.Rounding
 import com.diegonmarcos.cloudcalc.engine.CalcApi
 
 /** What every tab shares: the selected tab and mode per tab, the history, and a pending insert. */
@@ -110,6 +111,17 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
         prefs?.edit()?.putString(KEY, Logic.encode(next))?.apply()
     }
 
+    /** #2240 Configs ▸ Calc result rounding (Rounding), kept in this same store under its own two keys. */
+    var rounding by mutableStateOf(
+        Rounding.restore(prefs?.getString(KEY_ROUND_MODE, null), prefs?.takeIf { it.contains(KEY_ROUND_DECIMALS) }?.getInt(KEY_ROUND_DECIMALS, 0)),
+    )
+        private set
+
+    fun setRounding(next: Rounding.Setting) {
+        rounding = next
+        prefs?.edit()?.putString(KEY_ROUND_MODE, next.mode.id)?.putInt(KEY_ROUND_DECIMALS, next.decimals)?.apply()
+    }
+
     fun clearHistory() {
         history.clear()
         prefs?.edit()?.remove(KEY)?.apply()
@@ -155,6 +167,8 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
 
     companion object {
         const val KEY = "history"
+        const val KEY_ROUND_MODE = "calc_round_mode"
+        const val KEY_ROUND_DECIMALS = "calc_round_decimals"
         const val KIND_EXPRESSION = "expression"
         const val KIND_LATEX_EDITOR = "latex_editor"
         const val KIND_LATEX_GRAPH = "latex_graph"

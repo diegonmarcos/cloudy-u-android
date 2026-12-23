@@ -47,7 +47,13 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -72,6 +78,19 @@ object CalcPad {
         k.label.length == 1 && (k.label[0].isDigit() || k.label == ".") -> PadRole.DIGIT
         k.label.length == 1 && k.label[0] in OPERATORS -> PadRole.OPERATOR
         else -> PadRole.FUNCTION
+    }
+
+    /** #2240 the role whose key colour a character of the input is drawn in: an operator key's, = in the evaluate key's; null = plain. */
+    fun inputRole(c: Char): PadRole? = when {
+        c == '=' -> PadRole.EVALUATE
+        c in OPERATORS -> PadRole.OPERATOR
+        else -> null
+    }
+
+    /** #2240 [text] with every operator in the pad's operator fill and = in the evaluate fill (no new palette); offsets unchanged. */
+    fun coloured(text: String, palette: PadPalette): AnnotatedString = buildAnnotatedString {
+        append(text)
+        text.forEachIndexed { i, c -> inputRole(c)?.let { addStyle(SpanStyle(color = palette.fill(it), fontWeight = FontWeight.SemiBold), i, i + 1) } }
     }
 }
 
@@ -178,6 +197,7 @@ fun ExpressionField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Un
             },
             modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) keyboard?.hide() }.testTag(CalcTags.INPUT),
             textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.End),
+            visualTransformation = VisualTransformation { t -> TransformedText(CalcPad.coloured(t.text, palette), OffsetMapping.Identity) },
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxWidth().background(palette.panel, RoundedCornerShape(CalcMetrics.corner))

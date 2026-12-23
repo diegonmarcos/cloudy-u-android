@@ -59,9 +59,10 @@ object Logic {
     /**
      * How an engine answer is shown: thousands grouped with "," and "." for decimals, via the Sheets formatter
      * (one source). Only base-10 output is grouped; precision, sci notation, Error and ∞ are untouched.
+     * #2240 with a [rounding] (Configs ▸ Calc) a base-10 answer is first rounded to its decimals (Rounding.apply).
      */
-    fun shown(text: String, outBase: Int = 10): String =
-        if (outBase == 10) com.diegonmarcos.cloudcalc.sheet.Fmt.groupNumbers(text) else text
+    fun shown(text: String, outBase: Int = 10, rounding: Rounding.Setting? = null): String =
+        if (outBase == 10) com.diegonmarcos.cloudcalc.sheet.Fmt.groupNumbers(rounding?.let { Rounding.apply(text, it) } ?: text) else text
 
     /** What a copy puts on the clipboard: the engine's plain answer, no separators, so it pastes anywhere. */
     fun copied(r: Result): String = r.text
