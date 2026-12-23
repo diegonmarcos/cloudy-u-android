@@ -68,6 +68,12 @@ jobs:
           repository: diegonmarcos/cloudy-t-infra
           path: .inputs/cloud-infra
 
+      - name: Checkout cloudy-u-containers (the edge auth tiers of Cloud C3's Table)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-containers
+          path: .inputs/containers
+
       - name: Checkout cloud-me-pub-profiles-_lnktree (linktree input)
         uses: actions/checkout@v4
         with:
@@ -118,6 +124,18 @@ jobs:
           for f in mesh.json services_public.json services_private.json; do
             cp -- "aa_cloud-superapp/data/$f" "ac_cloud-c3/data/$f"
             git add -- "ac_cloud-c3/data/$f" || echo "::warning::could not stage c3 $f"
+          done
+
+          # #2216 Cloud C3's generated datasets follow the same upstream commits: the copies above alone left the Table behind
+          # the service catalogue and turned its ship red. Each output names its pin, and nothing is committed unless the testers pass.
+          cp -- .inputs/cloud-infra/1_cloud-configs/dist/mesh-peers.json ac_cloud-c3/data/mesh_peers.json
+          INFRA_SHA="$(git -C .inputs/cloud-infra rev-parse HEAD)" CONTAINERS_SHA="$(git -C .inputs/containers rev-parse HEAD)" \
+            python3 ac_cloud-c3/data/gen_infra_slice.py .inputs/cloud-infra/1_cloud-configs/dist/_cloud-data-consolidated.json .inputs/containers/infra-sec_caddy/build.json
+          python3 ac_cloud-c3/data/gen_vpn_framework.py
+          for t in full-copy infra-pin; do bash "ac_cloud-c3/test/test-c3-$t.sh"; done
+          bash ac_cloud-c3/test/test-mesh-peers-mirror.sh
+          for f in mesh_peers.json infra_slice.json routes.json declarations.json vpn_framework.json; do
+            git add -- "ac_cloud-c3/data/$f"
           done
 
           # The expected steady state. Only a real upstream change commits.
