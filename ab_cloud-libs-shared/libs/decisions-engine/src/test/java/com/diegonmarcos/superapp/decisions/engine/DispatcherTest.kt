@@ -104,10 +104,16 @@ class DispatcherTest {
     private val returned = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 8, 8, 8)
     private var imagePosts = 0
     private var imageToken: String? = null
+    private val imageUrls = ArrayList<String>()
+    private val imageTokens = ArrayList<String?>()
+    /** #2217 A5 (Canvas) what the gateway answers; null = it serves the image. */
+    private var gatewayRefusal: String? = null
     private val imageHttp = object : Http {
         override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response {
             imagePosts++
             imageToken = token
+            imageUrls += url; imageTokens += token
+            if (url == policy.image!!.gateway!!.endpoint) gatewayRefusal?.let { return Http.Response(429, JSONObject().put("error", JSONObject().put("type", it).put("message", it)).toString()) }
             val url64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(returned)
             return Http.Response(200, JSONObject().put("choices", org.json.JSONArray().put(JSONObject().put("message", JSONObject()
                 .put("images", org.json.JSONArray().put(JSONObject().put("image_url", JSONObject().put("url", url64)))))))
@@ -127,13 +133,28 @@ class DispatcherTest {
         assertArrayEquals(returned, a.image)
         assertEquals("canvas_enhance", a.answer.getString("use"))
         assertEquals(returned.size, a.answer.getInt("bytes"))
-        assertEquals("token", imageToken)
+        // #2217 A5 (Canvas) the shipped declaration sends canvas_enhance to the C3 ML Routing gateway first, with no key.
+        assertEquals(listOf(policy.image!!.gateway!!.endpoint), imageUrls)
+        assertEquals(listOf<String?>(null), imageTokens)
         assertFalse("the answer never carries the token", a.answer.toString().contains("token"))
         assertEquals(1, imagePosts)
         assertEquals("app_not_allowed", di.image("com.some.other.app", enhance.toString(), picture).answer.getString("reason"))
         assertEquals("app_not_allowed", di.image("", enhance.toString(), picture).answer.getString("reason"))
         assertEquals(1, imagePosts)
         assertNull(di.image("com.some.other.app", enhance.toString(), picture).image)
+    }
+
+    /** #2217 A5 (Canvas) the token held here answers only after the gateway falls through (a 0 USD cap answers over_budget). */
+    @Test fun theTokenHeldHereAnswersTheCanvasEnhancerAfterAGatewayFallThrough() {
+        gatewayRefusal = "over_budget"
+        val a = di.image(canvas, enhance.toString(), picture)
+        assertTrue(a.answer.toString(), a.answer.getBoolean("ok"))
+        assertArrayEquals(returned, a.image)
+        assertEquals(2, imagePosts)
+        assertEquals(policy.image!!.gateway!!.endpoint, imageUrls[0])
+        assertEquals(listOf<String?>(null, "token"), imageTokens)
+        assertEquals("token", imageToken)
+        assertFalse("the answer never carries the token", a.answer.toString().contains("token"))
     }
 
     @Test fun imageThroughTheJsonCallIsRefusedAndWithoutAnImagePolicyIsNoPolicy() {

@@ -562,8 +562,8 @@ class ImageEngineTest {
         assertEquals(listOf("https://example.test/chat"), noService.http.urls)
         assertEquals("no_key", reason(ImgRig(gwBlock(service = null), token = null).run()))
         for ((tweak, why) in listOf<Pair<(JSONObject) -> Unit, String>>(
-            { i: JSONObject -> i.getJSONObject("gateway").put("endpoint", "http://example.test/v1/chat/completions") } to "image.gateway.endpoint must be https or http on a mesh name",
-            { i: JSONObject -> i.getJSONObject("gateway").put("fall_through", org.json.JSONArray()) } to "image.gateway.fall_through is empty",
+            { i: JSONObject -> i.getJSONObject("gateway").put("endpoint", "http://example.test/v1/chat/completions"); Unit } to "image.gateway.endpoint must be https or http on a mesh name",
+            { i: JSONObject -> i.getJSONObject("gateway").put("fall_through", org.json.JSONArray()); Unit } to "image.gateway.fall_through is empty",
         )) {
             val p = Policy.parse(gwBlock(tweak = tweak)).image!!
             assertNull(p.gateway)
