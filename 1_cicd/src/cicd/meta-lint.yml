@@ -55,6 +55,7 @@ jobs:
         run: |
           bash 1_cicd/src/scripts/test/android-compile-env-parity.test.sh
           bash 1_cicd/src/scripts/test/app-dirs-outside-link.test.sh
+          bash 1_cicd/src/scripts/test/workflow-generator-lock.test.sh
           bash 1_cicd/src/scripts/test/publish-identity-cache-neutral.test.sh
           python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py compile --root .
 

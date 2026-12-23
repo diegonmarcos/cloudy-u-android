@@ -38,6 +38,9 @@ LIB_SRC="$CLOUD_ANDROID_ROOT/9_others/src"
 # ship-superapp-data-regen.yml) that a purge would silently delete; and the
 # dotfiles tier is additive on purpose because its targets mix managed config
 # with per-machine state.
+# one generator run at a time in this clone (it purges dist): see cloud-android-workflow-lock.sh
+. "$CICD_SRC/scripts/cloud-android-workflow-lock.sh"
+workflow_lock "$CLOUD_ANDROID_ROOT"
 # ── fail-safe (#2208): all or nothing ──
 # This generator purges dist and then runs validators (guard-trigger paths, trigger sync, source guards) that can exit 1 many steps
 # later. Before that, a failed run left dist and the workflows half-written (a path in guard-triggers.json that did not exist yet
