@@ -3112,8 +3112,8 @@
         "pages": [
           {"id": "nav", "label": "Navigation", "icon": "navigation"},
           {"id": "apps", "label": "Apps", "icon": "apps"},
-          {"id": "general", "label": "General", "icon": "settings"},
           {"id": "cache", "label": "Cache & Data", "icon": "folder"},
+          {"id": "general", "label": "General", "icon": "settings"},
           {"id": "perms", "label": "Perms", "icon": "security"},
           {"id": "about", "label": "About", "icon": "info"}
         ]

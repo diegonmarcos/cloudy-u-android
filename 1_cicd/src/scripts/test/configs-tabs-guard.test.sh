@@ -39,8 +39,8 @@ J='import json
 def load(p): return json.load(open(p))
 def save(p, d): json.dump(d, open(p, "w"), indent=2)
 '
-# #2031 Cloud Me draws its own page `cache` among its own declarations, so Cloud Contacts (own tabs Import, Channels, then General, Perms, About) is
-# the fixture of the T1 / T3 mutants.
+# #2031 Cloud Me is named in tabs.pending until its declaration lists its page `cache` right before Perms, so a pending app cannot be the
+# fixture of a T1 / T3 mutant: Cloud Contacts (own tabs Import, Channels, then General, Perms, About) is.
 OWN=ac_cloud-contacts
 mutant "Cloud Contacts Configs opens on General again (shared tab before its own)" T1 "$J
 d = load('$OWN/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
@@ -75,7 +75,8 @@ assert n in s; open(p, 'w').write(s.replace(n, 'Unit // tabs gone'))"
 mutant "a conforming app stays pending (stale)" T3 "$J
 d = load('$DATA'); d['tabs']['pending']['$OWN'] = 'x' * 40; save('$DATA', d)"
 mutant "Cloud Me lists its page cache right before Perms yet stays pending (stale)" T3 "$J
-d = load('$DATA'); d['tabs']['pending']['ac_cloud-me'] = 'x' * 40; save('$DATA', d)"
+d = load('ac_cloud-me/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
+c = [p for p in s['pages'] if p['id'] == 'cache'][0]; s['pages'].remove(c); s['pages'].insert([p['id'] for p in s['pages']].index('perms'), c); save('ac_cloud-me/build.json', d)"
 mutant "pending names no app" T3 "$J
 d = load('$DATA'); d['tabs']['pending']['ac_cloud-nope'] = 'x' * 40; save('$DATA', d)"
 mutant "pending reason too short" T3 "$J
