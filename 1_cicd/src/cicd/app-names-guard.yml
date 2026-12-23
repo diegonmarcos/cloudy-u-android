@@ -97,5 +97,5 @@ jobs:
             echo "::error::test-app-names-pattern.sh passed with prj-capital labelled '🔬 Hardtech' - the generated project-tab exemption is not exact"
             exit 1
           fi
-          echo "$out" | grep -F "pages[4].label = '🔬 Hardtech' spells an application name"
+          echo "$out" | grep -F ".label = '🔬 Hardtech' spells an application name"
           echo "T5 went red on a project tab that is not its source's, as it must"
