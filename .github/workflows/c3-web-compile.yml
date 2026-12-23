@@ -91,13 +91,6 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
-      - name: Every guard's verdict before the patch
-        run: |
-          set -u
-          for g in 1_cicd/src/scripts/*guard*.py; do
-            rc=0; timeout 120 python3 -B "$g" > "$RUNNER_TEMP/before-$(basename "$g").log" 2>&1 || rc=$?
-            echo "$(basename "$g") $rc"
-          done > "$RUNNER_TEMP/guards-before.txt"
       - name: Apply the probe patch (workflow_dispatch patch_path; nothing is committed back)
         if: ${{ inputs.patch_path != '' }}
         env:
@@ -127,14 +120,23 @@ jobs:
           python3 -B 1_cicd/src/scripts/cloud-android-web-parity-guard.py .
           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
       - name: Guard verdicts that the patch changes
+        # the unpatched tree is HEAD, checked out beside the patched one (nothing runs before the apply step: the probe leg guard)
         run: |
           set -u
-          for g in 1_cicd/src/scripts/*guard*.py; do
-            rc=0; timeout 120 python3 -B "$g" > "$RUNNER_TEMP/after-$(basename "$g").log" 2>&1 || rc=$?
-            echo "$(basename "$g") $rc"
-          done > "$RUNNER_TEMP/guards-after.txt"
+          git worktree add -q --detach "$RUNNER_TEMP/base" HEAD
+          cp -r .fleet-private "$RUNNER_TEMP/base/"
+          sh 1_cicd/dist/scripts/cloud-android-fleet-private-materialise.sh "$RUNNER_TEMP/base"
+          verdicts() { # <tree> <tag>
+            for g in "$1"/1_cicd/src/scripts/*guard*.py; do
+              rc=0; (cd "$1" && timeout 120 python3 -B "1_cicd/src/scripts/$(basename "$g")") > "$RUNNER_TEMP/$2-$(basename "$g").log" 2>&1 || rc=$?
+              echo "$(basename "$g") $rc"
+            done > "$RUNNER_TEMP/guards-$2.txt"
+          }
+          verdicts "$RUNNER_TEMP/base" before
+          verdicts "$PWD" after
           diff "$RUNNER_TEMP/guards-before.txt" "$RUNNER_TEMP/guards-after.txt" > "$RUNNER_TEMP/delta.txt" || true
           cat "$RUNNER_TEMP/delta.txt"
           for g in $(sed -n 's/^> \([^ ]*\) .*/\1/p' "$RUNNER_TEMP/delta.txt"); do
-            [ -f "$RUNNER_TEMP/after-$g.log" ] && { echo "::warning::GUARD-DELTA $g"; tail -15 "$RUNNER_TEMP/after-$g.log"; } || echo "::warning::GUARD-GONE $g"
+            echo "::warning::GUARD-DELTA $g"; tail -15 "$RUNNER_TEMP/after-$g.log"
           done
+          grep -c . "$RUNNER_TEMP/guards-after.txt"
