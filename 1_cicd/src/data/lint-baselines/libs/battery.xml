@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by UsageStatsManager.queryAndAggregateUsageStats: android.permission.PACKAGE_USAGE_STATS"
+        errorLine1="            usm.queryAndAggregateUsageStats(from, to).mapValues { (_, u) ->"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/BatteryRepository.kt"
+            line="249"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by ConnectivityManager.getAllNetworks: android.permission.ACCESS_NETWORK_STATE"
+        errorLine1="                cm?.allNetworks?.asSequence()?.mapNotNull { cm.getNetworkCapabilities(it) }"
+        errorLine2="                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="98"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by ConnectivityManager.getNetworkCapabilities: android.permission.ACCESS_NETWORK_STATE"
+        errorLine1="                cm?.allNetworks?.asSequence()?.mapNotNull { cm.getNetworkCapabilities(it) }"
+        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="98"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by UsageStatsManager.queryEvents: android.permission.PACKAGE_USAGE_STATS"
+        errorLine1="        val events = usm.queryEvents(now - 2 * 60_000L, now)"
+        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="148"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by UsageStatsManager.queryUsageStats: android.permission.PACKAGE_USAGE_STATS"
+        errorLine1="            usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, start, now)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="300"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.telephony.TelephonyManager#getSignalStrength`"
+        errorLine1="            tm?.signalStrength?.cellSignalStrengths?.firstOrNull()?.dbm ?: -1"
+        errorLine2="                ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="89"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 29 (current min is 26): `android.telephony.SignalStrength#getCellSignalStrengths`"
+        errorLine1="            tm?.signalStrength?.cellSignalStrengths?.firstOrNull()?.dbm ?: -1"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyWatchdog.kt"
+            line="89"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="PrivateApi"
+        message="Accessing internal APIs via reflection is not supported and may not work on all devices or in the future"
+        errorLine1="        val cls = Class.forName(&quot;com.android.internal.os.PowerProfile&quot;)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/BatteryCapacity.kt"
+            line="86"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    implementation platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="45"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.20.0"
+        errorLine1="    implementation &apos;androidx.core:core-ktx:1.13.1&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="58"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.fragment:fragment-ktx than 1.8.5 is available: 1.9.2"
+        errorLine1="    implementation &apos;androidx.fragment:fragment-ktx:1.8.5&apos;   // EnergyUsageDialog"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="59"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `Db` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="    private var db: Db? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/BatteryRepository.kt"
+            line="34"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            sp.edit().clear().apply()"
+        errorLine2="            ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/BatteryRepository.kt"
+            line="459"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            old.edit().clear().apply()"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/BatteryRepository.kt"
+            line="466"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/ChargeSnapshot.kt"
+            line="63"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)"
+        errorLine2="        ^">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/ChargeSnapshot.kt"
+            line="71"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Int.toDrawable` instead?"
+        errorLine1="            android.graphics.drawable.ColorDrawable("
+        errorLine2="            ^">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/battery/EnergyUsageDialog.kt"
+            line="97"
+            column="13"/>
+    </issue>
+
+</issues>
