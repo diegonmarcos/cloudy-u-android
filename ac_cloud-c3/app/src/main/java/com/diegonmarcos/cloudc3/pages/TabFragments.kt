@@ -114,7 +114,10 @@ class OpsFragment : PagedFragment() {
      * [HealthPageFragment] each; Alerts lists Channels Apps | Websites | Infra | Network | Stores | Obsv (the declared page's `section`, #2206); the old ids of
      * both are ui.aliases. (#2047 Network is Network > VPN > Topo, Mail is under Projects; #2105 Analytics is one console, a top page.)
      */
-    override fun leafFragment(parentId: String, leafId: String): Fragment? = when (leafId.removePrefix("${parentId}_")) {
+    override fun leafFragment(parentId: String, leafId: String): Fragment? = if (parentId == "${HealthBoard.PARENT}_infra" || parentId == "${HealthBoard.PARENT}_network")
+        // #2248 the second-row views of Infra and Network: ops_health_<page>_<view>
+        HealthPageFragment.newInstance(parentId.removePrefix("${HealthBoard.PARENT}_"), leafId.removePrefix("${parentId}_"))
+    else when (leafId.removePrefix("${parentId}_")) {
         "summary" -> HealthPageFragment.newInstance(HealthBoard.SUMMARY)
         "infra" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.INFRA) else alertsPage(leafId)
         "network" -> if (parentId == HealthBoard.PARENT) HealthPageFragment.newInstance(HealthBoard.NETWORK) else alertsPage(leafId)

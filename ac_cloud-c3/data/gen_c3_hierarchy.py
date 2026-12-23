@@ -27,6 +27,14 @@ def split_sections(ui):
     (/containers/<project>/..., c3_containers ...): a section declaring `hierarchy_split` (the hidden `apps` section) is the section named by the split here
     (the former Containers tree: All, every project hoisted out of its category page, every host).
     The routes and tools stay exactly where they were; the category pages are views of the app only and own none."""
+    # #2248 a page flagged `views_only` (Obsv > Health > Infra | Network) has second-row pages that are views of that one page's data: they are no nodes of the
+    # tree, the page stays the leaf that owns the routes and tools
+    def flat(p):
+        if p.get("views_only"):
+            return {k: v for k, v in p.items() if k != "pages"}
+        return dict(p, pages=[flat(q) for q in p["pages"]]) if p.get("pages") else p
+
+    ui = dict(ui, sections=[dict(s, pages=[flat(p) for p in s["pages"]]) if s.get("pages") else s for s in ui["sections"]])
     out = []
     for s in ui["sections"]:
         sp = s.get("hierarchy_split")

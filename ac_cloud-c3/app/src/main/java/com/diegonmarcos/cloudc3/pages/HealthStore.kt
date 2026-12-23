@@ -29,6 +29,11 @@ object HealthStore {
     /** The row a Summary tap asked the next page to open; the page clears it when it opened the detail. */
     var focus by mutableStateOf<String?>(null)
 
+    /** #2248 the time range of the Infra headroom views (hours), the host they show, and the public name the path profiler traces. */
+    var hours by mutableStateOf(24)
+    var host by mutableStateOf<String?>(null)
+    var target by mutableStateOf<String?>(null)
+
     /** The API's own answer to the last Run request, printed as it came. */
     var note by mutableStateOf("")
 

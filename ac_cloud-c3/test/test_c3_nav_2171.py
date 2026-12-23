@@ -39,6 +39,7 @@ VIA = {"NetViewerFragment": "networkTopoLeaf", "VpnTopoFragment": "networkTopoLe
 # discovered by name but not a map: why
 NOT_A_MAP = {
     "TopologyFragment": "the Topology tab itself", "TopologyOverviewFragment": "the Topology All page",
+    "TopologyMap": "#2248 the live link state of Obsv > Health > Network > Topology (handshake and round trip), placed there by that ticket; the declared topology maps stay in the Topology tab",
 }
 
 

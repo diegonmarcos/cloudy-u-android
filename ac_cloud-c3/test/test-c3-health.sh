@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #2155 / #2206 Obsv > Health is exactly nine declared sub-pages: Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines. Declaration, dispatch, aliases, sources.
-#   H1  Health declares the five pages in that order with those labels, nothing nested under them, and no page of the old report (Checks, Uptime, Probes, Tests, Metrics, Ping/Probe tools)
+#   H1  Health declares the five pages in that order with those labels, only the #2248 Infra and Network views nested under them, and no page of the old report (Checks, Uptime, Probes, Tests, Metrics, Ping/Probe tools)
 #   H2  OpsFragment dispatches each of the five to HealthPageFragment (one fragment, the page picks the view) and dispatches none of the deleted fragments
 #   H3  every old Health page id stays in ui.aliases.pages and resolves to one of the five; `health` opens Summary
 #   H4  the four area pages declare their `sources` and the model (HealthBoard.kt) reads exactly those routes; Summary declares none (it reads the four areas); the store reads
@@ -25,7 +25,9 @@ views = ["summary", "infra", "network", "stores", "webs", "apps", "containers", 
 moved = ["ops_health_apps_proj", "ops_health_apps_host"]
 if [p["id"] for p in h["pages"]] != ["ops_health_" + v for v in views] + moved or [p["label"] for p in h["pages"]] != ["Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines", "Apps by Proj", "Apps by Host"]:
     bad.append("H1 Health does not declare Summary | Infra | Network | Stores | Webs | Apps | Containers | Sec | Engines | Apps by Proj | Apps by Host, in that order")
-if any(p.get("pages") for p in h["pages"]): bad.append("H1 a page is nested under a Health sub-page")
+# #2248 only Infra and Network have second-row views, exactly these
+want = {"ops_health_infra": ["overview", "host", "consumers", "profiler"], "ops_health_network": ["topology", "paths", "layers", "profiler"]}
+if {p["id"]: [q["id"][len(p["id"]) + 1:] for q in p["pages"]] for p in h["pages"] if p.get("pages")} != want: bad.append("H1 a page is nested under a Health sub-page other than the Infra and Network views")
 h = dict(h, pages=[p for p in h["pages"] if p["id"] not in moved])   # the checks below are the nine board pages'
 tf0 = open(os.path.join(root, "TabFragments.kt")).read()
 if not re.search(r'"apps_proj" -> .*AppsFragment\.newInstance\("proj"\)', tf0) or not re.search(r'"apps_host" -> .*AppsFragment\.newInstance\("host"\)', tf0): bad.append("H2 Apps by Proj / Apps by Host are not dispatched to AppsFragment")

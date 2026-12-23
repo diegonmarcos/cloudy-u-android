@@ -49,13 +49,15 @@ class ObsvNavShapeTest {
     private fun ids(o: JsonObject) = kids(o).map { it["id"]!!.jsonPrimitive.content }
 
     @Test
-    fun `Health is exactly Summary, Infra, Network, Stores, Webs, Apps, Containers, Sec, Engines - declared in that order, nothing nested, each dispatched`() {
+    fun `Health is exactly Summary, Infra, Network, Stores, Webs, Apps, Containers, Sec, Engines - declared in that order, only Infra and Network nest their views, each dispatched`() {
         val health = kids(ops()).first { it["id"]!!.jsonPrimitive.content == HealthBoard.PARENT }
         assertEquals(listOf("ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"), ids(health))   // #2219 + Apps by Proj | Apps by Host (AppsFragment)
         assertEquals(HealthBoard.PAGES.map { HealthBoard.pageId(it) }, ids(health).filter { !it.startsWith("ops_health_apps_") })
         assertEquals(listOf("Summary", "Infra", "Network", "Stores", "Webs", "Apps", "Containers", "Sec", "Engines", "Apps by Proj", "Apps by Host"), kids(health).map { it["label"]!!.jsonPrimitive.content })
         assertEquals(HealthBoard.PAGES.map { HealthBoard.label(it) }, kids(health).map { it["label"]!!.jsonPrimitive.content }.dropLast(2))
-        assertTrue("no page nests under a Health sub-page", kids(health).all { kids(it).isEmpty() })
+        // #2248 only Infra and Network have second-row views, exactly these; nothing else nests
+        assertEquals(mapOf("ops_health_infra" to listOf("overview", "host", "consumers", "profiler").map { "ops_health_infra_$it" }, "ops_health_network" to listOf("topology", "paths", "layers", "profiler").map { "ops_health_network_$it" }),
+            kids(health).filter { kids(it).isNotEmpty() }.associate { it["id"]!!.jsonPrimitive.content to ids(it) })
         val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
         for (v in HealthBoard.PAGES) assertTrue("Health > $v is dispatched to the Health page", Regex("\"$v\" -> .*HealthPageFragment\\.newInstance\\(HealthBoard\\.${v.uppercase()}\\)").containsMatchIn(dispatch))
     }

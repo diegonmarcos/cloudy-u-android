@@ -42,7 +42,17 @@ class HierarchyTest {
     /** The leaf ids of a page list, a nested page with its parent's `<parent>_` prefix dropped. */
     /** #2047 to any depth, as gen_c3_hierarchy.py names them: a nested leaf is its id minus "<parent>_". */
     private fun leaves(pages: List<NavPage>, parent: String? = null): List<String> = pages.flatMap { p ->
-        if (p.pages.isEmpty()) listOf(if (parent == null) p.id else p.id.removePrefix(parent + "_")) else leaves(p.pages, p.id)
+        if (p.pages.isEmpty() || p.id in viewsOnly) listOf(if (parent == null) p.id else p.id.removePrefix(parent + "_")) else leaves(p.pages, p.id)
+    }
+
+    /** #2248 pages whose second-row pages are views of their own data, no nodes of the tree (gen_c3_hierarchy.split_sections): Health > Infra and Network. */
+    private val viewsOnly: Set<String> by lazy {
+        fun find(e: kotlinx.serialization.json.JsonElement): List<String> = when (e) {
+            is JsonObject -> listOfNotNull(e["id"]?.jsonPrimitive?.content?.takeIf { e.containsKey("views_only") }) + e.values.flatMap(::find)
+            is JsonArray -> e.flatMap(::find)
+            else -> emptyList()
+        }
+        find(ui["sections"]!!).toSet().also { assertEquals(setOf("ops_health_infra", "ops_health_network"), it) }
     }
 
     private fun hierLeaves(nodes: JsonArray): List<String> = nodes.flatMap { n ->
