@@ -51,11 +51,11 @@ class NetworkRows2167Test {
 
     @Test
     fun `the page body is drawn by the shared navbar and declares no strip of its own`() {
-        val src = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt").readText()
+        val src = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt").src().readText()
         val network = src.substring(src.indexOf("class NetworkFragment"), src.indexOf("class FleetConfigsPageFragment").takeIf { it > 0 } ?: src.length).substringBefore("/* #2047 the Services tab")
         assertTrue(network.contains("override fun section() = Declarations.nav.section(\"network\")"))
         assertFalse(network.contains("NavBarTopSecondRow"))
-        val routing = listOf("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt").joinToString("\n") { File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/$it").readText() }
+        val routing = listOf("RoutingPages.kt", "RoutingKit.kt", "RoutingTopo.kt").joinToString("\n") { File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/$it").src().readText() }
         listOf("NavBarTopSecondRow", "PageTabs", "TabRow").forEach { assertFalse("a Routing page draws $it", routing.contains(it)) }
     }
 

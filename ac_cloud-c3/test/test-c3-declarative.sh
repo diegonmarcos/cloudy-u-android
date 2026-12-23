@@ -20,6 +20,7 @@
 #
 # OWN-SOURCE ONLY. python3.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KT="app/src/main/java/com/diegonmarcos/cloudc3"
@@ -27,12 +28,13 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - a verdict from a missing tool is not a verdict"; exit 1; }
-for f in build.json data/api_providers.json "$KT/pages/ApiProviders.kt" data/platforms.json data/container_projects.json data/fleet_slice.json "$KT/pages/InfraPages.kt" "$KT/pages/TabFragments.kt"; do
+for f in build.json data/api_providers.json "$(at "$KT/pages/ApiProviders.kt")" data/platforms.json data/container_projects.json data/fleet_slice.json "$(at "$KT/pages/InfraPages.kt")" "$KT/pages/TabFragments.kt"; do
     [ -f "$APP/$f" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
 done
 
 # d1 <app dir> : no declared name is spelled as a string literal in main Kotlin
 d1() { python3 - "$1" <<'PY'
+from c3src import walk as c3walk
 import json, os, re, sys
 app = sys.argv[1]
 names = set()
@@ -51,7 +53,7 @@ names -= {"all"}   # the All page is the absence of a project: no declaration na
 if len(names) < 12: print("    only %d declared names - the guard would be hollow" % len(names)); sys.exit(1)
 bad = []
 root = app + "/app/src/main/java"
-for dp, _d, files in os.walk(root):
+for dp, _d, files in c3walk(root):
     for f in files:
         if not f.endswith(".kt"): continue
         p = os.path.join(dp, f)
@@ -136,6 +138,7 @@ PY
 
 # d4 <app dir> : platform rows are declared and reach the slice
 d4() { python3 - "$1" <<'PY'
+from c3src import at
 import json, re, sys
 app = sys.argv[1]
 pl = json.load(open(app + "/data/platforms.json", encoding="utf-8"))
@@ -151,7 +154,7 @@ if not any(p.get("services") for p in sl.get("container_platforms") or []): bad.
 if not any(p.get("project") for p in sl.get("container_platforms") or []): bad.append("no container platform carries a project READ from the registry")
 gen = open(app + "/data/gen_fleet_slice.py", encoding="utf-8").read()
 if 'os.path.join(HERE, "platforms.json")' not in gen: bad.append("the generator does not read data/platforms.json")
-infra = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt", encoding="utf-8").read()
+infra = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt"), encoding="utf-8").read()
 for must in ("slice.containerPlatforms", "slice.hosting"):
     if must not in infra: bad.append("InfraPages.kt does not read %s" % must)
 if re.search(r"slice\.serverless", re.sub(r"//[^\n]*", "", infra)): bad.append("Containers-as-Service lists containers (slice.serverless): it lists platforms")
@@ -196,6 +199,7 @@ PY
 
 # d6 <app dir> : the APIs row is declared; secrets are names only
 d6() { python3 - "$1" <<'PY'
+from c3src import at
 import json, os, re, sys
 app = sys.argv[1]
 bj = json.load(open(app + "/build.json", encoding="utf-8"))
@@ -233,12 +237,12 @@ for p in ap["providers"]:
     if not p.get("links"): bad.append("provider %r has no console or docs link" % p["id"])
     if not p.get("auth"): bad.append("provider %r declares no auth method" % p["id"])
     if SECRET.search(json.dumps(p)): bad.append("provider %r holds a secret-shaped value" % p["id"])
-kt = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/ApiProviders.kt", encoding="utf-8").read()
+kt = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/ApiProviders.kt"), encoding="utf-8").read()
 m = re.search(r"data class Secret\(([^)]*)\)", kt)
 if not m or m.group(1).replace(" ", "") != "valname:String,valkind:String": bad.append("ApiProviders.Secret must carry a name and a kind only")
-infra_kt = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt", encoding="utf-8").read()
+infra_kt = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt"), encoding="utf-8").read()
 if "Declarations.apiProviders" not in infra_kt or "apis.groupOfPage" not in infra_kt: bad.append("InfraPages.kt does not read the declared API providers")
-tabs = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt", encoding="utf-8").read()
+tabs = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt"), encoding="utf-8").read()
 if "apiProviders.groupOfPage" not in tabs: bad.append("InfraFragment does not resolve the declared API pages")
 build = open(app + "/app/build" + ".gradle", encoding="utf-8").read()
 if "API_PROVIDERS_B64" not in build or "api_providers.json" not in build: bad.append("the app build never bakes data/api_providers.json")
@@ -249,6 +253,7 @@ PY
 
 # d7 <app dir> : #1 Project Apps is gone from every project tab (Topology cards, remap, no group)
 d7() { python3 - "$1" <<'PY'
+from c3src import at
 import json, sys
 app = sys.argv[1]
 bj = json.load(open(app + "/build.json", encoding="utf-8"))
@@ -265,7 +270,7 @@ for n in walk(bj):
 if cp.get("group_remap", {}).get("Project Apps") != "Cloud Apps": bad.append("group_remap no longer moves Project Apps")
 for g in cp.get("container_family", {}).values():
     if g == "Project Apps": bad.append("a container family is Project Apps")
-kt = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt", encoding="utf-8").read()
+kt = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainerProjects.kt"), encoding="utf-8").read()
 if "targets" not in kt: bad.append("regroup does not create a missing remap target (a live document without Cloud Apps would keep Project Apps)")
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
@@ -274,13 +279,14 @@ PY
 
 # d8 <app dir> : #1941 the page-wide Filters row is gone; each page draws its own Filters row under Topology | Table
 d8() { python3 - "$1" <<'PY'
+from c3src import at, walk as c3walk
 import os, re, sys
 app = sys.argv[1]; K = app + "/app/src/main/java/com/diegonmarcos/cloudc3/"
-rd = lambda f: open(K + f, encoding="utf-8").read()
+rd = lambda f: open(at(K + f), encoding="utf-8").read()
 rt, st, cp, tf = rd("pages/RoutesTable.kt"), rd("cloud/C3StackFragment.kt"), rd("pages/ContainersPage.kt"), rd("pages/ProjectsPages.kt")
 bad = []
 allsrc = ""
-for dp, _d, files in os.walk(K):
+for dp, _d, files in c3walk(K):
     for f in files:
         if f.endswith(".kt"): allsrc += open(os.path.join(dp, f), encoding="utf-8").read()
 if "KindBar" in allsrc: bad.append("the page-wide KindBar row is still defined or called")
@@ -302,6 +308,7 @@ PY
 
 # d9 <app dir> : #4 every repo is in a declared project, Wiki shows the former Lib repos (#1968); the Topology draws one card per scoped group (no static group-id filter)
 d9() { python3 - "$1" <<'PY'
+from c3src import at
 import json, sys
 app = sys.argv[1]
 cp = json.load(open(app + "/data/container_projects.json", encoding="utf-8"))
@@ -313,7 +320,7 @@ for r in rd["repos"]:
     else: count[r["project"]] += 1
 if "lib" in count: bad.append("project 'lib' is still declared: Lib is Wiki (#1968)")
 if count.get("pj-wiki-modernsc", 0) + count.get("pj-wiki-projects", 0) == 0: bad.append("Wiki shows nothing: the former Lib repos are lost")
-kt = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3StackFragment.kt", encoding="utf-8").read()
+kt = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3StackFragment.kt"), encoding="utf-8").read()
 if "shownPanels(panels)" not in kt or "dashGroupIds = listOf(g.id)" not in kt: bad.append("the Topology does not draw one card per scoped group: a group id outside the panels' static list would be dropped (the root cause of the empty tabs)")
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
@@ -432,19 +439,19 @@ PY
 }
 append() { printf '%s\n' "$2" >> "$1"; }
 m_kt_project()   { append "$1/$KT/pages/TabFragments.kt" 'val projectsTyped = listOf("Hardtech_CAD", "Capital_PM")'; }
-m_kt_platform()  { append "$1/$KT/pages/InfraPages.kt" 'val platformsTyped = listOf("Google Firebase")'; }
-m_kt_prefix()    { append "$1/$KT/pages/ContainerProjects.kt" 'val folderTyped = "user-fin_"'; }
+m_kt_platform()  { append "$(at "$1/$KT/pages/InfraPages.kt")" 'val platformsTyped = listOf("Google Firebase")'; }
+m_kt_prefix()    { append "$(at "$1/$KT/pages/ContainerProjects.kt")" 'val folderTyped = "user-fin_"'; }
 m_no_switch()    { pyjson "$1/build.json" 'next(p for p in next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"] if p["id"]=="all")["pages"].pop()'; }
 m_agents_back()  { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"agents","label":"Agents","icon":"ic_robot"})'; }
 m_no_agents()    { pyjson "$1/build.json" 'o=next(s for s in d["ui"]["sections"] if s["id"]=="stores"); o["pages"]=[x for x in o["pages"] if x["id"]!="stores_workflows"]'; }
 m_extra_page()   { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="containers")["pages"].append({"id":"ghost","label":"Ghost","icon":"ic_p_c3_stack","pages":[{"id":"ghost_topology","label":"Topology","icon":"ic_p_c3_stack"},{"id":"ghost_table","label":"Table","icon":"ic_link_tile"}]})'; }
 m_platform_gone(){ pyjson "$1/data/fleet_slice.json" 'd["hosting"]=d["hosting"][1:]'; }
-m_lists_ctrs()   { append "$1/$KT/pages/InfraPages.kt" 'val x = slice.serverless'; }
+m_lists_ctrs()   { append "$(at "$1/$KT/pages/InfraPages.kt")" 'val x = slice.serverless'; }
 m_email_json()   { pyjson "$1/build.json" 'd["description"]=d.get("description","")+" mail someone"+"@"+"gmail.com"'; }
-m_email_kt()     { append "$1/$KT/pages/PrivateData.kt" 'val e = "someone'"@"'live.com"'; }
+m_email_kt()     { append "$(at "$1/$KT/pages/PrivateData.kt")" 'val e = "someone'"@"'live.com"'; }
 m_email_data()   { pyjson "$1/data/public_identities.json" 'd["emails"].append({"address":"extra"+"@"+"gmail.com"})'; }
 m_email_other()  { printf '{"x":"diegonmarcos%s"}\n' '@live.com' > "$1/data/zz_other.json"; }
-m_kt_provider()  { append "$1/$KT/pages/InfraPages.kt" 'val providerTyped = listOf("OpenRouter")'; }
+m_kt_provider()  { append "$(at "$1/$KT/pages/InfraPages.kt")" 'val providerTyped = listOf("OpenRouter")'; }
 m_kt_group()     { append "$1/$KT/pages/TabFragments.kt" 'val groupPageTyped = "api_scraper"'; }
 m_api_row_gone() { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); i["groups"]=[g for g in i["groups"] if g["id"]!="apis"]'; }
 m_api_order()    { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); g=i["groups"]; g[1],g[2]=g[2],g[1]'; }
@@ -454,7 +461,7 @@ m_api_field()    { pyjson "$1/data/api_providers.json" 'd["providers"][1]["token
 m_api_nosecret() { pyjson "$1/data/api_providers.json" 'd["providers"][2]["secrets"]=[]'; }
 m_api_page()     { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); i["pages"]=[p for p in i["pages"] if p["id"]!="api_ai"]'; }
 m_secret_json()  { pyjson "$1/build.json" 'd["description"]=d.get("description","")+" key sk-or-v1-"+"0123456789abcdef0123"'; }
-m_secret_kt()    { append "$1/$KT/pages/PrivateData.kt" 'val k = "ghp''_0123456789abcdefghijklmnop"'; }
+m_secret_kt()    { append "$(at "$1/$KT/pages/PrivateData.kt")" 'val k = "ghp''_0123456789abcdefghijklmnop"'; }
 m_secret_bearer() { printf 'Authorization: Bearer %s\n' "abcdefghijklmnopqrstuvwxyz0123" > "$1/data/zz_note.txt"; }
 m_ps_card()      { printf '%s\n' 'x' >/dev/null; python3 - "$1/data/container_projects.json" <<'PY'
 import json, sys
@@ -463,7 +470,7 @@ PY
 }
 m_filters_row()  { sed -i 's/ChipRow("Status")/ChipRow("Light")/' "$1/$KT/pages/RoutesTable.kt"; }
 m_kindbar_back() { append "$1/$KT/pages/RoutesTable.kt" 'fun KindBar() {}'; }
-m_rows_swap()    { sed -i 's/ContainersTags.ROW_FILTERS)/ContainersTags.ROW_ZZZ)/; s/ContainersTags.ROW_CATEGORY)/ContainersTags.ROW_FILTERS)/' "$1/$KT/pages/ContainersPage.kt"; }
+m_rows_swap()    { sed -i 's/ContainersTags.ROW_FILTERS)/ContainersTags.ROW_ZZZ)/; s/ContainersTags.ROW_CATEGORY)/ContainersTags.ROW_FILTERS)/' "$(at "$1/$KT/pages/ContainersPage.kt")"; }
 m_empty_tab()    { python3 - "$1/data/repos_declared.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p)); d["repos"] = [r for r in d["repos"] if r["project"] not in ("pj-wiki-modernsc", "pj-wiki-projects")]; json.dump(d, open(p, "w"))

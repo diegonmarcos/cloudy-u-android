@@ -117,7 +117,7 @@ class Home2182Test {
 
     @Test
     fun `the Docs Home page is libs proj-home's component and nothing is drawn by hand`() {
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").readText()
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").src().readText()
         assertTrue(src.contains("import com.diegonmarcos.cloudlib.projhome.ProjHomeScreen"))
         assertTrue("ProjectsHomeFragment draws ProjectsHomeScreen", Regex("class ProjectsHomeFragment[\\s\\S]{0,400}ProjectsHomeScreen \\{").containsMatchIn(src))
         assertTrue("projectsBody 'home' opens ProjectsHomeFragment", src.contains("\"home\" -> ProjectsHomeFragment()"))
@@ -192,7 +192,7 @@ class Home2182Test {
 
     @Test
     fun `the Home grid source draws each group as one horizontalScroll Row and never wraps`() {
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeGrid.kt").readText()
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeGrid.kt").src().readText()
         assertTrue(src.contains("horizontalScroll(rememberScrollState())"))
         assertTrue(src.contains("HomeGridTags.row(s.id, g.title)"))
         assertTrue("no FlowRow", !src.contains("FlowRow("))

@@ -22,7 +22,7 @@ class StoresNavShapeTest {
         return dir
     }
     private val pagesDir get() = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-    private val factorySources get() = pagesDir.listFiles { f -> (f.name.startsWith("Stores") || f.name == "ShipPages.kt") && f.name.endsWith(".kt") }!!.toList()
+    private val factorySources get() = pagesDir.sources().filter { f -> (f.name.startsWith("Stores") || f.name == "ShipPages.kt") && f.name.endsWith(".kt") }
 
     /** What a hand-rolled tab or view-switch row looks like in a factory source: a Compose or View tab widget, the viewer switch, a local Tab composable, or a list of view ids drawn as chips. */
     private val forbidden = listOf(
@@ -55,7 +55,7 @@ class StoresNavShapeTest {
         assertEquals(groups.flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
         assertEquals(listOf("Open", "All", "Active", "Idle", "History", "Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Deploys", "Drift"), flat.map { it["label"]!!.jsonPrimitive.content })
         assertTrue("no page nests pages: the groups are the rows", flat.all { it["pages"] == null })
-        val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
+        val dispatch = File(pagesDir, "TabFragments.kt").src().readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
         for (leaf in flat.map { it["id"]!!.jsonPrimitive.content }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))
         assertTrue("StoresFragment draws the declared groups", dispatch.contains("override fun section()"))
     }

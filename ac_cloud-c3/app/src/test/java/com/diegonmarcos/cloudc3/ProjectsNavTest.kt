@@ -134,7 +134,7 @@ class ProjectsNavTest {
         val kinds = docs.flatMap { flat(it) }.filter { it.pages.isEmpty() }.map { it.id to ProjectsNav.str(index[it.id], "kind") }
         kinds.forEach { (id, k) -> assertTrue("$id has kind '$k' with no body", k in ProjectsNav.KINDS) }
         assertTrue("mutation: an unknown kind must be red", "nope" !in ProjectsNav.KINDS)
-        val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").readText()
+        val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").src().readText()
         ProjectsNav.KINDS.forEach { k -> assertTrue("ProjectsFragment has no arm for $k", Regex("\"$k\"[^\\n]*->").containsMatchIn(src)) }
     }
 

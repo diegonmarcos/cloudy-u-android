@@ -12,11 +12,13 @@
 #   A6  app/build.gradle bakes the copy (ALERT_CHANNELS_B64) and Declarations decodes it
 # Every check is proven red by its own planted mutation.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 A="$(cd "$(dirname "$0")/.." && pwd)"
 R="$(cd "$A/.." && pwd)"
 
 check() {  # $1 app dir, $2 fleet manifest
 python3 - "$1" "$2" <<'PY'
+from c3src import at
 import json, re, sys, os
 app, fleet_p = sys.argv[1], sys.argv[2]
 bad = []
@@ -46,18 +48,18 @@ if not logs or [p["id"] for p in logs[0].get("pages", [])] != ["obs_logs", "obs_
    or [p["id"] for p in al[0].get("pages", [])] != ["alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"] \
    or [p["id"] for p in [q for q in ops["pages"] if q["id"] == "ops_health"][0].get("pages", [])] != ["ops_health_summary", "ops_health_infra", "ops_health_network", "ops_health_stores", "ops_health_webs", "ops_health_apps", "ops_health_containers", "ops_health_sec", "ops_health_engines", "ops_health_apps_proj", "ops_health_apps_host"]:
     bad.append("A7 Logs is not reduced to Logs, Health is not its five pages, or Alerts is not ONLY the three channel pages (#2152 removed Observability, Alerts, Notify; #2155 Health redesign)")
-tf = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")).read()
-sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt")).read()
+tf = open(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt"))).read()
+sc = open(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt"))).read()
 if not all(re.search(r'^\s*"%s" -> (if \(parentId == HealthBoard\.PARENT\) HealthPageFragment\.newInstance\(HealthBoard\.[A-Z]+\) else )?alertsPage\(leafId\)$' % v, tf, re.M) for v in ("apps", "websites", "infra", "network", "stores")) \
    or not re.search(r'Alerts\.decl\(Declarations\.uiSectionsJson\)\.pages\.firstOrNull \{ it\.id == leafId \}\?\.let \{ AlertsFragment\.newInstance\(it\.section\) \}', tf) \
    or not all(k in sc for k in ("OpsKpiCard(", "OpsBarList(", "OpsPanel(", "KitSearchBar(")) or any(k in sc for k in ("OpsDonut(", "OpsDataTable(")) \
    or re.search(r"Color\(0x|FontFamily\.Monospace", sc):
     bad.append("A5 the Alerts sub-pages are not dispatched to AlertsFragment, or the page does not draw with libs:ops components only")
 g = open(os.path.join(app, "app/build.gradle")).read()
-d = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")).read() + open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt")).read()   # #2207 Declarations asks C3Doc, the Android source decodes the BuildConfig blob
+d = open(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt"))).read() + open(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt"))).read()   # #2207 Declarations asks C3Doc, the Android source decodes the BuildConfig blob
 if 'buildConfigField "String[]", "ALERT_CHANNELS_B64", alertChannelsB64Array' not in g or "BuildConfig.ALERT_CHANNELS_B64" not in d:
     bad.append("A6 the catalogue copy is not baked and decoded")
-feed = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")).read() if os.path.exists(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")) else ""
+feed = open(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt"))).read() if os.path.exists(at(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt"))) else ""
 if feed and (not all(k in feed for k in ("const val BATCH", "fun sinceFor(", "fun backoffS(", "fun retryAfterS(", "notBeforeS", "poll=1&since="))):
     bad.append("A8 the ntfy read is not batched with a cursor, a cache and a Retry-After back-off")
 if [v.get("id") for v in al[0].get("views", [])] != ["channels", "channel", "post"]:
@@ -77,7 +79,7 @@ mutate() {  # name, python edit over the copy at $T/app (+ $T/fleet.json)
   rm -rf "$T/app" && mkdir -p "$T/app/data" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud"
   cp "$A/data/alert_channels.json" "$T/app/data/"; cp "$A/build.json" "$A/app/build.gradle" "$T/app/" 2>/dev/null
   mkdir -p "$T/app/app" && cp "$A/app/build.gradle" "$T/app/app/build.gradle"
-  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"; cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud/"
+  cp "$(at "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"; cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud/"
   cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
   cp "$R/aa_cloud-superapp/data/constellation-fleet.json" "$T/fleet.json"
   python3 - "$T" <<PY

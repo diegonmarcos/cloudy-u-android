@@ -15,6 +15,9 @@ Own-source only: python3.
 import copy, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+from c3src import at, walk as c3walk  # noqa: E402  #2216 sources live in src/main or src/commonMain
 APP = os.path.dirname(HERE)
 KT = os.path.join(APP, "app", "src", "main", "java", "com", "diegonmarcos", "cloudc3", "pages")
 
@@ -25,7 +28,7 @@ def load(p):
 
 
 def text(p):
-    with open(p, encoding="utf-8") as f:
+    with open(at(p), encoding="utf-8") as f:
         return f.read()
 
 

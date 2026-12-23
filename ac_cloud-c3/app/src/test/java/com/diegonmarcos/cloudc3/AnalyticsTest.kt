@@ -179,8 +179,8 @@ class AnalyticsTest {
 
     @Test
     fun `no token or secret is written in the app or the declaration`() {
-        val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/Analytics.kt").readText() +
-            File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsScreens.kt").readText() + opsMaps["analytics"].toString()
+        val src = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/Analytics.kt").src().readText() +
+            File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsScreens.kt").src().readText() + opsMaps["analytics"].toString()
         listOf(Regex("token_auth=[A-Za-z0-9]"), Regex("Bearer [A-Za-z0-9]{12,}"), Regex("[0-9a-f]{32}")).forEach { assertFalse("$it found", it.containsMatchIn(src)) }
         assertFalse("no host literal: the route is data/routes.json", src.contains("10.0.0.") || src.contains(".mesh.diegonmarcos.com:"))
     }

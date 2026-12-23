@@ -15,7 +15,7 @@ class AnalyticsStyleGuardTest {
     private val files by lazy {
         listOf("app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsScreens.kt", "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsConsole.kt",
             "../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsCharts.kt",
-            "../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTable.kt").map { File(module(), it) }
+            "../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTable.kt").map { File(module(), it).src() }
     }
 
     private val rules = listOf(

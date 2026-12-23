@@ -9,6 +9,7 @@
 #   H6  a missing token is never a blind state: OpsClient names the mesh error, not NO_TOKEN
 # Every check is proven red by its own planted mutation.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 A="$(cd "$(dirname "$0")/.." && pwd)"
 P=app/src/main/java/com/diegonmarcos/cloudc3
 
@@ -74,8 +75,8 @@ fails=0
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 stage() {
   rm -rf "$T/r" "$T/pages" && mkdir -p "$T/r" "$T/pages" && cp "$A/build.json" "$T/r/" \
-    && cp "$A/$P/pages/TabFragments.kt" "$A/$P/pages/HealthBoard.kt" "$A/$P/pages/HealthStore.kt" "$A/$P/pages/HealthPages.kt" "$A/$P/cloud/OpsClient.kt" "$T/r/" \
-    && for f in "$A/$P/pages/"Health*.kt "$A/$P/pages/"Xray*.kt "$A/$P/pages/"Engines*.kt "$A/$P/pages/"Probes*.kt; do [ -e "$f" ] && : > "$T/pages/$(basename "$f")"; done; true
+    && cp "$A/$P/pages/TabFragments.kt" "$(at "$A/$P/pages/HealthBoard.kt")" "$A/$P/pages/HealthStore.kt" "$A/$P/pages/HealthPages.kt" "$A/$P/cloud/OpsClient.kt" "$T/r/" \
+    && for f in "$A/"{$P,app/src/commonMain/kotlin/com/diegonmarcos/cloudc3}/pages/{Health,Xray,Engines,Probes}*.kt; do [ -e "$f" ] && : > "$T/pages/$(basename "$f")"; done; true
 }
 stage
 if check "$T/r" "$T/pages"; then echo "  PASS  H1-H6 health: five declared pages, dispatch, aliases, declared sources read by the model, deleted sources gone, no token blindness"; else fails=$((fails+1)); fi

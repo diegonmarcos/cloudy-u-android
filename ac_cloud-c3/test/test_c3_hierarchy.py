@@ -8,6 +8,9 @@ import json, os, re, subprocess, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, "..")
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+from c3src import at, walk as c3walk  # noqa: E402  #2216 sources live in src/main or src/commonMain
 D = os.path.join(APP, "data")
 def J(p):
     with open(p, encoding="utf-8") as f:
@@ -110,7 +113,7 @@ class Hierarchy(unittest.TestCase):
     def test_every_new_category_has_a_fragment_arm_and_a_catalog_map(self):
         mp = J(os.path.join(D, "c3_hierarchy_map.json"))
         ops = J(os.path.join(D, "ops_maps.json"))["maps"]
-        with open(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt"), encoding="utf-8") as f:
+        with open(at(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")), encoding="utf-8") as f:
             tabs = f.read()
         for path in mp["catalog_pages"]:
             leaf = path.split("/")[-1]
@@ -120,11 +123,11 @@ class Hierarchy(unittest.TestCase):
             self.assertIsNotNone(m, path)
             if m.group(1).startswith("XrayFragment"):
                 # #1955 C Tests is X-ray C3: its Suites tab must still be this hier_ catalog map
-                with open(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/XrayModel.kt"), encoding="utf-8") as f:
+                with open(at(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/XrayModel.kt")), encoding="utf-8") as f:
                     self.assertRegex(f.read(), r'SUITES_MAP = "hier_[a-z_]*%s"' % re.escape(leaf), path)
             if m.group(1).startswith(("NetViewerFragment", "SubTabsFragment")):
                 # #1955 A, #2012 a Network page (or an in-page section of a merged one) behind the Table|Graph switch: its Table mode must still be the hier_ catalog map
-                with open(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/NetViewerFragment.kt"), encoding="utf-8") as f:
+                with open(at(os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudc3/pages/NetViewerFragment.kt")), encoding="utf-8") as f:
                     self.assertRegex(f.read(), r'"%s" -> "hier_' % re.escape(leaf), path)
 
 

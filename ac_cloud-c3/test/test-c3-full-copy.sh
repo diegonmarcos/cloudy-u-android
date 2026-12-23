@@ -30,6 +30,7 @@
 #
 # OWN-SOURCE ONLY. python3 and grep.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 APP="$ROOT/ac_cloud-c3"
@@ -120,12 +121,13 @@ PYTHON
 # t2 <app dir> : every declared kind and feed source has a renderer arm
 t2() {
     python3 - "$1" <<'PYTHON'
+from c3src import at
 import json, re, sys
 app = sys.argv[1]
 ui = json.load(open(app + "/build.json", encoding="utf-8"))["ui"]
 c3 = ui.get("carried_c3") or {}
 panels = (c3.get("stack_observability") or []) + (c3.get("stack_topology") or []) + (c3.get("stack_infra") or [])
-src = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3StackFragment.kt",
+src = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3StackFragment.kt"),
            encoding="utf-8").read()
 code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
 code = re.sub(r"//[^\n]*", "", code)
@@ -150,6 +152,7 @@ PYTHON
 # t3 <app dir> : the copy manifest — every enumerated artifact has its counterpart
 t3() {
     python3 - "$1" <<'PYTHON'
+from c3src import at
 import os, re, sys
 app = sys.argv[1]
 K = "app/src/main/java/com/diegonmarcos/cloudc3"
@@ -191,7 +194,7 @@ for d in drawables:
     manifest.append(("res/drawable/%s.xml" % d, R + "/drawable/%s.xml" % d, "<"))
 bad = []
 for src, dst, needle in manifest:
-    p = os.path.join(app, dst)
+    p = at(os.path.join(app, dst))
     if not os.path.isfile(p):
         bad.append("LOST: %s has no counterpart %s" % (src, dst))
         continue
@@ -253,12 +256,13 @@ PYTHON
 # t5 <app dir> : every stack tile target resolves — no unclassified dead tap
 t5() {
     python3 - "$1" <<'PYTHON'
+from c3src import at
 import json, re, sys
 app = sys.argv[1]
 ui = json.load(open(app + "/build.json", encoding="utf-8"))["ui"]
 c3 = ui.get("carried_c3") or {}
 bad = []
-main = open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt", encoding="utf-8").read()
+main = open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt"), encoding="utf-8").read()
 main_code = re.sub(r"/\*.*?\*/", "", main, flags=re.S)
 main_code = re.sub(r"//[^\n]*", "", main_code)
 dispatched_pages = {lit for grp in re.findall(r'((?:"[a-z0-9_]+/[a-z0-9_-]+"\s*,\s*)*"[a-z0-9_]+/[a-z0-9_-]+")\s*->', main_code)

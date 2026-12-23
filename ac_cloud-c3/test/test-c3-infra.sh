@@ -25,6 +25,7 @@
 #
 # OWN-SOURCE ONLY. python3.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REL="app/src/main/java/com/diegonmarcos/cloudc3"
@@ -32,12 +33,13 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - a verdict from a missing tool is not a verdict"; exit 1; }
-for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$REL/pages/InfraPages.kt" "$REL/pages/InfraSections.kt" "$REL/pages/FleetModel.kt" app/build.gradle; do
+for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$(at "$REL/pages/InfraPages.kt")" "$(at "$REL/pages/InfraSections.kt")" "$(at "$REL/pages/FleetModel.kt")" app/build.gradle; do
     [ -f "$APP/$f" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
 done
 
 # t1 <app dir> : declaration == dispatch == screens
 t1() { python3 - "$1" <<'PY'
+from c3src import at, walk as c3walk
 import json, re, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
@@ -47,9 +49,9 @@ bad = []
 infra = next((s for s in ui["sections"] if s["id"] == "infra"), None)
 api_pages = {g["page"] for g in json.load(open(app + "/data/api_providers.json", encoding="utf-8")).get("groups") or []}   # #1471 the APIs row's pages are declared by data/api_providers.json groups, dispatched by data
 declared = [p["id"] for p in (infra or {}).get("pages") or [] if p["id"] not in api_pages]
-pages_kt = open(rel + "/pages/InfraPages.kt", encoding="utf-8").read()
+pages_kt = open(at(rel + "/pages/InfraPages.kt"), encoding="utf-8").read()
 code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", pages_kt, flags=re.S))
-sec_kt = open(rel + "/pages/InfraSections.kt", encoding="utf-8").read()   # #2207 the ids moved to the wasm-shared file
+sec_kt = open(at(rel + "/pages/InfraSections.kt"), encoding="utf-8").read()   # #2207 the ids moved to the wasm-shared file
 sec = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", sec_kt, flags=re.S))
 consts = dict(re.findall(r'const val (\w+) = "([a-z_]+)"', sec[sec.index("object InfraSections"):sec.index("object InfraTags")]))
 all_m = re.search(r"val ALL = listOf\(([^)]*)\)", sec)
@@ -60,7 +62,7 @@ if declared + ["projects"] != all_ids:
 projects = next((s for s in ui["sections"] if s["id"] == "projects"), {})
 if not any(p.get("kind") == "projects_table" for p in projects.get("pages") or []):
     bad.append("no Projects page draws the projects table (kind projects_table)")
-if '"projects_table" -> InfraSectionFragment.newInstance(InfraSections.PROJECTS)' not in open(rel + "/pages/ProjectsPages.kt", encoding="utf-8").read():
+if '"projects_table" -> InfraSectionFragment.newInstance(InfraSections.PROJECTS)' not in open(at(rel + "/pages/ProjectsPages.kt"), encoding="utf-8").read():
     bad.append("projectsBody does not resolve projects_table to InfraSectionFragment")
 screen = code[code.index("fun InfraSectionScreen"):]
 screen = screen[:screen.index("\n}\n")]
@@ -73,12 +75,12 @@ for dead in ("stack", "dbs", "apis", "api", "mcp", "databases"):
 if "stack_infra" in (ui.get("carried_c3") or {}): bad.append("ui.carried_c3.stack_infra is back")
 gradle = open(app + "/app/build.gradle", encoding="utf-8").read()
 if "stack_infra" in gradle or "UI_STACK_INFRA_B64" in gradle: bad.append("app/build.gradle still bakes stack_infra")
-for dirpath, _d, files in __import__("os").walk(rel):
+for dirpath, _d, files in c3walk(rel):
     for f in files:
         if f.endswith(".kt"):
             t = open(dirpath + "/" + f, encoding="utf-8").read()
             if "STACK_INFRA" in t or "stackInfra" in t: bad.append("%s still names STACK_INFRA / stackInfra" % f)
-tabs = open(rel + "/pages/TabFragments.kt", encoding="utf-8").read()
+tabs = open(at(rel + "/pages/TabFragments.kt"), encoding="utf-8").read()
 for name, pid in consts.items():
     if name != "PROJECTS" and '"%s" -> InfraSectionFragment.newInstance(InfraSections.%s)' % (pid, name) not in tabs:
         bad.append("InfraFragment does not resolve page %r to InfraSectionFragment" % pid)
@@ -91,6 +93,7 @@ PY
 
 # t2 <app dir> : no DB container under Infra
 t2() { python3 - "$1" <<'PY'
+from c3src import at, files as c3files
 import json, os, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
@@ -112,8 +115,9 @@ if set(sl["storage"]) != {"buckets", "backends"}: bad.append("fleet_slice.storag
 bj = json.load(open(app + "/build.json", encoding="utf-8"))
 infra_decl = json.dumps(next(s for s in bj["ui"]["sections"] if s["id"] == "infra"))
 srcs = {"fleet_slice.json": slice_text, "build.json[infra]": infra_decl}
-for f in os.listdir(rel + "/pages"):
-    if f.startswith(("Infra", "FleetModel", "FleetLive", "FleetFixtures")): srcs["pages/" + f] = open(rel + "/pages/" + f, encoding="utf-8").read()
+for p in c3files(rel + "/pages"):
+    f = os.path.basename(p)
+    if f.startswith(("Infra", "FleetModel", "FleetLive", "FleetFixtures")): srcs["pages/" + f] = open(p, encoding="utf-8").read()
 for where, text in srcs.items():
     for n in sorted(dbs):
         if n in text: bad.append("DB container %r appears in %s" % (n, where))
@@ -126,6 +130,7 @@ PY
 
 # t3 <app dir> : no second literal copy of the fleet
 t3() { python3 - "$1" <<'PY'
+from c3src import at, files as c3files
 import json, os, re, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
@@ -147,10 +152,10 @@ facts = {f for f in facts if len(f) >= 4 and f != "TBD"}
 if len(facts) < 20: print("    only %d facts read from the slice - the guard would be hollow" % len(facts)); sys.exit(1)
 bad = []
 hand = [app + "/data/gen_fleet_slice.py", app + "/test/test-c3-infra.sh",
-        app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt"]
+        at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt")]
 for sub in (rel + "/pages", app + "/app/src/test/java/com/diegonmarcos/cloudc3"):
     if os.path.isdir(sub):
-        hand += [sub + "/" + f for f in os.listdir(sub) if f.startswith(("Infra", "FleetModel", "FleetLive", "FleetFixtures"))]
+        hand += [p for p in c3files(sub) if os.path.basename(p).startswith(("Infra", "FleetModel", "FleetLive", "FleetFixtures"))]
 texts = {p: open(p, encoding="utf-8").read() for p in hand if os.path.isfile(p)}
 bj = json.load(open(app + "/build.json", encoding="utf-8"))
 texts["build.json[ui.sections.infra]"] = json.dumps(next(s for s in bj["ui"]["sections"] if s["id"] == "infra"))
@@ -187,6 +192,7 @@ PY
 
 # t4 <app dir> : baked and complete; the generator carries no fact
 t4() { python3 - "$1" <<'PY'
+from c3src import at
 import json, re, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
@@ -194,7 +200,7 @@ bad = []
 gradle = open(app + "/app/build.gradle", encoding="utf-8").read()
 if not re.search(r'buildConfigField\s+"String\[\]",\s*"FLEET_SLICE_B64"', gradle): bad.append("app/build.gradle never bakes FLEET_SLICE_B64 - the five pages would decode an empty slice (#276)")
 if "fleet_slice.json" not in gradle: bad.append("app/build.gradle does not read data/fleet_slice.json")
-if "BuildConfig.FLEET_SLICE_B64" not in open(rel + "/cloud/PlatformDataSource.kt", encoding="utf-8").read() or "C3Doc.FLEET_SLICE" not in open(rel + "/Declarations.kt", encoding="utf-8").read(): bad.append("Declarations.fleet does not decode BuildConfig.FLEET_SLICE_B64")
+if "BuildConfig.FLEET_SLICE_B64" not in open(at(rel + "/cloud/PlatformDataSource.kt"), encoding="utf-8").read() or "C3Doc.FLEET_SLICE" not in open(at(rel + "/Declarations.kt"), encoding="utf-8").read(): bad.append("Declarations.fleet does not decode BuildConfig.FLEET_SLICE_B64")
 sl = json.load(open(app + "/data/fleet_slice.json", encoding="utf-8"))
 if sl.get("_meta", {}).get("generated_by") != "data/gen_fleet_slice.py": bad.append("fleet_slice.json does not name its generator")
 for k in ("providers", "vms", "serverless", "electronics", "domains"):
@@ -222,11 +228,12 @@ PY
 
 # t5 <app dir> : the live half rides the existing client
 t5() { python3 - "$1" <<'PY'
+from c3src import at
 import json, re, sys
 app = sys.argv[1]
 rel = app + "/app/src/main/java/com/diegonmarcos/cloudc3"
 bad = []
-live = open(rel + "/pages/FleetLive.kt", encoding="utf-8").read() + open(rel + "/pages/ApiFleetLive.kt", encoding="utf-8").read()   # #2207 the Android source moved to its own file
+live = open(at(rel + "/pages/FleetLive.kt"), encoding="utf-8").read() + open(at(rel + "/pages/ApiFleetLive.kt"), encoding="utf-8").read()   # #2207 the Android source moved to its own file
 code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", live, flags=re.S))
 if "OpsClient.get(" not in code: bad.append("FleetLive does not go through OpsClient.get (same base URL, bearer and named failures as every C3 call)")
 for banned in ("HttpURLConnection", "URL(", "okhttp", "Retrofit"):
@@ -280,7 +287,7 @@ PY
 KT="app/src/main/java/com/diegonmarcos/cloudc3"
 m_api_page()      { pyjson "$1/build.json" 'next(s for s in d["ui"]["sections"] if s["id"]=="infra")["pages"].append({"id":"apis","label":"API","icon":"ic_code"})'; }
 m_stack_back()    { pyjson "$1/build.json" 'd["ui"]["carried_c3"]["stack_infra"]=[{"kind":"tile_row"}]'; }
-m_arm_dropped()   { python3 - "$1/$KT/pages/InfraPages.kt" <<'PY'
+m_arm_dropped()   { python3 - "$(at "$1/$KT/pages/InfraPages.kt")" <<'PY'
 import sys
 p = sys.argv[1]; s = open(p).read()
 assert "InfraSections.DOMAINS -> DomainsScreen(slice, live, today)\n" in s
@@ -299,18 +306,20 @@ PY
 }
 m_dbs_group()     { pyjson "$1/data/containers_declared.json" 'd["groups"].append({"id":"dbs","label":"DBs","categories":[]})'; }
 m_db_in_kotlin()  { python3 - "$1" <<'PY'
+from c3src import at
 import json, sys
 app = sys.argv[1]
 cs = json.load(open(app + "/data/containers_declared.json"))
 db = [c["name"] for c in cs["containers"] if c["category"].startswith("Ops-dBs")][0]
-open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt", "a").write('\n// ' + db + '\n')
+open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt"), "a").write('\n// ' + db + '\n')
 PY
 }
 m_ip_in_kotlin()  { python3 - "$1" <<'PY'
+from c3src import at
 import json, sys
 app = sys.argv[1]
 ip = next(v["wg_ip"] for v in json.load(open(app + "/data/fleet_slice.json"))["vms"] if v.get("wg_ip"))
-open(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt", "a").write('\nval typedIp = "' + ip + '"\n')
+open(at(app + "/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt"), "a").write('\nval typedIp = "' + ip + '"\n')
 PY
 }
 m_vm_in_json()    { python3 - "$1" <<'PY'
@@ -330,7 +339,7 @@ open(p, "w").write(re.sub(r'[^\n]*buildConfigField "String\[\]", "FLEET_SLICE_B6
 PY
 }
 m_no_dmarc()      { pyjson "$1/data/fleet_slice.json" 'd["domains"][0]["records"]=[r for r in d["domains"][0]["records"] if r["group"]!="DMARC"]'; }
-m_own_http()      { printf '\nval c = java.net.HttpURLConnection::class\n' >> "$1/$KT/pages/FleetLive.kt"; }
+m_own_http()      { printf '\nval c = java.net.HttpURLConnection::class\n' >> "$(at "$1/$KT/pages/FleetLive.kt")"; }
 m_gen_ip()        { python3 - "$1" <<'PY'
 import json, sys
 app = sys.argv[1]

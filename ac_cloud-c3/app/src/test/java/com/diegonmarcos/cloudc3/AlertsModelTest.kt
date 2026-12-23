@@ -70,7 +70,7 @@ class AlertsModelTest {
         assertTrue(Alerts.COLUMNS.none { it in Alerts.UPTIME_WORDS } && Alerts.ROW_FIELDS.none { it in Alerts.UPTIME_WORDS })
         val fields = Alerts.Channel::class.java.declaredFields.map { it.name.lowercase() }
         for (w in listOf("status", "latency", "http", "tls", "crash", "probe")) assertTrue("Channel still carries $w", fields.none { it.contains(w) })
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt").readText().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt").src().readText().replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//[^\n]*"), "")
         for (w in listOf("OpsDonut", "OpsDataTable", "latency", "tls", "Crashes", "alerts_col_", "alerts_kpi_down", "alerts_split")) assertTrue("AlertsScreens still draws $w", !src.contains(w))
         val strings = File(dir, "app/src/main/res/values/strings.xml").readText()
         for (w in listOf("alerts_col_status", "alerts_col_latency", "alerts_col_http", "alerts_col_tls", "alerts_col_crashes", "alerts_split", "alerts_kpi_down", "alerts_kpi_unknown"))

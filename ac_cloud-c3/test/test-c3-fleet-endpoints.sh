@@ -14,6 +14,7 @@
 #   M  a mutation of each turns the check red.
 # OWN-SOURCE ONLY. python3.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$(cd "$APP/.." && pwd)"
 FAILURES=0
@@ -23,6 +24,8 @@ command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - unrun, not 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 cat > "$WORK/check.py" <<'PY'
+import os, sys; sys.dont_write_bytecode = True; sys.path.insert(0, os.environ["C3SRC"])  # python -I
+from c3src import at
 import json, re, subprocess, sys
 root = sys.argv[1]
 c3, web, acc = root + "/ac_cloud-c3", root + "/ac_cloud-c3-webserver", root + "/aa_cloud-superapp/data/fleet-endpoints.json"
@@ -75,8 +78,8 @@ else:
     if grp["page"] not in [p["id"] for p in infra["pages"]]: bad.append("F3 build.json declares no page %s" % grp["page"])
     if grp["page"] not in next(g for g in infra["groups"] if g["id"] == "apis")["pages"]: bad.append("F3 the APIs row does not list %s" % grp["page"])
 kdir = c3 + "/app/src/main/java/com/diegonmarcos/cloudc3/"
-ip = open(kdir + "pages/InfraPages.kt", encoding="utf-8").read()
-fk = open(kdir + "pages/FleetEndpoints.kt", encoding="utf-8").read()
+ip = open(at(kdir + "pages/InfraPages.kt"), encoding="utf-8").read()
+fk = open(at(kdir + "pages/FleetEndpoints.kt"), encoding="utf-8").read()
 if "if (it.id == fleet.group) C3ApiScreen(section, it, fleet," not in ip or "Declarations.fleetEndpoints" not in ip:
     bad.append("F3 InfraPages.kt does not draw the fleet group through C3ApiScreen")
 if "FleetEndpoints.lines(s), links = FleetEndpoints.links(s)" not in ip or "listOf(s.kind, s.policy)" not in ip:
@@ -114,7 +117,7 @@ fi
 FILES="ac_cloud-c3/data/api_providers.json ac_cloud-c3/data/gen_fleet_endpoints.py ac_cloud-c3/build.json ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt aa_cloud-superapp/data/fleet-endpoints.json ac_cloud-c3-webserver/build.json ac_cloud-c3-webserver/server/src/apis.rs ac_cloud-c3-webserver/server/src/app.rs ac_cloud-c3-webserver/server/src/sub.rs ac_cloud-c3-webserver/server/src/meshlogs.rs"
 mutate() { # title file from to
   local title="$1" file="$2" from="$3" to="$4" d="$WORK/m$RANDOM" f
-  for f in $FILES; do mkdir -p "$d/$(dirname "$f")"; cp "$ROOT/$f" "$d/$f"; done
+  for f in $FILES; do mkdir -p "$d/$(dirname "$f")"; cp "$(at "$ROOT/$f")" "$d/$f"; done
   python3 -I - "$d/$file" "$from" "$to" <<'PY' || { fail "M: '$title' did not apply"; return; }
 import sys
 p, a, b = sys.argv[1:4]

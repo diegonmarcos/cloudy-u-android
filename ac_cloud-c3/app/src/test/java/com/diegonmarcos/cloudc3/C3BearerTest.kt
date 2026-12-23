@@ -32,7 +32,7 @@ class C3BearerTest {
         var dir = File("").absoluteFile
         while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
         assertTrue("perms.grants names fleet.bearer", File(dir, "build.json").readText().contains("\"grants\": [\"cred.*\", \"fleet.bearer\"]"))
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Bearer.kt").readText()
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Bearer.kt").src().readText()
         assertTrue(src.contains("GrantRetry.ensureBundle(ctx, GRANT)") && src.contains("const val GRANT = \"fleet.bearer\""))
     }
 }

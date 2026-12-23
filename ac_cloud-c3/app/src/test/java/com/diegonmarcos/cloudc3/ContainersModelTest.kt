@@ -42,8 +42,8 @@ class ContainersModelTest {
         assertEquals("both views list the same containers", dashNames.sorted(), tableNames.sorted())
         assertEquals("the live accessor serves the same document plus the declared repos", (dashNames + com.diegonmarcos.cloudc3.Declarations.containerProjects.repos.map { it.name }).sorted(), Stacks.cloudServices().groups.flatMap { g -> g.subgroups.flatMap { s -> s.containers.map { it.name } } }.sorted())
         // neither view may keep a second, older list
-        val stacks = moduleFile("app/src/main/java/com/diegonmarcos/cloudc3/cloud/Stacks.kt").readText()
-        val table = moduleFile("app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTable.kt").readText()
+        val stacks = moduleFile("app/src/main/java/com/diegonmarcos/cloudc3/cloud/Stacks.kt").src().readText()
+        val table = moduleFile("app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTable.kt").src().readText()
         assertTrue("Topology must not read the old snapshot", !stacks.contains("BuildConfig.CLOUD_SERVICES_B64"))
         assertTrue("the Table must not read the old routes list", !table.contains("Declarations.routes"))
         assertTrue("Topology reads ContainersSource", stacks.contains("ContainersSource.current()"))

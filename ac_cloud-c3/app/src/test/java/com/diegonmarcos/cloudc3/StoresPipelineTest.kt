@@ -103,7 +103,7 @@ class StoresPipelineTest {
 
     @Test fun `the factory floor is deleted and every page id of every earlier layout still has a place`() {
         val pages = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-        for (gone in listOf("StoresFactory.kt", "StoresFactoryScreen.kt")) assertFalse("$gone is deleted", File(pages, gone).exists())
+        for (gone in listOf("StoresFactory.kt", "StoresFactoryScreen.kt")) assertFalse("$gone is deleted", File(pages, gone).src().exists())
         val bj = File(appDir(), "build.json").readText()
         val aliases = com.diegonmarcos.cloudc3.Declarations.parseAliases(kotlinx.serialization.json.Json.parseToJsonElement(bj).let { (it as kotlinx.serialization.json.JsonObject)["ui"] as kotlinx.serialization.json.JsonObject }["aliases"].toString())
         val declared = Regex("\"id\":\\s*\"(stores_[a-z_]+)\"").findAll(bj.substringAfter("\"id\": \"stores\",").substringBefore("\"id\": \"ops\",")).map { it.groupValues[1] }.toSet()

@@ -25,7 +25,7 @@ class ObsvNavShapeTest {
         return dir
     }
     private val pagesDir get() = File(appDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-    private val sources get() = listOf("HealthPages.kt", "HealthBoard.kt", "HealthStore.kt", "Alerts.kt", "AlertsScreens.kt").map { File(pagesDir, it) }
+    private val sources get() = listOf("HealthPages.kt", "HealthBoard.kt", "HealthStore.kt", "Alerts.kt", "AlertsScreens.kt").map { File(pagesDir, it).src() }
 
     private val forbidden = listOf(
         "TabRow" to Regex("""\b(Scrollable|Primary|Secondary)?TabRow\b"""), "TabLayout" to Regex("""\bTabLayout\b"""), "ViewerSwitch" to Regex("""\bViewerSwitch\("""),
@@ -58,7 +58,7 @@ class ObsvNavShapeTest {
         // #2248 only Infra and Network have second-row views, exactly these; nothing else nests
         assertEquals(mapOf("ops_health_infra" to listOf("overview", "host", "consumers", "profiler").map { "ops_health_infra_$it" }, "ops_health_network" to listOf("topology", "paths", "layers", "profiler").map { "ops_health_network_$it" }),
             kids(health).filter { kids(it).isNotEmpty() }.associate { it["id"]!!.jsonPrimitive.content to ids(it) })
-        val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
+        val dispatch = File(pagesDir, "TabFragments.kt").src().readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
         for (v in HealthBoard.PAGES) assertTrue("Health > $v is dispatched to the Health page", Regex("\"$v\" -> .*HealthPageFragment\\.newInstance\\(HealthBoard\\.${v.uppercase()}\\)").containsMatchIn(dispatch))
     }
 
@@ -81,18 +81,18 @@ class ObsvNavShapeTest {
         val alerts = kids(ops()).first { it["id"]!!.jsonPrimitive.content == "alerts" }
         assertEquals(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv"), ids(alerts))
         assertEquals(listOf("channels", "channel", "post"), (alerts["views"] as JsonArray).map { it.jsonObject["id"]!!.jsonPrimitive.content })
-        val src = blank(File(pagesDir, "AlertsScreens.kt").readText())
+        val src = blank(File(pagesDir, "AlertsScreens.kt").src().readText())
         assertTrue("the detail views go Back through the activity back handling", src.contains("BackHandler") && src.contains("AlertsView.channel(") && src.contains("AlertsView.post("))
         assertEquals(emptyList<String>(), offenders(src))
         assertTrue("no chip or segmented row", !Regex("""\b(Chip|FilterChip|AssistChip|InputChip|SuggestionChip|SegmentedButton|SingleChoiceSegmentedButtonRow)\(""").containsMatchIn(src))
-        val dispatch = File(pagesDir, "TabFragments.kt").readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
+        val dispatch = File(pagesDir, "TabFragments.kt").src().readText().substringAfter("class OpsFragment").substringBefore("\n}\n")
         // #2155 Health > Infra shares the view name with Channels Infra: that arm picks by parent and still ends in alertsPage(leafId)
         for (v in listOf("apps", "websites", "infra", "network", "stores", "obsv")) assertTrue("Channels $v is dispatched", Regex("\"$v\" -> (if \\(parentId == HealthBoard\\.PARENT\\) \\S+ else )?alertsPage\\(leafId\\)(   //[^\n]*)?\n").containsMatchIn(dispatch))
     }
 
     @Test
     fun `mutation - a chip row of views planted in the Alerts reader is caught`() {
-        val real = File(pagesDir, "AlertsScreens.kt").readText()
+        val real = File(pagesDir, "AlertsScreens.kt").src().readText()
         assertEquals(emptyList<String>(), offenders(real))
         assertEquals(listOf("view chips"), offenders(real + "\nval c = { views.forEach { v -> Chip(v) {} } }"))
         assertEquals(listOf("TabRow"), offenders(real + "\nval x = { TabRow(selectedTabIndex = 0) {} }"))
@@ -100,7 +100,7 @@ class ObsvNavShapeTest {
 
     @Test
     fun `mutation - a tab row, a view switch, a local Tab, a state-held tab or a row of view chips planted in a Health source is caught`() {
-        val real = File(pagesDir, "HealthPages.kt").readText()
+        val real = File(pagesDir, "HealthPages.kt").src().readText()
         assertEquals(emptyList<String>(), offenders(real))
         assertEquals(listOf("TabRow"), offenders(real + "\nval x = { TabRow(selectedTabIndex = 0) {} }"))
         assertEquals(listOf("TabLayout"), offenders(real + "\nval t = TabLayout(ctx)"))

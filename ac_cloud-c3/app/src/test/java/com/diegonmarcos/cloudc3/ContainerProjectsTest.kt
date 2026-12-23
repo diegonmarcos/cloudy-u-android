@@ -279,7 +279,7 @@ class ContainerProjectsTest {
 
     @Test
     fun `hubs get no GHCR cgc-db row, every registry repo does`() {
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchRegistriesAndroid.kt").readText()
+        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/OrchRegistriesAndroid.kt").src().readText()
         assertTrue(src.contains("repos.filter { it.role == \"repo\" }.map { it.name })"))
     }
 

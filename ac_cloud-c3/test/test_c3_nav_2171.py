@@ -13,6 +13,9 @@ N6 DISCOVERY GUARD: every map/topology component of the app (fragments and publi
 import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
+sys.path.insert(0, HERE)
+from c3src import at, walk as c3walk  # noqa: E402  #2216 sources live in src/main or src/commonMain
 KT = "app/src/main/java/com/diegonmarcos/cloudc3/"
 
 TOPO_ROWS = [
@@ -73,7 +76,7 @@ def apps_pages(sec):
 
 
 def source(app, f):
-    with open(os.path.join(app, KT, f), encoding="utf-8") as fh:
+    with open(at(os.path.join(app, KT, f)), encoding="utf-8") as fh:
         return fh.read()
 
 
@@ -274,7 +277,7 @@ def check(app):
     try:
         pp = strip_comments(source(app, "pages/ProjectsPages.kt"))
         tfs = strip_comments(source(app, "pages/TabFragments.kt"))
-        ma = strip_comments(open(os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudc3", "MainActivity.kt"), encoding="utf-8").read())
+        ma = strip_comments(open(at(os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudc3", "MainActivity.kt")), encoding="utf-8").read())
     except OSError:
         return bad + ["N8 ProjectsPages.kt, TabFragments.kt or MainActivity.kt is missing"]
     m = re.search(r"class AppsFragment : PagedFragment\(\) \{.*?\n\}\n", pp, re.S)
@@ -305,7 +308,7 @@ def check(app):
             bad.append("N6 Topology page %s resolves to no component in TopologyPages.kt" % pid)
     discovered = {}
     root = os.path.join(app, KT)
-    for dp, _d, files in os.walk(root):
+    for dp, _d, files in c3walk(root):
         for f in sorted(files):
             if not f.endswith(".kt"):
                 continue
@@ -325,7 +328,7 @@ def check(app):
             continue
         if n in VIA:
             via = VIA[n]
-            m = re.search(r"fun %s\(.*?\n\}" % via, "\n".join(strip_comments(open(os.path.join(dp, ff), encoding="utf-8").read()) for dp, _d, fs in os.walk(root) for ff in fs if ff.endswith(".kt")), re.S)
+            m = re.search(r"fun %s\(.*?\n\}" % via, "\n".join(strip_comments(open(os.path.join(dp, ff), encoding="utf-8").read()) for dp, _d, fs in c3walk(root) for ff in fs if ff.endswith(".kt")), re.S)
             if via in tpk_code and m and re.search(r"\b%s\b" % n, m.group(0)):
                 continue
             bad.append("N6 %s (%s) is reached through %s, which TopologyPages.kt does not call or which does not hold it" % (n, f, via))

@@ -102,11 +102,11 @@ class ContainersTwoRowsFilterTest {
         hostPages.forEach { h -> assertEquals(h, ContainersNav.scope(decl, allId, "", h)) }
         assertEquals(names(null), names(vm + decl.vm.all))
         // the toggle is gone, the filter rows and the chrome rows stay
-        val page = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersPage.kt").readText()
+        val page = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/ContainersPage.kt").src().readText()
         assertFalse("the Projects | VM toggle is gone", page.contains("ROW_MODE") || page.contains("selectedMode"))
         listOf("Status", "VM", "Type").forEach { assertTrue("Topology filter row $it", page.contains("ChipRow(\"$it\")")) }
         listOf("ROW_CATEGORY", "ROW_PROJECT", "ROW_VIEW", "ROW_FILTERS").forEach { assertTrue(it, page.contains("ContainersTags.$it")) }
-        val table = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTable.kt").readText()
+        val table = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/RoutesTable.kt").src().readText()
         listOf("Status", "Auth", "VM", "Project", "Type").forEach { assertTrue("Table filter row $it", table.contains("ChipRow(\"$it\"")) }
     }
 }

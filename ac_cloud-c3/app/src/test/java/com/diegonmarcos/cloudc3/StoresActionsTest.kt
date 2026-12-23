@@ -123,7 +123,7 @@ class StoresActionsTest {
     private fun source(name: String): String {
         var dir = File("").absoluteFile
         while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
-        return File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/$name").readText()
+        return File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/$name").src().readText()
     }
 
     @Test fun `the client has no path of its own - it calls only the declared routes, with no gate flag of its own`() {

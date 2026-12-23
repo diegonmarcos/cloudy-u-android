@@ -18,6 +18,7 @@
 #   M  a mutation of each turns the check red.
 # OWN-SOURCE ONLY. python3.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$(cd "$APP/.." && pwd)"
 FAILURES=0
@@ -27,6 +28,8 @@ command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - unrun, not 
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 cat > "$WORK/check.py" <<'PY'
+import os, sys; sys.dont_write_bytecode = True; sys.path.insert(0, os.environ["C3SRC"])  # python -I
+from c3src import at
 import json, re, subprocess, sys
 root = sys.argv[1]
 c3, web = root + "/ac_cloud-c3", root + "/ac_cloud-c3-webserver"
@@ -93,8 +96,8 @@ else:
     if grp["page"] not in [p["id"] for p in infra["pages"]]: bad.append("P4 build.json declares no page %s" % grp["page"])
     if grp["page"] not in next(g for g in infra["groups"] if g["id"] == "apis")["pages"]: bad.append("P4 the APIs row does not list %s" % grp["page"])
 kdir = c3 + "/app/src/main/java/com/diegonmarcos/cloudc3/"
-ip = open(kdir + "pages/InfraPages.kt", encoding="utf-8").read()
-mk = open(kdir + "pages/C3Mcp.kt", encoding="utf-8").read()
+ip = open(at(kdir + "pages/InfraPages.kt"), encoding="utf-8").read()
+mk = open(at(kdir + "pages/C3Mcp.kt"), encoding="utf-8").read()
 if "C3McpRows(section, mcpGroup, mcp)" not in ip or "Declarations.c3Mcp" not in ip: bad.append("P4 InfraPages.kt does not draw the group through C3McpRows")
 if "C3Mcp.lines(s))" not in ip or "C3Mcp.lines(t))" not in ip or "s.tools.forEach { t ->" not in ip: bad.append("P4 the page does not draw every server and every tool")
 srv = mk.split("fun lines(s: Server)")[1].split("fun lines(t: Tool)")[0]; tool = mk.split("fun lines(t: Tool)")[1]
@@ -126,7 +129,7 @@ K=ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages
 FILES="ac_cloud-c3/data/api_providers.json ac_cloud-c3/data/gen_c3_mcp.py ac_cloud-c3/build.json $K/InfraPages.kt $K/C3Mcp.kt ac_cloud-c3-webserver/data/mcp-catalogue.json ac_cloud-c3-webserver/server/src/apis.rs ac_cloud-c3-webserver/server/src/topology.rs ac_cloud-c3-webserver/server/src/sub.rs data/fleet/device-access.json"
 mutate() { # title file from to
   local title="$1" file="$2" from="$3" to="$4" d="$WORK/m$RANDOM" f
-  for f in $FILES; do mkdir -p "$d/$(dirname "$f")"; cp "$ROOT/$f" "$d/$f"; done
+  for f in $FILES; do mkdir -p "$d/$(dirname "$f")"; cp "$(at "$ROOT/$f")" "$d/$f"; done
   python3 -I - "$d/$file" "$from" "$to" <<'PY' || { fail "M: '$title' did not apply"; return; }
 import sys
 p, a, b = sys.argv[1:4]

@@ -411,7 +411,7 @@ class ReportExportTest {
     @Test
     fun `the actions are wired in the three places the report is offered`() {
         val pages = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages")
-        fun src(n: String) = File(pages, n).readText()
+        fun src(n: String) = File(pages, n).src().readText()
         assertTrue(src("HealthPages.kt").contains("rememberReport(HealthReport.KIND)") && src("HealthPages.kt").contains("ReportBar(report"))
         assertTrue(src("HealthPages.kt").contains("b.page == HealthBoard.SUMMARY && report != null"))
         assertTrue(src("VpnPages.kt").contains("rememberReport(VpnReport.KIND)") && src("VpnPages.kt").contains("ReportBar(report"))

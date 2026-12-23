@@ -57,13 +57,14 @@
 #
 # OWN-SOURCE ONLY. python3, jq and grep.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 APP="$ROOT/ac_cloud-c3"
 BJ="$APP/build.json"
 SRC="$APP/app/src/main/java/com/diegonmarcos/cloudc3"
 MAIN="$SRC/MainActivity.kt"
-NAVKT="$SRC/C3BottomNav.kt"
+NAVKT="$(at "$SRC/C3BottomNav.kt")"
 TABS="$SRC/pages/TabFragments.kt"
 DRAWABLE="$APP/app/src/main/res/drawable"
 UIICONS="$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"
@@ -143,11 +144,12 @@ PYTHON
 # t3 <build.json> <src dir> : no SECOND list of tab ids
 t3() {
     python3 - "$1" "$2" <<'PYTHON'
+from c3src import walk as c3walk
 import json, os, re, sys
 _ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 declared = list(_ui.get("bottom_nav") or []) + [x.get("id") for x in (_ui.get("sections") or []) if x.get("id") not in (_ui.get("bottom_nav") or [])]
 bad = []
-for dirpath, _d, files in os.walk(sys.argv[2]):
+for dirpath, _d, files in c3walk(sys.argv[2]):
     for f in files:
         if not f.endswith(".kt"): continue
         p = os.path.join(dirpath, f)
@@ -171,6 +173,7 @@ PYTHON
 # the carried pages resolve icons both ways, and either one missing draws a BLANK square.
 t4() {
     python3 - "$1" "$2" "$3" "$4" <<'PYTHON'
+from c3src import walk as c3walk
 import json, os, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 declared = set()
@@ -189,7 +192,7 @@ def walk_icons(node):
 walk_icons(ui.get("sections") or [])
 walk_icons(ui.get("carried_c3") or {})
 # Kotlin-side references: compile-time R.drawable ids and runtime getIdentifier names.
-for dirpath, _d, files_ in os.walk(sys.argv[3]):
+for dirpath, _d, files_ in c3walk(sys.argv[3]):
     for f in files_:
         if not f.endswith(".kt"): continue
         text = open(os.path.join(dirpath, f), encoding="utf-8").read()
@@ -265,6 +268,7 @@ PYTHON
 # t6 <build.json> <TabFragments.kt> <src dir> : NO PLACEHOLDER IN A SHIPPED TAB
 t6() {
     python3 - "$1" "$2" "$3" <<'PYTHON'
+from c3src import walk as c3walk
 import json, os, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 tabsrc = open(sys.argv[2], encoding="utf-8").read()
@@ -323,7 +327,7 @@ for tab, cls in (("infra", "InfraFragment"), ("stores", "StoresFragment"),
 # (b) no placeholder body may EXIST for a declared page to fall back into.
 banned = ("NotBuiltYet", "not built yet", "notBuiltYet", "ComingSoon", "coming soon",
           "TODO_PAGE", "Placeholder")
-for dirpath, _d, files in os.walk(srcdir):
+for dirpath, _d, files in c3walk(srcdir):
     for f in files:
         if not f.endswith(".kt"): continue
         p = os.path.join(dirpath, f)
@@ -353,6 +357,7 @@ PYTHON
 #    and a file that hosts Compose builds no Views
 t7() {
     python3 - "$1" "$2" "$3" <<'PYTHON'
+from c3src import walk as c3walk
 import os, re, sys
 main = open(sys.argv[1], encoding="utf-8").read()
 nav = open(sys.argv[2], encoding="utf-8").read()
@@ -382,7 +387,7 @@ VIEWS = re.compile(r"\binflate\([^)]*\bR\.layout\.|Binding\.inflate\(|\bfindView
                    r"ImageButton|ScrollView|HorizontalScrollView|NestedScrollView|RecyclerView|EditText|"
                    r"SwitchCompat|CheckBox|GridLayout|ProgressBar|SeekBar|CardView|MaterialCardView|"
                    r"ListView|PopupWindow)\s*\(")
-for dirpath, _d, files in os.walk(sys.argv[3]):
+for dirpath, _d, files in c3walk(sys.argv[3]):
     for f in files:
         if not f.endswith(".kt"): continue
         p = os.path.join(dirpath, f)
@@ -466,6 +471,7 @@ PYTHON
 # t10 <build.json> <app/build.gradle> <src dir> : the FIRST ROW is the fleet's shared AppTopBar
 t10() {
     python3 - "$1" "$2" "$3" <<'PYTHON'
+from c3src import walk as c3walk
 import json, os, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 gradle = open(sys.argv[2], encoding="utf-8").read()
@@ -480,7 +486,7 @@ if "UI_TOP_BAR_B64" not in gradle: bad.append("app/build.gradle does not bake UI
 if "project(':libs:ai')" not in gradle: bad.append("app/build.gradle does not link libs:ai - the AI panel has no chat")
 if "AI_GATEWAY_URL" not in gradle: bad.append("app/build.gradle does not bake AI_GATEWAY_URL for the shared chat")
 code = ""
-for dirpath, _d, files in os.walk(srcdir):
+for dirpath, _d, files in c3walk(srcdir):
     for f in files:
         if f.endswith(".kt"):
             t = open(os.path.join(dirpath, f), encoding="utf-8").read()
@@ -505,6 +511,7 @@ PYTHON
 # t11 <build.json> <C3Nav.kt> <src dir> : the drawer tree is the declaration; moved ids keep working
 t11() {
     python3 - "$1" "$2" "$3" <<'PYTHON'
+from c3src import at
 import json, os, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 nav = open(sys.argv[2], encoding="utf-8").read()
@@ -531,7 +538,7 @@ for old in ("topology", "apps", "public", "private", "stack"):
     if old not in (al.get("sections") or {}) and old not in (al.get("pages") or {}) and old not in secs \
             and not any(old in page_ids(x.get("pages")) for x in secs.values()):
         bad.append("old id %r resolves to nothing - a deep link or saved tab naming it would break" % old)
-if "aliases" not in open(os.path.join(srcdir, "MainActivity.kt"), encoding="utf-8").read():
+if "aliases" not in open(at(os.path.join(srcdir, "MainActivity.kt")), encoding="utf-8").read():
     bad.append("MainActivity does not resolve ids through ui.aliases (deep links / restored tab)")
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
@@ -633,10 +640,10 @@ t4 "$BJ" "$DRAWABLE" "$SRC" "$UIICONS"         && pass "T4 every declared icon i
 t5 "$BJ" "$MANIFEST" "$ROOT"          && pass "T5 the Apps tab launches the REAL siblings + cloud-c3-webserver, each queried, none renamed" || fail "T5 an Apps tile cannot open what it names"
 t6 "$BJ" "$TABS" "$SRC"               && pass "T6 NO PLACEHOLDER: every declared page resolves to a real fragment, and no not-built body exists" || fail "T6 a shipped tab can render a placeholder"
 t7 "$MAIN" "$NAVKT" "$SRC"            && pass "T7 the shell HOSTS FRAGMENTS and reuses libs:bottomnav's island" || fail "T7 the shell is not a fragment host, or forks the nav"
-t9 "$BJ" "$SRC/AppsCatalog.kt" "$APP/data/infra_slice.json" && pass "T9 Services/Tools declaration is closed: tools, views and the derived slice agree" || fail "T9 apps_page and its renderers or slice disagree"
+t9 "$BJ" "$(at "$SRC/AppsCatalog.kt")" "$APP/data/infra_slice.json" && pass "T9 Services/Tools declaration is closed: tools, views and the derived slice agree" || fail "T9 apps_page and its renderers or slice disagree"
 t8 "$MAIN"                           && pass "T8 the top inset is READ (systemBars u displayCutout) and never consumed" || fail "T8 the top-overflow fix is not the declared one"
 t10 "$BJ" "$APP/app/build.gradle" "$SRC" && pass "T10 the first row is the shared AppTopBar (hamburger, AI, Account/Configs); no private top row, no Configs on the bottom nav" || fail "T10 the top bar is not the declared shared one"
-t11 "$BJ" "$SRC/C3Nav.kt" "$SRC"     && pass "T11 the drawer is the full declared tree and every moved id still resolves (ui.aliases)" || fail "T11 drawer tree or aliases broken"
+t11 "$BJ" "$(at "$SRC/C3Nav.kt")" "$SRC"     && pass "T11 the drawer is the full declared tree and every moved id still resolves (ui.aliases)" || fail "T11 drawer tree or aliases broken"
 t12 "$BJ" "$APP/data/infra_slice.json" "$TABS" && pass "T12 Containers = Topology | Table, Infra = Providers | VMs | Storage | Electronics | Domains, no More table, Table rows carry the seven columns" || fail "T12 the Containers/Infra pages or the Table data are wrong"
 
 # ── MUTATION PROOF ─────────────────────────────────────────────────────────
@@ -675,10 +682,10 @@ c_t3() { t3 "$1$A/build.json" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3";
 c_t4() { t4 "$1$A/build.json" "$1$A/app/src/main/res/drawable" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3" "$UIICONS"; }
 c_t5() { t5 "$1$A/build.json" "$1$A/app/src/main/AndroidManifest.xml" "$1"; }
 c_t6() { t6 "$1$A/build.json" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
-c_t7() { t7 "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
+c_t7() { t7 "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" "$(at "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt")" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
 c_t8() { t8 "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt"; }
 c_t10() { t10 "$1$A/build.json" "$1$A/app/build.gradle" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
-c_t11() { t11 "$1$A/build.json" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3Nav.kt" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
+c_t11() { t11 "$1$A/build.json" "$(at "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3Nav.kt")" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3"; }
 c_t12() { t12 "$1$A/build.json" "$1$A/data/infra_slice.json" "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt"; }
 
 jqset() { python3 - "$1" "$2" <<'PY'
@@ -708,7 +715,7 @@ assert s!=b
 open(p,"w").write(s)
 PY
 }
-m_parallel()    { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt" <<'PY'
+m_parallel()    { python3 - "$(at "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/C3BottomNav.kt")" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
 s=s.replace("object C3BottomNav {",'object C3BottomNav {\n    val order = listOf("infra", "stores", "home", "topology", "ops")\n')

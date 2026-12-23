@@ -225,7 +225,7 @@ class ContainersPageComposeTest {
         listOf("kind_all", "kind_mcp", "kind_api", "kind_apps", "kind_db", "kind_repo").forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
         // and it is gone from the sources: no KindBar, no page-wide kind selection
         val main = java.io.File(FleetFixtures.moduleDir(), "app/src/main/java/com/diegonmarcos/cloudc3")
-        val text = main.walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val text = main.walkSources().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         assertFalse("KindBar is still defined or used", text.contains("KindBar"))
         assertFalse("the page-wide kind selection is still read", text.contains("ContainerFilter.kind"))
     }

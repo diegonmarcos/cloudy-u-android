@@ -2,14 +2,16 @@
 # #2207 the wasm page's document bundle (web/build.gradle.kts genDocs) carries every C3Doc the shared pages read by name, from files that exist,
 # and the Android source (PlatformDataSource.kt) answers the same set: one name list, two targets.
 set -u
+. "$(dirname "${BASH_SOURCE[0]}")/c3src.sh"
 A="$(cd "$(dirname "$0")/.." && pwd)"
 python3 - "$A" <<'PY'
+from c3src import at
 import json, os, re, sys
 a = sys.argv[1]
-enum = open(a + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt").read()
+enum = open(at(a + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt")).read()
 names = re.findall(r"^\s+([A-Z0-9_]+),?\s*$", enum[enum.index("enum class C3Doc"):], re.M)
 web = open(a + "/web/build.gradle.kts").read()
-android = open(a + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt").read()
+android = open(at(a + "/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt")).read()
 bad = []
 for n in names:
     if '"%s" to' % n not in web: bad.append("genDocs has no entry for C3Doc.%s" % n)

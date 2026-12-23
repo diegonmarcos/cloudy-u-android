@@ -115,7 +115,7 @@ class StoresFeedsTest {
     @Test
     fun `the declared Stores pages of the feeds are dispatched to the board`() {
         val app = FleetFixtures.moduleDir()
-        val frag = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardFragment.kt").readText()
+        val frag = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardFragment.kt").src().readText()
         listOf("tickets_open", "tickets_all", "agents_active", "agents_idle", "agents_history").forEach { assertTrue("$it is built", frag.contains("\"$it\"")) }
     }
 }
