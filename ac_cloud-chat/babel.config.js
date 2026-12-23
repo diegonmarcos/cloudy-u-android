@@ -19,6 +19,7 @@ module.exports = {
                 '@assets': './dist/assets/',
                 '@c3_groups': './app/products/c3_groups',
                 '@c3_poll': './app/products/c3_poll',
+                '@c3_tree': './app/products/c3_tree',
                 '@calls': './app/products/calls',
                 '@client': './app/client',
                 '@components': './app/components',

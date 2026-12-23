@@ -5,6 +5,9 @@ import {of as of$, combineLatest, type Observable} from 'rxjs';
 import {switchMap, map, distinctUntilChanged} from 'rxjs/operators';
 
 import {observeHiddenChannelIds, withoutHidden} from '@c3_groups/hidden';
+import {BUNDLED_TREE} from '@c3_tree/bundled';
+import {applyTree} from '@c3_tree/sidebar';
+import {parseCollapsed, treeFromPreferences, PREF_CATEGORY, PREF_COLLAPSED, type ChatTree} from '@c3_tree/tree';
 import {Preferences} from '@constants';
 import {CHANNELS_CATEGORY, DMS_CATEGORY, MANAGED_LOCAL_CATEGORY_PREFIX, UNREADS_CATEGORY} from '@constants/categories';
 import {getSidebarPreferenceAsBool} from '@helpers/api/preference';
@@ -127,12 +130,14 @@ const observeCategoryData = (
             const sortedChannels = sortChannels(catData.sorting, channelsW, notifyProps, locale);
             const unreadIds = getUnreadIds(cwms, notifyProps, unreadId);
             const allUnreadChannels = sortedChannels.filter((c) => unreadIds.has(c.id));
+            const mentionCounts = new Map(cwms.map((c) => [c.channel.id, c.myChannel.mentionsCount || 0]));
 
             return {
                 category,
                 sortedChannels,
                 unreadIds,
                 allUnreadChannels,
+                mentionCounts,
             };
         }),
     );
@@ -192,7 +197,23 @@ const observeFlattenedUnreads = (
     );
 };
 
-const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopValue: boolean, hiddenChannelIds: Set<string> = new Set()): FlattenedCategoriesData => {
+/** #2215 the channel tree the sidebar draws: the live one of the cloud_chat/channel_tree preference (written by the server's provisioner),
+ *  else the one bundled at build time; and the folders the user collapsed (cloud_chat/tree_collapsed). */
+export type TreeState = {tree: ChatTree | null; collapsed: Set<string>};
+
+export const observeTreeState = (database: Database): Observable<TreeState> => {
+    return queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(
+        map((prefs) => {
+            const list = prefs.map((p) => ({name: p.name, value: p.value}));
+            return {
+                tree: treeFromPreferences(list) || BUNDLED_TREE,
+                collapsed: parseCollapsed(list.find((p) => p.name === PREF_COLLAPSED)?.value),
+            };
+        }),
+    );
+};
+
+const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopValue: boolean, hiddenChannelIds: Set<string> = new Set(), treeState?: TreeState): FlattenedCategoriesData => {
     // #2163 channels the server marks hidden (town-square, which Mattermost cannot archive) are not drawn in any category.
     const categoriesData = hiddenChannelIds.size ? allCategoriesData.map((catData) => ({
         ...catData,
@@ -218,7 +239,9 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
         }));
     }
 
-    const items = flattenCategories(processed, unreadsOnTopValue);
+    // #2215 the tree's categories become one nested tree (folders, depth, roll-up), at the place of the first of them
+    const withTree = applyTree(processed, treeState?.tree || null, treeState?.collapsed || new Set());
+    const items = flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree);
     return {items, unreadChannelIds};
 };
 
@@ -272,8 +295,8 @@ const observeFlattenedCategoriesNormal = (
         observeCategoryData(category, database, currentUserId, locale, isTablet),
     );
 
-    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop, observeHiddenChannelIds(database)]).pipe(
-        map(([categoriesData, unreadsOnTopValue, hiddenChannelIds]) => processCategoriesData(categoriesData, unreadsOnTopValue, hiddenChannelIds)),
+    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop, observeHiddenChannelIds(database), observeTreeState(database)]).pipe(
+        map(([categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState]) => processCategoriesData(categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState)),
         distinctUntilChanged((prev, curr) => {
             if (prev.items.length !== curr.items.length) {
                 return false;
@@ -295,8 +318,13 @@ const observeFlattenedCategoriesNormal = (
                     if (prevItem.categoryId !== currItem.categoryId) {
                         return false;
                     }
+                } else if (prevItem.type === 'folder' && currItem.type === 'folder') {
+                    if (prevItem.nodeId !== currItem.nodeId || prevItem.collapsed !== currItem.collapsed || prevItem.unread !== currItem.unread ||
+                        prevItem.mentions !== currItem.mentions || prevItem.count !== currItem.count || prevItem.label !== currItem.label) {
+                        return false;
+                    }
                 } else if (prevItem.type === 'channel' && currItem.type === 'channel') {
-                    if (prevItem.channelId !== currItem.channelId) {
+                    if (prevItem.channelId !== currItem.channelId || prevItem.depth !== currItem.depth) {
                         return false;
                     }
                 }

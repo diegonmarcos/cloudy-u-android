@@ -6,6 +6,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, View, type LayoutChangeEvent} from 'react-native';
 
 import {fetchDirectChannelsInfo, switchToChannelById} from '@actions/remote/channel';
+import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from '@c3_tree/components';
 import ChannelItem from '@components/channel_item';
 import {ROW_HEIGHT as CHANNEL_ROW_HEIGHT} from '@components/channel_item/channel_item';
 import FormattedText from '@components/formatted_text';
@@ -118,9 +119,25 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
             return <CategoryHeader category={item.category}/>;
         }
 
+        if (item.type === 'folder') {
+            // #2215 a folder of the channel tree: nested, collapsible, with the roll-up of everything below it
+            return (
+                <TreeFolder
+                    nodeId={item.nodeId}
+                    label={item.label}
+                    breadcrumb={item.breadcrumb}
+                    indent={item.indent}
+                    collapsed={item.collapsed}
+                    unread={item.unread}
+                    mentions={item.mentions}
+                    count={item.count}
+                />
+            );
+        }
+
         // item.type === 'channel'
         const testIdSuffix = item.categoryType;
-        return (
+        const channelItem = (
             <ChannelItem
                 channel={item.channel}
                 onPress={onChannelSwitch}
@@ -130,6 +147,11 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
                 isOnHome={true}
             />
         );
+        if (item.indent) {
+            // #2215 a channel inside the tree is indented by its depth (the folder budget caps it)
+            return <View style={{paddingLeft: item.indent * INDENT_PX}}>{channelItem}</View>;
+        }
+        return channelItem;
     }, [styles, onChannelSwitch, isChannelScreenActive]);
 
     const overrideItemLayout = useCallback((
@@ -138,6 +160,8 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
     ) => {
         if (item.type === 'unreads_header' || item.type === 'header') {
             layout.size = HEADER_HEIGHT;
+        } else if (item.type === 'folder') {
+            layout.size = FOLDER_ROW_HEIGHT;
         } else {
             layout.size = CHANNEL_ROW_HEIGHT;
         }

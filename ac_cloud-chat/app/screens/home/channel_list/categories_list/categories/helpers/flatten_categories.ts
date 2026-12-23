@@ -6,32 +6,43 @@ import {UNREADS_CATEGORY} from '@constants/categories';
 import type CategoryModel from '@typings/database/models/servers/category';
 import type ChannelModel from '@typings/database/models/servers/channel';
 
+// #2215 'folder' is a node of the channel tree (app/products/c3_tree): it nests (depth), collapses per node id and rolls up the unread and
+// mention state of everything below it. A channel row of the tree carries its depth and indent; every other row is depth 0, as before.
 export type FlattenedItem =
     | {type: 'unreads_header'}
     | {type: 'header'; categoryId: string; category: CategoryModel}
-    | {type: 'channel'; categoryId: string; categoryType: string; channelId: string; channel: ChannelModel};
+    | {type: 'folder'; nodeId: string; label: string; depth: number; indent: number; breadcrumb: string; collapsed: boolean; unread: boolean; mentions: number; count: number}
+    | {type: 'channel'; categoryId: string; categoryType: string; channelId: string; channel: ChannelModel; depth?: number; indent?: number};
 
 export type CategoryData = {
     category: CategoryModel;
     sortedChannels: ChannelModel[];
     unreadIds: Set<string>;
     allUnreadChannels: ChannelModel[];
+    mentionCounts?: Map<string, number>; // #2215 the mentions per channel, for the folder roll-up
 };
+
+/** #2215 the tree's rows and the category index they stand at (the first of the tree's projection categories). */
+export type TreeInsert = {index: number; items: FlattenedItem[]};
 
 export const keyExtractor = (item: FlattenedItem): string => {
     if (item.type === 'unreads_header') {
         return 'unreads_header';
     }
+    if (item.type === 'folder') {
+        return `f:${item.nodeId}`;
+    }
     return item.type === 'header' ? `h:${item.categoryId}` : `c:${item.channelId}`;
 };
 
-export const getItemType = (item: FlattenedItem): 'unreads_header' | 'header' | 'channel' => {
+export const getItemType = (item: FlattenedItem): 'unreads_header' | 'header' | 'folder' | 'channel' => {
     return item.type;
 };
 
 export const flattenCategories = (
     categoriesData: CategoryData[],
     unreadsOnTop: boolean,
+    tree?: TreeInsert,
 ): FlattenedItem[] => {
     const result: FlattenedItem[] = [];
 
@@ -63,7 +74,12 @@ export const flattenCategories = (
         }
     }
 
-    for (const {category, sortedChannels, unreadIds} of categoriesData) {
+    let treeDrawn = false;
+    for (const [index, {category, sortedChannels, unreadIds}] of categoriesData.entries()) {
+        if (tree && !treeDrawn && index >= tree.index) {
+            result.push(...tree.items);
+            treeDrawn = true;
+        }
         result.push({
             type: 'header',
             categoryId: category.id,
@@ -81,6 +97,9 @@ export const flattenCategories = (
                 channel,
             });
         }
+    }
+    if (tree && !treeDrawn) {
+        result.push(...tree.items);
     }
 
     return result;

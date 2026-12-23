@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# #2215 Cloud Chat channel tree (unlimited nesting): the sidebar draws the declared tree (cloudy-t-infra notify-policy.json#chat_tree) with
+# collapsible folders, depth indentation and the unread / mention roll-up. The pure rules are jest-covered against the shared fixture
+# (app/products/c3_tree/tree.test.ts, sidebar.test.ts); this guard proves the wiring and plants a defect per rule (each must turn RED).
+#
+#   T1  tree.ts keeps the rules: longest prefix wins, DM by username, projection names, the live tree from the preference (parts joined)
+#   T2  the sidebar observer reads the tree state (live preference, bundled fallback) and replaces the projection categories by the tree
+#   T3  categories.tsx draws a folder row (TreeFolder) and indents a tree channel by its depth; the list sizes the folder row
+#   T4  a folder tap toggles the user's cloud_chat/tree_collapsed preference (savePreference), the roll-up shows on the folder
+#   T5  the bundled data is the generated copy (gen_tree_data.py, the GENERATED marker) and the fixture carries a seven-level tree
+#   T6  build.json::build.prepare runs the c3_tree jest tests and this guard; the @c3_tree alias is declared for tsc and babel
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+APP="$(cd "$HERE/.." && pwd)"
+command -v python3 >/dev/null || { echo "ERROR: python3 is required"; exit 1; }
+
+check() {
+python3 - "$1" <<'PY'
+import json, os, re, sys
+app = sys.argv[1]
+bad = []
+def read(p):
+    with open(os.path.join(app, p), encoding="utf-8") as f: return f.read()
+T = "app/products/c3_tree/"
+tree = read(T + "tree.ts"); side = read(T + "sidebar.ts"); fold = read(T + "components/tree_folder.tsx"); idx = read(T + "components/index.ts")
+flat = read("app/screens/home/channel_list/categories_list/categories/helpers/observe_flattened_categories.ts")
+fc = read("app/screens/home/channel_list/categories_list/categories/helpers/flatten_categories.ts")
+cats = read("app/screens/home/channel_list/categories_list/categories/categories.tsx")
+bj = json.loads(read("build.json")); ts = read("tsconfig.json"); bb = read("babel.config.js")
+# T1
+if "if (k > key)" not in tree or "} else if (k === key) {" not in tree or "return tie ? null : best;" not in tree: bad.append("T1 placeSlug lost the longest-prefix rule (a tie is UNFILED)")
+if "dm_username_prefix" not in tree or "export function placeDm" not in tree: bad.append("T1 tree.ts lost the direct-message placement")
+if "labels.length > 1 ? labels.slice(1) : labels" not in tree: bad.append("T1 treeCategories lost the projection naming (path below the top-level folder)")
+if "`${PREF_TREE}.${i}`" not in tree or "chunks.join('')" not in tree: bad.append("T1 treeFromPreferences does not join the split parts")
+if "UNFILED_NODE_ID" not in tree or "lost.length" not in tree: bad.append("T1 a channel no rule places must be drawn under UNFILED")
+if "s.mentions += cs.mentions" not in tree or "s.unread = s.unread || cs.unread" not in tree: bad.append("T1 the folder roll-up (unread, mentions) is gone")
+# T2
+if "observeTreeState(database)" not in flat or "treeFromPreferences(list) || BUNDLED_TREE" not in flat: bad.append("T2 the sidebar does not read the live tree with the bundled fallback")
+if "applyTree(processed" not in flat or "flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree)" not in flat: bad.append("T2 the sidebar does not draw the tree in place of its categories")
+if "prevItem.type === 'folder' && currItem.type === 'folder'" not in flat: bad.append("T2 a folder change (collapse, roll-up) would not redraw the list")
+if "type: 'folder'; nodeId: string" not in fc or "result.push(...tree.items)" not in fc: bad.append("T2 flatten_categories has no folder row or never inserts the tree")
+if "catData.category.type === 'custom' ? nodeOfCategory.get(catData.category.displayName)" not in side: bad.append("T2 only the tree's projection categories may become the tree")
+# T3
+if "<TreeFolder" not in cats or "item.type === 'folder'" not in cats: bad.append("T3 categories.tsx does not draw the folder rows")
+if "paddingLeft: item.indent * INDENT_PX" not in cats: bad.append("T3 a channel of the tree is not indented by its depth")
+if "layout.size = FOLDER_ROW_HEIGHT" not in cats: bad.append("T3 the list does not size the folder row")
+# T4
+if "savePreference(serverUrl, [{category: PREF_CATEGORY, name: PREF_COLLAPSED" not in fold or "toggledCollapsed(" not in fold: bad.append("T4 a folder tap does not toggle the collapsed preference")
+if "mentions > 0" not in fold or "styles.unread" not in fold: bad.append("T4 the folder does not show the roll-up (mentions badge, unread)")
+if "observeCurrentUserId(database)" not in idx: bad.append("T4 the folder does not know the user whose preference it writes")
+# T5
+data = json.loads(read(T + "chat_tree.json")); fx = json.loads(read(T + "tree_fixture.json"))
+if "GENERATED" not in data.get("_comment", "") or {k: v for k, v in data.items() if k != "_comment"} != fx["tree"]: bad.append("T5 chat_tree.json is not the generated copy of the fixture's tree")
+if len([r for r in fx["seven_level"]["rows"] if r["kind"] == "folder"]) < 7: bad.append("T5 the fixture lost its seven-level tree")
+# T6
+prep = " ".join(bj["forks"]["chat"]["build"]["prepare"])
+if "app/products/c3_tree" not in prep or "test-chat-c3-tree.sh" not in prep: bad.append("T6 build.json::build.prepare does not run the c3_tree jest tests and this guard")
+if '"@c3_tree/*": ["app/products/c3_tree/*"]' not in ts or "'@c3_tree': './app/products/c3_tree'" not in bb: bad.append("T6 the @c3_tree alias is not declared for tsc and babel")
+for b in bad: print("FAIL " + b)
+sys.exit(1 if bad else 0)
+PY
+}
+
+FAILS=0
+ok()  { echo "  PASS: $1"; }
+bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
+
+echo "[chat-c3-tree] the channel tree is wired and guarded"
+out="$(check "$APP")" && ok "T1-T6 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+
+W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
+  rm -rf "$W/app"; mkdir -p "$W/app"
+  ( cd "$APP" && cp -r app build.json tsconfig.json babel.config.js "$W/app/" ) 2>/dev/null
+  ( cd "$W/app" && eval "$2" )
+  if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
+}
+T=app/products/c3_tree
+H=app/screens/home/channel_list/categories_list/categories
+mutant "the first rule wins, not the longest"  "sed -i 's/if (k > key)/if (key < 0)/' $T/tree.ts"                                     "T1 placeSlug lost the longest-prefix rule"
+mutant "split parts are not joined"            "sed -i \"s/chunks.join('')/chunks[0]/\" $T/tree.ts"                                 "T1 treeFromPreferences does not join"
+mutant "the mentions do not roll up"           "sed -i 's/s.mentions += cs.mentions/s.mentions += 0/' $T/tree.ts"                   "T1 the folder roll-up"
+mutant "the bundled fallback is dropped"       "sed -i 's/treeFromPreferences(list) || BUNDLED_TREE/treeFromPreferences(list)/' $H/helpers/observe_flattened_categories.ts" "T2 the sidebar does not read the live tree"
+mutant "the tree is never drawn"               "sed -i 's/flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree)/flattenCategories(processed, unreadsOnTopValue)/' $H/helpers/observe_flattened_categories.ts" "T2 the sidebar does not draw the tree"
+mutant "a user category becomes the tree"      "sed -i \"s/catData.category.type === 'custom' ? nodeOfCategory/true ? nodeOfCategory/\" $T/sidebar.ts" "T2 only the tree's projection categories"
+mutant "folders are not drawn"                 "sed -i 's/<TreeFolder/<View/' $H/categories.tsx"                                    "T3 categories.tsx does not draw the folder rows"
+mutant "tree channels are not indented"        "sed -i 's/paddingLeft: item.indent \* INDENT_PX/paddingLeft: 0/' $H/categories.tsx"  "T3 a channel of the tree is not indented"
+mutant "a tap does not collapse"               "sed -i 's/savePreference(serverUrl, \[{category: PREF_CATEGORY, name: PREF_COLLAPSED/noop(serverUrl, [{category: PREF_CATEGORY, name: PREF_COLLAPSED/' $T/components/tree_folder.tsx" "T4 a folder tap does not toggle"
+mutant "the bundled tree is hand edited"       "python3 -c \"import json;p='$T/chat_tree.json';d=json.load(open(p));d['nodes']=d['nodes'][:1];open(p,'w').write(json.dumps(d))\"" "T5 chat_tree.json is not the generated copy"
+mutant "the jest step is dropped"              "sed -i 's#app/products/c3_tree##' build.json"                                       "T6 build.json::build.prepare"
+mutant "the alias is not declared"             "sed -i \"s#'@c3_tree': './app/products/c3_tree',##\" babel.config.js"               "T6 the @c3_tree alias"
+
+[ "$FAILS" -eq 0 ] && echo "[chat-c3-tree] PASS" || { echo "[chat-c3-tree] FAIL ($FAILS)"; exit 1; }
