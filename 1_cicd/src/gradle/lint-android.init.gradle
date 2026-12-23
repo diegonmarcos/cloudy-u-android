@@ -24,11 +24,19 @@ allprojects { p ->
                         sarifReport = false
                     }
                 } else {
+                    // EVERY lint task of a library outside the batch, its UnitTest and AndroidTest analyses too (the browser batch ran
+                    // 26 of them and hit the 8-minute cap)
                     p.tasks.configureEach { t ->
-                        if (t.name in ['lintAnalyzeDebug', 'lintReportDebug', 'lintDebug', 'lintAnalyzeRelease', 'lintReportRelease', 'lintVitalAnalyzeRelease', 'lintVitalReportRelease']) {
+                        if (t.name.startsWith('lint')) {
                             t.enabled = false
                         }
                     }
+                }
+            }
+            // lint reads sources and classes, never a .so: no Rust cross-compile in a lint job (browser-core-rs took 2m12 of the cap)
+            p.tasks.configureEach { t ->
+                if (t.name.startsWith('cargoBuild')) {
+                    t.enabled = false
                 }
             }
             return
