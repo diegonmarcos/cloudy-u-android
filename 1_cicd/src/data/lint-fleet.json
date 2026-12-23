@@ -238,7 +238,8 @@
    "build-unison-static.yml",
    "screenshot-baseline.yml",
    "ship-garmin-watchface.yml",
-   "ship-termux-boot.yml"
+   "ship-termux-boot.yml",
+   "gradle-cache-seed.yml"
   ]
  },
  "mirror": {
