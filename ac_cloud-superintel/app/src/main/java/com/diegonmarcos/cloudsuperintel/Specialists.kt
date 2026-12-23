@@ -14,7 +14,9 @@ import java.io.File
  *     puts the file on this phone;
  *  2. EVERY member of the Cloud Store groups libs-l-ml (Lite-ML, 15) and libs-t-ml (Tiny-ML, 9) of
  *     constellation-fleet.json, with the Store's own label, description and installable flag: the two real lib APKs
- *     show whether they are installed; the reference rows stay reference rows (nothing to install). The Store's tabs are
+ *     show whether they are installed and offer Install / Update through libs:appstore's installer (FleetInstall: the
+ *     Store's own download, sha256 check and PackageInstaller session; specialists/StoreLibInstall); the reference rows
+ *     stay reference rows (nothing to install). The Store's tabs are
  *     retired only after store-ml-parity.json proves all 24 are here unchanged (slice A6).
  * The last gateway answer is kept on disk, so the pages still list the gateway rows when it does not answer.
  */
@@ -103,8 +105,18 @@ object Specialists {
     fun page(tier: String, experts: JSONObject?, fleet: JSONObject?, device: Map<String, String> = emptyMap(), installed: (String) -> Boolean): List<Row> =
         (gatewayRows(experts, device) + (fleet?.let { storeRows(it, installed) } ?: emptyList())).filter { it.tier == tier }
 
-    /** Which gateway rows the page offers an action for: Install when the phone lacks it, Remove when its files are here. */
-    fun action(r: Row, device: Map<String, String>): String? = when {
+    /**
+     * The action the page offers for a row. Gateway rows: Install when the phone lacks it, Remove when its files are here.
+     * Store rows (#2217 A3): an installable lib APK gets Install when its package is not on the phone and Update when it
+     * is and [updates] (StoreLibInstall.updates: the fleet release is newer) names it; reference rows get none.
+     */
+    fun action(r: Row, device: Map<String, String>, updates: Set<String> = emptySet()): String? = when {
+        r.source == "store" -> when {
+            !r.installable || r.pkg == null -> null
+            r.state == State.NOT_INSTALLED -> ACTION_INSTALL
+            r.state == State.INSTALLED && r.id in updates -> ACTION_UPDATE
+            else -> null
+        }
         r.source != "gateway" -> null
         r.runtime == "onnx" -> if (device[r.id] == "installed") ACTION_REMOVE else ACTION_INSTALL
         r.id in com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.NEEDS_BUNDLE -> if (device[r.id] == "ready") null else ACTION_INSTALL
@@ -113,6 +125,7 @@ object Specialists {
 
     const val ACTION_INSTALL = "install"
     const val ACTION_REMOVE = "remove"
+    const val ACTION_UPDATE = "update"
 
     /** The gateway's /v1/experts over the mesh (the base URL baked from the fleet declaration), else null. */
     /** #2217 A3 GET /v1/experts through the gateway's doors (mesh, then the public address with the fleet bearer); null = no door answered a list. */

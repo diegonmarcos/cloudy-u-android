@@ -104,7 +104,17 @@ class SpecialistsTest {
         assertEquals(Specialists.ACTION_INSTALL, Specialists.action(g.getValue("prompt-guard"), device))
         assertEquals(null, Specialists.action(g.getValue("prompt-guard"), mapOf("prompt-guard" to "ready")))
         assertEquals(null, Specialists.action(g.getValue("lang-detect"), device))
-        assertTrue(Specialists.storeRows(fleet) { false }.all { Specialists.action(it, device) == null })
+        // #2217 A3 the Store's two lib APKs: Install when absent, Update only when a newer release is known, nothing when
+        // current; the 22 reference rows never get an action.
+        val absent = Specialists.storeRows(fleet) { false }
+        val libs = setOf("lib-ml-l-image-mlkit", "lib-ml-l-sound-yamnet")
+        assertEquals(libs, absent.filter { Specialists.action(it, device) == Specialists.ACTION_INSTALL }.map { it.id }.toSet())
+        assertTrue(absent.filter { it.id !in libs }.all { Specialists.action(it, device) == null })
+        val present = Specialists.storeRows(fleet) { true }.associateBy { it.id }
+        assertEquals(null, Specialists.action(present.getValue("lib-ml-l-image-mlkit"), device))
+        assertEquals(Specialists.ACTION_UPDATE, Specialists.action(present.getValue("lib-ml-l-image-mlkit"), device, setOf("lib-ml-l-image-mlkit")))
+        assertEquals(null, Specialists.action(present.getValue("lib-ml-l-sound-yamnet"), device, setOf("lib-ml-l-image-mlkit")))
+        assertTrue(present.values.filter { it.id !in libs }.all { Specialists.action(it, device, libs) == null })
         assertEquals(Specialists.State.INSTALLED, Specialists.page(Specialists.LITE, experts, fleet, device) { false }.first().state)
     }
 

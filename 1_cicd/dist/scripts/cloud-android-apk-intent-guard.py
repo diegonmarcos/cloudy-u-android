@@ -10,7 +10,7 @@ install and update must go through the store queue (StoreStages / BatchInstall -
 PackageInstaller session).
 
 SCOPE: Kotlin/Java main sources of the store and install code: ab_cloud-libs-shared/libs/appstore, libs/updater,
-ac_cloud-store, aa_cloud-superapp (comments stripped; test dirs skipped).
+ac_cloud-store, aa_cloud-superapp, ac_cloud-superintel (#2217 A3; comments stripped; test dirs skipped).
 
 RULES
   A1 no Intent.ACTION_INSTALL_PACKAGE
@@ -25,7 +25,8 @@ import os
 import re
 import sys
 
-SCOPE = ["ab_cloud-libs-shared/libs/appstore", "ab_cloud-libs-shared/libs/updater", "ac_cloud-store", "aa_cloud-superapp"]
+# #2217 A3 Cloud SuperIntel installs and updates the Store's lib APKs (Models > Specialists, FleetInstall): install code too.
+SCOPE = ["ab_cloud-libs-shared/libs/appstore", "ab_cloud-libs-shared/libs/updater", "ac_cloud-store", "aa_cloud-superapp", "ac_cloud-superintel"]
 SKIP = {"build", "test", "androidTest", ".gradle", "node_modules"}
 MIME = "application/vnd.android.package-archive"
 

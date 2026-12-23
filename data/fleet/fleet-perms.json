@@ -426,7 +426,8 @@
    "needs": [
     "camera",
     "media_images",
-    "notifications"
+    "notifications",
+    "install_unknown"
    ],
    "helpers": []
   },

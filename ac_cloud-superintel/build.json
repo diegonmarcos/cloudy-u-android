@@ -133,8 +133,11 @@
         "libs:ui-kit",
         "libs:ai-usage",
         "libs:perms",
-        "libs:ai-engine"
-      ]
+        "libs:ai-engine",
+        "libs:appstore",
+        "libs:updater"
+      ],
+      "_doc_2217_a3": "#2217 A3 libs:appstore + libs:updater: Models > Specialists installs and updates the Store's lib APKs (lib-ml-l-image-mlkit, lib-ml-l-sound-yamnet) through the Store's own path (FleetInstall: one PackageInstaller session, REQUEST_INSTALL_PACKAGES from libs:updater's manifest). The module rows after libs:ai-engine below are what those two compile, declared as Cloud Me declares them."
     },
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
@@ -175,6 +178,13 @@
       "dir": "../ab_cloud-libs-shared/libs/ai-engine",
       "type": "library"
     },
+    "libs:appstore": {"dir": "../ab_cloud-libs-shared/libs/appstore", "type": "library", "depends_on": ["libs:core", "libs:usb-drive", "libs:updater", "libs:shell-client", "libs:ui-kit", "libs:shared-store"]},
+    "libs:updater": {"dir": "../ab_cloud-libs-shared/libs/updater", "type": "library"},
+    "libs:fleet-notify": {"dir": "../ab_cloud-libs-shared/libs/fleet-notify", "type": "library", "comment": "#1660 FleetNotify + KeepAliveStatus (the keep-alive and data-widget notifications), out of libs:core; linked by libs:updater (the Store batch foreground service), which this app compiles."},
+    "libs:decisions-link": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/decisions-link"},
+    "libs:shared-store": {"_doc_dir": "cloud-shared-store's store-access layer (contract). libs:appstore compiles it for the generated ICloudExec client: SharedUidMigration asks the OLD terminal build to back its home up over CLOUD_EXEC. Shared BY REFERENCE; reads ac_cloud-termux/build.json::shared_store.", "dir": "../ab_cloud-libs-shared/libs/shared-store", "type": "library"},
+    "libs:shell-client": {"_doc_dir": "#1512 THE thin client of the SuperApp's shell broker (libs:shell-broker): silent installs and the self-update (stdin door), Play Protect, grants, force-stop. No channel, pairing, service or boot hook of its own.", "dir": "../ab_cloud-libs-shared/libs/shell-client", "type": "library"},
+    "libs:usb-drive": {"dir": "../ab_cloud-libs-shared/libs/usb-drive", "type": "library", "depends_on": [], "comment": "#1375/#1405 USB-C drives (StorageVolumes, UsbVolumeModel, RawUsbDrive, libaums), shared with Cloud Drive by reference; libs:appstore's Ventoy tab reads drives through it."},
     "libs:model-catalogue": {
       "_doc": "libs:ai's `api` dependency: the shared agent descriptor (assets/agents/agents.json) its Agent picker lists, and the model catalogue. Listed so settings.gradle resolves the path.",
       "dir": "../ab_cloud-libs-shared/libs/model-catalogue",
@@ -952,7 +962,7 @@
     "needs": [
       "camera",
       "media_images",
-      "notifications"
+      "notifications", "install_unknown"
     ],
     "helpers": [],
     "first_run": "libs:perms"

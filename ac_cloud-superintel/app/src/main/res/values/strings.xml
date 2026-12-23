@@ -238,6 +238,7 @@
     <string name="sp_gateway_unknown">The C3 ML Routing gateway has not answered yet: only the Store rows are listed.</string>
     <string name="sp_install">Install</string>
     <string name="sp_remove">Remove</string>
+    <string name="sp_update">Update</string>
     <string name="sp_done">done</string>
     <string name="sp_quota">Storage for downloaded specialists: %1$s used of %2$s</string>
     <string name="sp_quota_set">Quota set to %1$s</string>

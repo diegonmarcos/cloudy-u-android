@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
 import com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore
+import com.diegonmarcos.cloudsuperintel.specialists.StoreLibInstall
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -91,6 +92,8 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
     var rows by remember(tier) { mutableStateOf<List<Specialists.Row>>(emptyList()) }
     var gatewayKnown by remember(tier) { mutableStateOf(false) }
     var device by remember(tier) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // #2217 A3 the Store lib rows whose fleet release is newer than the phone's copy (Update is offered for these).
+    var updates by remember(tier) { mutableStateOf<Set<String>>(emptySet()) }
     var progress by remember(tier) { mutableStateOf("") }
     var busy by remember(tier) { mutableStateOf(false) }
     var reload by remember(tier) { mutableStateOf(0) }
@@ -106,6 +109,7 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             // #2217 A3 the state on this phone (the binder's specialists() rows), merged over the gateway's.
             device = runCatching { local.rows().associate { it.id to it.state } }.getOrDefault(emptyMap())
             rows = Specialists.page(tier, experts, fleet, device, Specialists.installed(ctx))
+            updates = runCatching { StoreLibInstall.updates(ctx, rows) }.getOrDefault(emptySet())
             quota = local.quotaBytes()
             used = runCatching { local.usedBytes() }.getOrDefault(0L)
         }
@@ -118,7 +122,12 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
         scope.launch {
             val why = withContext(Dispatchers.IO) {
                 runCatching {
-                    if (what == Specialists.ACTION_REMOVE) local.uninstall(r.id) else local.install(r.id) { line -> progress = line }
+                    when {
+                        // #2217 A3 a Store lib APK: libs:appstore's installer (FleetInstall), never a download of our own.
+                        r.source == "store" -> StoreLibInstall.run(ctx, r)
+                        what == Specialists.ACTION_REMOVE -> local.uninstall(r.id)
+                        else -> local.install(r.id) { line -> progress = line }
+                    }
                 }.getOrElse { it.message ?: it.javaClass.simpleName }
             }
             progress = if (why.isEmpty()) "${r.label}: $installedText" else "${r.label}: $why"
@@ -172,13 +181,16 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             headTag = SpecialistsTags.HEAD,
             rowTag = SpecialistsTags.ROW,
         )
-        // Install / Remove for the gateway's device specialists (the Store rows are installed by the Store until A6).
+        // Install / Remove for the gateway's device specialists; Install / Update for the Store's lib APKs (#2217 A3).
         rows.forEach { r ->
-            val what = Specialists.action(r, device) ?: return@forEach
+            val what = Specialists.action(r, device, updates) ?: return@forEach
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(r.label + " · " + Specialists.size(r.bytes), Modifier.weight(1f), color = c.text, style = t.style(t.small))
                 TextButton(onClick = { act(r, what) }, enabled = !busy, modifier = Modifier.testTag(SpecialistsTags.ACTION + r.id)) {
-                    Text(stringResource(if (what == Specialists.ACTION_REMOVE) R.string.sp_remove else R.string.sp_install), color = c.accent, style = t.style(t.small))
+                    Text(
+                        stringResource(when (what) { Specialists.ACTION_REMOVE -> R.string.sp_remove; Specialists.ACTION_UPDATE -> R.string.sp_update; else -> R.string.sp_install }),
+                        color = c.accent, style = t.style(t.small),
+                    )
                 }
             }
         }

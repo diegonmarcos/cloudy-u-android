@@ -398,7 +398,8 @@
    "needs": [
     "camera",
     "media_images",
-    "notifications"
+    "notifications",
+    "install_unknown"
    ],
    "first_run": "libs:perms",
    "helpers": [],

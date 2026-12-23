@@ -28,28 +28,30 @@
       }
     },
     {
+      "_doc_2217_a3": "#2217 A3 (Cloud SI Store lib install): ac_cloud-superintel now compiles libs:appstore + libs:updater (Models > Specialists installs the Store's lib APKs), so it ships with this lib: +1 app, +1 ship. Measured with cloud_android_ci_fanout.py --builds on the same tree.",
       "id": "libs/appstore (#831's lib)",
       "files": [
         "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/LibDownloader.kt"
       ],
       "expect": {
-        "apps": 3,
+        "apps": 4,
         "libs": 0,
         "rootfs": 0,
-        "ship": 4,
+        "ship": 5,
         "refresh": 0
       }
     },
     {
+      "_doc_2217_a3": "#2217 A3 (Cloud SI Store lib install): ac_cloud-superintel now compiles libs:appstore + libs:updater (Models > Specialists installs the Store's lib APKs), so it ships with this lib: +1 app, +1 ship. Measured with cloud_android_ci_fanout.py --builds on the same tree.",
       "id": "libs/updater (700ab854 fired 12 ships)",
       "files": [
         "ab_cloud-libs-shared/libs/updater/src/main/java/com/diegonmarcos/superapp/updater/Updater.kt"
       ],
       "expect": {
-        "apps": 12,
+        "apps": 13,
         "libs": 0,
         "rootfs": 0,
-        "ship": 13,
+        "ship": 14,
         "refresh": 0
       }
     },
@@ -390,8 +392,9 @@
       "_doc": "A contract ships no APK of its own and the publish gate hashes an engine's own directory only (#870), so a client edit republishes nothing until an app compiles it; a wire change ships the engine through its CONTRACT bump in the engine's own manifest.",
       "_doc_1801": "#1801 15 -> 17 apps (ship 16 -> 18): the decisions engine became the fleet's AI-key owner, so every app that used to hold an AI key now compiles the contract to relay through it (the AI-key holders of waves 1-3: Account, Browser, Search, Calc, the keyboard and the rest). Measured on run 44738458317: account, browser, c3, calc, canvas, contacts, drive, keyboard, mail, me, nav, news, search, store, superapp, tasks, wallet.",
       "_doc_2217": "#2217 A5 (Omniverse, 5c599b5079) 16 -> 17 apps (ship 17 -> 18): CG Omniverse's describe-your-avatar asks through the Decisions Engine relay first (relay use omniverse_avatar), so ad_CG-Omniverse now compiles the contract; its build.json modules and lib-consumers.json name it. Measured by the mesh membership guard on run 51210988752: the 16 before plus ad_CG-Omniverse.",
+      "_doc_2217_a3": "#2217 A3 (Cloud SI Store lib install) 17 -> 18 apps (ship 18 -> 19): Models > Specialists installs the Store's lib APKs through libs:appstore + libs:updater, so ac_cloud-superintel now compiles decisions-link with them (the module rows Cloud Me declares). Measured with cloud_android_ci_fanout.py --builds on the same tree: the 17 before plus ac_cloud-superintel.",
       "files": ["ab_cloud-libs-shared/libs/decisions-link/src/main/java/com/diegonmarcos/superapp/decisions/link/DecisionsLink.kt"],
-      "expect": { "apps": 17, "libs": 0, "rootfs": 0, "ship": 18, "refresh": 0 }
+      "expect": { "apps": 18, "libs": 0, "rootfs": 0, "ship": 19, "refresh": 0 }
     },
     {
       "id": "#871 engine lib: libs/ops-engine (the Dagu calls that left the SuperApp and C3)",

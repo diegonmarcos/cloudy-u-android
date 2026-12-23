@@ -102,6 +102,7 @@
     <string name="sp_gateway_unknown">La pasarela C3 ML Routing aún no ha respondido: solo se listan las filas de la Tienda.</string>
     <string name="sp_install">Instalar</string>
     <string name="sp_remove">Quitar</string>
+    <string name="sp_update">Actualizar</string>
     <string name="sp_done">hecho</string>
     <string name="sp_quota">Almacenamiento para especialistas descargados: %1$s usados de %2$s</string>
     <string name="sp_quota_set">Cuota fijada en %1$s</string>
