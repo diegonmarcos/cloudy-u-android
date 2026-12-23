@@ -93,7 +93,7 @@
         "id": "libs-l-ml",
         "label": "Lite-ML",
         "build_time_libs": "ml",
-        "blurb": "Lite-ML: mobile and desktop CPU models, roughly 5MB-50MB. Real modules install like any lib and are engines the keyboard needs installed. Reference rows have nothing to install; Update all never fetches them."
+        "blurb": "Lite-ML: mobile and desktop CPU models, roughly 5MB-50MB. Real modules install like any lib and are out-of-process engines bound by the apps that use them (the image engine: Cloud Camera, Calc, Drive, Gallery, Mail and Office). Reference rows have nothing to install; Update all never fetches them."
       },
       {
         "id": "libs-t-ml",
