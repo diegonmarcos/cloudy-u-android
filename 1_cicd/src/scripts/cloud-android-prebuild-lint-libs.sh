@@ -41,9 +41,11 @@ t0="$(date +%s)"
 echo "── lint libs [$BATCH via $APP]:$tasks $flag ──"
 rc=0
 LOG="${RUNNER_TEMP:-/tmp}/lint-libs.log"
+rm -f "$LOG.rc"
 # shellcheck disable=SC2086
-gradle -I "$ROOT/1_cicd/src/gradle/lint-android.init.gradle" --no-daemon --build-cache --console=plain --continue $flag $tasks > "$LOG" 2>&1 || rc=$?
-cat "$LOG"
+# streamed, not written then printed: a job cancelled at its cap still shows where the time went
+{ gradle -I "$ROOT/1_cicd/src/gradle/lint-android.init.gradle" --no-daemon --build-cache --console=plain --continue $flag $tasks 2>&1 || echo "$?" > "$LOG.rc"; } | tee "$LOG"
+[ ! -s "$LOG.rc" ] || rc="$(cat "$LOG.rc")"
 echo "lint libs stage [$BATCH]: $(( $(date +%s) - t0 )) s"
 if grep -Eq "Could not (find|resolve) com.android.tools.lint|Configuration cache state could not be cached" "$LOG"; then
     echo "::error title=Android Lint libs [$BATCH]::the lint tool could not be resolved or configured"; exit 1
