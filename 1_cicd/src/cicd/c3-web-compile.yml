@@ -91,6 +91,13 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Every guard's verdict before the patch
+        run: |
+          set -u
+          for g in 1_cicd/src/scripts/*guard*.py; do
+            rc=0; timeout 120 python3 -B "$g" > "$RUNNER_TEMP/before-$(basename "$g").log" 2>&1 || rc=$?
+            echo "$(basename "$g") $rc"
+          done > "$RUNNER_TEMP/guards-before.txt"
       - name: Apply the probe patch (workflow_dispatch patch_path; nothing is committed back)
         if: ${{ inputs.patch_path != '' }}
         env:
@@ -111,3 +118,23 @@ jobs:
         env:
           BYPASS_NIX: "1"
         run: sh 1_cicd/src/scripts/cloud-android-test-engine.sh unit ac_cloud-c3
+      # #2216 step 6: the succeeding guard and its mutations on the moved tree, then every guard whose verdict the patch changes (reported, read by hand)
+      - name: The wasm purity and web parity guards and their mutations on the patched tree
+        run: |
+          set -euo pipefail
+          python3 -B 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
+          bash 1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+          python3 -B 1_cicd/src/scripts/cloud-android-web-parity-guard.py .
+          bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
+      - name: Guard verdicts that the patch changes
+        run: |
+          set -u
+          for g in 1_cicd/src/scripts/*guard*.py; do
+            rc=0; timeout 120 python3 -B "$g" > "$RUNNER_TEMP/after-$(basename "$g").log" 2>&1 || rc=$?
+            echo "$(basename "$g") $rc"
+          done > "$RUNNER_TEMP/guards-after.txt"
+          diff "$RUNNER_TEMP/guards-before.txt" "$RUNNER_TEMP/guards-after.txt" > "$RUNNER_TEMP/delta.txt" || true
+          cat "$RUNNER_TEMP/delta.txt"
+          for g in $(sed -n 's/^> \([^ ]*\) .*/\1/p' "$RUNNER_TEMP/delta.txt"); do
+            [ -f "$RUNNER_TEMP/after-$g.log" ] && { echo "::warning::GUARD-DELTA $g"; tail -15 "$RUNNER_TEMP/after-$g.log"; } || echo "::warning::GUARD-GONE $g"
+          done

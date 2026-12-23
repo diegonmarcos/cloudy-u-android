@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/c3-web-compile.yml b/.github/workflows/c3-web-compile.yml
-index a50f91eda8..6a26058b1b 100644
+index 0ed26d4d4f..f33900a489 100644
 --- a/.github/workflows/c3-web-compile.yml
 +++ b/.github/workflows/c3-web-compile.yml
 @@ -1,7 +1,7 @@
@@ -65,7 +65,7 @@ index 97ddce4564..f40d08ac75 100644
          env:
            GH_TOKEN: ${{ github.token }}
 diff --git a/1_cicd/dist/cicd/c3-web-compile.yml b/1_cicd/dist/cicd/c3-web-compile.yml
-index a50f91eda8..6a26058b1b 100644
+index 0ed26d4d4f..f33900a489 100644
 --- a/1_cicd/dist/cicd/c3-web-compile.yml
 +++ b/1_cicd/dist/cicd/c3-web-compile.yml
 @@ -1,7 +1,7 @@
@@ -131,9 +131,7 @@ index 97ddce4564..f40d08ac75 100644
          env:
            GH_TOKEN: ${{ github.token }}
 diff --git a/1_cicd/dist/scripts/cloud-android-web-parity-guard.py b/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
-old mode 100755
-new mode 100644
-index 026a9758b4..7449493244
+index 026a9758b4..7449493244 100755
 --- a/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
 +++ b/1_cicd/dist/scripts/cloud-android-web-parity-guard.py
 @@ -22,7 +22,7 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
@@ -243,7 +241,7 @@ index 6485dac7e9..0000000000
 -if __name__ == "__main__":
 -    sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")))
 diff --git a/1_cicd/src/cicd/c3-web-compile.yml b/1_cicd/src/cicd/c3-web-compile.yml
-index a50f91eda8..6a26058b1b 100644
+index 0ed26d4d4f..f33900a489 100644
 --- a/1_cicd/src/cicd/c3-web-compile.yml
 +++ b/1_cicd/src/cicd/c3-web-compile.yml
 @@ -1,7 +1,7 @@
@@ -308,6 +306,41 @@ index 97ddce4564..f40d08ac75 100644
        - name: Every published wasm page is built from its newest sources
          env:
            GH_TOKEN: ${{ github.token }}
+diff --git a/1_cicd/src/data/guard-triggers.json b/1_cicd/src/data/guard-triggers.json
+index c5357ec96b..b13eec2971 100644
+--- a/1_cicd/src/data/guard-triggers.json
++++ b/1_cicd/src/data/guard-triggers.json
+@@ -305,7 +305,9 @@
+         "ab_cloud-libs-shared/libs/*/build.gradle",
+         "ab_cloud-libs-shared/libs/*/src/commonMain/**",
+         "ab_cloud-libs-shared/libs/ui-kit/src/main/**",
+-        "ab_cloud-libs-shared/web/**"
++        "ab_cloud-libs-shared/web/**",
++        "ac_cloud-c3/app/build.gradle",
++        "ac_cloud-c3/app/src/commonMain/**"
+       ]
+     },
+     "drive-repos-sot-pin-guard.yml": {
+diff --git a/1_cicd/src/data/wasm-migration.json b/1_cicd/src/data/wasm-migration.json
+index 9d5535d602..78f56d1893 100644
+--- a/1_cicd/src/data/wasm-migration.json
++++ b/1_cicd/src/data/wasm-migration.json
+@@ -1,6 +1,6 @@
+ {
+   "_doc": "#876 THE guard and THE ratchet of the fleet's move to Kotlin/Wasm, as data. Read by 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py (wasm-purity-guard.yml, on every change to a commonMain or web source). `forbidden` is what code in a lib's src/commonMain/kotlin or a web root may not name (regexes, matched against code only: comments and string literals are not code). `baseline.libs` is the number of non-blank Kotlin lines under each lib's src/commonMain; the ratchet only goes UP: fewer fails (code left the wasm-pure surface), more fails until the baseline is raised in the same commit (progress is written down and cannot slide back). `baseline.total` is their sum. A lib with commonMain and no entry has an implicit baseline of 0, and must be in ab_cloud-libs-shared/web/web.json::libs. Pilot (#876): libs:ui-kit's CloudKit.kt and libs:bottomnav (the island, the page tabs, the nav declaration; part 2), then the other ~10 libs that hold @Composable.",
+-  "_baseline_note": "2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
++  "_baseline_note": "2026-12-23 (#2216 C3 step 6): baseline.apps.ac_cloud-c3 enters at 16278 lines (Cloud C3's wasm-pure files moved from src/main to app/src/commonMain; the count succeeds the file list of data/web_shared.json). 2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
+   "forbidden": {
+     "android.*": "\\bandroid\\.",
+     "androidx.(activity|fragment|core|lifecycle|navigation|appcompat)": "\\bandroidx\\.(activity|fragment|core|lifecycle|navigation|appcompat)\\b",
+@@ -10,6 +10,7 @@
+     "R.<resource>": "\\bR\\.(string|dimen|color|drawable|id|layout|plurals|array|integer|fraction|style|raw|attr|bool|xml|mipmap|font|anim|menu)\\b"
+   },
+   "baseline": {
++    "apps": {"ac_cloud-c3": 16278},
+     "libs": {
+       "ui-kit": 1390,
+       "bottomnav": 3643,
 diff --git a/1_cicd/src/data/web-shell-remaining.json b/1_cicd/src/data/web-shell-remaining.json
 index 014b3a0496..ec86d8f45f 100644
 --- a/1_cicd/src/data/web-shell-remaining.json
@@ -327,10 +360,55 @@ index 014b3a0496..ec86d8f45f 100644
 -  "web_shared_files_max": 85
 +  "unshared_count": 25
  }
+diff --git a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+index 65e98cd489..b5fa16cc65 100644
+--- a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
++++ b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+@@ -29,6 +29,10 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
+   W4  the lib's Android build.gradle adds src/commonMain/kotlin to its main source set (otherwise
+       the Android build silently stops compiling the file)
+ 
++#2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
++<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig), W2 its own only-goes-up line count, W3 its web build
++compiles the directory, W4 app/build.gradle adds it to the APK's sources. It succeeds the hand-kept list of data/web_shared.json.
++
+ USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
+ EXIT   0 pure and ratcheted - 1 failure(s)
+ """
+@@ -133,6 +137,11 @@ def main(root):
+     roots = [(os.path.relpath(p, root), p) for p in scan.values()]
+     for w in web_roots(root):
+         roots.append((os.path.relpath(w, root), w))
++    app_baseline = plan.get("baseline", {}).get("apps", {})
++    apps = {a: os.path.join(root, a, "app/src/commonMain") for a in app_baseline}
++    for app, cm in sorted(apps.items()):
++        if os.path.isdir(cm):
++            roots.append((os.path.relpath(cm, root), cm))
+     shim = set(plan.get("shim_allowed") or [])
+     lib_of = {os.path.relpath(cm, root): lib for lib, cm in scan.items()}
+     for label, base in roots:
+@@ -174,6 +183,19 @@ def main(root):
+     if want_total is not None and want_total != total:
+         fail("W2", "total commonMain lines are %d, baseline.total %d -- the per-lib baselines and the total move together in %s" % (total, want_total, DATA))
+ 
++    for app, want in sorted(app_baseline.items()):
++        n = sum(lines_of(f) for f in kotlin_files(apps[app]))
++        if n < want:
++            fail("W2", "%s: %d app commonMain lines, baseline %d -- code left commonMain; the ratchet only goes up" % (app, n, want))
++        elif n > want:
++            fail("W2", "%s: %d app commonMain lines, baseline %d -- raise baseline.apps.%s to %d in %s (progress is written down in the commit that makes it)" % (app, n, want, app, n, DATA))
++        g = os.path.join(root, app, "app/build.gradle")
++        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
++            fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
++        w = os.path.join(root, app, "web/build.gradle.kts")
++        if not os.path.isfile(w) or '"../app/src/commonMain/kotlin"' not in open(w, encoding="utf-8").read():
++            fail("W3", "%s/web/build.gradle.kts does not compile ../app/src/commonMain/kotlin -- the wasm build would never compile it" % app)
++
+     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
+     generated = generated_root_libs(root)
+     for lib in sorted(scan):
 diff --git a/1_cicd/src/scripts/cloud-android-web-parity-guard.py b/1_cicd/src/scripts/cloud-android-web-parity-guard.py
-old mode 100755
-new mode 100644
-index 7064cc7277..91fb118b5a
+index 7064cc7277..91fb118b5a 100755
 --- a/1_cicd/src/scripts/cloud-android-web-parity-guard.py
 +++ b/1_cicd/src/scripts/cloud-android-web-parity-guard.py
 @@ -21,7 +21,7 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
@@ -438,10 +516,48 @@ index a60a90847b..0000000000
 -
 -if __name__ == "__main__":
 -    sys.exit(main(os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")))
+diff --git a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+index 7a880537e9..f98fa77f2e 100755
+--- a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
++++ b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+@@ -23,6 +23,8 @@ for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$KT" "$ROOT/$KT2"; do
+     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
+ done
+ export PYTHONDONTWRITEBYTECODE=1
++APP=ac_cloud-c3
++AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+ 
+ FAILURES=0
+ ok()   { printf 'ok     %s\n' "$1"; }
+@@ -50,6 +52,7 @@ PY
+     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
+     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
+     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
++    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
+     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
+     printf 'package fix\n// a comment may name android.util.Log and java.io.File and BuildConfig freely\nval s = "R.string.x android.os"\nfun main() {}\n' \
+         > "$T/ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt"
+@@ -119,5 +122,18 @@ mutate "the web root forgets the lib"             "ab_cloud-libs-shared/web/web.
+ mutate "bottomnav's Android build stops adding commonMain" "$LIB2/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 bottomnav"
+ mutate "the Android build stops adding commonMain" "$LIB/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ui-kit"
+ 
++# #2216 step 6: the app's commonMain (no allowance at all), its ratchet, its web build and its APK sources
++mutate "an android import in the app's commonMain (no shim allowance for an app)" "$AKT" "s='import android.content.Context\n'+s" "W1 $AKT"
++mutate "BuildConfig in the app's commonMain"      "$AKT" "s+='\nval v = BuildConfig.DEBUG\n'" "BuildConfig"
++mutate "a resource id in the app's commonMain"    "$AKT" "s+='\nval r = R.string.app_name\n'" "R.<resource>"
++mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in s.split('\n') if not l.startswith('import '))" "W2 ac_cloud-c3"
++mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
++mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
++mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
++stage; rm -rf "$T/$APP/app/src/commonMain"
++out="$(python3 "$GUARD" "$T")"; rc=$?
++if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
++else fail "a deleted app commonMain stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
++
+ [ "$FAILURES" -eq 0 ] && { echo "wasm purity guard test: all rules proven"; exit 0; }
+ echo "wasm purity guard test: $FAILURES failure(s)"; exit 1
 diff --git a/1_cicd/src/scripts/test/web-parity-guard.test.sh b/1_cicd/src/scripts/test/web-parity-guard.test.sh
-old mode 100755
-new mode 100644
-index 9d9d2f3b09..dbce60a134
+index 9d9d2f3b09..dbce60a134 100755
 --- a/1_cicd/src/scripts/test/web-parity-guard.test.sh
 +++ b/1_cicd/src/scripts/test/web-parity-guard.test.sh
 @@ -37,7 +37,7 @@ stage2() {
@@ -1022,12 +1138,10 @@ index cab8d0e8a3..0000000000
 -  ]
 -}
 diff --git a/ac_cloud-c3/test/test-c3-infra.sh b/ac_cloud-c3/test/test-c3-infra.sh
-old mode 100755
-new mode 100644
-index f0c8ed37ab..349365e5cd
+index 56d330e88c..c8b45fee59 100755
 --- a/ac_cloud-c3/test/test-c3-infra.sh
 +++ b/ac_cloud-c3/test/test-c3-infra.sh
-@@ -173,7 +173,6 @@ generated |= {"vpn_framework.json"}
+@@ -178,7 +178,6 @@ generated |= {"vpn_framework.json"}
  carried |= {"alert_channels.json"}   # #2119 the alert channel catalogue: a BYTE COPY of cloudy-u-containers infra-api_cloudy-c3-api/src/code/api/alert-channels.json, generated there from the fleet declarations (guarded by test-c3-alert-channels.sh: every declared app has a channel)
  carried |= {"mesh_peers.json"}   # #2167 Network > VPN > Peers: a BYTE MIRROR of cloudy-t-infra 1_cloud-configs/dist/mesh-peers.json (the mesh peer SoT), generated there, guarded by test-mesh-peers-mirror.sh
  carried |= {"vpn_framework_decl.json"}   # #2015 the VPN framework declaration (tiers, layers, row states, rows, verdict ladder, actions, page bindings): no fleet fact is typed in it, the meshes, profiles and resolvers are merged by gen_vpn_framework.py from the tunnel app's declaration and data/infra_slice.json
