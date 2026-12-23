@@ -69,8 +69,8 @@ def declaration(d, bj, ops, devtools_manifest):
         bad.append(f"the two meshes are not declared: {meshes}")
     if tiers != ["T0", "T1", "T2", "T3"] or layers != ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]:
         bad.append("tiers or layers are not the framework's")
-    if [s["id"] for s in d["states"]] != ["PASS", "FAIL", "WARN", "NA", "BLOCKED", "PROBE_ERROR", "UNTESTED", "NOT_PROVISIONED"]:
-        bad.append("the eight row states are not declared in order")
+    if [s["id"] for s in d["states"]] != ["PASS", "FAIL", "WARN", "NA", "BLOCKED", "PROBE_ERROR", "UNTESTED", "NOT_PROVISIONED", "STANDBY"]:
+        bad.append("the nine row states are not declared in order")
     if [s["id"] for s in d["states"] if s["ink"] == "bad"] != ["FAIL"] or [s["id"] for s in d["states"] if s["ink"] == "up"] != ["PASS"]:
         bad.append("only FAIL may be red and only PASS green")
     for r in d["rows"]:
@@ -353,7 +353,7 @@ def parity2(before, cur_files, d, cur_tests):
     for m in b["fleet_meshes"]:
         now = meshes.get(m["id"])
         # #2166 gcp-proxy is a STANDBY member since the hub move: named in `standby`, never drawn as a peer
-        if now is None or any(k not in now for k in m["keys"]) or any(p not in [x["name"] for x in now["peers"]] + [x["name"] for x in now.get("standby", [])] for p in m["peers"]):
+        if now is None or any(k not in now for k in m["keys"]) or any(p not in [x["name"] for x in now["peers"]] + [x["name"] for x in now.get("standby", [])] + [x["name"] for x in now.get("retired", [])] for p in m["peers"]):
             bad.append(f"mesh {m['id']} removed, or lost a key or a peer")
     for pid in b["fleet_profiles"]:
         if pid not in [p["id"] for p in d["fleet"]["profiles"]]:

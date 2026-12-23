@@ -70,10 +70,16 @@ object AppsCatalog {
         }
         "wg_peers" -> {
             val w = slice.obj("wireguard")
-            listOfNotNull("wg0" to "wg0 (private mesh)", "wg_public" to "wg-public").mapNotNull { (k, label) ->
-                val m = w.obj(k) ?: return@mapNotNull null
-                Block("$label - ${m.str("subnet")} udp/${m.str("port")} hub ${m.str("hub")}",
-                    m.arr("peers").objs().map { (it.str("name") ?: "?") to listOfNotNull(it.str("wg_ip"), it.str("role"), "key: declared (not shown)").joinToString(" - ") })
+            listOfNotNull("wg0" to "wg0 (private mesh)", "wg_public" to "wg-public").flatMap { (k, label) ->
+                val m = w.obj(k) ?: return@flatMap emptyList<Block>()
+                val standby = m.arr("standby").objs().map { (it.str("name") ?: "?") to listOfNotNull(it.str("wg_ip"), "standby, not a peer").joinToString(" - ") }
+                val retired = m.arr("retired").objs().map { (it.str("name") ?: "?") to listOfNotNull(it.str("date"), it.str("note")).joinToString(" - ") }
+                listOfNotNull(
+                    Block("$label - ${m.str("subnet")} udp/${m.str("port")} hub ${m.str("hub")}",
+                        m.arr("peers").objs().map { (it.str("name") ?: "?") to listOfNotNull(it.str("wg_ip"), it.str("role"), "key: declared (not shown)").joinToString(" - ") }),
+                    if (standby.isEmpty()) null else Block("$label - standby (${standby.size})", standby),
+                    if (retired.isEmpty()) null else Block("$label - retired (${retired.size})", retired),
+                )
             }
         }
         "caddy_security" -> {

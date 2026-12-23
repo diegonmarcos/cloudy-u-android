@@ -314,6 +314,13 @@
    "short": "N-PRV",
    "ink": "neutral",
    "meaning": "the declared thing itself is not provisioned"
+  },
+  {
+   "id": "STANDBY",
+   "word": "STANDBY",
+   "short": "STBY",
+   "ink": "neutral",
+   "meaning": "declared standby in the mesh: no tunnel is expected"
   }
  ],
  "tier_states": [
@@ -1793,16 +1800,6 @@
       "role": "client"
      },
      {
-      "name": "termux-galaxy",
-      "wg_ip": "10.0.0.9",
-      "role": "client"
-     },
-     {
-      "name": "samsung-a37",
-      "wg_ip": "10.0.0.10",
-      "role": "client"
-     },
-     {
       "name": "gha-runner",
       "wg_ip": "10.0.0.200",
       "role": "client"
@@ -1811,17 +1808,25 @@
       "name": "health-runner",
       "wg_ip": "10.0.0.201",
       "role": "client"
-     },
-     {
-      "name": "vault-backup",
-      "wg_ip": "10.0.0.202",
-      "role": "client"
      }
     ],
     "standby": [
      {
       "name": "gcp-proxy",
-      "wg_ip": "10.0.0.1"
+      "wg_ip": ""
+     },
+     {
+      "name": "termux-galaxy",
+      "wg_ip": "10.0.0.9"
+     },
+     {
+      "name": "samsung-a37",
+      "wg_ip": "10.0.0.10"
+     }
+    ],
+    "retired": [
+     {
+      "name": "vault-backup"
      }
     ]
    },
@@ -1868,11 +1873,6 @@
       "role": "client"
      },
      {
-      "name": "termux-share",
-      "wg_ip": "10.1.0.10",
-      "role": "client"
-     },
-     {
       "name": "health-runner",
       "wg_ip": "10.1.0.11",
       "role": "client"
@@ -1881,32 +1881,29 @@
       "name": "samsung-a37",
       "wg_ip": "10.1.0.12",
       "role": "client"
-     },
-     {
-      "name": "sec-data-runner",
-      "wg_ip": "10.1.0.13",
-      "role": "client"
-     },
-     {
-      "name": "ci-deploy-oci-apps",
-      "wg_ip": "10.1.0.14",
-      "role": "client"
-     },
-     {
-      "name": "ci-deploy-oci-analytics",
-      "wg_ip": "10.1.0.15",
-      "role": "client"
-     },
-     {
-      "name": "ci-deploy-oci-mail",
-      "wg_ip": "10.1.0.16",
-      "role": "client"
      }
     ],
     "standby": [
      {
       "name": "gcp-proxy",
       "wg_ip": "10.1.0.2"
+     }
+    ],
+    "retired": [
+     {
+      "name": "ci-deploy-oci-analytics"
+     },
+     {
+      "name": "ci-deploy-oci-apps"
+     },
+     {
+      "name": "ci-deploy-oci-mail"
+     },
+     {
+      "name": "sec-data-runner"
+     },
+     {
+      "name": "termux-share"
      }
     ]
    }

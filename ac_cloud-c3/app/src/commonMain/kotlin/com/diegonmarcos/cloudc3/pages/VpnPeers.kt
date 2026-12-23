@@ -78,7 +78,7 @@ object VpnPeers {
         val p = declPeer(row, decl) ?: return ""
         return when {
             p.legacyCi -> "CI identity, retiring" + (p.retireStep?.let { " (step $it)" } ?: "")
-            p.status == "standby" -> "standby"
+            p.status == "standby" || row.role == VpnFramework.STANDBY_ROLE -> "standby"
             else -> ""
         }
     }

@@ -80,7 +80,8 @@
     {"id": "BLOCKED", "word": "BLOCKED", "short": "BLKD", "ink": "neutral", "meaning": "a prerequisite row failed; the dependency is named"},
     {"id": "PROBE_ERROR", "word": "PROBE-ERROR", "short": "P-ERR", "ink": "probe", "meaning": "the prober failed, not the target"},
     {"id": "UNTESTED", "word": "UNTESTED", "short": "UNTST", "ink": "neutral", "meaning": "no reading: the source did not answer, was not run, or does not exist yet"},
-    {"id": "NOT_PROVISIONED", "word": "NOT-PROVISIONED", "short": "N-PRV", "ink": "neutral", "meaning": "the declared thing itself is not provisioned"}
+    {"id": "NOT_PROVISIONED", "word": "NOT-PROVISIONED", "short": "N-PRV", "ink": "neutral", "meaning": "the declared thing itself is not provisioned"},
+    {"id": "STANDBY", "word": "STANDBY", "short": "STBY", "ink": "neutral", "meaning": "declared standby in the mesh: no tunnel is expected"}
   ],
   "tier_states": ["ACTIVE", "AVAILABLE", "UNAVAILABLE", "NOT-PROVISIONED", "UNTESTED"],
   "layers": [

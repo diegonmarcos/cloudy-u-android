@@ -28,10 +28,10 @@ import kotlinx.serialization.json.putJsonObject
  */
 object VpnFramework {
 
-    enum class St { PASS, FAIL, WARN, NA, BLOCKED, PROBE_ERROR, UNTESTED, NOT_PROVISIONED }
+    enum class St { PASS, FAIL, WARN, NA, BLOCKED, PROBE_ERROR, UNTESTED, NOT_PROVISIONED, STANDBY }
 
     /** Most severe first: what a matrix cell shows for several rows. UNTESTED outranks PASS, so a cell is never green over a gap. */
-    private val SEVERITY = listOf(St.FAIL, St.PROBE_ERROR, St.BLOCKED, St.WARN, St.UNTESTED, St.NOT_PROVISIONED, St.PASS, St.NA)
+    private val SEVERITY = listOf(St.FAIL, St.PROBE_ERROR, St.BLOCKED, St.WARN, St.UNTESTED, St.NOT_PROVISIONED, St.PASS, St.NA, St.STANDBY)
 
     const val BOTH = "both"
     const val ACTIVE = "ACTIVE"
@@ -50,6 +50,8 @@ object VpnFramework {
     data class Mesh(
         val id: String, val label: String, val cidr: String, val cidr6: String, val hub: String, val hub6: String, val resolver: String,
         val name: String, val hubVm: String, val hubAlias: String, val port: String, val endpoints: List<String>, val peers: List<DeclPeer>,
+        /** Members the mesh declares standby: not peers, no tunnel expected. */
+        val standby: List<DeclPeer> = emptyList(),
     )
     data class Profile(val id: String, val label: String, val dns: List<String>, val routing: String)
     data class Row(
@@ -154,7 +156,8 @@ object VpnFramework {
             pages = root.o("pages").filterValues { it is JsonObject }.map { (k, e) -> (e as JsonObject).let { k to PageDecl(it.strs("blocks"), it.strs("layers"), it.b("secure"), it.strs("include"), it.s("tier")) } }.toMap(),
             meshes = fleet.objs("meshes").map { m ->
                 Mesh(m.s("id"), m.s("label"), m.s("cidr"), m.s("cidr6"), m.s("hub"), m.s("hub6"), m.s("resolver"), m.s("name"), m.s("hub_vm"), m.s("hub_alias"), m.s("port"),
-                    m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) })
+                    m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) },
+                    m.objs("standby").map { DeclPeer(it.s("name"), it.s("wg_ip"), STANDBY_ROLE) })
             },
             profiles = fleet.objs("profiles").map { Profile(it.s("id"), it.s("label"), it.strs("dns"), it.s("routing")) },
             resolvers = fleet.strs("resolvers"), interfaceMtu = fleet.s("interface_mtu"), relayHost = fleet.s("relay_host"),
@@ -750,6 +753,8 @@ object VpnFramework {
 
     // ── peers ──
 
+    const val STANDBY_ROLE = "standby"
+
     data class PeerRow(
         val mesh: String, val name: String, val wgIp: String, val role: String, val declared: Boolean, val present: Boolean?, val endpoint: String,
         val ageS: Long?, val transfer: String, val moving: Boolean?, val allowedIps: List<String>, val via: String, val keepalive: String,
@@ -798,14 +803,30 @@ object VpnFramework {
                     peer?.allowedIps.orEmpty(), peer?.let { via(it.endpoint) }.orEmpty(),
                     keepalive(m, p.name), fp(p.name), state, why, p.wgIp in mine)
             }
-            val known = m.peers.map { it.wgIp }.toSet()
+            // a standby member keeps its row (declared, and it may be this phone) and is judged by what the hub holds on THIS mesh's interface only:
+            // a phone's wg-public peer also routes its wg0 address, and that is not a wg0 peer
+            val standby = m.standby.filter { it.wgIp.isNotBlank() }.map { p ->
+                val holders = if (unread == null) vm!!.peers.filter { x -> x.allowedIps.any { it.substringBefore('/') == p.wgIp } } else emptyList()
+                val peer = holders.firstOrNull { it.iface.isBlank() || it.iface == m.id }
+                val (state, why) = when {
+                    unread != null -> unread
+                    peer != null -> St.WARN to "declared standby, present on the hub"
+                    else -> St.STANDBY to "declared standby: the hub holds no ${m.id} peer for this address" +
+                        holders.map { it.iface }.distinct().joinToString("") { "; its $it peer routes it" }
+                }
+                val age = peer?.let { NetLive.handshakeAgeS(it.latestHandshake) }
+                val moving = peer?.let { cur -> prev?.get("${m.id}|${p.wgIp}")?.let { it != cur.transfer } }
+                PeerRow(m.id, p.name, p.wgIp, p.role, true, if (unread != null) null else peer != null, peer?.endpoint.orEmpty(), age, peer?.transfer.orEmpty(), moving,
+                    peer?.allowedIps.orEmpty(), peer?.let { via(it.endpoint) }.orEmpty(), keepalive(m, p.name), fp(p.name), state, why, p.wgIp in mine)
+            }
+            val known = (m.peers + m.standby).map { it.wgIp }.toSet()
             val extra = if (unread != null) emptyList() else vm!!.peers.filter { p -> p.allowedIps.any { it.substringAfter('/', "") != "0" && inMesh(it, m) } && p.allowedIps.none { it.substringBefore('/') in known } }.map { p ->
                 val ip = p.allowedIps.firstOrNull { inMesh(it, m) }.orEmpty().substringBefore('/')
                 val age = NetLive.handshakeAgeS(p.latestHandshake)
                 PeerRow(m.id, "undeclared $ip", ip, "", false, true, p.endpoint, age, p.transfer, prev?.get("${m.id}|$ip")?.let { it != p.transfer }, p.allowedIps,
                     via(p.endpoint), "", "", St.WARN, "present on the hub, not declared", ip in mine)
             }
-            declared + extra
+            declared + standby + extra
         }
     }
 

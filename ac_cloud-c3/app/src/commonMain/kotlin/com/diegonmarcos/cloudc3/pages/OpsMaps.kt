@@ -58,11 +58,14 @@ object OpsMaps {
     }
 
     private fun derived(from: String, title: String, sec: JsonObject, s: Sources, cap: Int? = null): List<Section> = when (from) {
-        "infra_wireguard" -> s.infra.subnets.map { n ->
-            Section("$title: ${n.name} ${n.cidr}", n.peers.map { p ->
+        "infra_wireguard" -> s.infra.subnets.flatMap { n ->
+            listOf(Section("$title: ${n.name} ${n.cidr}", n.peers.map { p ->
                 Row(p.name, (listOf(p.ip, p.role) + (if (p.memberIp.isNotBlank()) listOf("(member ${p.memberIp})") else emptyList())).filter { it.isNotBlank() }.joinToString(" "), "",
                     if (p.name == n.hub || p.role == "hub") emptyList() else listOf(Edge(n.hub, n.name)))
-            })
+            })) + listOfNotNull(
+                if (n.standby.isEmpty()) null else Section("Standby, not a peer (${n.name})", n.standby.map { Row(it.name, listOf(it.ip, it.role).filter { v -> v.isNotBlank() }.joinToString(" "), "", emptyList()) }),
+                if (n.retired.isEmpty()) null else Section("Retired (${n.name})", n.retired.map { (name, why) -> Row(name, why, "", emptyList()) }),
+            )
         }
         "mesh_transports" -> listOf(Section(title, s.mesh.arr("transports").map { t ->
             val state = if ((t["primary"] as? JsonPrimitive)?.contentOrNull == "true") "primary" else if ((t["fallback"] as? JsonPrimitive)?.contentOrNull == "true") "fallback" else ""

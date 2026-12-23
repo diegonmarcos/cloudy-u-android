@@ -68,6 +68,18 @@ class NetGraphTest {
         binds.forEach { assertNotNull("container:$it is no catalog container", catalog.entry(it)) }
     }
 
+    @Test fun `WireGuard - standby and retired rows are drawn apart from the live hosts, with no tunnel edge`() {
+        val (_, g) = page("net_wg")
+        listOf("standby", "retired").forEach { ns ->
+            val nodes = g.nodes.filter { it.id.startsWith("$ns:") }.map { it.id }.toSet()
+            assertTrue("$ns rows are drawn", nodes.isNotEmpty())
+            assertEquals("$ns draws no edge", emptyList<Any>(), g.edges.filter { it.from in nodes || it.to in nodes })
+        }
+        val sections = OpsMaps.build("wg", src, Int.MAX_VALUE).map { it.title }
+        assertEquals("each rule takes its own sections only", sections.filter { "Standby" in it || "Retired" in it },
+            sections.filter { it.startsWith("Standby, not a peer") || it.startsWith("Retired") })
+    }
+
     @Test fun `parity - each page's graph draws exactly its table`() {
         netPages.forEach { id ->
             val (t, g) = page(id)

@@ -546,6 +546,28 @@
           ],
           "sections": [
             {
+              "match": "Standby, not a peer",
+              "ns": "standby",
+              "lane": "mesh",
+              "column": 0,
+              "targets": [
+                "host"
+              ],
+              "edge_kind": "wg_tunnel",
+              "dep": "none"
+            },
+            {
+              "match": "Retired",
+              "ns": "retired",
+              "lane": "mesh",
+              "column": 0,
+              "targets": [
+                "host"
+              ],
+              "edge_kind": "wg_tunnel",
+              "dep": "none"
+            },
+            {
               "match": "Subnets: hub and peers",
               "ns": "host",
               "lane": "mesh",

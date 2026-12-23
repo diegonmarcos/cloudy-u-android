@@ -2,7 +2,11 @@
  "_meta": {
   "generated_by": "data/gen_infra_slice.py",
   "source": "cloud-infra 1_cloud-configs/dist/_cloud-data-consolidated.json",
-  "note": "peer/secret NAMES only - no key or password value is ever carried"
+  "note": "peer/secret NAMES only - no key or password value is ever carried",
+  "upstream": {
+   "cloudy-t-infra": "3425d490a3b6a162a641ac9fb4946b8a2d33ae58",
+   "cloudy-u-containers": "e823edfe1046ab263b01498740062203490c4509"
+  }
  },
  "tools": {
   "authelia": {
@@ -212,6 +216,12 @@
      "protocol": "tls",
      "service": "smtp_ssl",
      "desc": "SMTPS — dual-bind wg0+wg-public, reached via Caddy L4 from oci-analytics"
+    },
+    {
+     "port": 587,
+     "protocol": "tcp",
+     "service": "smtp_submission",
+     "desc": "Submission with mandatory STARTTLS before AUTH, mesh address only (Dagu failure mails); not routed publicly"
     },
     {
      "port": 993,
@@ -568,16 +578,16 @@
     "service": "am-api"
    },
    {
+    "name": "c3-ml-routing-api.mesh.diegonmarcos.com",
+    "type": "A",
+    "value": "10.0.0.6",
+    "service": "c3-ml-routing-api"
+   },
+   {
     "name": "cloudy-ai-api.mesh.diegonmarcos.com",
     "type": "A",
     "value": "10.0.0.6",
     "service": "cloudy-ai-api"
-   },
-   {
-    "name": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com",
-    "type": "A",
-    "value": "10.0.0.6",
-    "service": "cloudy-ai-embeddings-api"
    },
    {
     "name": "cloudy-ai-embeddings-api.mesh.diegonmarcos.com",
@@ -686,12 +696,6 @@
     "type": "A",
     "value": "10.0.0.4",
     "service": "cloudy-drive-git-proxy-api"
-   },
-   {
-    "name": "cloudy-mail-http-to-smtp-api.mesh.diegonmarcos.com",
-    "type": "A",
-    "value": "10.0.0.1",
-    "service": "cloudy-mail-http-to-smtp-api"
    },
    {
     "name": "g-personal-mcp.mesh.diegonmarcos.com",
@@ -916,6 +920,12 @@
     "service": "chat-mattermost"
    },
    {
+    "name": "cloud-mail-intel-api.mesh.diegonmarcos.com",
+    "type": "A",
+    "value": "10.0.0.6",
+    "service": "cloud-mail-intel-api"
+   },
+   {
     "name": "webmail.mesh.diegonmarcos.com",
     "type": "A",
     "value": "10.0.0.6",
@@ -1090,7 +1100,7 @@
      "port": 51821,
      "proto": "udp",
      "source": "0.0.0.0/0",
-     "desc": "WireGuard wg-public hub — handshake ingress (open enrollment mesh)",
+     "desc": "WireGuard wg-public hub — handshake ingress (declared peers only; mesh.json is the membership)",
      "owned_by": "wireguard-public"
     }
    ],
@@ -1168,16 +1178,6 @@
      "role": "client"
     },
     {
-     "name": "termux-galaxy",
-     "wg_ip": "10.0.0.9",
-     "role": "client"
-    },
-    {
-     "name": "samsung-a37",
-     "wg_ip": "10.0.0.10",
-     "role": "client"
-    },
-    {
      "name": "gha-runner",
      "wg_ip": "10.0.0.200",
      "role": "client"
@@ -1186,18 +1186,30 @@
      "name": "health-runner",
      "wg_ip": "10.0.0.201",
      "role": "client"
-    },
-    {
-     "name": "vault-backup",
-     "wg_ip": "10.0.0.202",
-     "role": "client"
     }
    ],
    "hub_address": "10.0.0.1",
    "standby": [
     {
      "name": "gcp-proxy",
-     "wg_ip": "10.0.0.1"
+     "wg_ip": null
+    },
+    {
+     "name": "termux-galaxy",
+     "wg_ip": "10.0.0.9"
+    },
+    {
+     "name": "samsung-a37",
+     "wg_ip": "10.0.0.10"
+    }
+   ],
+   "retired": [
+    {
+     "name": "vault-backup",
+     "id": "vault-backup",
+     "interface": "wg0",
+     "note": "Retired 2026-12-17 (step 5/6): the nightly vault DB backup is the vault-db-backup.timer on oci-apps (age-encrypted snapshot into the borg server); the CI workflow no longer joins the mesh. Entry kept; no longer a member of wg0.",
+     "date": "2026-12-17"
     }
    ]
   },
@@ -1232,11 +1244,6 @@
      "role": "client"
     },
     {
-     "name": "termux-share",
-     "wg_ip": "10.1.0.10",
-     "role": "client"
-    },
-    {
      "name": "health-runner",
      "wg_ip": "10.1.0.11",
      "role": "client"
@@ -1245,32 +1252,49 @@
      "name": "samsung-a37",
      "wg_ip": "10.1.0.12",
      "role": "client"
-    },
-    {
-     "name": "sec-data-runner",
-     "wg_ip": "10.1.0.13",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-apps",
-     "wg_ip": "10.1.0.14",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-analytics",
-     "wg_ip": "10.1.0.15",
-     "role": "client"
-    },
-    {
-     "name": "ci-deploy-oci-mail",
-     "wg_ip": "10.1.0.16",
-     "role": "client"
     }
    ],
    "standby": [
     {
      "name": "gcp-proxy",
      "wg_ip": "10.1.0.2"
+    }
+   ],
+   "retired": [
+    {
+     "name": "ci-deploy-oci-analytics",
+     "id": "ci-deploy-oci-analytics",
+     "interface": "wg-public",
+     "note": "Never used (per-VM deploy lanes stay off). Retired 2026-12-17 in step 6. Entry kept; no longer a member of wg-public, so the hubs drop the key on deploy.",
+     "date": "2026-12-17"
+    },
+    {
+     "name": "ci-deploy-oci-apps",
+     "id": "ci-deploy-oci-apps",
+     "interface": "wg-public",
+     "note": "Never used (per-VM deploy lanes stay off). Retired 2026-12-17 in step 6. Entry kept; no longer a member of wg-public, so the hubs drop the key on deploy.",
+     "date": "2026-12-17"
+    },
+    {
+     "name": "ci-deploy-oci-mail",
+     "id": "ci-deploy-oci-mail",
+     "interface": "wg-public",
+     "note": "Never used (per-VM deploy lanes stay off). Retired 2026-12-17 in step 6. Entry kept; no longer a member of wg-public, so the hubs drop the key on deploy.",
+     "date": "2026-12-17"
+    },
+    {
+     "name": "sec-data-runner",
+     "id": "sec-data-runner",
+     "interface": "wg-public",
+     "note": "#2166 step 4 (2026-12-17): the Security Recon sec-data job runs on the oci-apps-ship runner (host network of a mesh member), run 50120248120, so this identity is unused. Entry kept (never deleted); no longer a member of wg-public, so the hubs drop the key on deploy.",
+     "date": "2026-12-17"
+    },
+    {
+     "name": "termux-share",
+     "id": "termux-share",
+     "interface": "wg-public",
+     "note": "Owner 2026-12-17: never shared; retired. Entry kept (never deleted); no longer a member of wg-public, so the hubs drop the key on deploy and the reconciler reports it if it ever reappears live.",
+     "date": "2026-12-17"
     }
    ]
   }
@@ -1340,11 +1364,11 @@
   ]
  },
  "containers_per_vm": {
-  "oci-E2-f_1": 9,
-  "oci-A1-f_0": 126,
+  "oci-E2-f_1": 10,
+  "oci-A1-f_0": 137,
   "gcp-E2-f_0": 1,
   "local": 9,
-  "all": 1,
-  "oci-E2-f_0": 2
+  "oci-E2-f_0": 3,
+  "all": 1
  }
 }

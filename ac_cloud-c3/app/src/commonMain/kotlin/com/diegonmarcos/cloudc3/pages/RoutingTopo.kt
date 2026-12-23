@@ -85,8 +85,8 @@ object RoutingTopo {
 
     /** Devices -> the meshes -> the hub -> the VMs, from the VPN declaration; a peer is coloured by its last handshake read. */
     fun vpnTopology(decl: VpnFramework.Decl, peers: List<VpnFramework.PeerRow>): List<TopoLayer> {
-        fun t(p: VpnFramework.PeerRow) = when { p.present == true && p.state == VpnFramework.St.PASS -> 1; p.present == false -> 3; p.state == VpnFramework.St.WARN -> 2; else -> 0 }
-        val devices = peers.filter { it.role == "client" || it.role == "device" || it.role == "phone" }.distinctBy { it.name }
+        fun t(p: VpnFramework.PeerRow) = when { p.state == VpnFramework.St.STANDBY -> 0; p.present == true && p.state == VpnFramework.St.PASS -> 1; p.present == false -> 3; p.state == VpnFramework.St.WARN -> 2; else -> 0 }
+        val devices = peers.filter { it.role == "client" || it.role == "device" || it.role == "phone" || it.role == VpnFramework.STANDBY_ROLE }.distinctBy { it.name }
         val vms = peers.filter { it.role != "hub" && it !in devices }.distinctBy { it.name }
         return listOf(
             TopoLayer("Devices", devices.map { TopoNode(it.name + if (it.thisPhone) " (this phone)" else "", it.wgIp, t(it)) }.ifEmpty { listOf(TopoNode("no client declared")) }),

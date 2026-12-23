@@ -16,7 +16,7 @@
      "why": "REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes; move to multiplatform compose resources, then delete this entry. Fable-delegated approval."}
   ],
   "baseline": {
-    "apps": {"ac_cloud-c3": 16278},
+    "apps": {"ac_cloud-c3": 16317},
     "libs": {
       "ui-kit": 1390,
       "bottomnav": 3643,

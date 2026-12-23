@@ -214,8 +214,17 @@ class VpnFrameworkTest {
 
     @Test
     fun `peers are declared against present - handshake and counters only, the hub is not judged, an unread interface is UNTESTED`() {
-        val rows = VpnFramework.peers(d, mesh, healthy())
-        val me = rows.first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
+        // as the live hub is (2026-12-23): this phone (termux) is declared standby on wg0; its wg-public peer also routes its wg0 address
+        val live = hubs().map { h -> h.copy(peers = h.peers.filterNot { "10.0.0.9/32" in it.allowedIps }
+            .map { p -> if ("10.1.0.9/32" in p.allowedIps) p.copy(allowedIps = p.allowedIps + "10.0.0.9/32", iface = "wg-public") else p }) }
+        val rows = VpnFramework.peers(d, mesh, healthy(wg = live))
+        val standby = rows.first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
+        assertEquals(St.STANDBY, standby.state); assertTrue(standby.declared); assertTrue(standby.thisPhone); assertEquals(false, standby.present)
+        assertEquals("declared standby: the hub holds no wg0 peer for this address; its wg-public peer routes it", standby.evidence)
+        val held = VpnFramework.peers(d, mesh, healthy()).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }
+        assertEquals(St.WARN, held.state); assertEquals("declared standby, present on the hub", held.evidence); assertTrue(held.declared)
+        assertEquals(St.UNTESTED, VpnFramework.peers(d, mesh, healthy(wg = null)).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.state)
+        val me = rows.first { it.mesh == "wg-public" && it.wgIp == "10.1.0.9" }
         assertEquals(St.PASS, me.state); assertTrue(me.thisPhone); assertEquals(true, me.present); assertEquals("T1", me.via); assertEquals(12L, me.ageS)
         assertNull("one sample cannot say whether the counters move", me.moving)
         assertEquals(St.NA, rows.first { it.mesh == "wg0" && it.role == "hub" }.state)
@@ -232,9 +241,11 @@ class VpnFrameworkTest {
         val extra = VpnFramework.peers(d, mesh, healthy(wg = hubs().let { h -> listOf(h[0].copy(peers = h[0].peers + peer("10.0.0.77", "5 seconds ago", "203.0.113.1:1"))) }))
         assertEquals(St.WARN, extra.first { it.wgIp == "10.0.0.77" }.state); assertFalse(extra.first { it.wgIp == "10.0.0.77" }.declared)
         // two samples say whether the counters move
-        val prev = VpnFramework.transfers(rows).toMutableMap().apply { put("wg0|10.0.0.9", "1 KiB received, 1 KiB sent") }
-        assertEquals(true, VpnFramework.peers(d, mesh, healthy(), prev = prev).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.moving)
-        assertEquals(false, VpnFramework.peers(d, mesh, healthy(), prev = VpnFramework.transfers(rows)).first { it.mesh == "wg0" && it.wgIp == "10.0.0.9" }.moving)
+        val prev = VpnFramework.transfers(rows).toMutableMap().apply { put("wg-public|10.1.0.9", "1 KiB received, 1 KiB sent"); put("wg0|10.0.0.3", "1 KiB received, 1 KiB sent") }
+        listOf("wg-public" to "10.1.0.9", "wg0" to "10.0.0.3").forEach { (m, ip) ->
+            assertEquals(true, VpnFramework.peers(d, mesh, healthy(wg = live), prev = prev).first { it.mesh == m && it.wgIp == ip }.moving)
+            assertEquals(false, VpnFramework.peers(d, mesh, healthy(wg = live), prev = VpnFramework.transfers(rows)).first { it.mesh == m && it.wgIp == ip }.moving)
+        }
     }
 
     @Test

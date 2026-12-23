@@ -6,11 +6,14 @@ export. Secrets: only env-var NAMES and peer NAMES are carried - never a key or 
 
   python3 data/gen_infra_slice.py [consolidated.json [caddy-build.json]]   (default: fetch main raw)
 
+INFRA_SHA / CONTAINERS_SHA name the cloudy-t-infra / cloudy-u-containers commits the two inputs come from; they are recorded in _meta.upstream and
+test/test-c3-infra-pin.sh regenerates from exactly those commits (ship-superapp-data-regen sets them).
+
 data/routes.json + data/declarations.json (the Containers > Table rows and their More pages) are built by data/c3_routes.py from data/services_public.json +
 services_private.json, the consolidated export (service facts, VM addresses) and the edge auth tiers of
 cloud-u-containers infra-sec_caddy/build.json caddy_config.edge_auth.
 """
-import json, os, sys, urllib.request
+import json, os, re, sys, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import c3_routes
@@ -72,7 +75,18 @@ for sv in S.values():
     if sv.get("vm"):
         per_vm[sv["vm"]] = per_vm.get(sv["vm"], 0) + len(sv.get("container_names") or [])
 
-def mesh(m):
+def retired(iface):
+    """The mesh SoT's retired peers of one interface: what they were and why they left, never a live-looking field (no address, key or endpoint)."""
+    out = []
+    for p in d["native"]["mesh_peers"]["peers"]:
+        f = p["meshes"].get(iface)
+        if p["status"] == "retired" and f:
+            note = p.get("note") or ""
+            date = re.search(r"\d{4}-\d\d-\d\d", note)
+            out.append({"name": f.get("name") or p["id"], "id": p["id"], "interface": iface, "note": note, "date": date.group(0) if date else ""})
+    return out
+
+def mesh(m, iface):
     """One mesh of the slice. #2167 the hub of wg0 is a FLOATING address carried by a VM (oci-analytics is the VM at 10.0.0.4 AND the hub at
     native.wireguard.hub_address 10.0.0.1): the hub peer is drawn at the hub address, its own member address kept as member_ip. A STANDBY member
     (gcp-proxy) is declared but is not a peer: it is named under `standby` and never listed as one."""
@@ -80,8 +94,9 @@ def mesh(m):
     clients = [dict(v, name=v.get("name") or k) for k, v in (m.get("clients") or {}).items()]
     hub_addr = m.get("hub_address")
     out = []
+    gone = retired(iface)
     for p in peers + clients:
-        if p.get("role") == "standby":
+        if p.get("role") == "standby" or p["name"] in [g["name"] for g in gone]:
             continue
         e = {"name": p["name"], "wg_ip": p.get("wg_ip"), "role": p.get("role")}
         if p.get("role") == "hub" and hub_addr and hub_addr != p.get("wg_ip"):
@@ -91,9 +106,11 @@ def mesh(m):
     r = {"subnet": m.get("subnet"), "port": m.get("port"), "hub": m.get("hub"), "peers": out}
     if hub_addr:
         r["hub_address"] = hub_addr
-    sb = [{"name": p["name"], "wg_ip": p.get("wg_ip")} for p in peers if p.get("role") == "standby"]
+    sb = [{"name": p["name"], "wg_ip": p.get("wg_ip")} for p in peers + clients if p.get("role") == "standby"]
     if sb:
         r["standby"] = sb
+    if gone:
+        r["retired"] = gone
     return r
 
 cc = S["caddy"].get("caddy_config") or {}
@@ -111,7 +128,7 @@ out = {
     "firewalls": {"global": d["firewalls"]["global"],
                   "vms": {vm: [{k: r.get(k) for k in ("port", "proto", "source", "desc", "owned_by")} for r in rules]
                           for vm, rules in d["firewalls"]["os"].items()}},
-    "wireguard": {"wg0": mesh(d["native"]["wireguard"]), "wg_public": mesh(d["wireguard_public"])},
+    "wireguard": {"wg0": mesh(d["native"]["wireguard"], "wg0"), "wg_public": mesh(d["wireguard_public"], "wg-public")},
     "caddy": {"wg_cidrs": (cc.get("global") or {}).get("wg_cidrs"),
               "rate_limit": sn.get("rate_limit"), "bot_agents": len((sn.get("bot_blocker") or {}).get("user_agents") or []),
               "scanner_paths": len((sn.get("scanner_blocker") or {}).get("paths") or []),
@@ -125,6 +142,7 @@ out = {
                        for s in ("maddy", "stalwart", "cloud-webmail", "mail-puller") if s in S]},
     "containers_per_vm": per_vm,
 }
+out["_meta"]["upstream"] = {repo: os.environ[var] for repo, var in (("cloudy-t-infra", "INFRA_SHA"), ("cloudy-u-containers", "CONTAINERS_SHA")) if os.environ.get(var)}
 # The Table's rows and per-row declarations are SEPARATE files: infra_slice.json is baked into one BuildConfig string
 # (javac caps a constant at 65,535 bytes), and these two are baked as chunk arrays (app/build.gradle).
 routes = c3_routes.build_routes(

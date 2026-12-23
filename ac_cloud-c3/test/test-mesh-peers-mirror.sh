@@ -45,6 +45,19 @@ for mm in fw:
 for k, v in isl.items():
     h = [q["name"] for q in v["peers"] if q.get("role") == "hub"]
     if h != hubs_alias: p.append("infra_slice.json %s hub is %r, the SoT hub is %r" % (k, h, hubs_alias))
+# every peer of the SoT is in exactly one of peers / standby / retired of its interface in the infra slice, the one its status and role say
+for k, iface in (("wg0", "wg0"), ("wg_public", "wg-public")):
+    seen = {}
+    for kind in ("peers", "standby", "retired"):
+        for q in isl[k].get(kind, []):
+            own = [x for x in m["peers"] if iface in x["meshes"] and q["name"] in [x["meshes"][iface].get("name"), x["id"]] + x["aliases"]]
+            if len(own) != 1: p.append("infra_slice.json %s %s names %r, which is not one peer of the SoT" % (k, kind, q["name"])); continue
+            x = own[0]
+            seen.setdefault(x["id"], []).append(kind)
+            want = "retired" if x["status"] == "retired" else "standby" if x["meshes"][iface]["role"] == "standby" else "peers"
+            if kind != want: p.append("infra_slice.json %s lists %s under %s, the SoT says %s" % (k, x["id"], kind, want))
+    for x in m["peers"]:
+        if iface in x["meshes"] and len(seen.get(x["id"], [])) != 1: p.append("infra_slice.json %s names %s %d times, the SoT declares it once" % (k, x["id"], len(seen.get(x["id"], []))))
 if sot and open(sys.argv[1], "rb").read() != open(sot + "/1_cloud-configs/dist/mesh-peers.json", "rb").read(): p.append("not byte-equal to cloudy-t-infra dist/mesh-peers.json")
 if sot and open(sys.argv[2], "rb").read() != open(sot + "/1_cloud-configs/dist/mesh-snapshot.json", "rb").read(): p.append("data/mesh.json is not byte-equal to cloudy-t-infra dist/mesh-snapshot.json")
 print("; ".join(p))
@@ -78,5 +91,11 @@ mut "snapshot names the old hub" 'for n in s["nodes"]:\n    n["role"]="spoke" if
 mut "vpn_framework still names the old hub" 'f["fleet"]["meshes"][0]["hub_alias"]="gcp-proxy"'
 mut "the standby member is drawn as a peer" 'f["fleet"]["meshes"][0]["peers"].append({"name":"gcp-proxy","wg_ip":"10.0.0.1","role":"spoke"})'
 mut "infra_slice still names the old hub" 'i["wireguard"]["wg0"]["peers"][3]["role"]="hub"; i["wireguard"]["wg0"]["peers"][1]["role"]="spoke"'
+mut "a declared peer drops out of every list" 'i["wireguard"]["wg0"]["standby"].pop()'
+mut "a retired peer drops out silently" 'i["wireguard"]["wg_public"]["retired"].pop()'
+mut "a standby member is listed as a peer too" 'i["wireguard"]["wg0"]["peers"].append(dict(i["wireguard"]["wg0"]["standby"][-1], role="client"))'
+mut "a retired peer is listed as standby" 'i["wireguard"]["wg0"]["standby"] += i["wireguard"]["wg0"].pop("retired")'
+mut "an active peer is listed as retired" 'i["wireguard"]["wg0"].setdefault("retired", []).append(i["wireguard"]["wg0"]["peers"].pop())'
+mut "a name the SoT does not declare" 'i["wireguard"]["wg0"]["peers"].append({"name":"nobody","role":"client"})'
 mut "two hubs" '[x.__setitem__("class", "hub") for x in d["peers"] if x["class"] == "vm" and x["status"] == "active"][:1]'
 echo "mesh-peers-mirror: $pass ok, $fail failed"; [ "$fail" -eq 0 ]

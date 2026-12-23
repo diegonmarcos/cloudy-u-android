@@ -113,7 +113,10 @@ object TopologyModel {
     data class Route(val host: String, val service: String, val vm: String, val auth: String, val wgOnly: Boolean)
     /** [memberIp]: the hub of a mesh is a floating address (#2167): [ip] is the hub address, [memberIp] the address of the VM that carries it. */
     data class Peer(val name: String, val ip: String, val role: String, val memberIp: String = "")
-    data class Subnet(val name: String, val cidr: String, val hub: String, val peers: List<Peer>, val hubAddress: String = "")
+    data class Subnet(val name: String, val cidr: String, val hub: String, val peers: List<Peer>, val hubAddress: String = "",
+        /** Declared, not a peer: the standby members, and the mesh SoT's retired rows (name to "date - why"). */
+        val standby: List<Peer> = emptyList(), val retired: List<Pair<String, String>> = emptyList(),
+    )
     data class Rule(val port: Int?, val proto: String, val source: String, val desc: String)
     data class DnsEntry(val name: String, val value: String, val service: String)
     data class Infra(
@@ -129,7 +132,9 @@ object TopologyModel {
         val subnets = wg?.entries.orEmpty().mapNotNull { (name, v) ->
             val o = v as? JsonObject ?: return@mapNotNull null
             Subnet(name, o.str("subnet").orEmpty(), o.str("hub").orEmpty(),
-                o.arr("peers").map { p -> Peer(p.str("name").orEmpty(), p.str("wg_ip").orEmpty(), p.str("role").orEmpty(), p.str("member_ip").orEmpty()) }, o.str("hub_address").orEmpty())
+                o.arr("peers").map { p -> Peer(p.str("name").orEmpty(), p.str("wg_ip").orEmpty(), p.str("role").orEmpty(), p.str("member_ip").orEmpty()) }, o.str("hub_address").orEmpty(),
+                o.arr("standby").map { p -> Peer(p.str("name").orEmpty(), p.str("wg_ip").orEmpty(), "standby") },
+                o.arr("retired").map { r -> r.str("name").orEmpty() to listOf(r.str("date").orEmpty(), r.str("note").orEmpty()).filter { it.isNotBlank() }.joinToString(" - ") })
         }
         val fw = root.obj("firewalls")?.obj("vms")?.entries.orEmpty().associate { (vm, v) ->
             vm to (v as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { r ->
@@ -353,7 +358,12 @@ object TopologyModel {
                     Node("net/${s.name}/${p.name}", p.name, "peer", head, Health.NONE, setOf(Keys.vm(vm.alias)) + kids.flatMap { k -> k.children.flatMap { it.keys } }, Keys.vm(vm.alias), kids)
                 }
             }
-            Node("net/${s.name}", "${s.name} ${s.cidr}", "subnet", "hub ${s.hub} - ${peers.size} peers", Health.NONE, emptySet(), null, peers)
+            // not peers, so their own groups (closed until opened): nothing the mesh declares drops out of the view
+            fun group(kind: String, rows: List<Pair<String, String>>): List<Node> = if (rows.isEmpty()) emptyList() else listOf(
+                Node("net/${s.name}/$kind", "${kind.replaceFirstChar { it.uppercase() }} (${rows.size})", "group", "", Health.NONE, emptySet(), null,
+                    rows.map { (name, detail) -> Node("net/${s.name}/$kind/$name", name, "peer", detail, Health.NONE, setOf(Keys.vm(name)), Keys.vm(name)) }))
+            Node("net/${s.name}", "${s.name} ${s.cidr}", "subnet", "hub ${s.hub} - ${peers.size} peers", Health.NONE, emptySet(), null,
+                peers + group("standby", s.standby.map { it.name to "${it.ip} (standby)".trim() }) + group("retired", s.retired))
         }
         // two declarations of one name (a service whose containers both declare it) are TWO rows with two ids: nothing is merged away
         val dnsIds = uniqueIds(i.infra.dns.map { it.name }, i.infra.dns.map { it.service })
