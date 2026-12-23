@@ -4,7 +4,7 @@
  "sot": {
   "file": "mesh.json",
   "schema": "wg-mesh-decl/v2",
-  "sha256": "5e25097ab8d68870e78f80d0701831a03d88d27bd4810d4afc634bbe122dc64e"
+  "sha256": "2260f100cd96baeeb250cff9b23bece8331e59f211f563a5ff99c9455d38eb1b"
  },
  "rule": "Only a peer declared in mesh.json (a reviewed commit) can be a peer. A token, an API or a CI secret never creates one.",
  "classes": [
@@ -25,7 +25,6 @@
    "gha-runner",
    "health-runner",
    "samsung-a37",
-   "sec-data-runner",
    "surface-pro8",
    "termux"
   ],
@@ -33,6 +32,7 @@
    "ci-deploy-oci-analytics",
    "ci-deploy-oci-apps",
    "ci-deploy-oci-mail",
+   "sec-data-runner",
    "termux-share",
    "vault-backup"
   ]
@@ -47,6 +47,11 @@
    "hub_address": "10.0.0.1",
    "hub_address_v6": "fd0c:1d00::1",
    "reconcile_mode": "report",
+   "reconcile_vms": {
+    "oci-mail": "enforce",
+    "oci-apps": "enforce",
+    "oci-analytics": "enforce"
+   },
    "members": [
     "oci-mail",
     "oci-analytics",
@@ -68,6 +73,7 @@
    "hub_address": null,
    "hub_address_v6": null,
    "reconcile_mode": null,
+   "reconcile_vms": {},
    "members": [
     "oci-analytics",
     "gcp-proxy",
@@ -76,8 +82,7 @@
     "surface-pro8",
     "termux",
     "health-runner",
-    "samsung-a37",
-    "sec-data-runner"
+    "samsung-a37"
    ]
   }
  },
@@ -442,7 +447,7 @@
    "note": null,
    "meshes": {
     "wg0": {
-     "role": "client",
+     "role": "standby",
      "ip4": "10.0.0.10",
      "ip6": "fd0c:1d00::10",
      "public_key": "QGsfrpC4acH0YRSyO5y1SiU+Du26glI9B3V8KwkTuz8=",
@@ -455,7 +460,7 @@
      "hubs": [
       "oci-E2-f_1"
      ],
-     "peer": true,
+     "peer": false,
      "name": "samsung-a37"
     },
     "wg-public": {
@@ -482,13 +487,13 @@
   {
    "id": "sec-data-runner",
    "class": "device",
-   "status": "active",
+   "status": "retired",
    "aliases": [],
    "vm_id": null,
    "legacy_key": null,
    "legacy_ci_identity": true,
    "retire_step": 6,
-   "note": null,
+   "note": "#2166 step 4 (2026-12-17): the Security Recon sec-data job runs on the oci-apps-ship runner (host network of a mesh member), run 50120248120, so this identity is unused. Entry kept (never deleted); no longer a member of wg-public, so the hubs drop the key on deploy.",
    "meshes": {
     "wg-public": {
      "role": "client",
@@ -504,7 +509,7 @@
      "hubs": [
       "oci-E2-f_1"
      ],
-     "peer": true,
+     "peer": false,
      "name": null
     }
    }
@@ -574,7 +579,7 @@
    "note": null,
    "meshes": {
     "wg0": {
-     "role": "client",
+     "role": "standby",
      "ip4": "10.0.0.9",
      "ip6": "fd0c:1d00::9",
      "public_key": "Ke/zvGRI4Y5qUwnIyEfzog/UAw1olBUHRtvXZztztVA=",
@@ -587,7 +592,7 @@
      "hubs": [
       "oci-E2-f_1"
      ],
-     "peer": true,
+     "peer": false,
      "name": "termux-galaxy"
     },
     "wg-public": {
