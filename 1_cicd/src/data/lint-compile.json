@@ -301,7 +301,6 @@
   "_doc": "per-app override of the 8-minute compile cap (default 8, every other app); the check workflow and the lint_compile job both read it, the parity test pins the two together",
   "ac_cloud-matrix": 15,
   "ac_cloud-chat": 15,
-  "ac_cloud-code": 10,
   "ac_cloud-notes": 10,
   "ac_cloud-office": 10
  },
@@ -367,20 +366,13 @@
   ]
  },
  "compile_timeout_review": {
-  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored.",
+  "_doc": "Fable decision 2026-12-22 (2208): a per-app compile cap override is temporary. warm_seconds lists the compile job wall times of consecutive WARM runs, newest last; when the last three are all at most 420 s (under 8 minutes with a minute of margin) the override must come off (android-compile-env-parity P4 goes red until it does). A timeout still fails; no override is ever above 15 minutes. The Actions cache is evicted fast (10 GB repository limit): times are recorded as measured whether or not the prepared tree was restored. Removed so far: ac_cloud-code (runs 412 s, 355 s, 249 s, checks 51194639716, 51207456927 and 51212063451; the prepared-tree cache and the dependency retries made it fit the 8-minute cap).",
   "ac_cloud-chat": {
    "why": "React Native: npm ci + Gradle configuration of ~60 projects + compile; cold runs were cancelled at 8 minutes (runs 51133367139, 51142793532)",
    "warm_seconds": [
     444
    ],
    "ceiling_minutes": 15
-  },
-  "ac_cloud-code": {
-   "why": "Cordova/Acode: cold job 8m05 (env 1m, npm ci 18 s, cordova platform add 3m42, Gradle compile 2m49; check run 51167794208), over the 8-minute cap by 5 s. Fable decision 2 (chat precedent): 10-minute override with the prepared tree cached (prep_cache: node_modules, platforms, plugins keyed on package-lock + config.xml)",
-   "ceiling_minutes": 10,
-   "warm_seconds": [
-    412
-   ]
   },
   "ac_cloud-notes": {
    "why": "Yarn monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",

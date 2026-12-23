@@ -154,7 +154,7 @@ jobs:
   lint_compile:
     name: "Pre-build compile: ac_cloud-code"
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
