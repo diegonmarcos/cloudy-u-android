@@ -34,6 +34,18 @@
    "what": "Cloud-Browser headless provider (served via /ipc, #1580)"
   },
   {
+   "id": "opendive",
+   "kind": "provider",
+   "authority": "com.diegonmarcos.cloudbrowser.opendive",
+   "what": "Cloud-Browser Open Dive WebView engine (served via /ipc, #2261)"
+  },
+  {
+   "id": "webbrain",
+   "kind": "provider",
+   "authority": "com.diegonmarcos.cloudbrowser.webbrain",
+   "what": "Cloud-Browser Browser Use / WebBrain WebView engine (served via /ipc, #2261)"
+  },
+  {
    "id": "shellbroker",
    "kind": "provider",
    "authority": "com.diegonmarcos.cloudwebserver.shellbroker",
@@ -579,6 +591,346 @@
      },
      "post": true,
      "max_body": 1000000
+    }
+   },
+   {
+    "route": "opendive/read",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: the engine's page: address, title, text and numbered elements",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "read",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/click",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: tap element {ref}",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "click",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/fill",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: type {text} into field {ref} (submit: press Enter); password, card and code fields are refused",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "fill",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/navigate",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: open {url} in the engine's tab",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "navigate",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/tabs",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: the engine's own tabs: {action: list|open|close|select, url, tab}",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "tabs",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/scroll",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: scroll the page by {dy}",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "scroll",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/screenshot",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: a JPEG of the engine's page (stays between the phone and the caller)",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "screenshot",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/run_goal",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: run the engine's agent loop on {goal, url, wait_ms, max_steps}",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "run_goal",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/status",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: the engine's tabs and goal jobs ({id} for one job)",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "status",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "opendive/stop",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Open Dive: stop the running goal ({id} for one job)",
+    "ipc": {
+     "endpoint": "opendive",
+     "kind": "provider",
+     "authority": "{package}.opendive",
+     "method": "stop",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/read",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: the engine's page: address, title, text and numbered elements",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "read",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/click",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: tap element {ref}",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "click",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/fill",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: type {text} into field {ref} (submit: press Enter); password, card and code fields are refused",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "fill",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/navigate",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: open {url} in the engine's tab",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "navigate",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/tabs",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: the engine's own tabs: {action: list|open|close|select, url, tab}",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "tabs",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/scroll",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: scroll the page by {dy}",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "scroll",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/screenshot",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: a JPEG of the engine's page (stays between the phone and the caller)",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "screenshot",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/run_goal",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: run the engine's agent loop on {goal, url, wait_ms, max_steps}",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "run_goal",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/status",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: the engine's tabs and goal jobs ({id} for one job)",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "status",
+     "post": true,
+     "max_body": 100000
+    }
+   },
+   {
+    "route": "webbrain/stop",
+    "app_class": "package:com.diegonmarcos.cloudbrowser",
+    "mcp_tool": null,
+    "legacy_route": null,
+    "acl": "browser.control",
+    "status": "active",
+    "what": "Browser Use / WebBrain: stop the running goal ({id} for one job)",
+    "ipc": {
+     "endpoint": "webbrain",
+     "kind": "provider",
+     "authority": "{package}.webbrain",
+     "method": "stop",
+     "post": true,
+     "max_body": 100000
     }
    },
    {

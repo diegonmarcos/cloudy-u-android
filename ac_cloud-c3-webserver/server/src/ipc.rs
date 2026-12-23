@@ -374,6 +374,11 @@ mod tests {
         assert!(r.entries.iter().any(|e| e.app_class == "fleet" && e.route == "logs" && e.ipc.endpoint == "logexport"));
         assert!(r.entries.iter().any(|e| e.app_class.contains("cloudbrowser") && e.route == "command" && e.ipc.post));
         assert!(r.entries.iter().any(|e| e.ipc.endpoint == "shellbroker" && e.route == "exec" && e.ipc.broker_status));
+        // #2261 each WebView engine has its own endpoint, its own authority and the same ten routes.
+        for eng in ["opendive", "webbrain"] {
+            let n = r.entries.iter().filter(|e| e.ipc.endpoint == eng && e.route.starts_with(&format!("{}/", eng)) && e.acl == "browser.control" && e.ipc.post).count();
+            assert_eq!(n, 10, "{}", eng);
+        }
     }
 
     #[test]

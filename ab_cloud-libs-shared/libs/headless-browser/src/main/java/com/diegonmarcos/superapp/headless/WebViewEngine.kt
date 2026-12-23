@@ -91,6 +91,9 @@ class WebViewEngine(context: Context) : HeadlessEngine {
         h
     }
 
+    /** #2261 the session's own off-screen WebView, for the in-app agent engines (main thread only). */
+    fun viewOf(handle: Any): WebView = (handle as H).view
+
     override fun closeSession(handle: Any) {
         val h = handle as H
         onMain { runCatching { h.view.stopLoading(); h.pres.dismiss(); h.view.destroy() } }

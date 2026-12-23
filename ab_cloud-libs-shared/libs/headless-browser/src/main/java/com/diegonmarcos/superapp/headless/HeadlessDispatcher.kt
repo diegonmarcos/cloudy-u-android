@@ -88,6 +88,9 @@ class HeadlessDispatcher(
         return HeadlessApi.ok(id, res)
     }
 
+    /** #2261 the engine handle of a live session (null when closed or swept); asking counts as use. */
+    @Synchronized fun handle(id: String): Any? = sessions[id]?.let { it.last = now(); lastActivity = now(); it.handle }
+
     fun close(id: String): Boolean {
         val s = synchronized(this) { sessions.remove(id) } ?: return false
         runCatching { engine.closeSession(s.handle) }

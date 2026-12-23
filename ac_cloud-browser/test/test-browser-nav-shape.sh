@@ -33,7 +33,7 @@ CFG = json.loads(r'''{
  ],
  "pages": {
   "cloudy": ["webapps", "gh_pages", "local", "c3_urls"],
-  "domains": ["headless_browsers", "files", "site_perms", "history", "visited"]
+  "domains": ["headless_browsers", "webview", "files", "site_perms", "history", "visited"]
  },
  "gone_modules": [
   "libs:scraper",

@@ -338,6 +338,19 @@
             </intent-filter>
         </activity>
 
+        <!-- #2261 the two WebView engines' IPC doors (webagent/WebAgentProvider): Open Dive and Browser Use / WebBrain, each driving
+             only its own off-screen WebViews. Signature-guarded like the agent door; the caller is re-checked in code. -->
+        <provider
+            android:name=".webagent.OpenDiveProvider"
+            android:authorities="${applicationId}.opendive"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+        <provider
+            android:name=".webagent.WebBrainProvider"
+            android:authorities="${applicationId}.webbrain"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+
         <!-- #802 registers /api/browser/* on the fleet debug server. Not exported, not a real provider. -->
         <provider
             android:name=".debugapi.BrowserDebugApiProvider"

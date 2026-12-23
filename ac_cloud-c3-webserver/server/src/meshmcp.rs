@@ -20,12 +20,62 @@ const TOOLS: [(&str, &str); 4] = [
     ("app_logs", "One fleet app's recent logcat and crash ring through the IPC gateway (/ipc/<app>/logs)."),
 ];
 
+/// #2261 the Cloud Browser WebView engines as tools: (tool, engine or "" = the `engine` argument, IPC method, description). Each call
+/// is one POST through the IPC gateway (`/ipc/<browser>/<engine>/<method>`), so the registry's ACL applies unchanged.
+const WEBVIEW: [(&str, &str, &str, &str); 11] = [
+    ("webview_read", "", "read", "Read the agent engine's page: address, title, visible text and numbered elements."),
+    ("webview_click", "", "click", "Tap element `ref` (from webview_read) on the engine's page."),
+    ("webview_fill", "", "fill", "Type `text` into field `ref`; `submit` presses Enter. Password, card and code fields are refused."),
+    ("webview_navigate", "", "navigate", "Open an http(s) `url` in the engine's tab (opens one when none is open)."),
+    ("webview_tabs", "", "tabs", "The engine's own tabs: `action` list, open (`url`), close or select (`tab`)."),
+    ("webview_scroll", "", "scroll", "Scroll the engine's page by `dy` pixels."),
+    ("webview_screenshot", "", "screenshot", "A JPEG (base64) of the engine's page."),
+    ("webview_status", "", "status", "The engine's tabs and goal jobs; `id` for one job with its last picture."),
+    ("webview_stop", "", "stop", "Stop the engine's running goal (`id` for one job)."),
+    ("opendive_run_goal", "opendive", "run_goal", "Open Dive: run its observe-plan-act loop on `goal` (and `url`) in an off-screen WebView on the phone."),
+    ("webbrain_run_goal", "webbrain", "run_goal", "Browser Use / WebBrain: run the DevTools-protocol agent on `goal` (and `url`) in an off-screen WebView on the phone."),
+];
+const ENGINES: [&str; 2] = ["opendive", "webbrain"];
+const BROWSER_PKG: &str = "com.diegonmarcos.cloudbrowser";
+
 pub fn tool_names() -> Vec<&'static str> {
-    TOOLS.iter().map(|t| t.0).chain(crate::peers::names()).collect()
+    TOOLS.iter().map(|t| t.0).chain(WEBVIEW.iter().map(|t| t.0)).chain(crate::peers::names()).collect()
+}
+
+/// The gateway path and JSON body of one WebView engine call, or why it is refused; None when `tool` is not one. Pure.
+pub fn webview_plan(tool: &str, a: &Value) -> Option<Result<(String, Value), String>> {
+    let (_, fixed, method, _) = WEBVIEW.iter().find(|t| t.0 == tool)?;
+    let engine = if fixed.is_empty() { a["engine"].as_str().unwrap_or(ENGINES[0]) } else { fixed };
+    if !ENGINES.contains(&engine) {
+        return Some(Err(format!("engine must be one of {}", ENGINES.join(", "))));
+    }
+    let mut body = a.as_object().cloned().unwrap_or_default();
+    body.remove("engine");
+    Some(Ok((format!("/ipc/{}/{}/{}", BROWSER_PKG, engine, method), Value::Object(body))))
 }
 
 fn schema(name: &str) -> Value {
-    if name == "app_logs" {
+    if let Some(t) = WEBVIEW.iter().find(|t| t.0 == name) {
+        let mut p = serde_json::Map::new();
+        if t.1.is_empty() {
+            p.insert("engine".into(), json!({"type": "string", "enum": ENGINES}));
+        }
+        let (fields, required): (&[(&str, &str)], &[&str]) = match t.2 {
+            "read" => (&[("tab", "string")], &[]),
+            "click" => (&[("ref", "integer"), ("tab", "string")], &["ref"]),
+            "fill" => (&[("ref", "integer"), ("text", "string"), ("submit", "boolean"), ("tab", "string")], &["ref", "text"]),
+            "navigate" => (&[("url", "string"), ("tab", "string")], &["url"]),
+            "tabs" => (&[("action", "string"), ("url", "string"), ("tab", "string")], &[]),
+            "scroll" => (&[("dy", "integer"), ("tab", "string")], &[]),
+            "screenshot" => (&[("tab", "string")], &[]),
+            "run_goal" => (&[("goal", "string"), ("url", "string"), ("wait_ms", "integer"), ("max_steps", "integer")], &["goal"]),
+            _ => (&[("id", "string")], &[]),
+        };
+        for (k, ty) in fields {
+            p.insert((*k).into(), json!({"type": ty}));
+        }
+        json!({"type": "object", "required": required, "properties": p})
+    } else if name == "app_logs" {
         json!({"type": "object", "required": ["app"], "properties": {
             "app": {"type": "string", "description": "fleet app id or package"},
             "n": {"type": "number"}, "errors": {"type": "boolean"}, "crashes": {"type": "number"},
@@ -93,6 +143,7 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
         m if m.starts_with("notifications/") => Resp::bytes(202, "application/json", Vec::new()),
         "tools/list" => {
             let mut tools: Vec<Value> = TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": schema(n)})).collect();
+            tools.extend(WEBVIEW.iter().map(|(n, _, _, d)| json!({"name": n, "description": d, "inputSchema": schema(n)})));
             // #2156 the phone tools the fleet router sends (peers.*), served without a token on the mesh
             tools.extend(crate::peers::TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": crate::peers::schema(n)})));
             rpc(&id, json!({"tools": tools}))
@@ -114,6 +165,18 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
                     Ok((text, is_err)) => rpc(&id, json!({"content": [{"type": "text", "text": text}], "isError": is_err})),
                     Err(e) => rpc_err(&id, -32602, &e),
                 };
+            }
+            if let Some(plan) = webview_plan(name, &msg["params"]["arguments"]) {
+                let (path, body) = match plan {
+                    Ok(p) => p,
+                    Err(e) => return rpc_err(&id, -32602, &e),
+                };
+                let mut headers: Vec<(String, String)> = req.headers.iter().filter(|(k, _)| k == "authorization" || k == "x-c3-peer").cloned().collect();
+                headers.push(("content-type".into(), "application/json".into()));
+                let r = dispatch(&Req { method: "POST".into(), path, query: vec![], headers, body: body.to_string().into_bytes() });
+                let text = String::from_utf8_lossy(&r.body).to_string();
+                let failed = r.status >= 400 || serde_json::from_str::<Value>(&text).map(|v| v["ok"] == false).unwrap_or(false);
+                return rpc(&id, json!({"content": [{"type": "text", "text": text}], "isError": failed}));
             }
             let (path, query) = match path_of(name, &msg["params"]["arguments"]) {
                 Ok(p) => p,
@@ -157,6 +220,32 @@ mod tests {
         assert!(path_of("app_logs", &json!({"app": "a\r\nb"})).is_err());
         assert!(path_of("shell", &json!({})).is_err());
         assert!(path_of("peers.apps", &json!({})).is_err(), "peers.* are routed by handle, not by path_of");
+    }
+
+    #[test]
+    fn a_webview_call_is_one_post_through_the_gateway_and_every_tool_has_a_registry_route() {
+        let reg = crate::ipc::registry().as_ref().expect("registry");
+        for (tool, fixed, method, _) in WEBVIEW {
+            for engine in ENGINES.iter().filter(|e| fixed.is_empty() || **e == fixed) {
+                let route = format!("{}/{}", engine, method);
+                let e = reg.entries.iter().find(|e| e.route == route).unwrap_or_else(|| panic!("{}: no registry route {}", tool, route));
+                assert!(e.ipc.post && e.acl == "browser.control");
+                assert_eq!(e.ipc.authority, format!("{{package}}.{}", engine));
+                assert_eq!(e.ipc.method.as_deref(), Some(method));
+            }
+        }
+        let (path, body) = webview_plan("webview_fill", &json!({"engine": "webbrain", "ref": 3, "text": "q"})).unwrap().unwrap();
+        assert_eq!(path, "/ipc/com.diegonmarcos.cloudbrowser/webbrain/fill");
+        assert_eq!(body, json!({"ref": 3, "text": "q"}));
+        // a goal tool keeps its own engine whatever the arguments say
+        assert!(webview_plan("opendive_run_goal", &json!({"engine": "webbrain", "goal": "g"})).unwrap().unwrap().0.ends_with("/opendive/run_goal"));
+        assert!(webview_plan("webview_read", &json!({"engine": "../x"})).unwrap().is_err());
+        assert!(webview_plan("app_logs", &json!({})).is_none());
+        let posted = |r: &Req| Resp::json(200, format!("{{\"ok\":false,\"m\":\"{}\"}}", r.method));
+        let r = handle(&post("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"webview_read\"}}"), &posted);
+        let v: Value = serde_json::from_slice(&r.body).unwrap();
+        assert_eq!(v["result"]["isError"], true);
+        assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("POST"));
     }
 
     #[test]
