@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
 # ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-office-source-engine.sh ───
+#!/usr/bin/env bash
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║ cloud-office-source-engine — Cloud Office from source, against  ║
 # ║ the engine taken prebuilt out of the pinned released APK         ║
