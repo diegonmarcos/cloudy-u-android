@@ -5,13 +5,14 @@ import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
 import {combineLatest, of as of$} from 'rxjs';
 import {distinctUntilChanged, map, switchMap} from 'rxjs/operators';
 
-import {BUNDLED_TREE} from '@c3_tree/bundled';
-import {channelDescription, channelFeeds, channelGroup, channelUrl} from '@c3_tree/info';
-import {PREF_CATEGORY, treeFromPreferences} from '@c3_tree/tree';
 import {withServerUrl} from '@context/server';
 import {observeChannel, observeChannelInfo} from '@queries/servers/channel';
 import {queryPreferencesByCategoryAndName} from '@queries/servers/preference';
 import {observeCurrentTeam} from '@queries/servers/team';
+
+import {BUNDLED_TREE} from '../../../products/c3_tree/bundled';
+import {channelDescription, channelFeeds, channelGroup, channelUrl} from '../../../products/c3_tree/info';
+import {PREF_CATEGORY, treeFromPreferences} from '../../../products/c3_tree/tree';
 
 import C3Info from './c3_info';
 

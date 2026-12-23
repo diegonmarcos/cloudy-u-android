@@ -5,7 +5,6 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {type LayoutChangeEvent, type StyleProp, View, type ViewStyle} from 'react-native';
 
-import {parseC3CheckList} from '@c3_poll/checklist';
 import {hasC3Poll, parseC3Poll} from '@c3_poll/poll';
 import Files from '@components/files';
 import FormattedText from '@components/formatted_text';
@@ -17,6 +16,8 @@ import StatusUpdatePost from '@playbooks/components/status_update_post';
 import {PLAYBOOKS_UPDATE_STATUS_POST_TYPE} from '@playbooks/constants/plugin';
 import {isEdited as postEdited, isPostFailed} from '@utils/post';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+
+import {parseC3CheckList} from '../../../../products/c3_poll/checklist';
 
 import Acknowledgements from './acknowledgements';
 import AddMembers from './add_members';

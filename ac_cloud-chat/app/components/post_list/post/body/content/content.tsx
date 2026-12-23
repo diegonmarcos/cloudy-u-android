@@ -3,11 +3,12 @@
 
 import React from 'react';
 
-import {parseC3CheckList} from '@c3_poll/checklist';
 import C3Poll, {CheckList} from '@c3_poll/index';
 import {hasC3Poll, parseC3Poll} from '@c3_poll/poll';
 import {isMessageAttachmentArray} from '@utils/message_attachment';
 import {isYoutubeLink} from '@utils/url';
+
+import {parseC3CheckList} from '../../../../../products/c3_poll/checklist';
 
 import EmbeddedBindings from './embedded_bindings';
 import ImagePreview from './image_preview';

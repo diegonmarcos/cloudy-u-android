@@ -9,8 +9,6 @@ import React from 'react';
 import {View} from 'react-native';
 
 import {markChannelAsRead, toggleMuteChannel} from '@actions/remote/channel';
-import {channelFeeds, channelUrl} from '@c3_tree/info';
-import {PREF_CATEGORY} from '@c3_tree/tree';
 import SlideUpPanelItem, {ITEM_HEIGHT} from '@components/slide_up_panel_item';
 import {SNACK_BAR_TYPE} from '@constants/snack_bar';
 import DatabaseManager from '@database/manager';
@@ -19,6 +17,9 @@ import {getCurrentTeam} from '@queries/servers/team';
 import {bottomSheet, dismissBottomSheet} from '@screens/navigation';
 import {bottomSheetSnapPoint} from '@utils/helpers';
 import {showSnackBar} from '@utils/snack_bar';
+
+import {channelFeeds, channelUrl} from '../../../../../products/c3_tree/info';
+import {PREF_CATEGORY} from '../../../../../products/c3_tree/tree';
 
 import type ChannelModel from '@typings/database/models/servers/channel';
 import type {IntlShape} from 'react-intl';
