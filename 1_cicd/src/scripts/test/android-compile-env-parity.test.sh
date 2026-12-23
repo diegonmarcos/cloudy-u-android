@@ -115,7 +115,7 @@ import glob, sys, yaml
 S = sys.argv[1]
 st = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))["runs"]["steps"]
 def at(pred): return [i for i, s in enumerate(st) if pred(s)]
-r = at(lambda s: s.get("uses", "").startswith("actions/cache/restore@"))
+r = at(lambda s: s.get("id") == "prepcache" and s.get("uses", "").startswith("actions/cache/restore@"))
 p = at(lambda s: "cloud-android-prebuild-compile.sh" in s.get("run", "") and "--prepare" in s["run"])
 v = at(lambda s: s.get("uses", "").startswith("actions/cache/save@"))
 bad = []
@@ -142,6 +142,44 @@ PATH="$F/bin:$PATH" GITHUB_ENV="$F/env" sh "$F/1_cicd/src/scripts/cloud-android-
 PATH="$F/bin:$PATH" COMPILE_PREPARED=1 sh "$F/1_cicd/src/scripts/cloud-android-prebuild-compile.sh" app >/dev/null 2>&1; a=$?
 { [ "$a" -ne 0 ] && [ -f "$F/gradle-ran" ] && [ "$(wc -l < "$F/app/prepared")" -eq 1 ]; } \
     && ok "P8 the compile step does not prepare again, and a failing compile still fails" || fail "P8 the compile re-prepared or hid its failure"
+
+# lint and check jobs never WRITE the Gradle home caches (the repository's 10 GB thrashed); they restore the ship's keys
+python3 - "$S" <<'PY' && ok "P9 no lint or check job writes a Gradle home cache" || fail "P9 a lint or check job writes a Gradle home cache"
+import glob, sys, yaml
+S = sys.argv[1]
+def writes(where, steps):
+    for s in steps:
+        u, w = s.get("uses", ""), s.get("with") or {}
+        if u.startswith("actions/setup-java@") and "cache" in w: yield "%s: setup-java cache saves the Gradle home" % where
+        if u.startswith("gradle/actions/setup-gradle@") and w.get("cache-read-only") is not True: yield "%s: setup-gradle without cache-read-only: true" % where
+        if (u.startswith("actions/cache@") or u.startswith("actions/cache/save@")) and ".gradle" in str(w): yield "%s: saves ~/.gradle" % where
+bad = list(writes("android-compile-env", yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))["runs"]["steps"]))
+for f in glob.glob(S + "/cicd/*.yml"):
+    n = f.split("/")[-1]
+    for j, job in (yaml.safe_load(open(f)).get("jobs") or {}).items():
+        steps = job.get("steps") or []
+        if j.startswith("lint") or n.startswith(("lint-", "prebuild-")) or any(s.get("uses") == "./.github/actions/android-compile-env" for s in steps):
+            bad += writes("%s %s" % (n, j), steps)
+for b in bad: print("       " + b)
+sys.exit(1 if bad else 0)
+PY
+
+python3 - "$S" <<'PY' && ok "P10 every app restores the Gradle cache its own ship writes (env.gradle_cache)" || fail "P10 env.gradle_cache differs from how the app's ship caches"
+import glob, json, re, sys, yaml
+S = sys.argv[1]
+c = json.load(open(S + "/data/lint-compile.json"))["compile"]; apps = {**c["android"], **c.get("proving", {})}
+bad = []
+for f in glob.glob(S + "/cicd/ship-*.yml"):
+    t = open(f).read(); m = re.search(r"^  WORK_DIR: (\S+)", t, re.M)
+    if not m or m.group(1) not in apps: continue
+    st = [s for j, job in yaml.safe_load(t)["jobs"].items() if not j.startswith("lint") for s in job.get("steps") or []]
+    sj = not any(s.get("uses", "").startswith("gradle/actions/setup-gradle") for s in st) and any(s.get("uses", "").startswith("actions/setup-java") and (s.get("with") or {}).get("cache") == "gradle" for s in st)
+    want = "setup-java" if sj else "setup-gradle"
+    got = apps[m.group(1)].get("env", {}).get("gradle_cache", "setup-gradle")
+    if got != want: bad.append("%s: declares %s, its ship caches through %s" % (m.group(1), got, want))
+for b in bad: print("       " + b)
+sys.exit(1 if bad else 0)
+PY
 
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step

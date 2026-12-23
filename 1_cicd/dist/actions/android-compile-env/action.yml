@@ -31,6 +31,7 @@ runs:
           echo "ndk=$(g '.ndk // ""')"
           echo "rust=$(g '(.rust_targets // []) | join(",")')"
           echo "node=$(g '.node // ""')"
+          echo "cache=$(g '.gradle_cache // "setup-gradle"')"
           echo "sdk=$(g '.sdk // "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"')"
         } >> "$GITHUB_OUTPUT"
     - name: Set up JDK
@@ -38,15 +39,30 @@ runs:
       with:
         distribution: temurin
         java-version: ${{ steps.cfg.outputs.java }}
-        cache: gradle
     - name: Set up Android SDK
       uses: android-actions/setup-android@v3
       with:
         packages: ${{ steps.cfg.outputs.sdk }}
-    - name: Set up Gradle (cached)
+    # GRADLE HOME CACHES ARE READ-ONLY HERE: lint and check jobs restore what the SHIP builds wrote and write nothing (their saves were
+    # tens of GB an hour against the repository's 10 GB, evicting everything, the prepared trees included). Each app restores under the
+    # key its own ship writes (env.gradle_cache, pinned by parity): a ship on setup-java's `cache: gradle` has that exact key restored
+    # first (setup-gradle then leaves the home alone); every other ship caches through setup-gradle, whose key names the job.
+    - name: Restore the ship's setup-java Gradle cache (read-only)
+      if: steps.cfg.outputs.cache == 'setup-java'
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          /home/runner/.gradle/caches
+          /home/runner/.gradle/wrapper
+        key: setup-java-${{ runner.os }}-x64-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'buildSrc/**/Versions.kt', 'buildSrc/**/Dependencies.kt', 'gradle/*.versions.toml', '**/versions.properties') }}
+        restore-keys: setup-java-${{ runner.os }}-x64-gradle-
+    - name: Set up Gradle (cached, read-only)
       uses: gradle/actions/setup-gradle@v6
+      env:
+        GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build_and_publish
       with:
         gradle-version: ${{ steps.cfg.outputs.gradle }}
+        cache-read-only: true
     - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
       uses: ./.github/actions/gradle-cache-hygiene
     - name: Dependency resolution retries with backoff (Maven Central 429 when many jobs resolve at once)
