@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # emulator-me-pull-refresh-1947 — #1947: Pers > Profiles > Media > Personal (page:pers/personal, its URL read from data/ui/pers/pers-profiles/personal.json) from a Ship APK on an emulator.
 # Where the page is served from follows the DECLARED ui.lnktree_cache.strategy (#1957 made cache_ttl the default): a first open with no copy loads from the network and the pull-down
-# fetches it from the network again under both; offline, network_first serves the offline copy with its note, cache_ttl serves a complete copy as source=cache (an incomplete one falls back like network_first).
+# fetches it from the network again under both; offline, network_first serves the offline copy with its note, cache_ttl serves the stored copy as source=cache, with no note.
 #  a. the page draws styled, and its main frame came from the NETWORK (CloudMeWeb MAINFRAME_SOURCE source=network);
 #  b. a swipe down from the page's top is a hard refresh: MAINFRAME_OK appears again, the page's LnktreeCache files were deleted and refetched (fetchedAt moves forward);
 #  c. scrolled down, swipes up and down in the middle of the page reload NOTHING.
@@ -93,7 +93,6 @@ shot pull-refresh-midpage
 sleep 10
 [ "$(okc)" -eq "$ok1" ] && ok "c: no reload while scrolling mid-page ($ok1 MAINFRAME_OK)" || fail "c: a mid-page swipe reloaded the page ($ok1 -> $(okc))"
 $T adb logcat -d > "$OUT/logcat-online.txt"
-complete=$(n "CACHE_PAGE page=personal .*complete=yes")   # whether the app holds a COMPLETE copy before the network goes
 $T adb shell du -sk /data/data/$ME/cache/lnktree-cache </dev/null | tee -a "$OUT/cachedir.txt"
 # (d) airplane mode: the page opened before is shown from its offline copy, with the note
 $T adb shell cmd connectivity airplane-mode enable; $T adb shell svc wifi disable; $T adb shell svc data disable; sleep 5
@@ -106,10 +105,10 @@ t=0; while [ $t -lt 45 ] && [ "$(n "MAINFRAME_(OK|ERROR) page=personal ")" -lt 1
 shot pull-refresh-offline
 $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb pull /sdcard/ui.xml "$OUT/pull-refresh-offline.xml" >/dev/null 2>&1
 $T adb logcat -d -s CloudMeWeb:V | grep -E "MAINFRAME" | tee -a "$OUT/verdict.txt"
-if [ "$STRATEGY" != network_first ] && [ "$complete" -ge 1 ]; then
-    [ "$(n "MAINFRAME_SOURCE page=personal source=cache ")" -ge 1 ] && ok "d1: offline, the complete copy served the main frame ($STRATEGY)" || fail "d1: no MAINFRAME_SOURCE source=cache in airplane mode although the copy is complete"
+if [ "$STRATEGY" != network_first ]; then   # the pull refetched the documents (b3) and the assets stay (a3): the app's copy is paintable and must serve the page
+    [ "$(n "MAINFRAME_SOURCE page=personal source=cache ")" -ge 1 ] && ok "d1: offline, the app's copy served the main frame ($STRATEGY)" || fail "d1: no MAINFRAME_SOURCE source=cache in airplane mode"
 else
-    [ "$(n "MAINFRAME_SOURCE page=personal source=offline-cache")" -ge 1 ] && ok "d1: the main frame came from the offline copy" || fail "d1: no MAINFRAME_SOURCE source=offline-cache in airplane mode (copy complete lines: $complete)"
+    [ "$(n "MAINFRAME_SOURCE page=personal source=offline-cache")" -ge 1 ] && ok "d1: the main frame came from the offline copy" || fail "d1: no MAINFRAME_SOURCE source=offline-cache in airplane mode"
     grep -q "Offline copy from" "$OUT/pull-refresh-offline.xml" 2>/dev/null && ok "d2: the offline-copy note is on screen" || fail "d2: no 'Offline copy from' note on screen"
 fi
 grep -qE "Web ?page not available" "$OUT/pull-refresh-offline.xml" 2>/dev/null && fail "d3: the screen shows Web page not available" || ok "d3: no error page offline"
