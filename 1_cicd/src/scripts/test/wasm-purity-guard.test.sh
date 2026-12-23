@@ -23,6 +23,8 @@ for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$KT" "$ROOT/$KT2"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
 done
 export PYTHONDONTWRITEBYTECODE=1
+APP=ac_cloud-c3
+AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
 
 FAILURES=0
 ok()   { printf 'ok     %s\n' "$1"; }
@@ -50,6 +52,7 @@ PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
+    mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; cp "$ROOT/$APP/web/build.gradle.kts" "$T/$APP/web/"   # #2216 step 6: the app held by baseline.apps
     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
     printf 'package fix\n// a comment may name android.util.Log and java.io.File and BuildConfig freely\nval s = "R.string.x android.os"\nfun main() {}\n' \
         > "$T/ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt"
@@ -118,6 +121,19 @@ else fail "an unlisted commonMain lib stayed green (rc=$rc)"; printf '%s\n' "$ou
 mutate "the web root forgets the lib"             "ab_cloud-libs-shared/web/web.json" "s=s.replace('\"ui-kit\"','\"nope\"')" "W3 ab_cloud-libs-shared/web/web.json::libs names nope"
 mutate "bottomnav's Android build stops adding commonMain" "$LIB2/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 bottomnav"
 mutate "the Android build stops adding commonMain" "$LIB/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ui-kit"
+
+# #2216 step 6: the app's commonMain (no allowance at all), its ratchet, its web build and its APK sources
+mutate "an android import in the app's commonMain (no shim allowance for an app)" "$AKT" "s='import android.content.Context\n'+s" "W1 $AKT"
+mutate "BuildConfig in the app's commonMain"      "$AKT" "s+='\nval v = BuildConfig.DEBUG\n'" "BuildConfig"
+mutate "a resource id in the app's commonMain"    "$AKT" "s+='\nval r = R.string.app_name\n'" "R.<resource>"
+mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in s.split('\n') if not l.startswith('import '))" "W2 ac_cloud-c3"
+mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
+mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
+mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
+stage; rm -rf "$T/$APP/app/src/commonMain"
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
+else fail "a deleted app commonMain stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
 
 [ "$FAILURES" -eq 0 ] && { echo "wasm purity guard test: all rules proven"; exit 0; }
 echo "wasm purity guard test: $FAILURES failure(s)"; exit 1

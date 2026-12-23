@@ -8,7 +8,7 @@ import java.net.URL
 
 /**
  * #2207 stage B: the Android half of [GitHubFeed] (SharedPreferences cache, HttpURLConnection). The types, the parsers and [GitHubFeed.ago]
- * are in GitHubFeed.kt, shared with the wasm page (data/web_shared.json). See there for the budget and the never-silent failure rule.
+ * are in GitHubFeed.kt, shared with the wasm page (app/src/commonMain). See there for the budget and the never-silent failure rule.
  */
 object GitHubFeedLoad {
     private const val PREFS = "gh_feed_cache"

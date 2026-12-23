@@ -166,7 +166,7 @@ object FleetDown {
     const val STOP = "stop"
     private const val RUNNING = "running"
 
-    // the network half (declared, lifecycle, state, load, logs) is FleetDownLoad: Android-bound, not in data/web_shared.json
+    // the network half (declared, lifecycle, state, load, logs) is FleetDownLoad: Android-bound, stays in src/main
 
     fun lifecycleFrom(body: String): Map<String, Lifecycle> = runCatching {
         json.parseToJsonElement(body).jsonObject["containers"]!!.jsonArray.map { it.jsonObject }

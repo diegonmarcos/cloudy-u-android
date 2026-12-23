@@ -22,10 +22,8 @@ on:
       - "*/build.json"
       - "*/web/**"
       - "*/ui/**"
-      - "1_cicd/src/scripts/cloud-android-web-shared-guard.py"
-      - "1_cicd/src/scripts/test/web-shared-guard.test.sh"
-      - "*/data/web_shared.json"
       - "ac_cloud-c3/app/src/main/**"
+      - "ac_cloud-c3/app/src/commonMain/**"
       - "1_cicd/src/data/web-shell-remaining.json"
       - "1_cicd/src/data/wasm-migration.json"
       - "ab_cloud-libs-shared/web/android-shim/**"
@@ -56,10 +54,6 @@ jobs:
         run: |
           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
           python3 1_cicd/src/scripts/cloud-android-web-parity-guard.py
-      - name: The Kotlin files the wasm page shares with the Android app stay wasm-pure and closed
-        run: |
-          bash 1_cicd/src/scripts/test/web-shared-guard.test.sh
-          python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
       - name: Every published wasm page is built from its newest sources
         env:
           GH_TOKEN: ${{ github.token }}

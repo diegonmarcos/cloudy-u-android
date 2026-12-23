@@ -30,6 +30,10 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
   W4  the lib's Android build.gradle adds src/commonMain/kotlin to its main source set (otherwise
       the Android build silently stops compiling the file)
 
+#2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
+<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig), W2 its own only-goes-up line count, W3 its web build
+compiles the directory, W4 app/build.gradle adds it to the APK's sources. It succeeds the hand-kept list of data/web_shared.json.
+
 USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
 EXIT   0 pure and ratcheted - 1 failure(s)
 """
@@ -134,6 +138,11 @@ def main(root):
     roots = [(os.path.relpath(p, root), p) for p in scan.values()]
     for w in web_roots(root):
         roots.append((os.path.relpath(w, root), w))
+    app_baseline = plan.get("baseline", {}).get("apps", {})
+    apps = {a: os.path.join(root, a, "app/src/commonMain") for a in app_baseline}
+    for app, cm in sorted(apps.items()):
+        if os.path.isdir(cm):
+            roots.append((os.path.relpath(cm, root), cm))
     shim = set(plan.get("shim_allowed") or [])
     lib_of = {os.path.relpath(cm, root): lib for lib, cm in scan.items()}
     for label, base in roots:
@@ -174,6 +183,19 @@ def main(root):
     want_total = plan.get("baseline", {}).get("total")
     if want_total is not None and want_total != total:
         fail("W2", "total commonMain lines are %d, baseline.total %d -- the per-lib baselines and the total move together in %s" % (total, want_total, DATA))
+
+    for app, want in sorted(app_baseline.items()):
+        n = sum(lines_of(f) for f in kotlin_files(apps[app]))
+        if n < want:
+            fail("W2", "%s: %d app commonMain lines, baseline %d -- code left commonMain; the ratchet only goes up" % (app, n, want))
+        elif n > want:
+            fail("W2", "%s: %d app commonMain lines, baseline %d -- raise baseline.apps.%s to %d in %s (progress is written down in the commit that makes it)" % (app, n, want, app, n, DATA))
+        g = os.path.join(root, app, "app/build.gradle")
+        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
+            fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
+        w = os.path.join(root, app, "web/build.gradle.kts")
+        if not os.path.isfile(w) or '"../app/src/commonMain/kotlin"' not in open(w, encoding="utf-8").read():
+            fail("W3", "%s/web/build.gradle.kts does not compile ../app/src/commonMain/kotlin -- the wasm build would never compile it" % app)
 
     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
     generated = generated_root_libs(root)

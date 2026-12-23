@@ -32,7 +32,7 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Apply the mutation
         run: |
-          K=ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3
+          K=ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3
           D=ac_cloud-c3/data
           pyj() { python3 -I - "$1" "$2" <<'PY'
           import json, sys

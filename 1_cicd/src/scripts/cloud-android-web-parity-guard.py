@@ -21,7 +21,7 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
   F1  the hand-written web shells (<app>/web/settings.gradle.kts) are exactly the listed ones, count == the list: a new shell fails, a deleted one
       must leave the list in the same commit (the list only shrinks)
   F2  every app of kind wasm without shared true is listed (unshared), count == the list; the list only shrinks
-  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) holds at most web_shared_files_max files: it never grows again
+  F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) is gone (#2216 step 6) and never comes back: a file joins the wasm by moving to app/src/commonMain
   S1  the android-shim declares exactly the names of 1_cicd/src/data/wasm-migration.json::shim_allowed (a name outside it is a device API: a seam)
 USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass - 1 fail
 """
@@ -219,10 +219,8 @@ def fleet_checks(root, bad):
     if data.get("unshared_count") != len(ulist):
         bad.append("F2 %s: unshared_count %s != %d (it only goes down)" % (FREEZE, data.get("unshared_count"), len(ulist)))
     ws = os.path.join(root, "ac_cloud-c3/data/web_shared.json")
-    if os.path.isfile(ws):
-        n = len(json.load(open(ws)).get("files") or [])
-        if n > int(data.get("web_shared_files_max", 0)):
-            bad.append("F3 ac_cloud-c3/data/web_shared.json lists %d files, over the frozen %s: a file joins the wasm by moving to app/src/commonMain, never by a list" % (n, data.get("web_shared_files_max")))
+    if os.path.exists(ws):
+        bad.append("F3 ac_cloud-c3/data/web_shared.json is back: a file joins the wasm by moving to app/src/commonMain, never by a list")
     mig = os.path.join(root, MIGRATION)
     if os.path.isdir(os.path.join(root, SHIM)) and os.path.isfile(mig):
         allowed = set(json.load(open(mig)).get("shim_allowed") or [])

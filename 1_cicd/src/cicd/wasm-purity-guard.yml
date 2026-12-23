@@ -33,6 +33,8 @@ on:
       - "ab_cloud-libs-shared/libs/*/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/main/**"
       - "ab_cloud-libs-shared/web/**"
+      - "ac_cloud-c3/app/build.gradle"
+      - "ac_cloud-c3/app/src/commonMain/**"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   pull_request:

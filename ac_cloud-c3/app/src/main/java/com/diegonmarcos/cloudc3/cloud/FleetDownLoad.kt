@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * #2207 stage B: the Android-bound half of [FleetDown] (the declared estate from the baked mesh and services, the lifecycle from BuildConfig, the
- * OpsClient reads). [FleetDown] itself is pure and shared with the wasm page (data/web_shared.json); this object stays in the app until the wasm
+ * OpsClient reads). [FleetDown] itself is pure and shared with the wasm page (app/src/commonMain); this object stays in the app until the wasm
  * page has its own fleet source.
  */
 object FleetDownLoad {

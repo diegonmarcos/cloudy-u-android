@@ -310,7 +310,9 @@
         "ab_cloud-libs-shared/libs/*/build.gradle",
         "ab_cloud-libs-shared/libs/*/src/commonMain/**",
         "ab_cloud-libs-shared/libs/ui-kit/src/main/**",
-        "ab_cloud-libs-shared/web/**"
+        "ab_cloud-libs-shared/web/**",
+        "ac_cloud-c3/app/build.gradle",
+        "ac_cloud-c3/app/src/commonMain/**"
       ]
     },
     "drive-repos-sot-pin-guard.yml": {

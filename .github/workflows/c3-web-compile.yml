@@ -1,7 +1,7 @@
 name: "Test → Cloud C3 web compile (Kotlin/Wasm, never published)"
 
 # #2207 the Cloud C3 wasm page is not shipped yet (web.kind none until it renders the real screens), so nothing builds it, and a page nobody builds rots: the
-# Android files listed in ac_cloud-c3/data/web_shared.json are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
+# Android files in ac_cloud-c3/app/src/commonMain/kotlin (the directory rule, held by the wasm purity guard) are compiled into it as they are, and the wasm PlatformDataSource of C3DataSource lives only in the web
 # root. This job compiles that Kotlin/Wasm target on every change of its inputs and publishes NOTHING. When C3 flips to kind wasm the ship workflow takes over.
 # #2216 step 6 PROBE (main only, no branch, the wasm-platform-compile pattern): `patch_path` names a patch committed under 1_cicd/src/data/wip/ (C3's move
 # into app/src/commonMain, compile-only). Both jobs apply it on top of main in the runner and commit nothing back: the wasm compile, the pages the web
@@ -19,7 +19,7 @@ on:
     branches: [main]
     paths:
       - "ac_cloud-c3/web/**"
-      - "ac_cloud-c3/data/web_shared.json"
+      - "ac_cloud-c3/app/src/commonMain/**"
       - "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/**"
       - "ac_cloud-c3/build.json"
       - "ab_cloud-libs-shared/web/**"
@@ -66,13 +66,9 @@ jobs:
       - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
         uses: ./.github/actions/gradle-cache-hygiene
       # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
-      - name: The shared Android files are wasm-pure and closed
-        # #2216 the move deletes web_shared.json and this guard (plan 3.5: the directory rule and the purity guard replace them): a patch that removes
-        # them is held by the purity guard instead, never by nothing.
-        run: |
-          set -euo pipefail
-          if [ -f 1_cicd/src/scripts/cloud-android-web-shared-guard.py ]; then python3 1_cicd/src/scripts/cloud-android-web-shared-guard.py
-          else python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .; fi
+      - name: The shared Android files are wasm-pure (app/src/commonMain, the wasm purity guard)
+        # #2216 step 6: web_shared.json and its guard are gone (plan 3.5): the directory rule and the purity guard replace them.
+        run: python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
       - name: Compile the wasm target
         env:
           YARN_IGNORE_PATH: "1"

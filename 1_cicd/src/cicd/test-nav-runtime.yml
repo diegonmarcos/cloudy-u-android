@@ -56,6 +56,8 @@ on:
       - "ac_cloud-*/app/src/main/**/*Shell*.kt"
       - "ac_cloud-*/app/src/main/**/*Nav*.kt"
       - "ac_cloud-*/app/src/main/**/Declarations.kt"
+      - "ac_cloud-*/app/src/commonMain/**/*Nav*.kt"
+      - "ac_cloud-*/app/src/commonMain/**/Declarations.kt"
       - "ac_cloud-*/app/src/main/**/MainActivity.kt"
 
 permissions:

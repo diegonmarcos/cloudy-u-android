@@ -37,7 +37,7 @@ stage2() {
   printf 'class MainActivity : ComponentActivity() {\n  override fun onCreate(b: Bundle?) { super.onCreate(b); setContent { AppRoot(AndroidAppPlatform(this, docs), null) } }\n}\n' > "$S/app/src/main/java/MainActivity.kt"
   printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"
   echo '{"shim_allowed":["android.util.Log"]}' > "$T/1_cicd/src/data/wasm-migration.json"
-  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":["ac_cloud-fix"],"unshared_count":1,"web_shared_files_max":2}' > "$T/1_cicd/src/data/web-shell-remaining.json"
+  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"
   printf 'pluginManagement {}\n' > "$A/web/settings.gradle.kts"
 }
 S="$T/ac_cloud-sh"
@@ -54,7 +54,7 @@ stage2; sed -i 's/"seam":"BLUETOOTH"/"seam":"TELEPORT"/' "$S/build.json"; expect
 stage2; sed -i 's/"shared":true,/"shared":true,"dir":"web",/' "$S/build.json"; expect "E1 " "E1 a shared app that still declares a web dir"
 stage2; mkdir -p "$T/ac_cloud-new/web"; printf 'x\n' > "$T/ac_cloud-new/web/settings.gradle.kts"; expect "F1 " "F1 a new hand-written web shell"
 stage2; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"wasm","dir":"web"}}' > "$T/ac_cloud-mock/build.json"; expect "F2 " "F2 a new mock wasm page"
-stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list grows"
+stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list comes back"
 stage2; printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\nobject Slog\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"; expect "S1 " "S1 a shim name outside shim_allowed"
-stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1,"web_shared_files_max":2}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
+stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
 [ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1
