@@ -118,6 +118,10 @@ step_materialize() {
     if [ -n "$target" ]; then
         ln -sfn "$BUILD_JSON" "$ONLINE_DIR/$target"
         log "materialize: linked build.json → $target"
+        # #2049: fleet-version.gradle (applied by the init script, so also by the
+        # pre-build compile job) walks up from that build.json for
+        # 1_cicd/src/data/version-floor.json: the same walk has to end here.
+        ln -sfn "$(cd "$SCRIPT_DIR/../1_cicd" && pwd)" "$WORK_DIR/1_cicd"
         # #796: the debug-API port slice beside it (cloud-android-mesh-slices-gen.py
         # writes <app>/debug-api.json; libs:devtools walks up from the gradle root
         # for it exactly as it does for build.json, and that walk ends here too).
@@ -275,10 +279,8 @@ step_build() {
     local init_script
     init_script="$SCRIPT_DIR/$(_json '.build.gradle_init_script')"
     [ -f "$init_script" ] || die "build.json::build.gradle_init_script does not name a file beside build.json"
-    # #2049: fleet-version.gradle walks up from the gradle root for
-    # 1_cicd/src/data/version-floor.json and would read HEAD of the upstream
-    # clone for the source time. Both belong to THIS repository.
-    ln -sfn "$(cd "$SCRIPT_DIR/../1_cicd" && pwd)" "$WORK_DIR/1_cicd"
+    # #2049: fleet-version.gradle would read HEAD of the upstream clone for the
+    # source time; it belongs to THIS repository.
     local source_time
     source_time="${FLEET_SOURCE_TIME:-$(TZ=UTC git -C "$SCRIPT_DIR" show -s --format=%cd --date=format-local:%Y%m%d.%H%M%S HEAD)}"
     log "build: gradle $task (init script $(basename "$init_script"), source time $source_time)"
