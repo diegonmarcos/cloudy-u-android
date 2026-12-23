@@ -109,6 +109,40 @@ A="$S/actions/android-compile-env/action.yml"
 { grep -q "org.gradle.internal.repository.max.retries=10" "$A" && grep -q "org.gradle.internal.repository.initial.backoff" "$A" && grep -q "gradle/actions/setup-gradle" "$A"; } \
     && ok "P5 the compile environment retries dependency resolution with backoff and restores the Gradle cache" || fail "P5 the compile environment lost its resolution retry or its Gradle cache"
 
+# the prepared tree is saved by the env action right after `prepare`, so before the compile step of every job and whatever it ends as
+python3 - "$S" <<'PY' && ok "P6 the prepared tree is restored, prepared and saved inside the env action, before any compile step" || fail "P6 the prepared-tree save is missing, late, or depends on the compile"
+import glob, sys, yaml
+S = sys.argv[1]
+st = yaml.safe_load(open(S + "/actions/android-compile-env/action.yml"))["runs"]["steps"]
+def at(pred): return [i for i, s in enumerate(st) if pred(s)]
+r = at(lambda s: s.get("uses", "").startswith("actions/cache/restore@"))
+p = at(lambda s: "cloud-android-prebuild-compile.sh" in s.get("run", "") and "--prepare" in s["run"])
+v = at(lambda s: s.get("uses", "").startswith("actions/cache/save@"))
+bad = []
+if not (len(r) == len(p) == len(v) == 1 and r[0] < p[0] < v[0]): bad.append("need restore < prepare < save, got %s %s %s" % (r, p, v))
+if at(lambda s: s.get("uses", "").startswith("actions/cache@")): bad.append("actions/cache saves on a green job only")
+for f in glob.glob(S + "/cicd/*.yml"):
+    for j, job in (yaml.safe_load(open(f)).get("jobs") or {}).items():
+        steps = job.get("steps") or []
+        env = [i for i, s in enumerate(steps) if s.get("uses") == "./.github/actions/android-compile-env"]
+        comp = [i for i, s in enumerate(steps) if "cloud-android-prebuild-compile.sh" in s.get("run", "")]
+        if comp and not (env and env[0] < comp[0]): bad.append("%s %s: compiles before the env action" % (f.split("/")[-1], j))
+for b in bad: print("       " + b)
+sys.exit(1 if bad else 0)
+PY
+
+# and by behaviour: --prepare runs the prepare commands only; a compile that then fails does not run them again
+F="$T/prep"; mkdir -p "$F/1_cicd/src/scripts" "$F/1_cicd/src/data" "$F/app" "$F/bin"
+cp "$S/scripts/cloud-android-prebuild-compile.sh" "$F/1_cicd/src/scripts/"
+echo '{"compile":{"android":{"app":{"prepare":["echo p >> prepared"],"task":"x"}}}}' > "$F/1_cicd/src/data/lint-compile.json"
+printf '#!/bin/sh\necho g >> "%s/gradle-ran"\nexit 1\n' "$F" > "$F/bin/gradle"; chmod +x "$F/bin/gradle"
+PATH="$F/bin:$PATH" GITHUB_ENV="$F/env" sh "$F/1_cicd/src/scripts/cloud-android-prebuild-compile.sh" app --prepare >/dev/null 2>&1; a=$?
+{ [ "$a" -eq 0 ] && [ -f "$F/app/prepared" ] && [ ! -f "$F/gradle-ran" ] && grep -qx COMPILE_PREPARED=1 "$F/env"; } \
+    && ok "P7 --prepare prepares and stops before the compile" || fail "P7 --prepare compiled, or did not prepare"
+PATH="$F/bin:$PATH" COMPILE_PREPARED=1 sh "$F/1_cicd/src/scripts/cloud-android-prebuild-compile.sh" app >/dev/null 2>&1; a=$?
+{ [ "$a" -ne 0 ] && [ -f "$F/gradle-ran" ] && [ "$(wc -l < "$F/app/prepared")" -eq 1 ]; } \
+    && ok "P8 the compile step does not prepare again, and a failing compile still fails" || fail "P8 the compile re-prepared or hid its failure"
+
 # ── coverage of the compile stage ──
 mk() { # $1 dir, $2 rollout json, $3 pending json, $4 ceiling, $5 declared apps json, $6 whether the source has the compile step
     mkdir -p "$T/$1/1_cicd/src/cicd" "$T/$1/1_cicd/src/data"

@@ -623,7 +623,10 @@
      "launcher-zoomies",
      "search",
      "webserver"
-    ]
+    ],
+    "exports": {
+     "C3_ADB_OWNER_VERIFY": "1"
+    }
    },
    "superintel": {
     "root": "ac_cloud-superintel",

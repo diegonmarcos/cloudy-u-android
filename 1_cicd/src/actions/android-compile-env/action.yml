@@ -104,7 +104,9 @@ runs:
     # The PREPARED TREE (compile.android|proving[<app>].prep_cache = {paths, files}): the output of the declared `prepare` commands
     # (a Cordova app's node_modules, platforms/android and plugins after `cordova platform add`). Keyed on the sha of the declared
     # files (lockfile, config.xml: the Cordova and plugin versions live there); on a hit the compile script skips `prepare`
-    # (COMPILE_PREP_CACHE_HIT). actions/cache saves in its post step, on a green job only.
+    # (COMPILE_PREP_CACHE_HIT). The tree is SAVED by an explicit step right after `prepare` (run here), before any compile: a compile that
+    # fails or is cancelled at the cap still leaves it for the next run (actions/cache would save on a green job only, so a cold run
+    # that overran its cap could never warm itself).
     - name: Prepared-tree cache key
       id: prep
       shell: bash
@@ -127,7 +129,7 @@ runs:
     - name: Prepared-tree cache
       id: prepcache
       if: steps.prep.outputs.key != ''
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: ${{ steps.prep.outputs.paths }}
         key: ${{ steps.prep.outputs.key }}
@@ -135,3 +137,17 @@ runs:
       if: steps.prep.outputs.key != ''
       shell: bash
       run: echo "COMPILE_PREP_CACHE_HIT=${{ steps.prepcache.outputs.cache-hit }}" >> "$GITHUB_ENV"
+    - name: Prepare the tree (the compile script then skips it)
+      if: steps.prep.outputs.key != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_TOKEN: ${{ github.token }}
+        GITHUB_ACTOR: ${{ github.actor }}
+      run: sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh "${{ inputs.app }}" --prepare
+    - name: Save the prepared tree before compiling
+      if: steps.prep.outputs.key != '' && steps.prepcache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.prep.outputs.paths }}
+        key: ${{ steps.prep.outputs.key }}

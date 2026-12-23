@@ -35,6 +35,8 @@ agp="$(grep -hoE "com\.android\.(application|library)['\"]?[[:space:]]+version[[
 [ -z "$lv" ] || [ "$(printf '%s\n%s\n' "$lv" "$agp" | sort -V | tail -1)" != "$lv" ] || flag="$flag -Pandroid.experimental.lint.version=$lv"
 # a graph with libs:firewall / libs:net-wg consumes the pinned prebuilt firestack aar: fetched as its ship does, never built here
 ! grep -qs fetch-firestack "$ROOT/$APP/build.sh" || bash "$ROOT/ab_cloud-libs-shared/libs/firewall/fetch-firestack.sh"
+# exports: what the batch's graph needs set to include its libs (superapp: the owner-only adb modules)
+for kv in $(jq -r --arg b "$BATCH" '.lintlibs.batches[$b].exports // {} | to_entries[] | "\(.key)=\(.value)"' "$DATA"); do export "${kv?}"; done
 cd "$ROOT/$APP"
 t0="$(date +%s)"
 echo "── lint libs [$BATCH via $APP]:$tasks $flag ──"

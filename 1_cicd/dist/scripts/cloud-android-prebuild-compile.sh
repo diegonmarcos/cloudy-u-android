@@ -11,6 +11,8 @@
 #                steps without editing it: `./build.sh materialize-fork <key>` (the public command the ship runs), then the fork's
 #                OWN wrapper in forks[key].tracker_dir with forks[key].build.gradle_task (or gradle_task_by_abi[$COMMS_BUNDLE_ABI])
 #                turned into its compile twin (assemble<X> -> compile<X>Sources) and the same gradle_props. The ship path is untouched.
+# `<app-dir> --prepare` runs only the `prepare` commands: the env action calls it for a prep_cache app, saves the prepared tree, then
+# the compile call skips them (COMPILE_PREPARED=1).
 # Runs with the build cache in the android-compile-env action's environment and prints the wall seconds, so the stage is
 # measurable against the 8-minute cap (the job's timeout-minutes; never raised).
 set -eu
@@ -64,11 +66,18 @@ if [ "${COMPILE_PREP_CACHE_HIT:-}" = true ] && [ -n "$(q 'prep_cache.files // em
 else
     prep_run="$prep"
 fi
+# the env action already ran `prepare` (and saved the tree) for a prep_cache app
+[ "${COMPILE_PREPARED:-}" != 1 ] || prep_run=""
 if [ -n "$prep_run" ]; then
     printf '%s\n' "$prep_run" | while IFS= read -r cmd; do
         echo "── prepare [$APP]: $cmd ──"
         sh -c "$cmd" || { echo "::error title=compile before build [$APP]::the prepare step failed: $cmd"; exit 1; }
     done
+fi
+if [ "${2:-}" = --prepare ]; then
+    echo "COMPILE_PREPARED=1" >> "${GITHUB_ENV:-/dev/null}"
+    echo "prepare stage [$APP]: $(( $(date +%s) - t0 )) s"
+    exit 0
 fi
 tok() { printf '%s' "$1" | sed "s|@TEMP@|${RUNNER_TEMP:-/tmp}|g; s|@ROOT@|$ROOT|g"; }
 dir="$(tok "$dir")"; xargs_="$(tok "$xargs_")"
