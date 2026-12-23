@@ -297,7 +297,7 @@ object IntelJson {
  * axis' previous value in the same patch, so one request is one keyword on one axis, never a mailbox move.
  */
 object Refile {
-    private val KEYWORD = Regex("""^\$c3[a-z]_[0-9a-z]+$""")
+    private val KEYWORD = Regex("""^${'$'}c3[a-z]_[0-9a-z]+$""")
 
     /** The folders Refile may offer for [axis]: declared, keyword-carrying, never a manual marker. */
     fun choices(folders: List<IntelFolder>, axis: String): List<IntelFolder> =
