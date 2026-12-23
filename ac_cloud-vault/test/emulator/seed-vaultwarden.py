@@ -9,6 +9,13 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 base, email, pw, item = sys.argv[1].rstrip("/"), sys.argv[2].lower(), sys.argv[3], sys.argv[4]
 b64 = lambda b: base64.b64encode(b).decode()
 ITER = 600000
+# Vaultwarden refuses a login without the client headers a real Bitwarden client sends ("version_header_missing"). Sent on every call, with
+# the same upstream client version the Vault app sends (BuildConfig.CLIENT_VERSION = gradle/libs.versions.toml appVersionName).
+_toml = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "gradle", "libs.versions.toml")
+_ver = next((l.split("=", 1)[1].strip().strip('"') for l in open(_toml) if l.strip().startswith("appVersionName")), None)
+if not _ver:
+    raise SystemExit("appVersionName not found in %s" % _toml)
+CLIENT = {"Bitwarden-Client-Name": "web", "Bitwarden-Client-Version": _ver, "Device-Type": "9"}
 
 def enc(data, ek, mk):
     iv = os.urandom(16)
@@ -21,7 +28,7 @@ def expand(prk, info):  # HKDF-Expand, one block
 
 def post(path, body, headers=None, form=False):
     data = urllib.parse.urlencode(body).encode() if form else json.dumps(body).encode()
-    h = {"Content-Type": "application/x-www-form-urlencoded" if form else "application/json", **(headers or {})}
+    h = {"Content-Type": "application/x-www-form-urlencoded" if form else "application/json", **CLIENT, **(headers or {})}
     try:
         with urllib.request.urlopen(urllib.request.Request(base + path, data, h)) as r:
             return json.loads(r.read() or b"{}")
@@ -40,7 +47,7 @@ mkkey, keys = enc(user_key, sk_enc, sk_mac), {"publicKey": b64(pub), "encryptedP
 try:  # current Vaultwarden: verification token (returned in the body while mail is off), then register/finish
     req = urllib.request.Request(base + "/identity/accounts/register/send-verification-email",
                                  json.dumps({"email": email, "name": "CI Seed", "receiveMarketingEmails": False}).encode(),
-                                 {"Content-Type": "application/json"})
+                                 {"Content-Type": "application/json", **CLIENT})
     raw = urllib.request.urlopen(req).read().decode().strip()
     try:
         vtoken = json.loads(raw)
@@ -63,7 +70,7 @@ tok = post("/identity/connect/token", {
     "grant_type": "password", "username": email, "password": pw_hash, "scope": "api offline_access",
     "client_id": "web", "deviceType": "9", "deviceName": "ci-seed", "deviceIdentifier": str(uuid.uuid4()),
 }, form=True)
-auth = {"Authorization": "Bearer " + tok["access_token"]}
+auth = {"Authorization": "Bearer " + tok["access_token"], **CLIENT}
 uid = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/api/accounts/profile", headers=auth)).read())["id"]
 e = lambda s: enc(s.encode(), user_key[:32], user_key[32:])
 post("/api/ciphers", {
