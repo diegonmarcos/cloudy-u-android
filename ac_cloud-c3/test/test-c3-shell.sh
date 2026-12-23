@@ -88,13 +88,13 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"]  # #2171 Topology took the slot of Containers  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
+want = ["Infra", "Network", "Projects", "Home", "Stores", "Obsv"]  # #2250 Topology moved under Infra > Diagrams  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
 bad = []
-if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
+if len(ids) != 6: bad.append("ui.bottom_nav declares %d tabs, not six: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
 for i in ids:
     if i not in secs: bad.append("ui.bottom_nav names %r, which is no ui.sections id" % i)
-if len(ids) == 7 and ids[3] != "home":
+if len(ids) == 6 and ids[3] != "home":
     bad.append("the CENTRE tab is %r, not home — every fleet shell puts Home centre" % ids[3])
 if ui.get("default_section") not in ids:
     bad.append("ui.default_section %r is not a declared id %s" % (ui.get("default_section"), ids))
@@ -591,7 +591,8 @@ _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")
 # #2105 Obsv > Analytics nests no pages: it is one console whose views (and data sources) are declared on the page itself
 if not all(p.get("pages") or p.get("views") for p in _ops): bad.append("an Ops page nests no views")
-if pids("infra") != ["providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public", "projects"]: bad.append("Infra pages are %s, not the five declared rows (Bare, APIs, Personal, Domains, Projects)" % pids("infra"))
+if pids("infra") != ["providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public"]: bad.append("Infra pages are %s, not the four declared rows (Bare, APIs, Personal, Domains; #2250 the Projects table is Projects > Docs > Table)" % pids("infra"))
+if "prj-table" not in pids("projects"): bad.append("#2250 Projects > Docs > Table is gone")
 c3 = ui["carried_c3"]
 topo, infra = c3.get("stack_topology") or [], []
 for k in ("c3_public", "c3_private"):
@@ -690,7 +691,7 @@ PY
 }
 
 m_sixth_tab()   { jqset "$1$A/build.json" 'd["ui"]["sections"].append(collections.OrderedDict([("id","extra"),("label","Extra"),("icon","ic_home")])); d["ui"]["bottom_nav"].append("extra")'; }
-m_home_offset() { jqset "$1$A/build.json" 't=d["ui"]["bottom_nav"]; t[2],t[4]=t[4],t[2]'; }
+m_home_offset() { jqset "$1$A/build.json" 't=d["ui"]["bottom_nav"]; t[2],t[3]=t[3],t[2]'; }
 m_drop_branch() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" <<'PY'
 import re,sys
 p=sys.argv[1]; s=open(p).read(); b=s

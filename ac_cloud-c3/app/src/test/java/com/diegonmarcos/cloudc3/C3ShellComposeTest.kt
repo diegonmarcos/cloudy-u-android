@@ -129,22 +129,22 @@ class C3ShellComposeTest {
     private fun item(id: String) = "bottomnav_item_$id"
 
     @Test
-    fun `the island reads Infra, Network, Services, Home, Topology, Stores, Ops left to right, with no Configs`() {
+    fun `the island reads Infra, Network, Projects, Home, Stores, Obsv left to right, with no Configs`() {
         show()
-        val ids = listOf("infra", "network", "projects", "home", "topology", "stores", "ops")
+        val ids = listOf("infra", "network", "projects", "home", "stores", "ops")
         assertEquals(ids, Declarations.nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"), Declarations.tabs.map { it.label })
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Stores", "Obsv"), Declarations.tabs.map { it.label })
         val lefts = ids.map { compose.onNodeWithTag(item(it)).fetchSemanticsNode().boundsInRoot.left }
         assertEquals("island order", lefts.sorted(), lefts)
-        assertEquals(7, lefts.toSet().size)
+        assertEquals(6, lefts.toSet().size)
         assertFalse("Configs is off the bar", exists(item("configs")))
     }
 
     @Test
     fun `tapping an island item opens that tab`() {
         show()
-        tap(item("topology"))
-        assertEquals(listOf(C3Nav.Target("topology")), opened)
+        tap(item("infra"))
+        assertEquals(listOf(C3Nav.Target("infra")), opened)
     }
 
     @Test

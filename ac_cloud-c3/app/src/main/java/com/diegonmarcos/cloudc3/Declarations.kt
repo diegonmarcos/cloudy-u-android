@@ -111,12 +111,17 @@ object Declarations {
      * its projects, labelled and drawn emoji-only as the generated row declares.
      */
     val projectsDocsPages: List<NavPage> by lazy {
+        // #2250 the Docs row's Table page is no group of the Projects Home: the pages declared `kind: projects_table`
+        val projectsTableIds = (uiSectionsJson as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+            .flatMap { (it["pages"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { p -> p as? kotlinx.serialization.json.JsonObject } }
+            .filter { (it["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "projects_table" }
+            .mapNotNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content }.toSet()
         val raw = (uiSectionsJson as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
             .firstOrNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "projects" }?.get("groups") as? kotlinx.serialization.json.JsonArray
         val emoji = raw.orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
             .associate { ((it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content).orEmpty() to ((it["emoji_only"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true") }
         nav.section("projects")?.groups.orEmpty().flatMap { g ->
-            if (g.id == "home") g.pages else listOf(NavPage(g.id, g.label, g.icon, pages = g.pages, emojiOnly = emoji[g.id] == true))
+            if (g.id == "home") g.pages.filterNot { it.id in projectsTableIds } else listOf(NavPage(g.id, g.label, g.icon, pages = g.pages, emojiOnly = emoji[g.id] == true))
         }
     }
 
@@ -143,6 +148,9 @@ object Declarations {
     /** #2047 Topo's pages (Network > VPN > Topo, the former Ops > Network): the pages below the declared page `net`. */
     val topoPages: List<NavPage> get() = nav.section("network")?.allPages()?.firstOrNull { it.id == "net" }?.pages.orEmpty()
 
+
+    /** #2250 the horizontal parents and hosted rows ([NavHierarchy]) Home and the Infra tab read. */
+    val hierarchy: NavHierarchy.Decl by lazy { NavHierarchy.parse(uiSectionsJson.toString()) }
 
     /** ui.aliases: ids that moved keep working ([C3Nav.resolve]). */
     val aliases: Aliases by lazy { parseAliases(doc(C3Doc.UI_ALIASES)) }

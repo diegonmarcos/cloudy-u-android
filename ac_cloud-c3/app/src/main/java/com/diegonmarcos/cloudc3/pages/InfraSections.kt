@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudc3.pages
 
 /* #2207 stage B: moved out of InfraPages.kt unchanged (that file is Android-bound); shared with the wasm page. */
 
-/** The Infra section's page ids (build.json::ui.sections[infra].pages) - the screens below answer exactly these. */
+/** The Infra screen ids: build.json::ui.sections[infra].pages, plus [PROJECTS], which Projects > Docs > Table draws (#2250). */
 object InfraSections {
     const val PROVIDERS = "providers"
     const val MACHINES = "machines"

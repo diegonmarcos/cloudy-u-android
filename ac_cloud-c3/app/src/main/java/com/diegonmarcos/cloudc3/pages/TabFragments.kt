@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.C3MeshFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.ops.dagu.DaguFragment
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -38,14 +40,71 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 
 /**
- * INFRA - the fleet's hardware and accounts in four declared rows (#1437, #1471): Bare = Providers, VMs, Containers-as-Service, Containers-Node-Python, Storage; APIs = one page per group of data/api_providers.json (AI, Scraper); Personal = Desktop, Mobile, Gadgets; Domains = Private, Public (was:
- * Electronics, Domains. Each page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own
- * declarations, never typed here), refreshed live from c3-infra-api where it can say more. Containers - the DBs, APIs
- * and MCPs among them - are NOT on this section: they live in Containers (Topology and Table).
+ * INFRA - the fleet's hardware and accounts (#1437, #1471) under three declared horizontal parents (#2250, build.json ui.sections[infra].parents):
+ * Bare = the rows Infra Cloud (Providers, VMs, Containers-as-Service, Containers-Node-Python, Storage) and Infra Bare (Desktop, Mobile, Gadgets);
+ * Services = the rows API (one page per group of data/api_providers.json) and Domains (Private, Public); Diagrams = the Topology section, drawn
+ * whole by [TopologyFragment]. Each Infra page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own declarations,
+ * never typed here), refreshed live from c3-infra-api where it can say more. The projects table is Projects > Docs > Table.
  */
 class InfraFragment : PagedFragment() {
+    private val parents = Declarations.hierarchy.parentsOf("infra")
+    private var parentSel by mutableStateOf(parents.firstOrNull()?.id.orEmpty())
+    /** The Diagrams page a deep link or a restore asked for ("" = its first). */
+    private var diagramPage = ""
+    private val current get() = parents.firstOrNull { it.id == parentSel }
+
     override fun pages(): List<NavPage> = Declarations.infraPages
-    override fun section() = Declarations.nav.section("infra")
+    override fun sectionKey(): Any = parentSel
+    override fun section() = Declarations.nav.section("infra")?.let { s ->
+        val groups = s.groups.filter { it.id in current?.groups.orEmpty() }
+        s.copy(groups = groups, pages = groups.flatMap { it.pages })
+    }
+    override fun ownBody(): Boolean = !current?.hosts.isNullOrBlank()
+
+    override fun onSelected(id: String?) {
+        val group = Declarations.nav.section("infra")?.groups?.firstOrNull { g -> g.pages.any { it.id == id } } ?: return
+        parents.firstOrNull { group.id in it.groups }?.let { parentSel = it.id }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val want = savedInstanceState?.getString(STATE_PARENT) ?: arguments?.getString(ARG_PAGE) ?: return
+        val diagrams = parents.firstOrNull { p -> p.hosts.isNotBlank() && Declarations.nav.section(p.hosts)?.allPages()?.any { it.id == want } == true }
+        val parent = parents.firstOrNull { it.id == want } ?: diagrams ?: return
+        if (diagrams != null) diagramPage = want
+        if (selectedTop == null) openPage(pages().firstOrNull()?.id.orEmpty())
+        parentSel = parent.id
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (ownBody()) outState.putString(STATE_PARENT, diagramPage.ifBlank { parentSel })
+    }
+
+    /** The parents, drawn by the shared second row; a row parent opens its first page, Diagrams draws the hosted section. */
+    @Composable
+    override fun AboveStrip() {
+        NavBarTopSecondRow(
+            pages = parents.map { NavPage(it.id, it.label, it.icon) },
+            selectedId = parentSel,
+            onSelect = { pick ->
+                parents.firstOrNull { it.id == pick.id }?.let { p ->
+                    Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == p.groups.firstOrNull() }?.pages?.firstOrNull()?.let { openPage(it.id) }
+                    parentSel = p.id
+                }
+            },
+            underTopChrome = false,
+        )
+    }
+
+    @Composable
+    override fun OwnBody(modifier: Modifier) {
+        val hosted = current?.hosts.orEmpty()
+        C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "hosted|$hosted", modifier = modifier) {
+            TopologyFragment().apply { arguments = PagedFragment.args(hosted, diagramPage.ifBlank { null }) }
+        }
+    }
+
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
         "providers" -> InfraSectionFragment.newInstance(InfraSections.PROVIDERS)
         "machines" -> InfraSectionFragment.newInstance(InfraSections.MACHINES)
@@ -57,9 +116,10 @@ class InfraFragment : PagedFragment() {
         "gadgets" -> InfraSectionFragment.newInstance(InfraSections.GADGETS)
         "domains_public" -> InfraSectionFragment.newInstance(InfraSections.DOMAINS_PUBLIC)
         "domains" -> InfraSectionFragment.newInstance(InfraSections.DOMAINS)
-        "projects" -> InfraSectionFragment.newInstance(InfraSections.PROJECTS)
         else -> Declarations.apiProviders.groupOfPage(pageId)?.let { InfraSectionFragment.newInstance(pageId) }
     }
+
+    private companion object { const val STATE_PARENT = "c3_infra_parent" }
 }
 
 /* #2171 the Containers tab is merged into Projects (Apps by Proj | Apps by Host rows): ProjectsFragment (pages/ProjectsPages.kt) draws what

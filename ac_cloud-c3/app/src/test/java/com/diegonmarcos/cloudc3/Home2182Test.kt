@@ -38,12 +38,14 @@ class Home2182Test {
     /** #2219 the Docs rows: Home's pages as they are, each area (a row of the section) as a page holding its projects, drawn emoji-only as its row declares. */
     private val rawGroups = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }["groups"]!!.jsonArray.map { it.jsonObject }.associateBy { it["id"]!!.jsonPrimitive.content }
     private val docs: List<NavPage> = projects.groups.filter { !it.id.startsWith("apps_") }.flatMap { g ->
-        if (g.id == "home") g.pages.map { d -> projects.pages.first { it.id == d.id } }
+        if (g.id == "home") g.pages.filter { it.id != "prj-table" }.map { d -> projects.pages.first { it.id == d.id } }
         else listOf(NavPage(g.id, g.label, g.icon, pages = g.pages.map { d -> projects.pages.first { it.id == d.id } }, emojiOnly = rawGroups.getValue(g.id)["emoji_only"]?.jsonPrimitive?.content == "true"))
     }
     private fun flat(p: NavPage): List<NavPage> = listOf(p) + p.pages.flatMap { flat(it) }
     private fun chipOf(p: NavPage) = ProjectIcons.chip(p, docs, projectOf)
-    private fun grid() = HomeGrid.sections(nav) { sec, p -> if (sec == "projects" || sec == "containers") chipOf(p) else p }
+    private fun grid() = HomeGrid.sections(nav, NavHierarchy.parse(ui["sections"]!!.toString())) { sec, p -> if (sec == "projects" || sec == "containers") chipOf(p) else p }
+    /** The tiles of a section's pages, wherever Home draws them (#2250 Topology under Infra, the Apps rows under Obsv). */
+    private fun List<HomeGrid.Section>.tilesOf(section: String) = flatMap { s -> s.groups.flatMap { it.tiles } }.filter { it.section == section }
 
     // ── P1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
@@ -127,20 +129,11 @@ class Home2182Test {
 
     // ── P3 / P4 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
-    fun `the Home grid has a section per declared section and the declared group titles`() {
-        val g = grid()
-        assertEquals(nav.sections.filter { it.id != "home" }.map { it.label.uppercase() }, g.map { it.title })
-        assertTrue(g.map { it.title }.containsAll(listOf("INFRA", "NETWORK", "PROJECTS", "TOPOLOGY", "STORES", "OBSV", "CONFIGS")))
-        assertTrue("Infra Cloud" in g.first { it.id == "infra" }.groups.map { it.title })
-        for (s in nav.sections.filter { it.id != "home" }) assertEquals(s.id, s.rowGroups().map { it.label }, g.first { it.id == s.id }.groups.map { it.title })
-    }
-
-    @Test
     fun `every page to depth two has its own tile with its own icon`() {
         val g = grid()
         var n = 0
         for (s in nav.sections.filter { it.id != "home" }) {
-            val tiles = g.first { it.id == s.id }.groups.flatMap { it.tiles }.associateBy { it.page }
+            val tiles = g.tilesOf(s.id).associateBy { it.page }
             for (top in s.pages) for (p in listOf(top) + top.pages) {
                 val shown = if (s.id == "projects" || s.id == "containers") chipOf(p) else p
                 val t = tiles[p.id] ?: error("${s.id}/${p.id} has no tile")
@@ -149,14 +142,14 @@ class Home2182Test {
                 assertTrue("${p.id} label", t.label.isNotBlank() && t.label.endsWith(HomeGrid.plain(shown.label)))
                 n++
             }
-            assertEquals("${s.id} tiles are unique", tiles.size, g.first { it.id == s.id }.groups.sumOf { it.tiles.size })
+            assertEquals("${s.id} tiles are unique", tiles.size, g.tilesOf(s.id).size)
         }
         assertTrue("$n tiles", n > 200)
     }
 
     @Test
     fun `an Apps by Proj tile draws the same emoji as its Docs tile`() {
-        val tiles = grid().first { it.id == "projects" }.groups.flatMap { it.tiles }.associateBy { it.page }
+        val tiles = (grid().tilesOf("projects") + grid().tilesOf("containers")).associateBy { it.page }
         for (leaf in docs.flatMap { it.pages }.filter { projectOf(it.id).isNotBlank() }) {
             val apps = tiles[projectOf(leaf.id)] ?: continue
             assertEquals(tiles.getValue(leaf.id).emoji, apps.emoji)
@@ -184,16 +177,14 @@ class Home2182Test {
     @Test
     fun `the one-row Home keeps every previous group, icon and destination`() {
         val g = grid()
-        for (s in nav.sections.filter { it.id != "home" }) {
-            val sec = g.first { it.id == s.id }
-            assertEquals("${s.id} group titles", s.rowGroups().map { it.label }, sec.groups.map { it.title })
+        val drawn = g.flatMap { it.groups }
+        for (s in nav.sections.filter { it.id != "home" && it.groups.isNotEmpty() }) {
             for (rg in s.rowGroups()) {
-                val tiles = sec.groups.first { it.title == rg.label }.tiles
-                assertTrue("${s.id}/${rg.label} has its tiles", tiles.size >= rg.pages.size)
-                assertTrue("${s.id}/${rg.label} keeps every page", tiles.map { it.page }.containsAll(rg.pages.map { it.id }))
-                assertTrue("every tile keeps icon and name", tiles.all { it.label.isNotBlank() && (it.icon.isNotBlank() || it.emoji.isNotBlank()) })
+                val want = rg.pages.map { it.id }
+                assertTrue("${s.id}/${rg.label} keeps every page on one row", drawn.any { row -> row.tiles.filter { it.section == s.id }.map { it.page }.containsAll(want) })
             }
         }
+        assertTrue("every tile keeps icon and name", drawn.flatMap { it.tiles }.all { it.label.isNotBlank() && (it.icon.isNotBlank() || it.emoji.isNotBlank()) })
         val infra = g.first { it.id == "infra" }.groups.map { it.title }
         assertTrue("Infra Cloud and Infra Bare stay", infra.containsAll(listOf("Infra Cloud", "Infra Bare")))
         assertEquals(nav.sections.filter { it.id != "home" }.flatMap { it.allPages().map { p -> p.id } }.toSet(), HomeGrid.reachable(nav, g))

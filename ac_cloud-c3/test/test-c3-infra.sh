@@ -54,8 +54,14 @@ sec = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", sec_kt, flags=re.S))
 consts = dict(re.findall(r'const val (\w+) = "([a-z_]+)"', sec[sec.index("object InfraSections"):sec.index("object InfraTags")]))
 all_m = re.search(r"val ALL = listOf\(([^)]*)\)", sec)
 all_ids = [consts[n.strip()] for n in all_m.group(1).split(",")] if all_m else []
-if declared != all_ids:
-    bad.append("ui.sections[infra].pages %s != InfraSections.ALL %s" % (declared, all_ids))
+# #2250 the projects table is a screen of this set drawn by Projects > Docs > Table, no Infra page
+if declared + ["projects"] != all_ids:
+    bad.append("ui.sections[infra].pages %s + the projects table != InfraSections.ALL %s" % (declared, all_ids))
+projects = next((s for s in ui["sections"] if s["id"] == "projects"), {})
+if not any(p.get("kind") == "projects_table" for p in projects.get("pages") or []):
+    bad.append("no Projects page draws the projects table (kind projects_table)")
+if '"projects_table" -> InfraSectionFragment.newInstance(InfraSections.PROJECTS)' not in open(rel + "/pages/ProjectsPages.kt", encoding="utf-8").read():
+    bad.append("projectsBody does not resolve projects_table to InfraSectionFragment")
 screen = code[code.index("fun InfraSectionScreen"):]
 screen = screen[:screen.index("\n}\n")]
 for name, pid in consts.items():
@@ -74,7 +80,7 @@ for dirpath, _d, files in __import__("os").walk(rel):
             if "STACK_INFRA" in t or "stackInfra" in t: bad.append("%s still names STACK_INFRA / stackInfra" % f)
 tabs = open(rel + "/pages/TabFragments.kt", encoding="utf-8").read()
 for name, pid in consts.items():
-    if '"%s" -> InfraSectionFragment.newInstance(InfraSections.%s)' % (pid, name) not in tabs:
+    if name != "PROJECTS" and '"%s" -> InfraSectionFragment.newInstance(InfraSections.%s)' % (pid, name) not in tabs:
         bad.append("InfraFragment does not resolve page %r to InfraSectionFragment" % pid)
 for p in (infra or {}).get("pages") or []:
     if not p.get("icon"): bad.append("Infra page %r declares no icon" % p["id"])

@@ -6,7 +6,6 @@
   "network",
   "projects",
   "home",
-  "topology",
   "stores",
   "ops"
  ],
@@ -152,18 +151,6 @@
       {
        "id": "domains_public",
        "label": "Public",
-       "api": [],
-       "mcp": []
-      }
-     ]
-    },
-    {
-     "id": "projects_row",
-     "label": "Projects",
-     "children": [
-      {
-       "id": "projects",
-       "label": "Projects",
        "api": [],
        "mcp": []
       }
@@ -428,7 +415,7 @@
    "children": [
     {
      "id": "home",
-     "label": "Home",
+     "label": "Docs",
      "children": [
       {
        "id": "prj-home",
@@ -439,6 +426,12 @@
       {
        "id": "prj-repos",
        "label": "📦 Repos",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "prj-table",
+       "label": "📋 Table",
        "api": [],
        "mcp": []
       }

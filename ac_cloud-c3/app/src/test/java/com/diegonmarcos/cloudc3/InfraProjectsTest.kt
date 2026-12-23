@@ -73,12 +73,12 @@ class InfraProjectsTest {
     }
 
     @Test
-    fun `Infra declares Projects right after Domains and a hierarchy node`() {
-        val infra = build.first { it["id"]!!.jsonPrimitive.content == "infra" }
-        val ids = infra["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
-        assertEquals("domains_public", ids[ids.indexOf("projects") - 1])
-        val rowsOrder = infra["groups"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
-        assertEquals("projects_row", rowsOrder[rowsOrder.indexOf("domains_row") + 1])
-        assertTrue(File(dir, "data/c3_hierarchy.json").readText().contains("\"projects\""))
+    fun `#2250 the projects table is a Projects Docs page and no Infra page`() {
+        val ids = { section: String -> build.first { it["id"]!!.jsonPrimitive.content == section }["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content } }
+        assertTrue("projects" !in ids("infra"))
+        val rows = build.first { it["id"]!!.jsonPrimitive.content == "projects" }["groups"]!!.jsonArray.first().jsonObject
+        assertEquals("Docs", rows["label"]!!.jsonPrimitive.content)
+        assertEquals(listOf("prj-home", "prj-repos", "prj-table"), rows["pages"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertTrue(File(dir, "data/c3_hierarchy.json").readText().contains("\"prj-table\""))
     }
 }

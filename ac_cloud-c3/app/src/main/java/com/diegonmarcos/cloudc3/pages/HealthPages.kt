@@ -347,6 +347,7 @@ class HealthPageFragment : KitComposeFragment() {
         val top: LazyListScope.() -> Unit = when (page) {
             HealthBoard.INFRA -> infraTop(vms)
             HealthBoard.NETWORK -> networkTop(vms, reads)
+            HealthBoard.CONTAINERS -> ({ item { DownContainersCard() } })   // #2250 the down-containers report, moved here from Home
             else -> ({})
         }
         HealthPageScreen(

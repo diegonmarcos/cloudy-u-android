@@ -168,7 +168,7 @@ def build(app=APP, me=None):
         n["pages"] = [{"id": did, "label": docs["label"], "icon": docs["icon"], "project": proj, "pages": dkids}] + row_nodes
         return n
 
-    # #2219 the rows: Home (Home | Repos), then ONE ROW PER AREA (Unix, CG, Capital, Hardtech, Wiki, Projects, 42) whose pages are that area's projects; an area is no page of its own
+    # #2219 the rows: Docs (Home | Repos | Table), then ONE ROW PER AREA (Unix, CG, Capital, Hardtech, Wiki, Projects, 42) whose pages are that area's projects; an area is no page of its own
     # any more. The row definitions are kept on build.groups for render() (the `groups` of the section), the pages are flat.
     pages, groups, top = [], [], []
     for p in src:
@@ -184,7 +184,9 @@ def build(app=APP, me=None):
             pages += kids
         else:
             top.append(leaf([], p))
-    build.groups = [{"id": "home", "label": "Home", "icon": "ic_link_tile", "pages": [q["id"] for q in top]}] + groups
+    row = tpl["docs_row"]   # #2250 the first row is Docs: Cloud Me's Home | Repos, then the pages the template adds (Table)
+    top += [dict(x) for x in row["extra"]]
+    build.groups = [{"id": "home", "label": row["label"], "icon": "ic_link_tile", "pages": [q["id"] for q in top]}] + groups
     # #2219 the Apps pages (the former Containers tab) are the hidden `apps` section's own declaration (Obsv > Health hosts them), not this tree's
     return top + pages
 

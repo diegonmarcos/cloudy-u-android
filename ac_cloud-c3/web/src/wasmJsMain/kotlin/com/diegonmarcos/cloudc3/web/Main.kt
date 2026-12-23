@@ -26,6 +26,7 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
 import com.diegonmarcos.cloudc3.pages.FleetLiveState
 import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
+import com.diegonmarcos.cloudc3.pages.InfraSections
 import com.diegonmarcos.fleet.web.FleetWebTheme
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -91,6 +92,7 @@ private fun NavShell(decl: NavDecl) {
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
                 if (section != null && pageId != null && section.id in RENDERED_SECTIONS) SectionPage(section.id, pageId)
+                else if (pageId == PROJECTS_TABLE) InfraPage(InfraSections.PROJECTS)   // #2250 the table moved from Infra to Projects > Docs > Table
                 else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
             }
         }
@@ -99,6 +101,8 @@ private fun NavShell(decl: NavDecl) {
 
 /** #2207 the sections whose declared pages the wasm page renders for real (the parity list: test/test-c3-web-parity.sh counts their leaf pages against build.json); a section joins when ALL its pages do. */
 private val RENDERED_SECTIONS = setOf("infra")
+
+private const val PROJECTS_TABLE = "prj-table"
 
 @Composable
 private fun SectionPage(sectionId: String, pageId: String) {

@@ -2,7 +2,7 @@
 """#2171 Cloud C3: Containers merged into Projects, and the Topology tab. check(app_dir) returns the problems; the shell wrapper
 test-c3-nav-2171.sh runs it on the real tree and on mutated copies (each mutation must make it red).
 
-N1 the bottom nav is Infra | Network | Projects | Home | Topology | Stores | Obsv (Topology in the slot Containers had)
+N1 the bottom nav is Infra | Network | Projects | Home | Stores | Obsv; #2250 Topology is off the bar, drawn under Infra > Diagrams
 N2 Projects has THREE rows: Docs | Apps by Proj | Apps by Host, with the exact pages; labels are the container_projects.json vm_view modes
 N3 FIELD PARITY against the frozen baseline of today's Containers and Projects pages (test/fixtures/containers-projects-2171-before.json):
    every id, label, icon, kind and project field is still declared, at the same depth under its page
@@ -90,14 +90,14 @@ def check(app):
     cp = J(os.path.join(app, "data", "container_projects.json"))
 
     # N1
-    want_nav = ["infra", "network", "projects", "home", "topology", "stores", "ops"]
+    want_nav = ["infra", "network", "projects", "home", "stores", "ops"]
     if ui["bottom_nav"] != want_nav:
-        bad.append("N1 bottom nav is %s, not %s (Topology in the slot Containers had)" % (ui["bottom_nav"], want_nav))
-    if fx["bottom_nav"][4] != "containers" or ui["bottom_nav"][4:5] != ["topology"]:
-        bad.append("N1 slot 5 of the bottom nav is not Topology (baseline slot was Containers)")
+        bad.append("N1 bottom nav is %s, not %s" % (ui["bottom_nav"], want_nav))
+    if [p.get("label") for p in secs["infra"].get("parents", []) if p.get("hosts") == "topology"] != ["Diagrams"]:
+        bad.append("N1 Topology is not drawn under Infra > Diagrams (#2250)")
     if "containers" in ui["bottom_nav"]:
         bad.append("N1 the Containers tab is on the bottom nav again (#2219 it is a hidden section hosted by Obsv > Health)")
-    if [secs[i]["label"] for i in ui["bottom_nav"] if i in secs] != ["Infra", "Network", "Projects", "Home", "Topology", "Stores", "Obsv"]:
+    if [secs[i]["label"] for i in ui["bottom_nav"] if i in secs] != ["Infra", "Network", "Projects", "Home", "Stores", "Obsv"]:
         bad.append("N1 bottom nav labels are %s" % [secs[i]["label"] for i in ui["bottom_nav"] if i in secs])
 
     # N2 (#2219) the Projects tab has the Docs rows only: Home (Home | Repos) and one row per area of today's Projects pages, each holding that area's projects. The Apps rows
@@ -108,12 +108,12 @@ def check(app):
         if sec.get("nav_mode") != "horizontal_two_rows":
             bad.append("N2 %s is not nav_mode horizontal_two_rows" % name)
     all_groups = pj.get("groups") or []
-    want_rows = [("home", "Home")] + [(p["id"], p["label"]) for p in fx["projects"]["pages"] if p.get("pages")]
+    want_rows = [("home", "Docs")] + [(p["id"], p["label"]) for p in fx["projects"]["pages"] if p.get("pages")]
     if [(g["id"], g["label"]) for g in all_groups] != want_rows:
         bad.append("N2 the Projects rows are %s, not Home and one per area %s" % ([(g["id"], g["label"]) for g in all_groups], want_rows))
-    want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
+    want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + ["prj-table"] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
     if [i for g in all_groups for i in g["pages"]] != want_docs:
-        bad.append("N2 the Projects rows hold %s, not today's pages %s (Home | Repos, then the projects of each area)" % ([i for g in all_groups for i in g["pages"]], want_docs))
+        bad.append("N2 the Projects rows hold %s, not today's pages %s (Home | Repos | Table, then the projects of each area)" % ([i for g in all_groups for i in g["pages"]], want_docs))
     groups = [{"id": "docs"}] + (cn.get("groups") or [])
     if [(g["id"], g.get("label")) for g in groups[1:]] != [("apps_proj", "Apps by Proj"), ("apps_host", "Apps by Host")]:
         bad.append("N2 the Containers rows are %s, not Apps by Proj | Apps by Host" % [(g["id"], g.get("label")) for g in groups[1:]])

@@ -172,7 +172,8 @@ class MainActivity : AppCompatActivity(),
      * the bar, Configs, lights none) and the host swaps the page in. Re-opening the tab and page already shown
      * rebuilds nothing.
      */
-    private fun openPlace(target: C3Nav.Target) {
+    private fun openPlace(to: C3Nav.Target) {
+        val target = NavHierarchy.place(Declarations.hierarchy, to)   // #2250 Topology opens under Infra > Diagrams
         if (target.section == currentTab && (target.page == null || target.page == currentPage)) return
         if (Declarations.nav.section(target.section) == null) return
         if (currentTab != null && currentTab in Declarations.nav.bottomNav) cameFrom = currentTab

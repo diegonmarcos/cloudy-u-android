@@ -128,7 +128,7 @@ class DeclarationsTest {
         // WG mesh arrived with them. The SuperApp's sample-stub page ids stay undeclared,
         // which is what keeps "no placeholder in a shipped tab" assertable.
         assertEquals("Infra = Providers | VMs | Storage | Electronics | Domains (2026-10-20); no Stack, Dbs or API page",
-            listOf("providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public", "projects"), pageIds("infra"))
+            listOf("providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public"), pageIds("infra"))
         assertEquals("#1941 All, then one page per Cloud Me Proj project (Lib is Wiki, #1968), in the declared order", listOf("all") + Declarations.containerProjects.projects.map { it.id } + Declarations.containersPages.map { it.id }.filter { it.startsWith(Declarations.containerProjects.vm.prefix) }, Declarations.containersPages.map { it.id })
         Declarations.containerProjects.vm.prefix.let { vp -> Declarations.containersPages.map { it.id }.filter { it.startsWith(vp) }.let { vm -> assertEquals("#1971 the VM pages run from All to the unknown host", listOf("${vp}all", "${vp}unknown"), listOf(vm.first(), vm.last())) } }
         assertEquals("#1454 every project page keeps the Topology | Table switch",

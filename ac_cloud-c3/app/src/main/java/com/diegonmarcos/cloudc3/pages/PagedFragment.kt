@@ -63,6 +63,9 @@ abstract class PagedFragment : KitComposeFragment() {
     @Composable
     protected open fun OwnBody(modifier: Modifier) {}
 
+    /** #2250 what [section] depends on: the grouped rows are read again when it changes (Infra's horizontal parents). */
+    protected open fun sectionKey(): Any = Unit
+
     /** #2182 the section as its grouped rows draw it (a tab may restyle a row's chips; ids, order and rows stay the declaration's). */
     protected open fun rowsSection(section: NavSection): NavSection = section
 
@@ -143,7 +146,7 @@ abstract class PagedFragment : KitComposeFragment() {
             // A single declared page needs no strip: the tab IS that page, and a one-item
             // picker is chrome that cannot be used. #868 the strip is libs:bottomnav's; the
             // section sits under the shell's own inset padding, so the strip adds none.
-            val grouped = remember { section()?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }?.let { rowsSection(it) } }
+            val grouped = remember(sectionKey()) { section()?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }?.let { rowsSection(it) } }
             if (grouped != null) {
                 // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
                 NavBarTopSecondRows(
@@ -153,7 +156,7 @@ abstract class PagedFragment : KitComposeFragment() {
                     underTopChrome = false,
                     selectedIds = groupSelectedIds(),
                 )
-            } else if (declared.size > 1) {
+            } else if (!ownBody() && declared.size > 1) {
                 NavBarTopSecondRow(
                     pages = declared,
                     selectedId = selected,

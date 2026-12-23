@@ -203,7 +203,8 @@ ap = json.load(open(app + "/data/api_providers.json", encoding="utf-8"))
 infra = next(s for s in bj["ui"]["sections"] if s["id"] == "infra")
 rows = [g["label"] for g in infra["groups"]]
 bad = []
-if rows != ["Infra Cloud", "Infra Bare", "Services API", "Services Domains", "Projects"]: bad.append("the Infra rows read %s, not Infra Cloud | Infra Bare | Services API | Services Domains | Projects (#1972)" % rows)
+if rows != ["Infra Cloud", "Infra Bare", "Services API", "Services Domains"]: bad.append("the Infra rows read %s, not Infra Cloud | Infra Bare | Services API | Services Domains (#1972)" % rows)
+if [(p["label"], p.get("groups") or p.get("hosts")) for p in infra.get("parents", [])] != [("Bare", ["bare", "personal"]), ("Services", ["apis", "domains_row"]), ("Diagrams", "topology")]: bad.append("the Infra parents are not Bare | Services | Diagrams over their rows (#2250)")
 row = next((g for g in infra["groups"] if g["id"] == "apis"), {})
 pages = {p["id"] for p in infra["pages"]}
 gids = [g["id"] for g in ap["groups"]]

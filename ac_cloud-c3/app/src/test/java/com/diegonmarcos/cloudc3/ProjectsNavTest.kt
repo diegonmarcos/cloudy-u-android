@@ -43,7 +43,7 @@ class ProjectsNavTest {
     /** #2219 the Docs rows are Home (Home | Repos) and one row per area, an area holding its projects: read here as the page shape each area had. */
     private val docs by lazy {
         projects.groups.filter { !it.id.startsWith("apps_") }.flatMap { g ->
-            if (g.id == "home") g.pages else listOf(com.diegonmarcos.superapp.bottomnav.NavPage(g.id, g.label, g.icon, pages = g.pages))
+            if (g.id == "home") g.pages.filter { it.id != "prj-table" } else listOf(com.diegonmarcos.superapp.bottomnav.NavPage(g.id, g.label, g.icon, pages = g.pages))
         }
     }
     private fun flat(p: com.diegonmarcos.superapp.bottomnav.NavPage): List<com.diegonmarcos.superapp.bottomnav.NavPage> = listOf(p) + p.pages.flatMap { flat(it) }

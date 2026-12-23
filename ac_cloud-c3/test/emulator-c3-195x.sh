@@ -74,7 +74,7 @@ done 3<<'SHOTS'
 1969 home-top home 8 0 Down_containers,Refresh,Containers
 1969 home-pages home 6 2 declared
 1969 home-pages-low home 6 5 containers
-1969 infra-projects-table projects 8 0 Category,Project,search_the_projects
+1969 infra-projects-table prj-table 8 0 Category,Project,search_the_projects
 1971 projects-mode all_topology 8 0 Projects,VM,All
 1971 vm-all vm-all_topology 8 0 VM,oci-apps,oci-analytics,oci-mail
 1971 vm-oci-apps vm-oci-apps_topology 8 0 VM,oci-apps
@@ -127,7 +127,7 @@ print(((int(m.group(2)) + int(m.group(4))) // 2) * 100 // int(sys.argv[3]) if m 
 PY
 }
 if [ "$T" = all ] || [ "$T" = 1969 ]; then   # the wide table: its right-hand columns after a swipe
-  open_page projects; sleep 4; hswipe 30 3 left; shot c3-1969-infra-projects-table-right 4
+  open_page prj-table; sleep 4; hswipe 30 3 left; shot c3-1969-infra-projects-table-right 4
   chk c3-1969-infra-projects-table-right "no_containers,GitHub"
 fi
 if [ "$T" = all ] || [ "$T" = 1969 ]; then   # the search field narrows the table to the Wiki projects

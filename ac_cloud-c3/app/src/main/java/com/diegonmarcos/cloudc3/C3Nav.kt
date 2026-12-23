@@ -37,6 +37,7 @@ object C3Nav {
     fun resolvePath(nav: NavDecl, aliases: Declarations.Aliases, path: String?): Target? {
         val segs = path?.split('/')?.filter { it.isNotBlank() }.orEmpty()
         if (segs.isEmpty()) return null
+        aliases.pages[segs.joinToString("/")]?.let { return resolve(nav, aliases, segs.joinToString("/")) }   // #2250 a moved page named with its old section
         val leaf = segs.last()
         val sec = segs.first().takeIf { segs.size > 1 }
         if (sec != null && nav.section(sec)?.allPages()?.any { it.id == leaf } == true) return Target(sec, leaf)

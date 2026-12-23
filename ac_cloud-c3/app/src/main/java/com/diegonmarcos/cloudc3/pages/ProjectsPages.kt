@@ -75,7 +75,7 @@ object ProjectsNav {
 
     /** The body a page's `kind` names; the same table the JVM suite holds against every generated page. */
     // a space-separated list, not a setOf of literals: "home" and "topology" are page kinds here AND tab ids (test-c3-shell T3 reads a literal list of tab ids as a second tab order)
-    val KINDS: Set<String> = ("home repos readme decl topology project_table svc_docs svc_table svc_graphic link " +
+    val KINDS: Set<String> = ("home repos projects_table readme decl topology project_table svc_docs svc_table svc_graphic link " +
         "mail_tables mail_inbound mail_outbound no_services").split(" ").toSet()
 
     /** The container names a service page selects: its data/ops_maps.json nav_views entry, else its declared names. */
@@ -199,6 +199,7 @@ internal fun projectsBody(id: String): Fragment? {
     val project = ProjectsNav.str(a, "project")
     return when (ProjectsNav.str(a, "kind")) {
         "home" -> ProjectsHomeFragment()
+        "projects_table" -> InfraSectionFragment.newInstance(InfraSections.PROJECTS)   // #2250 the former Infra > Projects table, unchanged
         "repos" -> RoutesTableFragment.newInstance(only = ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet())
         "readme" -> ReadmeFragment.newInstance(id)
         "decl" -> ProjectDocsFragment.newInstance(id)

@@ -224,7 +224,6 @@
       "network",
       "projects",
       "home",
-      "topology",
       "stores",
       "ops"
     ],
@@ -251,7 +250,7 @@
       "section_pages": {},
       "pages": {
         "all": "containers_project", "all_topology": "containers_project", "all_table": "containers_project", "cat-unix": "containers_project", "cat-unix_all": "containers_project", "cat-unix_all_topology": "containers_project", "cat-unix_all_table": "containers_project", "pj-unix-superapp": "containers_project", "pj-unix-superapp_topology": "containers_project", "pj-unix-superapp_table": "containers_project", "pj-unix-cloudme": "containers_project", "pj-unix-cloudme_topology": "containers_project", "pj-unix-cloudme_table": "containers_project", "pj-unix-cloudy": "containers_project", "pj-unix-cloudy_topology": "containers_project", "pj-unix-cloudy_table": "containers_project", "cat-cg": "containers_project", "cat-cg_all": "containers_project", "cat-cg_all_topology": "containers_project", "cat-cg_all_table": "containers_project", "pj-cg-omniverse": "containers_project", "pj-cg-omniverse_topology": "containers_project", "pj-cg-omniverse_table": "containers_project", "pj-cg-zirkusverse": "containers_project", "pj-cg-zirkusverse_topology": "containers_project", "pj-cg-zirkusverse_table": "containers_project", "cat-capital": "containers_project", "cat-capital_all": "containers_project", "cat-capital_all_topology": "containers_project", "cat-capital_all_table": "containers_project", "pj-capital-cb": "containers_project", "pj-capital-cb_topology": "containers_project", "pj-capital-cb_table": "containers_project", "pj-capital-pm": "containers_project", "pj-capital-pm_topology": "containers_project", "pj-capital-pm_table": "containers_project", "pj-capital-finterm": "containers_project", "pj-capital-finterm_topology": "containers_project", "pj-capital-finterm_table": "containers_project", "cat-hardtech": "containers_project", "cat-hardtech_all": "containers_project", "cat-hardtech_all_topology": "containers_project", "cat-hardtech_all_table": "containers_project", "pj-hardtech-biomed": "containers_project", "pj-hardtech-biomed_topology": "containers_project", "pj-hardtech-biomed_table": "containers_project", "pj-hardtech-cad": "containers_project", "pj-hardtech-cad_topology": "containers_project", "pj-hardtech-cad_table": "containers_project", "pj-hardtech-deepxtech": "containers_project", "pj-hardtech-deepxtech_topology": "containers_project", "pj-hardtech-deepxtech_table": "containers_project", "cat-wiki": "containers_project", "cat-wiki_all": "containers_project", "cat-wiki_all_topology": "containers_project", "cat-wiki_all_table": "containers_project", "pj-wiki-modernsc": "containers_project", "pj-wiki-modernsc_topology": "containers_project", "pj-wiki-modernsc_table": "containers_project", "pj-wiki-arcanum": "containers_project", "pj-wiki-arcanum_topology": "containers_project", "pj-wiki-arcanum_table": "containers_project", "pj-wiki-projects": "containers_project", "pj-wiki-projects_topology": "containers_project", "pj-wiki-projects_table": "containers_project", "cat-projects": "containers_project", "cat-projects_all": "containers_project", "cat-projects_all_topology": "containers_project", "cat-projects_all_table": "containers_project", "pj-projects-endeavours": "containers_project", "pj-projects-endeavours_topology": "containers_project", "pj-projects-endeavours_table": "containers_project", "pj-projects-duckpeng": "containers_project", "pj-projects-duckpeng_topology": "containers_project", "pj-projects-duckpeng_table": "containers_project", "cat-42": "containers_project", "cat-42_all": "containers_project", "cat-42_all_topology": "containers_project", "cat-42_all_table": "containers_project", "pj-lecole42-algo": "containers_project", "pj-lecole42-algo_topology": "containers_project", "pj-lecole42-algo_table": "containers_project", "pj-lecole42-graphic": "containers_project", "pj-lecole42-graphic_topology": "containers_project", "pj-lecole42-graphic_table": "containers_project", "pj-lecole42-system": "containers_project", "pj-lecole42-system_topology": "containers_project", "pj-lecole42-system_table": "containers_project", "pj-lecole42-mylibs": "containers_project", "pj-lecole42-mylibs_topology": "containers_project", "pj-lecole42-mylibs_table": "containers_project", "pj-lecole42-curriculum": "containers_project", "pj-lecole42-curriculum_topology": "containers_project", "pj-lecole42-curriculum_table": "containers_project", "pj-lecole42-agentic": "containers_project", "pj-lecole42-agentic_topology": "containers_project", "pj-lecole42-agentic_table": "containers_project", "pj-lecole42-datascience": "containers_project", "pj-lecole42-datascience_topology": "containers_project", "pj-lecole42-datascience_table": "containers_project", "pj-lecole42-machinelearning": "containers_project", "pj-lecole42-machinelearning_topology": "containers_project", "pj-lecole42-machinelearning_table": "containers_project", "pj-lecole42-cyberwarfare": "containers_project", "pj-lecole42-cyberwarfare_topology": "containers_project", "pj-lecole42-cyberwarfare_table": "containers_project", "pj-lecole42-dev": "containers_project", "pj-lecole42-dev_topology": "containers_project", "pj-lecole42-dev_table": "containers_project", "vm-all": "containers_project", "vm-all_topology": "containers_project", "vm-all_table": "containers_project", "vm-oci-apps": "containers_project", "vm-oci-apps_topology": "containers_project", "vm-oci-apps_table": "containers_project", "vm-oci-analytics": "containers_project", "vm-oci-analytics_topology": "containers_project", "vm-oci-analytics_table": "containers_project", "vm-oci-mail": "containers_project", "vm-oci-mail_topology": "containers_project", "vm-oci-mail_table": "containers_project", "vm-gcp-proxy": "containers_project", "vm-gcp-proxy_topology": "containers_project", "vm-gcp-proxy_table": "containers_project", "vm-surface-8-pro": "containers_project", "vm-surface-8-pro_topology": "containers_project", "vm-surface-8-pro_table": "containers_project", "vm-samsung-a37": "containers_project", "vm-samsung-a37_topology": "containers_project", "vm-samsung-a37_table": "containers_project", "vm-samsung-s21plus": "containers_project", "vm-samsung-s21plus_topology": "containers_project", "vm-samsung-s21plus_table": "containers_project", "vm-unknown": "containers_project", "vm-unknown_topology": "containers_project", "vm-unknown_table": "containers_project",
-        "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "projects": "projects_status",
+        "machines": "infra_vms", "providers": "infra_vms", "domains": "infra_domains", "domains_public": "infra_domains", "prj-table": "projects_status",
         "stores_workflows": "stores_runs", "stores_releases": "stores_runs", "stores_deployments": "stores_runs",
         "mail": "mail_state", "mail_tables": "mail_state", "mail_topology_inbound": "mail_state", "mail_topology_outbound": "mail_state",
         "ops_health": "ops_uptime", "ops_health_summary": "ops_uptime", "ops_health_infra": "ops_uptime", "ops_health_engines": "ops_reports"
@@ -290,6 +289,7 @@
         "vpn_peers": "network/vpn_peers",
         "vpn_probes": "network/vpn_health", "net_public_auth": "network/rt_public", "net_public_open": "network/rt_public", "net_c3": "network/rt_private", "net_dns": "network/rt_dns",
         "vpn_keys": "network/vpn_keys",
+        "infra/projects": "projects/prj-table",
         "mail_map": "projects/mail_tables", "mail": "projects/mail", "mail_tables": "projects/mail_tables", "mail_topology_inbound": "projects/mail_topology_inbound", "mail_topology_outbound": "projects/mail_topology_outbound", "mail_topo": "projects/mail",
         "release": "topology/topo_infra_release",
         "agents": "stores/stores_builds",
@@ -397,6 +397,13 @@
         "emoji_only",
         "tile_icon"
       ],
+      "docs_row": {
+        "_doc": "#2250 the first row of the section: its label, and the pages after Cloud Me's Home | Repos. Table is the former Infra > Projects table (one row per project).",
+        "label": "Docs",
+        "extra": [
+          {"id": "prj-table", "label": "📋 Table", "icon": "ic_link_tile", "emoji_only": true, "kind": "projects_table"}
+        ]
+      },
       "top_kinds": {
         "pj-home": "home",
         "pj-repos": "repos"
@@ -556,7 +563,7 @@
         "id": "infra",
         "label": "Infra",
         "icon": "ic_p_sol_cloud",
-        "_doc": "The fleet's hardware and accounts (owner request, 2026-10-20): four declared rows (#1437, #1471: Bare | APIs | Personal | Domains), each page a page of data/fleet_slice.json - the slice data/gen_fleet_slice.py DERIVES from the fleet's own declarations in cloud-infra (VMs, IPs, buckets, devices, zone records) plus the one new input 1_cloud-configs/src/inputs/fleet-assets.json. Nothing fleet-shaped is typed in this file or in Kotlin (test-c3-infra.sh T3). Containers - the DBs, APIs and MCPs among them - are NOT here: they live in Containers (Topology and Table). The APIs row (#1471) is NOT the fleet's own API containers (those are Containers): it lists the THIRD-PARTY API providers the fleet calls (data/api_providers.json: AI, Scraper), with secret NAMES only.",
+        "_doc": "The fleet's hardware and accounts (owner request, 2026-10-20): declared rows (#1437, #1471) under the horizontal `parents` of #2250 (Bare = Infra Cloud + Infra Bare, Services = API + Domains, Diagrams = the Topology section, drawn whole), each page a page of data/fleet_slice.json - the slice data/gen_fleet_slice.py DERIVES from the fleet's own declarations in cloud-infra (VMs, IPs, buckets, devices, zone records) plus the one new input 1_cloud-configs/src/inputs/fleet-assets.json. Nothing fleet-shaped is typed in this file or in Kotlin (test-c3-infra.sh T3). Containers - the DBs, APIs and MCPs among them - are NOT here: they live in Containers (Topology and Table). The APIs row (#1471) is NOT the fleet's own API containers (those are Containers): it lists the THIRD-PARTY API providers the fleet calls (data/api_providers.json: AI, Scraper), with secret NAMES only.",
         "nav_mode": "horizontal_two_rows",
         "groups": [
           {
@@ -599,15 +606,12 @@
               "domains",
               "domains_public"
             ]
-          },
-          {
-            "id": "projects_row",
-            "label": "Projects",
-            "icon": "ic_link_tile",
-            "pages": [
-              "projects"
-            ]
           }
+        ],
+        "parents": [
+          {"id": "infra_bare", "label": "Bare", "icon": "ic_p_c3_vms", "groups": ["bare", "personal"]},
+          {"id": "infra_services", "label": "Services", "icon": "ic_robot", "groups": ["apis", "domains_row"]},
+          {"id": "infra_diagrams", "label": "Diagrams", "icon": "ic_p_c3_stack", "hosts": "topology"}
         ],
         "pages": [
           {
@@ -687,12 +691,6 @@
             "label": "Public",
             "icon": "ic_link_tile",
             "_doc": "InfraSectionFragment (Domains row, #1437): the public mailbox domains the owner uses (for example gmail, proton), READ from fleet-assets.json public_domains[], plus (#1454) the owner's email identities, PRIVATE: loaded at run time from the owner's private repo declared in ui.private_sources.identities (never in this repo)."
-          },
-          {
-            "id": "projects",
-            "label": "Projects",
-            "icon": "ic_link_tile",
-            "_doc": "#1969 InfraSectionFragment (Projects row, after Domains): one row per declared project of data/container_projects.json (the Cloud Me Proj set; Wiki holds the former Lib, #1968) - category, project, repos (count, public/private), containers, VMs, domains, live status (up / down / unknown with its reason, from the FleetDown read), links. Columns and filters are declared in container_projects.json::projects_table; sortable, filter chips, search; a row tap opens the project's Containers Topology."
           }
         ]
       },
@@ -780,7 +778,7 @@
         "_doc": "#2047 RENAMED Projects (was Services, #2012; ui.aliases.sections maps services here). Its top rows ARE Cloud Me > Proj (ac_cloud-me/build.json ui.sections[proj]: Home | Repos | Unix | CG | Capital | Hardtech | Wiki | Projects | 42 and every project), GENERATED into `pages` by data/gen_projects_nav.py from that one source plus ui.projects_nav (never edit `pages` by hand; test/test-c3-projects-2047.sh fails on drift). Each project: README (the #1932 viewer: README.html | GH Repo Page | README.canvas | README.md), Docs (Declaration | Topology), Services (one page per service: Docs, Containers -> Table | Graphic). Cloudy's services are the former Services pages, same ids (svc_*), each Table the same Containers Table over the same data/ops_maps.json nav_views rows; Mail carries Mail-Topo (the former Ops > Mail). Body: ProjectsFragment (pages/ProjectsPages.kt), the page `kind` field picks the body. #2171 THREE ROWS drawn by libs:ui-nav-bars NavBarTopSecondRows from nav_mode + groups: Docs (the generated pages above), Apps by Proj (All and one page per category, the former Containers Projects row) and Apps by Host (All and one page per VM, the former Containers VM row); the Containers tab is merged here (its ids all, pj-*, vm-* are unchanged and its section id containers is ui.aliases.sections -> projects). A category page nests All and its projects (each Topology | Table); ui.projects_nav.apps_pages is the one declaration the generator appends.",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "home", "label": "Home", "icon": "ic_link_tile", "gen": "projects", "pages": ["prj-home", "prj-repos"]},
+          {"id": "home", "label": "Docs", "icon": "ic_link_tile", "gen": "projects", "pages": ["prj-home", "prj-repos", "prj-table"]},
           {"id": "prj-unix", "label": "🐧 Unix", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/cloud.gif", "gen": "projects", "pages": ["prj-unix-superapp", "prj-unix-cloudme", "prj-unix-cloudy"]},
           {"id": "prj-cg", "label": "🎮 CG", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/circus.gif", "gen": "projects", "pages": ["prj-cg-omniverse", "prj-cg-zirkusverse"]},
           {"id": "prj-capital", "label": "💹 Capital", "icon": "ic_link_tile", "emoji_only": true, "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/nexus.webp", "gen": "projects", "pages": ["prj-capital-cb", "prj-capital-pm", "prj-capital-finterm"]},
@@ -793,6 +791,7 @@
         "pages": [
           {"id": "prj-home", "label": "🏠 Home", "icon": "ic_link_tile", "emoji_only": true, "kind": "home"},
           {"id": "prj-repos", "label": "📦 Repos", "icon": "ic_link_tile", "separator_before": true, "emoji_only": true, "kind": "repos", "banner_url": "https://linktree.diegonmarcos.com/public/images/banners/repos.gif"},
+          {"id": "prj-table", "label": "📋 Table", "icon": "ic_link_tile", "emoji_only": true, "kind": "projects_table"},
           {"id": "prj-unix-superapp", "label": "📱 SuperApp", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_superapp", "project": "pj-unix-superapp", "area": "prj-unix", "pages": [
             {"id": "prj-unix-superapp_docs", "label": "Docs", "icon": "info", "project": "pj-unix-superapp", "pages": [
               {"id": "prj-unix-superapp_readme", "label": "README", "icon": "ic_code", "project": "pj-unix-superapp", "kind": "readme", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-android", "repo": "https://github.com/diegonmarcos/cloudy-u-android", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-android"}},
@@ -1492,6 +1491,10 @@
         "label": "Obsv",
         "icon": "ic_robot",
         "_doc": "#2047 RENAMED Obsv (was Ops; the id stays `ops`, so every deep link, saved tab and c3_ops tool keeps resolving): its Network group is Network > VPN > Topo now, its Obsv group is labelled Logs, and its Mail group is Mail-Topo under Projects > Unix > Cloudy > Services > Mail, so Obsv reads Health | Logs | Analytics (Analytics is NEW: Matomo | Umami). #1480, #1942 Ops read Network Mail | Health Obsv; each \"|\" is a declared separator_before, so the sub-groups are [Network, Mail] and [Health, Obsv]. The Orchestration group moved to the Stores bottom tab and the old Observ tab was merged here: its Health page is Obsv > Health (#2155: Summary | Infra | Services | Containers | Engines; the old id ops_health_health is an alias of Summary), WG Mesh is net_mesh inside Network, its Observability stack page is alerts_stack in the Obsv group (labelled Obsv so the group does not duplicate the page name). Every top page nests its views (ids `<page>_<view>`, resolved by OpsFragment.leafFragment). Old ids (observ, observability, health, dagu, mesh, service, infrastructure, orchestration, release, agents) are ui.aliases.",
+        "hosts": [
+          {"page": "ops_health_apps_proj", "section": "containers", "group": "apps_proj"},
+          {"page": "ops_health_apps_host", "section": "containers", "group": "apps_host"}
+        ],
         "pages": [
           {
             "id": "alerts",
