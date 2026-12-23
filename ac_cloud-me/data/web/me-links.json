@@ -339,6 +339,21 @@
       "sot_url": "https://diegonmarcos.github.io/myAstro/"
     },
     {
+      "id": "pers-prakriti",
+      "section": "pers",
+      "kind": "social",
+      "label": "Prakriti",
+      "source": {
+        "file": "cloud-me-pub-profiles-_lnktree/Lnktree/linktree/src/data/personal-profiles.json",
+        "pointer": "/slides/0/collapsible/sections/0/items/10/url"
+      },
+      "path": [
+        "prakriti"
+      ],
+      "url": "https://diegonmarcos.github.io/pakriti/",
+      "sot_url": "https://diegonmarcos.github.io/pakriti/"
+    },
+    {
       "id": "prof-nexus",
       "section": "prof",
       "kind": "company",

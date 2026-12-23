@@ -87,9 +87,9 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("astro", "Astro"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("trackers-top", "Trackers"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("dms-top", "DMs"), ("pers-profiles", "Media"), ("social", "Social"), ("astro", "Astro"), ("prakriti", "Prakriti"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("trackers-top", "Trackers"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-websites", "Websites"), ("pers-qrcode", "QR Codes")]:   # #2048 the Connect pages
     bad("tree", "Pers is not Media, Astro, Geo (#2050: DD moved to Buro > ID & DD), Endurance, Personal Growth, Community, By 30, By 40, By 50, Trackers (#2089: Health moved into it), Refs (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "astro"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Trackers", ["trackers-top"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "astro", "prakriti"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Trackers", ["trackers-top"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
     bad("tree", "Pers is not Profiles | Media Astro (#2050 DD moved, #2089 Health moved) over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976), Trackers (#2089), Refs, Connect")
 if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
     bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
@@ -306,11 +306,11 @@ _pp = [p["id"] for p in secs["pers"]["pages"]]
 _old5 = ["dms-top", "pers-profiles", "astro"]   # #2089 health moved to Trackers (parity below)
 _old5_unused = 0   # #2050 owner order: DD moved to Buro > ID & DD (proven below and by the #2050 parity)
 if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
-if [i for i in _pp[:_pp.index("astro") + 1 if "astro" in _pp else 6] if i not in _old5] != ["personal-hub", "social"]: bad("parity", f"the Profiles row gained something other than personal-hub + social: {_pp}")
-if _pp[:5] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro"]: bad("parity", f"Profiles order is {_pp[:5]}")
+if [i for i in _pp[:_pp.index("prakriti") + 1 if "prakriti" in _pp else 6] if i not in _old5] != ["personal-hub", "social", "prakriti"]: bad("parity", f"the Profiles row gained something other than personal-hub + social + prakriti: {_pp}")
+if _pp[:6] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro", "prakriti"]: bad("parity", f"Profiles order is {_pp[:5]}")
 _grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
-if _grp != [i for i in _pp[:5] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
-if [p["label"] for p in secs["pers"]["pages"][:5]] != ["Personal", "DMs", "Media", "Social", "Astro"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Astro")
+if _grp != [i for i in _pp[:6] if i != "dms-top"]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
+if [p["label"] for p in secs["pers"]["pages"][:6]] != ["Personal", "DMs", "Media", "Social", "Astro", "Prakriti"]: bad("parity", "Profiles labels are not Personal | DMs | Media | Social | Astro | Prakriti")
 _dd = resolve("pers", "dd")
 if "dd" in _pp or _leaf_chain(_dd[0], _path(*_dd) or [])[-1:] != ["dd-shareholder"]: bad("parity", f"#2050 page:pers/dd does not land on the DD dossier (dd-shareholder): it resolves to {_dd}")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
@@ -380,6 +380,7 @@ SITES = {  # tile -> (page file, the url it embeds)
     "Pers > Media > LinkedIn": ("data/ui/pers/pers-profiles/linkedin.json", "https://diegonmarcos.github.io/mySocials/linkedin.html"),
     "Pers > Media > Orkut": ("data/ui/pers/pers-profiles/orkut.json", "https://diegonmarcos.github.io/mySocials/orkut.html"),
     "Pers > Astro": ("data/ui/pers/astro.json", "https://diegonmarcos.github.io/myAstro/"),
+    "Pers > Prakriti": ("data/ui/pers/prakriti.json", "https://diegonmarcos.github.io/pakriti/"),
         "Lnktree (bottom nav) > Lnktree": ("data/ui/lnktree/lt-lnktree-site.json", "https://linktree.diegonmarcos.com/"),
     # #2048 the Lnktree copy of Leaf.y left with its row (owner order): Prof > Leaf.y above is the page; the Connect pages are checked here instead
     "Pers > Connect > QR Codes": ("data/ui/pers/pers-qrcode.json", "https://linktree.diegonmarcos.com/qrcode.html"),

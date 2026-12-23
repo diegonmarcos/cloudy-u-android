@@ -12,10 +12,10 @@ app = sys.argv[1]; J = lambda p: json.load(open(os.path.join(app, p), encoding="
 def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
-if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "astro"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Astro (#2089 Health moved to Trackers) (#2022: DMs moved to Connect; #2050 DD moved to Buro > ID & DD)" % row["pages"])
+if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Astro (#2089 Health moved to Trackers) (#2022: DMs moved to Connect; #2050 DD moved to Buro > ID & DD)" % row["pages"])
 if [(g["label"], g["pages"]) for g in pers["groups"][4:]] != [("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])] or len(pers["groups"]) != 5: E("D6", "#2022 Pers has no last group Connect after Trackers and Refs (#2048: VCard Personal | DMs | Websites | QR Codes)")
 byid = {p["id"]: p for p in pers["pages"]}
-if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Astro"]: E("D2", "row labels are not Personal | Media | Social | Astro (#2050 DD moved to Buro > ID & DD)")
+if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Astro", "Prakriti"]: E("D2", "row labels are not Personal | Media | Social | Astro | Prakriti (#2050 DD moved to Buro > ID & DD)")
 try: b = J("data/ui/pers/dms-top.json")
 except Exception: E("D3", "dms-top has no page file"); b = [{}]
 if not str(b[0].get("url", "")).startswith("https://diegonmarcos.github.io/mySocials/dms.html"): E("D3", "DMs does not embed dms.html (%r)" % b[0].get("url"))

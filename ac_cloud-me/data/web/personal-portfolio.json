@@ -40,6 +40,13 @@
       "target": "page:pers/astro"
     },
     {
+      "id": "prakriti",
+      "group": "profiles",
+      "label": "Prakriti",
+      "visibility": "external",
+      "target": "page:pers/prakriti"
+    },
+    {
       "id": "dd",
       "group": "profiles",
       "label": "DD",

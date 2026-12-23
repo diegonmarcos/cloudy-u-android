@@ -117,10 +117,10 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro"] + ACH_TABS + ["trackers-top", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro", "prakriti"] + ACH_TABS + ["trackers-top", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro", "prakriti"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
-    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
+    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro, Prakriti; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
 _ach = [g for g in _exp.get("groups", []) if g["id"] == "achieves"]
@@ -238,7 +238,7 @@ if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest",
 _hl = next((q for q in _sub.get("trackers-top", {}).get("pages", []) if q["id"] == "trk-health"), {})   # #2089 Health is Pers > Trackers > Health
 if [p["id"] for p in _hl.get("pages", [])] != ["trackers", "plan", "health-profile"]:
     bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Record")
-for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
+for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("prakriti", "https://diegonmarcos.github.io/pakriti/", "pers/prakriti"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
     _f = os.path.join(app, f"data/ui/{_rel}.json")
     _b = json.load(open(_f, encoding="utf-8")) if os.path.exists(_f) else []
     if len(_b) != 1 or _b[0].get("id") != "web" or _b[0].get("url") != _u:
