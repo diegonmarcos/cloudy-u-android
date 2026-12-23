@@ -13,15 +13,20 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # #2216 a check of main HEAD that pushes cannot cancel: a push run takes ~10 minutes and the next push to main (often within a minute)
+  # cancels it (cancel-superseded, owner order 2026-12-16), so no push run had finished since 2026-12-19. The scheduled run has its own
+  # concurrency group below; P2 (this push's fan-out) is push-only, every other step checks the tree as it is.
+  schedule:
+    - cron: "41 * * * *"
 
 permissions:
   contents: read
 
-# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+# A newer push cancels the older push run (cancel-superseded). A scheduled run sits in a group of its own ("-schedule"), so only the next
+# scheduled run can supersede it, never a push. Hand-written (cloud-android-guard-triggers.py keeps a workflow's own concurrency).
 concurrency:
-  group: fanout-budget-guard-${{ github.ref }}
+  group: fanout-budget-guard-${{ github.ref }}${{ github.event_name == 'schedule' && '-schedule' || '' }}
   cancel-in-progress: true
-# ── end MANAGED-GUARD-CONCURRENCY ──
 
 jobs:
   fanout-budget:
