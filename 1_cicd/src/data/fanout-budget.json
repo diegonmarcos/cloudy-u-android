@@ -83,6 +83,11 @@
       "ticket": "#1783"
     },
     {
+      "glob": "ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain/**",
+      "reason": "BuiltFrom (src/commonMain), compiled by both the APK and the wasm page: an edit starts 43 app ship workflows on main, 69 once the 26 wasm page workflows watch it (measured 2026-12-23): a genuine code edit ships every consumer; only src/commonMain, never src/**: the manifest src/main/assets/fleet-config.json stays NOT allowlisted",
+      "ticket": "#2216"
+    },
+    {
       "glob": "ab_cloud-libs-shared/libs/fleetconfigs-agents/**",
       "reason": "static lib compiled by 42 app ship workflows (measured 2026-11-17): a genuine code edit ships every consumer",
       "ticket": "#1783"
