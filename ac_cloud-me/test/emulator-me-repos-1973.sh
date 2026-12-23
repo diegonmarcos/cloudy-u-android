@@ -39,7 +39,7 @@ dump warm; sleep 5   # the first uiautomator dump switches the WebView accessibi
 shot repos-1973-list 6
 for want in "Table" "Canvas" "List"; do grep -q "text=\"$want\"\|content-desc=\"$want\"" "$OUT/repos-1973-list.xml" && echo "PASS chip $want present" | tee -a "$OUT/verdict.txt" || { echo "FAIL chip $want missing" | tee -a "$OUT/verdict.txt"; rc=1; }; done
 . "$(dirname "$0")/walk-lib.sh"
-# the Proj strip: exactly the declared Projects row (Home | Repos | Unix ...), wherever it sits on screen
+# the Proj strip: exactly the declared Projects row (Home | Repos | Unix ..., then the registry-named area chips), wherever it sits on screen
 want_row=$(decl groups lnktree | grep '^Projects' | cut -f2-)
 case "$want_row" in *"Home"$'\t'*"Repos"$'\t'*"Unix"*) verdict "PASS declared Proj order Home | Repos | Unix" ;; *) verdict "FAIL declared Proj row is not Home | Repos | Unix: $want_row" ;; esac
 row_is repos-1973-strip "Projects ▾" "$want_row" "Proj strip"

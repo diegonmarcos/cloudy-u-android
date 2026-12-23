@@ -26,7 +26,9 @@ open_page() {  # open_page PKG TARGET
 # a failed dump (an animating web page) is retried and never leaves the previous page's file behind
 dump() { rm -f "$OUT/$1.xml"; $T adb shell rm -f /sdcard/ui.xml
     for _ in 1 2 3; do $T adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; $T adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 && break; sleep 2; done; }
-shot() { sleep "${2:-6}"; $T adb exec-out screencap -p > "$OUT/$1.png"; dump "$1"; echo "shot $1"; }
+shot() {  # a dead emulator ends the walk here instead of failing every later page
+    [ "$($T adb get-state 2>/dev/null </dev/null)" = device ] || { echo "EMULATOR LOST before $1"; exit 1; }
+    sleep "${2:-6}"; $T adb exec-out screencap -p > "$OUT/$1.png"; dump "$1"; echo "shot $1"; }
 . "$(dirname "$0")/walk-lib.sh"
 
 # First start runs Cloud Me's start-up permission walk (special pages open once); come back on top of it.

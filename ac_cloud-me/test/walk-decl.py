@@ -13,8 +13,20 @@ import xml.etree.ElementTree as ET
 
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
+def load(*path):
+    return json.load(open(os.path.join(APP, *path), encoding="utf-8"))
+
 def section(sid):
-    return next(s for s in json.load(open(os.path.join(APP, "build.json"), encoding="utf-8"))["ui"]["sections"] if s["id"] == sid)
+    """The declared section; an area page declares no label, the build names it from the registry outline (app/build.gradle areaLabels), so does this."""
+    ui = load("build.json")["ui"]
+    s = next(s for s in ui["sections"] if s["id"] == sid)
+    areas = {p: a["code"] for a in ui.get("repo_tree", {}).get("areas", []) for p in (a["page"], "lt-" + a["page"])}
+    if any(p["id"] in areas for p in s["pages"]):
+        names = {str(a["code"]): a.get("label") or a["name"] for a in load("data", "repos", "repos.outline.json")["areas"]}
+        for p in s["pages"]:
+            if p["id"] in areas:
+                p["label"] = names[str(areas[p["id"]])]
+    return s
 
 def find(pages, pid):
     for p in pages:

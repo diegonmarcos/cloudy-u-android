@@ -66,7 +66,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash ac_cloud-me/test/emulator-me-pages.sh me.apk "$( [ -f superapp.apk ] && echo superapp.apk )" out
 
