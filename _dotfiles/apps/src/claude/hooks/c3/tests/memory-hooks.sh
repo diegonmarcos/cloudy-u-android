@@ -4,6 +4,7 @@
 H="$(cd "$(dirname "$0")/.." && pwd)"; . "$H/_memory.sh"
 D="$(AM_DIR= am_dir)" || { echo "FAIL memory hooks: am tool not found from $H"; exit 1; }
 T="$(mktemp -d)"; fails=0; n=0; SRV=""
+export C3_MEMORY_DEFAULT_REPO=   # the "no checkout" cases must not find this machine's real memory repo
 cleanup() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; rm -rf "$T"; }; trap cleanup EXIT
 chk() { n=$((n+1)); if printf '%s' "$2" | grep -qF -- "$3"; then :; else echo "FAIL $1: [$3] not found"; printf '%s\n' "$2" | head -3 | sed 's/^/    /'; fails=$((fails+1)); fi; }
 nchk() { n=$((n+1)); if printf '%s' "$2" | grep -qF -- "$3"; then echo "FAIL $1: [$3] must not appear"; fails=$((fails+1)); fi; }

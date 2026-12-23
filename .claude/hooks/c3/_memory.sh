@@ -11,7 +11,7 @@ am_dir() {
 # The memory repo checkout (same search as am.mjs findRepo), or nothing.
 memory_repo() {
   local n c
-  for c in "${AM_ROOT:-}" "${CLAUDE_PROJECT_DIR:-.}/../cloud-me-pvt-my-ai" "${AGENT_GIT_TREE:-/nonexistent}/cloud-me-pvt-my-ai" "$HOME/git/cloud-me-pvt-my-ai" "$HOME/cloud-me-pvt-my-ai" "/home/user/cloud-me-pvt-my-ai"; do
+  for c in "${AM_ROOT:-}" "${CLAUDE_PROJECT_DIR:-.}/../cloud-me-pvt-my-ai" "${AGENT_GIT_TREE:-/nonexistent}/cloud-me-pvt-my-ai" "$HOME/git/cloud-me-pvt-my-ai" "$HOME/cloud-me-pvt-my-ai" "${C3_MEMORY_DEFAULT_REPO-/home/user/cloud-me-pvt-my-ai}"; do
     [ -n "$c" ] && [ -d "$c/4___ASSETS___/4.3.Memory" ] && { (cd "$c" && pwd); return 0; }
   done
   return 1
