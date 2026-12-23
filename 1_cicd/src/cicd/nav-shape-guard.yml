@@ -76,7 +76,6 @@ on:
       - "ab_cloud-libs-shared/libs/*/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/*/src/main/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"
-      - "ab_cloud-libs-shared/libs/bottomnav/src/main/assets/data-sources.json"
       - "ab_cloud-libs-shared/libs/perms/**"
       - "ab_cloud-libs-shared/libs/repos/repos-github.sot.json"
       - "ab_cloud-libs-shared/libs/theme-background/**"
@@ -84,6 +83,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ac_cloud-code/src/cloud/**"
       - "ac_cloud-notes/packages/frontend/apps/android/App/**"
+      - "data/fleet/data-sources.json"
       - "data/fleet/manifest.json"
       - "licenses/curated.json"
     # ── end MANAGED-GUARD-TRIGGERS ──

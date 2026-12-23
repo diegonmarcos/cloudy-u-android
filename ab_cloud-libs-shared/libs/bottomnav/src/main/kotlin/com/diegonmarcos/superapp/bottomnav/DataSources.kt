@@ -1,27 +1,44 @@
 package com.diegonmarcos.superapp.bottomnav
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.superapp.fleetdata.FleetData
+import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
 
-/** #2264 The repositories that are an app's database, declared once for the fleet in assets/data-sources.json. Names and roles only, never content. */
+/**
+ * #2264 The repositories that are an app's database, declared once for the fleet in data/fleet/data-sources.json: a runtime dataset Cloud Store
+ * serves (never an APK asset), its last good copy answering offline. Names and roles only, never content.
+ */
 public object DataSources {
-    public const val ASSET: String = "data-sources.json"
+    public const val DATASET: String = "data-sources"
+    public const val PROVIDER_PACKAGE: String = "com.diegonmarcos.cloudstore"
     public const val ROOT_TAG: String = "appprofile:data-sources"
+    public const val SYNC_TAG: String = "appprofile:data-sources:sync"
+    public const val OPEN_TAG: String = "appprofile:data-sources:open"
+    public const val NOT_SYNCED: String = "Not synced yet: this list is served by Cloud Store."
     public fun tag(repo: String): String = "appprofile:source:$repo"
 
     public data class Source(val repo: String, val role: String, val data: String, val transport: String, val visibility: String, val url: String) {
@@ -48,31 +65,54 @@ public object DataSources {
             Source(repo, it.getString("role"), it.getString("data"), it.getString("transport"), it.getString("visibility"), "https://github.com/${root.getString("owner")}/$repo")
         }
     }
-
-    public fun load(ctx: Context): List<Source>? =
-        runCatching { forPackage(ctx.assets.open(ASSET).bufferedReader().use { it.readText() }, ctx.packageName) }.getOrNull()
 }
 
-/** The Profile sheet's "Data sources" section: one tappable row per repository, opening it on GitHub. */
+/** The Profile sheet's "Data sources" section: one tappable row per repository, opening it on GitHub. Never blank: before the first sync it says so. */
 @Composable
-public fun DataSourcesSection(modifier: Modifier = Modifier, sources: List<DataSources.Source>? = null) {
+public fun DataSourcesSection(
+    modifier: Modifier = Modifier,
+    source: (Context) -> Flow<String?> = { c -> FleetData.observe(c, DataSources.DATASET) { it } },
+) {
     val ctx = LocalContext.current
-    val uri = LocalUriHandler.current
-    val list = sources ?: remember { DataSources.load(ctx) }
+    var tick by remember { mutableIntStateOf(0) }
+    var note by remember { mutableStateOf("") }
+    // a new collection re-reads the provider, which asks for a sync when it holds no copy yet
+    val json by remember(tick) { source(ctx) }.collectAsState(null)
+    val parsed = json?.let { runCatching { DataSources.forPackage(it, ctx.packageName) } }
+    val list = parsed?.getOrNull()
     Card(modifier.fillMaxWidth().testTag(DataSources.ROOT_TAG)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Data sources" + list?.let { " (${it.size})" }.orEmpty(), style = MaterialTheme.typography.titleSmall)
             when {
+                parsed == null -> {
+                    Text(DataSources.NOT_SYNCED, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton({ tick++ }, Modifier.testTag(DataSources.SYNC_TAG)) { Text("Sync") }
+                        OutlinedButton({ note = openProvider(ctx) }, Modifier.testTag(DataSources.OPEN_TAG)) { Text("Open Cloud Store") }
+                    }
+                }
+                parsed.isFailure -> Text("The synced list cannot be read: update this app.", style = MaterialTheme.typography.bodySmall)
                 list == null -> Text("No data-source declaration for this app.", style = MaterialTheme.typography.bodySmall)
                 list.isEmpty() -> Text("This app reads no repository.", style = MaterialTheme.typography.bodySmall)
             }
-            list.orEmpty().forEach { s ->
-                Column(Modifier.fillMaxWidth().testTag(DataSources.tag(s.repo)).clickable { runCatching { uri.openUri(s.url) } }) {
-                    Text(s.repo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                    Text(s.data, style = MaterialTheme.typography.bodySmall)
-                    Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                }
-            }
+            if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            list.orEmpty().forEach { SourceRow(it) }
         }
     }
+}
+
+@Composable
+private fun SourceRow(s: DataSources.Source) {
+    val uri = LocalUriHandler.current
+    Column(Modifier.fillMaxWidth().testTag(DataSources.tag(s.repo)).clickable { runCatching { uri.openUri(s.url) } }) {
+        Text(s.repo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+        Text(s.data, style = MaterialTheme.typography.bodySmall)
+        Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** "" when Cloud Store opened, else why it did not. */
+private fun openProvider(ctx: Context): String {
+    val launch = ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) ?: return "Cloud Store is not installed"
+    return runCatching { ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.fold({ "" }, { "Cloud Store cannot be opened" })
 }

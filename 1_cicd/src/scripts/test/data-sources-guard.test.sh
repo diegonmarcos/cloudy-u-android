@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # data-sources-guard.test -- #2264: cloud-android-data-sources-guard.py is GREEN on the real tree and RED, naming the rule, on each planted
 # defect (the mutants): the sheet drops the section (DS0), an app loses its entry or is keyed by another package (DS1), an app that reads
-# repo-backed data declares none (DS2), a repository that does not exist or a false visibility (DS3), a source without a role (DS4).
+# repo-backed data declares none (DS2), a repository that does not exist or a false visibility (DS3), a source without a role (DS4),
+# content or a credential in the served file, or the dataset no longer served (DS5).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 GUARD="$ROOT/1_cicd/src/scripts/cloud-android-data-sources-guard.py"
@@ -13,7 +14,7 @@ fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$WORK/t"
 BN=ab_cloud-libs-shared/libs/bottomnav/src/main
-DECL=$BN/assets/data-sources.json
+DECL=data/fleet/data-sources.json
 VIEW=$BN/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
 ME=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt
 TASKS=ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/BacklogData.kt
@@ -43,5 +44,9 @@ fresh; edit "t['data_sources']=[]"; expect_red "an app reading a repository decl
 fresh; edit "t['data_sources'][0]['repo']='no-such-repo'"; expect_red "a repository that does not exist" DS3
 fresh; edit "t['data_sources'][0]['visibility']='public'"; expect_red "a private repository declared public" DS3
 fresh; edit "t['data_sources'][0]['role']=''"; expect_red "a source without a role" DS4
+fresh; edit "t['data_sources'][0]['content']='file body'"; expect_red "repository content in the served file" DS5
+fresh; edit "t['data_sources'][0]['data']='token=abc'"; expect_red "a credential shape in the served file" DS5
+fresh; edit "d.pop('schemaVersion')"; expect_red "the served file without a schemaVersion" DS5
+fresh; sed -i '/"data-sources":/d' "$T/data/fleet/manifest.json"; expect_red "the dataset is no longer served" DS5
 
 if [ "$FAILURES" -eq 0 ]; then echo "data-sources guard test: all green, every mutation proven red"; else echo "$FAILURES failure(s)"; exit 1; fi

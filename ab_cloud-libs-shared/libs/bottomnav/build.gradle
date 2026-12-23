@@ -91,6 +91,8 @@ dependencies {
     api project(':libs:ui-icons')
     // #2140 the Profile page every app shows reads Cloud Account over AccountClient (the provider the apps already use); no new transport.
     api project(':libs:fleet-endpoints-android')
+    // #2264 the Profile page's data_sources are a runtime fleet dataset (data/fleet/data-sources.json), never baked into the APK.
+    implementation project(':libs:fleet-data-client')
     // Compose UI + Material3 + the extended icon set the island draws, and the
     // navigation-compose NavController that drives destination moves. Pinned to
     // the same BOM and versions cloud-mail's app module links, so this lib

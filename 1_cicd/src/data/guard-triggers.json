@@ -134,7 +134,7 @@
         "1_cicd/src/scripts/test/app-profile-guard.test.sh",
         "1_cicd/src/scripts/cloud-android-data-sources-guard.py",
         "1_cicd/src/scripts/test/data-sources-guard.test.sh",
-        "ab_cloud-libs-shared/libs/bottomnav/src/main/assets/data-sources.json",
+        "data/fleet/data-sources.json",
         "ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
         "data/fleet/manifest.json",
         "1_cicd/src/data/nav-shape.json",

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.superapp.fleetendpoints.AppProfileContract
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -139,13 +140,47 @@ class AppProfileViewTest {
     }
 
     @Test fun `data sources are read by package, a build suffix included, and linked to the repo`() {
-        val json = """{"owner":"o","apps":{"a.b":{"app":"x","data_sources":[{"repo":"r","role":"reads","data":"d","transport":"web","visibility":"private"}]}}}"""
+        val json = """{"schemaVersion":1,"owner":"o","apps":{"a.b":{"app":"x","data_sources":[{"repo":"r","role":"reads","data":"d","transport":"web","visibility":"private"}]}}}"""
         val s = DataSources.forPackage(json, "a.b.debug")!!.single()
         assertEquals("https://github.com/o/r", s.url)
         assertEquals("reads · private · web page built from the repo", s.line)
         assertEquals(null, DataSources.forPackage(json, "a.c"))
-        compose.setContent { MaterialTheme { DataSourcesSection(sources = listOf(s)) } }
-        compose.onNodeWithText("Data sources (1)").assertIsDisplayed()
-        compose.onNodeWithTag(DataSources.tag("r")).assertIsDisplayed()
+    }
+
+    @Test fun `before the first sync the section names the provider and offers sync and open`() {
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        compose.setContent { MaterialTheme { DataSourcesSection(source = { reads.incrementAndGet(); flowOf<String?>(null) }) } }
+        compose.onNodeWithText(DataSources.NOT_SYNCED).assertIsDisplayed()
+        compose.onNodeWithTag(DataSources.OPEN_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(DataSources.SYNC_TAG).performClick(); compose.waitForIdle()
+        assertEquals(2, reads.get())
+    }
+
+    @Test fun `after sync every field of a source is shown`() {
+        val pkg = RuntimeEnvironment.getApplication().packageName
+        val json = """{"schemaVersion":1,"owner":"o","apps":{"$pkg":{"app":"x","data_sources":[{"repo":"r","role":"manages","data":"what it holds","transport":"git","visibility":"public"}]}}}"""
+        compose.setContent { MaterialTheme { DataSourcesSection(source = { flowOf<String?>(json) }) } }
+        for (text in listOf("Data sources (1)", "r", "what it holds", "manages · public · git / gh")) compose.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /** The served file (tests run in the module's directory): the schema and nothing else, one short line per field, no credential shape. */
+    @Test fun `the served data-sources file parses for every app and carries no secret or content`() {
+        val file = java.io.File("../../../data/fleet/data-sources.json")
+        val json = file.readText()
+        val root = org.json.JSONObject(json)
+        assertEquals(1, root.getInt("schemaVersion"))
+        assertEquals(setOf("schemaVersion", "_doc", "owner", "apps"), root.keys().asSequence().toSet())
+        val apps = root.getJSONObject("apps")
+        for (pkg in apps.keys()) {
+            assertEquals(setOf("app", "data_sources"), apps.getJSONObject(pkg).keys().asSequence().toSet())
+            val raw = apps.getJSONObject(pkg).getJSONArray("data_sources")
+            for (i in 0 until raw.length()) {
+                val o = raw.getJSONObject(i)
+                assertEquals(setOf("repo", "role", "data", "transport", "visibility"), o.keys().asSequence().toSet())
+                for (k in o.keys()) assertTrue("$pkg $k", o.getString(k).length in 1..100 && '\n' !in o.getString(k))
+            }
+            assertEquals(raw.length(), DataSources.forPackage(json, pkg)!!.size)
+        }
+        assertTrue(!Regex("gh[pousr]_|github_pat_|AKIA|BEGIN [A-Z ]*KEY|(?i)(password|token|secret)\\s*[=:]|[A-Fa-f0-9]{32}").containsMatchIn(json))
     }
 }
