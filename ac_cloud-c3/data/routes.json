@@ -468,6 +468,15 @@
   "vm_addr": "10.0.0.6:3114"
  },
  {
+  "category": "agi",
+  "container": "c3-ml-routing-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "c3-ml-routing-api.mesh.diegonmarcos.com:4190",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4190"
+ },
+ {
   "category": "sec",
   "container": "cloudy-ai-api",
   "public_url": "",
@@ -499,18 +508,18 @@
   "container": "jev-sidecar",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "jev-sidecar.mesh.diegonmarcos.com:3110",
+  "private_url": "jev-sidecar.mesh.diegonmarcos.com:3147",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3110"
+  "vm_addr": "10.0.0.6:3147"
  },
  {
   "category": "tools",
   "container": "jev-sidecar-go",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "jev-sidecar-go:3143",
+  "private_url": "jev-sidecar-go:3110",
   "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6:3143"
+  "vm_addr": "10.0.0.6:3110"
  },
  {
   "category": "app",
@@ -1285,6 +1294,15 @@
   "private_url": "mattermost-bots-go:8897",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8897"
+ },
+ {
+  "category": "app",
+  "container": "cloud-mail-intel-api",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloud-mail-intel-api.mesh.diegonmarcos.com:4193",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:4193"
  },
  {
   "category": "app",
