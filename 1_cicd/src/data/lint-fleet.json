@@ -125,8 +125,6 @@
   "cloudy-t-infra|.github/workflows/cloud-health-reports-x86-gha.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
   "cloudy-t-infra|.github/workflows/cloud-health-reports.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
   "cloudy-t-infra|.github/workflows/cloud-health-reports.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
-  "cloudy-t-infra|.github/workflows/finterm-db-copy.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 1,
-  "cloudy-t-infra|.github/workflows/finterm-db-copy.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
   "cloudy-t-infra|.github/workflows/fleet-liveness-guard.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 1,
   "cloudy-t-infra|.github/workflows/fleet-token-rotate.yml|label \"oci-apps-ship\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2022\", \"windows-2019\", \"ubuntu-lates": 2,
   "cloudy-t-infra|.github/workflows/fleet-token-rotate.yml|unexpected key \"queue\" for \"concurrency\" section. expected one of \"cancel-in-progress\", \"group\"": 2,
