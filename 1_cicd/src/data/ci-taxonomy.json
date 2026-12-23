@@ -663,6 +663,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_git-partial-convert.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
   "ops_git-sync.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
