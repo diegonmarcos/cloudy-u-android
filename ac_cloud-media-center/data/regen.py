@@ -63,7 +63,7 @@ def music(raw):
                 tl = p.get("trackList") or []
                 cover = next((t["cover"] for t in tl if t.get("cover")), None)
                 pls.append({"name": p["name"], "tracks": p.get("tracks", len(tl)), "cover": cover,
-                            "items": [[t.get("title", ""), t.get("artist", "")] for t in tl]})
+                            "items": [[t.get("title", ""), t.get("artist", ""), t.get("album", "")] for t in tl]})
             folders.append({"name": f["name"], "playlists": pls})
         sections.append({"name": s["name"], "folders": folders})
     return {"_doc": "From tidal.json. A track opens a TIDAL search for 'artist title' (TIDAL ids are not in the source).",

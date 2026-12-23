@@ -106,6 +106,48 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .hub a span { font-size: 28px; }
 .hub a small { opacity: .85; font-size: 12px; }
 
+/* ── #2263 Music views: the segmented switch, folders and the genre chart ── */
+.chips[hidden] { display: none; }
+.seg { display: flex; margin-top: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 0; font-size: 13px; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #12141a; font-weight: 600; }
+.fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fbar .btn { margin: 0; }
+.fbar + .fbar { margin: 6px 0 10px; gap: 8px; }
+.crumb { background: none; border: 0; padding: 4px 2px; color: var(--muted); cursor: pointer; }
+.crumb + .crumb::before { content: "› "; }
+.crumb:last-child { color: var(--text); font-weight: 600; }
+.fsort { margin-left: auto; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+.lrow { display: flex; align-items: center; }
+.lrow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 4px; background: none; border: 0; text-align: left; cursor: pointer; }
+.lrow__icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface-2); }
+.lrow__more { flex: none; width: 40px; height: 40px; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; }
+.opt { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--surface-2); padding: 12px 4px; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0; font-size: 11px; color: var(--muted); }
+.legend i, .tag i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; flex: none; }
+.chartwrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.stream { position: relative; flex: none; touch-action: pan-y; }
+.stream svg { display: block; overflow: visible; }
+.stream .band { stroke: var(--bg); stroke-width: 1; }
+.stream .before { fill: var(--surface-2); }
+.stream .grid-line { stroke: var(--text); stroke-opacity: .12; stroke-dasharray: 2 4; pointer-events: none; }
+.stream .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.stream .bandlabel { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3; pointer-events: none; }
+.stream .dot { fill: var(--text); fill-opacity: .6; }
+.tag { position: absolute; height: 18px; display: flex; align-items: center; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px;
+  background: rgba(230,233,239,.94); color: #12141a; font-size: 10px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.tag--more { background: var(--surface); color: var(--text); font-weight: 700; }
+.tip { position: absolute; z-index: 2; width: 180px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.tip[hidden] { display: none; }
+.cant { flex: 1 1 220px; min-width: 0; }
+.cant summary { padding: 8px 0; cursor: pointer; }
+.cant__list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { background: var(--surface-2); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.link { background: none; border: 0; padding: 0; color: var(--accent-2); text-align: left; cursor: pointer; }
+.scrollx { overflow-x: auto; }
+.vtable { border-collapse: collapse; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
+.vtable th, .vtable td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+
 /* ── legal multi-source player (assets/player.js) ─────────────────────── */
 .player { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; padding: var(--safe-top) 0 var(--safe-bottom); }
 .player__top { display: flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 15px; }

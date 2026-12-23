@@ -37,7 +37,15 @@ ok(!rd(web, 'index.html').includes('Games'), 'the home hub has no Games card');
 const bj = JSON.parse(rd(app, 'build.json'));
 ok(!JSON.stringify(bj).includes('"Games"'), 'build.json declares no Games feature');
 const rs = rd(app, 'src-tauri/src/lib.rs'), man = rd(app, 'src-tauri/gen/android/app/src/main/AndroidManifest.xml'), cargo = rd(app, 'src-tauri/Cargo.toml'), lock = rd(app, 'src-tauri/Cargo.lock');
-ok(!/installed_packages|getLaunchIntentForPackage|invoke_handler|tauri::command/.test(rs) && /tauri_plugin_opener::init\(\)/.test(rs), 'the Rust side has no Games command; the opener plugin stays');
+ok(!/installed_packages|getLaunchIntentForPackage/.test(rs) && /tauri_plugin_opener::init\(\)/.test(rs), 'the Rust side has no Games command; the opener plugin stays');
+// #2263 re-scope of the #1895 proxy "no command at all" (intent kept: no Games command): an EXACT allowlist. Any other command turns this red.
+const ALLOWED = 'music_library_load,music_library_save';
+const src = path.join(app, 'src-tauri/src'), allRs = fs.readdirSync(src, { recursive: true }).filter((f) => f.endsWith('.rs')).map((f) => rd(src, f)).join('\n');
+const attrs = allRs.match(/#\[\s*(?:tauri\s*::\s*)?command\b/g) || [];
+const fns = [...allRs.matchAll(/#\[\s*(?:tauri\s*::\s*)?command\b[^\]]*\]\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)/g)].map((m) => m[1]);
+const lists = [...allRs.matchAll(/generate_handler!\s*\[([^\]]*)\]/g)].map((m) => m[1].split(',').map((n) => n.trim()).filter(Boolean));
+ok(attrs.length === 2 && fns.slice().sort().join() === ALLOWED && lists.length === 1 && lists[0].slice().sort().join() === ALLOWED && (allRs.match(/invoke_handler/g) || []).length === 1,
+  'the Rust side has exactly the commands ' + ALLOWED + ', as #[tauri::command] fns and in generate_handler!');
 ok(!/<queries>/.test(man) && /android\.permission\.INTERNET/.test(man), 'the manifest has no Games package visibility; INTERNET stays');
 ok(!/^jni\s*=|^ndk-context\s*=/m.test(cargo) && !/name = "cloud-media-center"[\s\S]{0,200}"jni"/.test(lock), 'Cargo.toml and the lock drop the two crates only the Games command used');
 
@@ -73,6 +81,8 @@ mutate games-script-back "printf 'var CmcGames=1;' > $M/web/assets/games.js"
 mutate games-hub-card-back "sed -i 's#</nav>#<a href=\"games/index.html\">Games</a></nav>#' $M/web/index.html"
 mutate games-feature-back "sed -i 's#\"name\": \"Library (Configs)\"#\"name\": \"Games\"#' $M/build.json"
 mutate games-command-back "printf '#[tauri::command]\\nfn installed_packages() {}\\n' >> $M/src-tauri/src/lib.rs"
+mutate extra-command-added "printf '#[tauri::command]\\nfn music_library_delete() {}\\n' >> $M/src-tauri/src/lib.rs"
+mutate third-handler-name "sed -i 's/music_library_save\]/music_library_save, music_library_delete]/' $M/src-tauri/src/lib.rs"
 mutate games-queries-back "sed -i 's#<application#<queries></queries><application#' $M/src-tauri/gen/android/app/src/main/AndroidManifest.xml"
 mutate games-crate-back "printf '[target.\"cfg(target_os = \\\\\"android\\\\\")\".dependencies]\\njni = \"=0.21.1\"\\n' >> $M/src-tauri/Cargo.toml"
 mutate games-css-back "printf '.glist { display: flex; }\\n' >> $M/web/assets/app.css"

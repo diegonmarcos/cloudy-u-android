@@ -282,7 +282,7 @@
       "screens": [
         {
           "name": "Music",
-          "what": "Albums and playlists."
+          "what": "Playlists as cards, your own folders, or a genre-over-time chart of your artists."
         },
         {
           "name": "Videos",
@@ -373,6 +373,15 @@
         "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
         "refetch_cost": "Not refetchable: local diagnostics.",
         "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "music-library",
+        "label": "Music folders",
+        "path": "files/music-library.json",
+        "what": "Music's chosen view and your folders of playlists, artists and albums (#2263).",
+        "refetch_cost": "Not refetchable: your own folders.",
+        "invalidation": "Changes only when you edit them.",
         "survives_update": true
       },
       {

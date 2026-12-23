@@ -60,7 +60,7 @@
     if (st.playlist) {
       var hit = musicPlaylists(d).filter(function (x) { return x.folder + '/' + x.p.name === st.playlist; })[0];
       if (!hit) return '<p class="empty">Playlist not found.</p>';
-      var rows = hit.p.items.filter(function (t) { return matches(st.q, t); });
+      var rows = hit.p.items.filter(function (t) { return matches(st.q, t.slice(0, 2)); });
       return '<button class="btn" data-back>‹ ' + esc(hit.folder) + '</button>' +
         '<h2 class="section-title">' + esc(hit.p.name) + ' · ' + plural(hit.p.items.length, 'track') + '</h2>' +
         '<div class="list">' + rows.map(function (t, i) {
@@ -71,7 +71,7 @@
     if (st.q) {
       var found = [];
       musicPlaylists(d, st.section).some(function (x) {
-        x.p.items.forEach(function (t) { if (found.length < 200 && matches(st.q, t)) found.push({ t: t, x: x }); });
+        x.p.items.forEach(function (t) { if (found.length < 200 && matches(st.q, t.slice(0, 2))) found.push({ t: t, x: x }); });
         return found.length >= 200;
       });
       if (!found.length) return '<p class="empty">No track matches “' + esc(st.q) + '”.</p>';
@@ -235,7 +235,9 @@
     var main = doc.querySelector('main'), chips = doc.querySelector('.chips'), search = doc.querySelector('.search');
     var sub = doc.querySelector('.top h1 small'), sheet = doc.querySelector('.sheet');
     search.placeholder = spec.hint;
-    function draw() { main.innerHTML = spec.render(data, st); root.scrollTo(0, 0); }
+    // #2263 Music has three views (assets/music.js); Cards is renderMusic as it always was.
+    var music = page === 'music' && root.CmcMusic ? root.CmcMusic.mount({ doc: doc, main: main, chips: chips, search: search, sheet: sheet, st: st, draw: function () { draw(); }, cards: spec.render }) : null;
+    function draw() { if (music) music.draw(data); else main.innerHTML = spec.render(data, st); root.scrollTo(0, 0); }
     fetch('../data/' + page + '.json').then(function (r) { return r.json(); }).then(function (d) {
       data = d;
       sub.textContent = spec.sub(d);
