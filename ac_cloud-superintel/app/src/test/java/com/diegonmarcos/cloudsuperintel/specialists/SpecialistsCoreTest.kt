@@ -44,7 +44,7 @@ class SpecialistsCoreTest {
     }
 
     @Test fun routeAnswersTheGatewaysEnvelope() {
-        val a = JSONObject(SpecialistsCore.route("""{"task":"nlp/pii-redact","payload":{"text":"Write to ana@example.org"}}""", experts, "r1") { 1000L })
+        val a = JSONObject(SpecialistsCore.route("""{"task":"nlp/pii-redact","payload":{"text":"Write to ana@example.org"}}""", experts, "r1", now = { 1000L }))
         assertEquals("nlp/pii-redact", a.getString("task"))
         assertEquals("Write to [EMAIL_1]", a.getJSONObject("result").getString("text"))
         assertEquals("device:si", a.getString("route_taken"))
