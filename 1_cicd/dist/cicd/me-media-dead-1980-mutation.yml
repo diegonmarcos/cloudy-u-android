@@ -6,6 +6,7 @@ on:
     paths:
       - 'ac_cloud-me/test/webview-eval-1980.js'
       - 'ac_cloud-me/test/test-media-dead-1980.sh'
+      - 'ac_cloud-me/test/*.sh'
       - '.github/workflows/me-media-dead-1980-mutation.yml'
 permissions:
   contents: read
@@ -23,3 +24,5 @@ jobs:
           sparse-checkout: ac_cloud-me
       - name: Tester (declared-dead swap accepted, undeclared swap red, every mutant red)
         run: bash ac_cloud-me/test/test-media-dead-1980.sh
+      - name: Guard (every Cloud Me walk that installs an APK under test switches its self-updater off; mutants refused)
+        run: bash ac_cloud-me/test/test-walk-no-autoupdate-1980.sh

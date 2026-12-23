@@ -8,7 +8,8 @@
  *                pending = images not yet loaded (!complete with a source)
  *                pendingVisible = pending images that are RENDERED (checkVisibility: no display:none / hidden ancestor): after a full
  *                scroll every one of them was in view, so a pending one is a blank the user sees (#1980, 2026-12-09); sample = 5 of them
- *   fullscroll-> scrolls the whole page (window and nested scrollers) in steps of 80% of the viewport (at most a whole screen, never a gap) so every lazy image loads, then prints count
+ *   fullscroll-> scrolls the whole page (window and nested scrollers) in steps of 80% of the viewport (at most a whole screen, never a gap) so every lazy image loads;
+ *                the end is reached only when the height has not grown for 5 s there (a feed appends its next batch after its end came into view); then prints count
  *   scrollto  -> scrollTo(fraction of the scroll height), prints the scroll offset
  * Exit 2 when no target matches. Node 22 global WebSocket and fetch, no dependencies. */
 const [port, match, cmd, arg] = process.argv.slice(2);
@@ -28,7 +29,13 @@ const SCROLL = `(async () => { let scs = [], scAt = -1; const sc = (n) => { if (
   const h = (n) => Math.max(document.body.scrollHeight, ...sc(n).map(e => e.scrollHeight));
   /* the page WebView of the walk is only ~280 px tall (run 51176940188: ih=280): a 400 px step skipped a whole 200 px post between two frames, so the step is 80% of the viewport; the scroller list is rebuilt every 8 steps, not every step (a computed-style pass over the whole DOM per step made the 240 s evaluation time out, run 51180437935) */
   const STEP = Math.max(60, Math.floor(window.innerHeight * 0.8)); let n = 0;
-  for (let y = 0; y < Math.min(h(n), 120000); y += STEP, n++) { window.scrollTo(0, y); sc(n).forEach(e => { e.scrollTop = y; }); await new Promise(r => setTimeout(r, 120)); }
+  /* #1980 the facebook feed appends 20 posts when its end comes into view, from an IntersectionObserver callback that on a cold open (the app's fill job busy) runs late: the loop ended at the old height and the appended posts' lazy images were never scrolled to (run 51215961114: 56 images, 28 "pending", none of them requested) */
+  for (let y = 0; ;) {
+    for (; y < Math.min(h(n), 120000); y += STEP, n++) { window.scrollTo(0, y); sc(n).forEach(e => { e.scrollTop = y; }); await new Promise(r => setTimeout(r, 120)); }
+    const end = h(n);
+    for (let t = 0; t < 5000 && h(n) <= end; t += 500) await new Promise(r => setTimeout(r, 500));
+    if (h(n) <= end || end >= 120000) break;
+  }
   /* #1980 (2026-12-09) horizontal rows (story strips, carousels) too: a lazy image off to the side loads only when its row is swiped */
   const hx = () => [...document.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 50 && /(auto|scroll)/.test(getComputedStyle(e).overflowX));
   for (const e of hx()) { e.scrollIntoView({ block: 'center' }); for (let x = 0; x < Math.min(e.scrollWidth, 60000); x += 300) { e.scrollLeft = x; await new Promise(r => setTimeout(r, 80)); } }

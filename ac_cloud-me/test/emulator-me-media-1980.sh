@@ -9,12 +9,16 @@
 # Exit 1 on any failed assertion. Writes OUT_DIR/media-1980.md (the table) and OUT_DIR/verdict.txt.
 set -uo pipefail
 ME_APK="$1"; OUT="$2"; EVAL="$3"; mkdir -p "$OUT"
+HERE="$(cd "$(dirname "$0")" && pwd)"
 T="timeout 120"; ME=com.diegonmarcos.cloudme; rc=0; PORT=9222
 fail() { echo "FAIL $*" | tee -a "$OUT/verdict.txt"; rc=1; }
 ok() { echo "PASS $*" | tee -a "$OUT/verdict.txt"; }
 $T adb wait-for-device; $T adb root >/dev/null 2>&1 || true; $T adb wait-for-device
 $T adb uninstall "$ME" >/dev/null 2>&1 || true
 $T adb install -r -g "$ME_APK" || { echo "install failed"; exit 1; }
+installed_at() { $T adb shell dumpsys package "$ME" | tr -d '\r' | grep -m1 -o 'lastUpdateTime=.*'; }
+INSTALLED="$(installed_at)"
+. "$HERE/walk-no-autoupdate.sh"; no_autoupdate   # #1980 the in-app updater must not replace (and kill) the APK under test mid-walk
 $T adb shell settings put global window_animation_scale 0
 $T adb shell locksettings set-disabled true; $T adb shell settings put system screen_off_timeout 1800000
 $T adb shell cmd uimode night yes; $T adb shell wm size 1080x2400; $T adb shell wm density 420
@@ -42,14 +46,8 @@ walk_tab() {  # ID URLREGEX STATE ; the app is (re)started by the caller
     local id="$1" re="$2" state="$3" res="" tries=0
     open_route "page:pers/$id"; sleep 25
     while [ $tries -lt 14 ]; do res=$(evalweb "$re" fullscroll 2>>"$OUT/eval.err") && break; tries=$((tries+1)); sleep 8; done
-    # #1980 the page WebView can be absent after the app (re)start (runs 51207386926 ig0/tidal/face0 warm: the DevTools socket answers with no page target): the
-    # route is asked once more, the foreground state is recorded, and only then is the tab reported; a page that stays absent still fails with that record
-    if [ -z "$res" ]; then
-        { echo "== $id $state: no page target after $tries tries; foreground:"; $T adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "mResumedActivity|topResumedActivity" | head -2; } >> "$OUT/eval.err"
-        open_route "page:pers/$id"; sleep 25; tries=0
-        while [ $tries -lt 14 ]; do res=$(evalweb "$re" fullscroll 2>>"$OUT/eval.err") && break; tries=$((tries+1)); sleep 8; done
-        echo "RELAUNCH $id $state: the route was asked a second time, answer ${res:+received}${res:-none}" >> "$OUT/results.txt"
-    fi
+    # #1980 no answer at all: record what is in the foreground (the launcher there = the app process was killed)
+    [ -n "$res" ] || { echo "== $id $state: no page target after $tries tries; foreground:"; $T adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "mResumedActivity|topResumedActivity" | head -2; } >> "$OUT/eval.err"
     echo "$id $state: $res" >> "$OUT/results.txt"
     if [ -z "$res" ] || ! grep -q '"total"' <<<"$res"; then fail "$id $state: no answer from the page WebView ($res)"; return; fi
     local total broken pending ph vid url
@@ -82,6 +80,7 @@ for tab in $TABS; do
         done
     fi
 done
+[ -n "$INSTALLED" ] && [ "$(installed_at)" = "$INSTALLED" ] && ok "the APK under test stayed installed for the whole walk" || fail "the APK under test was replaced during the walk ($INSTALLED -> $(installed_at))"
 $T adb logcat -d -s CloudMeWeb:V > "$OUT/cloudmeweb.log"; $T adb logcat -d > "$OUT/logcat.txt"
 grep -ci "crash\|Fatal signal\|renderer.*gone\|onRenderProcessGone" "$OUT/logcat.txt" > "$OUT/crash-count.txt" || true
 grep -qi "onRenderProcessGone\|Render process gone" "$OUT/logcat.txt" && fail "the WebView render process was lost" || ok "no WebView render-process loss in logcat"

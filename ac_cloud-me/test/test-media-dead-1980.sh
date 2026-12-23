@@ -2,6 +2,7 @@
 # Tester (#1980): the media walk accepts an inline-placeholder swap ONLY for an image whose source the page data declares dead
 # (thumb_status "dead-*" next to its thumbnail, e.g. the YouTube entry whose i.ytimg.com thumbnail answers 404 in every size), and still counts every
 # other swap as a failure. The count expression of webview-eval-1980.js is run against a stub DOM; each rule has a mutant.
+# Also the walk's scroll: a feed that appends its next batch LATE after its end came into view is still scrolled to its real end (stub clock).
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 node - "$APP/test/webview-eval-1980.js" <<'JS'
@@ -34,6 +35,22 @@ r = run(m[1], [swapped(DEAD_URL)], undefined);
 ok(r.placeholders === 1, "mutant: a page with no data at all excuses nothing");
 r = run(m[1].replace(/&& !DEAD\.has\(i\.getAttribute\('data-fb-src'\)\)\)\.length,\n  placeholdersDeclaredDead/, ").length,\n  placeholdersDeclaredDead"), [swapped(LIVE_URL)], declared);
 ok(r.placeholders === 1, "meta: the walk without the declared-dead exemption counts the same undeclared swap (the exemption is the only difference)");
-console.log(`test-media-dead-1980: ${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+const sm = /const SCROLL = `([\s\S]*?)`;\n/.exec(src);
+// a 3-batch feed in a 100 px viewport: 1000 px more arrive [late] ms after the end of the current height was scrolled into view
+const scrolled = async (expr, late) => {
+  let clock = 0, height = 1000, due = null, maxY = 0;
+  const tick = (ms) => { clock += ms; if (due !== null && clock >= due) { height += 1000; due = null; } };
+  const doc = { images: [], body: { get scrollHeight() { return height; } }, documentElement: { get scrollHeight() { return height; } }, querySelectorAll: () => [] };
+  const win = { innerHeight: 100, scrollTo: (x, y) => { maxY = Math.max(maxY, y); if (y + 100 >= height && height < 3000 && due === null) due = clock + late; } };
+  await new Function("document", "window", "setTimeout", "Date", "getComputedStyle", "return " + expr)(doc, win, (r, ms) => { tick(ms); queueMicrotask(r); }, { now: () => clock }, () => ({}));
+  return maxY + 100;
+};
+(async () => {
+  ok(!!sm, "SCROLL expression found in webview-eval-1980.js");
+  ok(await scrolled(sm[1], 3000) >= 3000, "batches appended 3 s after the end came into view are scrolled to the real end");
+  const early = sm[1].replace("t < 5000", "t < 0");
+  ok(early !== sm[1] && await scrolled(early, 3000) < 3000, "mutant: without the wait at the end the scroll stops short of the appended batches");
+  console.log(`test-media-dead-1980: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();
 JS

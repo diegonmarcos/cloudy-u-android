@@ -12,6 +12,7 @@ rc=0
 $T adb wait-for-device
 $T adb install -r -g "$ME_APK" || rc=1
 [ -n "$SA_APK" ] && [ -f "$SA_APK" ] && { $T adb install -r -g "$SA_APK" || rc=1; }
+. "$(dirname "$0")/walk-no-autoupdate.sh"; no_autoupdate   # #1980 the in-app updater must not replace (and kill) the APK under test mid-walk
 $T adb shell settings put global window_animation_scale 0
 $T adb shell locksettings set-disabled true; $T adb shell settings put system screen_off_timeout 1800000
 wake() { $T adb shell svc power stayon true; $T adb shell input keyevent KEYCODE_WAKEUP; $T adb shell wm dismiss-keyguard; }

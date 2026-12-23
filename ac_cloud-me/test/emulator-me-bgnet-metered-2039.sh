@@ -12,6 +12,7 @@
 #   5. PASS = a worker declared never on metered ([NEVER_CLASSES]) ran, moved 0 bytes and logged the BackgroundNet refusal
 #      (skipped=bgnet); every other job stayed under [ALLOWED_MAX_BYTES] (allowed jobs stop at KB on metered: no APK, no fill);
 #      and the control saw bytes (a counter that always reads 0 fails the run)
+# walk-autoupdate-kept: its subject is the background jobs on a metered network, the self-update job among them (an allowed job stops at KB, never an APK)
 set -u
 APK="$1"; OUT="$2"; PKG="${3:-com.diegonmarcos.cloudme}"
 # workers whose job is declared never on metered (build.json::background_network.jobs): 0 bytes and the gate's refusal

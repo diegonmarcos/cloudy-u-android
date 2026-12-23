@@ -9,6 +9,7 @@ T="timeout 120"; ME=com.diegonmarcos.cloudme; rc=0
 HERE="$(cd "$(dirname "$0")" && pwd)"
 $T adb wait-for-device
 $T adb install -r -g "$ME_APK" || { echo "install failed"; exit 1; }
+. "$(dirname "$0")/walk-no-autoupdate.sh"; no_autoupdate   # #1980 the in-app updater must not replace (and kill) the APK under test mid-walk
 $T adb shell settings put global window_animation_scale 0
 $T adb shell locksettings set-disabled true; $T adb shell settings put system screen_off_timeout 1800000
 $T adb shell cmd uimode night yes
