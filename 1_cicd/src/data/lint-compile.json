@@ -383,7 +383,7 @@
    ]
   },
   "ac_cloud-notes": {
-   "why": "AFFiNE-style monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
+   "why": "Yarn monorepo: cold job 7m59 against an 8-minute cap with no margin (env 1m17, yarn install 1m19, web bundle 35 s, cargo-ndk 44 s, Gradle compile 3m31; check run 51174172381). 10-minute override under the chat precedent with the Yarn global cache and cargo-ndk cached",
    "ceiling_minutes": 10,
    "warm_seconds": []
   },
