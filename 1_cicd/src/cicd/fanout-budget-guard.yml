@@ -64,6 +64,9 @@ jobs:
       - name: The wasm job of a shared app and its src/wasmJsMain move no APK publish identity; any APK input still does (#2216 S6)
         run: bash 1_cicd/src/scripts/test/publish-identity-wasm-neutral.test.sh
 
+      - name: "#2220 a cloudy-t-infra action is used from its checkout, never as a remote action (the runner dies on that tree's dangling links)"
+        run: bash 1_cicd/src/scripts/test/fleet-signal-checkout.test.sh
+
       - name: A release asset is never missing while bytes are in transit (#1783 P4)
         run: bash 1_cicd/src/scripts/test/release-swap.test.sh
 

@@ -392,8 +392,21 @@ jobs:
 
       # #2220 the portal and WebApps notifications go through the fleet-signal sender (a signal over SSH when the fleet switch is on, else the same
       # repository_dispatch / workflow_dispatch bytes as before); the whole job runs only when the publish gate did not skip (needs.build.outputs.skip).
+      # Checked out, never `uses: diegonmarcos/cloudy-t-infra/...@main`: the runner copies a remote action's whole repository tarball and dies in
+      # "Set up job" on the first dangling symlink of that tree (its build inputs point into a sibling repository by design). A checkout keeps the
+      # links as links. Guard: 1_cicd/src/scripts/test/fleet-signal-checkout.test.sh.
+      - name: The fleet-signal action of cloudy-t-infra
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-t-infra
+          ref: main
+          path: .fleet-t-infra
+          sparse-checkout: |
+            .github/actions/fleet-signal
+            1_cicd/dist/scripts
+
       - name: Tell the portal (cloud-web-refresh)
-        uses: diegonmarcos/cloudy-t-infra/.github/actions/fleet-signal@main
+        uses: ./.fleet-t-infra/.github/actions/fleet-signal
         with:
           target: diegonmarcos/diegonmarcos.github.io
           event: cloud-web-refresh
@@ -406,7 +419,7 @@ jobs:
           fleet_signals: ${{ secrets.FLEET_SIGNALS }}
 
       - name: Redeploy WebApps (bump-pages in cloudy-h-webapps-mob)
-        uses: diegonmarcos/cloudy-t-infra/.github/actions/fleet-signal@main
+        uses: ./.fleet-t-infra/.github/actions/fleet-signal
         with:
           target: diegonmarcos/cloudy-h-webapps-mob
           event: bump-pages
