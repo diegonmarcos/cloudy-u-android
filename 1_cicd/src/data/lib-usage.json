@@ -449,6 +449,7 @@
   }},
   "ac_cloud-dialer/web": {"workflows":["ship-cloud-dialer-wasm.yml"],"mapped":true,"libs":{
    "bottomnav":{"sources":24,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"]},
+   "fleetconfig-model":{"sources":1,"used":[]},
    "fleetconfigs-xray":{"sources":1,"used":[]},
    "theme-background":{"sources":1,"used":[]},
    "ui-icons":{"sources":1,"used":"all"},
@@ -509,6 +510,7 @@
   }},
   "ac_cloud-drive/web": {"workflows":["ship-cloud-drive-wasm.yml"],"mapped":true,"libs":{
    "bottomnav":{"sources":24,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"]},
+   "fleetconfig-model":{"sources":1,"used":[]},
    "fleetconfigs-xray":{"sources":1,"used":[]},
    "theme-background":{"sources":1,"used":[]},
    "ui-icons":{"sources":1,"used":"all"},
@@ -572,6 +574,7 @@
   }},
   "ac_cloud-keyboard/web": {"workflows":["ship-cloud-keyboard-wasm.yml"],"mapped":true,"libs":{
    "bottomnav":{"sources":24,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"]},
+   "fleetconfig-model":{"sources":1,"used":[]},
    "fleetconfigs-xray":{"sources":1,"used":[]},
    "theme-background":{"sources":1,"used":[]},
    "ui-icons":{"sources":1,"used":"all"},
@@ -607,6 +610,7 @@
   }},
   "ac_cloud-kg-store/web": {"workflows":["ship-cloud-kg-store-wasm.yml"],"mapped":true,"libs":{
    "bottomnav":{"sources":24,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"]},
+   "fleetconfig-model":{"sources":1,"used":[]},
    "fleetconfigs-xray":{"sources":1,"used":[]},
    "theme-background":{"sources":1,"used":[]},
    "ui-icons":{"sources":1,"used":"all"},
@@ -706,6 +710,7 @@
   }},
   "ac_cloud-me/web": {"workflows":["ship-cloud-me-wasm.yml"],"mapped":true,"libs":{
    "bottomnav":{"sources":24,"used":["src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/CatalogEntries.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeHide.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetIndication.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/IconPillTabs.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/MiniJson.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavDecl.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavTokens.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUi.kt","src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"]},
+   "fleetconfig-model":{"sources":1,"used":[]},
    "fleetconfigs-xray":{"sources":1,"used":[]},
    "theme-background":{"sources":1,"used":[]},
    "ui-icons":{"sources":1,"used":"all"},
