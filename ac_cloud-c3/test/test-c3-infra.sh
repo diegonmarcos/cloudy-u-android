@@ -33,8 +33,8 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - a verdict from a missing tool is not a verdict"; exit 1; }
-for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$(at "$REL/pages/InfraPages.kt")" "$(at "$REL/pages/InfraSections.kt")" "$(at "$REL/pages/FleetModel.kt")" app/build.gradle; do
-    [ -f "$APP/$f" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
+for f in build.json data/fleet_slice.json data/gen_fleet_slice.py data/containers_declared.json "$REL/pages/InfraPages.kt" "$REL/pages/InfraSections.kt" "$REL/pages/FleetModel.kt" app/build.gradle; do
+    [ -f "$(at "$APP/$f")" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
 done
 
 # t1 <app dir> : declaration == dispatch == screens

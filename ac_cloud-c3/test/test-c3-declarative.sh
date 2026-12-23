@@ -28,8 +28,8 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 absent - a verdict from a missing tool is not a verdict"; exit 1; }
-for f in build.json data/api_providers.json "$(at "$KT/pages/ApiProviders.kt")" data/platforms.json data/container_projects.json data/fleet_slice.json "$(at "$KT/pages/InfraPages.kt")" "$KT/pages/TabFragments.kt"; do
-    [ -f "$APP/$f" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
+for f in build.json data/api_providers.json "$KT/pages/ApiProviders.kt" data/platforms.json data/container_projects.json data/fleet_slice.json "$KT/pages/InfraPages.kt" "$KT/pages/TabFragments.kt"; do
+    [ -f "$(at "$APP/$f")" ] || { echo "ERROR missing $APP/$f - unrun, not passing"; exit 1; }
 done
 
 # d1 <app dir> : no declared name is spelled as a string literal in main Kotlin

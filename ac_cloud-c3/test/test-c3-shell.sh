@@ -548,6 +548,7 @@ PYTHON
 # t12 <build.json> <infra_slice.json> <TabFragments.kt> : Containers = Topology | Table, Infra = five fleet pages, Table's data
 t12() {
     python3 - "$1" "$2" "$3" <<'PYTHON'
+from c3src import at
 import json, os, re, sys
 b = json.load(open(sys.argv[1], encoding="utf-8"))
 ui = b["ui"]
@@ -608,9 +609,9 @@ if any(p.get("kind") == "tile_row" and p.get("title") == "More" for p in topo + 
     bad.append("the More table is back on the Topology / Infra page (owner item 10: removed)")
 if "stack_infra" in c3: bad.append("stack_infra is back: the Infra section is five fleet pages now (data/fleet_slice.json), not the Stack card")
 if any(p.get("anchor") == "stack" for p in topo): bad.append("the Stack card is back on Containers > Topology (it is gone: Infra reads the fleet declarations)")
-if "RoutesTableFragment.newInstance(scope)" not in open(sys.argv[3].replace("TabFragments.kt", "ProjectsPages.kt"), encoding="utf-8").read(): bad.append("ProjectsFragment (Apps) resolves no RoutesTableFragment for the table view")
-_rt = open(sys.argv[3].replace("TabFragments.kt", "RoutesTable.kt"), encoding="utf-8").read()
-_rm = open(sys.argv[3].replace("TabFragments.kt", "RoutesTableModel.kt"), encoding="utf-8").read()
+if "RoutesTableFragment.newInstance(scope)" not in open(at(sys.argv[3].replace("TabFragments.kt", "ProjectsPages.kt")), encoding="utf-8").read(): bad.append("ProjectsFragment (Apps) resolves no RoutesTableFragment for the table view")
+_rt = open(at(sys.argv[3].replace("TabFragments.kt", "RoutesTable.kt")), encoding="utf-8").read()
+_rm = open(at(sys.argv[3].replace("TabFragments.kt", "RoutesTableModel.kt")), encoding="utf-8").read()
 if "SearchBox(" not in _rt or "fun matches(" not in _rm or "state.query" not in _rm:
     bad.append("the Table page lost its search box / predicate (owner item 11)")
 if "ProbeModel.light(" not in _rt or "LightSheet(" not in _rt or "DeclarationPage(" not in _rt:

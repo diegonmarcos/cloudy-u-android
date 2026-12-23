@@ -108,11 +108,13 @@ jobs:
           sudo apt-get update -y && sudo apt-get install -y jq
           sh 1_cicd/src/scripts/cloud-android-test-engine.sh shell ac_cloud-c3
       - name: Cloud C3's JVM unit and compose tests on the patched tree
+        if: ${{ !cancelled() }}
         env:
           BYPASS_NIX: "1"
         run: sh 1_cicd/src/scripts/cloud-android-test-engine.sh unit ac_cloud-c3
       # #2216 step 6: the succeeding guard and its mutations on the moved tree, then every guard whose verdict the patch changes (reported, read by hand)
       - name: The wasm purity and web parity guards and their mutations on the patched tree
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           python3 -B 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .
@@ -120,6 +122,7 @@ jobs:
           python3 -B 1_cicd/src/scripts/cloud-android-web-parity-guard.py .
           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh
       - name: Guard verdicts that the patch changes
+        if: ${{ !cancelled() }}
         # the unpatched tree is HEAD, checked out beside the patched one (nothing runs before the apply step: the probe leg guard)
         run: |
           set -u
