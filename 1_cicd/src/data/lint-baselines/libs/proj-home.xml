@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.11.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.11.0">
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.graphics.ImageDecoder#createSource`"
+        errorLine1="        android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)))"
+        errorLine2="                                                                                   ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="73"
+            column="84"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.graphics.ImageDecoder#decodeDrawable`"
+        errorLine1="        android.graphics.ImageDecoder.decodeDrawable(android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)))"
+        errorLine2="                                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="73"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.graphics.drawable.AnimatedImageDrawable#start`"
+        errorLine1="        (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.start()"
+        errorLine2="                                                                        ~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="146"
+            column="73"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Class requires API level 28 (current min is 26): `android.graphics.drawable.AnimatedImageDrawable`"
+        errorLine1="        (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.start()"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="146"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.graphics.drawable.AnimatedImageDrawable#stop`"
+        errorLine1="        onDispose { (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.stop(); drawable.callback = null; handler.removeCallbacksAndMessages(drawable) }"
+        errorLine2="                                                                                    ~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="147"
+            column="85"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Class requires API level 28 (current min is 26): `android.graphics.drawable.AnimatedImageDrawable`"
+        errorLine1="        onDispose { (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.stop(); drawable.callback = null; handler.removeCallbacksAndMessages(drawable) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="147"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2025.11.01 is available: 2026.12.00"
+        errorLine1="    api platform(&apos;androidx.compose:compose-bom:2025.11.01&apos;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle"
+            line="40"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="        val res = tileIcons[leaf.id]?.let { ctx.resources.getIdentifier(it, &quot;drawable&quot;, ctx.packageName) }?.takeIf { it != 0 }"
+        errorLine2="                                            ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="186"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
+        errorLine1="        val res = tileIcons[leaf.id]?.let { ctx.resources.getIdentifier(it, &quot;drawable&quot;, ctx.packageName) }?.takeIf { it != 0 }"
+        errorLine2="                                                          ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt"
+            line="186"
+            column="59"/>
+    </issue>
+
+</issues>
