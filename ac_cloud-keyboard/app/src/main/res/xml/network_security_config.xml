@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2217 A5 (keyboard catalogue reader) HTTPS everywhere except the WireGuard mesh: the C3 ML Routing gateway
+     (c3-ml-routing-api) is http on its mesh address (WireGuard encrypts the hop), read by Configs ▸ AI Routing ▸ Refresh
+     for the per-task model tables (GET /v1/models, no key, libs:keyboard OpenRouterCatalog.sources). Before this file the
+     keyboard had no network security config, so Android refused that read as cleartext. The host is generated from the
+     fleet endpoint declaration (1_cicd/src/data/fleet-nsc.json). openrouter.ai (the public list the refresh falls back to),
+     LanguageTool and every AI provider stay https, with the system trust store the keyboard already used. Loopback stays
+     cleartext for the fleet debug server libs:devtools runs on 127.0.0.1. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">c3-ml-routing-api.mesh.diegonmarcos.com</domain>
+        <!-- END fleet-mesh-cleartext -->
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

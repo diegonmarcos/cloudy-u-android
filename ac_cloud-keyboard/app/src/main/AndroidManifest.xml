@@ -71,6 +71,7 @@
         android:allowBackup="false"
         android:defaultToDeviceProtectedStorage="false"
         android:directBootAware="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         tools:replace="android:name,android:label,android:allowBackup,android:defaultToDeviceProtectedStorage,android:directBootAware">
 
         <!-- #1652 Listen with the screen off (libs:writer-ui). Not exported: only this app starts or stops it. -->

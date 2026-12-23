@@ -60,6 +60,9 @@ android {
         // build.json::keyboard_ai — read by helium314.keyboard.latin.AiRouter.
         // #1093 the LanguageTool check URL = the declared (public) URL of the languagetool service (../fleet-urls.gradle).
         buildConfigField "String", "LANGUAGETOOL_URL", "\"${fleetUrl('languagetool')}/v2/check\""
+        // #2217 A5 (catalogue readers) the C3 ML Routing gateway's mesh address (fleetMeshUrl, '' when undeclared): Configs ▸ AI
+        // Routing ▸ Refresh reads its GET /v1/models first (OpenRouterCatalog.sources). cloud-keyboard's generated nsc lists its host.
+        buildConfigField "String", "ML_ROUTING_URL",   "\"${fleetMeshUrl('c3-ml-routing-api')}\""
         buildConfigField "String", "AI_ROUTING_B64", "\"${kbAiB64}\""
         // build.json::update - read by helium314.keyboard.latin.utils.KeyboardUpdate.
         buildConfigField "String", "UPDATE_B64", "\"${kbUpdateB64}\""

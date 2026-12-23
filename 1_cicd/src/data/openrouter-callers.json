@@ -261,8 +261,8 @@
    "path": "ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/OpenRouterCatalog.kt",
    "class": "catalogue",
    "app": "libs:keyboard",
-   "transport": "GET public /api/v1/models (no key)",
-   "switch": "A5 catalogue readers"
+   "transport": "Configs > AI Routing > Refresh: the C3 ML Routing gateway's GET /v1/models on the mesh first (its local/ experts dropped; cloud-keyboard's generated nsc lists the host), the public openrouter.ai list when the gateway leaves nothing (no key)",
+   "switch": "A5 catalogue readers done for the keyboard (gateway first); the public list stays as the fallback"
   },
   {
    "path": "ab_cloud-libs-shared/libs/keyboard/src/main/res/values-es/strings.xml",
@@ -534,6 +534,12 @@
    "path": "ac_cloud-drive/app/src/main/res/xml/network_security_config.xml",
    "class": "mention",
    "app": "Cloud Drive",
+   "transport": "comment (https host)"
+  },
+  {
+   "path": "ac_cloud-keyboard/app/src/main/res/xml/network_security_config.xml",
+   "class": "mention",
+   "app": "Cloud Keyboard",
    "transport": "comment (https host)"
   },
   {

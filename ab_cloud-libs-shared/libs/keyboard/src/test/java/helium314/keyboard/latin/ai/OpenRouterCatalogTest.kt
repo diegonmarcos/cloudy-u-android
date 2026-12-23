@@ -115,5 +115,65 @@ class OpenRouterCatalogTest {
         assertFalse(OpenRouterCatalog.isOffline(IOException("HTTP 500")))
     }
 
+    // ---- #2217 A5 (catalogue readers): the C3 ML Routing gateway's copy of the list first, openrouter.ai as the fallback ----
+
+    private val gw = "http://c3-ml-routing-api.mesh.example:4190"
+    private val gwBody = org.json.JSONObject(body).also { o ->
+        o.getJSONArray("data").put(org.json.JSONObject().put("id", "local/e5-small").put("name", "E5 small (C3 local, lite)")
+            .put("pricing", org.json.JSONObject().put("prompt", "0").put("completion", "0")))
+    }.toString()
+
+    @Test fun theSourcesAreTheGatewayThenOpenRouter() {
+        assertEquals(listOf("$gw/v1/models", OpenRouterCatalog.URL), OpenRouterCatalog.sources("$gw/"))
+        assertEquals(listOf(OpenRouterCatalog.URL), OpenRouterCatalog.sources(""))
+        assertEquals(listOf(OpenRouterCatalog.URL), OpenRouterCatalog.sources("  "))
+    }
+
+    @Test fun theGatewaysLocalExpertsAreNotModelsToPick() {
+        val ids = OpenRouterCatalog.parse(gwBody).map { it.id }
+        assertEquals(4, ids.size)
+        assertFalse(ids.any { it.startsWith("local/") })
+        assertTrue(OpenRouterCatalog.parse("""{"data":[{"id":"local/e5-small","name":"E5"}]}""").isEmpty())
+    }
+
+    @Test fun theGatewayAnswersFirstAndOpenRouterOnlyWhenItCannot() {
+        val asked = ArrayList<String>()
+        val first = MapStore()
+        val r = OpenRouterCatalog.refresh(first, 5L, OpenRouterCatalog.sources(gw)) { url ->
+            asked += url; if (url.startsWith(gw)) gwBody else error("not asked")
+        }
+        assertTrue(r is RefreshResult.Ok)
+        assertEquals(4, (r as RefreshResult.Ok).catalog.models.size)
+        assertEquals(listOf("$gw/v1/models"), asked)
+        assertEquals(5L, OpenRouterCatalog.load(first)!!.fetchedAt)
+        for ((why, gwAnswer) in listOf<Pair<String, (String) -> String>>(
+                "the gateway unreachable" to { _ -> throw java.net.ConnectException("refused") },
+                "an HTTP error" to { _ -> throw IOException("model list HTTP 502") },
+                "only its local experts (its OpenRouter cache unavailable)" to { _ -> """{"data":[{"id":"local/e5-small","name":"E5"}],"c3":{"catalogue":"unavailable"}}""" },
+                "not a list" to { _ -> "<html>bad gateway</html>" })) {
+            asked.clear()
+            val st = MapStore()
+            val rr = OpenRouterCatalog.refresh(st, 6L, OpenRouterCatalog.sources(gw)) { url -> asked += url; if (url.startsWith(gw)) gwAnswer(url) else body }
+            assertTrue(why, rr is RefreshResult.Ok)
+            assertEquals(why, 4, (rr as RefreshResult.Ok).catalog.models.size)
+            assertEquals(why, listOf("$gw/v1/models", OpenRouterCatalog.URL), asked)
+        }
+    }
+
+    @Test fun everySourceFailingKeepsTheCacheAndSaysOfflineOnlyWhenAllWereUnreachable() {
+        val store = MapStore()
+        OpenRouterCatalog.refresh(store, 1L) { body }
+        val off = OpenRouterCatalog.refresh(store, 2L, OpenRouterCatalog.sources(gw)) { throw UnknownHostException(it) }
+        assertTrue(off is RefreshResult.Offline)
+        assertEquals(1L, (off as RefreshResult.Offline).kept!!.fetchedAt)
+        val mixed = OpenRouterCatalog.refresh(store, 3L, OpenRouterCatalog.sources(gw)) { url ->
+            if (url.startsWith(gw)) "<html>bad gateway</html>" else throw UnknownHostException("openrouter.ai")
+        }
+        assertTrue("an answering gateway with a bad body is a failure, not offline", mixed is RefreshResult.Failed)
+        assertTrue((mixed as RefreshResult.Failed).message.contains("unreadable model list"))
+        assertTrue(mixed.message.contains("openrouter.ai"))
+        assertEquals(1L, OpenRouterCatalog.load(store)!!.fetchedAt) // never overwritten
+    }
+
     @Suppress("unused") private fun model(id: String) = CatalogModel(id, id, "p", null, null, null)
 }

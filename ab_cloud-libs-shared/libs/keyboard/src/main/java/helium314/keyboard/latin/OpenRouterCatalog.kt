@@ -45,6 +45,16 @@ object OpenRouterCatalog {
     const val URL = "https://openrouter.ai/api/v1/models"
     const val CACHE_KEY = "ai_catalog_openrouter"
 
+    /** #2217 A5 (catalogue readers) the C3 ML Routing gateway's copy of the same list (GET /v1/models, cached there, no key). */
+    const val GATEWAY_PATH = "/v1/models"
+
+    /** The id prefix of the gateway's own self-hosted experts in its list (embeddings and classifiers): not chat models to pick. */
+    const val GATEWAY_LOCAL_PREFIX = "local/"
+
+    /** Where the list is read, in order: the gateway on the mesh when [gatewayBase] is declared (BuildConfig.ML_ROUTING_URL), then openrouter.ai. */
+    fun sources(gatewayBase: String): List<String> =
+        listOfNotNull(gatewayBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { it + GATEWAY_PATH }, URL)
+
     sealed class RefreshResult {
         data class Ok(val catalog: Catalog) : RefreshResult()
         /** No network / host unreachable. The previous cache (if any) is kept untouched. */
@@ -57,13 +67,16 @@ object OpenRouterCatalog {
     private fun perMillion(o: JSONObject?, key: String): Double? =
         o?.optString(key, "")?.takeIf { it.isNotBlank() }?.toDoubleOrNull()?.takeIf { it >= 0 }?.let { it * 1_000_000.0 }
 
-    /** `{"data":[{"id","name","context_length","pricing":{"prompt","completion"}}]}` → models; entries without an id are skipped. */
+    /**
+     * `{"data":[{"id","name","context_length","pricing":{"prompt","completion"}}]}` → models; entries without an id are skipped,
+     * and so are the gateway's own `local/` experts (#2217: the gateway serves the same shape plus those).
+     */
     fun parse(body: String): List<CatalogModel> {
         val data = JSONObject(body).getJSONArray("data")
         val out = ArrayList<CatalogModel>(data.length())
         for (i in 0 until data.length()) {
             val m = data.optJSONObject(i) ?: continue
-            val id = m.optString("id", "").takeIf { it.isNotBlank() } ?: continue
+            val id = m.optString("id", "").takeIf { it.isNotBlank() && !it.startsWith(GATEWAY_LOCAL_PREFIX) } ?: continue
             val provider = id.substringBefore('/', "")
             // OpenRouter names read "Provider: Model"; the provider has its own column, so drop the prefix.
             val name = m.optString("name", "").ifBlank { id }.substringAfter(": ")
@@ -101,19 +114,37 @@ object OpenRouterCatalog {
      * Fetch, parse, cache. Any failure keeps the previous cache and says which kind of failure it was:
      * an unreachable network reads "offline", anything else (HTTP error, unreadable body, empty list) "failed".
      */
-    fun refresh(store: KeyValueStore, now: Long, fetch: () -> String): RefreshResult {
+    fun refresh(store: KeyValueStore, now: Long, fetch: () -> String): RefreshResult =
+        refresh(store, now, listOf(URL)) { fetch() }
+
+    /**
+     * #2217 A5 (catalogue readers) the same refresh over [sources] in order (OpenRouterCatalog.sources: the gateway first): the
+     * first source whose list parses to at least one model wins (the gateway's list counts only when OpenRouter models remain
+     * after its local experts are dropped). When every source fails the previous cache is kept, and the result is "offline"
+     * only when every source was unreachable; otherwise "failed", naming each source's failure in order.
+     */
+    fun refresh(store: KeyValueStore, now: Long, sources: List<String>, fetch: (String) -> String): RefreshResult {
         val kept = load(store)
-        val body = try { fetch() } catch (e: Exception) {
-            return if (isOffline(e)) RefreshResult.Offline(e.message ?: e.javaClass.simpleName, kept)
-            else RefreshResult.Failed(e.message ?: e.javaClass.simpleName, kept)
+        val why = ArrayList<String>(sources.size)
+        var allOffline = true
+        for (url in sources) {
+            val body = try { fetch(url) } catch (e: Exception) {
+                if (!isOffline(e)) allOffline = false
+                why += e.message ?: e.javaClass.simpleName
+                continue
+            }
+            allOffline = false
+            val models = try { parse(body) } catch (e: Exception) {
+                why += "unreadable model list: ${e.message}"
+                continue
+            }
+            if (models.isEmpty()) { why += "the model list is empty"; continue }
+            val c = Catalog(now, models)
+            store.put(CACHE_KEY, encode(c))
+            return RefreshResult.Ok(c)
         }
-        val models = try { parse(body) } catch (e: Exception) {
-            return RefreshResult.Failed("unreadable model list: ${e.message}", kept)
-        }
-        if (models.isEmpty()) return RefreshResult.Failed("the model list is empty", kept)
-        val c = Catalog(now, models)
-        store.put(CACHE_KEY, encode(c))
-        return RefreshResult.Ok(c)
+        val message = why.joinToString("; ")
+        return if (allOffline && sources.isNotEmpty()) RefreshResult.Offline(message, kept) else RefreshResult.Failed(message, kept)
     }
 
     fun isOffline(e: Throwable): Boolean =
@@ -139,7 +170,7 @@ object OpenRouterCatalog {
             setRequestProperty("Accept", "application/json")
         }
         return try {
-            if (conn.responseCode != 200) throw IOException("OpenRouter model list HTTP ${conn.responseCode}")
+            if (conn.responseCode != 200) throw IOException("model list HTTP ${conn.responseCode} (${conn.url.host})")
             conn.inputStream.bufferedReader().use { it.readText() }
         } finally { conn.disconnect() }
     }

@@ -42,6 +42,7 @@ import helium314.keyboard.latin.AiEngine
 import helium314.keyboard.latin.AiTask
 import helium314.keyboard.latin.AiTaskModels
 import helium314.keyboard.latin.AiTaskRouting
+import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.Catalog
 import helium314.keyboard.latin.CatalogModel
 import helium314.keyboard.latin.EngineResolution
@@ -113,7 +114,10 @@ private fun loadOnce(ctx: Context) {
 private suspend fun refresh(ctx: Context) {
     CatalogUi.busy = true
     val r = withContext(Dispatchers.IO) {
-        OpenRouterCatalog.refresh(ctx.prefs().asStore(), System.currentTimeMillis()) { OpenRouterCatalog.httpGet() }
+        // #2217 A5 the C3 ML Routing gateway's list on the mesh first, the public list (OpenRouterCatalog.URL) when it leaves nothing.
+        OpenRouterCatalog.refresh(ctx.prefs().asStore(), System.currentTimeMillis(), OpenRouterCatalog.sources(BuildConfig.ML_ROUTING_URL)) { url ->
+            OpenRouterCatalog.httpGet(url)
+        }
     }
     when (r) {
         is OpenRouterCatalog.RefreshResult.Ok -> {
