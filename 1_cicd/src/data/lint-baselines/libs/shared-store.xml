@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;`/data/`&quot;; use `Context.getFilesDir().getPath()` instead"
+        errorLine1="    fun hostRoot(userId: Int): String = &quot;/data/user/$userId/$ownerPackage/files/home/$dir&quot;"
+        errorLine2="                                         ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/sharedstore/StorePaths.kt"
+            line="17"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;`/data/`&quot;; use `Context.getFilesDir().getPath()` instead"
+        errorLine1="        val alt = &quot;/data/data/$ownerPackage/files/home/$dir&quot;"
+        errorLine2="                   ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/sharedstore/StorePaths.kt"
+            line="22"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="            &quot;/storage/emulated/$userId&quot;, &quot;/sdcard&quot;, &quot;/storage/self/primary&quot;, &quot;/data/media/$userId&quot;,"
+        errorLine2="                                          ~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/sharedstore/StorePaths.kt"
+            line="46"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;`/data/`&quot;; use `Context.getFilesDir().getPath()` instead"
+        errorLine1="    fun ownerDataRoot(userId: Int): String = &quot;/data/user/$userId/$ownerPackage&quot;"
+        errorLine2="                                              ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/sharedstore/StorePaths.kt"
+            line="83"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;`/data/`&quot;; use `Context.getFilesDir().getPath()` instead"
+        errorLine1="        val roots = listOf(ownerDataRoot(userId), &quot;/data/data/$ownerPackage&quot;)"
+        errorLine2="                                                   ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/cloudlib/sharedstore/StorePaths.kt"
+            line="88"
+            column="52"/>
+    </issue>
+
+</issues>
