@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="                         set(v) { prefs.edit().putString(K_SERVER, v).apply() }"
+        errorLine2="                                  ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/JmapPrefs.kt"
+            line="22"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="                         set(v) { prefs.edit().putString(K_EMAIL,    v).apply() }"
+        errorLine2="                                  ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/JmapPrefs.kt"
+            line="25"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="                         set(v) { prefs.edit().putString(K_PASSWORD, v).apply() }"
+        errorLine2="                                  ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/JmapPrefs.kt"
+            line="28"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    fun clear() { prefs.edit().clear().apply() }"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/JmapPrefs.kt"
+            line="30"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().putString(K_ACCOUNTS, arr.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/JmapPrefs.kt"
+            line="52"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    override fun put(key: String, value: String) { prefs.edit().putString(key, value).apply() }"
+        errorLine2="                                                   ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/MailAuth.kt"
+            line="71"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    override fun remove(key: String) { prefs.edit().remove(key).apply() }"
+        errorLine2="                                       ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/mail/MailAuth.kt"
+            line="72"
+            column="40"/>
+    </issue>
+
+</issues>
