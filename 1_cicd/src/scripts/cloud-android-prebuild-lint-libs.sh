@@ -8,10 +8,23 @@
 # Runs in the android-compile-env environment of the root app. The init script's libs mode (LINT_LIBS_BASELINE_DIR, LINT_LIBS) keeps
 # the analysis of the named libs on and switches every other library's off.
 set -eu
-BATCH="${1:?usage: cloud-android-prebuild-lint-libs.sh <batch> [--generate]}"
+BATCH="${1:?usage: cloud-android-prebuild-lint-libs.sh <batch> [--generate] | --plan <before-sha>}"
 MODE="${2:-}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATA="$ROOT/1_cicd/src/data/lint-compile.json"
+# --plan: the batches holding a lib changed since <before-sha>, as `list=[..]` for the gate's matrix (["none"] when no batched lib moved).
+# No usable <before-sha> (a dispatch, a new branch, a rewritten history) plans EVERY batch: the gate never narrows on a guess.
+if [ "$BATCH" = --plan ]; then
+    if changed="$(git -C "$ROOT" diff --name-only "${MODE:-none}" HEAD -- ab_cloud-libs-shared/libs 2>/dev/null)"; then
+        libs="$(printf '%s\n' "$changed" | cut -d/ -f3 | sort -u | jq -R . | jq -sc 'map(select(. != ""))')"
+        list="$(jq -c --argjson c "$libs" '[.lintlibs.batches | to_entries[] | select(any(.value.libs[]; IN($c[]))) | .key]' "$DATA")"
+    else
+        list="$(jq -c '.lintlibs.batches | keys' "$DATA")"
+    fi
+    [ "$list" != "[]" ] || list='["none"]'
+    echo "list=$list" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+    exit 0
+fi
 CEIL="$ROOT/1_cicd/src/data/lint-libs-ceiling.json"
 APP="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b].root // empty' "$DATA")"
 LIBS="$(jq -r --arg b "$BATCH" '.lintlibs.batches[$b].libs // [] | join(" ")' "$DATA")"

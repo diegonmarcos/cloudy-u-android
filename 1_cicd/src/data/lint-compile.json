@@ -728,6 +728,7 @@
      "health-core-rs"
     ]
    }
-  }
+  },
+  "gate": "ship-cloud-libs.yml"
  }
 }

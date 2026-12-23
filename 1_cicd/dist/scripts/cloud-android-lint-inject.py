@@ -76,6 +76,67 @@ JSJOB = """  lint_js:
       - name: The pinned JS/TS lint tool over the app, against the shrink-only baseline (1_cicd/src/data/lint-js-baseline.json)
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-js-lint.sh @@APP@@
 """
+LIBSJOB = """  # per-lib Android Lint of the shared libs (lint-compile.json::lintlibs): only the batches whose libs this push changed
+  lint_libs_plan:
+    name: "Pre-build lint libs: which batches"
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      list: ${{ steps.plan.outputs.list }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - id: plan
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-libs.sh --plan "${{ github.event.before }}"
+  lint_libs:
+    needs: [lint_libs_plan]
+    name: "Pre-build Android Lint libs: ${{ matrix.batch }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: ${{ fromJSON(needs.lint_libs_plan.outputs.list) }}
+    steps:
+      - name: Checkout
+        if: matrix.batch != 'none'
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        if: matrix.batch != 'none'
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The root app's build environment
+        if: matrix.batch != 'none'
+        id: root
+        run: echo "app=$(jq -r --arg b "${{ matrix.batch }}" '.lintlibs.batches[$b].root' 1_cicd/src/data/lint-compile.json)" >> "$GITHUB_OUTPUT"
+      - name: Android build environment (JDK, SDK, build tool with cache; throwaway keystore)
+        if: matrix.batch != 'none'
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ steps.root.outputs.app }}
+      - name: Restore the lib lint build cache
+        if: matrix.batch != 'none'
+        id: lintcache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/lint-libs-build-cache
+          key: lint-libs-bc-${{ matrix.batch }}-${{ hashFiles('ab_cloud-libs-shared/libs/**', '1_cicd/src/gradle/lint-android.*') }}
+          restore-keys: lint-libs-bc-${{ matrix.batch }}-
+      - name: lintDebug of the batch's libs against their baselines
+        if: matrix.batch != 'none'
+        env:
+          LINT_LIBS_BUILD_CACHE: /home/runner/lint-libs-build-cache
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-libs.sh "${{ matrix.batch }}"
+"""
 NEEDS = "    needs: [lint]  # lint-managed"
 
 
@@ -167,6 +228,9 @@ def render(root, cfg, tmpl, name, lines):
     if app in (cfg.get("lintdebug") or {}).get("android", []):
         lj = LINTJOB.replace("@@APP@@", app)
         jobs.append("lint_android")
+    if name == (cfg.get("lintlibs") or {}).get("gate"):
+        lj += LIBSJOB
+        jobs.append("lint_libs")
     needs = "    needs: [%s]  # lint-managed" % ", ".join(jobs)
     tmpl = tmpl.replace("@@LINTJOB@@\n", lj)
     tmpl = tmpl.replace("@@JSJOB@@\n", js)
