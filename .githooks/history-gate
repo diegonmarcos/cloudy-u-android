@@ -16,7 +16,8 @@
 # of a removed history (its root, or its first commit after the part the
 # rewrite left identical), so every removed commit has a marker in its
 # ancestry. A marker whose object is not in this clone cannot be an ancestor
-# of anything here and is skipped, so one list serves every repo.
+# of anything here and never matches, so one list serves every repo. The gate
+# never fetches.
 #
 # Exit: 0 clean, 1 purged history found, 2 usage/config error.
 set -u
@@ -41,12 +42,12 @@ fi
 bad=0
 for rev in $REVS; do
     c="$(git rev-parse --verify --quiet "$rev^{commit}")" || { echo "history-gate: cannot resolve $rev" >&2; exit 2; }
-    for m in $MARKERS; do
-        # exit 1 = not an ancestor, 128 = marker object not in this clone: both pass
-        if git merge-base --is-ancestor "$m" "$c" 2>/dev/null; then
-            echo "history-gate: $rev ($c) contains purged commit $m" >&2
-            bad=1
-        fi
+    # One walk of the ancestry, markers matched as text: in a partial clone `merge-base <marker>` of a marker that is absent
+    # here asks the promisor remote for it (minutes per marker); commits themselves are all local.
+    hist="$(git rev-list "$c")" || { echo "history-gate: cannot walk the history of $rev" >&2; exit 2; }
+    for m in $(printf '%s\n' "$hist" | grep -Fx -e "$MARKERS"); do
+        echo "history-gate: $rev ($c) contains purged commit $m" >&2
+        bad=1
     done
 done
 [ "$bad" = 0 ] && exit 0
