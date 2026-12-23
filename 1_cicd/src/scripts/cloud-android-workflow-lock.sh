@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # cloud-android-workflow-lock -- sourced by the workflow generator: it purges and re-emits dist, so two runs in one clone corrupt each
 # other. It takes the clone's ONE lock (<root>/.git/agents.lock, the lock of every git write) for the life of the run, waiting up to
 # WORKFLOW_LOCK_TIMEOUT seconds; a caller that already holds it (`flock .git/agents.lock -c 'sh build.sh workflow'`, or one that
