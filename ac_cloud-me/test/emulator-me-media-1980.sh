@@ -42,6 +42,14 @@ walk_tab() {  # ID URLREGEX STATE ; the app is (re)started by the caller
     local id="$1" re="$2" state="$3" res="" tries=0
     open_route "page:pers/$id"; sleep 25
     while [ $tries -lt 14 ]; do res=$(evalweb "$re" fullscroll 2>>"$OUT/eval.err") && break; tries=$((tries+1)); sleep 8; done
+    # #1980 the page WebView can be absent after the app (re)start (runs 51207386926 ig0/tidal/face0 warm: the DevTools socket answers with no page target): the
+    # route is asked once more, the foreground state is recorded, and only then is the tab reported; a page that stays absent still fails with that record
+    if [ -z "$res" ]; then
+        { echo "== $id $state: no page target after $tries tries; foreground:"; $T adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -E "mResumedActivity|topResumedActivity" | head -2; } >> "$OUT/eval.err"
+        open_route "page:pers/$id"; sleep 25; tries=0
+        while [ $tries -lt 14 ]; do res=$(evalweb "$re" fullscroll 2>>"$OUT/eval.err") && break; tries=$((tries+1)); sleep 8; done
+        echo "RELAUNCH $id $state: the route was asked a second time, answer ${res:+received}${res:-none}" >> "$OUT/results.txt"
+    fi
     echo "$id $state: $res" >> "$OUT/results.txt"
     if [ -z "$res" ] || ! grep -q '"total"' <<<"$res"; then fail "$id $state: no answer from the page WebView ($res)"; return; fi
     local total broken pending ph vid url
