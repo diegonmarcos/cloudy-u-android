@@ -1,0 +1,2095 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by ConnectivityManager.getActiveNetwork: android.permission.ACCESS_NETWORK_STATE"
+        errorLine1="        cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/AiTaskRouting.kt"
+            line="102"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="MissingPermission"
+        message="Missing permissions required by ConnectivityManager.getNetworkCapabilities: android.permission.ACCESS_NETWORK_STATE"
+        errorLine1="        cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/AiTaskRouting.kt"
+            line="102"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="SuspiciousImport"
+        message="Don&apos;t include `android.R` here; use a fully qualified name for each usage instead"
+        errorLine1="import android.R"
+        errorLine2="~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/Ktx.kt"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="WrongCommentType"
+        message="This block comment looks like it was intended to be a javadoc comment"
+        errorLine1=" * A utility class for {@link InputMethodManager}. Unlike {@link RichInputMethodManager}, this"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/UncachedInputMethodManagerUtils.java"
+            line="15"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="InconsistentArrays"
+        message="Array `touch_position_correction_data_holo` has an inconsistent number of items (9 in `values/touch-position-correction.xml`, 0 in `values-sw600dp/touch-position-correction.xml`)"
+        errorLine1="    &lt;string-array"
+        errorLine2="    ^">
+        <location
+            file="src/main/res/values/touch-position-correction.xml"
+            line="25"
+            column="5"
+            message="Declaration with array size (9)"/>
+        <location
+            file="src/main/res/values-sw600dp/touch-position-correction.xml"
+            line="25"
+            column="5"
+            message="Declaration with array size (0)"/>
+    </issue>
+
+    <issue
+        id="AnnotateVersionCheck"
+        message="This field should be annotated with `ChecksSdkIntAtLeast(api=Build.VERSION_CODES.Q)`"
+        errorLine1="    val PREF_NAVBAR_COLOR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q"
+        errorLine2="        ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/settings/Defaults.kt"
+            line="169"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        prefs.edit().putString(slot, &quot;&quot;).remove(slot).commit()"
+        errorLine2="                                                      ~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/AiRouter.kt"
+            line="297"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="            &quot;hwdelay&quot; -> { ime.prefs().edit().putInt(helium314.keyboard.keyboard.handwrite.HandwriteSettings.PREF_AUTOCOMMIT_MS, arg.toInt()).commit(); &quot;ok&quot; }"
+        errorLine2="                                                                                                                                              ~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/debug/KeyboardDebugReceiver.kt"
+            line="93"
+            column="143"/>
+    </issue>
+
+    <issue
+        id="CustomViewStyleable"
+        message="By convention, the custom view (`EmojiPalettesView`) and the declare-styleable (`Keyboard`) should have the same name (various editor features rely on this convention)"
+        errorLine1="        val keyboardAttr = context.obtainStyledAttributes(null, R.styleable.Keyboard, R.attr.keyboardStyle, R.style.Keyboard)"
+        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiPalettesView.kt"
+            line="376"
+            column="65"/>
+    </issue>
+
+    <issue
+        id="CustomViewStyleable"
+        message="By convention, the custom view (`KeyboardView`) and the declare-styleable (`Keyboard_Key`) should have the same name (various editor features rely on this convention)"
+        errorLine1="                R.styleable.Keyboard_Key, defStyle, R.style.KeyboardView);"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/KeyboardView.java"
+            line="141"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="CustomViewStyleable"
+        message="By convention, the custom view (`MoreSuggestionsView`) and the declare-styleable (`KeyboardView`) should have the same name (various editor features rely on this convention)"
+        errorLine1="        val keys = context.obtainStyledAttributes(null, R.styleable.KeyboardView, R.attr.popupKeysKeyboardViewStyle, R.style.KeyboardView)"
+        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/MoreSuggestionsView.kt"
+            line="123"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 30 (current min is 26): `android.hardware.Sensor#TYPE_HINGE_ANGLE`"
+        errorLine1="                sm.registerListener(sensorListener, sm.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE), SensorManager.SENSOR_DELAY_UI)"
+        errorLine2="                                                                        ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/FoldableUtils.kt"
+            line="144"
+            column="73"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 34 (current min is 26): `android.view.HapticFeedbackConstants#NO_HAPTICS`"
+        errorLine1="    NO_HAPTICS(HapticFeedbackConstants.NO_HAPTICS, false),"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/event/HapticEvent.kt"
+            line="6"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 26): `newHost`"
+        errorLine1="    private val popupKeysPlacerView: ViewGroup = InlineAutofillUtils.newHost(context)"
+        errorLine2="                                                                     ~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiKeyGrid.kt"
+            line="67"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.view.View#requireViewById`"
+        errorLine1="        descriptionView = container.requireViewById(R.id.description_view)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiKeyGrid.kt"
+            line="81"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.view.View#requireViewById`"
+        errorLine1="        popupKeysKeyboardView = container.requireViewById(R.id.popup_keys_keyboard_view)"
+        errorLine2="                                          ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiKeyGrid.kt"
+            line="82"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.view.View#requireViewById`"
+        errorLine1="            rootView.requireViewById&lt;ViewGroup>(android.R.id.content)"
+        errorLine2="                     ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiKeyGrid.kt"
+            line="164"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 28 (current min is 26): `android.view.View#requireViewById`"
+        errorLine1="        moreSuggestionsView.mainKeyboardView = inputView.requireViewById(R.id.keyboard_view)"
+        errorLine2="                                                         ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt"
+            line="334"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 26): `newHost`"
+        errorLine1="            factory = { InlineAutofillUtils.newHost(it) },"
+        errorLine2="                                            ~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt"
+            line="659"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 26): `setHostedView`"
+        errorLine1="            update = { InlineAutofillUtils.setHostedView(it, view, fill) },"
+        errorLine2="                                           ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt"
+            line="660"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 26): `setHostedView`"
+        errorLine1="            onRelease = { InlineAutofillUtils.setHostedView(it, null, fill) },"
+        errorLine2="                                              ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt"
+            line="661"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="SuspiciousIndentation"
+        message="Suspicious indentation: This is conditionally executed; expected it to be indented"
+        errorLine1="                    TopAppBar("
+        errorLine2="                    ~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/SearchScreen.kt"
+            line="176"
+            column="21"/>
+        <location
+            file="src/main/java/helium314/keyboard/settings/SearchScreen.kt"
+            line="173"
+            column="21"
+            message="Previous statement here"/>
+    </issue>
+
+    <issue
+        id="TrimLambda"
+        message="The lambda argument (`{ it &lt;= &apos; &apos; }`) is unnecessary"
+        errorLine1="                return key.label!!.trim { it &lt;= &apos; &apos; }"
+        errorLine2="                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/accessibility/KeyCodeDescriptionMapper.kt"
+            line="175"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="AppBundleLocaleChanges"
+        message="Found dynamic locale changes, but did not find corresponding Play Core library calls for downloading languages and splitting by language is not disabled in the `bundle` configuration"
+        errorLine1="    config.setLocale(locale)"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/RunInLocale.kt"
+            line="21"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ConfigurationScreenWidthHeight"
+        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
+        errorLine1="    val width = LocalConfiguration.current.screenWidthDp"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/Misc.kt"
+            line="150"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ConfigurationScreenWidthHeight"
+        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
+        errorLine1="    val height = LocalConfiguration.current.screenHeightDp"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/Misc.kt"
+            line="151"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                            .size(with(density) { ctx.resources.getDimensionPixelSize(R.dimen.config_clipboard_pinned_icon_size).toDp() }),"
+        errorLine2="                                                  ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/clipboard/ClipboardHistoryView.kt"
+            line="371"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                    newIcons[iconName] = selectedIcon?.let { ctx.resources.getResourceEntryName(it) } ?: return@runCatching"
+        errorLine2="                                                             ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/dialogs/CustomizeIconsDialog.kt"
+            line="115"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                            &amp;&amp; loc.localizedDisplayName(ctx.resources).replace(&quot;(&quot;, &quot;&quot;)"
+        errorLine2="                                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/DictionaryScreen.kt"
+            line="72"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                    ?.joinToString(&quot;, &quot;) { it.constructLocale().localizedDisplayName(ctx.resources) }"
+        errorLine2="                                                                                     ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/LanguageScreen.kt"
+            line="103"
+            column="86"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                                it.localizedDisplayName(ctx.resources)"
+        errorLine2="                                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/SubtypeScreen.kt"
+            line="163"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                getItemName = { it.localizedDisplayName(ctx.resources) }"
+        errorLine2="                                                        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/SubtypeScreen.kt"
+            line="307"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="PrivateResource"
+        message="The resource `@drawable/autofill_inline_suggestion_chip_background` is marked as private in androidx.autofill:autofill:1.3.0"
+        errorLine1="        final int chipBgDrawableId = androidx.autofill.R.drawable.autofill_inline_suggestion_chip_background;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/InlineAutofillUtils.java"
+            line="56"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`)."
+        errorLine1="    resources.getIdentifier(&quot;$prefix${id}_title&quot;, &quot;string&quot;, packageName).takeIf { it != 0 } ?: generic"
+        errorLine2="              ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/AiRoutingScreen.kt"
+            line="62"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_use_headphones&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_use_headphones&quot;>Plug in a headset to hear password keys spoken aloud.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="9"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_current_text_is&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_current_text_is&quot;>Current text is &quot;%s&quot;&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="12"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_no_text_entered&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_no_text_entered&quot;>No text entered&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="14"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_auto_correct&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_auto_correct&quot;>&lt;xliff:g id=&quot;KEY_NAME&quot; example=&quot;Space&quot;>%1$s&lt;/xliff:g> corrects &lt;xliff:g id=&quot;ORIGINAL_WORD&quot;>%2$s&lt;/xliff:g> to &lt;xliff:g id=&quot;CORRECTED_WORD&quot;>%3$s&lt;/xliff:g>&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="17"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_auto_correct_obscured&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_auto_correct_obscured&quot;>&lt;xliff:g id=&quot;KEY_NAME&quot; example=&quot;Space&quot;>%1$s&lt;/xliff:g> performs auto-correction&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="19"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_empty_suggestion&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_empty_suggestion&quot;>No suggestion&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="22"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_clipboard_suggestion&quot; is not translated in &quot;hi&quot; (Hindi), &quot;de&quot; (German), &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;lo&quot; (Lao), &quot;pt&quot; (Portuguese), &quot;fil&quot; (Filipino; Pilipino), &quot;lt&quot; (Lithuanian), &quot;hr&quot; (Croatian), &quot;lv&quot; (Latvian), &quot;bal&quot; (Baluchi), &quot;hu&quot; (Hungarian), &quot;hy&quot; (Armenian), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;uk&quot; (Ukrainian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;ur&quot; (Urdu), &quot;mk&quot; (Macedonian), &quot;ml&quot; (Malayalam), &quot;mn&quot; (Mongolian), &quot;af&quot; (Afrikaans), &quot;in&quot; (Indonesian), &quot;mr&quot; (Marathi), &quot;uz&quot; (Uzbek), &quot;ms&quot; (Malay), &quot;el&quot; (Greek), &quot;en&quot; (English), &quot;is&quot; (Icelandic), &quot;it&quot; (Italian), &quot;am&quot; (Amharic), &quot;my&quot; (Burmese), &quot;iw&quot; (Hebrew), &quot;zh&quot; (Chinese), &quot;et&quot; (Estonian), &quot;eu&quot; (Basque), &quot;ar&quot; (Arabic), &quot;as&quot; (Assamese), &quot;vi&quot; (Vietnamese), &quot;nb&quot; (Norwegian Bokmål), &quot;ja&quot; (Japanese), &quot;ne&quot; (Nepali), &quot;az&quot; (Azerbaijani), &quot;fa&quot; (Persian), &quot;zu&quot; (Zulu), &quot;ro&quot; (Romanian), &quot;nl&quot; (Dutch), &quot;be&quot; (Belarusian), &quot;fi&quot; (Finnish), &quot;ru&quot; (Russian), &quot;bg&quot; (Bulgarian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;bs&quot; (Bosnian), &quot;ka&quot; (Georgian), &quot;si&quot; (Sinhala), &quot;sk&quot; (Slovak), &quot;sl&quot; (Slovenian), &quot;gd&quot; (Scottish Gaelic), &quot;ca&quot; (Catalan), &quot;sq&quot; (Albanian), &quot;sr&quot; (Serbian), &quot;kk&quot; (Kazakh), &quot;km&quot; (Khmer), &quot;kn&quot; (Kannada), &quot;or&quot; (Odia), &quot;sv&quot; (Swedish), &quot;ko&quot; (Korean), &quot;sw&quot; (Swahili), &quot;gl&quot; (Galician), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;ta&quot; (Tamil), &quot;gu&quot; (Gujarati), &quot;ky&quot; (Kyrgyz), &quot;cs&quot; (Czech), &quot;pa&quot; (Punjabi), &quot;te&quot; (Telugu), &quot;tg&quot; (Tajik), &quot;th&quot; (Thai), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish), &quot;tl&quot; (Tagalog), &quot;pl&quot; (Polish), &quot;da&quot; (Danish), &quot;tr&quot; (Turkish)"
+        errorLine1="    &lt;string name=&quot;spoken_clipboard_suggestion&quot;>Clipboard suggestion&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="24"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_unknown&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_unknown&quot;>Unknown character&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="27"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_shift&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_shift&quot;>Shift&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="29"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_symbols_shift&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_symbols_shift&quot;>More symbols&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="31"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_shift_shifted&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_shift_shifted&quot;>Shift&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="33"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_symbols_shift_shifted&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_symbols_shift_shifted&quot;>Symbols&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="35"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_caps_lock&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_caps_lock&quot;>Shift&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="37"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_delete&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_delete&quot;>Delete&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="39"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_to_symbol&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_to_symbol&quot;>Symbols&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="41"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_to_alpha&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_to_alpha&quot;>Letters&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="43"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_to_numeric&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_to_numeric&quot;>Numbers&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="45"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_settings&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_settings&quot;>Settings&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="47"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_tab&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_tab&quot;>Tab&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="49"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_space&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_space&quot;>Space&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="51"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mic&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mic&quot;>Voice input&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="53"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji&quot;>Emoji&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="55"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_return&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_return&quot;>Return&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="57"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_search&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_search&quot;>Search&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="59"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_dot&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_dot&quot;>Dot&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="61"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_language_switch&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_language_switch&quot;>Switch language&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="63"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_action_next&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_action_next&quot;>Next&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="65"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_action_previous&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_action_previous&quot;>Previous&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="67"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_shiftmode_on&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_shiftmode_on&quot;>Shift enabled&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="70"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_shiftmode_locked&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_shiftmode_locked&quot;>Caps lock enabled&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="72"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mode_symbol&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mode_symbol&quot;>Symbols mode&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="74"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mode_symbol_shift&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mode_symbol_shift&quot;>More symbols mode&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="76"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mode_alpha&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mode_alpha&quot;>Letters mode&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="78"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mode_phone&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mode_phone&quot;>Phone mode&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="80"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_mode_phone_shift&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_mode_phone_shift&quot;>Phone symbols mode&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="82"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;announce_keyboard_hidden&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;announce_keyboard_hidden&quot;>Keyboard hidden&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="85"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;announce_keyboard_mode&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;announce_keyboard_mode&quot;>Showing &lt;xliff:g id=&quot;KEYBOARD_MODE&quot; example=&quot;email&quot;>%s&lt;/xliff:g> keyboard&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="87"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_date&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_date&quot;>date&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="89"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_date_time&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_date_time&quot;>date and time&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="91"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_email&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_email&quot;>email&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="93"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_im&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_im&quot;>messaging&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="95"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_number&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_number&quot;>number&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="97"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_phone&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_phone&quot;>phone&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="99"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_text&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_text&quot;>text&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="101"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_time&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_time&quot;>time&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="103"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;keyboard_mode_url&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;keyboard_mode_url&quot;>URL&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="105"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_recents&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_recents&quot;>Recents&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="108"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_objects&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_objects&quot;>Objects&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="110"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_symbols&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_symbols&quot;>Symbols&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="112"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_flags&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_flags&quot;>Flags&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="114"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_smiley&quot; is not translated in &quot;hi&quot; (Hindi), &quot;de&quot; (German), &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;lo&quot; (Lao), &quot;pt&quot; (Portuguese), &quot;fil&quot; (Filipino; Pilipino), &quot;lt&quot; (Lithuanian), &quot;hr&quot; (Croatian), &quot;lv&quot; (Latvian), &quot;bal&quot; (Baluchi), &quot;hu&quot; (Hungarian), &quot;hy&quot; (Armenian), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;uk&quot; (Ukrainian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;ur&quot; (Urdu), &quot;mk&quot; (Macedonian), &quot;ml&quot; (Malayalam), &quot;mn&quot; (Mongolian), &quot;af&quot; (Afrikaans), &quot;in&quot; (Indonesian), &quot;mr&quot; (Marathi), &quot;uz&quot; (Uzbek), &quot;ms&quot; (Malay), &quot;el&quot; (Greek), &quot;en&quot; (English), &quot;is&quot; (Icelandic), &quot;it&quot; (Italian), &quot;am&quot; (Amharic), &quot;my&quot; (Burmese), &quot;iw&quot; (Hebrew), &quot;zh&quot; (Chinese), &quot;et&quot; (Estonian), &quot;eu&quot; (Basque), &quot;ar&quot; (Arabic), &quot;as&quot; (Assamese), &quot;vi&quot; (Vietnamese), &quot;nb&quot; (Norwegian Bokmål), &quot;ja&quot; (Japanese), &quot;ne&quot; (Nepali), &quot;az&quot; (Azerbaijani), &quot;fa&quot; (Persian), &quot;zu&quot; (Zulu), &quot;ro&quot; (Romanian), &quot;nl&quot; (Dutch), &quot;be&quot; (Belarusian), &quot;fi&quot; (Finnish), &quot;ru&quot; (Russian), &quot;bg&quot; (Bulgarian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;bs&quot; (Bosnian), &quot;ka&quot; (Georgian), &quot;si&quot; (Sinhala), &quot;sk&quot; (Slovak), &quot;sl&quot; (Slovenian), &quot;gd&quot; (Scottish Gaelic), &quot;ca&quot; (Catalan), &quot;sq&quot; (Albanian), &quot;sr&quot; (Serbian), &quot;kk&quot; (Kazakh), &quot;km&quot; (Khmer), &quot;kn&quot; (Kannada), &quot;or&quot; (Odia), &quot;sv&quot; (Swedish), &quot;ko&quot; (Korean), &quot;sw&quot; (Swahili), &quot;gl&quot; (Galician), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;ta&quot; (Tamil), &quot;gu&quot; (Gujarati), &quot;ky&quot; (Kyrgyz), &quot;cs&quot; (Czech), &quot;pa&quot; (Punjabi), &quot;te&quot; (Telugu), &quot;tg&quot; (Tajik), &quot;th&quot; (Thai), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish), &quot;tl&quot; (Tagalog), &quot;pl&quot; (Polish), &quot;da&quot; (Danish), &quot;tr&quot; (Turkish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_smiley&quot;>Smiley&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="116"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_smiley_people&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_smiley_people&quot;>Smiley and People&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="118"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_animals_nature&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_animals_nature&quot;>Animals &amp;amp; Nature&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="120"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_food_drink&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_food_drink&quot;>Food &amp;amp; Drink&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="122"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_travel_places&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_travel_places&quot;>Travel &amp;amp; Places&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="124"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_eight_activity&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_eight_activity&quot;>Activity&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="126"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_emoji_category_emoticons&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_emoji_category_emoticons&quot;>Emoticons&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="128"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_description_upper_case&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_description_upper_case&quot;>Capital &lt;xliff:g id=&quot;LOWER_LETTER&quot; example=&quot;A, E, ligature&quot;>%s&lt;/xliff:g>&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="131"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_letter_0049&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_letter_0049&quot;>Capital I&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="134"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_letter_0130&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_letter_0130&quot;>Capital I, dot above&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="137"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_open_popup_keys_keyboard&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_open_popup_keys_keyboard&quot;>Alternative characters are available&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="140"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_close_popup_keys_keyboard&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_close_popup_keys_keyboard&quot;>Alternative characters are dismissed&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="142"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_open_more_suggestions&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_open_more_suggestions&quot;>Alternative suggestions are available&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="145"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;spoken_close_more_suggestions&quot; is not translated in &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;fil&quot; (Filipino; Pilipino), &quot;bal&quot; (Baluchi), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;as&quot; (Assamese), &quot;be&quot; (Belarusian), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;gd&quot; (Scottish Gaelic), &quot;or&quot; (Odia), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;tg&quot; (Tajik), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish)"
+        errorLine1="    &lt;string name=&quot;spoken_close_more_suggestions&quot;>Alternative suggestions are dismissed&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings-talkback-descriptions.xml"
+            line="147"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;emoji_type_tab_emoji&quot; is not translated in &quot;hi&quot; (Hindi), &quot;de&quot; (German), &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;lo&quot; (Lao), &quot;pt&quot; (Portuguese), &quot;fil&quot; (Filipino; Pilipino), &quot;lt&quot; (Lithuanian), &quot;hr&quot; (Croatian), &quot;lv&quot; (Latvian), &quot;bal&quot; (Baluchi), &quot;hu&quot; (Hungarian), &quot;hy&quot; (Armenian), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;uk&quot; (Ukrainian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;ur&quot; (Urdu), &quot;mk&quot; (Macedonian), &quot;ml&quot; (Malayalam), &quot;mn&quot; (Mongolian), &quot;af&quot; (Afrikaans), &quot;in&quot; (Indonesian), &quot;mr&quot; (Marathi), &quot;uz&quot; (Uzbek), &quot;ms&quot; (Malay), &quot;el&quot; (Greek), &quot;en&quot; (English), &quot;is&quot; (Icelandic), &quot;it&quot; (Italian), &quot;am&quot; (Amharic), &quot;my&quot; (Burmese), &quot;iw&quot; (Hebrew), &quot;zh&quot; (Chinese), &quot;et&quot; (Estonian), &quot;eu&quot; (Basque), &quot;ar&quot; (Arabic), &quot;as&quot; (Assamese), &quot;vi&quot; (Vietnamese), &quot;nb&quot; (Norwegian Bokmål), &quot;ja&quot; (Japanese), &quot;ne&quot; (Nepali), &quot;az&quot; (Azerbaijani), &quot;fa&quot; (Persian), &quot;zu&quot; (Zulu), &quot;ro&quot; (Romanian), &quot;nl&quot; (Dutch), &quot;be&quot; (Belarusian), &quot;fi&quot; (Finnish), &quot;ru&quot; (Russian), &quot;bg&quot; (Bulgarian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;bs&quot; (Bosnian), &quot;ka&quot; (Georgian), &quot;si&quot; (Sinhala), &quot;sk&quot; (Slovak), &quot;sl&quot; (Slovenian), &quot;gd&quot; (Scottish Gaelic), &quot;ca&quot; (Catalan), &quot;sq&quot; (Albanian), &quot;sr&quot; (Serbian), &quot;kk&quot; (Kazakh), &quot;km&quot; (Khmer), &quot;kn&quot; (Kannada), &quot;or&quot; (Odia), &quot;sv&quot; (Swedish), &quot;ko&quot; (Korean), &quot;sw&quot; (Swahili), &quot;gl&quot; (Galician), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;ta&quot; (Tamil), &quot;gu&quot; (Gujarati), &quot;ky&quot; (Kyrgyz), &quot;cs&quot; (Czech), &quot;pa&quot; (Punjabi), &quot;te&quot; (Telugu), &quot;tg&quot; (Tajik), &quot;th&quot; (Thai), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish), &quot;tl&quot; (Tagalog), &quot;pl&quot; (Polish), &quot;da&quot; (Danish), &quot;tr&quot; (Turkish)"
+        errorLine1="    &lt;string name=&quot;emoji_type_tab_emoji&quot;>Emoji&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/superapp_media_strings.xml"
+            line="5"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;emoji_type_tab_sticker&quot; is not translated in &quot;hi&quot; (Hindi), &quot;de&quot; (German), &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;lo&quot; (Lao), &quot;pt&quot; (Portuguese), &quot;fil&quot; (Filipino; Pilipino), &quot;lt&quot; (Lithuanian), &quot;hr&quot; (Croatian), &quot;lv&quot; (Latvian), &quot;bal&quot; (Baluchi), &quot;hu&quot; (Hungarian), &quot;hy&quot; (Armenian), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;uk&quot; (Ukrainian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;ur&quot; (Urdu), &quot;mk&quot; (Macedonian), &quot;ml&quot; (Malayalam), &quot;mn&quot; (Mongolian), &quot;af&quot; (Afrikaans), &quot;in&quot; (Indonesian), &quot;mr&quot; (Marathi), &quot;uz&quot; (Uzbek), &quot;ms&quot; (Malay), &quot;el&quot; (Greek), &quot;en&quot; (English), &quot;is&quot; (Icelandic), &quot;it&quot; (Italian), &quot;am&quot; (Amharic), &quot;my&quot; (Burmese), &quot;iw&quot; (Hebrew), &quot;zh&quot; (Chinese), &quot;et&quot; (Estonian), &quot;eu&quot; (Basque), &quot;ar&quot; (Arabic), &quot;as&quot; (Assamese), &quot;vi&quot; (Vietnamese), &quot;nb&quot; (Norwegian Bokmål), &quot;ja&quot; (Japanese), &quot;ne&quot; (Nepali), &quot;az&quot; (Azerbaijani), &quot;fa&quot; (Persian), &quot;zu&quot; (Zulu), &quot;ro&quot; (Romanian), &quot;nl&quot; (Dutch), &quot;be&quot; (Belarusian), &quot;fi&quot; (Finnish), &quot;ru&quot; (Russian), &quot;bg&quot; (Bulgarian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;bs&quot; (Bosnian), &quot;ka&quot; (Georgian), &quot;si&quot; (Sinhala), &quot;sk&quot; (Slovak), &quot;sl&quot; (Slovenian), &quot;gd&quot; (Scottish Gaelic), &quot;ca&quot; (Catalan), &quot;sq&quot; (Albanian), &quot;sr&quot; (Serbian), &quot;kk&quot; (Kazakh), &quot;km&quot; (Khmer), &quot;kn&quot; (Kannada), &quot;or&quot; (Odia), &quot;sv&quot; (Swedish), &quot;ko&quot; (Korean), &quot;sw&quot; (Swahili), &quot;gl&quot; (Galician), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;ta&quot; (Tamil), &quot;gu&quot; (Gujarati), &quot;ky&quot; (Kyrgyz), &quot;cs&quot; (Czech), &quot;pa&quot; (Punjabi), &quot;te&quot; (Telugu), &quot;tg&quot; (Tajik), &quot;th&quot; (Thai), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish), &quot;tl&quot; (Tagalog), &quot;pl&quot; (Polish), &quot;da&quot; (Danish), &quot;tr&quot; (Turkish)"
+        errorLine1="    &lt;string name=&quot;emoji_type_tab_sticker&quot;>Sticker&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/superapp_media_strings.xml"
+            line="6"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="MissingTranslation"
+        message="&quot;emoji_type_tab_gif&quot; is not translated in &quot;hi&quot; (Hindi), &quot;de&quot; (German), &quot;ast&quot; (Asturian; Bable; Leonese; Asturleonese), &quot;lo&quot; (Lao), &quot;pt&quot; (Portuguese), &quot;fil&quot; (Filipino; Pilipino), &quot;lt&quot; (Lithuanian), &quot;hr&quot; (Croatian), &quot;lv&quot; (Latvian), &quot;bal&quot; (Baluchi), &quot;hu&quot; (Hungarian), &quot;hy&quot; (Armenian), &quot;dv&quot; (Divehi; Dhivehi; Maldivian), &quot;uk&quot; (Ukrainian), &quot;ota&quot; (Turkish, Ottoman (1500-1928)), &quot;ur&quot; (Urdu), &quot;mk&quot; (Macedonian), &quot;ml&quot; (Malayalam), &quot;mn&quot; (Mongolian), &quot;af&quot; (Afrikaans), &quot;in&quot; (Indonesian), &quot;mr&quot; (Marathi), &quot;uz&quot; (Uzbek), &quot;ms&quot; (Malay), &quot;el&quot; (Greek), &quot;en&quot; (English), &quot;is&quot; (Icelandic), &quot;it&quot; (Italian), &quot;am&quot; (Amharic), &quot;my&quot; (Burmese), &quot;iw&quot; (Hebrew), &quot;zh&quot; (Chinese), &quot;et&quot; (Estonian), &quot;eu&quot; (Basque), &quot;ar&quot; (Arabic), &quot;as&quot; (Assamese), &quot;vi&quot; (Vietnamese), &quot;nb&quot; (Norwegian Bokmål), &quot;ja&quot; (Japanese), &quot;ne&quot; (Nepali), &quot;az&quot; (Azerbaijani), &quot;fa&quot; (Persian), &quot;zu&quot; (Zulu), &quot;ro&quot; (Romanian), &quot;nl&quot; (Dutch), &quot;be&quot; (Belarusian), &quot;fi&quot; (Finnish), &quot;ru&quot; (Russian), &quot;bg&quot; (Bulgarian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;kab&quot; (Kabyle), &quot;sc&quot; (Sardinian), &quot;bs&quot; (Bosnian), &quot;ka&quot; (Georgian), &quot;si&quot; (Sinhala), &quot;sk&quot; (Slovak), &quot;sl&quot; (Slovenian), &quot;gd&quot; (Scottish Gaelic), &quot;ca&quot; (Catalan), &quot;sq&quot; (Albanian), &quot;sr&quot; (Serbian), &quot;kk&quot; (Kazakh), &quot;km&quot; (Khmer), &quot;kn&quot; (Kannada), &quot;or&quot; (Odia), &quot;sv&quot; (Swedish), &quot;ko&quot; (Korean), &quot;sw&quot; (Swahili), &quot;gl&quot; (Galician), &quot;kw&quot; (Cornish), &quot;jpr&quot; (Judeo-Persian), &quot;ta&quot; (Tamil), &quot;gu&quot; (Gujarati), &quot;ky&quot; (Kyrgyz), &quot;cs&quot; (Czech), &quot;pa&quot; (Punjabi), &quot;te&quot; (Telugu), &quot;tg&quot; (Tajik), &quot;th&quot; (Thai), &quot;cy&quot; (Welsh), &quot;lb&quot; (Luxembourgish), &quot;tl&quot; (Tagalog), &quot;pl&quot; (Polish), &quot;da&quot; (Danish), &quot;tr&quot; (Turkish)"
+        errorLine1="    &lt;string name=&quot;emoji_type_tab_gif&quot;>GIF&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/superapp_media_strings.xml"
+            line="7"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="&quot;Pagina&quot; is a common misspelling; did you mean &quot;Página&quot;?"
+        errorLine1="    &lt;string name=&quot;page_up&quot; tools:keep=&quot;@string/page_up&quot;>Pagina de arriba&lt;/string>"
+        errorLine2="                                                        ~~~~~~">
+        <location
+            file="src/main/res/values-es-rUS/strings.xml"
+            line="328"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="&quot;yada&quot; is a common misspelling; did you mean &quot;ya da&quot;?"
+        errorLine1="    &lt;string name=&quot;backup_restore_message&quot;>Kaydet yada dosyadan yükle. Uyarı: geri yükleme mevcut verilerin üzerine yazacaktır&lt;/string>"
+        errorLine2="                                                 ~~~~">
+        <location
+            file="src/main/res/values-tr/strings.xml"
+            line="345"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Repeated word &quot;dados&quot; in message: possible typo"
+        errorLine1="    &lt;string name=&quot;gesture_data_reminder_message&quot;>Olá boas!\n­·Usou a recolha de dados dados de gestos anteriormente, mas não adicionou dados desde então. Quer contribuir novamente?&lt;/string>"
+        errorLine2="                                                                                ~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rPT/strings.xml"
+            line="481"
+            column="81"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;popup_keys_language&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;nb&quot; (Norwegian Bokmål) here"
+        errorLine1="    &lt;string name=&quot;popup_keys_language&quot; tools:keep=&quot;@string/popup_keys_language&quot;>Språk&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-nb/strings.xml"
+            line="215"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;cut&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;eu&quot; (Basque) here"
+        errorLine1="    &lt;string name=&quot;cut&quot; tools:keep=&quot;@string/cut&quot;>Moztu&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-eu/strings.xml"
+            line="216"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;cut&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;uk&quot; (Ukrainian) here"
+        errorLine1="    &lt;string name=&quot;cut&quot; tools:keep=&quot;@string/cut&quot;>Вирізати&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-uk/strings.xml"
+            line="228"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;cut&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;bn&quot; (Bangla) here"
+        errorLine1="    &lt;string name=&quot;cut&quot; tools:keep=&quot;@string/cut&quot;>কর্তন&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-bn/strings.xml"
+            line="289"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;cut&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;pt&quot; (Portuguese) here"
+        errorLine1="    &lt;string name=&quot;cut&quot; tools:keep=&quot;@string/cut&quot;>Cortar&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rBR/strings.xml"
+            line="297"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;cut&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;ar&quot; (Arabic) here"
+        errorLine1="    &lt;string name=&quot;cut&quot; tools:keep=&quot;@string/cut&quot;>قصّ&lt;/string>"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/res/values-ar/strings.xml"
+            line="299"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="Untranslatable"
+        message="The resource string &quot;label_language_switch_key&quot; has been marked as translatable=&quot;false&quot; elsewhere (usually in the `values` folder), but is translated to &quot;zh&quot; (Chinese) here"
+        errorLine1="    &lt;string name=&quot;label_language_switch_key&quot; tools:keep=&quot;@string/label_language_switch_key&quot;>语言切换&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-zh-rCN/strings.xml"
+            line="354"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;clips&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;clipboard_import_replace_warning&quot;>This replaces all %d clips currently stored. Images are kept; text clips and pins are rewritten from the exported files.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="258"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;clips&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;clipboard_export_success&quot;>Exported %d clips&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="262"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;clips&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;clipboard_import_success&quot;>Imported %d clips&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="263"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;words&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;enhance_bar_size&quot;>%1$d words · ~%2$d tokens&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="428"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;words&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;enhance_bar_size_parts&quot;>%1$d words · ~%2$d tokens · %3$d requests&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="429"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;models&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;ai_catalog_updated&quot;>Updated %1$s · %2$d models&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1527"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;stickers&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;mediaboards_sticker_count&quot;>%1$d stickers&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1672"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `gesture_data_first_enable_dialog`; found both 2 here and 3 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;gesture_data_first_enable_dialog&quot;>Bem-vindo à recolha de dados em segundo plano!&amp;lt;br&amp;gt; Pretende adicionar o botão&amp;lt;i&amp;gt;%1$s&amp;lt;/i&amp;gt; à barra de ferramentas? Pode usá-la para controlar a recolha de dados. Saiba mais utilizando o botão &amp;lt;i&amp;gt;%2$s&amp;lt;/i&amp;gt;.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-pt-rPT/strings.xml"
+            line="533"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1501"
+            column="5"
+            message="Conflicting number of arguments (3) here"/>
+    </issue>
+
+    <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `gesture_data_first_enable_dialog`; found both 2 here and 3 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;gesture_data_first_enable_dialog&quot;>Üdvözöljük a háttérben történő adatgyűjtésben!&amp;lt;br&amp;gt; Szeretné hozzáadni a(z) &amp;lt;i&amp;gt;%1$s&amp;lt;/i&amp;gt; gombot az eszköztárhoz? Ezzel szabályozhatja az adatgyűjtést, amiről bővebben a(z) &amp;lt;i&amp;gt;%2$s&amp;lt;/i&amp;gt; gomb használatával olvashat.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-hu/strings.xml"
+            line="534"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1501"
+            column="5"
+            message="Conflicting number of arguments (3) here"/>
+    </issue>
+
+    <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `gesture_data_first_enable_dialog`; found both 2 here and 3 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;gesture_data_first_enable_dialog&quot;>নেপথ্য তথ্য সংগ্রহে স্বাগতম!&amp;lt;br&amp;gt; আপনি কি টুলবারে &amp;lt;i&amp;gt;%1$s&amp;lt;/i&amp;gt; বোতামটি যোগ করতে চান? এটি তথ্য সংগ্রহ নিয়ন্ত্রণ করতে ব্যবহার করা যাবে, &amp;lt;i&amp;gt;%2$s&amp;lt;/i&amp;gt; বোতাম ব্যবহার করে আরও পড়ুন।&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-bn/strings.xml"
+            line="535"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1501"
+            column="5"
+            message="Conflicting number of arguments (3) here"/>
+    </issue>
+
+    <issue
+        id="StringFormatCount"
+        message="Inconsistent number of arguments in formatting string `gesture_data_first_enable_dialog`; found both 2 here and 3 in values/strings.xml"
+        errorLine1="    &lt;string name=&quot;gesture_data_first_enable_dialog&quot;>Добре дошли в събирането на фонови данни!&amp;lt;br&amp;gt; Искате ли да добавите клавиша &amp;lt;i&amp;gt;%1$s&amp;lt;/i&amp;gt; към лентата с инструменти? Можете да го използвате, за да контролирате събирането на данни, прочетете повече за него, като използвате бутона &amp;lt;i&amp;gt;%2$s&amp;lt;/i&amp;gt;.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values-bg/strings.xml"
+            line="571"
+            column="5"/>
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1501"
+            column="5"
+            message="Conflicting number of arguments (3) here"/>
+    </issue>
+
+    <issue
+        id="UnusedTranslation"
+        message="The language `in (Indonesian)` is present in this project, but not declared in the `localeConfig` resource"
+        errorLine1="            android:localeConfig=&quot;@xml/locales_config&quot;"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="26"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UnusedTranslation"
+        message="The language `iw (Hebrew)` is present in this project, but not declared in the `localeConfig` resource"
+        errorLine1="            android:localeConfig=&quot;@xml/locales_config&quot;"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="26"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UnsafeDynamicallyLoadedCode"
+        message="Dynamically loading code using `load` is risky, please use `loadLibrary` instead when possible"
+        errorLine1="                    System.load(userSuppliedLibrary.getAbsolutePath());"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/JniUtils.java"
+            line="78"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        val listeningThroughHeadphones = if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.M) {"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/accessibility/AccessibilityUtils.kt"
+            line="76"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/spellcheck/AndroidWordLevelSpellCheckerSession.java"
+            line="144"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/ClipboardManagerCompat.java"
+            line="26"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/ClipboardManagerCompat.java"
+            line="35"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/ConfigurationCompat.kt"
+            line="8"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/DeviceProtectedUtils.java"
+            line="23"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) return context;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/DeviceProtectedUtils.java"
+            line="40"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (editorInfo == null || Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.N) {"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/EditorInfoCompatUtils.kt"
+            line="49"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/InputAttributes.java"
+            line="141"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1)"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/IsLockedCompat.kt"
+            line="12"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/compat/IsLockedCompat.kt"
+            line="20"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) it.languageTag == SubtypeLocaleUtils.NO_LANGUAGE"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/LanguageScreen.kt"
+            line="155"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/LatinIME.java"
+            line="600"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/LatinIME.java"
+            line="2416"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/LatinIME.java"
+            line="2438"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="    private val time = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/Log.kt"
+            line="90"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt;= Build.VERSION_CODES.LOLLIPOP_MR1) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/permissions/PermissionsUtil.java"
+            line="23"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="            if (DebugFlags.DEBUG_ENABLED &amp;&amp; Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &amp;&amp; locale().toLanguageTag() == &quot;und&quot;) {"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/settings/SettingsSubtype.kt"
+            line="100"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/gesturedata/Share.kt"
+            line="156"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 24"
+        errorLine1="@RequiresApi(Build.VERSION_CODES.N)"
+        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/gesturedata/Share.kt"
+            line="163"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/SpannableStringUtils.java"
+            line="114"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/SubtypeUtils.kt"
+            line="23"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/SubtypeUtils.kt"
+            line="59"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/SubtypeUtilsAdditional.kt"
+            line="44"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 26"
+        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.M) return"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/SupportedEmojis.kt"
+            line="27"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/internal/keyboard_parser/floris/Unicode.kt"
+            line="16"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `drawable`.">
+        <location
+            file="src/main/res/drawable-v26"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
+        <location
+            file="src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `AccessibilityUtils` which has field `mContext` pointing to `Context`); this is a memory leak"
+        errorLine1="        val instance = AccessibilityUtils()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/accessibility/AccessibilityUtils.kt"
+            line="199"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `GrammarPopup` which has field `window` pointing to `View`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/helium314/keyboard/latin/GrammarPopup.kt"
+            line="30"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private var window: View? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/GrammarPopup.kt"
+            line="43"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `RichInputMethodManager` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="        private val instance = RichInputMethodManager()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/RichInputMethodManager.kt"
+            line="226"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="    private var currentIndex by mutableStateOf(0)"
+        errorLine2="                                ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/InputMethodPicker.kt"
+            line="46"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="TypographyEllipsis"
+        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
+        errorLine1="    &lt;string name=&quot;mediaboards_emoji_lists_loading&quot;>Loading the emoji lists...&lt;/string>"
+        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="1637"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
+        message="Custom view `ClipboardSuggestionChip` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="class ClipboardSuggestionChip("
+        errorLine2="      ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/ClipboardSuggestionChip.kt"
+            line="47"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
+        message="Custom view `GrammarPopupView` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="private class GrammarPopupView("
+        errorLine2="              ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/GrammarPopup.kt"
+            line="133"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
+        message="Custom view `InputMethodPickerView` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="class InputMethodPickerView(private val latinIme: LatinIME) : KitImeComposeView(latinIme) {"
+        errorLine2="      ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/InputMethodPicker.kt"
+            line="41"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        context.prefs().edit().putString(Settings.PREF_AI_PRICING_PREFIX + p.id,"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/AiRouter.kt"
+            line="223"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().putString(slot, &quot;&quot;).remove(slot).commit()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/AiRouter.kt"
+            line="297"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    override fun write(value: String) { prefs.edit().putString(KEY, value).apply() }"
+        errorLine2="                                        ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/AutocompleteScreen.kt"
+            line="97"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    override fun write(value: String?) { prefs.edit().apply { if (value == null) remove(KEY) else putString(KEY, value) }.apply() }"
+        errorLine2="                                         ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/autocomplete/AutocompleteStore.kt"
+            line="70"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                val b = runCatching { context.contentResolver.call(Uri.parse(&quot;content://$a&quot;), AutocompleteContract.METHOD, null, null) }.getOrNull() ?: continue"
+        errorLine2="                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/autocomplete/AutocompleteSync.kt"
+            line="33"
+            column="68"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="                    prefs.edit().putBoolean(ClipboardHtml.PREF_KEEP_HTML, on).apply()"
+        errorLine2="                    ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/clipboard/ClipboardHistoryView.kt"
+            line="261"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    val stream = if (url.startsWith(&quot;content://&quot;)) ctx.contentResolver.openInputStream(Uri.parse(url))"
+        errorLine2="                                                                                       ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/EmojiInfoScreen.kt"
+            line="265"
+            column="88"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension property `View.isVisible` instead?"
+        errorLine1="    val isShowingPopupKeyboard get() = panel != null &amp;&amp; popupKeysKeyboardView.visibility == View.VISIBLE"
+        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiKeyGrid.kt"
+            line="88"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Context.withStyledAttributes` instead?"
+        errorLine1="        val emojiPalettesViewAttr = context.obtainStyledAttributes(attrs, R.styleable.EmojiPalettesView, defStyle, R.style.EmojiPalettesView)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiPalettesView.kt"
+            line="156"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension property `View.isVisible` instead?"
+        errorLine1="        if (visibility == VISIBLE &amp;&amp; emojiCategory.isInRecentTab) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/emoji/EmojiPalettesView.kt"
+            line="319"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension property `View.isVisible` instead?"
+        errorLine1="    override fun consumesKeys() = visibility == VISIBLE &amp;&amp; keys.consumesKeys"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/EnhanceBarView.kt"
+            line="482"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        p.edit().putString(HandwriteSettings.PREF_ACTIVE_LANGUAGE, next).apply()"
+        errorLine2="        ~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/handwrite/HandwriteView.kt"
+            line="97"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Int.toDrawable` instead?"
+        errorLine1="    val drawable = ColorDrawable(Color.WHITE)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/ImeColorStates.kt"
+            line="23"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/ImeColorStates.kt"
+            line="29"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.get` instead?"
+        errorLine1="    return pixel.getPixel(0, 0).also { pixel.recycle() }"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/ImeColorStates.kt"
+            line="32"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            &quot;grammar-engine&quot; -> { ime.prefs().edit().putString(helium314.keyboard.latin.settings.Settings.PREF_GRAMMAR_MODE, arg)"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/debug/KeyboardDebugReceiver.kt"
+            line="116"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.optString(&quot;fallback_url&quot;)))"
+        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/utils/KeyboardUpdate.kt"
+            line="45"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            Switch(checked = on, onCheckedChange = { on = it; prefs.edit().putBoolean(Keylogger.PREF_ENABLED, it).apply() })"
+        errorLine2="                                                              ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/settings/screens/KeyloggerScreen.kt"
+            line="61"
+            column="63"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    fun remember(panel: Panel): Boolean = prefs.edit().putString(KEY, panel.name).commit()"
+        errorLine2="                                          ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/keyboard/LastPanelMemory.kt"
+            line="21"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Context.withStyledAttributes` instead?"
+        errorLine1="        val keys = context.obtainStyledAttributes(null, R.styleable.KeyboardView, R.attr.popupKeysKeyboardViewStyle, R.style.KeyboardView)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/MoreSuggestionsView.kt"
+            line="123"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="                    c.save()"
+        errorLine2="                    ~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/MoreSuggestionsView.kt"
+            line="178"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withTranslation` instead?"
+        errorLine1="        canvas.save()"
+        errorLine2="        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/MoreSuggestionsView.kt"
+            line="201"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Context.withStyledAttributes` instead?"
+        errorLine1="            val divider = context.obtainStyledAttributes(attrs, intArrayOf(android.R.attr.src), defStyle, R.style.SuggestionStripView)"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripLayout.kt"
+            line="297"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image"
+        errorLine1="        &lt;ImageView"
+        errorLine2="         ~~~~~~~~~">
+        <location
+            file="src/main/res/layout/main_keyboard_frame.xml"
+            line="135"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image"
+        errorLine1="        &lt;ImageView"
+        errorLine2="         ~~~~~~~~~">
+        <location
+            file="src/main/res/layout/main_keyboard_frame.xml"
+            line="151"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image"
+        errorLine1="        &lt;ImageView"
+        errorLine2="         ~~~~~~~~~">
+        <location
+            file="src/main/res/layout/main_keyboard_frame.xml"
+            line="157"
+            column="10"/>
+    </issue>
+
+</issues>

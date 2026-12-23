@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(&quot;server_url&quot;, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/ops/dagu/DaguPrefs.kt"
+            line="39"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(&quot;bearer_token&quot;, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/ops/dagu/DaguPrefs.kt"
+            line="43"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) { sp.edit().putString(&quot;user_label&quot;, value).apply() }"
+        errorLine2="                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/ops/dagu/DaguPrefs.kt"
+            line="47"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    fun clear() { sp.edit().clear().apply() }"
+        errorLine2="                  ~~~~~~~~~">
+        <location
+            file="src/main/java/com/diegonmarcos/superapp/ops/dagu/DaguPrefs.kt"
+            line="51"
+            column="19"/>
+    </issue>
+
+</issues>
