@@ -51,11 +51,24 @@ export function applyTree(categoriesData: CategoryData[], tree: ChatTree | null,
         return {rest: categoriesData};
     }
     const items: FlattenedItem[] = buildTreeRows(tree, channels, collapsed).map((r) => (r.kind === 'folder' ? {
-        type: 'folder', nodeId: r.nodeId, label: r.label, depth: r.depth, indent: r.indent, breadcrumb: r.breadcrumb,
-        collapsed: r.collapsed, unread: r.unread, mentions: r.mentions, count: r.count,
+        type: 'folder',
+        nodeId: r.nodeId,
+        label: r.label,
+        depth: r.depth,
+        indent: r.indent,
+        breadcrumb: r.breadcrumb,
+        collapsed: r.collapsed,
+        unread: r.unread,
+        mentions: r.mentions,
+        count: r.count,
     } : {
-        type: 'channel', categoryId: r.channel.categoryId, categoryType: r.channel.categoryType, channelId: r.channelId, channel: r.channel.model,
-        depth: r.depth, indent: r.indent,
+        type: 'channel',
+        categoryId: r.channel.categoryId,
+        categoryType: r.channel.categoryType,
+        channelId: r.channelId,
+        channel: r.channel.model,
+        depth: r.depth,
+        indent: r.indent,
     }));
     return {rest, tree: {index, items}};
 }

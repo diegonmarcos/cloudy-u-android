@@ -40,7 +40,19 @@ describe('c3_tree sidebar', () => {
         expect(rest.map((c) => c.category.displayName)).toEqual(['Favorites', 'Mine', 'Direct Messages']);
         expect(tree?.index).toBe(1);
         const items = flattenCategories(rest, false, tree);
-        const kinds = items.map((i) => (i.type === 'folder' ? `F:${i.nodeId}:${i.depth}` : i.type === 'channel' ? `C:${i.channel.name}:${i.depth || 0}` : i.type === 'header' ? `H:${i.category.displayName}` : i.type));
+        const kindOf = (i: typeof items[number]) => {
+            if (i.type === 'folder') {
+                return `F:${i.nodeId}:${i.depth}`;
+            }
+            if (i.type === 'channel') {
+                return `C:${i.channel.name}:${i.depth || 0}`;
+            }
+            if (i.type === 'header') {
+                return `H:${i.category.displayName}`;
+            }
+            return i.type;
+        };
+        const kinds = items.map(kindOf);
         expect(kinds).toEqual([
             'H:Favorites', 'C:my-fav:0',
             'F:agents:0', 'C:agent-claude-group:1', 'C:u1__u2:1',

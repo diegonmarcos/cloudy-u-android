@@ -6,11 +6,11 @@
 // roll-up, collapsed folders, and a seven-level tree with its breadcrumb (unlimited nesting is a test, not a claim).
 
 import bundledJson from './chat_tree.json';
-import fixture from './tree_fixture.json';
 import {
     buildTreeRows, parseCollapsed, parseTree, placeDm, placeSlug, toggledCollapsed, treeCategories, treeDisplay, treeFromPreferences,
     PREF_TREE, UNFILED_NODE_ID, type ChatTree, type TreeChannel, type TreeRow,
 } from './tree';
+import fixture from './tree_fixture.json';
 
 type FxChannel = {name: string; label: string; unread: boolean; mentions: number; dm_username?: string};
 
@@ -22,8 +22,16 @@ const asChannels = (list: FxChannel[]): Array<TreeChannel<string>> => list.map((
 }));
 
 const shape = (rows: Array<TreeRow<string>>) => rows.map((r) => (r.kind === 'folder' ? {
-    kind: r.kind, node: r.nodeId, label: r.label, depth: r.depth, indent: r.indent, breadcrumb: r.breadcrumb, collapsed: r.collapsed,
-    unread: r.unread, mentions: r.mentions, count: r.count,
+    kind: r.kind,
+    node: r.nodeId,
+    label: r.label,
+    depth: r.depth,
+    indent: r.indent,
+    breadcrumb: r.breadcrumb,
+    collapsed: r.collapsed,
+    unread: r.unread,
+    mentions: r.mentions,
+    count: r.count,
 } : {kind: r.kind, node: r.nodeId, name: r.name, depth: r.depth, indent: r.indent}));
 
 describe('c3_tree: the tree rules equal the shared fixture', () => {

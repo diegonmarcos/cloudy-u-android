@@ -283,8 +283,18 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
         }
         const lab = [...labels, n.label];
         const isCollapsed = collapsed.has(n.id);
-        out.push({kind: 'folder', nodeId: n.id, label: n.label, depth, indent: Math.min(depth, budget), breadcrumb: depth > budget ? lab.slice(budget).join(' / ') : '',
-            collapsed: isCollapsed, unread: s.unread, mentions: s.mentions, count: s.count});
+        out.push({
+            kind: 'folder',
+            nodeId: n.id,
+            label: n.label,
+            depth,
+            indent: Math.min(depth, budget),
+            breadcrumb: depth > budget ? lab.slice(budget).join(' / ') : '',
+            collapsed: isCollapsed,
+            unread: s.unread,
+            mentions: s.mentions,
+            count: s.count,
+        });
         if (isCollapsed) {
             return;
         }
@@ -301,8 +311,18 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
     const lost = at.get(UNFILED_NODE_ID) || [];
     if (lost.length) {
         const isCollapsed = collapsed.has(UNFILED_NODE_ID);
-        out.push({kind: 'folder', nodeId: UNFILED_NODE_ID, label: tree.unfiled?.label || 'UNFILED', depth: 0, indent: 0, breadcrumb: '', collapsed: isCollapsed,
-            unread: lost.some((c) => c.unread), mentions: lost.reduce((sum, c) => sum + (c.mentions || 0), 0), count: lost.length});
+        out.push({
+            kind: 'folder',
+            nodeId: UNFILED_NODE_ID,
+            label: tree.unfiled?.label || 'UNFILED',
+            depth: 0,
+            indent: 0,
+            breadcrumb: '',
+            collapsed: isCollapsed,
+            unread: lost.some((c) => c.unread),
+            mentions: lost.reduce((sum, c) => sum + (c.mentions || 0), 0),
+            count: lost.length,
+        });
         if (!isCollapsed) {
             for (const c of [...lost].sort(byLabel)) {
                 out.push({kind: 'channel', nodeId: UNFILED_NODE_ID, name: c.name, depth: 1, indent: 1, channelId: c.id, channel: c.channel});

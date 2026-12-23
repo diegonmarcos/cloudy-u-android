@@ -5,9 +5,6 @@ import {of as of$, combineLatest, type Observable} from 'rxjs';
 import {switchMap, map, distinctUntilChanged} from 'rxjs/operators';
 
 import {observeHiddenChannelIds, withoutHidden} from '@c3_groups/hidden';
-import {BUNDLED_TREE} from '@c3_tree/bundled';
-import {applyTree} from '@c3_tree/sidebar';
-import {parseCollapsed, treeFromPreferences, PREF_CATEGORY, PREF_COLLAPSED, type ChatTree} from '@c3_tree/tree';
 import {Preferences} from '@constants';
 import {CHANNELS_CATEGORY, DMS_CATEGORY, MANAGED_LOCAL_CATEGORY_PREFIX, UNREADS_CATEGORY} from '@constants/categories';
 import {getSidebarPreferenceAsBool} from '@helpers/api/preference';
@@ -25,6 +22,10 @@ import {
     getUnreadIds,
     sortChannels,
 } from '@utils/categories';
+
+import {BUNDLED_TREE} from '../../../../../../products/c3_tree/bundled';
+import {applyTree} from '../../../../../../products/c3_tree/sidebar';
+import {parseCollapsed, treeFromPreferences, PREF_CATEGORY, PREF_COLLAPSED, type ChatTree} from '../../../../../../products/c3_tree/tree';
 
 import {flattenCategories, type CategoryData, type FlattenedItem} from './flatten_categories';
 

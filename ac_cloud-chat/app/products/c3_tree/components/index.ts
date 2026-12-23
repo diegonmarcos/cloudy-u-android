@@ -9,7 +9,7 @@ import {observeCurrentUserId} from '@queries/servers/system';
 
 import {parseCollapsed, PREF_CATEGORY, PREF_COLLAPSED} from '../tree';
 
-import TreeFolder from './tree_folder';
+import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from './tree_folder';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
 
@@ -20,5 +20,5 @@ const enhanced = withObservables([], ({database}: WithDatabaseArgs) => ({
     ),
 }));
 
-export {FOLDER_ROW_HEIGHT, INDENT_PX} from './tree_folder';
+export {FOLDER_ROW_HEIGHT, INDENT_PX};
 export default withDatabase(enhanced(TreeFolder));

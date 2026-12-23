@@ -6,7 +6,6 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, View, type LayoutChangeEvent} from 'react-native';
 
 import {fetchDirectChannelsInfo, switchToChannelById} from '@actions/remote/channel';
-import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from '@c3_tree/components';
 import ChannelItem from '@components/channel_item';
 import {ROW_HEIGHT as CHANNEL_ROW_HEIGHT} from '@components/channel_item/channel_item';
 import FormattedText from '@components/formatted_text';
@@ -22,6 +21,8 @@ import {isDMorGM} from '@utils/channel';
 import {logDebug} from '@utils/log';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
+
+import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from '../../../../../products/c3_tree/components';
 
 import Empty from './empty_unreads';
 import LoadCategoriesError from './error';
