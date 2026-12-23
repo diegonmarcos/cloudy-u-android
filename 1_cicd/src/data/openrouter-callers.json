@@ -531,6 +531,12 @@
    "switch": "A5 Drive done (gateway first); the public list stays as the fallback (public data)"
   },
   {
+   "path": "ac_cloud-drive/app/src/main/res/xml/network_security_config.xml",
+   "class": "mention",
+   "app": "Cloud Drive",
+   "transport": "comment (https host)"
+  },
+  {
    "path": "ac_cloud-mail/build.json",
    "class": "direct",
    "app": "Cloud Mail (through Cloud Keyboard ITextTools)",
@@ -633,6 +639,12 @@
   },
   {
    "path": "ac_cloud-superintel/app/src/test/java/com/diegonmarcos/cloudsuperintel/ModelTabsTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/test/java/com/diegonmarcos/cloudsuperintel/OpenRouterModelsTest.kt",
    "class": "reference",
    "app": "ac_cloud-superintel",
    "transport": "tests, docs, CI, generators or settings: no runtime call"
