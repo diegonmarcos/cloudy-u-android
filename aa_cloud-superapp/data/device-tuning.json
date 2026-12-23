@@ -51,7 +51,8 @@
         "dumpsys deviceidle whitelist +com.diegonmarcos.cloudstore"
       ],
       "verify": {
-        "cmd": "dumpsys deviceidle whitelist | grep -c -E \"cld.termux|com.diegonmarcos.(superapp|cloudstore)\"",
+        "cmd": "dumpsys deviceidle whitelist",
+        "match": "cld.termux|com.diegonmarcos.(superapp|cloudstore)",
         "expect": "4"
       }
     },
@@ -64,7 +65,8 @@
         "am set-standby-bucket cld.termux.nix active"
       ],
       "verify": {
-        "cmd": "b=$(am get-standby-bucket cld.termux); [ \"$b\" -le 10 ] && echo ok",
+        "cmd": "am get-standby-bucket cld.termux",
+        "match": "^([0-9]|10)$",
         "expect": "ok"
       }
     },
@@ -76,7 +78,8 @@
         "appops set com.diegonmarcos.cloudlib.netwg ACTIVATE_VPN allow"
       ],
       "verify": {
-        "cmd": "appops get com.diegonmarcos.cloudlib.netwg ACTIVATE_VPN | grep -q allow && echo ok",
+        "cmd": "appops get com.diegonmarcos.cloudlib.netwg ACTIVATE_VPN",
+        "match": "allow",
         "expect": "ok"
       }
     },

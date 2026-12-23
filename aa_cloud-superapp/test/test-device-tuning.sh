@@ -71,6 +71,13 @@ else
   bad "T1 device-tuning.json is invalid or an entry is missing id/title/why/apply[]/verify{cmd,expect}"
 fi
 
+# T1b the shell broker refuses shell syntax: a command using it is never run on the phone and the entry can never turn APPLIED
+if jq -e 'all(.entries[]; all((.apply + [.verify.cmd])[]; test("[|;&<>`$()]") | not))' "$DATA" >/dev/null 2>&1; then
+  ok "T1b no tuning command uses shell syntax"
+else
+  bad "T1b a tuning command uses shell syntax the broker refuses (judge the output with verify.match instead)"
+fi
+
 # T2
 mon=$(jq -r '.entries[] | select(.apply|index("settings put global settings_enable_monitor_phantom_procs false")) | select(.verify.cmd=="settings get global settings_enable_monitor_phantom_procs" and .verify.expect=="false") | .id' "$DATA" 2>/dev/null)
 cap=$(jq -r '.entries[] | select(.apply|index("device_config put activity_manager max_phantom_processes 2147483647")) | select(.apply|index("device_config set_sync_disabled_for_tests persistent")) | select(.verify.cmd=="device_config get activity_manager max_phantom_processes" and .verify.expect=="2147483647") | .id' "$DATA" 2>/dev/null)

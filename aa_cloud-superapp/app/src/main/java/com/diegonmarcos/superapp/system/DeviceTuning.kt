@@ -15,10 +15,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * (signal 9)]"; memory is not the cause).
  *
  * Fully data-driven: every entry is {id, title, why, apply[], verify{cmd,
- * expect}} in BuildConfig.DEVICE_TUNING_B64 (baked by app/build.gradle). No
+ * match?, expect}} in BuildConfig.DEVICE_TUNING_B64 (baked by app/build.gradle). No
  * command string lives here. For each entry the engine runs `verify.cmd`
  * through the caller's shell; when the trimmed output already equals `expect`
- * the entry is APPLIED and nothing is written. Otherwise `apply[]` runs in
+ * the entry is APPLIED and nothing is written. With `match` (a regex) the
+ * output is judged line by line here ([observed]), because the shell broker
+ * refuses pipes and every other shell syntax. Otherwise `apply[]` runs in
  * order and `verify` runs again: APPLIED when it now matches, FAILED (with the
  * truncated output) when not, PENDING when the shell answered nothing at all
  * (no channel yet). States are remembered per entry with a timestamp so the
@@ -36,7 +38,7 @@ object DeviceTuning {
     enum class State { APPLIED, PENDING, FAILED }
 
     class Entry(val id: String, val title: String, val why: String,
-                val apply: List<String>, val verifyCmd: String, val expect: String)
+                val apply: List<String>, val verifyCmd: String, val expect: String, val match: String = "")
 
     class Record(val id: String, val state: State?, val detail: String, val at: Long)
 
@@ -58,7 +60,7 @@ object DeviceTuning {
             val apply = o.optJSONArray("apply") ?: JSONArray()
             out.add(Entry(id, o.optString("title", id), o.optString("why"),
                 (0 until apply.length()).map { apply.optString(it) }.filter { it.isNotBlank() },
-                verify.optString("cmd"), verify.optString("expect")))
+                verify.optString("cmd"), verify.optString("expect"), verify.optString("match")))
         }
         return out
     }
@@ -71,12 +73,12 @@ object DeviceTuning {
         if (!running.compareAndSet(false, true)) return false
         try {
             for (e in entries()) {
-                val first = exec("${e.verifyCmd} 2>&1")
+                val first = exec("${e.verifyCmd} 2>&1")?.let { observed(it, e) }
                 if (first == null) { record(ctx, e.id, State.PENDING, "no shell channel"); continue }
-                if (first.trim() == e.expect) { record(ctx, e.id, State.APPLIED, first.trim()); continue }
+                if (first == e.expect) { record(ctx, e.id, State.APPLIED, first); continue }
                 val log = StringBuilder()
                 for (cmd in e.apply) log.append(exec("$cmd 2>&1")?.trim().orEmpty()).append(' ')
-                val again = exec("${e.verifyCmd} 2>&1")?.trim()
+                val again = exec("${e.verifyCmd} 2>&1")?.let { observed(it, e) }
                 if (again == e.expect) record(ctx, e.id, State.APPLIED, again)
                 else record(ctx, e.id, State.FAILED, "got '${again ?: "no output"}' want '${e.expect}' — ${log.toString().trim()}")
             }
@@ -84,6 +86,18 @@ object DeviceTuning {
             running.set(false)
         }
         return true
+    }
+
+    /**
+     * What [output] says, in the terms of `expect`: the trimmed output, or with `match` the number of matching lines
+     * (`expect` "ok" = at least one; no match then keeps the output, so the failure shows what the device answered).
+     */
+    fun observed(output: String, e: Entry): String {
+        val text = output.trim()
+        if (e.match.isEmpty()) return text
+        val rx = Regex(e.match)
+        val n = text.lines().count { rx.containsMatchIn(it.trim()) }
+        return if (e.expect != "ok") n.toString() else if (n > 0) "ok" else text
     }
 
     /** Remembered state per declared entry, in declaration order. */
