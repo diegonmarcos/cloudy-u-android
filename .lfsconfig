@@ -1,0 +1,5 @@
+# #2261 the vendored element-x tree under ac_cloud-matrix committed its LFS pointers but their objects were never uploaded
+# to this repository (all 3797 answer 404), so any checkout with git-lfs failed to smudge (ops_git-sync on oci-apps).
+# Excluded paths keep the pointer file. Remove this once the objects are uploaded.
+[lfs]
+	fetchexclude = ac_cloud-matrix/**
