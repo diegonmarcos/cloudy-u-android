@@ -64,6 +64,7 @@
  "health-core-rs": 0,
  "json-canvas": 1,
  "json-viewer": 2,
+ "keyboard": 188,
  "light": 5,
  "local-serve": 4,
  "location-client": 1,
@@ -108,5 +109,6 @@
  "watchdog": 1,
  "web-core": 8,
  "wifi": 27,
+ "writer-ui": 32,
  "wysiwyg": 1
 }
