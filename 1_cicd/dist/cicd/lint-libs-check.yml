@@ -52,8 +52,23 @@ jobs:
         uses: ./.github/actions/android-compile-env
         with:
           app: ${{ steps.root.outputs.app }}
+      # the batch's lint results, kept between runs and keyed on the lib sources: only lib lint writes this, and only when they changed
+      - name: Restore the lib lint build cache
+        id: lintcache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/lint-libs-build-cache
+          key: lint-libs-bc-${{ matrix.batch }}-${{ hashFiles('ab_cloud-libs-shared/libs/**', '1_cicd/src/gradle/lint-android.*') }}
+          restore-keys: lint-libs-bc-${{ matrix.batch }}-
       - name: lintDebug of the batch's libs against their baselines
         env:
+          LINT_LIBS_BUILD_CACHE: /home/runner/lint-libs-build-cache
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-libs.sh "${{ matrix.batch }}"
+      - name: Save the lib lint build cache
+        if: always() && steps.lintcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/lint-libs-build-cache
+          key: lint-libs-bc-${{ matrix.batch }}-${{ hashFiles('ab_cloud-libs-shared/libs/**', '1_cicd/src/gradle/lint-android.*') }}

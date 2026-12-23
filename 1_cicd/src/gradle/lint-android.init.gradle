@@ -68,3 +68,12 @@ allprojects { p ->
         }
     }
 }
+
+// the lib lint's OWN build cache (lint-libs-check.yml), outside the Gradle home: unchanged libs answer from it, and no Gradle home
+// cache is written by a lint job
+settingsEvaluated { settings ->
+    def dir = System.getenv('LINT_LIBS_BUILD_CACHE')
+    if (dir) {
+        settings.buildCache.local.directory = new File(dir)
+    }
+}
