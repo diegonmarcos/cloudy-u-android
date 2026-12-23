@@ -15,9 +15,19 @@ nothing compared the ends: the bytes a phone downloads against the row the Store
 tree verify-rootfs.sh ran. (The release was in fact right; the phone held an older install.
 The chain is still unguarded, so this closes it.) Red unless:
 
-  1. the LIVE release asset's assets/rootfs-lib.json "version" == the constellation-fleet.json
-     row's version_name. Runs on EVERY run, gate-skipped or not, so a manifest that moved while
-     the asset did not -- or the reverse -- is red on the run that would leave it so.
+  1. the LIVE release asset's assets/rootfs-lib.json "version" == the version_name the fleet row
+     is DERIVED to carry from this checkout: the content address computed by the regen's own
+     resolution (cloud-android-fleet-manifest-guard.py rootfs_libs, the function
+     aa_cloud-superapp/data/regen.sh --emit-rootfs-libs writes the row from). Runs on EVERY run,
+     gate-skipped or not, so a manifest that moved while the asset did not -- or the reverse --
+     is red on the run that would leave it so.
+     #2217: it used to read the COMMITTED row. A push that moves a rootfs input is shipped from
+     its own commit, and the row is only rewritten by the generated-up-to-date regen commit that
+     lands after it ([skip ci]), so the ship that published the right lib compared it with the
+     pre-regen row and went red on every rootfs-input push (Terminal 51212956911: live
+     4e13d17a6bd3, checkout row d1da227093cb). The committed row lagging its sources is the
+     regen's job (generated-up-to-date.yml) and the fleet-manifest guard's; it is printed here,
+     never judged.
   2. when this run built the lib (<app_dir>/dist/<asset> exists): the live asset's manifest is
      byte-for-byte the built one, the release's .sha256 sidecar is the built APK's sha256, and
      its payload sha256 is the --verified-sha256 the rootfs job's tester ran against.
@@ -29,6 +39,7 @@ Every name comes from data: <app_dir>/fleet-lib.json (module, companion), build.
 release.companions[] (asset per variant), aa_cloud-superapp/data/constellation-fleet.json (row).
 """
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -101,6 +112,40 @@ def load(path):
         return json.load(f)
 
 
+# The regen's own resolution, loaded from the copy beside this file (src next to src, dist next to dist), never re-derived here:
+# two derivations of one content address are how a row and its lib come to disagree.
+FLEET_MANIFEST_GUARD = "cloud-android-fleet-manifest-guard.py"
+
+
+def derived_version(root, row_id):
+    """(version_name, problems): what aa_cloud-superapp/data/regen.sh writes into row_id from the sources of `root`."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), FLEET_MANIFEST_GUARD)
+    spec = importlib.util.spec_from_file_location("fleet_manifest_guard", path)
+    fmg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fmg)
+    rows, problems = fmg.rootfs_libs(root)
+    if problems:
+        return None, problems
+    row = next((r for r in rows if r.get("id") == row_id), None)
+    if row is None:
+        return None, ["the regen's resolution (%s rootfs_libs) derives no row %s" % (FLEET_MANIFEST_GUARD, row_id)]
+    return row.get("version_name"), []
+
+
+def row_failures(live, asset, row_id, committed_row, root=ROOT):
+    """Check 1: the live asset's version against the version the regen derives for the row from this checkout."""
+    expected, problems = derived_version(root, row_id)
+    print("row    %s derived version_name=%s (committed %s%s)" % (
+        row_id, expected, committed_row["version_name"],
+        "" if expected in (None, committed_row["version_name"]) else ", the regen commit after this push moves it"))
+    if problems:
+        return ["the fleet row %s cannot be derived: %s" % (row_id, "; ".join(problems))]
+    if live.get("version") != expected:
+        return ["the published %s is version %s, the fleet row %s is derived as %s: phones are told "
+                "one rootfs and handed another" % (asset, live.get("version"), row_id, expected)]
+    return []
+
+
 MIRROR_MARKER = ".mirrored"
 
 
@@ -151,10 +196,7 @@ def main(argv):
     failures = []
     live = manifest(RemoteFile(url))
     print("live   %s -> %s" % (url, json.dumps(live)))
-    print("row    %s version_name=%s" % (row_id, row["version_name"]))
-    if live.get("version") != row["version_name"]:
-        failures.append("the published %s is version %s, the fleet row %s says %s: phones are told "
-                        "one rootfs and handed another" % (asset, live.get("version"), row_id, row["version_name"]))
+    failures += row_failures(live, asset, row_id, row)
 
     built = os.path.join(ROOT, app, "dist", asset)
     if probe:
@@ -183,7 +225,7 @@ def main(argv):
     for f in failures:
         print("::error::FAIL — %s" % f)
     if not failures:
-        print("ok     %s on the release is %s, the row's version%s" % (
+        print("ok     %s on the release is %s, the row's derived version%s" % (
             asset, live.get("version"), ", and the bytes this run built and verified" if os.path.isfile(built) else ""))
     return 1 if failures else 0
 

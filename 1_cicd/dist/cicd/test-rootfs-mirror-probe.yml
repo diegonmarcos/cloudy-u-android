@@ -7,7 +7,7 @@
 # ║ APK of each app exactly as the ship's mirror step does (marked         ║
 # ║ .mirrored), and judges it with the published-rootfs guard (manifest    ║
 # ║ and payload against the release, bytes against the release's .sha256,  ║
-# ║ version against the fleet row). Unit cases and mutants:                ║
+# ║ version against the row the regen derives). Unit cases and mutants:    ║
 # ║ 1_cicd/src/scripts/test/rootfs-published-guard.test.sh.                ║
 # ╚═══════════════════════════════════════════════════════════════════════╝
 name: "Test → rootfs mirror probe (live release, nothing published)"
@@ -19,6 +19,8 @@ on:
       - "1_cicd/src/scripts/cloud-android-rootfs-published-guard.py"
       - "1_cicd/dist/scripts/cloud-android-rootfs-published-guard.py"
       - "1_cicd/src/scripts/test/rootfs-published-guard.test.sh"
+      - "1_cicd/src/scripts/cloud-android-fleet-manifest-guard.py"
+      - "1_cicd/dist/scripts/cloud-android-fleet-manifest-guard.py"
       - ".github/workflows/test-rootfs-mirror-probe.yml"
 
 permissions:
