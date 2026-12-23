@@ -34,9 +34,9 @@ gs_abort() {
 # gs_resolve <generated-regex> <generated-pathspec>...: finish a conflicted merge when only generated files conflict, with
 # the caller's gs_regen (rewrite them) and gs_verify (check the result).
 gs_resolve() {
-  local f re="$1" files=()
+  local f re="${1:-}" files=()
+  [ -n "$re" ] || return 1   # no generated files declared (pre-push): any conflict aborts
   shift
-  [ -n "$re" ] || return 1
   mapfile -d '' files < <(git diff --name-only -z --diff-filter=U)
   [ "${#files[@]}" -gt 0 ] || return 1
   for f in "${files[@]}"; do [[ $f =~ $re ]] || return 1; done
