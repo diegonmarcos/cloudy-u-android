@@ -16,6 +16,7 @@
  "fleetconfigs-agents": 2,
  "fleetconfigs-logcat": 2,
  "fleetconfigs-xray": 8,
+ "health-core-rs": 0,
  "model-catalogue": 3,
  "perms": 19,
  "repo-workspace": 1,
