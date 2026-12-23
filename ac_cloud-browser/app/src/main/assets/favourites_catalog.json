@@ -320,6 +320,11 @@
       "group": "Cloudy Private/Other"
     },
     {
+      "name": "c3-ml-routing-api",
+      "url": "http://c3-ml-routing-api.mesh.diegonmarcos.com:4190",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "c3-public-go-api",
       "url": "http://c3-public-go-api:8100",
       "group": "Cloudy Private/Other"
@@ -372,6 +377,11 @@
     {
       "name": "cloud-agi-openclaw",
       "url": "http://openclaw.mesh.diegonmarcos.com:18789",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "cloud-mail-intel-api",
+      "url": "http://cloud-mail-intel-api.mesh.diegonmarcos.com:4193",
       "group": "Cloudy Private/Other"
     },
     {
@@ -501,12 +511,12 @@
     },
     {
       "name": "jev-sidecar",
-      "url": "http://jev-sidecar.mesh.diegonmarcos.com:3110",
+      "url": "http://jev-sidecar.mesh.diegonmarcos.com:3147",
       "group": "Cloudy Private/Other"
     },
     {
       "name": "jev-sidecar-go",
-      "url": "http://jev-sidecar-go:3143",
+      "url": "http://jev-sidecar-go:3110",
       "group": "Cloudy Private/Other"
     },
     {
