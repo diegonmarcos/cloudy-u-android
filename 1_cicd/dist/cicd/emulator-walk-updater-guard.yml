@@ -23,5 +23,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Guard (every installing walk keeps its APK under test; mutants refused)
         run: bash 1_cicd/src/scripts/test/walk-updater-hold-2237.test.sh
