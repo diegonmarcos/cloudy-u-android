@@ -31,8 +31,9 @@ on:
 permissions:
   contents: read
 
+# #2216 a probe dispatch has its own group (the fan-out guard pattern): a push to C3's inputs cancels the older push run, never a probe
 concurrency:
-  group: c3-web-compile-${{ github.ref }}
+  group: c3-web-compile-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-workflow_dispatch' || '' }}
   cancel-in-progress: true
 
 jobs:
