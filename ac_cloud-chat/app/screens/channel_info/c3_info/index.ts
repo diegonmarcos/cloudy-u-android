@@ -5,6 +5,7 @@ import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
 import {combineLatest, of as of$} from 'rxjs';
 import {distinctUntilChanged, map, switchMap} from 'rxjs/operators';
 
+import {fetchChannelStats} from '@actions/remote/channel';
 import {withServerUrl} from '@context/server';
 import {observeChannel, observeChannelInfo, observeChannelSettings} from '@queries/servers/channel';
 import {queryPreferencesByCategoryAndName} from '@queries/servers/preference';
@@ -87,6 +88,9 @@ const enhancedInfo = withObservables(['channelId', 'serverUrl'], (props: Props) 
 
 const enhancedHead = withObservables(['channelId', 'serverUrl'], (props: Props) => {
     const {channel, info, group, stats, feeds, subscribers} = observeAll(props);
+
+    // member, pinned and file counts of a channel opened from the sidebar are not in the database yet
+    fetchChannelStats(props.serverUrl, props.channelId);
 
     return {
         name: channel.pipe(switchMap((c) => of$(shortName(c?.displayName || '')))),

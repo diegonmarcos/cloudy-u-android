@@ -178,6 +178,7 @@
   "c3_checklist.caption": "Check list by {name}",
   "c3_checklist.done": "{done} of {total} completed",
   "c3_checklist.new": "Check list",
+  "c3_info.add": "Add",
   "c3_info.chart": "Posts per hour, last 24 h (red = errors)",
   "c3_info.created": "Created",
   "c3_info.description": "Description",

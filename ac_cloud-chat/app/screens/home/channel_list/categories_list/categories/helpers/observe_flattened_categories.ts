@@ -246,7 +246,7 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
     // #2243 the header totals are of every channel; the filter chip then narrows what is listed
     const infos = channelInfos(filtered);
     const prefs = treeState?.prefs || [];
-    totals$.next(totalsOf(infos, known, prefs));
+    totals$.next({...totalsOf(infos, known, prefs), tree: treeState?.tree?.version});
     const keep = (list: ChannelModel[]) => list.filter((ch) => matches(filter, infos.get(ch.id)!, known, prefs));
     const shown = filter === 'all' ? filtered : filtered.map((catData) => ({...catData, sortedChannels: keep(catData.sortedChannels), allUnreadChannels: keep(catData.allUnreadChannels)}));
 

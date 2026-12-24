@@ -15,7 +15,7 @@ export type Filter = 'all' | 'unread' | 'errors' | 'mentions' | 'muted' | 'feeds
 
 export type Known = {stats?: ChannelStats; members?: number; at?: number};
 
-export type Totals = {channels: number; unread: number; errors: number; errors1h: number; mentions: number; muted: number; feeds: number};
+export type Totals = {channels: number; unread: number; errors: number; errors1h: number; mentions: number; muted: number; feeds: number; tree?: number};
 
 export const PAGE = 60;
 const PARALLEL = 4;

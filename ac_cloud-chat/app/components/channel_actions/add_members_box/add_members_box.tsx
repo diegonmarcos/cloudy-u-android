@@ -48,7 +48,7 @@ const AddMembersBox = ({
             iconName='account-plus-outline'
             onPress={onAddMembers}
             testID={testID}
-            text={intl.formatMessage({id: 'intro.add_members', defaultMessage: 'Add members'})}
+            text={intl.formatMessage({id: 'c3_info.add', defaultMessage: 'Add'})}
         />
     );
 };

@@ -25,7 +25,7 @@ export const denseStyles = StyleSheet.create({
     dot: {width: 7, height: 7, borderRadius: 4, marginHorizontal: 4},
     noDot: {width: 15, textAlign: 'center', color: SLACK.faint, fontSize: 10},
     count: {width: 30, textAlign: 'right', color: SLACK.muted, fontSize: 11},
-    unread: {width: 40, alignItems: 'flex-end'},
+    unread: {width: 52, alignItems: 'flex-end'},
     pill: {minWidth: 16, borderRadius: 8, paddingHorizontal: 5, backgroundColor: SLACK.soft, alignItems: 'center'},
     alert: {backgroundColor: SLACK.mention},
     pillText: {color: SLACK.bright, fontSize: 10.5, lineHeight: 15, fontFamily: 'OpenSans-Bold'},
@@ -53,6 +53,7 @@ export const DenseColumns = ({row, testID}: {row: RowData; testID: string}) => {
                     <View style={[denseStyles.pill, row.alert && denseStyles.alert]}>
                         <Text
                             style={denseStyles.pillText}
+                            numberOfLines={1}
                             testID={`${testID}.unread_count`}
                         >
                             {mention && row.unread > row.mentions ? `${mention}·${row.unread}` : mention || row.unread}

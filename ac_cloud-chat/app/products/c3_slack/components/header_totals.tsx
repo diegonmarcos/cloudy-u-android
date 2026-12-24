@@ -13,7 +13,7 @@ import {useObservable} from '../use_observable';
 const styles = StyleSheet.create({
     box: {alignItems: 'flex-end', marginRight: 8},
     line: {color: SLACK.muted, fontSize: 10, lineHeight: 13, fontFamily: 'OpenSans'},
-    value: {color: SLACK.bright, fontFamily: 'OpenSans-Bold'},
+    value: {color: SLACK.bright, fontSize: 10, lineHeight: 13, fontFamily: 'OpenSans-Bold'},
 });
 
 const HeaderTotals = () => {

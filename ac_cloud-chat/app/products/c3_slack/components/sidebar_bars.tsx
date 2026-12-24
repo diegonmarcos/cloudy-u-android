@@ -144,7 +144,7 @@ export const ColumnHeads = () => {
         <View style={styles.heads}>
             <Text style={[styles.head, styles.headName]}>{intl.formatMessage({id: 'c3_slack.column.name', defaultMessage: 'Folder / channel'})}</Text>
             <Text style={[styles.head, {width: 30}]}>{'ch'}</Text>
-            <Text style={[styles.head, {width: 40}]}>{intl.formatMessage({id: 'c3_slack.column.unread', defaultMessage: 'unread'})}</Text>
+            <Text style={[styles.head, {width: 52}]}>{intl.formatMessage({id: 'c3_slack.column.unread', defaultMessage: 'unread'})}</Text>
             <Text style={[styles.head, {width: 30}]}>{intl.formatMessage({id: 'c3_slack.column.last', defaultMessage: 'last'})}</Text>
         </View>
     );
@@ -152,6 +152,7 @@ export const ColumnHeads = () => {
 
 export const Footer = () => {
     const {syncedAt} = useObservable(known$);
+    const {tree} = useObservable(totals$);
     const cache = syncedAt ? Math.max(0, Math.round((Date.now() - syncedAt) / 1000)) : 0;
     return (
         <View style={styles.footer}>
@@ -161,6 +162,7 @@ export const Footer = () => {
             >
                 {syncedAt ? `synced ${new Date(syncedAt).toTimeString().slice(0, 8)} · cache ${cache} s` : 'synced -'}
             </Text>
+            <Text style={styles.foot}>{`tree v${tree ?? '-'}`}</Text>
         </View>
     );
 };
