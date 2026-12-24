@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.apps
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
@@ -16,18 +15,16 @@ import kotlin.concurrent.thread
 /**
  * #2309 The SuperApp's version preflight: installed against published per constellation app, with one tap to Cloud Store (the one
  * installer of the fleet, #1675; the SuperApp installs nothing itself). On launch it speaks only when something is stale, at most
- * once per [EVERY_MS], and asks Cloud Store to run its own gated update pass. No worker, no notification.
+ * once per [EVERY_MS] in one process, and asks Cloud Store to run its own gated update pass. No worker, no notification.
  */
 object VersionsDialog {
     private const val TAG = "Versions"
-    private const val PREFS = "version_preflight"
-    private const val KEY_AT = "checked_at"
     private const val EVERY_MS = 6L * 60 * 60 * 1000
+    @Volatile private var checkedAt = 0L
 
     fun onLaunch(activity: Activity) {
         if (EmulatorHold.held() || Build.FINGERPRINT == "robolectric") return
-        val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - prefs.getLong(KEY_AT, 0L) < EVERY_MS) return
+        if (System.currentTimeMillis() - checkedAt < EVERY_MS) return
         run(activity, onlyStale = true)
     }
 
@@ -43,7 +40,7 @@ object VersionsDialog {
             val rows = result.getOrNull()
             val stale = rows?.count { it.verdict == VersionPreflight.Verdict.STALE } ?: 0
             // only a completed check counts against the throttle: an offline launch asks again next time
-            if (rows != null) app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_AT, System.currentTimeMillis()).apply()
+            if (rows != null) checkedAt = System.currentTimeMillis()
             if (stale > 0 && CloudStoreHandoff.ownsInstalls(app)) {
                 runCatching { FleetIpc.call(app, StoreNotifyGate.STORE_PKG, "store/auto", mapOf("kick" to "1")) }
                     .onFailure { Log.w(TAG, "Cloud Store not asked: ${it.message}") }
