@@ -21,12 +21,20 @@ class FleetDataServer(
     private val selfPackage: String,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
+    private companion object { const val NOT_LISTED = " is not in the manifest" }
+
     sealed interface Outcome {
         data class Served(val file: File) : Outcome
         data class Bytes(val bytes: ByteArray) : Outcome
         data class Denied(val why: String) : Outcome
         data object Missing : Outcome
     }
+
+    /**
+     * #2264 a refusal because the copy of the manifest held here does not name the dataset (never synced, or older than the dataset): a sync
+     * can change that answer, so the caller of the provider asks for one, as it does for a missing file.
+     */
+    fun staleFor(o: Outcome): Boolean = o is Outcome.Denied && o.why.endsWith(NOT_LISTED)
 
     fun manifest(): FleetManifest =
         store.read(Route.Shared(FleetManifest.DATASET))?.let { FleetManifest.parse(String(it)) } ?: FleetManifest.EMPTY
@@ -42,7 +50,7 @@ class FleetDataServer(
             route is Route.Shared -> {
                 val e = manifest().shared[route.dataset]
                 when {
-                    e == null -> if (own) serve(route) else Outcome.Denied("${route.dataset} is not in the manifest")
+                    e == null -> if (own) serve(route) else Outcome.Denied("${route.dataset}$NOT_LISTED")
                     own || e.grants(caller) -> serve(route)
                     else -> Outcome.Denied("$caller is not a consumer of ${route.dataset}")
                 }

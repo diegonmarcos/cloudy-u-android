@@ -230,8 +230,9 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
                     onAppConfigs = { target("page:configs/nav") },
                 )
             }
-            // #1439 Profile (the top-right avatar): Cloud Account's Personal Info + Configs, from libs:account-ui.
-            "account_profile" -> com.diegonmarcos.superapp.accountui.AccountProfileScreen(modifier)
+            // #2264 Profile (the top-right avatar): the default shared Profile every app shows (libs:bottomnav). What this page held before (Personal Info, Configs)
+            // is in ID, Secrets and Configs (test/test-profile-moved-2264.sh).
+            "app_profile" -> com.diegonmarcos.superapp.bottomnav.AppProfileView(onClose = {}, onOpenAccount = {}, embedded = true)
             // #2091 layout v5.1: Cloud Account's pages hosted from libs:account-ui (IDs, PayCards, Entries, Autocomplete, the Config pages), and Connect > Repos over Cloud Drive's IPC door.
             "account_ui" -> Box(modifier.fillMaxSize()) { com.diegonmarcos.superapp.accountui.AccountUiPage(single.optString("section"), single.optString("page")) { _, _ -> } }
             "connect_repos" -> ConnectReposScreen(single, modifier)

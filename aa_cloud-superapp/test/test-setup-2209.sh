@@ -32,7 +32,7 @@ C3_PAGES = {x for s in c3bj['ui']['sections'] for x in _walk(s['id'], s.get('pag
 # the Setup + Launcher pages of the layout before #2209 (id, label): all must still be declared on the Configs page
 OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('panels-ui', 'UI'), ('app-folders', 'Folders'), ('onehand', 'One-Hand'), ('notify', 'Notify'),
              ('ng-firewall', 'NG Firewall'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('dns', 'DNS'), ('wg', 'VPN'), ('firewall', 'Firewall'), ('os-perms', 'OS Perms'),
-             ('webserver', 'Webserver'), ('proxy', 'Proxy'), ('store', 'Store'), ('profile', 'Account'), ('c3', 'Cloudy C3'), ('kde', 'Peer Control'),
+             ('webserver', 'Webserver'), ('proxy', 'Proxy'), ('store', 'Store'), ('profile', 'Profile'), ('c3', 'Cloudy C3'), ('kde', 'Peer Control'),
              ('c3-watchdog', 'Watchdog'), ('xray', 'X-Ray Device'), ('logcat-fleet', 'Logcat Fleet'), ('profile-app', 'Profile'), ('perms', 'Perms'),
              ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('app-about', 'About')]
 OLD_ACTIONS = ['update', 'kde_connect', 'animations', 'sync-clipboard', 'saving-mode', 'focus-mode']
@@ -44,7 +44,7 @@ def check(n, bj):
     if n == 'S1':
         d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
         if len(d) != 1 or len(c) != 1: return ['Setup Device / Setup C3 groups: %d / %d' % (len(d), len(c))]
-        if lab(d[0]) != ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
+        if lab(d[0]) != ['Store', 'Profile', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
         if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
         order = [g['title'] for g in sec(bj, 'cloud')['tile_groups']]
         if order.index('Setup C3') != order.index('Setup Device') + 1: f.append('Setup C3 is not right below Setup Device: %r' % order)

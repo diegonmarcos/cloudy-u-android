@@ -79,7 +79,7 @@ want = {
     # #1623 one page, six top-level groups
     ('Launcher', ''): ['Launcher', '|', 'Quick Actions', 'UI', 'Folders', 'One-Hand', '|', 'Notify', '|', 'Configs'],  # the | separates One-Hand from Notify; #1943 | Configs opens the Launcher page
     ('Network', ''):  ['NG Firewall', '|', 'Wi-Fi', 'Bluetooth', 'DNS', 'VPN', '|', 'Firewall', 'OS Perms', '|', 'Webserver', 'Proxy'],  # #1737 individual icons again (the #1719 unified Network page is retired into the NG Firewall hub)
-    ('Apps', ''):     ['Store', '|', 'Account'],  # #1755 Account moved here from Configs
+    ('Apps', ''):     ['Store', '|', 'Profile'],  # #1755 Account moved here from Configs
     ('Dev', ''):      ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet', 'Obsv Logs'],   # #2209 MOVE from the C3 group (X-Ray Device and Watchdog under Dev; Logcat Fleet stays until Cloud C3 ships its Obsv > Logs)
     ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
     ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
@@ -180,9 +180,10 @@ w |= {p['label'] for p in pages if (not p.get('hidden') or p['id'] in hubp) and 
 print(len(w))
 ")
 # #2209: 33 -> 46 = (+Obsv Logs)  +Dev, Fleet, Buds, Watch, Ring, Others, Cloud-Infra .. Cloud-Obsv (the Device / Cloud parents are `parent`, not a group word)
-[ "$WORDS" = 46 ] \
-  && ok "T4 derived 46 words from the declaration (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
-  || bad "T4 derived $WORDS words, expected 46 — it is checking a different set than it claims"
+# #2264: 46 -> 45, the Account page is renamed Profile, a word the set already held
+[ "$WORDS" = 45 ] \
+  && ok "T4 derived 45 words from the declaration (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
+  || bad "T4 derived $WORDS words, expected 45 — it is checking a different set than it claims"
 
 # The ONE heading Kotlin may still name is the fallback for a section that
 # declares none, which is every section but this one. Pinned so it stays the only
@@ -454,7 +455,7 @@ for g, s, label, icon, par in tiles:
     out.append('%s[%s]' % (label, icon))
 want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet, C3
         'H:APPS',
-        'Store[ic_storefront]', '|[None]', 'Account[ic_person]',
+        'Store[ic_storefront]', '|[None]', 'Profile[ic_person]',
         'H:LAUNCHER',
         'Launcher[ic_apps]', '|[None]', 'Quick Actions[ic_home]', 'UI[ic_ctl_brightness]', 'Folders[ic_p_folder]', 'One-Hand[ic_onehand]', '|[None]', 'Notify[ic_rss]', '|[None]', 'Configs[ic_act_settings]',   # #1943 | Configs opens the Launcher page
         'H:NETWORK',

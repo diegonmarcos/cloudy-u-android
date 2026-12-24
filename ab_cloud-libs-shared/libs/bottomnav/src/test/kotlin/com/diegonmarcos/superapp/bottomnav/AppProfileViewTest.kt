@@ -3,6 +3,7 @@ package com.diegonmarcos.superapp.bottomnav
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -65,11 +66,15 @@ class AppProfileViewTest {
         compose.onNodeWithText("Connected user").assertIsDisplayed()
         compose.onNodeWithText("Ada").assertIsDisplayed()
         compose.onNodeWithText("ada@x").assertIsDisplayed()
-        compose.onNodeWithTag(AppProfileTags.state(c.id)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("fingerprint: ${c.fingerprint}").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("issuer: github.com").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("audience: api.github.com").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("received by: com.diegonmarcos.cloudstore").performScrollTo().assertIsDisplayed()
+        // #2264 the table row: status, id, kind, audience, expiry, fingerprint; every other field opens on a tap
+        for (text in listOf("VALID", c.id, c.kind, c.audience, "in 1 d 0 h", c.fingerprint)) compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("issuer: github.com").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag(AppProfileTags.card(c.id)).performScrollTo().performClick()
+        for ((k, v) in AppProfileFormat.lines(c, now)) compose.onNodeWithText("$k: $v", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("fingerprint: ${c.fingerprint}", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("issuer: github.com", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("audience: api.github.com", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("received by: com.diegonmarcos.cloudstore", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         assertTrue(AppProfileContract.carriesNone(AppProfileFormat.lines(c, now).joinToString { it.second }, listOf(secret)))
     }
 
@@ -77,8 +82,14 @@ class AppProfileViewTest {
         val c = cred("git.github_store_token", AppProfileContract.State.MISSING, "").copy(note = AppProfileContract.MISSING_SCOPED)
         show(AccountClient.ProfileResult(AppProfileContract.Profile("", "", emptyList(), emptyList(), listOf(c), 0), ""))
         loaded()
-        compose.onNodeWithText("GitHub read token · MISSING").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(AppProfileContract.MISSING_SCOPED).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("MISSING", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(AppProfileContract.MISSING_SCOPED, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    /** #2264 a translucent theme background (an app's gradient is painted behind) must not show the page through the sheet. */
+    @Test fun `the sheet's background is opaque over any theme colour`() {
+        for (c in listOf(Color.Transparent, Color(0x33FF0000), Color.White, Color.Black)) assertEquals(1f, AppProfileFormat.opaque(c).alpha)
+        assertEquals(Color.White, AppProfileFormat.opaque(Color.White))
     }
 
     @Test fun `no answer from Cloud Account reads not connected with the reason`() {
@@ -115,7 +126,7 @@ class AppProfileViewTest {
         compose.setContent { MaterialTheme { AppProfileView({}, {}, source = { r }, now = { now }, embedded = true) } }
         loaded()
         compose.onNodeWithTag(AppProfileTags.USER).assertIsDisplayed()
-        compose.onNodeWithText("GitHub read token · MISSING").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("MISSING", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(AppProfileTags.REFRESH).assertIsDisplayed()
         compose.onNodeWithTag(AppProfileTags.SYNC_NOW).assertIsDisplayed()
         assertTrue(compose.onAllNodesWithTag(AppProfileTags.CLOSE).fetchSemanticsNodes().isEmpty())
@@ -149,11 +160,14 @@ class AppProfileViewTest {
 
     @Test fun `before the first sync the section names the provider and offers sync and open`() {
         val reads = java.util.concurrent.atomic.AtomicInteger()
-        compose.setContent { MaterialTheme { DataSourcesSection(source = { reads.incrementAndGet(); flowOf<String?>(null) }) } }
+        val asked = java.util.concurrent.atomic.AtomicInteger()
+        compose.setContent { MaterialTheme { DataSourcesSection(source = { reads.incrementAndGet(); flowOf<String?>(null) }, sync = { asked.incrementAndGet(); DataSources.ASKED }) } }
         compose.onNodeWithText(DataSources.NOT_SYNCED).assertIsDisplayed()
         compose.onNodeWithTag(DataSources.OPEN_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(DataSources.SYNC_TAG).performClick(); compose.waitForIdle()
-        assertEquals(2, reads.get())
+        compose.onNodeWithTag(DataSources.SYNC_TAG).performClick()
+        compose.waitUntil(5000) { reads.get() == 2 }
+        assertEquals("Sync asks Cloud Store, it does not only read again", 1, asked.get())
+        compose.onNodeWithText(DataSources.ASKED).assertIsDisplayed()
     }
 
     @Test fun `after sync every field of a source is shown`() {

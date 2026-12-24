@@ -76,7 +76,7 @@ def check(rule, bj, src):
         if 'Install Cloud Me' not in src['AccountPageFragment']: f.append('no install action when Cloud Me is absent')
     if rule == 'C':
         p = pg.get('profile')
-        if not p or p.get('tabs') != ['profile-connect', 'profile-sync', 'profile-credentials']: f.append('profile tabs = %r' % (p or {}).get('tabs'))
+        if not p or p.get('tabs') != ['profile-credentials', 'profile-connect', 'profile-sync']: f.append('profile tabs = %r' % (p or {}).get('tabs'))
         for pid, label in (('profile-connect', 'Connect'), ('profile-sync', 'Sync'), ('profile-credentials', 'Profile')):
             q = pg.get(pid)
             if not q: f.append('%s not declared' % pid); continue
@@ -91,7 +91,7 @@ def check(rule, bj, src):
         if re.search(r'AppProfileContract|AccountClient\.appProfile|CredCard', src['AccountPageFragment']): f.append('the fragment draws a credential Profile of its own beside the shared one')
     if rule == 'D':
         p = pg.get('profile', {})
-        if p.get('group') != 'Apps' or p.get('hidden') or p.get('label') != 'Account': f.append('the Account tile is not a visible Account tile of Setup > Apps')
+        if p.get('group') != 'Apps' or p.get('hidden') or p.get('label') != 'Profile': f.append('the Account tile is not a visible Profile tile of Setup > Apps')
         if p.get('action'): f.append('the Account tile still launches %r' % p.get('action'))
         pa = pg.get('profile-app', {})
         if pa.get('redirect') != 'config/profile' or pa.get('action'): f.append('Configs > Profile does not redirect to the Account page')

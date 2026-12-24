@@ -12,7 +12,7 @@ exec python3 -I - "$ROOT" <<'PY'
 import json, sys, copy
 bj0 = json.load(open(sys.argv[1] + '/aa_cloud-superapp/build.json'))
 sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
-ROW = ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']   # #2209 MOVE: the Cloud Setup group is Setup Device; C3 went to Setup C3, Profile is an alias of Account, About stays on the Configs grid
+ROW = ['Store', 'Profile', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']   # #2209 MOVE: the Cloud Setup group is Setup Device; C3 went to Setup C3, Profile is an alias of Account, About stays on the Configs grid
 PKGS = ['com.android.settings', 'com.samsung.android.oneconnect', 'com.samsung.android.goodlock']
 
 def check(n, bj):

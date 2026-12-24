@@ -189,7 +189,7 @@ if gids != ['launcher', 'network', 'apps', 'connect', 'configs']: probs.append('
 if run('C3') != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % run('C3'))
 if run('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: probs.append('Dev = %r' % run('Dev'))
 if run('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % run('Fleet'))
-if run('Apps') != ['Store', 'Account']: probs.append('Apps = %r' % run('Apps'))
+if run('Apps') != ['Store', 'Profile']: probs.append('Apps = %r' % run('Apps'))
 if 'Watchdog' not in run('Dev'): probs.append('Dev lacks Watchdog: %r' % run('Dev'))
 cw = by.get('c3-watchdog', {})
 if cw.get('action') != 'extapp:c3-watchdog': probs.append('c3-watchdog action = %r' % cw.get('action'))

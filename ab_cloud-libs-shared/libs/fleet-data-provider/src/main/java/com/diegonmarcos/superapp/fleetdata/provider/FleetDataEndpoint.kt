@@ -70,7 +70,11 @@ class FleetDataEndpoint private constructor(private val app: Context, val author
         if (mode != "r") throw SecurityException("read-only")
         val caller = callingPackage ?: if (Binder.getCallingUid() == Process.myUid()) app.packageName else null
         FleetDataSchedule.ensure(app, authority)
-        return when (val o = server.open(caller, uri.pathSegments)) {
+        // #2264 "Sync" on a client's page: the permission-holding caller asks for a run now (the sync's own 30 s floor still applies)
+        if (uri.getQueryParameter("refresh") != null) FleetDataSchedule.syncNow(app, authority)
+        val o = server.open(caller, uri.pathSegments)
+        if (server.staleFor(o)) nudge()
+        return when (o) {
             is FleetDataServer.Outcome.Served -> ParcelFileDescriptor.open(o.file, ParcelFileDescriptor.MODE_READ_ONLY)
             is FleetDataServer.Outcome.Bytes -> pipe(o.bytes)
             is FleetDataServer.Outcome.Denied -> throw SecurityException(o.why)

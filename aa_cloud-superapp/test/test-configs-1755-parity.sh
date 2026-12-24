@@ -50,7 +50,7 @@ BEFORE_ROW = [   # (label, target) of the Cloud > Apps > Configs row before #175
     ('Account', 'extapp:cloud-account'),
     ('About', 'page:config/app-about'),
 ]
-RENAMED = {'logcat': 'Logcat app'}        # #1755 item 4 (#1943 kde relabel reverted by #1967: kde is Peer Control again)
+RENAMED = {'logcat': 'Logcat app', 'profile': 'Profile'}   # #2264 the Account page reads Profile again;        # #1755 item 4 (#1943 kde relabel reverted by #1967: kde is Peer Control again)
 MOVED = {'profile': 'Apps', 'agents-watchdog': 'Configs',          # #1755 items 2 and 3 (Account -> Apps, Agents -> Configs)
          'c3': 'C3', 'kde': 'Fleet', 'c3-watchdog': 'Dev', 'xray': 'Dev', 'logcat-fleet': 'Dev'}   # #2209 MOVE: the old C3 group split into C3 | Dev | Fleet (under the CLOUD / DEVICE parents)
 GROUP_RENAMED = {'Tools': 'C3', 'Connect': 'C3'}                   # #1755 item 3, then #1943 (Connect -> C3, Profiling merged into it)
@@ -79,9 +79,10 @@ if by.get('profile-app', {}).get('redirect') != 'config/profile': probs.append('
 row = next(g for s in secs for g in s.get('tile_groups', []) if g.get('title') == 'Setup Device')['tiles']   # #2209 MOVE: the Setup group is Setup Device
 c3row = next(g for s in secs for g in s.get('tile_groups', []) if g.get('title') == 'Setup C3')['tiles']
 labels = [t['label'] for t in row]
-want = ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']   # #2209 owner order (C3 moved to Setup C3, Profile is an alias of Account, About stays a Configs page); #1929 MOVED: Quick Actions and UI merged into Launcher (page:config/launcher-hub); BEFORE_ROW proves both pages stay reachable
+want = ['Store', 'Profile', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']   # #2209 owner order (C3 moved to Setup C3, Profile is an alias of Account, About stays a Configs page); #1929 MOVED: Quick Actions and UI merged into Launcher (page:config/launcher-hub); BEFORE_ROW proves both pages stay reachable
 if labels != want: probs.append('row = %r' % labels)
 tg = {t['label']: t.get('target', '') for t in row}
+tg['Account'] = tg.get('Profile', '')   # #2264 the same tile, renamed
 tg.update({'C3': t.get('target', '') for t in c3row if t.get('id') == 'c3'})   # #2209 the C3 tile is the first tile of Setup C3 (label Cloud C3)
 if not any(t.get('id') == 'configs-account' and 'configs-profile' in (t.get('aliases') or []) for t in row): probs.append('Profile is not an alias of the Account tile')
 page_actions = {p['label']: p.get('action') or 'page:config/' + p['id'] for p in sec['pages'] if not p.get('hidden') and not p.get('separator')}

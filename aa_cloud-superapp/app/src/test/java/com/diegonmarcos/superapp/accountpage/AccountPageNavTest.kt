@@ -18,17 +18,17 @@ class AccountPageNavTest {
     private fun sections() = build.getJSONObject("ui").getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
     private fun pages(): Map<String, JSONObject> = sections().first { it.getString("id") == "config" }.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("id") }
 
-    @Test fun `the Account page is a strip over Connect, Sync and the credential Profile`() {
+    @Test fun `the Profile page is a strip over the credential Profile, Connect and Sync`() {
         val p = pages().getValue("profile")
         val tabs = p.getJSONArray("tabs").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf(AccountPageModel.PAGE_CONNECT, AccountPageModel.PAGE_SYNC, AccountPageModel.PAGE_PROFILE), tabs)
-        assertEquals(listOf("Connect", "Sync", "Profile"), tabs.map { pages().getValue(it).getString("label") })
+        assertEquals(listOf(AccountPageModel.PAGE_PROFILE, AccountPageModel.PAGE_CONNECT, AccountPageModel.PAGE_SYNC), tabs)
+        assertEquals(listOf("Profile", "Connect", "Sync"), tabs.map { pages().getValue(it).getString("label") })
         tabs.forEach { assertTrue(it, pages().getValue(it).optBoolean("hidden")) }
     }
 
     @Test fun `the Setup Apps entry opens the page and not the retired app`() {
         val p = pages().getValue("profile")
-        assertEquals("Apps", p.getString("group")); assertEquals("Account", p.getString("label"))
+        assertEquals("Apps", p.getString("group")); assertEquals("Profile", p.getString("label"))
         assertFalse(p.has("action")); assertFalse(p.optBoolean("hidden"))
         // a page tile with no action opens page:config/<id>
         assertEquals("config/profile", pages().getValue("profile-app").getString("redirect"))

@@ -127,12 +127,12 @@ class SubgroupHubTest : KitPageHarness() {
         // #2209 MOVE: the Cloud Setup group is Setup Device (Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring); C3 is the first tile of Setup C3, Profile an alias of Account, About a Configs page
         val row = Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup Device" }.tiles.filter { !it.separator }
         assertEquals(
-            listOf("Store", "Account", "Launcher", "NG Firewall", "Dev", "Peer Control", "Buds", "Watch", "Ring"),   // #1929 Quick Actions and UI merged into Launcher (page:config/launcher-hub)
+            listOf("Store", "Profile", "Launcher", "NG Firewall", "Dev", "Peer Control", "Buds", "Watch", "Ring"),   // #1929 Quick Actions and UI merged into Launcher (page:config/launcher-hub)
             row.map { it.label })
         assertTrue("C3 is the first tile of Setup C3", Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup C3" }.tiles.first().let { it.id == "c3" && it.target == "extapp:cloud-c3#page:home" })
         // #1755 Watchdog left this row (owner order) and stays visible on the Configs page, Profiling group (rule 16).
         assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "Dev" && it.action == "extapp:c3-watchdog" })
-        assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Account" }.all { it.target == "page:config/profile" })
+        assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Profile" }.all { it.target == "page:config/profile" })
         assertTrue("NG Firewall opens the hub", row.any { it.label == "NG Firewall" && it.target == "page:config/ng-firewall" })
         // Rule 16: Firewall and Wi-Fi left this row but stay declared and visible (hub + Configs Network group).
         val ids = Sections.all().single { it.id == "config" }.allPages.filter { !it.hidden }.map { it.id }
@@ -155,11 +155,11 @@ class SubgroupHubTest : KitPageHarness() {
         // Tools is Profiling), each in a group; every pre-#1755 Cloud Apps Configs row item is still on the row or on the Configs page (Watchdog).
         val visible = config.allPages.filter { (!it.hidden || it.id in config.pages.flatMap { p -> p.hubPages }) && !it.separator && !it.isAction }.map { it.label }.toSet()   // #1943 incl. the Configs pages the Launcher hub lists
         val before = listOf("Quick Actions", "UI", "Folders", "One-Hand", "Notify", "NG Firewall", "Wi-Fi", "Bluetooth", "DNS", "VPN", "Firewall", "OS Perms",
-            "Webserver", "Proxy", "Store", "Cloudy C3", "Peer Control", "Watchdog", "X-Ray Device", "Logcat Fleet", "Agents", "Account", "Perms", "Logcat app",
+            "Webserver", "Proxy", "Store", "Cloudy C3", "Peer Control", "Watchdog", "X-Ray Device", "Logcat Fleet", "Agents", "Profile", "Perms", "Logcat app",
             "X-Ray App", "About")
         assertTrue("lost: ${before - visible}", visible.containsAll(before))
         val row = Sections.all().flatMap { it.tileGroups }.filter { it.title == "Setup Device" || it.title == "Setup C3" }.flatMap { it.tiles }.filter { !it.separator }.map { it.label }.toSet()   // #2209 MOVE: Setup Device + Setup C3
-        for (old in listOf("Quick Actions", "UI", "NG Firewall", "Store", "Cloud C3", "Watchdog", "Account", "About"))
+        for (old in listOf("Quick Actions", "UI", "NG Firewall", "Store", "Cloud C3", "Watchdog", "Profile", "About"))
             assertTrue("$old is neither on the row nor on the Configs page", old in row || old in visible)
     }
 }

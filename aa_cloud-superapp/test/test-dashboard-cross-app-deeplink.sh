@@ -292,7 +292,7 @@ assert titles == want, (titles, "!=", want, "regen: data/regen.sh --constellatio
 g = {x["title"]: [t.get("label") for t in x["tiles"]] for x in cloud["tile_groups"]}
 assert g["Me"] == ["Me - Lnktree", "Me - Buro", "Me - Vault", "Me - Data", "Me - Configs", "Me - Profile"], g["Me"]  # #2086  # #2058 (was Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC, #1903)
 # #1903 the Profile tile left Me and stays reachable in Setup; #2209 MOVE: Setup is now Setup Device (Profile is an alias of its Account tile, About is on the Configs grid)
-assert g["Setup Device"] == ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], g["Setup Device"]
+assert g["Setup Device"] == ["Store", "Profile", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], g["Setup Device"]
 assert g["Setup C3"][0] == "Cloud C3" and g["Setup C3"][2:] == ["Cloud - Infra", "Cloud - Network", "Cloud - Projects", "Cloud - AGI", "Cloud - Stores", "Cloud - Obsv"], g["Setup C3"]
 # #1627 renamed 'Tools Primary'->'Primary' and 'Data Apps'->'Data'; Drive moved Data->Primary, Vault moved Primary->Data,
 # and a second Me tile (data-me) was added to Data. Primary now ends Writer, '||', Wallet; Account stays out of Primary.
@@ -300,7 +300,7 @@ assert g["Setup C3"][0] == "Cloud C3" and g["Setup C3"][2:] == ["Cloud - Infra",
 assert g["Primary"][-1] == "Calc" and "Wallet" not in g["Primary"] and "Account" not in g["Primary"] and "Vault" not in g["Primary"], g["Primary"]
 assert "Vault" in g["Data"] and "Me" in g["Data"] and "Wallet" in g["Data"] and g["Data"].index("Wallet") == g["Data"].index("Vault") + 1, g["Data"]
 assert "Me" not in g["Primary"], g["Primary"]
-assert "Account" in g["Setup Device"], "Account must stay in Setup Device (was Configs, #1755; intentional duplicate)"
+assert "Profile" in g["Setup Device"], "Account must stay in Setup Device (was Configs, #1755; intentional duplicate)"
 ids = [t["id"] for x in cloud["tile_groups"] for t in x["tiles"] if t.get("id")]
 assert len(ids) == len(set(ids)), "tile ids must stay unique"
 assert "Me" in [t["label"] for t in cloud["tiles_shared"]], "the Home index label follows the row name"

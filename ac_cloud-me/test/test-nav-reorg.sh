@@ -179,6 +179,8 @@ for key, b in sorted(base["pages"].items()):
     if key in OWNER_REMOVED_1937:
         if (ns, np) != ("prof", "prof-professional"): bad("parity", f"{key} (owner-removed, #1937) resolves to {ns}/{np}, wanted prof/prof-professional")
         continue
+    if key == "profile/profile":   # #2264 the avatar opens the default shared Profile; what it held is in ID, Secrets and Configs (test-profile-moved-2264.sh)
+        b = dict(b, leaves=[x.replace("account_profile", "app_profile") for x in b["leaves"]])
     if ns not in secs:
         bad("parity", f"{key}: its section {ns} is not declared"); continue
     t = now["pages"].get(f"{ns}/{np}")
@@ -264,7 +266,8 @@ def _node(sec, chain):
 OWNER_OFF_BAR_2050B = {"configs"}
 # owner-ordered content change (2026-12, Geo > Summary long stays: cities table and Long Stays text; test-geo-1976.sh declares it): the before-snapshot stays as it was, the page
 # file may be EITHER the snapshot bytes OR exactly these bytes (sha1 pinned, so any other edit is still red)
-OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38"}
+# #2264 the avatar page draws the default shared Profile (app_profile); what it held is in ID, Secrets and Configs (test-profile-moved-2264.sh)
+OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05"}
 for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, set()), ("nav-before-2050b.json", "#2050b", 165, 13, OWNER_OFF_BAR_2050B)):
     try: _n50 = json.load(open(os.path.join(app, "test/fixtures", _fx), encoding="utf-8"))
     except (OSError, ValueError): _n50 = {}; bad("parity", f"test/fixtures/{_fx} is missing")
@@ -422,7 +425,7 @@ if "profile" not in ui.get("settings", []): bad("profile", "profile is not a set
 if [p.get("id") for p in _ps.get("pages", [])] != ["profile"]: bad("profile", "page profile/profile is not declared")
 try: _pb = json.load(open(os.path.join(app, "data/ui/profile/profile.json"), encoding="utf-8"))
 except (OSError, ValueError): _pb = None
-if _pb != [{"kind": "fragment", "id": "account_profile"}]: bad("profile", "data/ui/profile/profile.json no longer draws the account profile")
+if _pb != [{"kind": "fragment", "id": "app_profile"}]: bad("profile", "data/ui/profile/profile.json no longer draws the default shared Profile")
 if "profile/profile" in ren.get("pages", {}) or "profile" in ren.get("sections", {}): bad("profile", "profile/profile is renamed away although it is a live page")
 
 # ---- N5 the emulator walk

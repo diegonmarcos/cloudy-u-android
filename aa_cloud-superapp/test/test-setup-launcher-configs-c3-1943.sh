@@ -65,7 +65,7 @@ def hub_sections(bj, hub_id='launcher-hub'):   # mirror of Sections.hubSections
         if tiles: out[sub] = tiles
     return out
 
-NEW_LABEL = {}   # #1967: kde reads Peer Control again (label only; id, icon, action unchanged); 'Fleet Control' kept as a search synonym (settings)
+NEW_LABEL = {'profile': 'Profile'}   # #2264 the Account page reads Profile;   # #1967: kde reads Peer Control again (label only; id, icon, action unchanged); 'Fleet Control' kept as a search synonym (settings)
 
 ACTION_NOW = {'profile': '', 'profile-app': ''}   # #2159 Cloud Account is a page of this app (profile declares tabs, profile-app redirects)
 

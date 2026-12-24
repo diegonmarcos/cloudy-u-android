@@ -3722,7 +3722,7 @@
               {
                 "_doc": "#1628 Configs row group 6: Account -> the Cloud Account app (extapp:cloud-account).",
                 "id": "configs-account",
-                "label": "Account",
+                "label": "Profile",
                 "icon": "ic_p_accounts",
                 "target": "page:config/profile",
                 "aliases": ["configs-profile"]
@@ -7116,14 +7116,15 @@
           {
             "_doc": "Profile now owns config import. The old `import` page entry (action:import_configs) was REMOVED from this list and its two entries live inside ProfileFragment instead: 'Import · file · paste' (re-fires action:import_configs through MainActivity, so the launcher shortcut in res/xml/shortcuts.xml and the radial menu still reach ImportConfigsFragment unchanged) and 'OWebAuth Authelia · Auto Import Configs' (paste a bearer, fetch ui.config_source, apply via ConfigAutoImport).",
             "_doc_label": "#626 RENAMED Profile → Account. This is the ONE declaration of the words: the Configs tile, the Home-Apps Configs row entry and the page title all read `label`, so the rename is this string and nothing else. The `id` deliberately stays `profile` — it is the page's IDENTITY, not a user-visible label (#380/#381/#499 is the rule that an identity string must not sit in a label, not that the two must be spelled the same). Renaming it would break three things that name it and have no reason to change: SectionPages.kt's route, the launcher-shortcut deep link, and ac_cloud-drive/build.json::…personal_auth.target = `page:config/profile`, which is another SHIPPED app's cross-app contract.",
+            "_doc_2264": "#2264 RENAMED back to Profile and opens on the default shared Profile (the credential Profile tab first); Connect and Sync follow it.",
             "id": "profile",
             "parent": "Device",
-            "label": "Account",
+            "label": "Profile",
             "icon": "ic_person",
             "tabs": [
+              "profile-credentials",
               "profile-connect",
-              "profile-sync",
-              "profile-credentials"
+              "profile-sync"
             ],
             "_doc_2159": "#2159 Cloud Account is a page of this app now: the Setup > Apps Account tile (where the Cloud Account APK icon was) opens page:config/profile, a strip over Connect | Sync (the two declared pages below, drawn by the shared strip, AccountPageFragment). Both read Cloud Me > Profile over IPC (profile.connect.state/run, profile.sync.state/run). The old Cloud Account app's pages map: connect and sync -> these two; configs General | Perms | About -> this app's own Configs (Perms, About). Its doors (accountdata, autofill, MAIL_OAUTH_CODE, OPEN) stay in the Cloud Account APK until they are moved (ticket #2159 part P3).",
             "_doc_867": "#867 Account is its own app (ac_cloud-account, com.diegonmarcos.cloudaccount). This entry opens it: its action extapp:cloud-account is the tile's target. Not is_action, so the tile keeps its place under Setup > Apps instead of moving to the Actions row, and when it is not installed ui.external_apps[id=cloud-account].install_apk_url is offered. The page itself stays, hidden, for page: routes; AccountHandoff shows Open Cloud Account on it once the app is installed and the page itself (libs:account) until then.",

@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.bottomnav
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,7 +30,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.fleetdata.FleetData
+import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -41,6 +47,10 @@ public object DataSources {
     public const val ROOT_TAG: String = "appprofile:data-sources"
     public const val SYNC_TAG: String = "appprofile:data-sources:sync"
     public const val OPEN_TAG: String = "appprofile:data-sources:open"
+    /** #2264 asks the provider to sync now, then answers with the dataset when it holds one (`?refresh=1`, the provider's signature permission gates it). */
+    public const val REFRESH_URI: String = "content://${FleetDataRouting.STORE}/shared/$DATASET?refresh=1"
+    public const val ASKED: String = "Asked Cloud Store to sync; the list appears when it has."
+
     public const val NOT_SYNCED: String = "Not synced yet: this list is served by Cloud Store."
     public fun tag(repo: String): String = "appprofile:source:$repo"
 
@@ -75,10 +85,12 @@ public object DataSources {
 public fun DataSourcesSection(
     modifier: Modifier = Modifier,
     source: (Context) -> Flow<String?> = { c -> FleetData.observe(c, DataSources.DATASET) { it } },
+    sync: (Context) -> String = ::requestSync,
 ) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var note by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     // a new collection re-reads the provider, which asks for a sync when it holds no copy yet
     val json by remember(tick) { source(ctx) }.collectAsState(null)
     val parsed = json?.let { runCatching { DataSources.forPackage(it, ctx.packageName) } }
@@ -92,7 +104,7 @@ public fun DataSourcesSection(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         // the dense 32dp button every Configs page holds: this section is also drawn inside the SuperApp's pages
                         val pad = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                        OutlinedButton({ tick++ }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), contentPadding = pad) { Text("Sync") }
+                        OutlinedButton({ scope.launch { note = withContext(Dispatchers.IO) { sync(ctx) }; tick++ } }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), contentPadding = pad) { Text("Sync") }
                         OutlinedButton({ note = openProvider(ctx) }, Modifier.height(32.dp).testTag(DataSources.OPEN_TAG), contentPadding = pad) { Text("Open Cloud Store") }
                     }
                 }
@@ -100,7 +112,7 @@ public fun DataSourcesSection(
                 list == null -> Text("No data-source declaration for this app.", style = MaterialTheme.typography.bodySmall)
                 list.isEmpty() -> Text("This app reads no repository.", style = MaterialTheme.typography.bodySmall)
             }
-            if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (note.isNotBlank()) Text(note, color = if (note == DataSources.ASKED) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             list.orEmpty().forEach { SourceRow(it) }
         }
     }
@@ -117,6 +129,11 @@ private fun SourceRow(s: DataSources.Source) {
         Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = small)
     }
 }
+
+/** Asks Cloud Store for a sync; the line to show. A copy not there yet answers with an error AFTER the request was taken, which is the normal first run. */
+private fun requestSync(ctx: Context): String = runCatching { ctx.contentResolver.openFileDescriptor(Uri.parse(DataSources.REFRESH_URI), "r")?.close(); DataSources.ASKED }
+    .getOrElse { if (it is java.io.FileNotFoundException || it is SecurityException) DataSources.ASKED else "Cloud Store does not answer" }
+    .let { if (it == DataSources.ASKED && ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) == null) "Cloud Store is not installed" else it }
 
 /** "" when Cloud Store opened, else why it did not. */
 private fun openProvider(ctx: Context): String {

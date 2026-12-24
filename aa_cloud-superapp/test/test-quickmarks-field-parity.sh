@@ -109,14 +109,14 @@ for grp in ("Primary", "Data"):
 if "Setup Device" in by:
     ct = by["Setup Device"]["tiles"]
     labels = [t.get("label") for t in ct]
-    WANT = ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"]   # #2209 owner order (was #1755: Launcher | NG Firewall | Store, Account | C3 | Profile, About; C3 moved to Setup C3, Profile is an alias of Account, About stays on the Configs grid)
+    WANT = ["Store", "Profile", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"]   # #2209 owner order (was #1755: Launcher | NG Firewall | Store, Account | C3 | Profile, About; C3 moved to Setup C3, Profile is an alias of Account, About stays on the Configs grid)
     if labels != WANT:
         emit("T5", "Configs row = %r" % labels)
     bytgt = {t.get("label"): t.get("target") for t in ct if not t.get("separator")}
     EXP = {
         "Launcher": "page:config/launcher-hub",   # #1929 MOVED: Quick Actions (page:config/controls) and UI (page:config/panels-ui) are reached through it, see test-launcher-setup-1929.sh
         "NG Firewall": "page:config/ng-firewall",
-        "Store": "extapp:cloud-store", "Account": "page:config/profile",
+        "Store": "extapp:cloud-store", "Profile": "page:config/profile",
         "Dev": "page:config/xray", "Peer Control": "page:config/kde", "Buds": "page:config/buds", "Watch": "page:config/watch", "Ring": "page:config/ring",
     }
     for lab, tgt in EXP.items():
@@ -132,7 +132,7 @@ if "Setup Device" in by:
     # #1755 Watchdog left this row; rule 16: it stays visible on the Configs page (Profiling group) on the same target.
     if not (cpid.get("c3-watchdog", {}).get("action") == "extapp:c3-watchdog" and not cpid["c3-watchdog"].get("hidden")):
         emit("T5", "#1755 Watchdog left the row and is not visible on the Configs page")
-    for retained in ("Launcher", "Account", "Store"):   # #1929 Quick Actions and UI merged into Launcher
+    for retained in ("Launcher", "Profile", "Store"):   # #1929 Quick Actions and UI merged into Launcher
         if retained not in labels:
             emit("T5", "#1611 Configs tile %r was dropped (field parity)" % retained)
     # #2209 MOVE (rule 16): the C3 tile is the first tile of Setup C3, Profile is an alias of Account, About is the Configs page app-about

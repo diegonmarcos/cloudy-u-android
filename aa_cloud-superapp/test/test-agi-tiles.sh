@@ -197,7 +197,7 @@ configs = [g for g in groups(bj["ui"]["sections"], "Setup Device")]   # #2209 MO
 check(len(configs) == 1, "exactly one Configs tile group under ui.sections (found %d)" % len(configs))
 if configs:
     row = [t.get("label") for t in configs[0]["tiles"]]
-    check(row == ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], "Setup Device row = Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring (#2209 owner order; was Launcher | NG Firewall | Store, Account | C3 | Profile, About, #1755) (got %s)" % row)
+    check(row == ["Store", "Profile", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], "Setup Device row = Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring (#2209 owner order; was Launcher | NG Firewall | Store, Account | C3 | Profile, About, #1755) (got %s)" % row)
     c3g = [g for g in groups(bj["ui"]["sections"], "Setup C3")]
     check(len(c3g) == 1 and [t.get("label") for t in c3g[0]["tiles"]] == ["Cloud C3", "|", "Cloud - Infra", "Cloud - Network", "Cloud - Projects", "Cloud - AGI", "Cloud - Stores", "Cloud - Obsv"],
           "Setup C3 row = Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv (#2209; the C3 tile moved here from the Setup row)")

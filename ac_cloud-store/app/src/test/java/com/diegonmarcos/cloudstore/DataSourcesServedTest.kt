@@ -1,0 +1,64 @@
+package com.diegonmarcos.cloudstore
+
+import com.diegonmarcos.superapp.fleetdata.provider.AccessLog
+import com.diegonmarcos.superapp.fleetdata.provider.Fetcher
+import com.diegonmarcos.superapp.fleetdata.provider.FleetDataServer
+import com.diegonmarcos.superapp.fleetdata.provider.FleetDataStore
+import com.diegonmarcos.superapp.fleetdata.provider.FleetDataSync
+import com.diegonmarcos.superapp.fleetdata.provider.PublicRepoSource
+import com.diegonmarcos.superapp.fleetdata.provider.Reply
+import com.diegonmarcos.superapp.fleetdata.provider.Route
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** #2264 the data-sources dataset from this repository's files to each app, through the store's own source, sync and provider policy. */
+class DataSourcesServedTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val SELF = "com.diegonmarcos.cloudstore"
+    private fun server(store: FleetDataStore) = FleetDataServer(store, AccessLog(tmp.newFile()), SELF, now = { 1L })
+    private val shared = listOf("shared", "data-sources")
+
+    private fun root(): File {
+        var dir = File("").absoluteFile
+        while (!File(dir, "data/fleet/manifest.json").isFile) dir = dir.parentFile!!
+        return dir
+    }
+
+    /** What the raw URLs serve after a push is what these files hold: every declared app is served the whole list. */
+    @Test fun `the repository's data-sources reach every declared app`() {
+        val root = root()
+        val store = FleetDataStore(tmp.newFolder())
+        val fetch = Fetcher { url, _, _ -> File(root, url).takeIf { it.isFile }?.let { Reply(200, it.readBytes(), null) } ?: Reply(404, null, null) }
+        val report = FleetDataSync(store, PublicRepoSource(""), fetch).run()
+        assertNull(report.failed["data-sources"])
+        assertTrue("data-sources" in report.updated)
+        val declared = File(root, "data/fleet/data-sources.json").readText()
+        val apps = (Json.parseToJsonElement(declared) as JsonObject).getValue("apps") as JsonObject
+        assertTrue(apps.size > 30)
+        val s = server(store)
+        for (pkg in apps.keys) {
+            val o = s.open(pkg, shared)
+            assertTrue("$pkg: $o", o is FleetDataServer.Outcome.Served)
+            assertEquals(declared, (o as FleetDataServer.Outcome.Served).file.readText())
+        }
+    }
+
+    /** A manifest that does not name the dataset (never synced, or older than it) asks for a sync; a refusal by package does not. */
+    @Test fun `a refusal a sync can change asks for one`() {
+        val never = server(FleetDataStore(tmp.newFolder()))
+        assertTrue(never.staleFor(never.open("com.diegonmarcos.cloudc3", shared)))
+        val store = FleetDataStore(tmp.newFolder())
+        store.replace(Route.Shared("manifest"), """{"schemaVersion":1,"shared":{"data-sources":{"tier":3,"consumers":["a.b"]}}}""".toByteArray(), null, 1, 1)
+        val held = server(store)
+        assertFalse(held.staleFor(held.open("a.other", shared)))
+        assertTrue(held.staleFor(held.open("a.other", listOf("shared", "not-listed"))))
+    }
+}

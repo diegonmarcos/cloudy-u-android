@@ -3099,7 +3099,7 @@
         ]
       },
       {
-        "_doc": "#1439 Profile, reached from the round avatar at the top right: the same page as Cloud Account's Personal Info and Configs (Personal Info: IDs | Pay Cards | Others | Autocomplete; Configs: Android (Cloud Apps / Phone Apps / Runbook) | Desktop | C3 (Infra / Containers)), drawn over libs:account-ui (AccountProfileScreen), whose account-ui.json declares the structure once for both apps.",
+        "_doc": "#2264 Profile, reached from the round avatar at the top right: the default shared Profile of every app (libs:bottomnav AppProfileView). The Personal Info and Configs pages it drew before (#1439) are in ID (Account IDs, PayCards, Autofill), Secrets (Entries), Configs > Fleet (Cloud Apps, Phone Apps, Runbook, Desktop, Infra, Containers) and Profile > Connect (Repos); test/test-profile-moved-2264.sh.",
         "id": "profile",
         "label": "Profile",
         "icon": "account_circle",

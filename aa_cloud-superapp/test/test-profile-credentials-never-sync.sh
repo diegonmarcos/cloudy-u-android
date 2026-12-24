@@ -330,7 +330,7 @@ pages = [s for s in json.load(open(sys.argv[1]))["ui"]["sections"] if s["id"] ==
 page = [p for p in pages if p["id"] == "profile"][0]
 # The label is the rename. The id is the page's IDENTITY (routes, the
 # cross-app deep link) and must NOT be a user-visible label (#380/#381/#499).
-sys.exit(0 if page["label"] == "Account" else 1)
+sys.exit(0 if page["label"] == "Profile" else 1)
 PYNAME
 }
 name_is_account "$ROOT/build.json" && ok "T11-name: Configs ▸ Account — the tile/page label is the ONE declaration" \
