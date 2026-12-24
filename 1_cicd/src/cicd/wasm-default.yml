@@ -131,6 +131,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}   # the zips live outside the checkout: gh needs no .git
+          SWAP_REPO: ${{ github.repository }}   # release-swap asks `gh repo view`, which ignores GH_REPO
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/out/wasm"
