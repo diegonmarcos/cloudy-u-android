@@ -57,6 +57,7 @@
   "logs.read": "read an app's recent logcat and crash ring (logexport provider)",
   "browser.control": "drive the headless browser (headless provider)",
   "shell.exec": "run a command through the SuperApp shell broker (shellbroker provider)",
+  "screen.access": "see and act on an app's own screen (screen provider)",
   "diag.read": "read the SuperApp fleet diagnostics (fleetdiag provider)"
  },
  "peers": [
@@ -459,6 +460,9 @@
     "notify/groups",
     "overlays",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -468,6 +472,7 @@
     "store/feeds",
     "store/import",
     "store/install",
+    "store/kick",
     "store/progress",
     "store/search",
     "store/stage",
@@ -510,6 +515,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/aa_cloud-superapp/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.superapp.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/aa_cloud-superapp/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.superapp.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/aa_cloud-superapp/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.superapp.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     },
     {
      "route": "status",
@@ -600,6 +653,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -624,6 +680,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/morpheus/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.morpheus.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/morpheus/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.morpheus.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/morpheus/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.morpheus.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -648,6 +752,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -672,6 +779,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/watchdog/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchdog.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/watchdog/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchdog.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/watchdog/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchdog.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -696,6 +851,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -720,6 +878,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/watchtower/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchtower.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/watchtower/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchtower.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/watchtower/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.watchtower.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -744,6 +950,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -768,6 +977,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/browser/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/browser/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/browser/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudbrowser.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     },
     {
      "route": "status",
@@ -1196,6 +1453,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1590,6 +1850,54 @@
      "what": "the app's recent logcat and crash ring, as JSON"
     },
     {
+     "route": "screen/screenshot",
+     "path": "/ipc/c3-webserver/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwebserver.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/c3-webserver/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwebserver.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/c3-webserver/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwebserver.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
+    },
+    {
      "route": "status",
      "path": "/ipc/c3-webserver/status",
      "method": "GET",
@@ -1660,6 +1968,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1684,6 +1995,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/c3/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudc3.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/c3/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudc3.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/c3/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudc3.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1725,6 +2084,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sound/analyze",
     "sound/classify",
     "sound/generate",
@@ -1754,6 +2116,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/calc/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcalc.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/calc/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcalc.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/calc/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcalc.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1781,6 +2191,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sound/classify",
     "sound/route",
     "system/info",
@@ -1807,6 +2220,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/camera/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.camera.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/camera/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.camera.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/camera/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.camera.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1831,6 +2292,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1855,6 +2319,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/canvas/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcanvas.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/canvas/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcanvas.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/canvas/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcanvas.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1879,6 +2391,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1903,6 +2418,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/chat/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.chat.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/chat/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.chat.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/chat/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.chat.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1927,6 +2490,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1951,6 +2517,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/code/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.code.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/code/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.code.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/code/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.code.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -1975,6 +2589,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -1999,6 +2616,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/contacts/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcontacts.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/contacts/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcontacts.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/contacts/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudcontacts.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2023,6 +2688,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sim/allowance-set",
     "sim/allowances",
     "system/info",
@@ -2049,6 +2717,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/dialer/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.dialer.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/dialer/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.dialer.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/dialer/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.dialer.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2091,6 +2807,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "session",
     "system/info",
     "system/ping"
@@ -2116,6 +2835,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/drive/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.clouddrive.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/drive/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.clouddrive.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/drive/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.clouddrive.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2140,6 +2907,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2164,6 +2934,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/gallery/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.mediacenter.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/gallery/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.mediacenter.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/gallery/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.mediacenter.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2189,6 +3007,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping",
     "writer/listen/status",
@@ -2216,6 +3037,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/keyboard/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboard.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/keyboard/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboard.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/keyboard/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboard.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2240,6 +3109,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2264,6 +3136,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/kg-store/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkgstore.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/kg-store/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkgstore.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/kg-store/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkgstore.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2290,6 +3210,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2314,6 +3237,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/mail/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.mail.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/mail/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.mail.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/mail/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.mail.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2338,6 +3309,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2362,6 +3336,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/matrix/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.matrix.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/matrix/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.matrix.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/matrix/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.comms.matrix.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2391,6 +3413,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -2400,6 +3425,7 @@
     "store/feeds",
     "store/import",
     "store/install",
+    "store/kick",
     "store/progress",
     "store/search",
     "store/stage",
@@ -2428,6 +3454,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/me/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudme.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/me/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudme.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/me/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudme.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2452,6 +3526,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2476,6 +3553,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/media-center/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudmediacenter.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/media-center/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudmediacenter.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/media-center/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudmediacenter.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2500,6 +3625,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping",
     "terminal/wakelock"
@@ -2525,6 +3653,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/myterminal/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.ide.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/myterminal/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.ide.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/myterminal/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.ide.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2549,6 +3725,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping",
     "tracker/daily",
@@ -2580,6 +3759,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/nav/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnav.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/nav/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnav.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/nav/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnav.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2606,6 +3833,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2630,6 +3860,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/news/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnews.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/news/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnews.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/news/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnews.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2654,6 +3932,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -2682,6 +3963,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/nix-on-droid/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/nix-on-droid/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/nix-on-droid/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2706,6 +4035,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2730,6 +4062,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/notes/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnotes.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/notes/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnotes.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/notes/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudnotes.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2754,6 +4134,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2778,6 +4161,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/office/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudoffice.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/office/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudoffice.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/office/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudoffice.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2802,6 +4233,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "search/agents",
     "search/cloud",
     "search/query",
@@ -2833,6 +4267,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/search/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsearch.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/search/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsearch.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/search/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsearch.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2857,6 +4339,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -2881,6 +4366,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/shopping/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudshopping.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/shopping/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudshopping.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/shopping/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudshopping.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2907,6 +4440,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -2916,6 +4452,7 @@
     "store/feeds",
     "store/import",
     "store/install",
+    "store/kick",
     "store/progress",
     "store/search",
     "store/stage",
@@ -2944,6 +4481,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/store/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudstore.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/store/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudstore.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/store/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudstore.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -2970,6 +4555,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "store/auto",
     "store/batch",
     "store/cache",
@@ -2979,6 +4567,7 @@
     "store/feeds",
     "store/import",
     "store/install",
+    "store/kick",
     "store/progress",
     "store/search",
     "store/stage",
@@ -3007,6 +4596,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/superintel/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsuperintel.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/superintel/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsuperintel.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/superintel/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudsuperintel.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3034,6 +4671,9 @@
     "net/resolve",
     "process/self",
     "projects/list",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3058,6 +4698,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/tasks/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudagenda.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/tasks/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudagenda.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/tasks/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudagenda.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3082,6 +4770,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -3110,6 +4801,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/termux/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/termux/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/termux/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3134,6 +4873,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3158,6 +4900,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/tools-small-llms/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudtoolssmallllms.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/tools-small-llms/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudtoolssmallllms.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/tools-small-llms/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudtoolssmallllms.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3182,6 +4972,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3206,6 +4999,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/vault/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudvault.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/vault/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudvault.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/vault/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudvault.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3230,6 +5071,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3254,6 +5098,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/wallet/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwallet.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/wallet/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwallet.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/wallet/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwallet.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3278,6 +5170,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3302,6 +5197,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/wiki/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwiki.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/wiki/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwiki.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/wiki/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwiki.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3326,6 +5269,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3350,6 +5296,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/cg-omniverse/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cgomniverse.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/cg-omniverse/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cgomniverse.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/cg-omniverse/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cgomniverse.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3374,6 +5368,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3398,6 +5395,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/capital-stack-finterminal/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.capitalfinterm.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/capital-stack-finterminal/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.capitalfinterm.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/capital-stack-finterminal/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.capitalfinterm.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3422,6 +5467,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3446,6 +5494,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/hardtech-biomed/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechbiomed.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/hardtech-biomed/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechbiomed.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/hardtech-biomed/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechbiomed.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3470,6 +5566,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3494,6 +5593,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/hardtech-cad/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechcad.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/hardtech-cad/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechcad.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/hardtech-cad/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.hardtechcad.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3527,6 +5674,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/ae-tool_termux-boot/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.boot.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/ae-tool_termux-boot/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.boot.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/ae-tool_termux-boot/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "cld.termux.nix.boot.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3551,6 +5746,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3575,6 +5773,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/keyboard-engines/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboardlibs.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/keyboard-engines/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboardlibs.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/keyboard-engines/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudkeyboardlibs.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3599,6 +5845,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3623,6 +5872,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-analytics-sink/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.analyticssink.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-analytics-sink/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.analyticssink.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-analytics-sink/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.analyticssink.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3647,6 +5944,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3671,6 +5971,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-calc/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.calc.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-calc/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.calc.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-calc/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.calc.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3695,6 +6043,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3719,6 +6070,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-cal/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.cal.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-cal/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.cal.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-cal/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.cal.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3746,6 +6145,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3770,6 +6172,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-decisions-engine/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.decisionsengine.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-decisions-engine/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.decisionsengine.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-decisions-engine/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.decisionsengine.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3794,6 +6244,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3818,6 +6271,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-feed/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.feed.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-feed/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.feed.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-feed/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.feed.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3842,6 +6343,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3866,6 +6370,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-fleetconfig/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.fleetconfig.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-fleetconfig/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.fleetconfig.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-fleetconfig/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.fleetconfig.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3890,6 +6442,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3914,6 +6469,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-gh/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.gh.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-gh/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.gh.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-gh/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.gh.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3938,6 +6541,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -3962,6 +6568,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-ml-l-image-mlkit/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllimagemlkit.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-ml-l-image-mlkit/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllimagemlkit.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-ml-l-image-mlkit/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllimagemlkit.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -3986,6 +6640,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4010,6 +6667,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-ml-l-sound-yamnet/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllsoundyamnet.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-ml-l-sound-yamnet/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllsoundyamnet.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-ml-l-sound-yamnet/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mllsoundyamnet.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4034,6 +6739,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4058,6 +6766,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-mounts-engine/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mountsengine.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-mounts-engine/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mountsengine.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-mounts-engine/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.mountsengine.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4082,6 +6838,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4106,6 +6865,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-net-wg/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.netwg.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-net-wg/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.netwg.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-net-wg/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.netwg.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4130,6 +6937,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4154,6 +6964,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-news/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.news.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-news/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.news.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-news/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.news.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4178,6 +7036,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4202,6 +7063,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-ops-engine/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.opsengine.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-ops-engine/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.opsengine.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-ops-engine/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.opsengine.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4226,6 +7135,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping"
    ],
@@ -4250,6 +7162,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-rclone-engine/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rcloneengine.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-rclone-engine/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rcloneengine.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-rclone-engine/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rcloneengine.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4274,6 +7234,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -4302,6 +7265,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-rootfs-nixdroid/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfsnixdroid.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-rootfs-nixdroid/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfsnixdroid.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-rootfs-nixdroid/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfsnixdroid.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   },
@@ -4326,6 +7337,9 @@
     "net/dns",
     "net/resolve",
     "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
     "sysdns/state",
     "system/info",
     "system/ping",
@@ -4354,6 +7368,54 @@
      "legacy_route": "/logs/<app>",
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/lib-rootfs-termux/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfstermux.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/lib-rootfs-termux/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfstermux.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/lib-rootfs-termux/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudlib.rootfstermux.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
     }
    ]
   }

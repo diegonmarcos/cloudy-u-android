@@ -100,6 +100,10 @@
     "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/ApifyRunner.kt": {
       "max": 1,
       "why": "#1498 the https-only gate of the Apify runner admits the Phone Browser backend's loopback URL (http://127.0.0.1:); the address comes from libs:apify's backend declaration (ApifyBackends.PHONE_URL, see its entry) and is a string compared here, not a socket opened. Goes with that entry when the runner moves onto the headless provider."
+    },
+    "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetRemoteTools.kt": {
+      "max": 1,
+      "why": "#2301 Configs > Remote Control reports whether the SuperApp gateway listener answers: one ping of that listener is the thing being reported (the state of the off-phone route). No data travels over it; the remote tools themselves are reached over IPC."
     }
   }
 }
