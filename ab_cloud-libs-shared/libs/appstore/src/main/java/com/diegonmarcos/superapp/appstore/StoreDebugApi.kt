@@ -60,6 +60,7 @@ object StoreDebugApi {
             AppDebugServer.Op("auto", "run=1 (optional: start / resume it now) · pkg=… (old alias of install)",
                 "#804 the auto chain: phase (refresh/download/install/clear/done), queue with each package's " +
                 "status, current package, last error — persisted, so it survives the app restarting"),
+            AppDebugServer.Op("kick", "", "#2309 run the unattended pass with its own gates (auto-update on, Wi-Fi); auto is the ungated run"),
             AppDebugServer.Op("downloadAll", "dryRun=1 (plan only) · offline=1 (no network)",
                 "fetch every update / missing entry into the cache, install nothing; per-app report"),
             AppDebugServer.Op("updateAll", "dryRun=1 (plan only) · offline=1 (no network)",
@@ -125,11 +126,8 @@ object StoreDebugApi {
         "cache" -> cache(ctx, q["verify"] == "1").toString()
         "downloadAll", "updateAll" -> batch(ctx, op, q["dryRun"] == "1", q["offline"] != "1" && StoreStages.isOnline(ctx)).toString()
         "batch" -> (lastBatch(ctx) ?: JSONObject().put("ok", true).put("batch", JSONObject.NULL)).toString()
-        "auto" -> if (q["pkg"].isNullOrEmpty()) {
-            // #2309 kick=1: the SuperApp saw a stale build; run the unattended pass with its own gates (auto-update, Wi-Fi)
-            if (q["kick"] == "1") ConstellationWorker.kick(ctx, StoreAuto.TRIGGER_APP_START)
-            auto(ctx, q["run"] == "1").toString()
-        } else verb(ctx, q)
+        "auto" -> if (q["pkg"].isNullOrEmpty()) auto(ctx, q["run"] == "1").toString() else verb(ctx, q)
+        "kick" -> { ConstellationWorker.kick(ctx, StoreAuto.TRIGGER_APP_START); auto(ctx, false).toString() }
         "progress" -> progress().toString()
         "search" -> search(ctx, q["q"].orEmpty(), q).toString()
         "import" -> importInventory(ctx, q["_body"].orEmpty(), q["run"] == "1").toString()

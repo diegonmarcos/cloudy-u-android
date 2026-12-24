@@ -42,7 +42,7 @@ object VersionsDialog {
             // only a completed check counts against the throttle: an offline launch asks again next time
             if (rows != null) checkedAt = System.currentTimeMillis()
             if (stale > 0 && CloudStoreHandoff.ownsInstalls(app)) {
-                runCatching { FleetIpc.call(app, StoreNotifyGate.STORE_PKG, "store/auto", mapOf("kick" to "1")) }
+                runCatching { FleetIpc.call(app, StoreNotifyGate.STORE_PKG, "store/kick") }
                     .onFailure { Log.w(TAG, "Cloud Store not asked: ${it.message}") }
             }
             if (onlyStale && stale == 0) return@thread
