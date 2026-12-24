@@ -97,6 +97,9 @@ def probe(app, out):
         if len(parts) > 3 and parts[-3] == "src" and parts[-2] in ("main", "commonMain") and parts[-1] in ("kotlin", "java"):
             dirs.add(os.path.relpath(d, ROOT))
     shutil.copytree(HERE, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.py", "*.json"))
+    # the libs' own R and BuildConfig, generated as every web root does: without them the shared libs' errors would read as the app's
+    wr.libgen(ROOT, os.path.join(os.path.abspath(out), "libgen"), [d for n, d in wr.module_dirs(ROOT, app) if n != "app" and os.path.isdir(os.path.join(ROOT, d))])
+    dirs.add(os.path.join(os.path.abspath(out), "libgen"))
     gradle = os.path.join(out, "build.gradle.kts")
     text = open(gradle, encoding="utf-8").read()
     add = "".join('            kotlin.srcDir("%s")\n' % os.path.join(ROOT, d) for d in sorted(dirs) if "/ui-kit/" not in d)
@@ -109,10 +112,13 @@ def probe(app, out):
 
 
 def report(app, log, out):
-    fams, found, lines, total = families(), {}, {}, 0
+    fams, found, lines, total, lib = families(), {}, {}, 0, 0
     for row in open(log, encoding="utf-8", errors="replace"):
         m = re.match(r"e: (?:file://)?(/[^:]+):(\d+):(\d+):? (.*)", row.strip())
         if not m:
+            continue
+        if "/%s/" % app not in m.group(1):
+            lib += 1    # a shared lib's own source: the lib's gap, not this app's
             continue
         total += 1
         path, n, message = m.group(1), int(m.group(2)), m.group(4)
@@ -129,7 +135,7 @@ def report(app, log, out):
         e["imports"][fqn] = e["imports"].get(fqn, 0) + 1
     for e in found.values():
         e["imports"] = [k for k, _ in sorted(e["imports"].items(), key=lambda kv: (-kv[1], kv[0]))[:8]]
-    json.dump({"app": app, "errors": total, "families": found, "kotlin_files": sum(1 for _ in sources(os.path.join(ROOT, app), (".kt",))),
+    json.dump({"app": app, "errors": total, "shared_lib_errors": lib, "families": found, "kotlin_files": sum(1 for _ in sources(os.path.join(ROOT, app), (".kt",))),
                "gaps": gaps(app)}, open(out, "w"), indent=1)
 
 
