@@ -1,0 +1,91 @@
+name: "Test -> Cloud Chat folder sidebar (emulator screenshots: tree, collapse, restart, menus, Channel Info)"
+
+# #2243 / #2215: installs the x86_64 APK of a Ship Cloud Chat run (default: the latest green one on main), signs it in to a throwaway
+# Mattermost on the runner (the fleet server is mesh-only) seeded from the app's channel-tree fixture and filed by the server's real
+# provisioner, and walks the folder sidebar. 1_cicd/src/scripts/emulator-chat-folders{-seed,}.py. Dispatch only; nothing is published.
+on:
+  workflow_dispatch:
+    inputs:
+      ship_run_id: { description: 'Ship Cloud Chat run id (default: latest green on main)', required: false, default: '' }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ac_cloud-chat/app/products/c3_tree
+            1_cicd/src/scripts
+
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-containers
+          sparse-checkout: user-comm_chat-mattermost/dist/assets
+          path: containers
+
+      - name: Fetch the Cloud Chat APK (x86_64)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PINNED: ${{ inputs.ship_run_id }}
+        run: |
+          set -eu
+          RUN="$PINNED"
+          [ -n "$RUN" ] || RUN=$(gh run list -R "$REPO" --workflow ship-cloud-chat.yml --branch main --status success -L 1 --json databaseId --jq '.[0].databaseId // empty')
+          [ -n "$RUN" ] || { echo "::error::no green ship-cloud-chat run"; exit 1; }
+          NAME=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --paginate --jq '.artifacts[] | select(.expired|not) | select(.name|startswith("cloud-comms-chat-x86_64")) | .name' | head -1)
+          [ -n "$NAME" ] || { echo "::error::no x86_64 APK artifact in run $RUN"; exit 1; }
+          gh run download "$RUN" -R "$REPO" -n "$NAME" -D dl
+          pick=$(find dl -name '*.apk' | head -1); [ -n "$pick" ] || { echo "::error::no APK in $NAME"; exit 1; }
+          cp "$pick" chat.apk; echo "ship-cloud-chat run $RUN, $NAME"; sha256sum chat.apk
+
+      - name: Start a throwaway Mattermost and seed it
+        run: |
+          set -eu
+          docker network create mm
+          docker run -d --name pg --network mm -e POSTGRES_USER=mm -e POSTGRES_PASSWORD=mm -e POSTGRES_DB=mm postgres:16-alpine
+          for _ in $(seq 30); do docker exec pg pg_isready -U mm -d mm && break; sleep 2; done
+          docker run -d --name mm --network mm -p 8065:8065 \
+            -e MM_SQLSETTINGS_DRIVERNAME=postgres -e 'MM_SQLSETTINGS_DATASOURCE=postgres://mm:mm@pg:5432/mm?sslmode=disable' \
+            -e MM_SERVICESETTINGS_SITEURL=http://10.0.2.2:8065 -e MM_TEAMSETTINGS_ENABLEOPENSERVER=true \
+            -e MM_PLUGINSETTINGS_ENABLE=false mattermost/mattermost-team-edition:11.8
+          python3 -c 'import requests' 2>/dev/null || pip install requests
+          PW="Emu$(openssl rand -hex 8)x1"
+          echo "::add-mask::$PW"
+          echo "EMU_PW=$PW" >> "$GITHUB_ENV"
+          mkdir -p out
+          python3 1_cicd/src/scripts/emulator-chat-folders-seed.py http://127.0.0.1:8065 ac_cloud-chat/app/products/c3_tree/tree_fixture.json containers/user-comm_chat-mattermost/dist/assets "$PW" out/expect.json
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator + walk the folder sidebar
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: python3 1_cicd/src/scripts/emulator-chat-folders.py chat.apk out/expect.json http://10.0.2.2:8065 "$EMU_PW" out
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-folders-evidence
+          path: out/
+          if-no-files-found: warn
