@@ -15,6 +15,10 @@ export const CATEGORIES_TO_KEEP = {
     TEAMS_ORDER: 'teams_order',
     THEME: 'theme',
     SYSTEM_NOTICE: 'system_notice',
+
+    // #2243 the server's channel tree and feeds, and the folders this user collapsed, sorted or narrowed (products/c3_tree):
+    // a category not listed here is never stored, so the folders could not collapse and no channel had a feed
+    CLOUD_CHAT: 'cloud_chat',
 };
 
 const CATEGORIES = {
