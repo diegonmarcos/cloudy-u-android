@@ -7,7 +7,7 @@ description: Owner rules for ANY fleet, Android app, CI, GitHub Actions, backlog
 Hard rules first, index last. Each rule has a one-line why in `rules/*.md` (read the file for your topic on demand). Guards are named where one exists: `hooks/` scripts block at tool-call time, `scripts/guard.sh` checks this plugin in CI.
 
 ## Hard rules (every session, every agent)
-1. Main only. No branches, no PRs; commit and push straight to main. Why: owner order, branches rot. Guard: hooks no-branch-create, main-only-push.
+1. Main only. No branches, no PRs; commit and push straight to main. Why: owner order, branches rot. Guard: hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all).
 2. Never print or hardcode a secret; secrets files stay encrypted; no credentials as CLI args. Why: logs and transcripts leak. Guard: hook no-secrets-commit.
 3. Never quote the owner verbatim in commits, comments, specs or tickets; neutral third-person prose. Why: publication rule. Guard: none.
 4. **Decisions are the agent's by default. Never wait on the owner.** An undeployed task costs more than a bad decision: decide, deploy, verify, record each decision in the ticket's STATUS line and in the session's report, and keep working without waiting for any reply. The C3 infra bot (cloud-infra-mcp `infra_devops telegram_send`) carries only important owner questions (short, numbered) and reports the owner asked for; never decision logs or progress (owner order 2026-12-09, rules/relay-inbox.md). Questions to the owner are not allowed (hook owner-auto-answer answers them). The only things that still stop an action are the permission system's refusals and the hard rules below; report those once in the session (the bot only if it is an important question for the owner) and move on to other work. Why: owner order 2026-11-25. Guard: hook owner-auto-answer.
@@ -15,7 +15,7 @@ Hard rules first, index last. Each rule has a one-line why in `rules/*.md` (read
 6. Reports are short: result, files touched, verification, blockers. Why: token budget. Guard: none.
 7. "New task" is a ticket: write it to the Product Backlog (repo cloud-me-pvt-tasks) first, build, test, push (rules/backlog.md). Why: single task ledger. NEVER use TaskCreate/TaskUpdate for tickets (they truncate the session store and delete tickets); tickets are files, never deleted or blanked. Guard: test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push.
 8. Builds run in CI only. No local Gradle, no npm/npx, never start servers; `build.sh build` after source edits. Why: runners are the only trusted builders. Guard: hook no-local-gradle.
-9. Android work is not done on green CI: the on-phone check stays pending on every close. Why: CI cannot see the device. Guard: none.
+9. Android work is not done on green CI: it reaches BUILT, then ON DEVICE, and is ACCEPTED only with screenshot, design reference and checked items (rules/backlog.md). Why: CI cannot see the device. Guard: hook ticket-guard, test-backlog-metadata.sh.
 10. One agent at a time, within about 14% of the daily token budget; Opus orchestrates, Sonnet workers. Why: the budget is shared across sessions. Guard: none.
 11. Never `pkill -f`/`pgrep -f`; never glob-delete in /tmp or /dev/shm; one Gradle/Android build at a time. Why: it killed the shell (2026-10-15). Guard: hooks no-pkill-pgrep-f, no-glob-rm-tmp.
 12. Declarative: edit the source, never a generated copy (DO NOT EDIT headers); dist is committed code. Why: drift. Guard: per-repo byte-equal guards.
@@ -34,7 +34,7 @@ Hard rules first, index last. Each rule has a one-line why in `rules/*.md` (read
 | rules/addressing.md | mesh vs public, c3-pvt/c3-pub, mesh namespace, vault, exposure |
 | rules/backlog.md | tickets: schema, build, test, push, closing, phone check |
 | rules/ci.md | CI-only builds, Gradle, GHA tools, emulator tests |
-| rules/session-survival.md | dead shell recovery, disk, /tmp, one shared checkout per repo |
+| rules/session-survival.md | dead shell recovery, disk, /tmp, one clone per repo and one worktree per agent |
 | rules/agents.md | orchestration, token budget, lean agents, tools |
 | rules/security.md | secrets, gitleaks, geo-fence, MCP auth |
 | rules/relay-inbox.md | c3-bot Telegram relay inbox, lease, reply routing, session tag |

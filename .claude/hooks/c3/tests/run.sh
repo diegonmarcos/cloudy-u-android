@@ -21,6 +21,12 @@ t main-only-push 0 'git push origin main 2>&1 | tail -1'; t main-only-push 0 'gi
 # branches
 t no-branch-create 2 'git checkout -b feat'; t no-branch-create 2 'git switch -c feat'; t no-branch-create 2 'git branch feat'; t no-branch-create 2 'git worktree add -b x ../x'
 t no-branch-create 0 'git checkout main'; t no-branch-create 0 'git branch -D old'; t no-branch-create 0 'git branch --show-current'; t no-branch-create 0 'git branch -r'
+# #2303 no staging by sweep: explicit paths only
+t no-git-add-all 2 'git add -A'; t no-git-add-all 2 'git add .'; t no-git-add-all 2 'git add --all'; t no-git-add-all 2 'git commit -a'; t no-git-add-all 2 'git commit -am wip'
+t no-git-add-all 2 'git commit --all -m x'; t no-git-add-all 2 'git commit -qam "x"'; t no-git-add-all 2 'git -C /r add -A'; t no-git-add-all 2 'cd r && git add -- .'
+t no-git-add-all 2 "flock .git/agents.lock sh -c 'git fetch && git add -A'"; t no-git-add-all 2 'flock -w 60 l git add .'; t no-git-add-all 2 "$(printf 'bash <<X\ngit add --all\nX')"
+t no-git-add-all 0 'git add -- path'; t no-git-add-all 0 'git add -- a/b.txt .github/x.yml'; t no-git-add-all 0 'git commit -F msg -- a.txt'; t no-git-add-all 0 'git commit -m "ban git add -A and commit -a"'
+t no-git-add-all 0 'git commit -m -a -- f'; t no-git-add-all 0 'git commit --amend --no-edit'; t no-git-add-all 0 'echo git add -A'; t no-git-add-all 0 "grep -rn 'git add .' hooks/"; t no-git-add-all 0 "$(printf 'cat > m <<X\ngit add -A\nX\ngit add -- m')"
 # secrets
 T="$(mktemp -d)"; git -C "$T" init -q; echo "aws=AK""IA$(printf %s ABCDEFGHIJKLMNOP)" > "$T/a.txt"; git -C "$T" add a.txt
 t no-secrets-commit 2 "git -C $T commit -m wip"
@@ -100,6 +106,25 @@ g 2 "$(gj Bash '{"command":"find tasks -name 42.json -delete"}')"; g 2 "$(gj Bas
 g 0 "$(gj Bash '{"command":"cat tasks/s1/42.json"}')"; g 0 "$(gj Bash '{"command":"ls tasks/s1 | wc -l"}')"
 g 0 "$(gj Bash '{"command":"rm -rf build/tmp"}')"; g 0 "$(gj Bash '{"command":"mv tasks/s1/42.json tasks/s2/42.json"}')"
 g 0 "$(gj Bash '{"command":"node build.js && git add tasks/s1/42.json"}')"
+# #2311 states need their evidence (planted refusals and passes)
+tk(){ node -e 'const [s,e,sub]=process.argv.slice(1);console.log(JSON.stringify({id:"42",subject:sub||"#42 x",status:s,metadata:{evidence:JSON.parse(e)}}))' "$@"; }
+w(){ node -e 'process.stdout.write(JSON.stringify({tool_name:"Write",tool_input:{file_path:process.argv[1],content:process.argv[2]}}))' "$TK" "$(tk "$@")"; }
+CI='"commit":"abc1234","run_id":"123456789"'; ACC='"screenshot":"4___ASSETS___/42/s.png","design_ref":"mock","checked_items":["a"]'
+g 2 "$(w BUILT '{}')"; g 2 "$(w BUILT '{"commit":"abc1234"}')"; g 2 "$(w BUILT '{"run_id":"123456789"}')"; g 0 "$(w BUILT "{$CI}")"
+g 2 "$(w pending '{}' '#42 BUILT x')"; g 2 "$(w 'ON DEVICE' "{$CI}")"; g 0 "$(w 'ON DEVICE' '{"installed_version":"1.2.3"}')"
+g 2 "$(w ACCEPTED '{}')"; g 2 "$(w ACCEPTED '{"design_ref":"m","checked_items":["a"]}')"; g 2 "$(w ACCEPTED '{"screenshot":"s","checked_items":["a"]}')"
+g 2 "$(w ACCEPTED '{"screenshot":"s","design_ref":"m","checked_items":[]}')"; g 0 "$(w ACCEPTED "{$ACC}")"
+g 2 "$(w 'SHIPPED (awaiting owner phone check)' '{}')"
+g 2 "$(gj Edit "{\"file_path\":\"$TK\",\"old_string\":\"pending\",\"new_string\":\"BUILT\"}")"
+tk BUILT '{}' > "$TK"; g 0 "$(gj Edit "{\"file_path\":\"$TK\",\"old_string\":\"#42 x\",\"new_string\":\"#42 y\"}")"
+g 2 "$(gj Edit "{\"file_path\":\"$TK\",\"old_string\":\"BUILT\",\"new_string\":\"ACCEPTED\"}")"
+# mutants: a guard without the requirement lets the planted refusal through
+mut(){ local d rc; d="$(mktemp -d)"; sed "$1" "$H/ticket-guard.sh" > "$d/m.sh"; printf '%s' "$2" | bash "$d/m.sh" >/dev/null 2>&1; rc=$?; n=$((n+1)); rm -rf "$d"
+  [ "$rc" = 0 ] || { echo "FAIL ticket-guard mutant $1 still refuses (rc $rc)"; fail=$((fail+1)); }; }
+tk pending '{}' > "$TK"
+mut 's/BUILT:\[\["commit".*\]\],"ON DEVICE"/BUILT:[],"ON DEVICE"/' "$(w BUILT '{}')"
+mut 's/"ON DEVICE":\[\["installed_version",has\]\]/"ON DEVICE":[]/' "$(w 'ON DEVICE' '{}')"
+mut 's/ACCEPTED:\[\["screenshot".*\]\]};$/ACCEPTED:[]};/' "$(w ACCEPTED '{}')"
 rm -rf "$TG"
 # session-start (#1585): open index injected, completed omitted; no checkout -> pointer message
 BR="$(mktemp -d)"; BT="$BR/1___BACKLOG___/1.1.Product-Backlog/tasks/s1"; mkdir -p "$BT"

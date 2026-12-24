@@ -11,7 +11,7 @@ else
 const fs=require("fs"),p=require("path");const d=process.argv[1]+"/1___BACKLOG___/1.1.Product-Backlog/tasks";const open=[];let total=0;
 for(const s of fs.readdirSync(d)){const sd=p.join(d,s);let st;try{st=fs.statSync(sd)}catch(e){continue}if(!st.isDirectory())continue;
  for(const f of fs.readdirSync(sd)){if(!/\.json$/.test(f))continue;total++;try{const t=JSON.parse(fs.readFileSync(p.join(sd,f),"utf8"));
-  if(!/^(completed|done)$/.test(t.status||""))open.push([parseInt(t.id,10)||0,t.id,t.status,(t.subject||"").slice(0,140)])}catch(e){open.push([0,f,"UNREADABLE-JSON",sd+"/"+f])}}}
+  if(!/^(completed|done|ACCEPTED)$/.test(t.status||""))open.push([parseInt(t.id,10)||0,t.id,t.status,(t.subject||"").slice(0,140)])}catch(e){open.push([0,f,"UNREADABLE-JSON",sd+"/"+f])}}}
 open.sort((a,b)=>a[0]-b[0]);
 let o="PRODUCT BACKLOG (repo cloud-me-pvt-tasks at "+process.argv[1]+"): "+open.length+" open of "+total+" tickets. Open index (id | status | subject):\n";
 for(const t of open)o+=t[1]+" | "+t[2]+" | "+t[3]+"\n";
