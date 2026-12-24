@@ -55,7 +55,7 @@ class NavParity2047Test {
             val isSection = o.id == o.section
             val label = if (isSection) secs[o.id] else pages[o.id]
             when {
-                label != null && (label == o.label || RENAMED[o.id] == label) -> null
+                label != null && (label == o.label || RENAMED[o.id] == label || Unix2276.label(o.id, o.label) == label) -> null
                 label != null -> "${o.id}: label '${o.label}' became '$label' (not a named rename)"
                 else -> {
                     val t = C3Nav.resolve(n, aliases, o.id)

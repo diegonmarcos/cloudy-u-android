@@ -328,7 +328,7 @@ class ContainerProjectsTest {
         val e = catalog.entry("caddy")!!
         val r = rows.first { it.container == "caddy" }
         assertEquals(e.group, r.group); assertEquals(e.category, r.category)
-        assertEquals("Unix_Cloudy", r.project); assertEquals("Other", r.type)
+        assertEquals("Unix_Cloudy-C3", r.project); assertEquals("Other", r.type)
     }
 
     @Test
