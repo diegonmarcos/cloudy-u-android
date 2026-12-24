@@ -44,7 +44,7 @@ class SubgroupHubTest : KitPageHarness() {
             "Apps" to "", "Launcher" to "", "Network" to "", "Dev" to "", "Fleet" to "", "C3" to "", "Configs" to ""), runs)   // #2209 DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3); was Launcher, Network, Apps, C3   // #1943 Connect + Profiling = C3; Configs is still a Section.pages group (Home row, Canopus, Sirius), only the Setup grid skips it
         // C3 carries Cloudy C3, Peer Control (#1745), Watchdog, X-Ray Device and Logcat Fleet (#1943: Profiling merged in).
         // #2209 MOVE: the old C3 group is Dev (X-Ray Device, Watchdog, Logcat Fleet + the link to Cloud C3 > Obsv > Logs) | Fleet (Peer Control + the paired devices) | C3 (the app + deep links).
-        assertEquals(listOf("Cloudy C3", "Cloud-Infra", "Cloud-Network", "Cloud-Projects", "Cloud-Topology", "Cloud-Stores", "Cloud-Obsv"), grp("C3").map { it.label })
+        assertEquals(listOf("Cloudy C3", "Cloud-Infra", "Cloud-Network", "Cloud-Projects", "Cloud-AGI", "Cloud-Stores", "Cloud-Obsv"), grp("C3").map { it.label })
         assertEquals(listOf("X-Ray Device", "Watchdog", "Logcat Fleet", "Obsv Logs"), grp("Dev").map { it.label })
         assertEquals(listOf("Peer Control", "Buds", "Watch", "Ring", "Others"), grp("Fleet").map { it.label })
         // #1755 Agents is the in-app agents-watchdog hub, now in the Configs group between Perms and Logcat app (the Tools group is Profiling);
