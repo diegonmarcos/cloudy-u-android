@@ -141,4 +141,28 @@ class HomeModelTest {
         assertTrue(!HomeModel.server(fault).disabled); assertTrue(!HomeModel.api(fault, null).disabled)
         assertEquals(SummaryState.UNKNOWN, HomeModel.summary(null, emptyList(), null))
     }
+
+    @Test fun `#2272 ADB off by design raises no ATTENTION and keeps its facts, unless the owner asked for it`() {
+        val off = JSONObject("""{"server_up":false,"server_port":38099,"expected":"off"}""")
+        val live = AdbLive(true, false, false, switchOn = false)
+        assertTrue(HomeModel.adbOff(off, live))
+        assertNull(HomeModel.adbFault(off, live))
+        assertEquals("BY DESIGN", HomeModel.adb(off, live).idle)
+        val row = HomeModel.summaryRows(pwk(true, true), null, null, null, off, live).first { it.name == "ADB Shell" }
+        assertTrue(row.cause.contains("38099") && row.cause.contains("no echo"))
+        assertTrue(!HomeModel.attentionWhy(listOf(row)).contains("ADB"))
+        val wanted = AdbLive(true, true, false, switchOn = true)
+        assertEquals(false, HomeModel.adbFault(off, wanted))
+        assertEquals("", HomeModel.adb(off, wanted).idle)
+    }
+
+    @Test fun `#2272 a switched-off door and a disabled service are idle rows, a failing one stays a fault`() {
+        val off = """{"id":"d","switched_off":true,"status":{"verdict":"red","checks":[]}}"""
+        val bad = """{"id":"e","switched_off":false,"status":{"verdict":"red","checks":[]}}"""
+        assertEquals("", HomeModel.sshdCause(JSONObject("""{"doors":[$off]}""")))
+        assertTrue(HomeModel.sshdCause(JSONObject("""{"doors":[$off,$bad]}""")).isNotEmpty())
+        val rows = HomeModel.statusRows(false, true, Lights(null, false, null, true), "", "x")
+        assertEquals("SWITCHED OFF", rows.first { it.key == "Enabled" }.idle)
+        assertEquals("", HomeModel.statusRows(true, true, Lights(false, true, false), "", "x").first { it.key == "Probe" }.idle)
+    }
 }

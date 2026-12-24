@@ -51,7 +51,7 @@ object VpnReader {
         val routes = net?.routes.orEmpty().map { it.destination.toString() }
         val meshes = decls.map { d -> meshOf(d, addrs, routes, dns) }
         return VpnReading(true, tunnel ?: names.firstOrNull(), if (tunnel != null) "UP" else "DOWN", runCatching { b.getVersion() }.getOrDefault("-"),
-            runCatching { b.isAlwaysOn() }.getOrNull(), runCatching { b.isLockdownEnabled() }.getOrNull(), peers, relay, idle, dns, net?.interfaceName, meshes, now)
+            runCatching { b.isAlwaysOn() }.getOrNull(), runCatching { b.isLockdownEnabled() }.getOrNull(), peers, relay, idle, dns, net?.interfaceName, meshes, now, vpn?.optString("always_on") == "required")
     }
 
     private fun vpnNetwork(ctx: Context) = runCatching {

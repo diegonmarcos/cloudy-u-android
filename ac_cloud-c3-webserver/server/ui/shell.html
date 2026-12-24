@@ -255,16 +255,19 @@ function sshVerdict(d) { var v = d.status && d.status.verdict; return v === 'gre
 function sshWord(d) {
   if (d.port === null || d.port === undefined) return 'NO PORT';
   if (!d.status) return 'NOT CHECKED';
+  if (sshOff(d)) return 'SWITCHED OFF';
   return d.status.label + (sshVerdict(d) === 'amber' && d.status.failed && d.status.failed.length ? ': ' + d.status.failed.join(', ') + ' failed' : '');
 }
 function sshMesh(d) { return d.status && d.status.mesh_reachable === true ? 'yes' : d.status && d.status.mesh_reachable === false ? 'no' : '-'; }
-function sshDot(d) { var v = sshVerdict(d); return '<span class="dot ' + (v === 'green' ? 'up' : v === 'red' ? 'down' : v) + '" data-verdict="' + v + '"></span>'; }
+// #2272 down on purpose (SSHD or this door switched off): the facts stay, never the fault colour
+function sshOff(d) { return !!d.switched_off && sshVerdict(d) !== 'green'; }
+function sshDot(d) { var v = sshOff(d) ? 'amber' : sshVerdict(d); return '<span class="dot ' + (v === 'green' ? 'up' : v === 'red' ? 'down' : v) + '" data-verdict="' + v + '"></span>'; }
 var CHECK_LABEL = { process: 'Process alive', port: 'Port listening', loopback: 'Banner on loopback', lan: 'Banner on Wi-Fi LAN', mesh: 'Banner on mesh (wg0)' };
 function sshChecks(d) {
   var cs = d.status && d.status.checks;
   if (!cs || !cs.length) return [['Checks', 'not run: ' + (d.port === null || d.port === undefined ? 'this app has no sshd' : 'no answer from the server')]];
   return cs.map(function (c) {
-    var res = (c.ok === true ? 'ok' : c.ok === false ? 'FAIL' : 'not checked') + (c.required ? '' : ' (not required)');
+    var res = (c.ok === true ? 'ok' : c.ok === false ? (sshOff(d) ? 'switched off' : 'FAIL') : 'not checked') + (c.required ? '' : ' (not required)');
     return [CHECK_LABEL[c.id] || c.id, res + ' \u00b7 ' + c.detail + (c.rtt_ms != null ? ' \u00b7 ' + c.rtt_ms + ' ms' : '') + (c.at_ms ? ' \u00b7 ' + new Date(c.at_ms).toTimeString().slice(0, 8) : '')];
   });
 }
@@ -408,7 +411,7 @@ function renderPage(r) {
     '<span class="badge ' + (on ? 'g' : '') + '">' + (on ? 'serving' : (r.paused ? 'stopped' : 'not serving')) + '</span><span class="spc"></span>' +
     (t ? '<button class="act ' + (t.danger ? 'x' : 'p') + '" data-act="0" data-post="' + esc(t.post) + '" data-body="' + esc(JSON.stringify(t.body)) + '" data-toggle' +
       (t.disabled ? ' disabled title="' + esc(t.why || '') + '"' : '') + '>' + (t.danger ? '&#9209; ' : '&#9205; ') + esc(t.label) + '</button>' : '') + '</div>';
-  var status = '<div class="kv" data-r="status"><span class="k">serving</span><span class="pill ' + (on ? 'on' : 'off') + '">' + (on ? 'on' : 'off') + '</span>' +
+  var status = '<div class="kv" data-r="status"><span class="k">serving</span><span class="pill ' + (on ? 'on' : 'off') + '">' + (on ? 'on' : 'off') + '</span>' + (r.idle ? '<span class="sum">' + esc(r.idle) + '</span>' : '') +
     (r.app ? '<span class="k">app</span><span class="pill ' + (r.app === 'open' ? 'on' : 'off') + '">' + esc(r.app) + '</span>' : '') +
     (r.start_app ? '<button class="act p" data-act="0" data-start-app data-post="' + esc(r.start_app.post) + '" data-body="' + esc(JSON.stringify(r.start_app.body)) + '">&#9205; Start app</button>' : '') + '</div>';
   var meta = '<div class="kv" data-r="meta"><span class="k">auth</span><span class="v">' + esc(r.auth) + '</span><span class="k">exposure</span><span class="v">' + esc(r.exposure) +

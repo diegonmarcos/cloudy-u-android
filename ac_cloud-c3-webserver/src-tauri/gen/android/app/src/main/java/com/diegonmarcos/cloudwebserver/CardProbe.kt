@@ -26,6 +26,8 @@ object CardProbe {
         fun sshBanner(port: Int): Boolean
         /** The ADB owner's echo round trip: true / false, null when this build links no ADB channel. */
         fun adbRoundTrip(): Boolean?
+        /** #2272 the owner asked for ADB (its keep-alive is on): then a silent channel is a fault even though ADB is off by design. */
+        fun adbWanted(): Boolean = false
     }
 
     const val PORT_ADMIN = 8002
@@ -64,6 +66,16 @@ object CardProbe {
 
     fun adb(roundTrip: Boolean?): String = when (roundTrip) { true -> "up"; false -> "down: no echo round trip"; null -> "down: no ADB channel in this build" }
 
+    /** #2272 build.json::adb_shell.expected as the adb-shell route reports it: "off" and not asked for = off by design, not a fault. */
+    fun adbByDesign(route: Pair<Int, String>?, wanted: Boolean): Boolean =
+        !wanted && runCatching { JSONObject(route?.second.orEmpty()).optString("expected") == "off" }.getOrDefault(false)
+
+    /** #2272 every door the sshd route lists was switched off on purpose and none answers. */
+    fun sshOffByChoice(route: Pair<Int, String>?): Boolean {
+        val doors = runCatching { JSONObject(route?.second.orEmpty()).optJSONArray("doors") }.getOrNull() ?: return false
+        return doors.length() > 0 && (0 until doors.length()).all { doors.optJSONObject(it)?.optBoolean("switched_off") == true }
+    }
+
     /** Pure: the ports of the sshd route's doors (`doors[].port`), else [SSH_FALLBACK]. */
     fun sshPorts(sshdRoute: Pair<Int, String>?): List<Int> {
         val doors = runCatching { JSONObject(sshdRoute?.second ?: return SSH_FALLBACK).optJSONArray("doors") }.getOrNull() ?: return SSH_FALLBACK
@@ -82,8 +94,14 @@ object CardProbe {
             val s = job("server probe") { server(io.get(PORT_ADMIN, "/__app__/api/power")) }
             val p = job("pages probe") { pages(io.get(PORT_ADMIN, "/"), io.get(PORT_DIAG, "/__diag__")) }
             val a = job("api probe") { api(io.get(PORT_DIAG, "/__api__/health")) }
-            val h = job("sshd probe") { val ports = sshPorts(io.get(PORT_ADMIN, "/__app__/api/sshd")); sshd(ports, ports.associateWith { io.sshBanner(it) }) }
-            val b = job("adb probe") { adb(io.adbRoundTrip()) }
+            val h = job("sshd probe") {
+                val route = io.get(PORT_ADMIN, "/__app__/api/sshd"); val ports = sshPorts(route); val word = sshd(ports, ports.associateWith { io.sshBanner(it) })
+                if (word != "up" && sshOffByChoice(route)) "off: SSHD switched off" else word
+            }
+            val b = job("adb probe") {
+                val word = adb(io.adbRoundTrip())
+                if (word != "up" && adbByDesign(io.get(PORT_ADMIN, "/__app__/api/adb-shell"), io.adbWanted())) "off: by design" else word
+            }
             fun word(f: java.util.concurrent.Future<String>, name: String) = try { f.get(timeoutMs, TimeUnit.MILLISECONDS) } catch (e: java.util.concurrent.TimeoutException) { f.cancel(true); "down: $name probe timed out after ${timeoutMs / 1000}s" } catch (e: Exception) { "down: $name probe failed" }
             return linkedMapOf(
                 com.diegonmarcos.superapp.core.BackgroundCards.Webserver.SERVER to word(s, "server"),
@@ -116,6 +134,7 @@ object CardProbe {
         } catch (e: Exception) { false }
 
         override fun adbRoundTrip(): Boolean? = runCatching { com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.readLive(ctx) }.getOrNull()?.takeIf { it.owner }?.roundTrip
+        override fun adbWanted(): Boolean = runCatching { com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.readLive(ctx).let { it.keepAlive == true || it.switchOn == true } }.getOrDefault(false)
     }
 
     /**
@@ -128,5 +147,5 @@ object CardProbe {
         else -> 10_000L
     }
 
-    fun allUp(words: Map<String, String>): Boolean = com.diegonmarcos.superapp.core.BackgroundCards.Webserver.SERVICES.all { words[it]?.startsWith("up") == true }
+    fun allUp(words: Map<String, String>): Boolean = com.diegonmarcos.superapp.core.BackgroundCards.Webserver.SERVICES.all { words[it]?.let { w -> w.startsWith("up") || w.startsWith("off") } == true }
 }

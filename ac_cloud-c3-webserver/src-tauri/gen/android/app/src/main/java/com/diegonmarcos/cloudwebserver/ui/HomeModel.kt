@@ -12,7 +12,8 @@ data class AdbLive(
 )
 
 /** #1834 the three status lights of a Summary row: on/off, keep-alive on/off, healthy (a real probe answered). null = unknown, drawn muted. */
-data class Lights(val on: Boolean?, val keepAlive: Boolean?, val healthy: Boolean?, val disabled: Boolean = false)
+/** [idle] = #2272 a non-fault state word (off by design / by choice): the facts stay as probed, the row is not painted as a failure. */
+data class Lights(val on: Boolean?, val keepAlive: Boolean?, val healthy: Boolean?, val disabled: Boolean = false, val idle: String = "")
 
 /** #1836 the Summary badge: STOPPED / DISABLED are neutral choices of the owner, only ATTENTION is a fault. */
 enum class SummaryState { UNKNOWN, STOPPED, STARTING, ALL_DISABLED, ALL_UP, ATTENTION }
@@ -60,7 +61,7 @@ object HomeModel {
     private fun ours(rows: List<JSONObject>) = rows.filter { it.optString("role") !in NOT_OURS }
 
     /** One row of the Summary: the service, its three lights, its one-line state and the CAUSE when it is not healthy (empty when healthy). */
-    data class SumRow(val name: String, val lights: Lights, val msg: String, val cause: String)
+    data class SumRow(val name: String, val lights: Lights, val msg: String, val cause: String, val idle: String = lights.idle)
 
     /** #1845 why Pages is not healthy, by name: the pages this server serves that do not answer, then the others' pages that are closed. */
     fun pagesCause(served: JSONObject?): String {
@@ -68,11 +69,13 @@ object HomeModel {
         val rows = served.objs("rows")
         val down = ours(rows).filter { !it.optBoolean("serving") }.joinToString(", ") { "${it.optString("name")} :${it.opt("port")} (${it.optString("role")})" }
         val ext = rows.filter { it.optString("role") == "external" && !it.optBoolean("serving") }.map { it.optString("name") }
-        val place = rows.count { it.optString("role") == "place" && !it.optBoolean("serving") }
+        val place = rows.count { it.optString("role") == "place" && !it.optBoolean("serving") && !it.optBoolean("wanted") }
+        val failed = rows.filter { it.optString("role") == "place" && !it.optBoolean("serving") && it.optBoolean("wanted") }.map { it.optString("name") }
         return listOfNotNull(
             if (down.isEmpty()) null else "not answering: $down",
             if (ext.isEmpty()) null else "${ext.size} other app page(s) closed, their own app is not open: ${ext.joinToString(", ")} (not a fault here)",
             if (place == 0) null else "$place repo site(s) not started (the owner's choice)",
+            if (failed.isEmpty()) null else "started but not serving: ${failed.joinToString(", ")}",
         ).joinToString(" · ")
     }
 
@@ -86,7 +89,7 @@ object HomeModel {
     fun sshdCause(sshd: JSONObject?): String {
         val doors = sshd.objs("doors")
         if (doors.isEmpty()) return "no door declared"
-        val bad = doors.filter { sshState(it) != SshState.GREEN }
+        val bad = doors.filter { sshState(it) != SshState.GREEN && !sshOff(it) }
         if (bad.isEmpty()) return ""
         val why = bad.joinToString("; ") { d ->
             val reason = d.optJSONObject("status")?.optString("reason").orEmpty().ifEmpty { d.optString("state") }
@@ -115,19 +118,19 @@ object HomeModel {
         fun cause(l: Lights, c: String) = if (l.disabled || l.healthy == true) "" else c
         return listOf(
             SumRow("Server", sv, if (pw == null) "not answering" else if (!serverOn) (if (sv.disabled) "Stopped (admin page stays up)" else "OFF, Keep alive wants it up (fault)") else "pid ${pw.optString("pid")} · up ${fmtUp(if (pw.has("uptime_s")) pw.optLong("uptime_s") else null)} · ${servicesMsg(pw)}",
-                if (pw != null && serverOn && sv.healthy != true) "the admin or diagnostics listener is not bound" else ""),
+                if (pw != null && serverOn && sv.healthy != true) "the admin or diagnostics listener is not bound" else "", idleOf(sv, null)),
             SumRow("Pages", pg, "${rows.count { it.optBoolean("serving") }} of ${rows.size} serving (connect probe per port)" + (if (pg.disabled) " · Disabled" else "") +
-                (if (pg.healthy == true) pagesCause(served).let { if (it.isEmpty()) "" else " · $it" } else ""), cause(pg, pagesCause(served))),
-            SumRow("API", ap, if (ap.disabled) "Disabled" else if (health == null) "not answering" else if (health.optBoolean("ok")) "health ok (:8003 answered)" else "health not ok", cause(ap, apiCause(health))),
-            SumRow("SSHD", ss, (if (ss.disabled) "Disabled · " else "") + "${doors.count { sshState(it) == SshState.GREEN }} of ${doors.size} doors up (bind state)", cause(ss, sshdCause(sshd))),
-            SumRow("ADB Shell", ab, when (adbUp) { true -> "server answering"; false -> "server not answering"; null -> "no probe (owner side or SuperApp missing)" } + (live.roundTrip?.let { if (it) " · echo round trip ok" else " · no echo" } ?: ""),
+                (if (pg.healthy == true) pagesCause(served).let { if (it.isEmpty()) "" else " · $it" } else ""), cause(pg, pagesCause(served)), idleOf(pg, svcFlag(pw, "pages"))),
+            SumRow("API", ap, if (ap.disabled) "Disabled" else if (health == null) "not answering" else if (health.optBoolean("ok")) "health ok (:8003 answered)" else "health not ok", cause(ap, apiCause(health)), idleOf(ap, svcFlag(pw, "api"))),
+            SumRow("SSHD", ss, (if (ss.disabled) "Disabled · " else "") + "${doors.count { sshState(it) == SshState.GREEN }} of ${doors.size} doors up (bind state)", cause(ss, sshdCause(sshd)), idleOf(ss, svcFlag(pw, "sshd"))),
+            SumRow("ADB Shell", ab, (if (ab.idle.isEmpty()) "" else "off by design (ADB stays OFF) · ") + when (adbUp) { true -> "server answering"; false -> "server not answering"; null -> "no probe (owner side or SuperApp missing)" } + (live.roundTrip?.let { if (it) " · echo round trip ok" else " · no echo" } ?: ""),
                 if (adbUp == true && live.roundTrip != false) "" else adbCause(adb, live)),
         )
     }
 
     /** #1845 the one line under the badge: which rows make it ATTENTION. */
     fun attentionWhy(rows: List<SumRow>): String =
-        rows.filter { !it.lights.disabled && it.cause.isNotEmpty() }.joinToString(" · ") { "${it.name}: ${it.cause}" }
+        rows.filter { !it.lights.disabled && it.idle.isEmpty() && it.cause.isNotEmpty() }.joinToString(" · ") { "${it.name}: ${it.cause}" }
 
     fun api(pw: JSONObject?, health: JSONObject?): Lights {
         if (neutral(pw, "api")) return off(pw)
@@ -153,11 +156,11 @@ object HomeModel {
     fun sshd(sshd: JSONObject?, pw: JSONObject? = null): Lights {
         if (neutral(pw, "sshd")) return off(pw)
         val doors = sshd.objs("doors"); val flag = svcFlag(pw, "sshd")
-        return Lights(if (sshd == null) null else flag && doors.any { doorOn(it) }, bool(sshd, "keep_alive"), if (sshd == null) null else flag && doors.isNotEmpty() && doors.all { sshState(it) == SshState.GREEN })
+        return Lights(if (sshd == null) null else flag && doors.any { doorOn(it) }, bool(sshd, "keep_alive"), if (sshd == null) null else flag && doors.isNotEmpty() && doors.all { sshState(it) == SshState.GREEN || sshOff(it) })
     }
 
     /** #1836 one row of a service table's common status block. */
-    data class SRow(val key: String, val value: String, val up: Boolean?)
+    data class SRow(val key: String, val value: String, val up: Boolean?, val idle: String = "")
 
     /**
      * #1836 the status rows EVERY service table (Pages, API, SSHD, ADB Shell) draws, in this order, read from the live state:
@@ -166,6 +169,7 @@ object HomeModel {
      */
     fun statusRows(enabled: Boolean?, serverOn: Boolean?, l: Lights, ports: String, probe: String): List<SRow> {
         val state = when {
+            l.idle.isNotEmpty() -> "off by design (ADB stays OFF)"
             l.disabled -> if (enabled == false) "Disabled (service OFF, the Server stays up for the others)" else "Stopped (Server OFF by choice)"
             l.on == null -> "unknown (status not read)"
             l.on -> if (l.healthy == true) "up" else "on, probe not healthy"
@@ -173,6 +177,7 @@ object HomeModel {
             serverOn == false -> "stopped (Server OFF)"
             else -> "down"
         }
+        val idle = idleOf(l, enabled)
         return listOf(
             SRow("Service status", state, l.on),
             SRow("Enabled", when (enabled) { true -> "ON (own switch)"; false -> "OFF (own switch)"; null -> "own server, not this process" }, enabled),
@@ -180,7 +185,7 @@ object HomeModel {
             SRow("Listening on", ports.ifEmpty { "none" }, if (ports.isEmpty()) false else l.on),
             SRow("Probe", probe, l.healthy),
             SRow("Keep-alive", onOff(l.keepAlive).uppercase(), l.keepAlive),
-        )
+        ).map { if (it.up == true) it else it.copy(idle = idle) }
     }
 
     /** #1836 the ports the server reports as bound, by listener name (status `ports[].name`). */
@@ -191,8 +196,21 @@ object HomeModel {
     fun svcSet(key: String, on: Boolean): JSONObject = JSONObject().put("svc_$key", on).also { if (on) it.put("server", true) }
 
 
+    /**
+     * #2272 ADB Shell is off by design: build.json::adb_shell.expected says "off", nothing answers, and the owner has not asked for it
+     * (keep-alive and its switch off). Anything else that does not answer stays a fault.
+     */
+    fun adbOff(adb: JSONObject?, live: AdbLive): Boolean = adb?.optString("expected") == "off" && bool(adb, "server_up") != true &&
+        live.roundTrip != true && live.keepAlive != true && live.switchOn != true
+
+    /** #2272 what the badge is told about ADB: null (no verdict) while off by design, else the port probe. */
+    fun adbFault(adb: JSONObject?, live: AdbLive): Boolean? = if (adbOff(adb, live)) null else bool(adb, "server_up")
+
     fun adb(adb: JSONObject?, live: AdbLive): Lights =
-        Lights(bool(adb, "server_up"), live.keepAlive, live.roundTrip)
+        Lights(bool(adb, "server_up"), live.keepAlive, live.roundTrip, idle = if (adbOff(adb, live)) "BY DESIGN" else "")
+
+    /** #2272 the non-fault word of a light: its own, else the owner's choice behind a disabled service ([enabled] = its own flag). */
+    fun idleOf(l: Lights, enabled: Boolean?): String = l.idle.ifEmpty { if (!l.disabled) "" else if (enabled == false) "SWITCHED OFF" else "STOPPED" }
 
     fun onOff(b: Boolean?) = when (b) { true -> "on"; false -> "off"; null -> "?" }
 

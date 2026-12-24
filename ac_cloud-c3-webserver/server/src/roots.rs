@@ -399,7 +399,8 @@ pub fn api_adb_shell(_c: &Ctx, req: &Req) -> Resp {
     if req.method != "POST" {
         // #1775 the loopback ADB shell server's port and a real connect probe of it (Status > ADB Shell and Endpoints)
         let sp = apis::build()["shizuku_diagnostics"]["local_server"]["port"].as_u64().and_then(|p| u16::try_from(p).ok());
-        return ok(json!({"package": pkg, "extra": extra, "value": value, "label": apis::build()["adb_shell"]["label"].as_str().unwrap_or("ADB Shell"), "server_port": sp, "server_up": sp.map(crate::serving::is_up)}));
+        return ok(json!({"package": pkg, "extra": extra, "value": value, "label": apis::build()["adb_shell"]["label"].as_str().unwrap_or("ADB Shell"), "server_port": sp, "server_up": sp.map(crate::serving::is_up),
+            "expected": apis::build()["adb_shell"]["expected"].as_str().unwrap_or("on")}));
     }
     match crate::served::launch_with(&pkg, &extra, &value) {
         Ok(()) => Resp::json(200, format!("{{\"ok\":true,\"package\":{}}}", jstr(&pkg))),

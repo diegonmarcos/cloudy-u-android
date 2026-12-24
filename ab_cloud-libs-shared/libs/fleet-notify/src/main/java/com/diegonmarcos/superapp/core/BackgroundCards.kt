@@ -55,7 +55,7 @@ object BackgroundCards {
         const val MESH = "Mesh"
         const val CLIENTS = "Clients"
         const val UPTIME = "Uptime"
-        /** #2156 ONE compact line of coloured dots, one per service ([SERVICES]): green = up, red = not up, grey only while the first probe has not answered. */
+        /** #2156 ONE compact line of coloured dots, one per service ([SERVICES]): green = up, red = not up, amber = off on purpose, grey only while the first probe has not answered. */
         const val STATUS = "Status"
         // #2125 the services, each read by its own real probe (the service map [webserverFields] takes is keyed by these)
         const val SERVER = "Server"
@@ -70,15 +70,16 @@ object BackgroundCards {
         const val DOT_UP = "\uD83D\uDFE2"      // green circle
         const val DOT_DOWN = "\uD83D\uDD34"    // red circle
         const val DOT_UNKNOWN = "\u26AA"        // white circle: the first probe has not finished
+        const val DOT_OFF = "\uD83D\uDFE1"       // #2272 yellow circle: off by design or by the owner's choice, not a fault
     }
 
     /**
      * #2156 the dots line: one coloured dot and the name per service, in the declared order. A service whose word [services] starts with
-     * "up" is green; any other word is red; a service with no word yet (the first probe has not finished) is grey, never a made-up state.
+     * "up" is green, with "off" (#2272, off on purpose) amber; any other word is red; a service with no word yet (the first probe has not finished) is grey, never a made-up state.
      */
     fun statusDots(services: Map<String, String>): String = Webserver.SERVICES.joinToString("  ") { k ->
         val w = services[k]
-        (if (w == null) Webserver.DOT_UNKNOWN else if (w.startsWith("up")) Webserver.DOT_UP else Webserver.DOT_DOWN) + " " + Webserver.NAMES.getValue(k)
+        (if (w == null) Webserver.DOT_UNKNOWN else if (w.startsWith("up")) Webserver.DOT_UP else if (w.startsWith("off")) Webserver.DOT_OFF else Webserver.DOT_DOWN) + " " + Webserver.NAMES.getValue(k)
     }
 
     val DECLARED: Map<String, Spec> = listOf(

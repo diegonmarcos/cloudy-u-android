@@ -17,11 +17,15 @@ fun sshState(d: JSONObject): SshState = when (d.optJSONObject("status")?.optStri
     else -> SshState.GREY
 }
 
+/** #2272 the door is down because SSHD (or this door) was switched off on purpose (server: `switched_off`): its facts stay, it is not a fault. */
+fun sshOff(d: JSONObject): Boolean = d.optBoolean("switched_off") && sshState(d) != SshState.GREEN
+
 /** The word beside the dot: UP / PARTIAL (failed checks) / OFF / NOT CHECKED. */
 fun sshWord(d: JSONObject): String {
     val st = d.optJSONObject("status") ?: return if (d.has("port") && !d.isNull("port")) "NOT CHECKED" else "NO PORT"
     val label = st.optString("label").ifEmpty { "NOT CHECKED" }
     val failed = st.optJSONArray("failed").strs()
+    if (sshOff(d)) return "SWITCHED OFF"
     return if (sshState(d) == SshState.AMBER && failed.isNotEmpty()) "$label: ${failed.joinToString(", ")} failed" else label
 }
 
@@ -48,7 +52,7 @@ fun sshChecks(d: JSONObject): List<Pair<String, String>> {
     if (arr.isEmpty()) return listOf("Checks" to "not run: ${if (d.has("port") && !d.isNull("port")) "no answer from the server" else "this app has no sshd"}")
     return arr.map { c ->
         val ok = if (!c.has("ok") || c.isNull("ok")) null else c.optBoolean("ok")
-        val res = when { ok == true -> "ok"; ok == false -> "FAIL"; else -> "not checked" } + (if (!c.optBoolean("required")) " (not required)" else "")
+        val res = when { ok == true -> "ok"; ok == false -> if (sshOff(d)) "switched off" else "FAIL"; else -> "not checked" } + (if (!c.optBoolean("required")) " (not required)" else "")
         val rtt = if (c.has("rtt_ms") && !c.isNull("rtt_ms")) " · ${c.optLong("rtt_ms")} ms" else ""
         val at = if (c.has("at_ms") && !c.isNull("at_ms") && c.optLong("at_ms") > 0) " · ${clock(c.optLong("at_ms"))}" else ""
         (CHECK_LABEL[c.optString("id")] ?: c.optString("id")) to "$res · ${c.optString("detail")}$rtt$at"

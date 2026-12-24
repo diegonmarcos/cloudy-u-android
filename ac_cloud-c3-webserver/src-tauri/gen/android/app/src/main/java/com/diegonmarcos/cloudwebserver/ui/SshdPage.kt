@@ -98,7 +98,8 @@ fun doorsText(data: JSONObject): String {
 
 /** The dot of the real verdict: green / amber / red from the kit's state tokens, grey (the dim ink) while not checked. */
 @Composable
-fun StateDot(s: SshState) {
+fun StateDot(s: SshState, off: Boolean = false) {
+    if (off) { DIdleDot(); return }
     val c = when (s) { SshState.GREEN -> Tone.Up; SshState.AMBER -> Tone.Warn; SshState.RED -> Tone.Bad; SshState.GREY -> Tone.Down }
     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(8.dp).background(c, androidx.compose.foundation.shape.CircleShape))
 }
@@ -116,7 +117,7 @@ private fun Door(d: JSONObject, cidrs: List<String>, actions: Actions, bump: () 
             Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { open = !open }.padding(horizontal = 6.dp, vertical = 3.dp).testTag("c3_door_row_$id"),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            StateDot(sshState(d))
+            StateDot(sshState(d), sshOff(d))
             androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
             row.forEachIndexed { i, c ->
                 val w = widths[i]

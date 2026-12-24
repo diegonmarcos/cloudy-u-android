@@ -65,7 +65,7 @@ private fun edit(ctx: android.content.Context, go: () -> Unit) { if (UiMode.edit
 
 /** #1836 the status block every service table starts with (HomeModel.statusRows). */
 @Composable
-private fun ServiceStatusRows(rows: List<HomeModel.SRow>) { rows.forEach { DRow(it.key, it.value, up = it.up) } }
+private fun ServiceStatusRows(rows: List<HomeModel.SRow>) { rows.forEach { DRow(it.key, it.value, up = it.up, idle = it.idle) } }
 
 /** #2156 the Summary's service rows: [name] as the Summary names it, the page its row opens, its on/off. */
 data class SumService(val name: String, val section: String, val page: String?, val tag: String)
@@ -96,7 +96,7 @@ fun SummaryTable(h: HomeData) {
     val adbUp = h.adb?.takeIf { it.has("server_up") && !it.isNull("server_up") }?.optBoolean("server_up")
     val pages = HomeModel.pages(pw, h.served); val api = HomeModel.api(pw, h.health); val ssh = HomeModel.sshd(h.sshd, pw)
     val sum = HomeModel.summaryRows(pw, h.health, h.served, h.sshd, h.adb, h.live)
-    val state = HomeModel.summary(pw, listOf(pages, api, ssh), adbUp)
+    val state = HomeModel.summary(pw, listOf(pages, api, ssh), HomeModel.adbFault(h.adb, h.live))
     val read = pw != null
     fun toggled(name: String): Boolean = when (name) {
         "Server" -> serverOn
@@ -124,7 +124,7 @@ fun SummaryTable(h: HomeData) {
             val r = sum.firstOrNull { it.name == svc.name }
             val up = if (!read || r == null) null else r.lights.on == true && r.lights.healthy == true && !r.lights.disabled
             ServiceRow(svc.name, up, if (r == null) "" else r.msg + (if (r.cause.isEmpty()) "" else " · ${r.cause}"), toggled(svc.name), svc.tag,
-                onOpen = { h.open(svc.section, svc.page) }, onToggle = { flip(svc.name, it) })
+                onOpen = { h.open(svc.section, svc.page) }, idle = r?.idle.orEmpty(), onToggle = { flip(svc.name, it) })
         }
         if (state == SummaryState.ATTENTION) HomeModel.attentionWhy(sum).takeIf { it.isNotEmpty() }?.let { DNote("Why ATTENTION: $it") }
         if (started.isNotEmpty()) DNote(started)
@@ -172,6 +172,8 @@ fun PagesTable(h: HomeData) {
     val served = h.served
     val rows = served.objs("rows")
     val rs = h.roots?.optJSONArray("roots").objs()
+    // #2272 an aggregate that falls short only because of closed apps is not a fault
+    val closed = if (rs.any { !it.optBoolean("app_on") } && rs.filter { it.optBoolean("app_on") }.all { it.optBoolean("page_on") }) "APP CLOSED" else ""
     val on = pw?.optBoolean("server") == true
     val running = pw?.optBoolean("running") == true
     val state = if (pw == null) "-" else if (on && !HomeModel.svcFlag(pw, "pages")) "Server ON, Pages service OFF (stopped; API and sshd keep running)" else if (on) (if (running) "Server ON, serving" else "Server ON, starting") else "Server OFF: pages, sshd, DNS and sites stopped; this admin page stays up"
@@ -188,23 +190,23 @@ fun PagesTable(h: HomeData) {
         DRow("Keep alive", if (pw == null) "-" else "${if (pw.optBoolean("keep_alive")) "ON" else "OFF"} · ${pw.str("sites")} active sites")
         DRow("Ports", pw?.optJSONArray("ports").objs().joinToString(", ") { "${it.str("proto")} ${it.str("port")}" }.ifEmpty { "none" })
         DRow("Active sites", pw.str("sites"))
-        DRow("Page status", "${rs.count { it.optBoolean("page_on") }} of ${rs.size} roots: app on AND page served", up = rs.isNotEmpty() && rs.all { it.optBoolean("page_on") })
-        DRow("App status", "${rs.count { it.optBoolean("app_on") }} of ${rs.size} apps answering", up = rs.isNotEmpty() && rs.all { it.optBoolean("app_on") })
+        DRow("Page status", "${rs.count { it.optBoolean("page_on") }} of ${rs.size} roots: app on AND page served", up = rs.isNotEmpty() && rs.all { it.optBoolean("page_on") }, idle = closed)
+        DRow("App status", "${rs.count { it.optBoolean("app_on") }} of ${rs.size} apps answering", up = rs.isNotEmpty() && rs.all { it.optBoolean("app_on") }, idle = closed)
         DRow("Serving status", "${rs.count { it.optBoolean("serving") }} of ${rs.count { it.has("serving") && !it.isNull("serving") }} ports accepting a connection")
-        rs.forEach { r -> DRow(r.str("label"), (if (r.optBoolean("page_on")) "page served" else r.str("status")) + " · app " + (if (r.optBoolean("app_on")) "on" else "off") + " · " + (if (r.has("port") && !r.isNull("port")) ":" + r.str("port") else "no port"), up = r.optBoolean("page_on")) }
+        rs.forEach { r -> DRow(r.str("label"), (if (r.optBoolean("page_on")) "page served" else r.str("status")) + " · app " + (if (r.optBoolean("app_on")) "on" else "off") + " · " + (if (r.has("port") && !r.isNull("port")) ":" + r.str("port") else "no port"), up = r.optBoolean("page_on"), idle = if (r.optBoolean("app_on")) "" else "APP CLOSED") }
         DRow("Served list", "${rows.size} declared pages", tag = "c3_status_goto_pages") { h.open(Decl.SECTION_PAGES, Decl.PAGE_ALL) }
         val w = listOf<Int?>(null, 46, 74, 70)
         DCols(listOf("name", "port", "role", "state"), w, head = true)
         rows.forEach { r ->
             val up = r.optBoolean("serving")
-            DCols(listOf(r.str("name") + if (r.has("app")) " · app ${r.str("app")}" else "", ":${r.str("port")}", r.str("role"), if (up) "serving" else if (r.optBoolean("paused")) "stopped" else "not serving"), w, up = up)
+            DCols(listOf(r.str("name") + if (r.has("app")) " · app ${r.str("app")}" else "", ":${r.str("port")}", r.str("role"), if (up) "serving" else if (r.optBoolean("paused")) "stopped" else "not serving"), w, up = up, idle = r.optString("idle"))
         }
         DRow("Undeclared ports", (served?.optJSONObject("undeclared")?.optJSONArray("items")?.length() ?: 0).toString())
         DNote("PAGES")
-        rows.forEach { r -> DRow(r.str("name"), "http://127.0.0.1:${r.str("port")}/ · ${r.str("role")}", up = r.optBoolean("serving"), mono = true) }
+        rows.forEach { r -> DRow(r.str("name"), "http://127.0.0.1:${r.str("port")}/ · ${r.str("role")}", up = r.optBoolean("serving"), mono = true, idle = r.optString("idle")) }
         h.sv.objs("endpoints").forEach { e ->
             val up = if (e.has("up") && !e.isNull("up")) e.optBoolean("up") else null
-            DRow(e.str("name"), "127.0.0.1:${e.str("port")} · ${e.str("role")}${when (up) { true -> " · answering now"; false -> " · not answering"; null -> "" }}", up = up == true, mono = true)
+            DRow(e.str("name"), "127.0.0.1:${e.str("port")} · ${e.str("role")}${when (up) { true -> " · answering now"; false -> " · not answering"; null -> "" }}", up = up == true, mono = true, idle = if (e.optString("role") == "external") "APP CLOSED" else "")
         }
     }
 }
@@ -263,8 +265,9 @@ fun SshdTable(h: HomeData) {
         DRow("Depends on", "Server ON · Keep alive (the doors follow it) · Cloud Terminal Nix-on-Droid sshd for its door")
         d.objs("doors").forEach { x ->
             val id = x.optString("id")
+            val idle = if (sshOff(x)) "SWITCHED OFF" else ""
             val own = x.optJSONObject("control")?.let { it.has("explicit") && !it.isNull("explicit") } == true
-            DRow(x.str("title"), "${if (x.has("port") && !x.isNull("port")) "tcp ${x.str("port")}" else "no port"} · ${x.str("state")} · ${sshWord(x)} · mesh ${sshMesh(x)} · ${if (own) "own switch" else "follows keep alive"}", up = sshState(x) == SshState.GREEN)
+            DRow(x.str("title"), "${if (x.has("port") && !x.isNull("port")) "tcp ${x.str("port")}" else "no port"} · ${x.str("state")} · ${sshWord(x)} · mesh ${sshMesh(x)} · ${if (own) "own switch" else "follows keep alive"}", up = sshState(x) == SshState.GREEN, idle = idle)
             val c = x.optJSONObject("control") ?: JSONObject()
             fun op(o: String) = edit(ctx) { if (!c.optBoolean("available")) toast(ctx, c.optString("note")) else actions.post(Api.SSHD, JSONObject().put("door", id).put("op", o)) { "Asked" } }
             DActs {
@@ -276,7 +279,7 @@ fun SshdTable(h: HomeData) {
             DRow("ssh command", sshCommand(x), mono = true, tag = "c3_home_door_ssh_$id")
         }
         DNote("SSHD")
-        d.objs("doors").forEach { x -> DRow(x.str("title"), if (x.has("port") && !x.isNull("port")) "tcp 127.0.0.1:${x.str("port")} · ${x.str("state")}" else "no port", up = sshState(x) == SshState.GREEN, mono = true) }
+        d.objs("doors").forEach { x -> DRow(x.str("title"), if (x.has("port") && !x.isNull("port")) "tcp 127.0.0.1:${x.str("port")} · ${x.str("state")}" else "no port", up = sshState(x) == SshState.GREEN, mono = true, idle = if (sshOff(x)) "SWITCHED OFF" else "") }
         DNote("DEVICE")
         val network = h.about.objs().flatMap { it.objs("sections") }.filter { it.optString("title") == "Network" }.flatMap { it.optJSONArray("rows").pairs() }
         if (network.isEmpty()) DRow("IPs", "-")
@@ -293,7 +296,8 @@ fun AdbTable(h: HomeData, tick: Int) {
     val adb = h.adb
     val port = adb?.takeIf { it.has("server_port") && !it.isNull("server_port") }?.str("server_port")
     val up = adb?.takeIf { it.has("server_up") && !it.isNull("server_up") }?.optBoolean("server_up")
-    AdbOwnerSide.HomeStatus(tick, h.open) {
+    // #2272 while ADB is off by design none of this table's lights is a fault; every row and probe stays
+    androidx.compose.runtime.CompositionLocalProvider(LocalIdle provides HomeModel.adb(adb, h.live).idle) { AdbOwnerSide.HomeStatus(tick, h.open) {
         if (h.live.owner) {
             // #2118 the toggle shows its position; greyed with the reason while Server (its parent) is off; caption = keeper running + last re-arm.
             SwitchRow("Keep wireless debugging alive", h.live.switchOn ?: (h.live.keepAlive == true), "ON lets the app bring the ADB server up by itself (app start, boot, a command that finds it down) and keeps Wireless debugging on; OFF never starts it, never turns Wireless debugging on and never asks for pairing by itself. Tapping Start still may. " +
@@ -315,7 +319,7 @@ fun AdbTable(h: HomeData, tick: Int) {
         DRow("Loopback server", if (port == null) "not declared" else "127.0.0.1:$port · " + if (up == true) "answering now" else "not answering", up = up == true, mono = true)
         DRow("Opens", adb?.let { "${it.str("package")} · ${it.str("extra")}=${it.str("value")}" } ?: "-", mono = true)
         DRow("Server", if (port == null) "-" else "127.0.0.1:$port", up = up == true, mono = true)
-    }
+    } }
 }
 
 /** #1836 Server: the process itself (the master switch of the services above): start / stop / restart, pid, uptime, the ports it has bound, keep-alive. */
@@ -356,7 +360,7 @@ fun VpnTable(h: HomeData, vpn: VpnReading?) {
     DenseCard("VPN", "c3_home_vpn", badges = { Badge(badge, if (up == true) Tone.Up else Tone.Down) }) {
         DActs { DAct("Probe", "c3_vpn_probe") { h.bump() } }
         DNote("read live from the VPN engine (INetBackend), the same source as Cloud SuperApp > VPN > Status; probes run from this phone through the tunnel")
-        VpnModel.tunnelRows(vpn).forEach { DRow(it.key, it.value, up = it.up) }
+        VpnModel.tunnelRows(vpn).forEach { DRow(it.key, it.value, up = it.up, idle = it.idle) }
         vpn?.meshes.orEmpty().forEach { m ->
             DNote(m.decl.label.uppercase() + " · " + m.decl.cidr)
             VpnModel.meshRows(m).forEach { DRow(it.key, it.value, up = it.up) }

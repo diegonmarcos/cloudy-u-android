@@ -15,6 +15,12 @@ use serde_json::{json, Value};
 /// The loopback port of the SuperApp's debug gateway (1_cicd/src/data/debug-ports.json::gateway.port).
 pub const GATEWAY_PORT: u16 = 38080;
 
+/// #2272 the SuperApp package: its process serves the gateway, and any provider call into it starts that process (no adb involved).
+pub const GATEWAY_PKG: &str = "com.diegonmarcos.superapp";
+
+/// #2272 what a shell-privilege tool answers when the broker cannot run it: ADB is off by design, so say so and name the no-adb tools.
+pub const NEEDS_ADB: &str = "needs ADB (off by design on this phone). Without ADB: peers.logcat / peers.crashes (one app's own log), peers.docs / peers.call (its debug API), webview_screenshot (Cloud Browser pages).";
+
 /// Every tool name the router sends (cloudy-u-containers infra-api_cloud-infra-mcp mcp/tools/peers-control.ts), with its description.
 pub const TOOLS: [(&str, &str); 15] = [
     ("peers.apps", "The constellation apps of this phone (fleet manifest roster: id and applicationId)."),
@@ -276,9 +282,23 @@ pub fn run(tool: &str, a: &Value, apps: &[App], ipc: &dyn Fn(&str, &str, &[(Stri
             Plan::Exec { cmd, timeout_s } => {
                 let body = json!({"cmd": cmd, "timeoutMs": (*timeout_s as u64) * 1000}).to_string().into_bytes();
                 let (st, t) = ipc("POST", "/ipc/adb-owner/exec", &[], body);
-                (t, st >= 400)
+                (if st >= 400 { format!("{}\n{}", NEEDS_ADB, t) } else { t }, st >= 400)
             }
-            Plan::Gateway { path, query } => match gw(path, query) { Ok(t) => (t, false), Err(e) => (e, true) },
+            Plan::Gateway { path, query } => {
+                let mut r = gw(path, query);
+                // #2272 refused = Android stopped the SuperApp process: its log provider starts it, then ask once more.
+                if r.as_ref().err().is_some_and(|e| e.contains("is not answering")) {
+                    ipc("GET", &format!("/ipc/{}/logs", GATEWAY_PKG), &[q("method", "meta")], Vec::new());
+                    for _ in 0..5 {
+                        std::thread::sleep(std::time::Duration::from_millis(600));
+                        r = gw(path, query);
+                        if !r.as_ref().err().is_some_and(|e| e.contains("is not answering")) {
+                            break;
+                        }
+                    }
+                }
+                match r { Ok(t) => (t, false), Err(e) => (e, true) }
+            }
             Plan::Chain(steps) => {
                 let mut out = Vec::new();
                 let mut err = false;
@@ -371,5 +391,24 @@ mod tests {
         let (t, _) = run("peers.adb_status", &json!({}), &a, &ipc, &gw_ok).unwrap();
         assert!(t.contains("gw /api/adb/status") && t.contains("bootstrap"));
         assert!(run("peers.apps", &json!({}), &a, &ipc, &gw_ok).unwrap().0.contains("ac_cloud-mail @ com.diegonmarcos.comms.mail"));
+    }
+
+    #[test]
+    fn a_refused_gateway_wakes_the_superapp_and_asks_again_and_a_dead_shell_says_needs_adb() {
+        let a = apps();
+        let woke = std::cell::RefCell::new(Vec::new());
+        let ipc = |_: &str, p: &str, _: &[(String, String)], _: Vec<u8>| {
+            woke.borrow_mut().push(p.to_string());
+            (409u16, "needs_arm".to_string())
+        };
+        let n = std::cell::Cell::new(0);
+        let gw = |_: &str, _: &[(String, String)]| {
+            n.set(n.get() + 1);
+            if n.get() == 1 { Err("the SuperApp debug gateway :38080 is not answering (refused)".to_string()) } else { Ok("up".to_string()) }
+        };
+        assert_eq!(run("peers.docs", &json!({"app": "mail"}), &a, &ipc, &gw).unwrap(), ("up".to_string(), false));
+        assert_eq!(woke.borrow().as_slice(), ["/ipc/com.diegonmarcos.superapp/logs"]);
+        let (t, e) = run("peers.screencap", &json!({}), &a, &ipc, &gw).unwrap();
+        assert!(e && t.starts_with("needs ADB") && t.contains("needs_arm"));
     }
 }

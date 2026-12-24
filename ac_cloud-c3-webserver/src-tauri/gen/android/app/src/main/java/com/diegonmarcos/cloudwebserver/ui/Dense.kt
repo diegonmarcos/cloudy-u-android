@@ -74,26 +74,28 @@ fun DenseCard(title: String, tag: String = "", badges: @Composable RowScope.() -
 
 /** One table row: [dot] key | value, optionally tappable (a trailing chevron says so). */
 @Composable
-fun DRow(k: String, v: String, up: Boolean? = null, mono: Boolean = false, tag: String = "", onClick: (() -> Unit)? = null) {
+fun DRow(k: String, v: String, up: Boolean? = null, mono: Boolean = false, tag: String = "", idle: String = "", onClick: (() -> Unit)? = null) {
+    // #2272 a row that is down on purpose: an amber ring and the word, never the fault colour
+    val why = if (up == true) "" else idle.ifEmpty { if (up == false) LocalIdle.current else "" }
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.let { if (tag.isNotEmpty()) it.testTag(tag) else it }
             .padding(horizontal = KitDensity.rowPadH, vertical = Dense.ROW_V),
         verticalAlignment = Alignment.Top,
     ) {
         Row(Modifier.width(Dense.KEY_COL), verticalAlignment = Alignment.CenterVertically) {
-            if (up != null) { DDot(up); Spacer(Modifier.width(4.dp)) }
+            if (why.isNotEmpty()) { DIdleDot(); Spacer(Modifier.width(4.dp)) } else if (up != null) { DDot(up); Spacer(Modifier.width(4.dp)) }
             Text(k, style = capStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(v, style = bodyStyle.copy(fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Text(if (why.isEmpty()) v else "[$why] $v", style = bodyStyle.copy(fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         if (onClick != null) Text("›", style = bodyStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
 /** A multi-column table row (served pages): cells of fixed widths (null = takes the rest), same type ramp. */
 @Composable
-fun DCols(cells: List<String>, widths: List<Int?>, up: Boolean? = null, head: Boolean = false) {
+fun DCols(cells: List<String>, widths: List<Int?>, up: Boolean? = null, head: Boolean = false, idle: String = "") {
     Row(Modifier.fillMaxWidth().padding(horizontal = KitDensity.rowPadH, vertical = Dense.ROW_V), verticalAlignment = Alignment.Top) {
-        if (up != null) { DDot(up); Spacer(Modifier.width(4.dp)) }
+        if (idle.isNotEmpty() && up != true) { DIdleDot(); Spacer(Modifier.width(4.dp)) } else if (up != null) { DDot(up); Spacer(Modifier.width(4.dp)) }
         cells.forEachIndexed { i, c ->
             val w = widths.getOrNull(i)
             Text(
@@ -137,6 +139,15 @@ fun DActMsg(label: String, tag: String, msg: String, onClick: () -> Unit) {
 @Composable
 fun DDot(up: Boolean) {
     Box(Modifier.size(KitDensity.dot - 2.dp).background(if (up) Tone.Up else Tone.Down, CircleShape))
+}
+
+/** #2272 inside this scope a failing light is a choice ([LocalIdle] = the word), used by the ADB table and a switched-off SSH door. */
+val LocalIdle = androidx.compose.runtime.compositionLocalOf { "" }
+
+/** #2272 the non-fault dot: an amber ring, distinct from the filled up / down dots. */
+@Composable
+fun DIdleDot() {
+    Box(Modifier.size(KitDensity.dot - 2.dp).border(1.5.dp, Tone.Warn, CircleShape))
 }
 
 /** A compact action: bordered text, no Material 48dp touch floor. */
@@ -200,20 +211,20 @@ fun BigToggle(on: Boolean, tag: String, enabled: Boolean = true, onToggle: (Bool
 
 /** #2156 a clear status pill: green UP / red DOWN, grey only while unread (null). */
 @Composable
-fun StatusPill(up: Boolean?, tag: String = "") {
-    val c = when (up) { true -> Tone.Up; false -> Tone.Bad; null -> Tone.Line }
+fun StatusPill(up: Boolean?, tag: String = "", idle: String = "") {
+    val c = if (idle.isNotEmpty() && up != true) Tone.Warn else when (up) { true -> Tone.Up; false -> Tone.Bad; null -> Tone.Line }
     Text(
-        when (up) { true -> "UP"; false -> "DOWN"; null -> "..." }, style = capStyle.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.surface,
+        if (idle.isNotEmpty() && up != true) idle else when (up) { true -> "UP"; false -> "DOWN"; null -> "..." }, style = capStyle.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.background(c, RoundedCornerShape(11.dp)).padding(horizontal = 10.dp, vertical = 3.dp).let { if (tag.isNotEmpty()) it.testTag(tag) else it },
     )
 }
 
 /** #2156 one Summary row: status pill, the service name and its one-line state (tap opens the service page), the big toggle at the right. */
 @Composable
-fun ServiceRow(name: String, up: Boolean?, msg: String, on: Boolean, tag: String, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+fun ServiceRow(name: String, up: Boolean?, msg: String, on: Boolean, tag: String, onOpen: () -> Unit, idle: String = "", onToggle: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().testTag(tag).padding(horizontal = KitDensity.rowPadH, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).testTag(tag + "_open"), verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(up, tag + "_status")
+            StatusPill(up, tag + "_status", idle)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(name, style = bodyStyle.copy(fontWeight = FontWeight.Bold, fontSize = KitDensity.body * 1.15f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 if (msg.isNotEmpty()) Text(msg, style = capStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

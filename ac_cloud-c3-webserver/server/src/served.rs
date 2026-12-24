@@ -170,6 +170,8 @@ fn endpoint_row(e: &serving::Endpoint, paused: &BTreeSet<String>) -> Value {
         "id": e.id, "kind": "declared", "name": e.title, "port": e.port, "role": e.role.name(), "up": tcp, "serving": on,
         "paused": paused.contains(&e.id),
         "app": if external { json!(if tcp { "open" } else { "not open" }) } else { Value::Null },
+        // #2272 a terminal page whose own app is not open is not a fault
+        "idle": if external && !tcp { "APP CLOSED" } else { "" },
         // #1613 the terminal pages (Termux, Nix) always carry a Start App button, whether or not the app's own
         // my-webserver is answering now: launching it brings a closed app up and brings an open one to the front.
         "start_app": if external { json!({"post": "/__app__/api/served", "body": {"op": "start_app", "id": e.id}}) } else { Value::Null },
@@ -182,11 +184,14 @@ fn endpoint_row(e: &serving::Endpoint, paused: &BTreeSet<String>) -> Value {
 
 fn place_row(cfg: &repos::Cfg, host: &repos::Host, e: &repos::Entry) -> Value {
     let running = host.running(&e.id);
+    let wanted = crate::power::current().sites.contains(&e.id);
     let label = cfg.source(&e.source).map(|s| s.label.clone()).unwrap_or_else(|| e.source.clone());
     let url = repos::url(cfg, e);
     let path = format!("{}{}", e.repo, if e.start.is_empty() { String::new() } else { format!("/{}", e.start) });
     json!({
         "id": format!("place:{}", e.id), "kind": "place", "name": e.label, "port": e.port, "role": "place", "up": running, "serving": running, "paused": false,
+        // #2272 `wanted` = the owner started it (the power store); a site he never started is not a fault
+        "wanted": wanted, "idle": if !running && !wanted { "NOT STARTED" } else { "" },
         "app": Value::Null, "start_app": Value::Null,
         "auth": if e.exposure == "mesh" { "mesh peers only" } else { "loopback peers only" }, "exposure": e.exposure, "host": "this app",
         "source": format!("{} · {}", label, path), "source_open": if running { url.clone() } else { String::new() },

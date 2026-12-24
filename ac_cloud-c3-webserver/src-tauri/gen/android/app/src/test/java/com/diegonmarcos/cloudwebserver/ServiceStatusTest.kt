@@ -85,4 +85,14 @@ class ServiceStatusTest {
         assertEquals("nothing read keeps the card as it is", base, ServiceStatus.merge(base, emptyMap()))
         assertEquals("Status", ServiceStatus.merge(listOf("State" to "x"), mapOf("Server" to "up"))[0].first)
     }
+
+    @Test fun `#2272 the card draws ADB off by design and SSHD switched off as amber, not red`() {
+        assertTrue(CardProbe.adbByDesign(200 to """{"expected":"off"}""", wanted = false))
+        assertTrue(!CardProbe.adbByDesign(200 to """{"expected":"off"}""", wanted = true))
+        assertTrue(!CardProbe.adbByDesign(null, wanted = false))
+        assertTrue(CardProbe.sshOffByChoice(200 to """{"doors":[{"switched_off":true}]}"""))
+        assertTrue(!CardProbe.sshOffByChoice(200 to """{"doors":[{"switched_off":false}]}"""))
+        val w = mapOf("Adb-shell" to "off: by design")
+        assertTrue(BackgroundCards.statusDots(w).contains(BackgroundCards.Webserver.DOT_OFF + " ADB Shell"))
+    }
 }

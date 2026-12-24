@@ -18,6 +18,8 @@ data class VpnReading(
     val engine: Boolean, val tunnel: String?, val state: String, val version: String, val alwaysOn: Boolean?, val lockdown: Boolean?,
     val peers: List<VpnPeer>, val relay: String, val idle: String, val androidDns: List<String>, val vpnInterface: String?,
     val meshes: List<VpnMeshReading>, val nowMs: Long,
+    /** #2272 build.json::vpn.always_on: only "required" makes Always-on OFF a fault. */
+    val alwaysOnRequired: Boolean = false,
 )
 
 /**
@@ -55,7 +57,9 @@ object VpnModel {
             HomeModel.SRow("Android DNS", if (r.androidDns.isEmpty()) "none on the VPN network" else r.androidDns.joinToString(", ") + (r.vpnInterface?.let { " · $it" } ?: ""), r.androidDns.isNotEmpty()),
             HomeModel.SRow("Active path", if (r.relay == "off" || r.relay.isEmpty()) "Direct UDP (configured endpoints, no relay)" else "TLS-443 relay: ${r.relay}", up),
             HomeModel.SRow("Fallbacks", "relay ${r.relay.ifEmpty { "off" }} · idle ${r.idle.ifEmpty { "-" }} (Test fallbacks on the SuperApp VPN page runs the paths)", null),
-            HomeModel.SRow("Always-on", when (r.alwaysOn) { true -> "ON"; false -> "OFF"; null -> "?" } + (if (r.lockdown == true) " · lockdown ON" else ""), r.alwaysOn),
+            HomeModel.SRow("Always-on", when (r.alwaysOn) { true -> "ON"; false -> "OFF"; null -> "?" } + (if (r.lockdown == true) " · lockdown ON" else "") +
+                (if (r.alwaysOn == false && !r.alwaysOnRequired) " · the mesh works, but Android will not bring it back by itself (declared: a warning, not a fault)" else ""),
+                r.alwaysOn, if (r.alwaysOn == false && !r.alwaysOnRequired) "WARN" else ""),
         )
     }
 
@@ -82,5 +86,5 @@ object VpnModel {
     }
 
     /** Rows for the Markdown export: the table as `key | value`. */
-    fun markdown(r: VpnReading?): String = allRows(r).joinToString("\n") { "- ${if (it.up == true) "OK" else if (it.up == false) "FAIL" else "n/a"} **${it.key}**: ${it.value}" }
+    fun markdown(r: VpnReading?): String = allRows(r).joinToString("\n") { "- ${it.idle.ifEmpty { if (it.up == true) "OK" else if (it.up == false) "FAIL" else "n/a" }} **${it.key}**: ${it.value}" }
 }

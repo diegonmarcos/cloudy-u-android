@@ -605,6 +605,8 @@ pub fn doors_json() -> Value {
             "log_note": if d.hosted { "" } else { "the log lives in the hosting app; not readable from this app" },
             "sessions": ses, "sessions_note": sessions_note,
             "note": d.note, "control": control,
+            // #2272 down on purpose: the SSHD service, this door's own switch, or the Server stopped by choice. Not a fault.
+            "switched_off": !st.svc.sshd || (!st.sw.server && !st.sw.keep_alive) || (d.hosted && st.door_on.get(&d.id) == Some(&false)),
         }));
     }
     let mut other = vec![];
