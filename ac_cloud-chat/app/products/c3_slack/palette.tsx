@@ -8,9 +8,25 @@ import React, {useMemo} from 'react';
 import {ThemeContext, useTheme} from '@context/theme';
 
 export const SLACK = {
-    side: '#1a1d21', side2: '#222529', key: '#1d2024', tile: '#2f3136', text: '#d1d2d3', bright: '#ffffff', muted: '#9a9b9d', faint: '#6e6f72',
-    line: '#2f3135', soft: '#3a3d42', active: '#1164a3', mention: '#cd2553', logo: '#4a154b', link: '#1d9bd1',
-    error: '#e8465b', warn: '#e8a33d', ok: '#2bac76', info: '#4a9fd8', quiet: '#4a4c50',
+    side: '#1a1d21',
+    side2: '#222529',
+    key: '#1d2024',
+    tile: '#2f3136',
+    text: '#d1d2d3',
+    bright: '#ffffff',
+    muted: '#9a9b9d',
+    faint: '#6e6f72',
+    line: '#2f3135',
+    soft: '#3a3d42',
+    active: '#1164a3',
+    mention: '#cd2553',
+    logo: '#4a154b',
+    link: '#1d9bd1',
+    error: '#e8465b',
+    warn: '#e8a33d',
+    ok: '#2bac76',
+    info: '#4a9fd8',
+    quiet: '#4a4c50',
 };
 
 const sidebar = new WeakMap<Theme, Theme>();
