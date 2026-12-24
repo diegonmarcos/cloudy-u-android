@@ -118,6 +118,7 @@ jobs:
       - name: Atomic swap per asset (equal content is not uploaded again)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}   # the zips live outside the checkout: gh needs no .git
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/out/wasm"
