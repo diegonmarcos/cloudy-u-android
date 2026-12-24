@@ -343,16 +343,23 @@ class HealthPageFragment : KitComposeFragment() {
             HeadroomView(page, view, vms)
             return
         }
-        // #2248 Overview (Infra) and Topology (Network) keep every row of the page and draw the headroom cards / the mesh map above them
+        // #2248 Summary (the page Health opens on), Overview (Infra) and Topology (Network) keep every row and draw the redesign above them
+        val extra = when (page) {
+            HealthBoard.SUMMARY -> HealthHeadroom.infraSources(HealthStore.hours) + HealthHeadroom.PATHS
+            HealthBoard.INFRA -> HealthHeadroom.infraSources(HealthStore.hours)
+            HealthBoard.NETWORK -> listOf(HealthHeadroom.PATHS, HealthBoard.WIREGUARD)
+            else -> emptyList()
+        }
         val top: LazyListScope.() -> Unit = when (page) {
-            HealthBoard.INFRA -> infraTop(vms)
+            HealthBoard.SUMMARY -> summaryTop(vms)
+            HealthBoard.INFRA -> infraTop(vms, "Infra", "Overview")
             HealthBoard.NETWORK -> networkTop(vms, reads)
             HealthBoard.CONTAINERS -> ({ item { DownContainersCard() } })   // #2250 the down-containers report, moved here from Home
             else -> ({})
         }
         HealthPageScreen(
             HealthPageUi(board, now, HealthStore.busy, if (page == HealthBoard.ENGINES) HealthStore.note else ""),
-            onRefresh = { scope.launch { HealthStore.refresh(ctx, paths, force = true) } },
+            onRefresh = { scope.launch { HealthStore.refresh(ctx, (paths + extra).distinct(), force = true) } },
             onOpen = { target, rowId -> HealthStore.focus = rowId; pager()?.openPage(HealthBoard.pageId(target)) },
             onAction = { row -> scope.launch { HealthStore.note = "asking the API to run ${row.title}..."; HealthStore.note = HealthActions.run(ctx, row) } },
             onOpenUrl = { url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) },
@@ -395,34 +402,63 @@ class HealthPageFragment : KitComposeFragment() {
 
     private fun limits() = HealthHeadroom.limits(Declarations.uiSectionsJson)
 
+    private fun copy(ctx: Context, text: String) =
+        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("evidence", text))
+
+    /** Health's landing page: the incident banners and the fleet headroom above every Summary row. */
     @Composable
-    private fun infraTop(vms: List<FleetModel.Vm>): LazyListScope.() -> Unit {
+    private fun summaryTop(vms: List<FleetModel.Vm>): LazyListScope.() -> Unit {
+        val infra = infraTop(vms, "Summary", "")
+        val paths = remember { listOf(HealthHeadroom.PATHS) }
+        Load(paths)
+        val broken = HealthHeadroom.brokenPaths(HealthHeadroom.parsePaths(body(HealthHeadroom.PATHS))) { id -> vms.firstOrNull { it.id == id }?.alias ?: id }
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
+        return {
+            item { NetBanner(broken, HealthStore.netSilencedUntil, now, { HealthStore.netSilencedUntil = it }) { pager()?.openPage("ops_health_network_profiler") } }
+            infra()
+        }
+    }
+
+    @Composable
+    private fun infraTop(vms: List<FleetModel.Vm>, area: String, view: String): LazyListScope.() -> Unit {
+        val ctx = LocalContext.current.applicationContext
         val hours = HealthStore.hours
         val paths = remember(hours) { HealthHeadroom.infraSources(hours) }
         Load(paths)
-        var problemsOnly by remember { mutableStateOf(false) }
         val limits = remember { limits() }
         val hosts = HealthHeadroom.parseHosts(body(HealthHeadroom.hosts(hours)))
+        val problemsOnly = HealthStore.problemsOnly
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         return {
-            item { ViewHeader(paths) }
-            item { InfraBanner(hosts.orEmpty(), limits) { pager()?.openPage("ops_health_infra_profiler") } }
-            item {
-                RangeRow(hours, { HealthStore.hours = it }) { HrPill("Problems only", problemsOnly, HeadroomTags.PROBLEMS_ONLY) { problemsOnly = !problemsOnly } }
-            }
-            item { HrTitle("Fleet headroom", "tick = declared floor or limit") }
-            if (hosts == null) item { HrNote("Host headroom is not read.", HeadroomTags.EMPTY) }
+            item { Crumb(area, view) }
+            item { InfraBanner(hosts.orEmpty(), limits, HealthStore.infraSilencedUntil, now, { HealthStore.infraSilencedUntil = it }, { copy(ctx, it) }) { pager()?.openPage("ops_health_infra_profiler") } }
+            item { RangeRow(hours, { HealthStore.hours = it }, problemsOnly, { HealthStore.problemsOnly = it }, { HealthStore.problemsOnly = false; HealthStore.host = null }) }
+            item { HrTitle("Fleet headroom", "headroom, not just up \u00B7 tick = declared floor or limit") }
+            if (hosts == null) item { HrNote("No data: host headroom is not read.", HeadroomTags.EMPTY) }
             hosts.orEmpty().filter { !problemsOnly || HealthHeadroom.status(it, limits) !in listOf(HealthHeadroom.Level.OK, HealthHeadroom.Level.UNREAD) }.forEach { h ->
-                item { HostCard(h, limits) { HealthStore.host = h.vm; pager()?.openPage("ops_health_infra_host") } }
+                item { HostCard(h, limits, vms.firstOrNull { it.id == h.vm }?.arch.orEmpty(), h.vm == HealthStore.host) { HealthStore.host = h.vm; pager()?.openPage("ops_health_infra_host") } }
             }
+            item { HrNote("Each bar shows used against capacity with the declared floor or limit tick; the line is the worst metric over the range.") }
         }
     }
 
     @Composable
     private fun networkTop(vms: List<FleetModel.Vm>, reads: Map<String, HealthBoard.Read>): LazyListScope.() -> Unit {
-        val paths = remember { listOf(HealthHeadroom.PATHS, HealthBoard.WIREGUARD) }
-        Load(paths)
-        val links = meshLinks(vms, reads[HealthBoard.WIREGUARD]?.body?.let { NetLive.parseWireguard(it) }, HealthHeadroom.parsePaths(reads[HealthHeadroom.PATHS]?.body))
-        return { item { TopologyMap(links) } }
+        val sources = remember { listOf(HealthHeadroom.PATHS, HealthBoard.WIREGUARD) }
+        Load(sources)
+        val wg = reads[HealthBoard.WIREGUARD]?.body?.let { NetLive.parseWireguard(it) }
+        val paths = HealthHeadroom.parsePaths(reads[HealthHeadroom.PATHS]?.body)
+        val links = meshLinks(vms, wg, paths)
+        val others = deviceLinks(vms, Declarations.meshPeers, wg) + listOfNotNull(edgeLink(vms, paths))
+        val broken = HealthHeadroom.brokenPaths(paths) { id -> vms.firstOrNull { it.id == id }?.alias ?: id }
+        val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
+        val problemsOnly = HealthStore.problemsOnly
+        return {
+            item { Crumb("Network", "Topology") }
+            item { NetBanner(broken, HealthStore.netSilencedUntil, now, { HealthStore.netSilencedUntil = it }) { pager()?.openPage("ops_health_network_profiler") } }
+            item { RangeRow(HealthStore.hours, { HealthStore.hours = it }, problemsOnly, { HealthStore.problemsOnly = it }, { HealthStore.problemsOnly = false }) }
+            item { TopologyMap(links, others, problemsOnly) }
+        }
     }
 
     /** #2248 the views that are not a row list: Infra > Host detail, Consumers, Profiler; Network > Paths, Layers, Profiler. */
@@ -430,19 +466,21 @@ class HealthPageFragment : KitComposeFragment() {
     private fun HeadroomView(page: String, view: String, vms: List<FleetModel.Vm>) {
         val ctx = LocalContext.current.applicationContext
         val hours = HealthStore.hours
-        val paths = remember(page, hours) { if (page == HealthBoard.INFRA) HealthHeadroom.infraSources(hours) else HealthHeadroom.networkSources() }
+        val paths = remember(page, hours) { if (page == HealthBoard.INFRA) HealthHeadroom.infraSources(hours) else HealthHeadroom.networkSources() + HealthHeadroom.svcEvents(hours) }
         Load(paths)
         val header: @Composable () -> Unit = {
             Column {
+                Crumb(HealthBoard.label(page), view.replaceFirstChar { it.uppercase() }.let { if (view == "host") "Host detail" else it })
                 ViewHeader(paths)
-                if (page == HealthBoard.INFRA) RangeRow(hours, { HealthStore.hours = it })
+                RangeRow(hours, { HealthStore.hours = it }, HealthStore.problemsOnly, { HealthStore.problemsOnly = it }, { HealthStore.problemsOnly = false; HealthStore.host = null })
             }
         }
         val events = HealthHeadroom.events(body(HealthHeadroom.EVENTS), body(HealthHeadroom.svcEvents(hours)))
         val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         if (page == HealthBoard.INFRA) {
             val limits = remember { limits() }
-            val hosts = HealthHeadroom.parseHosts(body(HealthHeadroom.hosts(hours)))
+            val all = HealthHeadroom.parseHosts(body(HealthHeadroom.hosts(hours)))
+            val hosts = if (!HealthStore.problemsOnly) all else all?.filter { HealthHeadroom.status(it, limits) !in listOf(HealthHeadroom.Level.OK, HealthHeadroom.Level.UNREAD) }
             val onDemand = remember {
                 runCatching { com.diegonmarcos.cloudc3.cloud.FleetDownLoad.lifecycle() }.getOrDefault(emptyMap()).filterValues { it.kind == "on_demand" }.keys
             }
@@ -458,21 +496,22 @@ class HealthPageFragment : KitComposeFragment() {
             return
         }
         val netHosts = HealthHeadroom.parseHosts(body(HealthHeadroom.hosts(24)))
+        // the range picks how far back the change events of the path suspects go
         val netPaths = HealthHeadroom.parsePaths(body(HealthHeadroom.PATHS))
         when (view) {
             "paths" -> {
                 var phone by remember { mutableStateOf<HealthHeadroom.Source?>(null) }
                 LaunchedEffect(HealthStore.reads[HealthHeadroom.PATHS]?.at) { phone = HealthNetProbe.phoneSource(vms, PUBLIC_EDGE) }
-                PathsScreen(vms, netPaths, phone, header)
+                PathsScreen(vms, netPaths, phone, Declarations.meshPeers.peers.filter { it.cls == "device" }.map { it.id }, header)
             }
             "layers" -> LayersScreen(
-                HealthHeadroom.layers(body(HealthBoard.WIREGUARD)?.let { NetLive.parseWireguard(it) }, netHosts, netPaths, body(HealthHeadroom.TLS), body(HealthBoard.SVC_UPTIME)), header)
+                HealthHeadroom.layers(body(HealthBoard.WIREGUARD)?.let { NetLive.parseWireguard(it) }, netHosts, netPaths, body(HealthHeadroom.TLS), body(HealthBoard.SVC_UPTIME)), HealthStore.problemsOnly, header)
             else -> {
                 val targets = remember { com.diegonmarcos.cloudc3.cloud.Services.publicServices().map { it.publicUrl.substringBefore('/') }.filter { it.isNotBlank() }.distinct() }
                 val target = HealthStore.target
                 var hops by remember(target) { mutableStateOf<List<HealthHeadroom.Hop>?>(null) }
                 LaunchedEffect(target) { if (target != null) hops = HealthNetProbe.trace(target) }
-                val suspects = if (target == null) emptyList() else HealthHeadroom.pathSuspects(target, events, now)
+                val suspects = if (target == null) emptyList() else HealthHeadroom.pathSuspects(target, events, now, hours * 3_600_000L)
                 NetProfilerScreen(targets, target, hops, target != null && hops == null, suspects, { HealthStore.target = it }, header)
             }
         }

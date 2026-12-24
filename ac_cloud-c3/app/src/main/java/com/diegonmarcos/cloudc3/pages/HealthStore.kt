@@ -34,6 +34,12 @@ object HealthStore {
     var host by mutableStateOf<String?>(null)
     var target by mutableStateOf<String?>(null)
 
+    /** The banners silenced from the phone: until when (ms), 0 = shown. */
+    var infraSilencedUntil by mutableStateOf(0L)
+    var netSilencedUntil by mutableStateOf(0L)
+    /** The filter row's "Problems only". */
+    var problemsOnly by mutableStateOf(false)
+
     /** The API's own answer to the last Run request, printed as it came. */
     var note by mutableStateOf("")
 

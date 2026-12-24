@@ -72,9 +72,9 @@ object HealthHeadroom {
     // ── levels ──────────────────────────────────────────────────────────────
 
     /** A state, always drawn as [icon] + [word]; the colour is only a second cue. */
-    enum class Level(val icon: String, val word: String) { CRIT("\u26D4", "Critical"), SERIOUS("\u25C6", "Serious"), WARN("\u25B2", "Warning"), OK("\u2713", "Healthy"), UNREAD("?", "Not read") }
+    enum class Level(val icon: String, val word: String) { CRIT("\u26D4", "Critical"), SERIOUS("\u25C6", "Serious"), WARN("\u25B2", "Warning"), OK("\u2713", "Healthy"), HELD("\u23F8", "Idle"), UNREAD("?", "Not read") }
 
-    fun worst(levels: List<Level>): Level = levels.filter { it != Level.UNREAD }.minByOrNull { it.ordinal } ?: Level.UNREAD
+    fun worst(levels: List<Level>): Level = levels.filter { it != Level.UNREAD && it != Level.HELD }.minByOrNull { it.ordinal } ?: Level.UNREAD
 
     /** The level of a value against its limit: over it is critical, within 10 % under it serious, within 25 % a warning. */
     fun levelOf(value: Double?, limit: Double): Level = when {
@@ -179,6 +179,45 @@ object HealthHeadroom {
         if (io != null && io > l.iowaitPct) add(Crossing(h.vm, h.alias, "iowait", "IO wait %", io, l.iowaitPct, false))
     }
 
+    /** The incident of the fleet in one line per host past a floor or limit. */
+    fun incident(h: Host, l: Limits): String = crossings(h, l).joinToString(", ") { c ->
+        when (c.metric) {
+            "load" -> "load ${h.load1?.let { f1(it) } ?: "?"} on ${C3Fmt.fixed(h.cores ?: 0.0, 0)} cores"
+            "disk_free_gb" -> "disk ${f1(c.value)} GB free (floor ${C3Fmt.fixed(c.limit, 0)} GB)"
+            else -> "${c.label} ${f1(c.value)} (limit ${f1(c.limit)})"
+        }
+    }
+
+    /** Hosts in the warning or serious band that crossed nothing. */
+    fun warnings(hosts: List<Host>, l: Limits): List<Host> = hosts.filter { crossings(it, l).isEmpty() && status(it, l).let { s -> s == Level.WARN || s == Level.SERIOUS } }
+
+    /** Every path that is lost or failing, as "from -> to (family)". */
+    fun brokenPaths(paths: Paths?, alias: (String) -> String): List<String> = paths?.sources.orEmpty().filter { it.reachable }.flatMap { s ->
+        s.hits.filter { (it.lossPct ?: 0.0) > 0 }.map { "${alias(s.vm)} \u2192 ${alias(it.to)} (${if (it.family == "v6") "IPv6" else "IPv4"}, ${C3Fmt.fixed(it.lossPct ?: 0.0, 0)} % lost)" } +
+            listOfNotNull(publicCell(s).takeIf { it.level == Level.CRIT }?.let { "${alias(s.vm)} \u2192 public edge (${s.publicHttp})" })
+    }
+
+    /** A series in the unit its chart is told in: load per core divides by the cores (unchanged when they are unknown). */
+    fun chartSeries(metric: String, h: Host): List<Point> {
+        val raw = h.series[metric].orEmpty()
+        val cores = h.cores
+        return if (metric == "load" && cores != null && cores > 0) raw.map { Point(it.t, it.v / cores) } else raw
+    }
+
+    fun chartLimit(metric: String, h: Host, l: Limits): Double? = if (metric == "load" && h.cores != null && h.cores > 0) l.loadPerCore else seriesLimit(metric, h, l)
+
+    /** The current value of a chart with what it is measured against. */
+    fun chartNow(metric: String, h: Host): String {
+        val now = chartSeries(metric, h).lastOrNull()?.v ?: return "no data"
+        return when (metric) {
+            "mem_gb" -> "${f1(now)}" + (h.memTotalGb?.let { " / ${f1(it)}" } ?: "") + " GB"
+            "disk_free_gb" -> f1(now) + (h.floorGb?.let { " (floor ${C3Fmt.fixed(it, 0)})" } ?: "")
+            "load" -> C3Fmt.fixed(now, 2) + (h.load1?.let { " (load ${f1(it)})" } ?: "")
+            "cpu", "iowait", "conntrack_pct" -> "${f1(now)} %"
+            else -> f1(now)
+        }
+    }
+
     /** The declared floor or limit in the units of a series (null = none). */
     fun seriesLimit(metric: String, h: Host, l: Limits): Double? = when (metric) {
         "load" -> h.cores?.let { it * l.loadPerCore }
@@ -190,7 +229,7 @@ object HealthHeadroom {
     }
 
     /** The charts of Host detail, one axis each: series key to title. */
-    val CHARTS = listOf("cpu" to "CPU %", "load" to "Load", "mem_gb" to "Memory used GB", "disk_free_gb" to "Disk free GB", "iowait" to "IO wait %", "net_mbit" to "Network Mbit/s", "conntrack_pct" to "Conntrack % of max")
+    val CHARTS = listOf("cpu" to "CPU %", "load" to "Load per core", "mem_gb" to "Memory used GB", "disk_free_gb" to "Disk free GB", "iowait" to "IO wait %", "net_mbit" to "Network Mbit/s", "conntrack_pct" to "Conntrack % of max")
 
     /** The series of the worst thing about a host: its first crossing, else the fullest bar. */
     fun worstSeries(h: Host, l: Limits): String = crossings(h, l).firstOrNull()?.metric
@@ -476,8 +515,7 @@ object HealthHeadroom {
     }
 
     /** Suspects of a failing path: the change events of the last two hours naming the host's first label or a deploy, newest weighing most. */
-    fun pathSuspects(host: String, events: List<Event>, now: Long): List<Suspect> {
-        val window = 7_200_000L
+    fun pathSuspects(host: String, events: List<Event>, now: Long, window: Long = 7_200_000L): List<Suspect> {
         val label = host.substringBefore('.').removePrefix("c3-")
         return events.filter { it.t in (now - window)..now }.groupBy { it.name.ifBlank { it.kind } }.map { (name, es) ->
             val named = es.any { it.name.isNotBlank() && (it.name.contains(label) || it.text.contains(label)) }
