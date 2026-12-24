@@ -28,6 +28,7 @@ type Props = {
     hasChannelSettingsActions: boolean;
     isAutotranslationEnabledForThisChannel: boolean;
     channelDisplayName: string;
+    section?: 'members' | 'pinned' | 'files' | 'settings'; // #2243 the details tab; none = every item
 }
 
 const Options = ({
@@ -40,18 +41,21 @@ const Options = ({
     hasChannelSettingsActions,
     isAutotranslationEnabledForThisChannel,
     channelDisplayName,
+    section,
 }: Props) => {
     const isDMorGM = isTypeDMorGM(type);
+    const settings = !section || section === 'settings';
+    const members = !section || section === 'members';
 
     return (
         <>
-            {hasChannelSettingsActions && (
+            {settings && hasChannelSettingsActions && (
                 <ChannelSettings
                     channelId={channelId}
                     channelDisplayName={channelDisplayName}
                 />
             )}
-            {type !== General.DM_CHANNEL && (
+            {settings && type !== General.DM_CHANNEL && (
                 <>
                     {isCRTEnabled && (
                         <AutoFollowThreads channelId={channelId}/>
@@ -59,25 +63,25 @@ const Options = ({
                     <IgnoreMentions channelId={channelId}/>
                 </>
             )}
-            <NotificationPreference channelId={channelId}/>
-            {isAutotranslationEnabledForThisChannel && (
+            {settings && <NotificationPreference channelId={channelId}/>}
+            {settings && isAutotranslationEnabledForThisChannel && (
                 <MyAutotranslation channelId={channelId}/>
             )}
-            <PinnedMessages channelId={channelId}/>
-            <ChannelFiles channelId={channelId}/>
-            {isPlaybooksEnabled && !isDMorGM &&
+            {(!section || section === 'pinned') && <PinnedMessages channelId={channelId}/>}
+            {(!section || section === 'files') && <ChannelFiles channelId={channelId}/>}
+            {settings && isPlaybooksEnabled && !isDMorGM &&
             <PlaybookRunsOption
                 channelId={channelId}
                 location='channel_actions'
             />
             }
-            {type !== General.DM_CHANNEL &&
+            {members && type !== General.DM_CHANNEL &&
                 <Members channelId={channelId}/>
             }
-            {canManageMembers &&
+            {members && canManageMembers &&
                 <AddMembers channelId={channelId}/>
             }
-            {callsEnabled && !isDMorGM && // if calls is not enabled, copy link will show in the channel actions
+            {settings && callsEnabled && !isDMorGM && // if calls is not enabled, copy link will show in the channel actions
                 <CopyChannelLinkOption
                     channelId={channelId}
                     testID='channel_info.options.copy_channel_link.option'

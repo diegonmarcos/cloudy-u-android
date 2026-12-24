@@ -41,6 +41,7 @@ type Props = {
     scrollable?: boolean;
     keyboardBehavior?: 'extend' | 'fillParent' | 'interactive';
     keyboardBlurBehavior?: 'none' | 'restore';
+    sheetTheme?: Theme;
 }
 
 const PADDING_TOP_MOBILE = 20;
@@ -106,12 +107,14 @@ const BottomSheet = ({
     scrollable = false,
     keyboardBehavior = 'extend',
     keyboardBlurBehavior = 'restore',
+    sheetTheme,
 }: Props) => {
     const reducedMotion = useReducedMotion();
     const sheetRef = useRef<BottomSheetM>(null);
     const isTablet = useIsTablet();
     const insets = useSafeAreaInsets();
-    const theme = useTheme();
+    const userTheme = useTheme();
+    const theme = sheetTheme || userTheme;
     const styles = getStyleSheet(theme);
     const interaction = useRef<Handle>();
     const timeoutRef = useRef<NodeJS.Timeout>();

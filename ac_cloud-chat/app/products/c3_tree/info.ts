@@ -50,9 +50,9 @@ export function channelFeeds(prefs: Array<{name: string; value: string}>, channe
     }
 }
 
-/** The folder path of a channel in the tree ("C3 / C3-STORES"), or '' for a channel outside it. */
+/** The folder path of a channel in the tree ("C3 › C3-STORES"), or '' for a channel outside it. */
 export function channelGroup(tree: ChatTree, channelName: string): string {
-    return placeSlug(channelName, tree)?.path.map((n) => n.label).join(' / ') || '';
+    return placeSlug(channelName, tree)?.path.map((n) => n.label).join(' › ') || '';
 }
 
 export const channelUrl = (serverUrl: string, teamName: string, channelName: string) => `${serverUrl}/${teamName}/channels/${channelName}`;

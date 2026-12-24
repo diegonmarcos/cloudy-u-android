@@ -22,6 +22,7 @@ type Props = {
     callsEnabled: boolean;
     testID?: string;
     canManageMembers: boolean;
+    extra?: React.ReactNode; // #2243 one more box at the end of the row
 }
 
 export const CHANNEL_ACTIONS_OPTIONS_HEIGHT = 62;
@@ -44,6 +45,7 @@ const ChannelActions = ({
     callsEnabled,
     canManageMembers,
     testID,
+    extra,
 }: Props) => {
     const serverUrl = useServerUrl();
 
@@ -105,6 +107,7 @@ const ChannelActions = ({
                     />
                 </>
             }
+            {extra}
         </View>
     );
 };

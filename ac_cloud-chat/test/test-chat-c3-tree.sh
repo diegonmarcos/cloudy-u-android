@@ -9,7 +9,7 @@
 #   T4  a folder tap toggles the user's cloud_chat/tree_collapsed preference (savePreference), the roll-up shows on the folder
 #   T5  the bundled data is the generated copy (gen_tree_data.py, the GENERATED marker) and the fixture carries a seven-level tree
 #   T6  build.json::build.prepare runs the c3_tree jest tests and this guard; the @c3_tree alias is declared for tsc and babel
-#   T7  #2243 folders: icon, unread message count, long-press menu (a sheet, like the category menu); Unreads keeps the counts
+#   T7  #2243 folders: Slack caret (no folder icon), unread message count, long-press menu (a sheet, like the category menu); Unreads keeps the counts
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
@@ -51,7 +51,7 @@ if "mentions > 0" not in fold or "styles.unread" not in fold: bad.append("T4 the
 if "observeCurrentUserId(database)" not in idx: bad.append("T4 the folder does not know the user whose preference it writes")
 # T7 #2243 the folder system: a folder icon, the unread message count, a long-press menu; unread channels stay counted by their folders
 menu = read("app/screens/home/channel_list/categories_list/categories/bulk_menu.ts"); head = read("app/screens/home/channel_list/categories_list/categories/header/header.tsx")
-if "name='folder-outline'" not in fold or "{unreadCount}" not in fold: bad.append("T7 the folder lost its icon or its unread count")
+if "name={collapsed ? 'chevron-right' : 'chevron-down'}" not in fold or "unread: unreadCount" not in fold: bad.append("T7 the folder lost its caret or its unread count")
 if "onLongPress={showMenu}" not in fold or "setChannelsMuted(serverUrl, channelIds, true)" not in menu or "markChannelsRead(serverUrl, channelIds)" not in menu: bad.append("T7 a folder long-press does not act on its channels")
 if "openActionSheet(" not in head or "Alert.alert" in head: bad.append("T7 the category menu is not the dismissable sheet")
 if "movedUp: catData.sortedChannels.filter" not in flat: bad.append("T7 the channels in the Unreads section drop out of their folder counts")
@@ -94,7 +94,7 @@ mutant "folders are not drawn"                 "sed -i 's/<TreeFolder/<View/' $H
 mutant "tree channels are not indented"        "sed -i 's/paddingLeft: item.indent \* INDENT_PX/paddingLeft: 0/' $H/categories.tsx"  "T3 a channel of the tree is not indented"
 mutant "a tap does not collapse"               "sed -i 's/savePreference(serverUrl, \[{category: PREF_CATEGORY, name: PREF_COLLAPSED/noop(serverUrl, [{category: PREF_CATEGORY, name: PREF_COLLAPSED/' $T/components/tree_folder.tsx" "T4 a folder tap does not toggle"
 mutant "the bundled tree is hand edited"       "python3 -c \"import json;p='$T/chat_tree.json';d=json.load(open(p));d['nodes']=d['nodes'][:1];open(p,'w').write(json.dumps(d))\"" "T5 chat_tree.json is not the generated copy"
-mutant "the folder has no unread count"         "sed -i 's/{unreadCount}$/{null}/' $T/components/tree_folder.tsx"                    "T7 the folder lost its icon or its unread count"
+mutant "the folder has no unread count"         "sed -i 's/unread: unreadCount/unread: 0/' $T/components/tree_folder.tsx"                "T7 the folder lost its caret or its unread count"
 mutant "a folder long-press does nothing"      "sed -i 's/onLongPress={showMenu}/onLongPress={toggle}/' $T/components/tree_folder.tsx" "T7 a folder long-press"
 mutant "unread channels drop from the counts"  "sed -i 's/movedUp: catData.sortedChannels.filter/dropped: catData.sortedChannels.filter/' $H/helpers/observe_flattened_categories.ts" "T7 the channels in the Unreads section"
 mutant "the jest step is dropped"              "sed -i 's#app/products/c3_tree##' build.json"                                       "T6 build.json::build.prepare"

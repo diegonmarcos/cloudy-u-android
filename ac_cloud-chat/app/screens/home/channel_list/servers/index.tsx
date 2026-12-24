@@ -164,6 +164,7 @@ const Servers = React.forwardRef<ServersRef>((_, ref) => {
             mentionCount={total.mentions}
             onPress={onPress}
             style={styles.icon}
+            tile='C3'
             testID={'channel_list.servers.server_icon'}
             badgeBorderColor={theme.sidebarBg}
             badgeBackgroundColor={theme.mentionBg}

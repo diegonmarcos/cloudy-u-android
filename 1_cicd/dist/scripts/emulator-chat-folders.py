@@ -127,8 +127,9 @@ def scroll(down=True):
 
 
 def top():
-    for _ in range(14):
-        scroll(False)
+    for _ in range(5):  # flings: a dump per step would take minutes
+        sh("input swipe %d %d %d %d 60" % (W // 2, int(H * .42), W // 2, int(H * .82)))
+        time.sleep(.4)
     time.sleep(1)
 
 
@@ -144,12 +145,14 @@ def folders_on(nodes):
             texts = [c for c in n.walk() if c.text]
             label = [c for c in texts if c.text.upper() == FOLDERS.get(m.group(1), {}).get("label", "?").upper()]
             unread = [c for c in texts if rid(c).endswith(".unread_count")]
+            digits = re.findall(r"\d+", unread[0].text) if unread else []
             res[m.group(1)] = {"node": n, "collapsed": m.group(2) == "true", "x": label[0].x1 if label else None,
-                               "unread": int(unread[0].text) if unread else 0, "texts": " ".join(c.text for c in texts) or n.desc}
+                               "unread": int(digits[-1]) if digits else 0, "texts": " ".join(c.text for c in texts) or n.desc,
+                               "sev": [rid(c).split(".")[-1] for c in n.walk() if ".sev." in rid(c)]}
     return res
 
 
-def seek(pred, passes=16):
+def seek(pred, passes=10):
     """The first node the predicate picks, scrolling the list from the top."""
     top()
     for _ in range(passes):
@@ -287,11 +290,19 @@ if not up:
     note(False, "the channel list never appeared")
     sys.exit(1)
 
+# 0. the Slack sidebar: header totals, toolbar, filter chips, column heads, footer
+nodes = dump()
+words = " ".join(n.text for n in nodes if n.text)
+for key in ("c3_slack.header_totals", "c3_slack.chip.all", "c3_slack.chip.unread", "c3_slack.chip.errors", "c3_slack.chip.mentions", "c3_slack.chip.muted",
+            "c3_slack.chip.feeds", "c3_slack.toolbar.mentions", "c3_slack.toolbar.saved", "c3_slack.toolbar.settings", "c3_slack.footer", "channel_list_subheader.search_field.button"):
+    note(any(rid(n) == key for n in nodes), "sidebar has " + key)
+note("Jump to" in words and "Folder / channel" in words.replace("FOLDER / CHANNEL", "Folder / channel"), "Jump to field and column heads are drawn")
+
 # 1. the whole tree, expanded
 seen_f, seen_c, texts = sweep("02-tree-expanded")
 note(set(seen_f) >= set(FOLDERS), "every folder is drawn (missing: %s)" % sorted(set(FOLDERS) - set(seen_f)))
 note(set(seen_c) >= set(CHANNELS), "every seeded channel is listed (missing: %s)" % sorted(set(CHANNELS) - set(seen_c)))
-flat = sorted(t for t in texts if " / " in t)
+flat = sorted(t for t in texts if re.match(r"(?i)C3-[A-Z]+ / [A-Z-]+$", t))
 note(not flat, "no flat path-named category header (seen: %s)" % flat)
 xs = {}
 for k, v in seen_f.items():
@@ -300,6 +311,7 @@ for k, v in seen_f.items():
 levels = [sorted(xs[d]) for d in sorted(xs)]
 note(len(levels) == 3 and all(len(x) == 1 for x in levels) and levels == sorted(levels),
      "three nesting levels, each indented further (label x per depth: %s)" % levels)
+note("error" in seen_f.get("c3", {}).get("sev", []), "the folder C3 shows its worst child (error dot: %s)" % seen_f.get("c3", {}).get("sev"))
 for k, v in sorted(seen_f.items()):
     if k in FOLDERS:
         note(v["unread"] == FOLDERS[k]["unread"], "folder %s unread count %d (expected %d)" % (k, v["unread"], FOLDERS[k]["unread"]))
@@ -360,10 +372,25 @@ if n:
     long_press(n)
     shot("08-folder-menu")
     nodes = dump()
-    for item in ("mark_read", "all_mute", "all_unmute"):
-        note(find(nodes, "channel_menu." + item) is not None, "folder menu has " + item)
+    for item in ("mark_read", "all_mute", "all_unmute", "collapse_all", "sort", "errors_only", "stats", "subtitle"):
+        note(find(nodes, "channel_menu." + item) is not None, "folder sheet has " + item)
     tap_outside("folder")
     shot("09-folder-menu-closed")
+    set_folder("c3-obsv", False)
+    for item, label in (("errors_only", "errors-only"), ("sort", "sort-activity")):
+        n = folder_node("c3-obsv")
+        long_press(n)
+        b = find(dump(), "channel_menu." + item)
+        if b:
+            tap(b, 4)
+            top()
+            folder_node("c3-obsv")
+            shot("09b-C3-OBSV-" + label)
+            n = folder_node("c3-obsv")
+            long_press(n)
+            b = find(dump(), "channel_menu." + item)
+            if b:
+                tap(b, 4)
 
 # 6. channel long-press menu
 set_folder("c3-stores", False)
@@ -373,7 +400,9 @@ if n:
     shot("10-channel-menu")
     nodes = dump()
     words = " ".join(x.text for x in nodes if x.text)
-    for item, label in (("mark_read", "Mark all read"), ("mute", "Mute"), ("copy_url", "Copy URL"), ("copy_rss", "Copy RSS 1")):
+    for item in ("stats", "subtitle"):
+        note(find(nodes, "channel_menu." + item) is not None, "channel sheet has " + item)
+    for item, label in (("mark_read", "Mark as read"), ("mute", "Mute"), ("copy_url", "Copy link"), ("copy_rss", "Copy RSS 1"), ("star", "Star"), ("details", "Details")):
         note(find(nodes, "channel_menu." + item) is not None and label in words, "channel menu has " + label)
     tap_outside("channel")
     shot("11-channel-menu-closed")
@@ -390,34 +419,48 @@ if n:
 else:
     note(False, "channel c3-stores-2-build-gha not found")
 
-# 7. Channel Info and its eight fields
+# 7. Channel details: opened from the long-press sheet, About table, chart and every tab
+set_folder("c3-stores", False)
 n = channel_node("c3-stores-1-src-commits")
 if n:
-    tap(n, 5)
-    t = wait("navigation.header.title", 30)
-    for label in ("Got it", "Dismiss", "Close"):
-        b = find(dump(), label)
-        if b:
-            tap(b)
-    if t:
-        tap(wait("navigation.header.title", 10) or t, 4)
-    shot("13-channel-info")
-    want = ["name", "group", "created", "description", "url", "subscribers", "rss1", "rss2"]
+    long_press(n)
+    b = find(dump(), "channel_menu.details")
+    if b:
+        tap(b, 5)
+    note(wait("channel_info.c3.name", 20) is not None, "Details of the long-press sheet opens Channel details")
+    time.sleep(8)  # the channel's figures
+    shot("13-channel-details")
+    want = ["name", "display", "group", "description", "created", "url", "subscribers", "rss1", "rss2", "routing", "notify", "chart"]
     seen = {}
-    for i in range(1, 5):
+    nodes = dump()
+    for key in ["channel_info.c3.title"] + ["channel_info.tab." + t for t in ("about", "members", "feeds", "pinned", "files", "settings")]:
+        note(any(rid(x) == key for x in nodes), "details has " + key)
+    for i in range(1, 6):
         for x in dump():
             key = rid(x)
-            if key.startswith("channel_info.c3.") and x.y2 - x.y1 > 60:
+            if key.startswith("channel_info.c3.") and x.y2 - x.y1 > 40:
                 seen[key.split(".")[-1]] = " | ".join(c.text for c in x.walk() if c.text) or x.desc
         if set(seen) >= set(want):
-            shot("14-channel-info-fields")
             break
         sh("input swipe 540 %d 540 %d 600" % (int(H * .7), int(H * .45)))
         time.sleep(1.5)
-        shot("14-channel-info-fields-%d" % i)
+        shot("14-channel-details-scrolled-%d" % i)
     for k in want:
         v = seen.get(k, "")
-        note(bool(v) and not v.strip().endswith("| -") and not v.strip().endswith(", -"), "Channel Info %s: %s" % (k, v or "missing"))
+        empty = not v or v.strip().endswith("| -") or v.strip().endswith(", -")
+        note(bool(v) and (k == "routing" or not empty), "Channel details %s: %s" % (k, v or "missing"))
+    for _ in range(3):
+        sh("input swipe 540 %d 540 %d 100" % (int(H * .4), int(H * .8)))
+        time.sleep(.6)
+    for t in ("members", "feeds", "pinned", "files", "settings"):
+        b = find(dump(), "channel_info.tab." + t)
+        if not b:  # the tab strip scrolls sideways
+            sh("input swipe %d %d %d %d 300" % (int(W * .8), int(H * .3), int(W * .2), int(H * .3)))
+            b = find(dump(), "channel_info.tab." + t)
+        if b:
+            tap(b, 2)
+            shot("15-details-tab-" + t)
+    note(any("Leave channel" in x.text for x in dump()), "the Settings tab keeps Leave channel")
 else:
     note(False, "channel c3-stores-1-src-commits not found")
 

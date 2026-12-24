@@ -21,24 +21,21 @@ import type CategoryModel from '@typings/database/models/servers/category';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
-        paddingVertical: 8,
-        marginTop: 12,
-        paddingLeft: 2,
-        marginLeft: 16,
+        marginTop: 4,
+        height: 26,
+        alignItems: 'center',
         flexDirection: 'row',
-        alignItems: 'flex-start',
+        paddingHorizontal: 8,
     },
     heading: {
         color: changeOpacity(theme.sidebarText, 0.64),
-        textTransform: 'uppercase',
         ...typography('Heading', 75),
     },
     chevron: {
-        marginTop: -2,
-        marginRight: 2,
         color: changeOpacity(theme.sidebarText, 0.64),
-        width: 20,
-        height: 20,
+        width: 14,
+        height: 14,
+        marginRight: 4,
     },
     unreadSum: {
         color: changeOpacity(theme.sidebarText, 0.64),
@@ -146,7 +143,7 @@ const CategoryHeader = ({category, hasChannels, unreadCount = 0}: Props) => {
                 <AnimatedCompassIcon
                     name={'chevron-down'}
                     style={[styles.chevron, animatedStyle]}
-                    size={20}
+                    size={14}
                 />
                 <Text
                     style={styles.heading}

@@ -18,7 +18,9 @@ import {typography} from '@utils/typography';
 import {getUserIdFromChannelName} from '@utils/user';
 
 import {ChannelBody} from './channel_body';
+import {DenseColumns, DensePreview, denseStyles, rowHeight} from './dense';
 
+import type {RowData} from '../../products/c3_slack/rows';
 import type ChannelModel from '@typings/database/models/servers/channel';
 
 type Props = {
@@ -39,6 +41,7 @@ type Props = {
     isOnCenterBg?: boolean;
     showChannelName?: boolean;
     isOnHome?: boolean;
+    row?: RowData; // #2243 the dense Slack row of the home sidebar
 }
 
 export const ROW_HEIGHT = 40;
@@ -129,6 +132,7 @@ const ChannelItem = ({
     isOnCenterBg = false,
     showChannelName = false,
     isOnHome = false,
+    row,
 }: Props) => {
     const {formatMessage} = useIntl();
     const theme = useTheme();
@@ -139,7 +143,7 @@ const ChannelItem = ({
 
     // Make it bolded if it has unreads or mentions
     const isBolded = isUnread || mentionsCount > 0;
-    const showActive = isActive && isTablet;
+    const showActive = isActive && (isTablet || Boolean(row));
 
     const teammateId = (channel.type === General.DM_CHANNEL) ? getUserIdFromChannelName(currentUserId, channel.name) : undefined;
     const isOwnDirectMessage = (channel.type === General.DM_CHANNEL) && currentUserId === teammateId;
@@ -149,12 +153,19 @@ const ChannelItem = ({
         displayName = formatMessage({id: 'channel_header.directchannel.you', defaultMessage: '{displayName} (you)'}, {displayName});
     }
 
+    if (row?.name) {
+        displayName = row.name;
+    }
+
     const deleteAt = 'deleteAt' in channel ? channel.deleteAt : channel.delete_at;
     const channelItemTestId = `${testID}.${channel.name}`;
 
     const height = useMemo(() => {
+        if (row) {
+            return rowHeight({...row, preview: ''});
+        }
         return (teamDisplayName && !isTablet) ? ROW_HEIGHT_WITH_TEAM : ROW_HEIGHT;
-    }, [teamDisplayName, isTablet]);
+    }, [teamDisplayName, isTablet, row]);
 
     const handleOnPress = useCallback(() => {
         onPress(channel);
@@ -177,12 +188,13 @@ const ChannelItem = ({
     const containerStyle = useMemo(() => [
         styles.container,
         isOnHome && HOME_PADDING,
-        showActive && styles.activeItem,
-        showActive && isOnHome && {
+        showActive && !row && styles.activeItem,
+        showActive && !row && isOnHome && {
             paddingLeft: HOME_PADDING.paddingLeft - styles.activeItem.borderLeftWidth,
         },
         {minHeight: height},
-    ], [height, showActive, styles, isOnHome]);
+        ...(row ? [denseStyles.row, showActive && denseStyles.active] : []),
+    ], [height, showActive, styles, isOnHome, row]);
 
     return (
         <TouchableOpacity
@@ -193,7 +205,9 @@ const ChannelItem = ({
                 style={containerStyle}
                 testID={channelItemTestId}
             >
-                <ChannelIcon
+                {row && !hasDraft && deleteAt <= 0 && (channel.type === General.OPEN_CHANNEL || channel.type === General.PRIVATE_CHANNEL) ? (
+                    <Text style={[denseStyles.hash, isBolded && denseStyles.bright]}>{channel.type === General.PRIVATE_CHANNEL ? '🔒' : '#'}</Text>
+                ) : <ChannelIcon
                     hasDraft={hasDraft}
                     isActive={isTablet && isActive}
                     isOnCenterBg={isOnCenterBg}
@@ -202,11 +216,11 @@ const ChannelItem = ({
                     membersCount={membersCount}
                     name={channel.name}
                     shared={channel.shared}
-                    size={24}
+                    size={row ? 16 : 24}
                     type={channel.type}
                     isMuted={isMuted}
-                    style={styles.icon}
-                />
+                    style={row ? denseStyles.icon : styles.icon}
+                />}
                 <ChannelBody
                     displayName={displayName}
                     isMuted={isMuted}
@@ -217,7 +231,13 @@ const ChannelItem = ({
                     channelName={channelName}
                 />
                 <View style={styles.filler}/>
-                {unreadCount > 0 &&
+                {row && (
+                    <DenseColumns
+                        row={{...row, unread: unreadCount, mentions: mentionsCount, alert: mentionsCount > 0 || row.alert}}
+                        testID={channelItemTestId}
+                    />
+                )}
+                {!row && unreadCount > 0 &&
                 <Text
                     style={[styles.unreadCount, isMuted && styles.muted]}
                     testID={`${channelItemTestId}.unread_count`}
@@ -226,7 +246,7 @@ const ChannelItem = ({
                 </Text>
                 }
                 <Badge
-                    visible={mentionsCount > 0}
+                    visible={!row && mentionsCount > 0}
                     value={mentionsCount}
                     style={[styles.badge, isMuted && styles.mutedBadge, isOnCenterBg && styles.badgeOnCenterBg]}
                 />
@@ -238,6 +258,7 @@ const ChannelItem = ({
                 />
                 }
             </View>
+            {Boolean(row?.preview) && <DensePreview text={row!.preview}/>}
         </TouchableOpacity>
     );
 };

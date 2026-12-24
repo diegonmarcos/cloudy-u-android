@@ -22,6 +22,8 @@ import {alertServerLogout} from '@utils/server';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import HeaderTotals from '../../../../../products/c3_slack/components/header_totals';
+
 import LoadingUnreads from './loading_unreads';
 import PlusMenu from './plus_menu';
 import {SEPARATOR_HEIGHT} from './plus_menu/separator';
@@ -45,7 +47,7 @@ type Props = {
 const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     headingStyles: {
         color: theme.sidebarText,
-        ...typography('Heading', 700),
+        ...typography('Heading', 200),
     },
     subHeadingStyles: {
         color: changeOpacity(theme.sidebarText, 0.64),
@@ -104,7 +106,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         justifyContent: 'space-between',
     },
     firstBox: {
-        width: '85%', // ratio derived from the design
+        flex: 1,
     },
 }));
 
@@ -271,6 +273,7 @@ const ChannelListHeader = ({
                         <LoadingUnreads/>
                     </View>
                 </View>
+                <HeaderTotals/>
                 <TouchableWithFeedback
                     hitSlop={hitSlop}
                     onPress={onPress}

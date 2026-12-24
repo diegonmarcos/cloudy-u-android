@@ -20,7 +20,7 @@ describe('c3 channel info', () => {
     });
 
     it('gives the group path, the link and the description without marker lines', () => {
-        expect(channelGroup(tree, 'c3-stores-1-src')).toBe('C3 / C3-STORES');
+        expect(channelGroup(tree, 'c3-stores-1-src')).toBe('C3 › C3-STORES');
         expect(channelGroup(tree, 'town-square')).toBe('');
         expect(channelUrl('https://chat.test', 'team', 'x')).toBe('https://chat.test/team/channels/x');
         expect(channelDescription('Commits.\ncloud-chat-group:{}')).toBe('Commits.');

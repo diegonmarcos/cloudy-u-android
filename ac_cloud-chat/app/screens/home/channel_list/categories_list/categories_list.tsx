@@ -16,16 +16,19 @@ import {useIsTablet} from '@hooks/device';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
+import {ColumnHeads, FilterChips, Footer, StatsSync, Toolbar} from '../../../../products/c3_slack/components/sidebar_bars';
+
 import Categories from './categories';
 import ChannelListHeader from './header';
 import LoadChannelsError from './load_channels_error';
 import SubHeader from './subheader';
+import UnreadFilter from './subheader/unread_filter';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
         flex: 1,
         backgroundColor: theme.sidebarBg,
-        paddingTop: 10,
+        paddingTop: 4,
     },
 }));
 
@@ -145,12 +148,21 @@ const CategoriesList = ({
 
         return (
             <>
-                <SubHeader/>
-                {threadButtonComponent}
+                {isTablet ? <SubHeader/> : (
+                    <Toolbar
+                        isCRTEnabled={Boolean(isCRTEnabled)}
+                        unreadFilter={<UnreadFilter/>}
+                    />
+                )}
+                {isTablet && threadButtonComponent}
+                {!isTablet && <FilterChips/>}
+                {!isTablet && <ColumnHeads/>}
                 {draftsButtonComponent}
                 {playbooksButtonComponent}
                 <GroupsSync/>
                 <Categories isTablet={isTablet}/>
+                {!isTablet && <Footer/>}
+                <StatsSync/>
             </>
         );
     }, [draftsButtonComponent, hasChannels, isTablet, playbooksButtonComponent, threadButtonComponent]);

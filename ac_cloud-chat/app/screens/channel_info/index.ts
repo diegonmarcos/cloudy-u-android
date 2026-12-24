@@ -10,13 +10,12 @@ import {observeCallsConfig} from '@calls/state';
 import {General, Permissions} from '@constants';
 import {withServerUrl} from '@context/server';
 import {observeIsPlaybooksEnabled} from '@playbooks/database/queries/version';
-import {observeChannelAutotranslation, observeCurrentChannel} from '@queries/servers/channel';
+import {observeChannel, observeChannelAutotranslation, observeCurrentChannel} from '@queries/servers/channel';
 import {observeCanAddBookmarks} from '@queries/servers/channel_bookmark';
 import {observeCanManageChannelAutotranslations, observeCanManageChannelMembers, observeCanManageChannelSettings, observePermissionForChannel, observePermissionForTeam} from '@queries/servers/role';
 import {
     observeConfigBooleanValue,
     observeConfigValue,
-    observeCurrentChannelId,
     observeCurrentTeamId,
     observeCurrentUserId,
 } from '@queries/servers/system';
@@ -226,14 +225,15 @@ const observeHasChannelSettingsActions = (
     return hasChannelSettingsActions;
 };
 
-const enhanced = withObservables([], ({serverUrl, database}: Props) => {
-    const channel = observeCurrentChannel(database);
+// #2243 the channel asked for (the sidebar's long-press opens another one than the current channel)
+const enhanced = withObservables(['channelId'], ({serverUrl, database, channelId: asked}: Props & {channelId?: string}) => {
+    const channel = asked ? observeChannel(database, asked) : observeCurrentChannel(database);
     const type = channel.pipe(switchMap((c) => of$(c?.type)));
     const channelId = channel.pipe(switchMap((c) => of$(c?.id || '')));
 
     const currentUser = observeCurrentUser(database);
 
-    const isCallsEnabledInChannel = observeIsCallsEnabledInChannel(database, serverUrl, observeCurrentChannelId(database));
+    const isCallsEnabledInChannel = observeIsCallsEnabledInChannel(database, serverUrl, channelId);
 
     const canManageMembers = currentUser.pipe(
         combineLatestWith(channelId),

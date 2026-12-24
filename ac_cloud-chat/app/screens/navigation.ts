@@ -906,9 +906,10 @@ type BottomSheetArgs = {
     theme: Theme;
     title: string;
     scrollable?: boolean;
+    sheetTheme?: Theme; // #2243 the sheet drawn in this theme instead of the user's
 }
 
-export function bottomSheet({title, renderContent, footerComponent, snapPoints, initialSnapIndex = 1, theme, closeButtonId, scrollable = false, enableDynamicSizing}: BottomSheetArgs) {
+export function bottomSheet({title, renderContent, footerComponent, snapPoints, initialSnapIndex = 1, theme, closeButtonId, scrollable = false, enableDynamicSizing, sheetTheme}: BottomSheetArgs) {
     if (isTablet()) {
         showModal(Screens.BOTTOM_SHEET, title, {
             closeButtonId,
@@ -918,6 +919,7 @@ export function bottomSheet({title, renderContent, footerComponent, snapPoints, 
             footerComponent,
             snapPoints,
             scrollable,
+            sheetTheme,
         }, bottomSheetModalOptions(theme, closeButtonId));
     } else {
         showModalOverCurrentContext(Screens.BOTTOM_SHEET, {
@@ -927,6 +929,7 @@ export function bottomSheet({title, renderContent, footerComponent, snapPoints, 
             footerComponent,
             snapPoints,
             scrollable,
+            sheetTheme,
         }, bottomSheetModalOptions(theme));
     }
 }

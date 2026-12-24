@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect, useState} from 'react';
-import {DeviceEventEmitter, View, TouchableOpacity} from 'react-native';
+import {DeviceEventEmitter, Text, View, TouchableOpacity} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Shadow} from 'react-native-shadow-2';
@@ -11,6 +11,8 @@ import {Events, Navigation as NavigationConstants, Screens, View as ViewConstant
 import {useWindowDimensions} from '@hooks/device';
 import NavigationStore from '@store/navigation_store';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
+
+import {SLACK, tabTheme} from '../../../products/c3_slack/palette';
 
 import Account from './account';
 import Home from './home';
@@ -28,6 +30,15 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         height: ViewConstants.BOTTOM_TAB_HEIGHT,
         justifyContent: 'center',
     },
+    label: {
+        color: SLACK.muted,
+        fontSize: 9,
+        fontFamily: 'OpenSans',
+        marginTop: -3,
+    },
+    labelFocused: {
+        color: SLACK.bright,
+    },
     item: {
         alignItems: 'center',
         flex: 1,
@@ -38,7 +49,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         borderTopWidth: 0.5,
     },
     slider: {
-        backgroundColor: theme.buttonBg,
+        backgroundColor: 'transparent',
         borderBottomLeftRadius: 4,
         borderBottomRightRadius: 4,
         width: 48,
@@ -56,6 +67,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
+// #2243 Slack's labelled tabs, over the app's own destinations
+const TAB_LABELS: Record<string, string> = {Home: 'Home', Search: 'Search', Mentions: 'Activity', SavedMessages: 'Saved', Account: 'You'};
+
 const shadowSides = {top: true, bottom: false, end: false, start: false};
 const shadowOffset: [x: number | string, y: number | string] = [0, -0.5];
 
@@ -67,7 +81,8 @@ const TabComponents: Record<string, any> = {
     Search,
 };
 
-function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {theme: Theme}) {
+function TabBar({state, descriptors, navigation, theme: userTheme}: BottomTabBarProps & {theme: Theme}) {
+    const theme = tabTheme(userTheme);
     const [visible, setVisible] = useState<boolean|undefined>();
     const {width} = useWindowDimensions();
     const tabWidth = width / state.routes.length;
@@ -211,6 +226,7 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
                         style={style.item}
                     >
                         {renderOption()}
+                        <Text style={[style.label, isFocused && style.labelFocused]}>{TAB_LABELS[route.name]}</Text>
                     </TouchableOpacity>
                 );
             })}

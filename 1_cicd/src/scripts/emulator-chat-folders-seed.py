@@ -80,10 +80,16 @@ for c in ok(owner.api("GET", "/users/me/teams/%s/channels" % team["id"])):
     ok(owner.api("POST", "/channels/members/me/view", json={"channel_id": c["id"]}))
 unread = {"c3-obsv-engines-backups": 2, "c3-obsv-engines-mail-health-full": 4, "c3-obsv-sec-audit": 2, "c3-obsv-sec-tls": 1,
           "c3-obsv-alerts-critical": 2, "c3-stores-2-build-gha": 3, "c3-infra-host-oci-apps": 1, "c3-bot-2-questions": 1}
+# the newest post of a channel decides its severity dot: the notify bridge's own marks, a warning, a recovery, plain text
+texts = {"c3-obsv-engines-backups": "**ALERT**\n**dagu: backup_db FAILED**\nrestic: repo locked", "c3-obsv-sec-tls": "**sec-tls: certificate expires in 9 d**",
+         "c3-stores-2-build-gha": "**ALERT**\n**cloudy-u-android Ship failed**\nrun 51519062050", "c3-obsv-engines-mail-health-full": "**mail health warning**: queue degraded",
+         "c3-obsv-sec-audit": "[RESOLVED] **audit error**"}
 for slug, n in unread.items():
     for i in range(n):
         mention = "@owner " if (slug == "c3-obsv-alerts-critical" and i == 0) else ""
-        ok(feeder.api("POST", "/posts", json={"channel_id": channels[slug]["id"], "message": "%semulator seed %s %d" % (mention, slug, i + 1)}))
+        ok(feeder.api("POST", "/posts", json={"channel_id": channels[slug]["id"], "message": mention + texts.get(slug, "emulator seed %s %d" % (slug, i + 1))}))
+ok(feeder.api("POST", "/posts", json={"channel_id": channels["c3-stores-1-src-commits"]["id"], "message": "**push ok**: 3 commits"}))
+ok(owner.api("POST", "/channels/members/me/view", json={"channel_id": channels["c3-stores-1-src-commits"]["id"]}))
 
 # expected: every folder of the tree that holds a seeded channel, with its depth, channel count and unread messages
 folders = {}

@@ -1,28 +1,32 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {ScrollView, View} from 'react-native';
 import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
 
 import ChannelActions from '@components/channel_actions';
+import CopyRssBox from '@components/channel_actions/copy_rss_box';
 import ChannelBookmarks from '@components/channel_bookmarks';
 import {General} from '@constants';
 import {useServerUrl} from '@context/server';
-import {useTheme} from '@context/theme';
+import {ThemeContext, useTheme} from '@context/theme';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
 import useNavButtonPressed from '@hooks/navigation_button_pressed';
 import SecurityManager from '@managers/security_manager';
 import {dismissModal} from '@screens/navigation';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
+import {slackTheme} from '../../products/c3_slack/palette';
+
 import ChannelInfoAppBindings from './app_bindings';
-import C3Info from './c3_info';
+import C3Info, {Head} from './c3_info';
 import DestructiveOptions from './destructive_options';
 import Extra from './extra';
 import Options from './options';
 import Title from './title';
 
+import type {Tab} from './c3_info/c3_head';
 import type {AvailableScreens} from '@typings/screens/navigation';
 
 type Props = {
@@ -46,11 +50,13 @@ const edges: Edge[] = ['bottom', 'left', 'right'];
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     content: {
-        paddingHorizontal: 20,
+        paddingHorizontal: 12,
         paddingBottom: 16,
+        backgroundColor: theme.centerChannelBg,
     },
     flex: {
         flex: 1,
+        backgroundColor: theme.centerChannelBg,
     },
     separator: {
         height: 1,
@@ -75,9 +81,12 @@ const ChannelInfo = ({
     isAutotranslationEnabledForThisChannel,
     channelDisplayName,
 }: Props) => {
-    const theme = useTheme();
+    const theme = slackTheme(useTheme());
     const serverUrl = useServerUrl();
     const styles = getStyleSheet(theme);
+    const [tab, setTab] = useState<Tab>('about');
+    const isDM = type === General.DM_CHANNEL;
+    const isMessage = isDM || type === General.GM_CHANNEL;
 
     // NOTE: isCallsEnabledInChannel will be true/false (not undefined) based on explicit state + the DefaultEnabled system setting
     //   which comes from observeIsCallsEnabledInChannel
@@ -94,65 +103,94 @@ const ChannelInfo = ({
     useAndroidHardwareBackHandler(componentId, onPressed);
 
     return (
-        <View
-            style={styles.flex}
-            nativeID={SecurityManager.getShieldScreenId(componentId)}
-        >
-            <SafeAreaView
-                edges={edges}
+        <ThemeContext.Provider value={theme}>
+            <View
                 style={styles.flex}
-                testID='channel_info.screen'
+                nativeID={SecurityManager.getShieldScreenId(componentId)}
             >
-                <ScrollView
-                    bounces={true}
-                    alwaysBounceVertical={false}
-                    contentContainerStyle={styles.content}
-                    testID='channel_info.scroll_view'
+                <SafeAreaView
+                    edges={edges}
+                    style={styles.flex}
+                    testID='channel_info.screen'
                 >
-                    <Title
-                        channelId={channelId}
-                        type={type}
-                    />
-                    {isBookmarksEnabled &&
-                        <ChannelBookmarks
+                    <ScrollView
+                        bounces={true}
+                        alwaysBounceVertical={false}
+                        contentContainerStyle={styles.content}
+                        testID='channel_info.scroll_view'
+                    >
+                        {isMessage &&
+                            <Title
+                                channelId={channelId}
+                                type={type}
+                            />
+                        }
+                        <Head
                             channelId={channelId}
-                            canAddBookmarks={canAddBookmarks}
-                            showInInfo={true}
-                        />
-                    }
-                    <ChannelActions
-                        channelId={channelId}
-                        inModal={true}
-                        dismissChannelInfo={onPressed}
-                        callsEnabled={callsAvailable}
-                        testID='channel_info.channel_actions'
-                    />
-                    <Extra channelId={channelId}/>
-                    <C3Info channelId={channelId}/>
-                    <View style={styles.separator}/>
-                    <Options
-                        channelId={channelId}
-                        type={type}
-                        callsEnabled={isCallsEnabledInChannel}
-                        canManageMembers={canManageMembers}
-                        isCRTEnabled={isCRTEnabled}
-                        isPlaybooksEnabled={isPlaybooksEnabled}
-                        hasChannelSettingsActions={hasChannelSettingsActions}
-                        isAutotranslationEnabledForThisChannel={isAutotranslationEnabledForThisChannel}
-                        channelDisplayName={channelDisplayName}
-                    />
-                    <View style={styles.separator}/>
-                    <ChannelInfoAppBindings
-                        channelId={channelId}
-                        serverUrl={serverUrl}
-                        dismissChannelInfo={onPressed}
-                    />
-                    <DestructiveOptions
-                        channelId={channelId}
-                    />
-                </ScrollView>
-            </SafeAreaView>
-        </View>
+                            isDM={isDM}
+                            title={!isMessage}
+                            tab={tab}
+                            onTab={setTab}
+                        >
+                            <ChannelActions
+                                channelId={channelId}
+                                inModal={true}
+                                dismissChannelInfo={onPressed}
+                                callsEnabled={callsAvailable}
+                                testID='channel_info.channel_actions'
+                                extra={<CopyRssBox channelId={channelId}/>}
+                            />
+                        </Head>
+                        {tab === 'about' &&
+                            <>
+                                {isBookmarksEnabled &&
+                                    <ChannelBookmarks
+                                        channelId={channelId}
+                                        canAddBookmarks={canAddBookmarks}
+                                        showInInfo={true}
+                                    />
+                                }
+                                <C3Info channelId={channelId}/>
+                                <Extra channelId={channelId}/>
+                            </>
+                        }
+                        {tab === 'feeds' &&
+                            <C3Info
+                                channelId={channelId}
+                                section='feeds'
+                            />
+                        }
+                        {tab !== 'about' && tab !== 'feeds' &&
+                            <Options
+                                section={tab}
+                                channelId={channelId}
+                                type={type}
+                                callsEnabled={isCallsEnabledInChannel}
+                                canManageMembers={canManageMembers}
+                                isCRTEnabled={isCRTEnabled}
+                                isPlaybooksEnabled={isPlaybooksEnabled}
+                                hasChannelSettingsActions={hasChannelSettingsActions}
+                                isAutotranslationEnabledForThisChannel={isAutotranslationEnabledForThisChannel}
+                                channelDisplayName={channelDisplayName}
+                            />
+                        }
+                        {tab === 'settings' &&
+                            <>
+                                <View style={styles.separator}/>
+                                <ChannelInfoAppBindings
+                                    channelId={channelId}
+                                    serverUrl={serverUrl}
+                                    dismissChannelInfo={onPressed}
+                                />
+                                <DestructiveOptions
+                                    channelId={channelId}
+                                />
+                            </>
+                        }
+                    </ScrollView>
+                </SafeAreaView>
+            </View>
+        </ThemeContext.Provider>
     );
 };
 

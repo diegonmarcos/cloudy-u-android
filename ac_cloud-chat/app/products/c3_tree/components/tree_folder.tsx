@@ -3,14 +3,15 @@
 
 // #2215 one folder of the channel tree in the sidebar: indented by its depth (up to the budget, then its breadcrumb), collapsible by tap
 // (the collapsed folders are the user's cloud_chat/tree_collapsed preference, so every device of the user sees the same tree), and
-// carrying the roll-up of everything below it: an unread folder reads bright and shows its unread message count, its mentions are
-// summed in a badge. #2243 a long press opens the folder's menu (mark all read, mute, unmute).
+// carrying the roll-up of everything below it (#2243, a Slack section: worst severity, channels, unread pill, age of the last post).
+// A long press opens the folder's sheet (mark all read, mute, unmute, collapse all, sort, errors only).
 
 import React, {useCallback} from 'react';
 import {useIntl} from 'react-intl';
 import {Text, TouchableOpacity, View} from 'react-native';
 
 import {savePreference} from '@actions/remote/preference';
+import {DenseColumns, DensePreview} from '@components/channel_item/dense';
 import CompassIcon from '@components/compass_icon';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
@@ -18,10 +19,11 @@ import {openBulkMenu} from '@screens/home/channel_list/categories_list/categorie
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {PREF_ERRORS, PREF_SORT, type FolderData, type RowData} from '../../c3_slack/rows';
 import {PREF_CATEGORY, PREF_COLLAPSED, toggledCollapsed} from '../tree';
 
-export const FOLDER_ROW_HEIGHT = 36;
-export const INDENT_PX = 14;
+export const FOLDER_ROW_HEIGHT = 26;
+export const INDENT_PX = 12;
 
 type Props = {
     nodeId: string;
@@ -36,6 +38,11 @@ type Props = {
     channelIds: string[];
     collapsedIds: string[];
     currentUserId: string;
+    row?: FolderData;
+    path: string;
+    folderIds: string[];
+    sortIds: string[];
+    errorIds: string[];
 };
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
@@ -43,57 +50,33 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         height: FOLDER_ROW_HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingRight: 16,
+        paddingRight: 8,
     },
     chevron: {
         color: changeOpacity(theme.sidebarText, 0.64),
-        width: 20,
-        height: 20,
-        marginRight: 2,
-    },
-    folder: {
-        color: changeOpacity(theme.sidebarText, 0.64),
-        marginRight: 6,
+        width: 14,
+        marginRight: 4,
     },
     label: {
         flexShrink: 1,
         color: changeOpacity(theme.sidebarText, 0.64),
-        textTransform: 'uppercase',
         ...typography('Heading', 75),
     },
     unread: {
         color: theme.sidebarUnreadText,
     },
+    path: {
+        flexShrink: 2,
+        marginLeft: 5,
+        color: changeOpacity(theme.sidebarText, 0.4),
+        fontSize: 10,
+    },
     filler: {
         flex: 1,
     },
-    unreadCount: {
-        color: theme.sidebarUnreadText,
-        marginLeft: 6,
-        ...typography('Body', 75, 'SemiBold'),
-    },
-    count: {
-        color: changeOpacity(theme.sidebarText, 0.48),
-        marginLeft: 6,
-        ...typography('Body', 75),
-    },
-    badge: {
-        minWidth: 20,
-        height: 20,
-        borderRadius: 10,
-        paddingHorizontal: 5,
-        marginLeft: 6,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.mentionBg,
-    },
-    badgeText: {
-        color: theme.mentionColor,
-        ...typography('Body', 75, 'SemiBold'),
-    },
 }));
 
-const TreeFolder = ({nodeId, label, breadcrumb, indent, collapsed, unread, mentions, count, unreadCount, channelIds, collapsedIds, currentUserId}: Props) => {
+const TreeFolder = ({nodeId, label, breadcrumb, indent, collapsed, unread, mentions, count, unreadCount, channelIds, collapsedIds, currentUserId, row, path, folderIds, sortIds, errorIds}: Props) => {
     const intl = useIntl();
     const theme = useTheme();
     const styles = getStyleSheet(theme);
@@ -104,8 +87,20 @@ const TreeFolder = ({nodeId, label, breadcrumb, indent, collapsed, unread, menti
     }, [serverUrl, currentUserId, collapsedIds, nodeId]);
 
     const showMenu = useCallback(() => {
-        openBulkMenu(serverUrl, breadcrumb || label, channelIds, intl, theme);
-    }, [serverUrl, breadcrumb, label, channelIds, intl, theme]);
+        const save = (name: string, value: string) => savePreference(serverUrl, [{category: PREF_CATEGORY, name, user_id: currentUserId, value}]);
+        openBulkMenu(serverUrl, breadcrumb || label, channelIds, intl, theme, {
+            path,
+            stats: row,
+            collapseAll: () => save(PREF_COLLAPSED, JSON.stringify([...folderIds].sort())),
+            toggleSort: () => save(PREF_SORT, toggledCollapsed(new Set(sortIds), nodeId)),
+            toggleErrors: () => save(PREF_ERRORS, toggledCollapsed(new Set(errorIds), nodeId)),
+        });
+    }, [serverUrl, breadcrumb, label, channelIds, intl, theme, path, row, currentUserId, folderIds, sortIds, errorIds, nodeId]);
+
+    const figures: RowData = row || {count, unread: unreadCount, alert: mentions > 0, mentions, age: '-', preview: ''};
+
+    // the sub-folder names, and which of the folder sheet's Sort and Errors only are on
+    const note = [row?.subfolders, row?.byActivity && '⇅ activity', row?.errorsOnly && '⚑ errors only'].filter(Boolean).join(' ');
 
     return (
         <TouchableOpacity
@@ -113,16 +108,11 @@ const TreeFolder = ({nodeId, label, breadcrumb, indent, collapsed, unread, menti
             onLongPress={showMenu}
             testID={`channel_list.tree_folder.${nodeId}.collapsed.${collapsed}`}
         >
-            <View style={[styles.container, {paddingLeft: 18 + (indent * INDENT_PX)}]}>
+            <View style={[styles.container, {paddingLeft: 8 + (indent * INDENT_PX)}]}>
                 <CompassIcon
                     name={collapsed ? 'chevron-right' : 'chevron-down'}
                     style={styles.chevron}
-                    size={20}
-                />
-                <CompassIcon
-                    name='folder-outline'
-                    style={[styles.folder, unread ? styles.unread : null]}
-                    size={18}
+                    size={14}
                 />
                 <Text
                     style={[styles.label, unread ? styles.unread : null]}
@@ -131,22 +121,21 @@ const TreeFolder = ({nodeId, label, breadcrumb, indent, collapsed, unread, menti
                 >
                     {breadcrumb || label}
                 </Text>
-                {collapsed && <Text style={styles.count}>{`(${count})`}</Text>}
-                <View style={styles.filler}/>
-                {unreadCount > 0 && (
+                {Boolean(note) && (
                     <Text
-                        style={styles.unreadCount}
-                        testID={`channel_list.tree_folder.${nodeId}.unread_count`}
+                        style={styles.path}
+                        numberOfLines={1}
                     >
-                        {unreadCount}
+                        {note}
                     </Text>
                 )}
-                {mentions > 0 && (
-                    <View style={styles.badge}>
-                        <Text style={styles.badgeText}>{mentions > 99 ? '99+' : mentions}</Text>
-                    </View>
-                )}
+                <View style={styles.filler}/>
+                <DenseColumns
+                    row={{...figures, unread: unreadCount, mentions, alert: mentions > 0 || figures.alert}}
+                    testID={`channel_list.tree_folder.${nodeId}`}
+                />
             </View>
+            {Boolean(row?.preview) && <DensePreview text={row!.preview}/>}
         </TouchableOpacity>
     );
 };

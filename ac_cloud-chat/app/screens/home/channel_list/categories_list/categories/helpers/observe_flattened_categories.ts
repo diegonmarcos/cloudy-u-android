@@ -23,6 +23,8 @@ import {
     sortChannels,
 } from '@utils/categories';
 
+import {arrange, channelInfos, matches, totalsOf, withRowData, PREF_ERRORS, PREF_SORT} from '../../../../../../products/c3_slack/rows';
+import {filter$, known$, totals$, type Filter, type Known} from '../../../../../../products/c3_slack/store';
 import {BUNDLED_TREE} from '../../../../../../products/c3_tree/bundled';
 import {applyTree} from '../../../../../../products/c3_tree/sidebar';
 import {parseCollapsed, treeFromPreferences, PREF_CATEGORY, PREF_COLLAPSED, type ChatTree} from '../../../../../../products/c3_tree/tree';
@@ -135,8 +137,13 @@ const observeCategoryData = (
 
             const unreadCounts = new Map(cwms.filter((c) => unreadIds.has(c.channel.id)).map((c) => [c.channel.id, c.myChannel.messageCount || 0]));
 
+            const mutedIds = new Set(cwms.filter((c) => notifyProps[c.channel.id]?.mark_unread === 'mention').map((c) => c.channel.id));
+            const lastPostAts = new Map(cwms.map((c) => [c.channel.id, c.myChannel.lastPostAt || 0]));
+
             return {
                 category,
+                mutedIds,
+                lastPostAts,
                 sortedChannels,
                 unreadIds,
                 allUnreadChannels,
@@ -203,13 +210,14 @@ const observeFlattenedUnreads = (
 
 /** #2215 the channel tree the sidebar draws: the live one of the cloud_chat/channel_tree preference (written by the server's provisioner),
  *  else the one bundled at build time; and the folders the user collapsed (cloud_chat/tree_collapsed). */
-export type TreeState = {tree: ChatTree | null; collapsed: Set<string>};
+export type TreeState = {tree: ChatTree | null; collapsed: Set<string>; prefs?: Array<{name: string; value: string}>};
 
 export const observeTreeState = (database: Database): Observable<TreeState> => {
     return queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(
         map((prefs) => {
             const list = prefs.map((p) => ({name: p.name, value: p.value}));
             return {
+                prefs: list,
                 tree: treeFromPreferences(list) || BUNDLED_TREE,
                 collapsed: parseCollapsed(list.find((p) => p.name === PREF_COLLAPSED)?.value),
             };
@@ -217,7 +225,7 @@ export const observeTreeState = (database: Database): Observable<TreeState> => {
     );
 };
 
-const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopValue: boolean, hiddenChannelIds: Set<string> = new Set(), treeState?: TreeState): FlattenedCategoriesData => {
+const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopValue: boolean, hiddenChannelIds: Set<string> = new Set(), treeState?: TreeState, filter: Filter = 'all', known: Map<string, Known> = new Map()): FlattenedCategoriesData => {
     // #2163 channels the server marks hidden (town-square, which Mattermost cannot archive) are not drawn in any category.
     const categoriesData = hiddenChannelIds.size ? allCategoriesData.map((catData) => ({
         ...catData,
@@ -235,9 +243,16 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
         }
     }
 
-    let processed = filtered;
+    // #2243 the header totals are of every channel; the filter chip then narrows what is listed
+    const infos = channelInfos(filtered);
+    const prefs = treeState?.prefs || [];
+    totals$.next(totalsOf(infos, known, prefs));
+    const keep = (list: ChannelModel[]) => list.filter((ch) => matches(filter, infos.get(ch.id)!, known, prefs));
+    const shown = filter === 'all' ? filtered : filtered.map((catData) => ({...catData, sortedChannels: keep(catData.sortedChannels), allUnreadChannels: keep(catData.allUnreadChannels)}));
+
+    let processed = shown;
     if (unreadsOnTopValue) {
-        processed = filtered.map((catData) => ({
+        processed = shown.map((catData) => ({
             ...catData,
             sortedChannels: catData.sortedChannels.filter((ch) => !catData.unreadIds.has(ch.id)),
             movedUp: catData.sortedChannels.filter((ch) => catData.unreadIds.has(ch.id)),
@@ -246,7 +261,9 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
 
     // #2215 the tree's categories become one nested tree (folders, depth, roll-up), at the place of the first of them
     const withTree = applyTree(processed, treeState?.tree || null, treeState?.collapsed || new Set());
-    const items = flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree);
+    const rows = withRowData(flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree), infos, known, treeState?.tree || null, Date.now());
+    const on = (name: string) => parseCollapsed(prefs.find((p) => p.name === name)?.value);
+    const items = arrange(rows, on(PREF_SORT), on(PREF_ERRORS), infos);
     return {items, unreadChannelIds};
 };
 
@@ -300,8 +317,8 @@ const observeFlattenedCategoriesNormal = (
         observeCategoryData(category, database, currentUserId, locale, isTablet),
     );
 
-    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop, observeHiddenChannelIds(database), observeTreeState(database)]).pipe(
-        map(([categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState]) => processCategoriesData(categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState)),
+    return combineLatest([combineLatest(categoryDataObservables), unreadsOnTop, observeHiddenChannelIds(database), observeTreeState(database), filter$, known$]).pipe(
+        map(([categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState, filter, known]) => processCategoriesData(categoriesData, unreadsOnTopValue, hiddenChannelIds, treeState, filter, known.channels)),
         distinctUntilChanged((prev, curr) => {
             if (prev.items.length !== curr.items.length) {
                 return false;
@@ -317,6 +334,14 @@ const observeFlattenedCategoriesNormal = (
 
                 if (prevItem.type === 'unreads_header') {
                     continue;
+                }
+
+                // #2243 the figures of a row, and the order Sort gives, redraw the list
+                if ((prevItem.type === 'folder' || prevItem.type === 'channel') && JSON.stringify(prevItem.row) !== JSON.stringify((currItem as typeof prevItem).row)) {
+                    return false;
+                }
+                if (prevItem.type === 'channel' && currItem.type === 'channel' && prevItem.channelId !== currItem.channelId) {
+                    return false;
                 }
 
                 if (prevItem.type === 'header' && currItem.type === 'header') {

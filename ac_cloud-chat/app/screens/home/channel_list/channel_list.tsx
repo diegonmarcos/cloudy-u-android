@@ -26,6 +26,8 @@ import {tryRunAppReview} from '@utils/reviews';
 import {addSentryContext} from '@utils/sentry';
 
 import AdditionalTabletView from './additional_tablet_view';
+import {slackTheme, SlackThemeProvider} from '../../../products/c3_slack/palette';
+
 import CategoriesList from './categories_list';
 import Servers from './servers';
 
@@ -130,7 +132,7 @@ const ChannelListScreen = (props: ChannelProps) => {
     }, [isFocused, params]);
 
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: theme.sidebarBg};
+        return {height: insets.top, backgroundColor: slackTheme(theme).sidebarBg};
     }, [theme, insets.top]);
 
     useEffect(() => {
@@ -201,7 +203,7 @@ const ChannelListScreen = (props: ChannelProps) => {
                     <AnnouncementBanner/>
                 }
                 <View style={styles.content}>
-                    {canAddOtherServers && <Servers/>}
+                    {canAddOtherServers && <SlackThemeProvider><Servers/></SlackThemeProvider>}
                     <Animated.View
                         style={[styles.content, animated]}
                     >
@@ -209,12 +211,14 @@ const ChannelListScreen = (props: ChannelProps) => {
                             iconPad={canAddOtherServers}
                             hasMoreThanOneTeam={props.hasMoreThanOneTeam}
                         />
-                        <CategoriesList
-                            iconPad={canAddOtherServers && !props.hasMoreThanOneTeam}
-                            isCRTEnabled={props.isCRTEnabled}
-                            moreThanOneTeam={props.hasMoreThanOneTeam}
-                            hasChannels={props.hasChannels}
-                        />
+                        <SlackThemeProvider>
+                            <CategoriesList
+                                iconPad={canAddOtherServers && !props.hasMoreThanOneTeam}
+                                isCRTEnabled={props.isCRTEnabled}
+                                moreThanOneTeam={props.hasMoreThanOneTeam}
+                                hasChannels={props.hasChannels}
+                            />
+                        </SlackThemeProvider>
                         {isTablet && props.hasChannels &&
                             <AdditionalTabletView/>
                         }

@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo} from 'react';
-import {type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle} from 'react-native';
+import {type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle} from 'react-native';
 
 import Badge from '@components/badge';
 import CompassIcon from '@components/compass_icon';
@@ -22,6 +22,7 @@ type Props = {
     size?: number;
     style?: StyleProp<ViewStyle>;
     testID?: string;
+    tile?: string; // #2243 the Slack workspace tile drawn instead of the server icon
     unreadStyle?: StyleProp<TextStyle>;
 }
 
@@ -35,6 +36,19 @@ const styles = StyleSheet.create({
     unread: {
         left: 18,
         top: -5,
+    },
+    tile: {
+        width: 30,
+        height: 30,
+        borderRadius: 7,
+        backgroundColor: '#4a154b',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    tileText: {
+        color: '#ffffff',
+        fontFamily: 'OpenSans-Bold',
+        fontSize: 12,
     },
 });
 
@@ -50,6 +64,7 @@ export default function ServerIcon({
     size = 24,
     style,
     testID,
+    tile,
     unreadStyle,
 }: Props) {
     const theme = useTheme();
@@ -68,11 +83,17 @@ export default function ServerIcon({
                 testID={testID}
                 hitSlop={hitSlop}
             >
-                <CompassIcon
-                    size={size}
-                    name='server-variant'
-                    color={iconColor || changeOpacity(theme.sidebarHeaderTextColor, 0.56)}
-                />
+                {tile ? (
+                    <View style={styles.tile}>
+                        <Text style={styles.tileText}>{tile}</Text>
+                    </View>
+                ) : (
+                    <CompassIcon
+                        size={size}
+                        name='server-variant'
+                        color={iconColor || changeOpacity(theme.sidebarHeaderTextColor, 0.56)}
+                    />
+                )}
                 <Badge
                     borderColor={badgeBorderColor || theme.sidebarTeamBarBg}
                     backgroundColor={badgeBackgroundColor}

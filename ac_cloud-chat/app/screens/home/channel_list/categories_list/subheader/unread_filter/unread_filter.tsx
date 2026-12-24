@@ -18,11 +18,11 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
         alignItems: 'center',
         backgroundColor: changeOpacity(theme.sidebarText, 0.12),
-        borderRadius: 8,
-        height: 40,
+        borderRadius: 5,
+        height: 28,
         justifyContent: 'center',
-        marginVertical: 20,
-        width: 40,
+        marginRight: 5,
+        width: 30,
     },
     filtered: {
         backgroundColor: theme.sidebarText,
@@ -44,7 +44,7 @@ const UnreadFilter = ({onlyUnreads}: Props) => {
                 <CompassIcon
                     color={changeOpacity(onlyUnreads ? theme.sidebarBg : theme.sidebarText, 0.56)}
                     name='filter-variant'
-                    size={24}
+                    size={16}
                 />
             </View>
         </TouchableOpacity>

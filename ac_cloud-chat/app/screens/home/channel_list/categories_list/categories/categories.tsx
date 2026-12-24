@@ -9,6 +9,7 @@ import {DeviceEventEmitter, View, type LayoutChangeEvent} from 'react-native';
 import {fetchDirectChannelsInfo, switchToChannelById} from '@actions/remote/channel';
 import ChannelItem from '@components/channel_item';
 import {ROW_HEIGHT as CHANNEL_ROW_HEIGHT} from '@components/channel_item/channel_item';
+import {PREVIEW_HEIGHT, rowHeight} from '@components/channel_item/dense';
 import FormattedText from '@components/formatted_text';
 import Loading from '@components/loading';
 import {Events} from '@constants';
@@ -40,7 +41,7 @@ type Props = {
     isTablet: boolean;
 };
 
-const HEADER_HEIGHT = 44;
+const HEADER_HEIGHT = 30;
 const ESTIMATED_ITEM_SIZE = 42;
 const VIEWABILITY_CONFIG = {
     itemVisiblePercentThreshold: 50,
@@ -141,6 +142,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
                     count={item.count}
                     unreadCount={item.unreadCount}
                     channelIds={item.channelIds}
+                    row={item.row}
                 />
             );
         }
@@ -156,6 +158,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
                 shouldHighlightActive={isChannelScreenActive}
                 shouldHighlightState={true}
                 isOnHome={true}
+                row={item.row}
             />
         );
         if (item.indent) {
@@ -173,8 +176,11 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
             layout.size = HEADER_HEIGHT;
         } else if (item.type === 'folder') {
             layout.size = FOLDER_ROW_HEIGHT;
+            if (item.row?.preview) {
+                layout.size += PREVIEW_HEIGHT;
+            }
         } else {
-            layout.size = CHANNEL_ROW_HEIGHT;
+            layout.size = item.row ? rowHeight(item.row) : CHANNEL_ROW_HEIGHT;
         }
         layout.span = 1;
     }, []);
