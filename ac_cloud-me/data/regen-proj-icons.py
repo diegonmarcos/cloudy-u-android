@@ -15,6 +15,7 @@ MONO = os.path.abspath(os.path.join(APP, ".."))
 # leaf id -> ("app", sibling app dir) | ("glyph", colour, shape)
 SPEC = {
     "pj-unix-superapp": ("app", "aa_cloud-superapp"), "pj-unix-cloudme": ("app", "ac_cloud-me"), "pj-unix-cloudy": ("glyph", "#1E88E5", "ring"),
+    "pj-unix-webapps": ("glyph", "#1E88E5", "circle"), "pj-unix-linux": ("glyph", "#1E88E5", "hex"),   # #2305 the art libs:proj-home draws
     "pj-cg-omniverse": ("glyph", "#7E57C2", "star5"), "pj-cg-zirkusverse": ("glyph", "#7E57C2", "tri"),
     "pj-capital-cb": ("glyph", "#2E7D32", "bars"), "pj-capital-pm": ("glyph", "#2E7D32", "diamond"), "pj-capital-finterm": ("app", "ad_Capital-Stack-FinTerminal"),
     "pj-hardtech-biomed": ("glyph", "#E65100", "plus"), "pj-hardtech-cad": ("glyph", "#E65100", "hex"), "pj-hardtech-deepxtech": ("glyph", "#E65100", "star6"),

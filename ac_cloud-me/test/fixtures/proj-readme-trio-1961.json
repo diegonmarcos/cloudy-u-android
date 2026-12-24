@@ -175,6 +175,14 @@
   },
   "repo": "diegonmarcos/cloudy-___"
  },
+ "pj-unix-linux": {
+  "files": {
+   "README.canvas": 10749,
+   "README.html": 385395,
+   "README.md": 6536
+  },
+  "repo": "diegonmarcos/cloudy-u-linux"
+ },
  "pj-unix-superapp": {
   "files": {
    "README.canvas": 10754,
@@ -182,6 +190,14 @@
    "README.md": 35926
   },
   "repo": "diegonmarcos/cloudy-u-android"
+ },
+ "pj-unix-webapps": {
+  "files": {
+   "README.canvas": 10788,
+   "README.html": 387280,
+   "README.md": 10589
+  },
+  "repo": "diegonmarcos/cloudy-h-webapps-mob"
  },
  "pj-wiki-arcanum": {
   "dir": "2.Arcanum-science",

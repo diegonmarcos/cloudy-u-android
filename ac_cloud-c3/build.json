@@ -388,13 +388,13 @@
         "_doc": "#2048 Proj moved into Cloud Me > Lnktree as its Projects row (group projects, same pages, same order; page files moved from data/ui/proj to data/ui/lnktree); the tree takes that row's pj-* pages (its lt-area-* registry trees were never Proj pages)"
       },
       "area_overrides": {
-        "_doc": "#2276 Cloud C3's own arrangement of one Cloud Me area: the listed projects in this order, each entry overlaid on Cloud Me's page of the same id (label), an id Cloud Me does not have added as written (with its README entry). A Cloud Me project not listed here follows after them.",
+        "_doc": "#2276 Cloud C3's arrangement of one Cloud Me area: the listed projects in this order, each entry overlaid on Cloud Me's page of the same id, an id Cloud Me does not have added as written. A Cloud Me project not listed here follows after them. #2305 pj-unix is THE single declaration of the Unix project row: every entry is complete (label, icons, README repo) and Cloud Me > Lnktree > Projects > Unix is generated from it by ac_cloud-me/data/regen-proj-row.py (test-proj-row-2305.sh fails on drift).",
         "pj-unix": [
           {"id": "pj-unix-webapps", "label": "🌐 Cloudy-WebApps", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_webapps", "readme": {"url": "https://github.com/diegonmarcos/cloudy-h-webapps-mob", "repo": "https://github.com/diegonmarcos/cloudy-h-webapps-mob", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-h-webapps-mob"}},
-          {"id": "pj-unix-superapp", "label": "📱 Cloudy-Android"},
+          {"id": "pj-unix-superapp", "label": "📱 Cloudy-Android", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_superapp", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-android", "repo": "https://github.com/diegonmarcos/cloudy-u-android", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-android"}},
           {"id": "pj-unix-linux", "label": "🐧 Cloudy-Linux", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_linux", "readme": {"url": "https://github.com/diegonmarcos/cloudy-u-linux", "repo": "https://github.com/diegonmarcos/cloudy-u-linux", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-u-linux"}},
-          {"id": "pj-unix-cloudy", "label": "☁️ Cloudy-C3"},
-          {"id": "pj-unix-cloudme", "label": "🙋 Cloud Me"}
+          {"id": "pj-unix-cloudy", "label": "☁️ Cloudy-C3", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_cloudy", "readme": {"url": "https://github.com/diegonmarcos/cloudy-___", "repo": "https://github.com/diegonmarcos/cloudy-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloudy-___"}},
+          {"id": "pj-unix-cloudme", "label": "🙋 Cloud Me", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_cloudme", "readme": {"url": "https://github.com/diegonmarcos/cloud-me-___", "repo": "https://github.com/diegonmarcos/cloud-me-___", "views": ["html", "gh", "canvas", "md"], "link": "https://github.com/diegonmarcos/cloud-me-___"}}
         ]
       },
       "id_prefix": {
