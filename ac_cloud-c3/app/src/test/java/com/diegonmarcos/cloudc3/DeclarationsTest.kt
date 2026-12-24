@@ -55,7 +55,7 @@ class DeclarationsTest {
     fun `the five declared tabs parse in declared order with Home centre`() {
         val tabs = nav().bottomSections()
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
-            6, tabs.size)
+            7, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Stores | Ops; Configs is off the bar",
             listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), tabs.map { it.label })
         assertEquals("Home must be the centre item", "home", tabs[3].id)

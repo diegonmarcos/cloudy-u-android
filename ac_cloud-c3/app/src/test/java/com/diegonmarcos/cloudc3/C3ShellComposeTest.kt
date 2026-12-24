@@ -136,7 +136,7 @@ class C3ShellComposeTest {
         assertEquals(listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), Declarations.tabs.map { it.label })
         val lefts = ids.map { compose.onNodeWithTag(item(it)).fetchSemanticsNode().boundsInRoot.left }
         assertEquals("island order", lefts.sorted(), lefts)
-        assertEquals(6, lefts.toSet().size)
+        assertEquals(7, lefts.toSet().size)
         assertFalse("Configs is off the bar", exists(item("configs")))
     }
 

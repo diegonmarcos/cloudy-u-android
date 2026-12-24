@@ -36,7 +36,7 @@ class AlertsModelTest {
 
     @Test fun obsvTabsAreAlertsHealthAnalyticsLogsInThatOrder() {
         val ops = (sections as JsonArray).map { it as JsonObject }.first { (it["id"] as JsonPrimitive).contentOrNull == "ops" }
-        assertEquals(listOf("Alerts", "Health", "Analytics", "Logs"), (ops["pages"] as JsonArray).map { ((it as JsonObject)["label"] as JsonPrimitive).contentOrNull })
+        assertEquals(listOf("Alerts", "Health", "Self Healing System", "Analytics", "Logs"), (ops["pages"] as JsonArray).map { ((it as JsonObject)["label"] as JsonPrimitive).contentOrNull })
     }
 
     @Test fun theLiveAnswerIsReadAsChannelsWithTheirTopics() {
