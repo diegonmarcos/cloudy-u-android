@@ -626,6 +626,12 @@
         "native": "general"
       },
       {
+        "id": "notifications",
+        "label": "Notifications",
+        "icon": "smartphone",
+        "native": "notifications"
+      },
+      {
         "id": "agents",
         "label": "Agents",
         "icon": "terminal",

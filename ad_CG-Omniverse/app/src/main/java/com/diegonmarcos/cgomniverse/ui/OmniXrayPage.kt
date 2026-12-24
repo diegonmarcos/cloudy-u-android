@@ -113,6 +113,7 @@ fun OmniXrayPage(dark: Boolean = true) {
                 }
             }
         }
+        com.diegonmarcos.superapp.fleetxray.XrayToolsSection(dark)
         Spacer(Modifier.height(40.dp))
     }
 }

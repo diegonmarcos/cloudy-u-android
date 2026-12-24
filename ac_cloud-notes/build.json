@@ -819,6 +819,7 @@
         {"id": "sources", "label": "Sources", "icon": "smartphone"},
         {"id": "vault", "label": "Vault", "icon": "folder"},
         {"id": "general", "label": "General", "icon": "gear", "native": "general"},
+        {"id": "notifications", "label": "Notifications", "icon": "smartphone", "native": "notifications"},
         {"id": "agents", "label": "Agents", "icon": "terminal", "native": "agents"},
         {"id": "cache", "label": "Cache & Data", "icon": "folder", "native": "cache"},
         {"id": "perms", "label": "Perms", "icon": "lock", "native": "perms"},
@@ -1246,7 +1247,6 @@
       "sections": [
         {"id": "battery"},
         {"id": "storage"},
-        {"id": "notifications"},
         {"id": "ui"},
         {"id": "language"},
         {

@@ -24,6 +24,7 @@ import com.diegonmarcos.superapp.core.SilentChannels
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        registerStoreNotifications()
         // Cloud Store's notifications are silent (libs:core SilentChannels): it posts on new "_silent_v2"
         // channels, and the old ones, whose sound Android will not let an app change, are deleted here,
         // before any service or worker of this process can post.

@@ -44,8 +44,9 @@
     { id: 'movies', label: 'Movies', icon: '◉', movies: true },
     { id: 'library', label: 'Library', icon: '☰', special: true },
     { id: 'apify', label: 'Apify', icon: '⚡', special: true },
-    { id: 'general', label: 'General', icon: '⚙', special: true },
-    { id: 'agents', label: 'Agents', icon: '✦', special: true, native: true, sep: true },
+    { id: 'general', label: 'General', icon: '⚙', special: true, sep: true },
+    { id: 'notifications', label: 'Notifications', icon: '🔔', special: true, native: true },
+    { id: 'agents', label: 'Agents', icon: '✦', special: true, native: true },
     { id: 'cache', label: 'Cache & Data', icon: '▣', special: true, native: true },
     { id: 'perms', label: 'Perms', icon: '🛡', special: true },
     { id: 'logcat', label: 'Logcat', icon: '▤', special: true, native: true },
@@ -224,7 +225,7 @@
   // the strip: one chip per tab, the `|` separator before the first tail tab (a span, not a chip), a native chip opens the shared page.
   function chipsHtml(tab) {
     return TABS.map(function (t) {
-      return (t.sep ? '<span class="chipsep" aria-hidden="true">|</span>' : '') + '<button class="chip" data-chip="' + t.id + '"' + (t.native ? ' data-native' : '') + ' aria-pressed="' + (t.id === tab) + '">' + t.icon + ' ' + esc(t.label) + '</button>';
+      return (t.sep ? '<span class="chipsep" aria-hidden="true"></span>' : '') + '<button class="chip" data-chip="' + t.id + '"' + (t.native ? ' data-native' : '') + ' aria-pressed="' + (t.id === tab) + '">' + t.icon + ' ' + esc(t.label) + '</button>';
     }).join('');
   }
   function openNative(id) {

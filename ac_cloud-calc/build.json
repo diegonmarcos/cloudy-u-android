@@ -5145,6 +5145,14 @@
         "_doc": "#1406 Configs > General: the shared Configs v2 General page (libs:ui-nav-bars FleetGeneralPage) from configs_pages.general."
       },
       {
+        "id": "configs_notifications",
+        "label": "Notifications",
+        "icon": "notifications",
+        "tab": "configs",
+        "kind": "fleet_notifications",
+        "_doc": "#2271 the fleet-default Configs tail: this app's notification switch and channels (libs:ui-nav-bars)."
+      },
+      {
         "id": "configs_agents",
         "label": "Agents",
         "icon": "psychology",
@@ -5443,7 +5451,6 @@
       "sections": [
         {"id": "battery"},
         {"id": "storage"},
-        {"id": "notifications"},
         {"id": "ui"},
         {"id": "language"},
         {

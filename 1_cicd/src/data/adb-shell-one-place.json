@@ -70,8 +70,7 @@
     "AdbShellLink.open("
    ],
    "files": [
-    "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreShell.kt",
-    "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt"
+    "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreShell.kt"
    ],
    "owner_package": {
     "wire": "ab_cloud-libs-shared/libs/shell-client/src/main/java/com/diegonmarcos/superapp/shellclient/ShellWire.kt",

@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudstore
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,45 +21,44 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.superapp.ai.AiFleetChat
-import com.diegonmarcos.superapp.ai.AiSettingsPickers
-import com.diegonmarcos.superapp.ai.materialAiTheme
-import com.diegonmarcos.superapp.appstore.FeedViewer
-import com.diegonmarcos.superapp.appstore.FleetBearer
-import com.diegonmarcos.superapp.appstore.PhoneAppActions
 import com.diegonmarcos.superapp.appstore.StoreDensity
-import com.diegonmarcos.superapp.appstore.StoreSourcePrefs
 import com.diegonmarcos.superapp.core.StoreNotifyPrefs
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import com.diegonmarcos.superapp.fleetdata.provider.FleetDataEndpoint
 import com.diegonmarcos.superapp.fleetdata.provider.FleetDataSchedule
 import com.diegonmarcos.superapp.fleetdata.ui.FleetDataActivity
-import com.diegonmarcos.superapp.shellclient.ShellClient
 
 /**
  * Settings > Configs: a PAGE with its own top tabs, not a screen that is one thing. The tabs are the
- * build.json::ui.sections `settings` pages (Sources | ADB Shell | AI | Notifications | Torrent | Data | About), drawn by MainActivity's
- * PageTabs like every other section's; [page] is the open one. Each page below is declarative: it lists what the
- * Store already declares (its feeds, the installer ladder, its privileged-channel needs, the fleet AI gateway) and
- * writes only the owner's switches. All sizes read [StoreDensity]; the app is wrapped in KitDenseMaterial.
+ * build.json::ui.sections `settings` pages, drawn by MainActivity's strip like every other section's: the Store's own row
+ * (Cloud | Phone | Torrent) above the fleet's default row (#2271), where Notifications and About are still drawn here.
+ * [page] is the open one. All sizes read [StoreDensity]; the app is wrapped in KitDenseMaterial.
  */
 object ConfigsPages {
-    const val SOURCES = "sources"
-    const val ADB = "adb"
-    const val AI = "ai"
     const val NOTIFICATIONS = "notifications"
+    const val PHONE = "phone"
     const val DATA = "data"
     const val TORRENT = "torrent"
     const val ABOUT = "about"
 
     /** Test tags: the open page's body, and a switch by what it flips. */
     fun body(page: String) = "configs_page_$page"
-    fun feedSwitch(id: String) = "configs_feed_$id"
     fun notifySwitch(kind: StoreNotifyPrefs.Kind, channel: StoreNotifyPrefs.Channel) = "configs_notify_${StoreNotifyPrefs.key(kind, channel)}"
+}
+
+/** #2271 Notifications sits in the fleet's default row; the Store's own page (update checks, the kinds x channels matrix) is what it shows. */
+fun registerStoreNotifications() {
+    com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.register(
+        com.diegonmarcos.superapp.fleetconfigs.FleetConfigsTab(ConfigsPages.NOTIFICATIONS, "Notifications", "notifications") { dark ->
+            val pad = StoreDensity.dpValue(StoreDensity.S12).dp
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(StoreDensity.dpValue(StoreDensity.S8).dp)) {
+                NotificationsPage()
+                com.diegonmarcos.superapp.fleetconfigs.FleetNotificationsSection(dark)
+            }
+        },
+    )
 }
 
 @Composable
@@ -74,19 +71,17 @@ fun ConfigsPage(page: String) {
         return
     }
     val pad = StoreDensity.dpValue(StoreDensity.S12).dp
-    // #1512 every page (the shell-broker page included) is a column this host scrolls.
+    // #1512 every page is a column this host scrolls.
     Column(
         Modifier.fillMaxSize().testTag(ConfigsPages.body(page)).verticalScroll(rememberScrollState()).padding(pad),
         verticalArrangement = Arrangement.spacedBy(StoreDensity.dpValue(StoreDensity.S8).dp),
     ) {
         when (page) {
-            ConfigsPages.ADB -> AdbPage()
-            ConfigsPages.AI -> AiPage()
-            ConfigsPages.NOTIFICATIONS -> NotificationsPage()
+            ConfigsPages.PHONE -> PhonePage()
             ConfigsPages.DATA -> DataPage()
             ConfigsPages.TORRENT -> TorrentConfigPage()
             ConfigsPages.ABOUT -> AboutPage()
-            else -> SourcesPage()
+            else -> DataPage()
         }
     }
 }
@@ -103,87 +98,13 @@ internal fun SwitchRow(label: String, sub: String?, on: Boolean, tag: String, on
     }
 }
 
-// ── Sources ───────────────────────────────────────────────────────────────────────────────────────────
+// ── Phone ─────────────────────────────────────────────────────────────────────────────────────────────
 
+/** How this phone takes updates (the silent-update switch and what the phone can do with it). */
 @Composable
-private fun SourcesPage() {
-    val ctx = LocalContext.current
-    Head("Feeds")
-    Note("The repository feeds the Cloud page's Commits and CI-CD panels read (appstore-feeds.json). Off = not read.")
-    val feeds = remember { FeedViewer.feeds(ctx) }
-    feeds.forEach { f ->
-        var on by remember(f.id) { mutableStateOf(StoreSourcePrefs.enabled(ctx, f.id)) }
-        SwitchRow(f.label, f.blurb, on, ConfigsPages.feedSwitch(f.id)) { on = it; StoreSourcePrefs.set(ctx, f.id, it) }
-    }
-    if (feeds.isEmpty()) Note("No feed is declared.")
-
-    Head("Install sources")
-    Note("The ladder tried, in order, for an app this phone has no store for (appstore-install-sources.json). Declared, read-only here.")
-    val ladder = remember { runCatching { PhoneAppActions.resolver(PhoneAppActions.sources(ctx)).kinds }.getOrDefault(emptyList()) }
-    ladder.forEachIndexed { i, k -> Body("${i + 1}. ${k.label}" + if (k.fetches) "" else "  (hand-off to its own store)") }
-    if (ladder.isEmpty()) Note("No install source is declared.")
-
-    Head("Fleet token")
-    FleetTokenEntry(ctx)
-}
-
-/** #866 the fleet token for the feeds, used only when Cloud Account / SuperApp is not supplying it. */
-@Composable
-private fun FleetTokenEntry(ctx: Context) {
-    val own = remember { FleetBearer.Own(ctx) }
-    var token by remember { mutableStateOf(own.token) }
-    var source by remember { mutableStateOf(FleetBearer.source(ctx)) }
-    Note(when (source) {
-        FleetBearer.Source.ACCOUNT -> "Supplied by Cloud Account; the entry below is not used."
-        FleetBearer.Source.SUPERAPP -> "Supplied by Cloud SuperApp; the entry below is not used."
-        FleetBearer.Source.OWN -> "Using the token entered below."
-        FleetBearer.Source.NONE -> "No token: the Commits and CI/CD feeds read their public sources."
-    })
-    OutlinedTextField(
-        value = token,
-        onValueChange = { token = it; own.token = it; source = FleetBearer.source(ctx) },
-        label = { Text("Bearer token", fontSize = StoreDensity.T_CAPTION.sp) },
-        textStyle = TextStyle(fontSize = StoreDensity.T_BODY.sp),
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        modifier = Modifier.fillMaxWidth().padding(top = StoreDensity.dpValue(StoreDensity.S8).dp),
-    )
-}
-
-// ── ADB Shell ─────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * #1512 The shell the Store installs through is the SuperApp's broker, not a channel of its own: this page reports the broker's state
- * and opens the SuperApp's arm flow. Nothing to pair or reconnect here.
- */
-@Composable
-private fun AdbPage() {
-    val ctx = LocalContext.current
-    var status by remember { mutableStateOf<com.diegonmarcos.superapp.shellclient.ShellStatus?>(null) }
-    var tick by remember { mutableStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(tick) {
-        status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ShellClient.status(ctx) }
-    }
-    Head("Shell broker")
-    ShellBrokerPage.lines(status).forEach { Body(it) }
-    Button(onClick = { ShellClient.openArmPage(ctx); tick++ }, modifier = Modifier.testTag(ShellBrokerPage.ARM_TAG), content = { Text("Arm in Cloud C3 Webserver") })
-    Button(onClick = { tick++ }, content = { Text("Re-check") })
+private fun PhonePage() {
     SilentUpdatesCard()
-    Note("Silent installs and the self-update run through the ADB shell of Cloud C3 Webserver (the APK is streamed over its stdin door), under this app's own allowlist entry. The broker never keeps a connection open between calls.")
-}
-
-// ── AI ────────────────────────────────────────────────────────────────────────────────────────────────
-
-@Composable
-private fun AiPage() {
-    val ctx = LocalContext.current
-    val chat = remember { AiFleetChat.chat(ctx, BuildConfig.AI_GATEWAY_URL) }
-    Head("Agent and model")
-    Note("The same pickers the AI chat uses: a choice here is the one the chat answers with.")
-    AiSettingsPickers(chat, materialAiTheme())
-    Head("Gateway")
-    Body(BuildConfig.AI_GATEWAY_URL.ifBlank { "not configured" })
-    Note("Answers go through the fleet AI gateway, which holds the provider (OpenRouter) key. No token is entered or stored on this phone.")
+    Note("Silent installs and the self-update run through the ADB shell of Cloud C3 Webserver (the APK is streamed over its stdin door), under this app's own allowlist entry.")
 }
 
 // ── Notifications ─────────────────────────────────────────────────────────────────────────────────────

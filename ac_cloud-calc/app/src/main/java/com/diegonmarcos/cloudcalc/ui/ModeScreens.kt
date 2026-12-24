@@ -118,6 +118,7 @@ fun ModeScreen(mode: Declarations.Mode) {
             "fleet_general" -> FleetGeneralMode()
             "fleet_perms" -> FleetPermsMode()
             "fleet_about" -> FleetAboutMode()
+            "fleet_notifications" -> FleetTailMode("notifications")
             "fleet_agents" -> FleetTailMode("agents")
             "fleet_cache" -> FleetTailMode("cache")   // #2031 Cache & Data, right before Permissions
             "fleet_logcat" -> FleetTailMode("logcat")

@@ -147,7 +147,8 @@ export const VAULT_CSS = `
 .cnv-sheet-box{width:min(100%,640px);max-height:75%;display:flex;flex-direction:column;border-radius:var(--radius-l) var(--radius-l) 0 0;background:var(--background-primary);border:1px solid var(--background-modifier-border);overflow:hidden}
 .cnv-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:700;border-bottom:1px solid var(--background-modifier-border)}
 .cnv-status.cnv-status-inline{border-top:0;background:transparent;padding:6px 8px;flex-wrap:wrap;white-space:normal}
-.cnv-pagetabs{display:flex;gap:2px;padding:6px 8px;overflow-x:auto;border-bottom:1px solid var(--background-modifier-border);background:var(--background-secondary);flex:none}
+.cnv-pagetabs{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-bottom:1px solid var(--background-modifier-border);background:var(--background-secondary);flex:none}
+.cnv-rowbreak{flex-basis:100%;height:0}
 .cnv-pagetab{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:0;border-radius:999px;background:transparent;color:var(--text-muted);font:inherit;font-size:var(--font-ui-small);white-space:nowrap;cursor:pointer}
 .cnv-pagetab[aria-selected=true]{background:var(--interactive-accent);color:var(--text-on-accent)}
 .cnv-settings h3{margin:20px 0 4px;font-family:var(--font-interface);font-size:var(--font-ui-small);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}

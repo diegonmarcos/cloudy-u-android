@@ -107,23 +107,23 @@ d = load('$DATA'); d['pending']['ac_cloud-camera'] = 'x' * 40; save('$DATA', d)"
 
 # #1630 the fleet-default tail: Agents, Perms, Logcat, X-Ray App, About after a | (T7)
 mutant "the lib reorders the tail (Logcat before Perms)" T7 "
-p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\"'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"cache\", \"logcat\", \"perms\"'))"
+p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"notifications\", \"agents\", \"cache\", \"perms\", \"logcat\"'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"notifications\", \"agents\", \"cache\", \"logcat\", \"perms\"'))"
 mutant "the lib moves General to the end of the tail, after About" T7 "
-p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\", \"general\")'))"
+p = '$EXT'; s = open(p).read(); a = 'listOf(\"general\", \"notifications\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'; assert a in s
+open(p, 'w').write(s.replace(a, 'listOf(\"notifications\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\", \"general\")'))"
 
 # #2031 Cache & Data: every app, right before Perms, drawn by the lib with no declaration
-TAIL7='listOf(\"general\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'
+TAIL7='listOf(\"general\", \"notifications\", \"agents\", \"cache\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'
 mutant "the lib moves Cache & Data after Perms" T7 "
 p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"perms\", \"cache\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"notifications\", \"agents\", \"perms\", \"cache\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
 mutant "the lib moves Cache & Data before Agents" T7 "
 p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"cache\", \"agents\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"notifications\", \"cache\", \"agents\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
 mutant "the lib drops Cache & Data from the tail" T7 "
 p = '$EXT'; s = open(p).read(); a = '$TAIL7'; assert a in s
-open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"agents\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
+open(p, 'w').write(s.replace(a, 'listOf(\"general\", \"notifications\", \"agents\", \"perms\", \"logcat\", \"xray\", \"remote\", \"about\")'))"
 mutant "the declaration moves Cache & Data after Perms while the lib keeps it before" T7 "$J
 d = load('$DATA'); i = d['tabs']['tail']['ids']; i.remove('cache'); i.insert(i.index('perms') + 1, 'cache'); save('$DATA', d)"
 mutant "the tail stops building the Cache & Data tab for every app" T7 "
@@ -159,10 +159,10 @@ import json, re, sys
 former = ["general", "agents", "perms", "logcat", "xray", "about"]
 decl = json.load(open(sys.argv[1]))["tabs"]["tail"]["ids"]
 lib = re.findall(r'"([a-z_]+)"', re.search(r"TAIL_IDS: List<String> = listOf\(([^)]*)\)", open(sys.argv[2]).read()).group(1))
-ok = decl == lib and [i for i in decl if i not in ("cache", "remote")] == former and decl.index("cache") + 1 == decl.index("perms") and decl.index("xray") + 1 == decl.index("remote") and len(decl) == len(former) + 2
+ok = decl == lib and [i for i in decl if i not in ("cache", "remote", "notifications")] == former and decl.index("cache") + 1 == decl.index("perms") and decl.index("xray") + 1 == decl.index("remote") and decl.index("general") + 1 == decl.index("notifications") and len(decl) == len(former) + 3
 sys.exit(0 if ok else 1)
 PY
-); then ok "parity: the tail keeps its six former tabs in order, with Cache & Data right before Perms and Remote Control right after X-Ray App"; else fail "parity: the tail lost or reordered a former tab, or Cache & Data is not right before Perms"; fi
+); then ok "parity: the tail keeps its six former tabs in order, with Cache & Data right before Perms Remote Control right after X-Ray App and Notifications right after General"; else fail "parity: the tail lost or reordered a former tab, or Cache & Data is not right before Perms"; fi
 mutant "the lib puts the shared tabs before the app's own tabs" T7 "
 p = '$EXT'; s = open(p).read(); a = 'return own + tail'; assert a in s
 open(p, 'w').write(s.replace(a, 'return tail + own'))"

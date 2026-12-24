@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Cloud Store > Settings > Configs is a PAGE with its own top tabs: Sources | ADB Shell | AI | Notifications | About.
+# Cloud Store > Settings > Configs is a PAGE with its own top tabs: Cloud | Phone | Torrent, then the fleet's default row, where
+# the Store registers its Notifications page (#2271; the owner removed the Sources, ADB Shell and AI sections).
 #
 # Held statically (no build, no device, no network):
 #  C1 build.json::ui declares them: the `settings` section's pages are exactly those five, in that order, flat (no sub
 #     strip), Settings is not an island item and the top bar's Settings menu still offers Configs (nav-shape N1/N5).
 #  C2 ConfigsPage.kt opens one body per declared page id (a page the declaration names but the host cannot open, or a body
 #     nobody declares, turns this red) and MainActivity hosts it under the declared strip (PageTabs), not the old single screen.
-#  C3 each page is what it is called: Sources lists the Store's feeds (switches honoured by the Feed page) + the install
-#     ladder + the fleet token; ADB Shell is THE shared page under this app's own identity; AI is libs:ai's pickers over the
-#     fleet gateway with no token field; Notifications is the kinds x channels matrix; About shows version, build and licence.
+#  C3 each page is what it is called: Cloud is the fleet data, Phone the silent-update switch, Notifications the kinds x channels
+#     matrix, About version, build and licence; the removed Sources / ADB Shell / AI bodies stay gone.
 #  C4 Notifications is real: the three kinds the owner named, and the posters (install result, pass summary, tap-to-install)
 #     ask StoreNotifyPrefs.
 #  C5 density: Configs reads StoreDensity, holds no dp/sp literal, and runs under KitDenseMaterial.
@@ -36,8 +36,8 @@ def ok(c, good, bad):
     fails += 0 if c else 1
 K = "ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/"
 LIBS = "ab_cloud-libs-shared/libs/"
-PAGES = ["sources", "adb", "ai", "notifications", "torrent", "data", "about"]
-LABELS = ["Sources", "ADB Shell", "AI", "Notifications", "Torrent", "Data", "About"]
+PAGES = ["data", "phone", "torrent", "about"]
+LABELS = ["Cloud", "Phone", "Torrent", "About"]
 
 # C1
 bj = json.load(open(f"{R}/ac_cloud-store/build.json"))
@@ -45,31 +45,30 @@ ui = bj["ui"]
 sec = {s["id"]: s for s in ui["sections"]}
 pg = sec.get("settings", {}).get("pages", [])
 ok([p["id"] for p in pg] == PAGES and [p["label"] for p in pg] == LABELS,
-   "ui.sections settings declares Sources | ADB Shell | AI | Notifications | Torrent | Data | About, in order",
+   "ui.sections settings declares Cloud | Phone | Torrent | About, in order",
    f"the settings section's pages are {[p.get('id') for p in pg]}, not {PAGES}")
-ok(all(not p.get("pages") and not p.get("action") for p in pg), "the seven are flat destinations (no sub strip, no launch tab)", "a Configs page is a sub-strip or a launch tab")
+ok(all(not p.get("pages") and not p.get("action") for p in pg), "the four are flat destinations (no sub strip, no launch tab)", "a Configs page is a sub-strip or a launch tab")
 ok("settings" not in ui["bottom_nav"] and "configs" in ui["top_bar"]["settings"], "Settings stays off the island and the top bar's Settings menu offers Configs", "Configs moved onto the island or left the top bar's menu")
 
 # C2
 cp = rd(K + "ConfigsPage.kt")
 ma = rd(K + "MainActivity.kt")
 consts = dict(re.findall(r'const val (\w+) = "(\w+)"', cp))
-ok(sorted(consts.values()) == sorted(PAGES), f"ConfigsPages names exactly the declared ids ({sorted(consts.values())})", f"ConfigsPages constants {sorted(consts.values())} differ from the declared pages")
+ok(sorted(consts.values()) == sorted(PAGES + ["notifications"]), f"ConfigsPages names exactly the declared ids ({sorted(consts.values())})", f"ConfigsPages constants {sorted(consts.values())} differ from the declared pages")
 when = re.search(r'when \(page\) \{(.*?)\n        \}', cp, re.S)
 arms = re.findall(r'ConfigsPages\.(\w+) ->', when.group(1)) if when else []
-ok(sorted(arms + ["SOURCES"]) == sorted(consts) and "else -> SourcesPage()" in cp, "ConfigsPage opens one body per declared page (Sources is the default)", f"ConfigsPage's when() opens {arms}, not every declared page")
+ok(sorted(arms + ["NOTIFICATIONS"]) == sorted(consts) and "else -> DataPage()" in cp, "ConfigsPage opens one body per declared page (Cloud is the default)", f"ConfigsPage's when() opens {arms}, not every declared page")
 ok("if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }" in ma and "NavSectionLayout(section, pageOf(section)" in ma and "SettingsPage" not in ma,
    "MainActivity hosts ConfigsPage for the open page under the declared PageTabs strip", "MainActivity does not host ConfigsPage under the declared strip (or still draws the old SettingsPage)")
 
 # C3
-ok("FeedViewer.feeds(ctx)" in cp and "StoreSourcePrefs.set(ctx, f.id, it)" in cp and "PhoneAppActions.resolver(" in cp and "FleetBearer.Own(" in cp,
-   "Sources lists the Store's feeds with switches, the install ladder and the fleet token", "the Sources page is not built from the Store's own declared feeds / ladder / token")
-fp = rd("ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedPanels.kt")
-ok("StoreSourcePrefs.enabled(ctx, feed.id)" in fp, "a feed switched off in Sources is not read by the Cloud page's feed panels", "the Cloud page's feed panels ignore the Sources switches")
-ok("ShellBrokerPage.lines(status)" in cp and "ShellClient.openArmPage(ctx)" in cp and "adbdebug" not in cp, "ADB Shell is the SuperApp shell-broker page (status + Arm in SuperApp), not a channel of the Store's own", "the ADB Shell page is not the broker page")
-ok(".verticalScroll(rememberScrollState())" in cp and "val own = page" not in cp, "every page, the broker page included, is a column this host scrolls", "a page is nested in a second scroll, or lost its scroll")
-ok("AiSettingsPickers(" in cp and "AiFleetChat.chat(ctx, BuildConfig.AI_GATEWAY_URL)" in cp and "OutlinedTextField" not in cp.split("private fun AiPage")[1].split("// ── Notifications")[0],
-   "AI is libs:ai's agent/model pickers over the fleet gateway, with no token field", "the AI page lacks the shared pickers or carries a token field")
+ok("FleetDataSchedule.syncNow(" in cp and "SilentUpdatesCard()" in cp.split("private fun PhonePage")[1].split("private fun")[0],
+   "Cloud is the fleet data, Phone the silent-update switch", "the Cloud or Phone page lost its body")
+ok("FleetConfigsTab(ConfigsPages.NOTIFICATIONS" in cp and "registerStoreNotifications()" in rd(K + "App.kt"),
+   "#2271 the Store's Notifications page is registered into the fleet's default row", "the Store's Notifications page is not registered")
+ok(all(n not in cp for n in ("SourcesPage", "AdbPage", "AiPage", "AiSettingsPickers", "ShellClient", "FeedViewer")),
+   "#2271 no Sources, ADB Shell or AI section", "a removed section (Sources / ADB Shell / AI) is back")
+ok("testTag(ConfigsPages.body(page)).verticalScroll(rememberScrollState())" in cp and "val own = page" not in cp, "every page is a column this host scrolls", "a page is nested in a second scroll, or lost its scroll")
 ok("StoreNotifyPrefs.Kind.values()" in cp and "StoreNotifyPrefs.Channel.values()" in cp and "StoreNotifyPrefs.set(ctx, kind, ch, it)" in cp,
    "Notifications is the kinds x channels matrix", "the Notifications page is not the kinds x channels matrix")
 ok("versionName" in cp and "BuildConfig.GIT_SHORT_SHA" in cp and "BuildConfig.BUILD_TIMESTAMP" in cp and "LICENSING.md" in cp,
@@ -77,8 +76,6 @@ ok("versionName" in cp and "BuildConfig.GIT_SHORT_SHA" in cp and "BuildConfig.BU
 
 # C5 the chip arms the broker in the SuperApp; the Store hosts no second ADB screen (#1512)
 ok("AdbShellHost" not in ma and "openAdbShellInFrame" not in ma and "adbdebug" not in ma, "MainActivity hosts no ADB Shell page of its own", "MainActivity still hosts an ADB Shell page / names adbdebug")
-ok("ShellBrokerPageTest" in open(f"{R}/ac_cloud-store/app/src/test/java/com/diegonmarcos/cloudstore/ShellBrokerPageTest.kt", encoding="utf-8").read(),
-   "the broker page's lines have their own suite (ShellBrokerPageTest)", "ShellBrokerPageTest is missing")
 
 # C4
 npf = rd(LIBS + "core/src/main/java/com/diegonmarcos/superapp/core/StoreNotifyPrefs.kt")
@@ -114,8 +111,8 @@ L=ab_cloud-libs-shared/libs
 FILES="ac_cloud-store/build.json ac_cloud-store/build.gradle
 ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt
 ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/MainActivity.kt
+ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore/App.kt
 ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedPanels.kt
-ac_cloud-store/app/src/test/java/com/diegonmarcos/cloudstore/ShellBrokerPageTest.kt
 $L/core/src/main/java/com/diegonmarcos/superapp/core/StoreNotifyPrefs.kt
 $L/updater/src/main/java/com/diegonmarcos/superapp/updater/PackageInstallerReceiver.kt
 $L/updater/src/main/java/com/diegonmarcos/superapp/updater/PassLedger.kt
@@ -138,9 +135,9 @@ PY
 S=ac_cloud-store; K=ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore
 M=0
 mutate "a page dropped from the declaration" $S/build.json '"id": "about",' '"id": "abouty",' || M=$((M+1))
-mutate "pages reordered" $S/build.json '"id": "sources",
-            "label": "Sources"' '"id": "sources",
-            "label": "Origins"' || M=$((M+1))
+mutate "pages reordered" $S/build.json '"id": "data",
+            "label": "Cloud"' '"id": "data",
+            "label": "Data"' || M=$((M+1))
 mutate "Settings back on the island" $S/build.json '"access"
     ],
     "top_bar"' '"access",
@@ -151,20 +148,17 @@ mutate "Configs loses the About body" $K/ConfigsPage.kt 'ConfigsPages.ABOUT -> A
 mutate "an undeclared page body" $K/ConfigsPage.kt 'const val ABOUT = "about"' 'const val ABOUT = "about"
     const val EXTRA = "extra"' || M=$((M+1))
 mutate "MainActivity back to the single screen" $K/MainActivity.kt 'section?.let { ConfigsPage(pageOf(it)) }' 'SettingsPage()' || M=$((M+1))
-mutate "Sources forgets the feeds" $K/ConfigsPage.kt 'FeedViewer.feeds(ctx)' 'emptyList<FeedViewer.Feed>()' || M=$((M+1))
-mutate "the feed panels ignore the switch" $L/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreFeedPanels.kt 'StoreSourcePrefs.enabled(ctx, feed.id)' 'true' || M=$((M+1))
-mutate "the broker page shows no state" $K/ConfigsPage.kt 'ShellBrokerPage.lines(status)' 'emptyList<String>()' || M=$((M+1))
 mutate "the page is nested in a second scroll" $K/ConfigsPage.kt 'Modifier.fillMaxSize().testTag(ConfigsPages.body(page)).verticalScroll(rememberScrollState()).padding(pad)' 'Modifier.fillMaxSize().testTag(ConfigsPages.body(page))' || M=$((M+1))
 mutate "MainActivity hosts the ADB page again" $K/MainActivity.kt 'class MainActivity : AppCompatActivity() {' 'class MainActivity : AppCompatActivity(), AdbShellHost {' || M=$((M+1))
-mutate "AI grows a token field" $K/ConfigsPage.kt 'Head("Gateway")' 'Head("Gateway"); OutlinedTextField(value = "", onValueChange = {})' || M=$((M+1))
-mutate "AI loses the shared pickers" $K/ConfigsPage.kt 'AiSettingsPickers(chat, materialAiTheme())' '' || M=$((M+1))
 mutate "Notifications keeps one channel" $K/ConfigsPage.kt 'StoreNotifyPrefs.Channel.values().forEach' 'listOf(StoreNotifyPrefs.Channel.PUSH).forEach' || M=$((M+1))
+mutate "Phone loses the silent-update switch" $K/ConfigsPage.kt '    SilentUpdatesCard()' '' || M=$((M+1))
+mutate "a removed section returns" $K/ConfigsPage.kt 'ConfigsPages.PHONE -> PhonePage()' 'ConfigsPages.PHONE -> AiPage()' || M=$((M+1))
+mutate "a dp literal in Configs" $K/ConfigsPage.kt 'val pad = StoreDensity.dpValue(StoreDensity.S12).dp' 'val pad = 12.dp' || M=$((M+1))
 mutate "About loses the licence" $K/ConfigsPage.kt 'LICENSING.md' 'the repository' || M=$((M+1))
 mutate "a kind renamed" $L/core/src/main/java/com/diegonmarcos/superapp/core/StoreNotifyPrefs.kt '"install-done"' '"done"' || M=$((M+1))
 mutate "the gate is bypassed" $L/core/src/main/java/com/diegonmarcos/superapp/core/StoreNotifyPrefs.kt 'StoreNotifyGate.mayPost(ctx) && allows(' 'allows(' || M=$((M+1))
 mutate "install results ignore the switches" $L/updater/src/main/java/com/diegonmarcos/superapp/updater/PackageInstallerReceiver.kt 'val toPush = StoreNotifyPrefs.allows(context, kind, StoreNotifyPrefs.Channel.PUSH)' 'val toPush = true' || M=$((M+1))
 mutate "the pass summary ignores the switches" $L/updater/src/main/java/com/diegonmarcos/superapp/updater/PassLedger.kt 'if (!StoreNotifyPrefs.allows(ctx, kind, StoreNotifyPrefs.Channel.PUSH)) return' '' || M=$((M+1))
-mutate "a dp literal in Configs" $K/ConfigsPage.kt 'padding(top = StoreDensity.dpValue(StoreDensity.S8).dp)' 'padding(top = 8.dp)' || M=$((M+1))
 mutate "dense kit dropped" $K/MainActivity.kt 'KitDenseMaterial(' 'androidx.compose.material3.MaterialTheme(' || M=$((M+1))
 mutate "unit task narrowed" $S/build.gradle ':libs:shell-client:testDebugUnitTest' ':libs:core:testDebugUnitTest' || M=$((M+1))
 mutate "Configs menu test loses its taps" $L/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/ConfigsMenuTest.kt 'performClick()' 'assertExists()' || M=$((M+1))

@@ -2516,7 +2516,6 @@
       "sections": [
         {"id": "battery"},
         {"id": "storage"},
-        {"id": "notifications"},
         {"id": "ui"},
         {"id": "language"},
         {

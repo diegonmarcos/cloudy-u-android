@@ -7,5 +7,15 @@
             android:name="com.diegonmarcos.superapp.fleetxray.FleetXrayInitProvider"
             android:authorities="${applicationId}.fleetxray.init"
             android:exported="false" />
+        <!-- #2271 the export zip, handed to the share sheet -->
+        <provider
+            android:name="com.diegonmarcos.superapp.fleetxray.export.XrayFileProvider"
+            android:authorities="${applicationId}.fleetxray.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/fleetxray_paths" />
+        </provider>
     </application>
 </manifest>

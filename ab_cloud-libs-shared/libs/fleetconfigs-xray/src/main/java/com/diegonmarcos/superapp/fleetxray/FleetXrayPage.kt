@@ -86,6 +86,7 @@ public fun FleetXrayPage(dark: Boolean) {
         }
         XrayButton("Open ADB Shell cockpit", c, FleetXrayTags.COCKPIT) { openCockpit(ctx) }
         Spacer(Modifier.height(10.dp))
+        XrayToolsSection(dark)
         profile.sections.forEach { s ->
             XrayCard(s.title, c, Modifier.testTag(FleetXrayTags.section(s.id))) {
                 s.rows.forEach { r ->
@@ -127,7 +128,7 @@ private fun XrayButton(label: String, c: ThemeColors, tag: String, onClick: () -
 
 private fun row(k: String, v: String) = FleetXrayExport.Row(k, v)
 
-private fun buildProfile(ctx: Context): FleetXrayExport.Profile {
+internal fun buildProfile(ctx: Context): FleetXrayExport.Profile {
     val decl = FleetConfigs.current
     val pm = ctx.packageManager
     val pkg = ctx.packageName

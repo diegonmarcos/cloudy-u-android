@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
  * the tab (libs:fleetconfigs-logcat, libs:fleetconfigs-xray). Each such lib registers its tab here from a ContentProvider at
  * process start, exactly as libs:ui-nav-bars publishes its launcher shortcuts, so the app writes nothing in Kotlin.
  *
- * An opted-in tab is drawn in the shared tail of the Configs strip (#1852, #2031: {own tabs} | General, Agents, Cache & Data, Perms,
- * Logcat, X-Ray App, About). An app that links neither lib shows General, Cache & Data, Perms and About only
+ * An opted-in tab is drawn in the shared tail of the Configs strip (#1852, #2031: {own tabs} | General, Notifications, Agents, Cache & Data, Perms,
+ * Logcat, X-Ray App, Remote Control, About). An app that links neither lib shows General, Notifications, Cache & Data, Perms and About only
  * (configs-pages.json::tabs.tail.ids is the rule).
  */
 public data class FleetConfigsTab(
@@ -47,15 +47,29 @@ public object FleetConfigsExtensions {
      * ([withTail] saw it), because that host draws its page itself.
      */
     public fun byId(id: String): FleetConfigsTab? =
-        tabs.firstOrNull { it.id == id } ?: if (id == CACHE_ID && !hostDrawsCache()) genericCache else null
+        tabs.firstOrNull { it.id == id } ?: when {
+            id == NOTIFICATIONS_ID -> genericNotifications
+            id == CACHE_ID && !hostDrawsCache() -> genericCache
+            else -> null
+        }
 
     /**
-     * #1852 / #2031 THE shared tabs of every app's Configs, in the order they sit AFTER the `|`: General, Agents, Cache & Data, Perms,
-     * Logcat, X-Ray App, About (configs-pages.json::tabs.tail.ids; the app's own tabs come first, before the `|`).
+     * #1852 / #2031 THE shared tabs of every app's Configs, in the order they sit AFTER the `|`: General, Notifications, Agents, Cache & Data, Perms,
+     * Logcat, X-Ray App, Remote Control, About (configs-pages.json::tabs.tail.ids; the app's own tabs come first, on their own row).
      */
-    public val TAIL_IDS: List<String> = listOf("general", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
+    public val TAIL_IDS: List<String> = listOf("general", "notifications", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
 
     public const val AGENTS_ID: String = "agents"
+
+    /**
+     * #2271 Notifications, in every app's default row. Drawn by this lib with no declaration ([FleetNotificationsPage]: the app's
+     * notification switch, channels and system page, formerly a section of General); an app with a richer page registers a [FleetConfigsTab] with this id.
+     */
+    public const val NOTIFICATIONS_ID: String = "notifications"
+
+    private val genericNotifications = FleetConfigsTab(NOTIFICATIONS_ID, "Notifications", "notifications") { dark -> FleetNotificationsPage(dark) }
+
+    private fun notificationsTab(extras: List<FleetConfigsTab>): FleetConfigsTab = extras.firstOrNull { it.id == NOTIFICATIONS_ID } ?: genericNotifications
 
     /**
      * #2031 Cache & Data, right before Perms in every app. Drawn by this lib for every app with no declaration ([FleetCachePage]:
@@ -113,8 +127,8 @@ public object FleetConfigsExtensions {
     }
 
     /**
-     * #1852 / #2031 THE order of the Configs strip: {the app's own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. A tail tab that is
-     * not registered (Agents, Logcat, X-Ray App come from opt-in libs) is simply absent; General, Cache & Data, Perms and About are always there. Any other
+     * #1852 / #2031 THE order of the Configs strip: {the app's own tabs} | General, Notifications, Agents, Cache & Data, Perms, Logcat, X-Ray App, Remote Control, About. A tail tab that is
+     * not registered (Agents, Logcat, X-Ray App come from opt-in libs) is simply absent; General, Notifications, Cache & Data, Perms and About are always there. Any other
      * registered tab is an app-own tab and sits before the `|`. The first tail page carries `separatorBefore`, the `|` character, when
      * the app has tabs of its own (an app with none starts straight on General: no leading divider).
      */
@@ -127,17 +141,18 @@ public object FleetConfigsExtensions {
                 "perms" -> page(FleetConfigsPage.Perms.id, FleetConfigsPage.Perms.label, FleetConfigsPage.Perms.icon)
                 "about" -> page(FleetConfigsPage.About.id, FleetConfigsPage.About.label, FleetConfigsPage.About.icon)
                 CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }
+                NOTIFICATIONS_ID -> notificationsTab(extras).let { page(it.id, it.label, it.icon) }
                 else -> extras.firstOrNull { it.id == id }?.let { page(it.id, it.label, it.icon) }
             }
         }
-        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true) else p }
+        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p }
     }
 
     /**
      * #1852 The same order for a HOST that draws its own Configs strip (Dialer, Drive, News, ...): [host] is the strip the app declares
      * (its own tabs, plus General / Perms / About wherever it put them). Returns {the host's own tabs} | General, Agents, Cache & Data,
-     * Perms, Logcat, X-Ray App, About: the tail ids leave their declared place and are re-appended in [TAIL_IDS] order, Agents / Logcat / X-Ray App
-     * only when their lib registered them, General, Cache & Data, Perms and About always (the host's own page entry when it has one: a host
+     * Perms, Logcat, X-Ray App, Remote Control, About: the tail ids leave their declared place and are re-appended in [TAIL_IDS] order, Agents / Logcat / X-Ray App
+     * only when their lib registered them, General, Notifications, Cache & Data, Perms and About always (the host's own page entry when it has one: a host
      * page `cache` is that app's own Cache & Data page and keeps its label and icon). The `|` marks the first tail tab
      * when the host has tabs of its own.
      * A host passes its declared pages through this and draws any tail id with [FleetConfigsPageBody].
@@ -155,10 +170,11 @@ public object FleetConfigsExtensions {
                 "perms" -> page(FleetConfigsPage.Perms.id, FleetConfigsPage.Perms.label, FleetConfigsPage.Perms.icon)
                 "about" -> page(FleetConfigsPage.About.id, FleetConfigsPage.About.label, FleetConfigsPage.About.icon)
                 CACHE_ID -> cacheTab(extras).let { page(it.id, it.label, it.icon) }
+                NOTIFICATIONS_ID -> notificationsTab(extras).let { page(it.id, it.label, it.icon) }
                 else -> extras.firstOrNull { it.id == id }?.let { page(it.id, it.label, it.icon) }
             }
         }
-        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true) else p }
+        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p }
     }
 
     /**

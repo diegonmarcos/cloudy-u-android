@@ -30,7 +30,7 @@ function btn(label, iconName, onclick) {
 // native fleet Configs screen (libs:ui-nav-bars FleetConfigsActivity, own package, not exported) on the tapped tab.
 const FLEET_PKG = "com.diegonmarcos.code";
 const FLEET_ACTIVITY = "com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity";
-export const FLEET_TAIL = [["general", "General"], ["agents", "Agents"], ["cache", "Cache & Data"], ["perms", "Perms"], ["logcat", "Logcat"], ["xray", "X-Ray App"], ["remote", "Remote Control"], ["about", "About"]];
+export const FLEET_TAIL = [["general", "General"], ["notifications", "Notifications"], ["agents", "Agents"], ["cache", "Cache & Data"], ["perms", "Perms"], ["logcat", "Logcat"], ["xray", "X-Ray App"], ["remote", "Remote Control"], ["about", "About"]];
 
 function openFleetTab(id) {
 	try {
@@ -41,9 +41,9 @@ function openFleetTab(id) {
 }
 
 function fleetStrip() {
-	const bar = el("div", { className: "cloud-fleet-strip", style: "display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;white-space:nowrap" },
+	const bar = el("div", { className: "cloud-fleet-strip", style: "display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 10px;white-space:nowrap" },
 		el("button", { className: "cloud-ctl", disabled: true, "aria-current": "page" }, el("span", {}, "Profile & Config")),
-		el("span", { "aria-hidden": "true", style: "align-self:center;opacity:.6" }, "|"));
+		el("span", { "aria-hidden": "true", style: "flex-basis:100%;height:0;overflow:hidden" }, "|"));
 	for (const [id, label] of FLEET_TAIL) bar.append(el("button", { className: "cloud-ctl", onclick: () => openFleetTab(id) }, el("span", {}, label)));
 	return bar;
 }

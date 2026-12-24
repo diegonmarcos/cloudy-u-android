@@ -134,6 +134,8 @@ public data class NavPage(
     val enabled: Boolean = true,
     /** Why an unavailable page is unavailable: its spoken state, and the toast [PageTabsView] shows on a tap. Optional. */
     val unavailableReason: String? = null,
+    /** True (#2271): the strip starts a second row at this page (Configs: the app's own row above the fleet's default row). */
+    val rowBreakBefore: Boolean = false,
 ) {
     /** The tab that actually renders when this one is selected, walked all the way down. */
     public fun leaf(): NavPage = pages.firstOrNull()?.leaf() ?: this

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Usb
@@ -88,6 +89,7 @@ object IconCatalog {
         "keyboard_voice" -> Icons.Filled.KeyboardVoice
         "sensors" -> Icons.Filled.Sensors
         "devices" -> Icons.Filled.Devices
+        "notifications" -> Icons.Filled.Notifications
         "timeline" -> Icons.Filled.Timeline
         "directions_walk" -> Icons.Filled.DirectionsWalk
         "explore" -> Icons.Filled.Explore

@@ -19,16 +19,16 @@
     "apps": {"ac_cloud-c3": 16525},
     "libs": {
       "ui-kit": 1390,
-      "bottomnav": 3643,
+      "bottomnav": 3645,
       "fleetconfigs-xray": 59,
       "theme-background": 85,
       "ui-icons": 346,
-      "ui-nav-bars": 3843,
+      "ui-nav-bars": 3889,
       "updater": 240,
       "platform": 747,
       "fleetconfig-model": 65
     },
-    "total": 10418
+    "total": 10466
   },
   "_shim_doc": "#2216 S3 shim_allowed: THE cap of the Android compatibility layer for Kotlin/Wasm (ab_cloud-libs-shared/web/android-shim): exactly the public names it declares under android.*, androidx.*, org.json and java.* (cloud-android-web-parity-guard.py S1 fails on a name it declares that is not listed, and on a listed name it does not declare). A screen file that names only these compiles unchanged for the browser (tier T2); any other platform name is a device or blocking API (tier T3) and goes behind a libs:platform seam. The layer grows by compiler error: a name is added here, once for the whole fleet, in the commit that implements it.",
   "shim_allowed": [

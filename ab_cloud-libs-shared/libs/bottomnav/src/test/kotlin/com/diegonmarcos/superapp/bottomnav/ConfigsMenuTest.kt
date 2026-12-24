@@ -36,7 +36,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Cloud Store > Settings > Configs is a PAGE with its own top tabs: Sources | ADB Shell | AI | Notifications | Torrent | Data | About.
+ * Cloud Store > Settings > Configs is a PAGE with its own top tabs: Cloud | Phone | Torrent | About (#2271: the owner removed Sources,
+ * ADB Shell and AI; Notifications is added by the fleet's default row at run time).
  * The tabs are READ from the Store's own build.json::ui (never restated here), then driven through the real
  * [PageTabs]: every declared page has a tab, in order, the first is open, a tap opens exactly that page's body and
  * only that one, and Configs stays off the bottom island. The host below mirrors MainActivity's contract (the strip
@@ -88,9 +89,9 @@ class ConfigsMenuTest {
     }
 
     @Test
-    fun `Configs declares exactly Sources, ADB Shell, AI, Notifications, Torrent, Data, About, in that order`() {
-        assertEquals(listOf("sources", "adb", "ai", "notifications", "torrent", "data", "about"), configs().map { it.id })
-        assertEquals(listOf("Sources", "ADB Shell", "AI", "Notifications", "Torrent", "Data", "About"), configs().map { it.label })
+    fun `Configs declares exactly Cloud, Phone, Torrent, About, in that order`() {
+        assertEquals(listOf("data", "phone", "torrent", "about"), configs().map { it.id })
+        assertEquals(listOf("Cloud", "Phone", "Torrent", "About"), configs().map { it.label })
     }
 
     @Test
@@ -108,7 +109,7 @@ class ConfigsMenuTest {
         val pages = configs()
         show(pages)
         for (p in pages) compose.onNodeWithTag(PageTabsTags.tab(p.id), useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("body_sources").assertIsDisplayed()
+        compose.onNodeWithTag("body_data").assertIsDisplayed()
         for (p in pages.drop(1)) assertEquals("only the open page's body exists", 0, compose.onAllNodesWithTag("body_${p.id}").fetchSemanticsNodes().size)
     }
 
@@ -117,7 +118,7 @@ class ConfigsMenuTest {
         val pages = configs()
         show(pages)
         for (p in pages) {
-            // the strip scrolls: bring the tab on screen first, or the tap lands on its neighbour (CI: "about" opened "notifications")
+            // the strip scrolls: bring the tab on screen first, or the tap lands on its neighbour (CI: "about" opened its neighbour)
             compose.onNodeWithTag(PageTabsTags.tab(p.id), useUnmergedTree = true).performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(p.id, openPage)
@@ -135,10 +136,8 @@ class ConfigsMenuTest {
     }
 
     @Test
-    fun `the ADB Shell tab and the AI tab are launch-free destinations`() {
-        val byId = configs().associateBy { it.id }
-        assertTrue("ADB Shell is a page inside Configs, not a launch of another screen", byId.getValue("adb").action.isBlank())
-        assertTrue(byId.getValue("ai").action.isBlank())
+    fun `every tab is a launch-free destination`() {
+        assertTrue("a page inside Configs, not a launch of another screen", configs().all { it.action.isBlank() })
         assertTrue("a tab with no sub-strip", configs().all { it.pages.isEmpty() })
     }
 }

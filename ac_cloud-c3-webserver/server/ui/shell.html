@@ -54,7 +54,7 @@
   .seg { display:flex; gap:6px; padding:6px 10px; border-bottom:1px solid var(--line); }
   .seg button { flex:1; background:var(--bg); color:var(--dim); border:1px solid var(--line); border-radius:8px; padding:7px 0; font:600 13px system-ui; }
   .seg button.on { color:var(--acc); border-color:var(--acc); }
-  .cfgseg { overflow-x:auto; scrollbar-width:none; } .cfgseg button { flex:none; padding:7px 10px; } .cfgseg .sepbar { flex:none; align-self:center; color:var(--dim); font-weight:700; }
+  .cfgseg { flex-wrap:wrap; } .cfgseg button { flex:none; padding:7px 10px; } .cfgseg .sepbar { flex-basis:100%; height:0; overflow:hidden; }
   /* Pages: ONE list of served pages. Each row: header (dot, name, badges, Start/Stop) and four stacked detail rows. */
   .served .pg { padding:8px 10px; border-bottom:1px solid var(--line); }
   .served .pg:last-child { border-bottom:0; }
@@ -441,9 +441,9 @@ function renderPages(pg) {
     '<div class="note">Names resolve through this app\'s private DNS (udp ' + esc(pg.dns.host) + ':' + esc(pg.dns.port) + '), only inside our apps. Termux and Nix pages are served by each terminal\'s own my-webserver: if the app is not open its page cannot answer, so Start app wakes it.</div></section>' +
     renderForm(pg.form) + renderUndeclared(pg.undeclared) + '</div>';
 }
-// #1630 the fleet tail after the `|`: General, Agents, Perms, Logcat, X-Ray App, About. They are the shared native pages of libs:ui-nav-bars (the same
+// #1630 the fleet tail after the `|`: General, Notifications, Agents, Cache & Data, Perms, Logcat, X-Ray App, Remote Control, About. They are the shared native pages of libs:ui-nav-bars (the same
 // strip carries them), opened through the Android bridge: POST /__app__/api/configs-open {page}. The page's own tabs stay before the `|`.
-var CFG_TAIL = [['general', 'General'], ['agents', 'Agents'], ['cache', 'Cache & Data'], ['perms', 'Perms'], ['logcat', 'Logcat'], ['xray', 'X-Ray App'], ['remote', 'Remote Control'], ['about', 'About']];
+var CFG_TAIL = [['general', 'General'], ['notifications', 'Notifications'], ['agents', 'Agents'], ['cache', 'Cache & Data'], ['perms', 'Perms'], ['logcat', 'Logcat'], ['xray', 'X-Ray App'], ['remote', 'Remote Control'], ['about', 'About']];
 function renderCfgTabs(current) {
   return '<div class="seg cfgseg" role="tablist">' + [['about', 'About'], ['engines', 'Engines'], ['links', 'Links']].map(function (t) {
     return '<button role="tab" data-cfg="' + t[0] + '"' + (t[0] === current ? ' class="on" aria-selected="true"' : '') + '>' + t[1] + '</button>';

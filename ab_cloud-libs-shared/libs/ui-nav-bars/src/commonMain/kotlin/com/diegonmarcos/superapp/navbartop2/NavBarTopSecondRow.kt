@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
@@ -215,6 +216,33 @@ public fun NavBarTopSecondRow(
     val top = (if (flushTop) 0.dp else SecondRowSpec.TOP_INSET) + with(density) { liveTop.toDp() }
     val strip = RoundedCornerShape(SecondRowSpec.STRIP_RADIUS)
     val tab = RoundedCornerShape(SecondRowSpec.TAB_RADIUS)
+    val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
+    // #2271 a page declared `rowBreakBefore` starts another row of the same strip (no "|" there: the break is the boundary).
+    val starts = listOf(0) + (1 until shown.size).filter { shown[it].rowBreakBefore }
+    val rows = starts.mapIndexed { n, from -> shown.subList(from, starts.getOrElse(n + 1) { shown.size }) }
+    platformChromeBarVisibility(hidden) {
+    Column(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)
+        .testTag(SecondRowTags.STRIP)
+        .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
+        .padding(vertical = SecondRowSpec.STRIP_PAD_V)) {
+        rows.forEach { row -> SecondRowLine(row, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor) }
+    }
+    }
+}
+
+/** One row of the strip: SpaceEvenly when roomy, scrolling (and bringing its selected tab on screen) when crowded. */
+@Composable
+private fun SecondRowLine(
+    shown: List<NavPage>,
+    selectedId: String?,
+    onSelect: (NavPage) -> Unit,
+    onReselect: (NavPage) -> Unit,
+    compact: Boolean,
+    palette: ThemeColors,
+    tabHeight: Dp,
+    tab: androidx.compose.ui.graphics.Shape,
+    iconFor: @Composable (NavPage) -> Painter?,
+) {
     val scroll = rememberScrollState()
     // #1831 the selected tab is brought on screen: a crowded row scrolled, and a tab picked elsewhere (a deep link, a page reached inside
     // another view) could sit off the edge with nothing on screen marked (Cloud Wiki's Chronos simulators at the end of its era tabs)
@@ -224,16 +252,11 @@ public fun NavBarTopSecondRow(
         val x = selectedId?.let { tabX[it] } ?: return@LaunchedEffect
         if (x < scroll.value || x > scroll.value + scroll.viewportSize - lead) scroll.animateScrollTo((x - lead).coerceAtLeast(0))
     }
-    val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
-    platformChromeBarVisibility(hidden) {
-    BoxWithConstraints(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
     Row(
         Modifier.fillMaxWidth()
-            .testTag(SecondRowTags.STRIP)
-            .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
             // A crowded row scrolls rather than clipping a tab; the free width of a roomy one is shared SpaceEvenly.
             .horizontalScroll(scroll)
-            .padding(vertical = SecondRowSpec.STRIP_PAD_V)
             .widthIn(min = maxWidth)
             .selectableGroup()
             .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = shown.size) },
@@ -253,7 +276,6 @@ public fun NavBarTopSecondRow(
             )
             }
         }
-    }
     }
     }
 }

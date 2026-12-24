@@ -57,7 +57,7 @@ class SettingsTreeParityTest {
     private val oldFleetPages = listOf("general", "agents", "perms", "logcat", "xray", "about")
 
     /** #2031 the strip today: Cache & Data joined it right before Perms; every former page is still there, in its former order. */
-    private val fleetPages = listOf("general", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
+    private val fleetPages = listOf("general", "notifications", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
 
     /** Everything both menus had, as the keys [settingsTreeReach] holds. */
     private fun expectedKeys(): Set<String> =
@@ -145,7 +145,7 @@ class SettingsTreeParityTest {
         val app = SETTINGS_TREE.first { it.id == "app" }.children.map { it.route }
         assertEquals(listOf("notifications", "privacy", "storage", "backup", "update"), app.take(5))
         assertEquals(fleetPages.map { "fleet/$it" }, app.filter { it.startsWith("fleet/") })
-        assertEquals(oldFleetPages, fleetPages - "cache" - "remote")
+        assertEquals(oldFleetPages, fleetPages - "cache" - "remote" - "notifications")
         // #1828 the app's own About rows now live on the ONE About page (fleet/about), drawn above the fleet's About body.
         val about = SETTINGS_TREE.first { it.id == "app" }.children.first { it.route == "fleet/about" }
         assertEquals(listOf("url:version", "url:source", "url:license", "url:author"), about.children.map { it.route })

@@ -64,8 +64,8 @@ class GeneralTabOwnedTest {
 
     @Test fun update_is_first_and_every_other_section_remains() {
         val ids = FleetConfigs.decode("").general.map { it.id }
-        assertEquals(listOf("update", "battery", "storage", "notifications", "ui", "language"), ids)
-        assertEquals(listOf("battery", "storage", "notifications", "ui", "language"), FleetConfigs.REQUIRED_SECTIONS)
+        assertEquals(listOf("update", "battery", "storage", "ui", "language"), ids)
+        assertEquals(listOf("battery", "storage", "ui", "language"), FleetConfigs.REQUIRED_SECTIONS)
     }
 
     @Test fun general_perms_rows_all_live_in_the_perms_tab() {
@@ -81,9 +81,12 @@ class GeneralTabOwnedTest {
         // and General no longer draws it
         val general = src.substringAfter("public fun FleetGeneralPage(").substringBefore("private fun AnchorGrid(")
         assertTrue(!general.contains("PermsSection("))
+        // #2271 Notifications moved to its own tab of the default row, with the very rows General drew
+        assertTrue(!general.contains("platformNotificationsSection("))
+        assertTrue(src.substringAfter("public fun FleetNotificationsSection(").substringBefore("// ──").contains("platformNotificationsSection("))
         // every other General section still has its body
         for (id in listOf("UPDATE_SECTION -> UpdateSection(", "\"battery\" -> platformBatterySection(", "\"storage\" -> platformStorageSection(",
-            "\"notifications\" -> platformNotificationsSection(", "\"ui\" -> NavUiConfigCard(", "\"language\" -> platformLanguageSection(", "APP_SECTION -> ActionButton(")) {
+            "\"ui\" -> NavUiConfigCard(", "\"language\" -> platformLanguageSection(", "APP_SECTION -> ActionButton(")) {
             assertTrue("General lost $id", general.contains(id))
         }
     }

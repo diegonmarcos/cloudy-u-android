@@ -151,6 +151,8 @@ class DevControlFragment : KitComposeFragment() {
                 }
                 // #1728 Configs > X-Ray App > Performance: per-operation table, Run benchmark, Clear and Export .md (libs:fleetconfigs-xray)
                 if (onlyMacros == APP_XRAY_MACROS.toSet()) item(key = "performance") { com.diegonmarcos.superapp.fleetxray.perf.XrayPerformancePanel(dark = true) }
+                // #2271 Export and Run Tests
+                if (onlyMacros == APP_XRAY_MACROS.toSet()) item(key = "export-tests") { com.diegonmarcos.superapp.fleetxray.XrayToolsSection(dark = true) }
             }
             prompt?.let { AboutPromptDialog(it) { prompt = null } }
             xrayAsk?.let { XrayAdbDialog(it) }

@@ -454,34 +454,19 @@
         "icon": "settings",
         "pages": [
           {
-            "id": "sources",
-            "label": "Sources",
-            "icon": "storage"
+            "id": "data",
+            "label": "Cloud",
+            "icon": "cloud"
           },
           {
-            "id": "adb",
-            "label": "ADB Shell",
-            "icon": "terminal"
-          },
-          {
-            "id": "ai",
-            "label": "AI",
-            "icon": "auto_awesome"
-          },
-          {
-            "id": "notifications",
-            "label": "Notifications",
-            "icon": "notifications"
+            "id": "phone",
+            "label": "Phone",
+            "icon": "phone"
           },
           {
             "id": "torrent",
             "label": "Torrent",
             "icon": "torrent"
-          },
-          {
-            "id": "data",
-            "label": "Data",
-            "icon": "storage"
           },
           {
             "id": "about",
@@ -500,7 +485,6 @@
       "sections": [
         {"id": "battery"},
         {"id": "storage"},
-        {"id": "notifications"},
         {"id": "ui"},
         {"id": "language"},
         {

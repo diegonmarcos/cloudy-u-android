@@ -127,7 +127,6 @@ check() {
   printf '%s' "$fb" | grep -q 'enum class Source { ACCOUNT, SUPERAPP, OWN, NONE }' && printf '%s' "$fb" | grep -q 'fromAccount(ctx).isNotEmpty() -> Source.ACCOUNT' && printf '%s' "$fb" | grep -q 'fromSuperApp(ctx).isNotEmpty() -> Source.SUPERAPP' && ok "FleetBearer.source tells Cloud Account from SuperApp, in the resolve order" || bad "FleetBearer.source does not name Cloud Account / SuperApp separately"
   local ma; ma="$(strip "$S/app/src/main/java/com/diegonmarcos/cloudstore/MainActivity.kt")"
   local cp; cp="$(strip "$S/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt")"
-  printf '%s' "$cp" | grep -q 'Source.ACCOUNT -> "Supplied by Cloud Account' && printf '%s' "$cp" | grep -q 'Source.SUPERAPP -> "Supplied by Cloud SuperApp' && printf '%s' "$cp" | grep -q 'Source.OWN -> "Using the token entered below' && ok "the Store's bearer line names its real source (Account, SuperApp or its own entry)" || bad "the Store's bearer line does not name Cloud Account / SuperApp / its own entry"
   local pv; pv="$(strip "$P/cloud/FleetBearerProvider.kt")"
   printf '%s' "$pv" | grep -q 'checkCallingPermission(FleetConfig.PERMISSION)' && printf '%s' "$pv" | grep -q 'method != FleetBearer.METHOD_BEARER' && ok "provider re-checks CONSTELLATION_DATA in call() and serves one method" || bad "provider does not re-check the permission or accepts other methods"
   python3 - "$PM" <<'PY' && ok "manifest exports the provider behind CONSTELLATION_DATA" || bad "provider missing from the manifest or not signature-guarded"
@@ -136,7 +135,6 @@ m = re.search(r'<provider\b[^>]*FleetBearerProvider[^>]*>', open(sys.argv[1], en
 sys.exit(0 if m and 'fleetbearer' in m.group(0) and 'permission.CONSTELLATION_DATA' in m.group(0) else 1)
 PY
   if printf '%s%s' "$pv" "$fb" | grep -Eq 'Log\.|println|\.bearerToken *=|DaguPrefs\(ctx\)\.edit|\.clear\('; then bad "the bearer path logs or writes the token"; else ok "the bearer path never logs and the provider never writes"; fi
-  grep -q 'TAB_SETTINGS' "$MA" && grep -q 'ConfigsPage(pageOf' "$MA" && grep -q 'FleetBearer.Own(' "$S/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt" && ok "Cloud Store has a token entry in Configs > Sources" || bad "Cloud Store has no token entry"
   # 6. #869 density
   local DN="$L/StoreDensity.kt"
   [ -f "$DN" ] || { bad "StoreDensity.kt (the density declaration) is missing"; return $((fails+1)); }
@@ -287,14 +285,12 @@ mutate "StoreDns loses the preset hook" lib/StoreDns.kt '@Volatile var resolve:'
 mutate "Cloud Store feeds lose the bearer" "$A" 'FleetBearer.resolve(this)' '""' || M=$((M+1))
 mutate "own token preferred over the fleet's" lib/FleetBearer.kt 'fromAccount(ctx).ifEmpty { fromSuperApp(ctx) }.ifEmpty { Own(ctx).token.trim() }' 'Own(ctx).token.trim().ifEmpty { fromAccount(ctx) }.ifEmpty { fromSuperApp(ctx) }' || M=$((M+1))
 mutate "a token from Cloud Account labelled SuperApp" lib/FleetBearer.kt 'fromAccount(ctx).isNotEmpty() -> Source.ACCOUNT' 'fromAccount(ctx).isNotEmpty() -> Source.SUPERAPP' || M=$((M+1))
-mutate "the bearer line loses Cloud Account" store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt 'Source.ACCOUNT -> "Supplied by Cloud Account' 'Source.ACCOUNT -> "Supplied by Cloud SuperApp' || M=$((M+1))
 mutate "provider skips the permission re-check" super/cloud/FleetBearerProvider.kt 'checkCallingPermission(FleetConfig.PERMISSION)' 'checkCallingPermission("x")' || M=$((M+1))
 mutate "provider unguarded in the manifest" super.xml 'android:authorities="${applicationId}.fleetbearer"
             android:exported="true"
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"' 'android:authorities="${applicationId}.fleetbearer"
             android:exported="true"' || M=$((M+1))
 mutate "provider logs the token" super/cloud/FleetBearerProvider.kt 'return Bundle().apply { putBoolean(FleetBearer.KEY_OK, true)' 'android.util.Log.i("x", token); return Bundle().apply { putBoolean(FleetBearer.KEY_OK, true)' || M=$((M+1))
-mutate "Cloud Store loses the token entry" store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt 'FleetBearer.Own(' 'FleetBearer.Ownx(' || M=$((M+1))
 mutate "a dp literal back in the Cloud shelf" lib/StoreCloudFragment.kt 'verticalScroll(scroll).padding(sdp(StoreDensity.S12))' 'verticalScroll(scroll).padding(14.dp)' || M=$((M+1))
 mutate "a font size literal back in the Phone shelf" lib/StorePhoneFragment.kt 'color = Ink.WHITE.ink(), fontSize = StoreDensity.T_TITLE.sp,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))' 'color = Ink.WHITE.ink(), fontSize = 14.sp,
@@ -306,7 +302,7 @@ mutate "a sheet gets a minimum height next to its max" lib/StoreFeedTable.kt 'he
 mutate "a sheet gets a minimum height only" lib/StoreFeedTable.kt 'heightIn(max = sdp(StoreDensity.SHEET))' 'heightIn(min = sdp(StoreDensity.SHEET))' || M=$((M+1))
 mutate "a size literal back in the grid" lib/StoreGrid.kt 'Arrangement.spacedBy(sdp(StoreDensity.S2))' 'Arrangement.spacedBy(2.dp)' || M=$((M+1))
 mutate "declaration deleted" lib/StoreDensity.kt 'object StoreDensity' 'object Other' || M=$((M+1))
-mutate "Cloud Store hardcodes a dp" store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt 'padding(top = StoreDensity.dpValue(StoreDensity.S8).dp)' 'padding(top = 8.dp)' || M=$((M+1))
+mutate "Cloud Store hardcodes a dp" store/app/src/main/java/com/diegonmarcos/cloudstore/ConfigsPage.kt 'val pad = StoreDensity.dpValue(StoreDensity.S12).dp' 'val pad = 12.dp' || M=$((M+1))
 mutate "a helper scales on its own" lib/StoreBar.kt 'internal fun sdp(step: Int): Dp = StoreDensity.dpValue(step).dp' 'internal fun sdp(step: Int): Dp = step.dp' || M=$((M+1))
 
 echo "== RESULT: real tree $REAL failure(s), $M mutation(s) not caught =="

@@ -175,7 +175,7 @@ public fun FleetConfigsScreen(
  * section's name and its LIVE state: battery optimisation, storage used, notifications and channels, UI theme,
  * language, update state, the app); a tap scrolls this same page to that section. Below, one compact card per section with the same
  * live state in its header and its rows and actions under it, in the theme's neutral colours. The sections are the app's
- * `configs_pages.general.sections` (Battery, Storage/backup, Notifications, UI, Language, App) plus Update, which every
+ * `configs_pages.general.sections` (Battery, Storage/backup, UI, Language, App) plus Update, which every
  * app gets by default, first. #1890 General never draws a section that has its own Configs tab (Perms, Agents, About, Logcat, X-Ray:
  * [FleetConfigs.tabOwnedIds]); Perms is the Perms tab. Each section reads the device's live state for THIS app and opens the system screen that changes it,
  * always through libs:perms (the one place that builds a settings intent). Nothing the former tile layout offered is gone (rule 16;
@@ -212,7 +212,6 @@ public fun FleetGeneralPage(
                     FleetConfigs.UPDATE_SECTION -> UpdateSection(decl, c)
                     "battery" -> platformBatterySection(c, tick)
                     "storage" -> platformStorageSection(c, tick, sizes) { cleared++ }
-                    "notifications" -> platformNotificationsSection(c, tick)
                     "ui" -> NavUiConfigCard(dark = dark)
                     "language" -> platformLanguageSection(c, tick)
                     FleetConfigs.APP_SECTION -> ActionButton("Open ${decl.name.ifBlank { "app" }} configs", c, FleetConfigsTags.OPEN_APP_CONFIGS, onAppConfigs)
@@ -302,6 +301,21 @@ public fun FleetPermsPage(c: ThemeColors) {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { platformPermsSection(c, tick) }
+}
+
+/** #2271 Configs > Notifications: this app's notification state and channels, live (formerly the section of General). */
+@Composable
+public fun FleetNotificationsPage(dark: Boolean) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) { FleetNotificationsSection(dark) }
+}
+
+/** The same rows for an app whose own Notifications page registers over the generic one. */
+@Composable
+public fun FleetNotificationsSection(dark: Boolean) {
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } }
+    platformNotificationsSection(ThemeBackground.colors(dark), tick)
 }
 
 // ── sections of General ─────────────────────────────────────────────────────────────────────────────────────────

@@ -119,7 +119,7 @@ public data class FleetAgentRow(
 
 public object FleetConfigs {
     /** The sections every General page carries (configs-pages.json::general_required), in this order unless the app reorders them. */
-    public val REQUIRED_SECTIONS: List<String> = listOf("battery", "storage", "notifications", "ui", "language")
+    public val REQUIRED_SECTIONS: List<String> = listOf("battery", "storage", "ui", "language")
 
     /** The one optional section: the app's own Configs pages, opened through the host's Configs. */
     public const val APP_SECTION: String = "app"

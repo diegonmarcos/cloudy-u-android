@@ -131,7 +131,12 @@ private fun TabContent(tabId: String) {
         if (modes.any { it.kind in ConvertSearch.KINDS }) ConvertSearchBox(modes)
         if (modes.size > 1) {
             // The page's modes are a dense icon row: icon over a short label, no minimum height.
-            ModeIcons(modes, selected, Declarations.tabs.firstOrNull { it.id == tabId }?.icon.orEmpty(), ConfigsTail.separatorBefore(tabId, modes)) { state.modeByTab[tabId] = it }
+            // #2271 Configs is two rows: the app's own modes, then the fleet's default ones.
+            val cut = modes.indexOfFirst { it.id == ConfigsTail.separatorBefore(tabId, modes) }
+            val rows = if (cut > 0) listOf(modes.subList(0, cut), modes.subList(cut, modes.size)) else listOf(modes)
+            Column(Modifier.testTag(CalcTags.STRIP)) {
+                rows.forEach { row -> ModeIcons(row, selected, Declarations.tabs.firstOrNull { it.id == tabId }?.icon.orEmpty()) { state.modeByTab[tabId] = it } }
+            }
         }
         val mode = modes.first { it.id == selected }
         key(mode.id) { ModeScreen(mode) }
@@ -140,22 +145,20 @@ private fun TabContent(tabId: String) {
 
 /** One mode per cell: [Declarations.Mode.icon] (else the page's [pageIcon]) over its short label; scrolls when it must. */
 @Composable
-private fun ModeIcons(modes: List<Declarations.Mode>, selectedId: String, pageIcon: String, separatorBefore: String?, onSelect: (String) -> Unit) {
+private fun ModeIcons(modes: List<Declarations.Mode>, selectedId: String, pageIcon: String, onSelect: (String) -> Unit) {
     val listState = rememberLazyListState()
     // A mode picked elsewhere (a search hit) is scrolled into the row.
     LaunchedEffect(selectedId) { modes.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 }?.let { listState.scrollToItem(it) } }
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth().testTag(CalcTags.STRIP),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = CalcMetrics.small),
         horizontalArrangement = Arrangement.spacedBy(CalcMetrics.hairline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(modes, key = { it.id }) { m ->
-            // #1630 the "|" between the app's own Configs modes and the fleet-default tail
             val on = m.id == selectedId
             val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            if (m.id == separatorBefore) Text("|", Modifier.padding(horizontal = CalcMetrics.hairline).testTag("calc_configs_sep"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(
                 Modifier.clip(RoundedCornerShape(CalcMetrics.small))
                     .background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
@@ -246,7 +249,7 @@ object CalcTags {
  */
 object ConfigsTail {
     /** The tail's mode kinds, in the order they are drawn after the "|". */
-    val KINDS: List<String> = listOf("fleet_general", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_remote", "fleet_about")
+    val KINDS: List<String> = listOf("fleet_general", "fleet_notifications", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_remote", "fleet_about")
 
     fun order(tabId: String, modes: List<Declarations.Mode>): List<Declarations.Mode> {
         if (tabId != "configs") return modes

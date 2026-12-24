@@ -397,6 +397,7 @@ fun CadXrayPage(dark: Boolean = true) {
                 r.events.takeLast(12).forEach { Text(it, color = dim, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace) }
             }
         }
+        com.diegonmarcos.superapp.fleetxray.XrayToolsSection(dark)
     }
 }
 

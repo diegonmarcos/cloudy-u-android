@@ -2,7 +2,7 @@
 // (General, Perms, Agents, Logcat, X-Ray App, About): a tap opens the Android shared Configs screen on that tab (the native
 // host's openFleetConfigsPage); they are not redrawn here. Then this app's own pages: Notes (vault settings), Sources (where it may
 // read and write), UI (font family, text size, overall scale) and Vault (what <vault>/.obsidian says).
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import type { UiPrefs } from '../core/ui-prefs';
 import type { VaultDecl } from '../decl-types';
@@ -127,9 +127,13 @@ export const SettingsPane = ({ api, decl, ui, onUi, followTheme, onToggleTheme }
     <div className="cnv-pane" data-testid="configs-pane" data-page={page}>
       <div className="cnv-pagetabs" role="tablist" aria-label="Configs pages" data-testid="configs-tabs">
         {cfg.pages.map(p => (
-          <button key={p.id} type="button" role="tab" className="cnv-pagetab" ref={el => { if (el && p.id === page) el.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }); }} aria-selected={p.id === page} data-page-tab={p.id} data-native={p.native ?? undefined} onClick={() => openPage(p)}>
-            <Icon name={p.icon} size={14} />{p.label}
-          </button>
+          <Fragment key={p.id}>
+            {/* #2271 the fleet's default row starts under this app's own pages */}
+            {p.id === 'general' && <span className="cnv-rowbreak" aria-hidden="true" />}
+            <button type="button" role="tab" className="cnv-pagetab" ref={el => { if (el && p.id === page) el.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }); }} aria-selected={p.id === page} data-page-tab={p.id} data-native={p.native ?? undefined} onClick={() => openPage(p)}>
+              <Icon name={p.icon} size={14} />{p.label}
+            </button>
+          </Fragment>
         ))}
       </div>
       <div className="cnv-note cnv-settings">
