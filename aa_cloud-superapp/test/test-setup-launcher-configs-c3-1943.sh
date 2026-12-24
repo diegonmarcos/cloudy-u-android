@@ -43,7 +43,7 @@ ACTIONS = [('update', 'Update All', 'action:update_all'), ('kde_connect', 'KDE C
 C3_ORDER = ['Cloudy C3', '|', 'Peer Control', '|', 'Watchdog', 'X-Ray Device', 'Logcat Fleet']   # the #1943 C3 section; #2209 SPLIT it (nothing lost): C3 | Dev | Fleet, see NEW_RUN
 # #2209 MOVE (rule 16): the old C3 section is three runs under the CLOUD / DEVICE parents: C3 (the app + deep links), Dev (X-Ray Device, Watchdog, Logcat Fleet), Fleet (Peer Control + paired-device pages)
 NEW_RUN = {'c3': 'C3', 'kde': 'Fleet', 'c3-watchdog': 'Dev', 'xray': 'Dev', 'logcat-fleet': 'Dev'}
-C3_NOW = ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']
+C3_NOW = ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv']
 DEV_NOW = ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet', 'Obsv Logs']   # #2209 P2 + the SuperApp's link to Cloud C3 > Obsv > Logs
 FLEET_NOW = ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others']
 CONNECT_NOW = DEV_NOW + FLEET_NOW + C3_NOW   # groups[connect].pages = the grid order (Dev, Fleet, C3)
@@ -114,7 +114,7 @@ def check(n, bj):
         if fleet != FLEET_NOW: f.append('Fleet section = %r' % fleet)
         decl = [by[i]['label'] for i in gl.get('connect', {}).get('pages', []) if i in by]
         if decl != CONNECT_NOW: f.append('groups[connect].pages = %r' % decl)
-        if [p['id'] for p in runs.get('C3', []) if not p.get('separator')] != ['c3', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: f.append('C3 ids drifted')
+        if [p['id'] for p in runs.get('C3', []) if not p.get('separator')] != ['c3', 'c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv']: f.append('C3 ids drifted')
         if [p['id'] for p in runs.get('Dev', []) if not p.get('separator')] != ['xray', 'c3-watchdog', 'logcat-fleet', 'c3-logs']: f.append('Dev ids drifted')
         if [p['id'] for p in runs.get('Fleet', []) if not p.get('separator')] != ['kde', 'buds', 'watch', 'ring', 'others']: f.append('Fleet ids drifted')
         par = {p['id']: p.get('parent', '') for p in sec(bj)['pages']}   # #2209 the parent titles over the groups

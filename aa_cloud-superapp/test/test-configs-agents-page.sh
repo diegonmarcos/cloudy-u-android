@@ -52,7 +52,7 @@ declared = [g['label'] for g in sec['groups']]
 if groups != ['Apps', 'Launcher', 'Network', 'Dev', 'Fleet', 'C3']: probs.append('grid groups %r != Apps, Launcher, Network, Dev, Fleet, C3 (declared groups %r)' % (groups, declared))
 if declared != ['Launcher', 'Network', 'Apps', 'C3', 'Configs']: probs.append('declared groups %r != the five #1943 groups' % declared)   # #1943: Connect renamed C3, Profiling merged into it
 connect = [p['label'] for p in vis if p.get('group') == 'C3' and not p.get('separator')]
-if connect != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % connect)
+if connect != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % connect)
 devp = [p['label'] for p in vis if p.get('group') == 'Dev' and not p.get('separator')]
 if devp != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: probs.append('Dev = %r' % devp)
 fleetp = [p['label'] for p in vis if p.get('group') == 'Fleet' and not p.get('separator')]

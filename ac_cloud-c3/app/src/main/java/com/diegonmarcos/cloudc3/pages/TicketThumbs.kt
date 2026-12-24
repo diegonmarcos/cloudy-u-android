@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.graphics.BitmapFactory
-import android.webkit.WebView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.diegonmarcos.cloudlib.web.CloudWeb
+import com.diegonmarcos.cloudlib.web.WebProfile
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
@@ -59,9 +60,9 @@ private fun AssetView(path: String, read: StoresBoard.Read?, modifier: Modifier,
         when {
             bitmap != null -> Image(bitmap, path, Modifier.fillMaxSize().clickable(onClick = onTap), contentScale = ContentScale.Fit)
             bytes != null && StoresTickets.isHtml(path) -> {
-                // a mock is drawn as written: no script, no network
+                // a mock is drawn by the fleet web view for foreign markup: no script, no storage, no remote image
                 AndroidView(
-                    factory = { c -> WebView(c).apply { settings.javaScriptEnabled = false; settings.blockNetworkLoads = true; settings.useWideViewPort = true; settings.loadWithOverviewMode = true } },
+                    factory = { c -> CloudWeb.create(c, WebProfile.UNTRUSTED_HTML) },
                     update = { it.loadDataWithBaseURL(null, bytes.decodeToString(), "text/html", "utf-8", null) },
                     modifier = Modifier.fillMaxSize(),
                 )

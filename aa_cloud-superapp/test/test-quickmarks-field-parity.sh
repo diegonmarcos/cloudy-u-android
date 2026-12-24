@@ -137,7 +137,7 @@ if "Setup Device" in by:
             emit("T5", "#1611 Configs tile %r was dropped (field parity)" % retained)
     # #2209 MOVE (rule 16): the C3 tile is the first tile of Setup C3, Profile is an alias of Account, About is the Configs page app-about
     c3g = by.get("Setup C3", {}).get("tiles", [])
-    if not any(t.get("id") == "c3" and t.get("target") == "extapp:cloud-c3" for t in c3g):
+    if not any(t.get("id") == "c3" and t.get("target") == "extapp:cloud-c3#page:home" for t in c3g):
         emit("T5", "#2209 the C3 tile is not the first tile of Setup C3")
     if not any(t.get("id") == "configs-account" and "configs-profile" in (t.get("aliases") or []) for t in ct):
         emit("T5", "#2209 Profile is not an alias of the Account tile")

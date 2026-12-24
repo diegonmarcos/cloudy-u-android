@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2209): the SuperApp Setup reorganisation, nothing removed (rule 16, REORGANISE = new display, no entry lost).
 #   S1  Cloud > Apps > Quickmarks: the Setup group is "Setup Device" in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control,
-#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, Topology, Stores, Obsv.
+#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv.
 #   S2  every Setup C3 deep link is `extapp:cloud-c3#page:<section>/<page>` naming a section and page DECLARED in ac_cloud-c3/build.json (the Me
 #       deep-link design); the Configs deep-link pages carry the same targets.
 #   S3  the Setup page: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) as `parent` titles over the groups; Dev holds X-Ray Device and
@@ -27,6 +27,7 @@ def _walk(prefix, pages):
         yield prefix + '/' + p['id']
         yield from _walk(prefix + '/' + p['id'], p.get('pages', []))
 # the DECLARED tree of ac_cloud-c3 (#2218 nests pages: network/net_health/vpn_health): section/page and every nested path
+C3_SECTIONS = {s['id'] for s in c3bj['ui']['sections'] if not s.get('pages')}   # #2273 a section without pages (Home) is linked by its id
 C3_PAGES = {x for s in c3bj['ui']['sections'] for x in _walk(s['id'], s.get('pages', []))}
 # the Setup + Launcher pages of the layout before #2209 (id, label): all must still be declared on the Configs page
 OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('panels-ui', 'UI'), ('app-folders', 'Folders'), ('onehand', 'One-Hand'), ('notify', 'Notify'),
@@ -36,7 +37,7 @@ OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('pane
              ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('app-about', 'About')]
 OLD_ACTIONS = ['update', 'kde_connect', 'animations', 'sync-clipboard', 'saving-mode', 'focus-mode']
 OLD_TILES = {'configs-launcher': 'page:config/launcher-hub', 'configs-ng-firewall': 'page:config/ng-firewall', 'configs-store': 'extapp:cloud-store',
-             'configs-account': 'page:config/profile', 'c3': 'extapp:cloud-c3'}   # configs-profile -> alias of configs-account, configs-about -> page app-about
+             'configs-account': 'page:config/profile', 'c3': 'extapp:cloud-c3#page:home'}   # configs-profile -> alias of configs-account, configs-about -> page app-about
 
 def check(n, bj):
     f = []; pages = {p['id']: p for p in sec(bj, 'config')['pages']}
@@ -44,7 +45,7 @@ def check(n, bj):
         d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
         if len(d) != 1 or len(c) != 1: return ['Setup Device / Setup C3 groups: %d / %d' % (len(d), len(c))]
         if lab(d[0]) != ['Store', 'Account', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
-        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - Topology', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
+        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
         order = [g['title'] for g in sec(bj, 'cloud')['tile_groups']]
         if order.index('Setup C3') != order.index('Setup Device') + 1: f.append('Setup C3 is not right below Setup Device: %r' % order)
         if grp(bj, 'Setup'): f.append('a group still wears the old title Setup')
@@ -54,11 +55,11 @@ def check(n, bj):
     elif n == 'S2':
         for t in grp(bj, 'Setup C3')[0]['tiles']:
             tg = t.get('target', '')
-            if t.get('separator') or tg == 'extapp:cloud-c3': continue
+            if t.get('separator'): continue
             if not tg.startswith('extapp:cloud-c3#page:'): f.append('%s is not a Cloud C3 deep link: %r' % (t['id'], tg)); continue
             pg = tg.split('#page:', 1)[1]
-            if pg not in C3_PAGES: f.append('%s targets %s, which ac_cloud-c3 does not declare' % (t['id'], pg))
-        for i in ('c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv'):
+            if pg not in C3_PAGES and pg not in C3_SECTIONS: f.append('%s targets %s, which ac_cloud-c3 does not declare' % (t['id'], pg))
+        for i in ('c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv'):
             p = pages.get(i, {}); st = [t for t in grp(bj, 'Setup C3')[0]['tiles'] if t.get('id') == 'setup-' + i]
             if not st or p.get('action') != st[0].get('target'): f.append('Configs page %s action %r != its quickmark tile' % (i, p.get('action')))
     elif n == 'S3':

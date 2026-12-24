@@ -3800,7 +3800,8 @@
                 "id": "c3",
                 "label": "Cloud C3",
                 "icon": "ic_cloud_control",
-                "target": "extapp:cloud-c3"
+                "_doc_home": "#2273 opens Cloud C3 on Home: a plain launch resumes whatever tab it was left on.",
+                "target": "extapp:cloud-c3#page:home"
               },
               {
                 "_doc": "#2209 Rule between the Setup Device tile groups: Store, Account | Launcher, NG Firewall, Dev | Peer Control.",
@@ -3830,11 +3831,11 @@
                 "target": "extapp:cloud-c3#page:projects/prj-home"
               },
               {
-                "_doc": "#2209 Cloud C3 Topology.",
-                "id": "setup-c3-topology",
-                "label": "Cloud - Topology",
-                "icon": "ic_p_c3_stack",
-                "target": "extapp:cloud-c3#page:topology/topo_net_all"
+                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams).",
+                "id": "setup-c3-agi",
+                "label": "Cloud - AGI",
+                "icon": "ic_qm_obj_robot",
+                "target": "extapp:cloud-c3#page:agi/agi_ml_router"
               },
               {
                 "_doc": "#2209 Cloud C3 Stores.",
@@ -6999,7 +7000,7 @@
               "c3-infra",
               "c3-network",
               "c3-projects",
-              "c3-topology",
+              "c3-agi",
               "c3-stores",
               "c3-obsv"
             ]
@@ -7064,6 +7065,7 @@
         },
         "_doc_page_aliases": "(`watchtower` and `agents-watchtower`, the removed Agents hub over Observability, land on X-Ray Device, the first page of the Watchtower - Obsv subgroup that replaced it.) Old config page ids still spoken by links (launcher shortcuts, App-Tabs history, other apps, the debug API open op): Sections.canonicalPage resolves each to the page that holds its content now. About became X-Ray (a new About is app-about); Diagnostics and Agents were folded into X-Ray.",
         "page_aliases": {
+          "c3-topology": "c3-agi",
           "network": "ng-firewall",
           "about": "xray",
           "diagnostics": "xray",
@@ -7544,11 +7546,11 @@
             "parent": "Cloud"
           },
           {
-            "_doc": "#2209 Configs > Cloud > C3 deep link into the Cloud C3 page topology/topo_net_all (the Me deep-link design: extapp:<app>#page:<section>/<page>).",
-            "id": "c3-topology",
-            "label": "Cloud-Topology",
-            "icon": "ic_p_c3_stack",
-            "action": "extapp:cloud-c3#page:topology/topo_net_all",
+            "_doc": "#2273 Configs > Cloud > C3 deep link into the Cloud C3 page agi/agi_ml_router (replaces Topology; the old id c3-topology is a page_aliases entry).",
+            "id": "c3-agi",
+            "label": "Cloud-AGI",
+            "icon": "ic_qm_obj_robot",
+            "action": "extapp:cloud-c3#page:agi/agi_ml_router",
             "group": "C3",
             "subgroup": "",
             "parent": "Cloud"

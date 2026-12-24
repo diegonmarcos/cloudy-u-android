@@ -293,7 +293,7 @@ g = {x["title"]: [t.get("label") for t in x["tiles"]] for x in cloud["tile_group
 assert g["Me"] == ["Me - Lnktree", "Me - Buro", "Me - Vault", "Me - Data", "Me - Configs", "Me - Profile"], g["Me"]  # #2086  # #2058 (was Lnktree | Me-Pers Me-Prof Me-Prj | Me-Invent. Me-Buro Me-LLC, #1903)
 # #1903 the Profile tile left Me and stays reachable in Setup; #2209 MOVE: Setup is now Setup Device (Profile is an alias of its Account tile, About is on the Configs grid)
 assert g["Setup Device"] == ["Store", "Account", "|", "Launcher", "NG Firewall", "Dev", "|", "Peer Control", "Buds", "Watch", "Ring"], g["Setup Device"]
-assert g["Setup C3"][0] == "Cloud C3" and g["Setup C3"][2:] == ["Cloud - Infra", "Cloud - Network", "Cloud - Projects", "Cloud - Topology", "Cloud - Stores", "Cloud - Obsv"], g["Setup C3"]
+assert g["Setup C3"][0] == "Cloud C3" and g["Setup C3"][2:] == ["Cloud - Infra", "Cloud - Network", "Cloud - Projects", "Cloud - AGI", "Cloud - Stores", "Cloud - Obsv"], g["Setup C3"]
 # #1627 renamed 'Tools Primary'->'Primary' and 'Data Apps'->'Data'; Drive moved Data->Primary, Vault moved Primary->Data,
 # and a second Me tile (data-me) was added to Data. Primary now ends Writer, '||', Wallet; Account stays out of Primary.
 # #1916 MOVED: Primary ends Calc (Navigation, Camera, Canvas, Keyboard, Calc); Wallet moved to Data (Drive Browser Gallery Notes | Me Tasks Vault Wallet | Office).

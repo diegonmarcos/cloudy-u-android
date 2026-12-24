@@ -104,7 +104,7 @@ for m in members:
             bad.append("T3 %s: install_apk_url %r is not the fleet's release_url %r — a tap on an uninstalled app would fetch an asset that is not published" % (mid, m["install_apk_url"], r.get("release_url")))
     # T2 the Configs tile: the root app only; a sub-app lives inside cloud-c3
     if configs is not None:
-        tiles = [t for t in configs["tiles"] if t.get("target") == "extapp:" + mid]
+        tiles = [t for t in configs["tiles"] if t.get("target") in ("extapp:" + mid, "extapp:" + mid + "#page:home")]   # #2273 the app, or the app opened on Home
         page_tiles = [t for t in configs["tiles"] if isinstance(t.get("target"), str) and t["target"].startswith("page:") and mid.replace("cloud-", "") in t["target"]]
         if mid != "cloud-c3":
             if tiles or page_tiles:
@@ -154,7 +154,7 @@ import json,sys; p=sys.argv[1]; d=json.load(open(p)); n=0
 def walk(x):
     global n
     if isinstance(x,dict):
-        if x.get("target")=="extapp:cloud-c3": x["target"]="page:c3/health"; n+=1
+        if x.get("target") in ("extapp:cloud-c3","extapp:cloud-c3#page:home"): x["target"]="page:c3/health"; n+=1
         for v in x.values(): walk(v)
     elif isinstance(x,list):
         for v in x: walk(v)
@@ -167,7 +167,7 @@ def walk(x):
     global n
     if isinstance(x,dict):
         if isinstance(x.get("tiles"),list):
-            before=len(x["tiles"]); x["tiles"]=[t for t in x["tiles"] if t.get("target")!="extapp:cloud-c3"]; n+=before-len(x["tiles"])
+            before=len(x["tiles"]); x["tiles"]=[t for t in x["tiles"] if t.get("target") not in ("extapp:cloud-c3","extapp:cloud-c3#page:home")]; n+=before-len(x["tiles"])
         for v in x.values(): walk(v)
     elif isinstance(x,list):
         for v in x: walk(v)
@@ -179,7 +179,7 @@ import json,sys; p=sys.argv[1]; d=json.load(open(p)); n=0
 def walk(x):
     global n
     if isinstance(x,dict):
-        if x.get("title")=="Setup C3" and isinstance(x.get("tiles"),list) and any(t.get("target")=="extapp:cloud-c3" for t in x["tiles"]):
+        if x.get("title")=="Setup C3" and isinstance(x.get("tiles"),list) and any(t.get("target") in ("extapp:cloud-c3","extapp:cloud-c3#page:home") for t in x["tiles"]):
             x["tiles"].append({"id":"c3-webserver","label":"Web Server","icon":"ic_p_watchdog","target":"extapp:cloud-c3-webserver"}); n+=1
         for v in x.values(): walk(v)
     elif isinstance(x,list):

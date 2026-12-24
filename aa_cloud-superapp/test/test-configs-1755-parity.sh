@@ -85,7 +85,7 @@ tg = {t['label']: t.get('target', '') for t in row}
 tg.update({'C3': t.get('target', '') for t in c3row if t.get('id') == 'c3'})   # #2209 the C3 tile is the first tile of Setup C3 (label Cloud C3)
 if not any(t.get('id') == 'configs-account' and 'configs-profile' in (t.get('aliases') or []) for t in row): probs.append('Profile is not an alias of the Account tile')
 page_actions = {p['label']: p.get('action') or 'page:config/' + p['id'] for p in sec['pages'] if not p.get('hidden') and not p.get('separator')}
-ROW_NOW = {'Account': 'page:config/profile'}   # #2159 (extapp:cloud-account -> the Account page of this app)
+ROW_NOW = {'Account': 'page:config/profile', 'C3': 'extapp:cloud-c3#page:home'}   # #2159 (extapp:cloud-account -> the Account page of this app)
 for label, target in BEFORE_ROW:
     target = ROW_NOW.get(label, target)
     if tg.get(label) == target: continue

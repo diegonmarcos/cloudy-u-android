@@ -112,8 +112,8 @@ bad = []
 if target.startswith("page:"):
     bad.append("the Configs group's C3 tile still targets %r — 'the C3 page now is a app', so a "
                "page: route here is exactly the defect #663 names" % target)
-elif target != "extapp:cloud-c3":
-    bad.append("the Configs group's C3 tile targets %r, not extapp:cloud-c3" % target)
+elif target != "extapp:cloud-c3#page:home":   # #2273 the APK, opened on Home
+    bad.append("the Configs group's C3 tile targets %r, not extapp:cloud-c3#page:home" % target)
 for b in bad: print("    " + b)
 sys.exit(1 if bad else 0)
 PYTHON

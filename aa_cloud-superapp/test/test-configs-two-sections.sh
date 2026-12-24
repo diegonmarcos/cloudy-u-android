@@ -82,7 +82,7 @@ want = {
     ('Apps', ''):     ['Store', '|', 'Account'],  # #1755 Account moved here from Configs
     ('Dev', ''):      ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet', 'Obsv Logs'],   # #2209 MOVE from the C3 group (X-Ray Device and Watchdog under Dev; Logcat Fleet stays until Cloud C3 ships its Obsv > Logs)
     ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
-    ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
+    ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
     #  # #1755 Tools renamed Profiling, Agents moved to Configs; Watchdog -> extapp:c3-watchdog; the | before the observability pair; Agents is the in-app hub (the owner's dual listing, kept once here)
     ('Configs', ''):  ['Profile', '|', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'About'],  # #1755 Profile | Perms, Agents, Logcat app, X-Ray App, About; #1943 shown as the Launcher page's Configs section
 }
@@ -356,7 +356,7 @@ BEFORE = {'network', 'bluetooth-analyze', 'bluetooth-locate', 'presets', 'contro
           'ng-firewall', 'os-perms', 'proxy', 'network-sep-a', 'network-sep-b', 'network-sep-c',
           'launcher-hub', 'launcher-sep-0', 'apps-sep-1', 'profile-app',  # #1755 added on purpose: the Launcher hub item + its |, the | after Store (Apps), and Profile (Cloud Account launch tile) in the Configs group
           'launcher-sep-2', 'launcher-configs', 'c3-sep-0',  # #1943 added on purpose: the | and Configs tile after Notify (Launcher row; opens the Launcher page) and the | between Cloudy C3 and Peer Control in the C3 section
-          'c3-logs', 'buds', 'watch', 'ring', 'others', 'fleet-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv',  # #2209 added on purpose: the four paired-device pages, the | after Peer Control and the six Cloud C3 deep-link pages
+          'c3-logs', 'buds', 'watch', 'ring', 'others', 'fleet-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv',  # #2209 added on purpose: the four paired-device pages, the | after Peer Control and the six Cloud C3 deep-link pages
           'configs-sep-a'}  # #1745 added on purpose: the | after Account in the Configs group; #1737 added on purpose: the NG Firewall hub, OS Perms (Store Access > Android Perms), Proxy (system network settings) and the three | separators of the Network group
 sec     = next(s for s in json.load(open(sys.argv[1]))['ui']['sections']
                if s['id'] == 'config')
@@ -466,7 +466,7 @@ want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet
         'H:FLEET',
         'Peer Control[ic_hub]', '|[None]', 'Buds[ic_qs_music]', 'Watch[ic_p_health_activity]', 'Ring[ic_p_health_vitals]', 'Others[ic_p_more]',
         'H:C3',   # #1943 Connect renamed C3; #2209 now the app + its deep links (the Configs group left this page: it is the Launcher page's second section, T2 / test-setup-launcher-configs-c3-1943.sh)
-        'Cloudy C3[ic_cloud_control]', '|[None]', 'Cloud-Infra[ic_p_sol_cloud]', 'Cloud-Network[ic_p_wg_status]', 'Cloud-Projects[ic_p_markets_prices]', 'Cloud-Topology[ic_p_c3_stack]', 'Cloud-Stores[ic_p_c3_workflows]', 'Cloud-Obsv[ic_solutions]',
+        'Cloudy C3[ic_cloud_control]', '|[None]', 'Cloud-Infra[ic_p_sol_cloud]', 'Cloud-Network[ic_p_wg_status]', 'Cloud-Projects[ic_p_markets_prices]', 'Cloud-AGI[ic_qm_obj_robot]', 'Cloud-Stores[ic_p_c3_workflows]', 'Cloud-Obsv[ic_solutions]',
         'H:ACTIONS',
         'Update All[ic_system_update]', 'KDE Connect[ic_devices]', 'Animations[ic_animation]', 'Sync Clipboard[ic_copy]', 'Saving Mode[ic_settings]', 'Focus Mode[ic_nav_dnd]']
 if out == want: print('OK')
@@ -530,7 +530,7 @@ cgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'configs')['pages
 tgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'connect')['pages'] if i in tools]
 probs = []
 if configs != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'app-about']: probs.append('Configs group = %r' % (configs,))
-if tools != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet', 'c3-logs', 'kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others', 'c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-topology', 'c3-stores', 'c3-obsv']: probs.append('Dev | Fleet | C3 groups = %r' % (tools,))
+if tools != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet', 'c3-logs', 'kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others', 'c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv']: probs.append('Dev | Fleet | C3 groups = %r' % (tools,))
 if 'logcat' not in configs: probs.append('the app Logcat left the Configs group')
 if 'logcat-fleet' not in tools: probs.append('Logcat Fleet left the Dev group')
 if cgrp != configs: probs.append('groups[configs] order %r != grid order %r' % (cgrp, configs))

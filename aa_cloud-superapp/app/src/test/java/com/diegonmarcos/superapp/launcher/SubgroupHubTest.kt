@@ -57,7 +57,7 @@ class SubgroupHubTest : KitPageHarness() {
         // The groups as declared.
         assertEquals(listOf("launcher-hub", "controls", "panels-ui", "app-folders", "onehand", "notify", "launcher-configs"), grp("Launcher").map { it.id })
         assertEquals(listOf("store", "profile"), grp("Apps").map { it.id })
-        assertEquals(listOf("c3", "c3-infra", "c3-network", "c3-projects", "c3-topology", "c3-stores", "c3-obsv"), grp("C3").map { it.id })
+        assertEquals(listOf("c3", "c3-infra", "c3-network", "c3-projects", "c3-agi", "c3-stores", "c3-obsv"), grp("C3").map { it.id })
         assertEquals(listOf("xray", "c3-watchdog", "logcat-fleet", "c3-logs"), grp("Dev").map { it.id })
         assertEquals(listOf("kde", "buds", "watch", "ring", "others"), grp("Fleet").map { it.id })
         assertTrue("every Configs page is hidden_on setup (not `hidden`: the Home row, Canopus arc and Sirius tree keep them)", grp("Configs").size == 6 && grp("Configs").all { "setup" in it.hiddenOn })
@@ -129,7 +129,7 @@ class SubgroupHubTest : KitPageHarness() {
         assertEquals(
             listOf("Store", "Account", "Launcher", "NG Firewall", "Dev", "Peer Control", "Buds", "Watch", "Ring"),   // #1929 Quick Actions and UI merged into Launcher (page:config/launcher-hub)
             row.map { it.label })
-        assertTrue("C3 is the first tile of Setup C3", Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup C3" }.tiles.first().let { it.id == "c3" && it.target == "extapp:cloud-c3" })
+        assertTrue("C3 is the first tile of Setup C3", Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup C3" }.tiles.first().let { it.id == "c3" && it.target == "extapp:cloud-c3#page:home" })
         // #1755 Watchdog left this row (owner order) and stays visible on the Configs page, Profiling group (rule 16).
         assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "Dev" && it.action == "extapp:c3-watchdog" })
         assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Account" }.all { it.target == "page:config/profile" })

@@ -186,7 +186,7 @@ probs = []
 gids = [g['id'] for g in sec['groups']]
 if gids != ['launcher', 'network', 'apps', 'connect', 'configs']: probs.append('group ids = %r (want the five #1943 groups; connect is labelled C3)' % gids)
 # #2209 MOVE (every entry kept): the C3 group is now C3 (the app + deep links) | Dev (X-Ray Device, Watchdog, Logcat Fleet) | Fleet (Peer Control + paired devices)
-if run('C3') != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-Topology', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % run('C3'))
+if run('C3') != ['Cloudy C3', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv']: probs.append('C3 = %r' % run('C3'))
 if run('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: probs.append('Dev = %r' % run('Dev'))
 if run('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.append('Fleet = %r' % run('Fleet'))
 if run('Apps') != ['Store', 'Account']: probs.append('Apps = %r' % run('Apps'))
