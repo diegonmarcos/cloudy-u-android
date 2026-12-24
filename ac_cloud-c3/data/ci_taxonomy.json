@@ -279,6 +279,7 @@
    "quickmarks-1956-mutation.yml": "TESTS/Mutation",
    "quickmarks-2146-mutation.yml": "TESTS/Mutation",
    "readme-check.yml": "GUARDS/Repo rules",
+   "reconcile-ships.yml": "PIPELINE/Ship",
    "relay-engine-emulator.yml": "TESTS/Emulator & walk",
    "release-orphan-sweep.yml": "PIPELINE/Release",
    "runtime-data-guard.yml": "GUARDS/Repo rules",
