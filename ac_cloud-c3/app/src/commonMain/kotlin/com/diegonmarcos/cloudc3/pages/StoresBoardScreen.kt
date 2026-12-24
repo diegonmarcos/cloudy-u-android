@@ -63,6 +63,7 @@ object StoresBoardTags {
     fun filter(state: String?) = "stores_filter_${state ?: "all"}"
     fun view(id: String) = "stores_view_$id"
     fun chip(id: String?) = "stores_chip_${id ?: "all"}"
+    fun flag(id: String) = "stores_flag_$id"
     const val SEARCH = "stores_search"
     fun row(id: String) = "stores_row_$id"
     fun dot(id: String) = "stores_dot_$id"
@@ -118,7 +119,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}, flag: String? = null, onFlag: (String?) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -148,6 +149,9 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         if (b.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
             CountPill("All groups", chip == null, StoresBoardTags.chip(null)) { onChip(null) }
             b.chips.forEach { (id, word) -> CountPill("$word ${b.chipCount(id)}", chip == id, StoresBoardTags.chip(id)) { onChip(if (chip == id) null else id) } }
+        }
+        if (b.flags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
+            b.flags.forEach { (id, word) -> CountPill("$word ${b.flagCount(id)}", flag == id, StoresBoardTags.flag(id)) { onFlag(if (flag == id) null else id) } }
         }
         // #2219 the search box (Tickets, Agents): every word must be in the row
         if (b.searchable) Box(Modifier.fillMaxWidth().padding(top = KitStoreRow.tight).border(1.dp, p.hairline, shape).padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight)) {
@@ -202,6 +206,12 @@ fun StoresDetailView(
         }
         Caption(listOf(r.state, r.group, r.metric).filter { it.isNotBlank() }.distinct().joinToString(" \u00B7 "), ink(r.tone))
         Text(r.reason, color = p.textPrimary, fontSize = KitStoreRow.body, modifier = Modifier.padding(top = KitStoreRow.tight, bottom = KitStoreRow.gap))
+        if (r.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = KitStoreRow.gap)) {
+            r.chips.forEach { c ->
+                Text(c, color = p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 1,
+                    modifier = Modifier.padding(end = KitStoreRow.tight).border(1.dp, p.hairline, shape).padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight))
+            }
+        }
         r.facts.forEach { f ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag(StoresBoardTags.fact(f.key))) {
                 Text(f.key, color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.width(120.dp).padding(end = KitStoreRow.gap))
@@ -249,6 +259,7 @@ fun StoresBoardScreen(
     onOpenUrl: (String) -> Unit = {},
     extra: @Composable (StoresBoard.Row) -> Unit = {},
     detailHost: StoresDetailHost = { onDismiss, content -> StoresSheet(onDismiss, content) },
+    onQuery: (String) -> Unit = {},
 ) {
     val b = ui.board
     var filter by remember(b.page) { mutableStateOf<String?>(null) }
@@ -258,13 +269,17 @@ fun StoresBoardScreen(
     var expanded by remember(b.page) { mutableStateOf(setOf<String>()) }
     var view by remember(b.page) { mutableStateOf<String?>(null) }
     var query by remember(b.page) { mutableStateOf("") }
-    val regroup = b.views.isNotEmpty() && (view ?: b.views.first().first).let { it == "repo" || it == "host" }
+    var flag by remember(b.page) { mutableStateOf<String?>(null) }
+    // the first view is the rows as given; every other one regroups by its meta key, in the order of meta["ord_<view>"] when the rows carry it
+    val regroup = view != null && view != b.views.firstOrNull()?.first
     val groupKey = view ?: b.views.firstOrNull()?.first
-    val shown = remember(b.rows, filter, chip, regroup, groupKey, query) {
-        StoresBoard.grouped(StoresBoard.search(StoresBoard.filter(b.rows, filter), query).filter { chip == null || it.meta["chip"] == chip }.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it })
+    val shown = remember(b.rows, filter, chip, flag, regroup, groupKey, query) {
+        val kept = StoresBoard.search(StoresBoard.filter(b.rows, filter), query).filter { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) }
+        val moved = kept.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it }
+        StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it }, query, { query = it })
+        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }
@@ -289,6 +304,10 @@ fun StoresBoardScreen(
             }
         }
     }
-    val row = open?.let { id -> b.rows.firstOrNull { it.id == id } }
-    if (row != null) detailHost({ open = null }) { StoresDetailView(row, { onAction(row) }, onLine, onOpenUrl, { open = null }, extra) }
+    val row = open?.let { id -> b.rows.firstOrNull { it.id == id } ?: b.linked.firstOrNull { it.id == id } }
+    // #2274 a "row:<id>" line opens that row here; every other line is the page's
+    val line: (String) -> Unit = { act ->
+        if (act.startsWith("row:")) { val id = act.removePrefix("row:"); (b.rows + b.linked).firstOrNull { it.id == id }?.let { open = id; onOpenRow(it) } } else onLine(act)
+    }
+    if (row != null) detailHost({ open = null }) { StoresDetailView(row, { onAction(row) }, line, onOpenUrl, { open = null }, extra) }
 }

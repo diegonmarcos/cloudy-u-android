@@ -52,7 +52,8 @@ object StoresStore {
         val next = StoresBoard.keep(reads[key], body, error, now)
         reads = reads + (key to next)
         answered[key] = now
-        if (body != null && error == null && body.length < MAX_KEPT) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).apply() }
+        // #2274 the search text and the asset files are megabytes: kept in memory only
+        if (body != null && error == null && body.length < MAX_KEPT && "tickets-text" !in key && StoresTickets.ASSETS !in key) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).apply() }
     }
 
     /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */

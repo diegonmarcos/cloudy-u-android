@@ -3444,6 +3444,24 @@
        "label": "All",
        "api": [],
        "mcp": []
+      },
+      {
+       "id": "stores_tickets_owner",
+       "label": "Owner-pending",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_tickets_phone",
+       "label": "Awaiting phone check",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_tickets_done",
+       "label": "Completed",
+       "api": [],
+       "mcp": []
       }
      ]
     },

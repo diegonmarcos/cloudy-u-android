@@ -24,6 +24,12 @@ class GitProxyParityTest {
     }
 
     @Test
+    fun `a direct mesh dial drops the public edge's git prefix`() {
+        assertEquals("/repos/o/r/commits?depth=30", GitProxy.direct(GitProxy.route("/repos/o/r/commits?per_page=30")!!.path))
+        assertEquals("/ci/queues", GitProxy.direct("/git/ci/queues"))
+    }
+
+    @Test
     fun `the declared mesh URL of git-proxy-api is the base`() {
         val d = FleetEndpoints.parse("""{"fleet_endpoints":{"services":[{"id":"git-proxy-api","mesh_url":"http://git-proxy-api.mesh.diegonmarcos.com:8123/"}]}}""")
         assertEquals("http://git-proxy-api.mesh.diegonmarcos.com:8123", GitProxy.meshBase(d))

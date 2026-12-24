@@ -35,7 +35,7 @@ def text(p):
 
 
 WANT_GROUPS = [
-    ("tickets", "Tickets", [("stores_tickets_open", "Open"), ("stores_tickets_all", "All")]),   # #2219
+    ("tickets", "Tickets", [("stores_tickets_open", "Open"), ("stores_tickets_all", "All"), ("stores_tickets_owner", "Owner-pending"), ("stores_tickets_phone", "Awaiting phone check"), ("stores_tickets_done", "Completed")]),   # #2219 #2274
     ("agents", "Agents", [("stores_agents_active", "Active"), ("stores_agents_idle", "Idle"), ("stores_agents_history", "History")]),   # #2219
     ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
     ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),

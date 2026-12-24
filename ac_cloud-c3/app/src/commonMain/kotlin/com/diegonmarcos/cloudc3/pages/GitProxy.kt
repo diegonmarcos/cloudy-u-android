@@ -80,6 +80,9 @@ object GitProxy {
         }
     }.getOrNull()
 
+    /** #2274 a declared route as a direct mesh dial serves it: `/git` is the public edge's prefix, the service itself answers without it (404 no_such_route with it). */
+    fun direct(path: String): String = path.removePrefix("/git")
+
     /** The mesh base URL of the service in the declared fleet endpoints, no trailing slash; null when it is not declared. */
     fun meshBase(decl: FleetEndpoints.Decl): String? = decl.services.firstOrNull { it.id == SERVICE_ID }?.meshUrl?.trimEnd('/')
 }

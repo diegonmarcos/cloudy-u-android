@@ -69,6 +69,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val opened = remember { mutableStateListOf<String>() }
         var note by remember { mutableStateOf("") }
         var signIn by remember { mutableStateOf(false) }
+        var query by remember { mutableStateOf("") }
         val reads = StoresStore.reads
         val version = ContainersSource.version
         val now = remember(reads) { com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() }
@@ -96,7 +97,8 @@ class StoresBoardFragment : KitComposeFragment() {
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) } + StoresBoard.DEPLOYS
             "drift" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
-            "tickets_open", "tickets_all" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body)   // #2219 the manifest first, the shards it names after it
+            // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
+            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + opened
             "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
             else -> emptyList()
         }
@@ -119,7 +121,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
         val feed = remember(feedBody) { feedBody?.let { ShipProgress.parse(it) } }
         val phones = remember(reads[StoresBoard.PHONES]?.body) { StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body) }
-        val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages) {
+        val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages, opened.size) {
             when (page) {
                 "workflows" -> StoresBoard.workflows(wfIn, reads, now)
                 "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
@@ -140,7 +142,7 @@ class StoresBoardFragment : KitComposeFragment() {
                 }
                 "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle(), flow.deployRepos)
                 "drift" -> StoresBoard.driftBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle())
-                "tickets_open", "tickets_all" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
+                "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
                 "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
             }
@@ -164,6 +166,7 @@ class StoresBoardFragment : KitComposeFragment() {
                 val extra = when {
                     r.meta["repo"] != null && r.meta["sha"] != null -> listOf(StoresBoard.commit(r.meta["repo"]!!, r.meta["sha"]!!))
                     r.meta["image"] != null -> listOf(StoresBoard.ghcr(r.meta["image"]!!))
+                    r.meta["ticket"] != null -> listOfNotNull(r.meta["file"]?.takeIf { it.isNotBlank() }?.let { StoresTickets.fileKey(it) }, StoresTickets.assetsKey(r.meta["ticket"]!!))
                     else -> emptyList()
                 }
                 if (extra.isNotEmpty()) { extra.forEach { if (it !in opened) opened.add(it) }; refreshNow(extra) }
@@ -173,7 +176,10 @@ class StoresBoardFragment : KitComposeFragment() {
                 if (act.startsWith("load:")) { val repo = act.removePrefix("load:"); if (repo !in extraRepos) extraRepos.add(repo); refreshNow(listOf(StoresBoard.releases(repo))) }
             },
             onOpenUrl = { openUrl(it) },
+            onQuery = { query = it },
             extra = { r ->
+                val paths = r.meta["assets"].orEmpty().split('\n').filter { StoresTickets.isImage(it) || StoresTickets.isHtml(it) }
+                if (paths.isNotEmpty()) TicketThumbs(paths, reads) { keys -> keys.forEach { if (it !in opened) opened.add(it) }; refreshNow(keys) }
                 if (r.extra == "flow_map") OpsMapBody("flow")
                 val kind = r.meta["kind"]
                 val hostId = r.meta["hostId"]
@@ -228,7 +234,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PAGE = "stores_page"
-        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift, tickets_open, tickets_all, agents_active, agents_idle, agents_history. */
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift, tickets_open, tickets_all, tickets_owner, tickets_phone, tickets_done, agents_active, agents_idle, agents_history. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }

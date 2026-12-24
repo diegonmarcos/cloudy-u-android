@@ -86,6 +86,74 @@ class StoresFeedsTest {
         assertTrue(StoresTickets.board("open", emptyMap(), 2_000L).note.contains("not read yet"))
     }
 
+    // ── #2274 ──
+
+    /** The row facts of #2219, frozen: none may leave the sheet. */
+    private val factsBefore = listOf("id", "status", "priority", "area", "project", "family", "repos", "blocks", "blocked by", "progress entries", "created", "updated", "status date", "shipped", "waiting on the owner", "active form")
+
+    @Test
+    fun `field parity - every fact, section, filter and view of the previous Tickets page is still there`() {
+        val all = StoresTickets.board("all", reads, 2_000L)
+        all.rows.forEach { r -> assertEquals(emptyList<String>(), factsBefore - r.facts.map { it.key }.toSet()) }
+        all.rows.forEach { r -> assertTrue(r.sections.any { it.title == "Last progress entry" }) }
+        assertEquals(emptyList<Pair<String, String>>(), listOf("project" to "By project", "repo" to "By repo") - all.views.toSet())
+        assertEquals(listOf("project", "repo", "status", "scope", "priority", "batch", "effort", "model"), all.views.map { it.first })
+        assertTrue(all.searchable && all.chips.isNotEmpty())
+        // every view has a group key on every row (the default view is the row's own group)
+        all.views.drop(1).forEach { (v, _) -> all.rows.forEach { assertTrue("$v of ${it.id}", !it.meta[v].isNullOrBlank()) } }
+        assertEquals(1, all.flagCount("high")); assertEquals(1, all.flagCount("blocked"))
+    }
+
+    @Test
+    fun `every status has its state and the pages Owner-pending, Awaiting phone check and Completed list their tickets`() {
+        assertEquals("shipped", StoresTickets.stateOf("SHIPPED (awaiting owner phone check); listener not deployed"))
+        assertEquals("completed", StoresTickets.stateOf("DONE"))
+        assertEquals("owner_pending", StoresTickets.stateOf("owner-pending"))
+        assertEquals("other", StoresTickets.stateOf("blocked"))
+        fun ids(page: String) = StoresTickets.board(page, reads, 2_000L).rows.map { it.id.removePrefix("ticket:") }
+        assertEquals(listOf("2"), ids("owner")); assertEquals(listOf("3"), ids("phone")); assertEquals(listOf("1"), ids("done"))
+    }
+
+    private val shard9 = """{"schema":"tickets-index/v1","shard":"000","count":2,"tickets":[
+{"id":"4","subject":"#4 four","status":"pending","repos":["cloudy-u-android","cloudy-u-containers"],"blocks":["5"],"blockedBy":[],"file":"tasks/s/4.json"},
+{"id":"5","subject":"#5 five","status":"completed","repos":[],"blocks":[],"blockedBy":["4"],"file":"tasks/s/5.json"}]}"""
+    private val doc = """{"id":"4","subject":"#4 four","description":"What is wrong.\n\nWhat is wanted.","status":"pending","activeForm":"a","blocks":["5"],"blockedBy":[],"owner":"x",
+"metadata":{"progress":"2026-12-01 opened | 2026-12-02 cloudy-u-containers 2e6c8a04 and 5d2c4e34f done","scope":{"area":"1"},"phone_check":"pending"}}"""
+    private val manifest9 = """{"schema":"tickets-index/v1","shards":[{"file":"tickets-index/000.json","count":2}],"text":[{"file":"tickets-text/open-000.json","kind":"open","count":1},{"file":"tickets-text/done-000.json","kind":"done","count":1}]}"""
+    private val reads9 = mapOf(
+        StoresTickets.MANIFEST to StoresBoard.Read(contents(manifest9), 1_000L),
+        StoresTickets.shardKey("tickets-index/000.json") to StoresBoard.Read(contents(shard9), 1_000L),
+    )
+
+    @Test
+    fun `an opened ticket shows its whole file, the dated timeline, links, commits and assets`() {
+        val listing = """{"type":"dir","entries":[{"type":"file","name":"a.jpg","path":"4___ASSETS___/4/a.jpg","size":2048,"html_url":"https://github.com/x"},{"type":"dir","name":"d","path":"4___ASSETS___/4/d"}]}"""
+        val opened = reads9 + (StoresTickets.fileKey("tasks/s/4.json") to StoresBoard.Read(contents(doc), 1_000L)) + (StoresTickets.assetsKey("4") to StoresBoard.Read(listing, 1_000L))
+        val r = StoresTickets.board("open", opened, 2_000L).rows.single()
+        val sections = r.sections.associate { s -> s.title to s.lines.map { it.text } }
+        assertEquals(listOf("What is wrong.", "What is wanted."), sections["Description"])
+        assertEquals(listOf("2026-12-01", "2026-12-02"), StoresTickets.timeline(listOf("2026-12-01 a | 2026-12-02 b")).map { it.date })
+        assertEquals(2, sections.getValue("Progress timeline").size)
+        assertEquals("row:ticket:5", r.sections.first { it.title == "Blocks" }.lines.single().act)
+        val commits = r.sections.first { it.title == "Commits" }.lines.map { it.url }
+        assertEquals(listOf("https://github.com/diegonmarcos/cloudy-u-containers/commit/2e6c8a04", "https://github.com/diegonmarcos/cloudy-u-containers/commit/5d2c4e34f"), commits)
+        assertEquals("4___ASSETS___/4/a.jpg", r.meta["assets"])
+        val facts = r.facts.associate { it.key to it.value }
+        assertEquals("x", facts["file.owner"]); assertEquals("pending", facts["metadata.phone_check"]); assertTrue("metadata.scope" in facts)
+        // the Completed ticket it blocks is not listed on Open but can be opened
+        assertTrue(StoresTickets.board("open", opened, 2_000L).linked.any { it.id == "ticket:5" })
+    }
+
+    @Test
+    fun `a search reads the text shards of the page and finds words of the description`() {
+        assertEquals(3, StoresTickets.keys(contents(manifest9), "open", true).size)
+        assertEquals(4, StoresTickets.keys(contents(manifest9), "all", true).size)
+        assertEquals(2, StoresTickets.keys(contents(manifest9), "open", false).size)
+        val text = """{"schema":"tickets-text/v1","count":1,"tickets":[{"id":"4","text":"Zebra crossing"}]}"""
+        val b = StoresTickets.board("open", reads9 + (StoresTickets.shardKey("tickets-text/open-000.json") to StoresBoard.Read(contents(text), 1_000L)), 2_000L)
+        assertEquals(listOf("ticket:4"), StoresBoard.search(b.rows, "zebra").map { it.id })
+    }
+
     private val sessions = """{"generated_at":1790000000,"sessions":[
 {"session_id":"abcdef123456789","agent":"claude","host":"laptop","repo":"cloudy-u-android","first_seen":1789990000,"last_activity":1789999900,"age_s":100,"state":"active","ended":false,"ended_by":null},
 {"session_id":"s2","agent":"goose","host":"phone","repo":null,"first_seen":1789900000,"last_activity":1789990000,"age_s":10000,"state":"idle","ended":false,"ended_by":null},
@@ -116,6 +184,6 @@ class StoresFeedsTest {
     fun `the declared Stores pages of the feeds are dispatched to the board`() {
         val app = FleetFixtures.moduleDir()
         val frag = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardFragment.kt").src().readText()
-        listOf("tickets_open", "tickets_all", "agents_active", "agents_idle", "agents_history").forEach { assertTrue("$it is built", frag.contains("\"$it\"")) }
+        listOf("tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "agents_active", "agents_idle", "agents_history").forEach { assertTrue("$it is built", frag.contains("\"$it\"")) }
     }
 }

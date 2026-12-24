@@ -51,7 +51,7 @@ object StoresNet {
         val call = GitProxy.route(path)
         val base = call?.let { GitProxy.meshBase(Declarations.fleetEndpoints) }
         if (call != null && base != null) {
-            val p = get(base + call.path, accept = "application/json")
+            val p = get(base + GitProxy.direct(call.path), accept = "application/json")
             val mapped = if (p.code in 200..299) GitProxy.asGithub(call, p.body) else null
             if (mapped != null) { cache[key] = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() to mapped; return mapped to "" }
             proxyWhy = "git-proxy-api: " + (if (p.code in 200..299) "unreadable answer" else gitProxyWhy(p)) + "; "
@@ -66,7 +66,7 @@ object StoresNet {
     /** #2201 one git-proxy-api read over the declared mesh URL (no token): the body (null when none) and the reason ("" when read). Used by the CI queues, which have no direct GitHub fallback. */
     suspend fun gitProxyText(path: String): Pair<String?, String> = run {
         val base = GitProxy.meshBase(Declarations.fleetEndpoints) ?: return@run null to "git-proxy-api is not declared in the fleet endpoints"
-        val r = get(base + path, accept = "application/json")
+        val r = get(base + GitProxy.direct(path), accept = "application/json")
         if (r.code in 200..299) r.body to "" else null to "git-proxy-api: " + gitProxyWhy(r)
     }
 

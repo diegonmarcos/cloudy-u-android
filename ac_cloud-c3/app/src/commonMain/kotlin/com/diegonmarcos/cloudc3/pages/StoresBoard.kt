@@ -44,6 +44,8 @@ object StoresBoard {
         val id: String, val group: String, val state: String, val tone: Tone, val title: String, val reason: String, val metric: String = "", val atS: Long = 0L,
         val facts: List<Fact> = emptyList(), val sections: List<Section> = emptyList(), val url: String = "", val action: String = "",
         val meta: Map<String, String> = emptyMap(), val extra: String = "",
+        /** #2274 short labels drawn as pills at the top of the detail sheet (a ticket's scope). */
+        val chips: List<String> = emptyList(),
     )
 
     /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
@@ -62,7 +64,12 @@ object StoresBoard {
         val views: List<Pair<String, String>> = emptyList(),
         /** #2219 a search box above the rows: a row is kept when every word of the query is in its meta["search"] (the title and reason when it has none). */
         val searchable: Boolean = false,
+        /** #2274 toggle chips (id, word): a row is in a flag when its meta["flags"] holds the id. */
+        val flags: List<Pair<String, String>> = emptyList(),
+        /** #2274 rows a detail link may open that the page does not list. */
+        val linked: List<Row> = emptyList(),
     ) {
+        fun flagCount(flag: String) = rows.count { flag in it.meta["flags"].orEmpty().split(' ') }
         fun count(state: String) = rows.count { it.state == state }
         fun chipCount(chip: String) = rows.count { it.meta["chip"] == chip }
     }

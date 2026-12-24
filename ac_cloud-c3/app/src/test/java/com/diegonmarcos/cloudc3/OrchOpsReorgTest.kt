@@ -89,7 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "home", "agi", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"), nav.section("stores")!!.pages.map { it.id })
+        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -97,7 +97,7 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219)", 14, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219) and three more Tickets pages (#2274)", 17, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
@@ -107,7 +107,7 @@ class OrchOpsReorgTest {
     fun `#2168 every Stores page appears exactly once, in three groups Pipeline, Releases and Deployments`() {
         val st = nav.section("stores")!!
         assertEquals(listOf("Tickets", "Agents", "Pipeline", "Releases", "Deploys"), st.groups.map { it.label })
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all"), st.groups[0].pages.map { it.id })
+        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done"), st.groups[0].pages.map { it.id })
         assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), st.groups[1].pages.map { it.id })
         assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[2].pages.map { it.id })
         assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[3].pages.map { it.id })
@@ -122,7 +122,7 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#2168 Workflows is the first page (the pipeline lanes and the flow map moved onto it from the deleted Home), and its flow is declared`() {
-        assertEquals("#2208 Pipeline starts at Commits, Actions is the second page", listOf("stores_commits", "stores_workflows"), nav.section("stores")!!.pages.drop(5).take(2).map { it.id })
+        assertEquals("#2208 Pipeline starts at Commits, Actions is the second page", listOf("stores_commits", "stores_workflows"), nav.section("stores")!!.pages.drop(8).take(2).map { it.id })
         val flow = Declarations.orchFlow
         assertEquals(listOf("sources", "workflows", "builds", "registries", "deploys", "running"), flow.stages.map { it.id })
         assertEquals("Home is gone, its id resolves to Builds (the pipeline lanes and flow map moved there, #2208)", Target("stores", "stores_builds"), C3Nav.resolve(nav, aliases, "stores_home"))

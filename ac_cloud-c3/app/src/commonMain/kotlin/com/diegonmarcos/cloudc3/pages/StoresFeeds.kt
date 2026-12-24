@@ -11,52 +11,73 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * #2219 Stores > Tickets: the fleet's ticket system (the Product Backlog of cloud-me-pvt-tasks) as a Stores board. Source: the generated ticket index
+ * #2219 #2274 Stores > Tickets: the fleet's ticket system (the Product Backlog of cloud-me-pvt-tasks) as a Stores board. Source: the generated ticket index
  * (1___BACKLOG___/1.1.Product-Backlog/dist/tickets-index.json, a manifest of shards, every ticket open and done, nothing dropped), read through git-proxy `contents`
- * (mesh first, no token). A page is Open (everything not completed) or All; the state chips are the status, the second row the project, "By repo" regroups by repo,
- * the search box filters over every field of a ticket. Pure (no Android): StoresFeedsTest runs it as it is.
+ * (mesh first, no token). Pages: Open, All, Owner-pending, Awaiting phone check, Completed. State chips are the status, then project and flag chips; the views are
+ * the backlog site's cuts (project, repo, status, scope, priority, batch, effort, model). Opening a ticket reads its own file (description, progress, every other
+ * field) and its asset directory; a search also reads the text shards (description and progress of every listed ticket). Pure (no Android): StoresFeedsTest runs it.
  */
 object StoresTickets {
     const val REPO = "diegonmarcos/cloud-me-pvt-tasks"
-    const val DIST = "1___BACKLOG___/1.1.Product-Backlog/dist"
+    const val ROOT = "1___BACKLOG___/1.1.Product-Backlog"
+    const val DIST = "$ROOT/dist"
+    const val ASSETS = "4___ASSETS___"
     const val SCHEMA = "tickets-index/v1"
+    const val TEXT_SCHEMA = "tickets-text/v1"
+    const val OWNER = "diegonmarcos"
 
-    /** The git-proxy route of one file of the index. */
-    fun contentsPath(rel: String) = "/git/repos/$REPO/contents?path=$DIST/$rel"
+    private fun encodePath(p: String) = p.replace("%", "%25").replace(" ", "%20").replace("#", "%23").replace("&", "%26").replace("?", "%3F").replace("+", "%2B")
+
+    /** The git-proxy route of one file or directory of the repo. */
+    fun repoPath(path: String) = "/git/repos/$REPO/contents?path=${encodePath(path)}"
+    fun contentsPath(rel: String) = repoPath("$DIST/$rel")
     val MANIFEST = "gp:" + contentsPath("tickets-index.json")
     fun shardKey(file: String) = "gp:" + contentsPath(file)
+    fun fileKey(file: String) = "gp:" + repoPath("$ROOT/$file")
+    fun assetsKey(id: String) = "gp:" + repoPath("$ASSETS/$id")
+    fun assetKey(path: String) = "gp:" + repoPath(path)
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
     private fun JsonObject.n(k: String) = s(k).toIntOrNull() ?: 0
     private fun JsonObject.b(k: String) = s(k) == "true"
     private fun JsonObject.strs(k: String) = (this[k] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p !is JsonNull }?.contentOrNull }
+    private fun parseObject(text: String?) = text?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
 
-    /** The text of a git-proxy `contents` answer ({encoding: base64, content}); null when it is not a file or not readable. */
+    /** The bytes of a git-proxy `contents` answer ({encoding: base64, content}); null when it is not a file, too large for inline content or unreadable. */
     @OptIn(ExperimentalEncodingApi::class)
-    fun decode(body: String?): String? {
-        val o = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
+    fun decodeBytes(body: String?): ByteArray? {
+        val o = parseObject(body) ?: return null
         if (o.s("encoding") != "base64") return null
-        return runCatching { Base64.Mime.decode(o.s("content")).decodeToString() }.getOrNull()
+        return runCatching { Base64.Mime.decode(o.s("content")) }.getOrNull()
     }
 
-    data class ShardRef(val file: String, val count: Int)
+    fun decode(body: String?): String? = decodeBytes(body)?.decodeToString()
+
+    data class ShardRef(val file: String, val count: Int, val kind: String = "")
+
+    private fun refs(manifestBody: String?, list: String): List<ShardRef> {
+        val m = parseObject(decode(manifestBody)) ?: return emptyList()
+        if (m.s("schema") != SCHEMA) return emptyList()
+        return (m[list] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { o -> ShardRef(o.s("file"), o.n("count"), o.s("kind")) } }
+    }
 
     /** The shards the manifest lists, in order; empty when the manifest is unreadable. */
-    fun shards(manifestBody: String?): List<ShardRef> {
-        val m = decode(manifestBody)?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return emptyList()
-        if (m.s("schema") != SCHEMA) return emptyList()
-        return (m["shards"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { o -> ShardRef(o.s("file"), o.n("count")) } }
-    }
+    fun shards(manifestBody: String?) = refs(manifestBody, "shards")
 
-    /** The source keys the page reads: the manifest, then the shards it names. */
-    fun keys(manifestBody: String?): List<String> = listOf(MANIFEST) + shards(manifestBody).map { shardKey(it.file) }
+    /** The search text shards a page needs: Completed the done ones, All both, the other pages the open ones. */
+    fun textShards(manifestBody: String?, page: String) = refs(manifestBody, "text").filter { page == "all" || it.kind == (if (page == "done") "done" else "open") }
+
+    /** The source keys the page reads: the manifest, the shards it names, and while a search is typed the text shards. */
+    fun keys(manifestBody: String?, page: String = "all", searching: Boolean = false): List<String> =
+        listOf(MANIFEST) + (shards(manifestBody) + if (searching) textShards(manifestBody, page) else emptyList()).map { shardKey(it.file) }
 
     /** One ticket of the index, every field of an entry (see the backlog's data layer). */
     data class Ticket(
@@ -64,67 +85,204 @@ object StoresTickets {
         val area: String, val areaName: String, val project: String, val projectName: String, val family: String, val familyName: String,
         val repos: List<String>, val blocks: List<String>, val blockedBy: List<String>, val progressLast: String, val progressCount: Int,
         val created: String, val updated: String, val statusDate: String, val shipped: Boolean, val ownerPending: Boolean,
+        val effort: String = "", val complexity: String = "", val agentModel: String = "", val agentSlot: String = "", val batch: String = "",
+        val icon: String = "", val note: String = "", val tags: List<String> = emptyList(), val file: String = "",
     ) {
-        val open get() = status != "completed"
+        val state get() = stateOf(status)
+        val open get() = state != "completed"
     }
 
-    fun parseShard(body: String?): List<Ticket> {
-        val o = decode(body)?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return emptyList()
-        if (o.s("schema") != SCHEMA) return emptyList()
-        return (o["tickets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { t ->
+    // the answers are parsed once: every board build asks again for the same bodies
+    private val shardMemo = HashMap<String, List<Ticket>>()
+    private val textMemo = HashMap<String, Map<String, String>>()
+    private fun <T> memo(m: HashMap<String, T>, body: String, make: () -> T): T = m[body] ?: make().also { if (m.size > 40) m.clear(); m[body] = it }
+
+    fun parseShard(body: String?): List<Ticket> = if (body == null) emptyList() else memo(shardMemo, body) {
+        val o = parseObject(decode(body))
+        if (o == null || o.s("schema") != SCHEMA) emptyList() else (o["tickets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { t ->
             Ticket(t.s("id"), t.s("ticket"), t.s("subject"), t.s("activeForm"), t.s("status"), t.s("priority"), t.s("area"), t.s("areaName"), t.s("project"), t.s("projectName"),
                 t.s("family"), t.s("familyName"), t.strs("repos"), t.strs("blocks"), t.strs("blockedBy"), t.s("progressLast"), t.n("progressCount"), t.s("created"), t.s("updated"),
-                t.s("statusDate"), t.b("shipped"), t.b("ownerPending"))
+                t.s("statusDate"), t.b("shipped"), t.b("ownerPending"), t.s("effort"), t.s("complexity"), t.s("agentModel"), t.s("agentSlot"), t.s("batch"),
+                t.s("icon"), t.s("note"), t.strs("tags"), t.s("file"))
         } }
     }
 
-    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "completed" to "Done")
+    fun parseText(body: String?): Map<String, String> = if (body == null) emptyMap() else memo(textMemo, body) {
+        val o = parseObject(decode(body))
+        if (o == null || o.s("schema") != TEXT_SCHEMA) emptyMap() else (o["tickets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { t -> t.s("id") to t.s("text").lowercase() } }.toMap()
+    }
+
+    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "owner_pending" to "Owner-pending", "shipped" to "Awaiting phone check", "completed" to "Completed", "other" to "Other status")
+
+    fun stateOf(status: String): String = when {
+        status == "completed" || status == "DONE" -> "completed"
+        status.startsWith("SHIPPED") -> "shipped"
+        status == "owner-pending" -> "owner_pending"
+        status == "in_progress" || status == "pending" -> status
+        else -> "other"
+    }
+
+    /** What each page lists. Owner-pending and Awaiting phone check also take the open tickets the backlog marks so in their subject or newest status line. */
+    fun inPage(page: String, t: Ticket): Boolean = when (page) {
+        "open" -> t.open
+        "owner" -> t.open && (t.state == "owner_pending" || t.ownerPending)
+        "phone" -> t.open && (t.state == "shipped" || t.shipped)
+        "done" -> !t.open
+        else -> true
+    }
+
+    val PAGES = listOf("open" to "Open tickets", "all" to "All tickets", "owner" to "Owner-pending tickets", "phone" to "Tickets awaiting phone check", "done" to "Completed tickets")
+
+    /** The backlog site's cuts; the first is the default. */
+    val VIEWS = listOf("project" to "By project", "repo" to "By repo", "status" to "By status", "scope" to "By scope", "priority" to "By priority", "batch" to "By batch", "effort" to "By effort", "model" to "By model")
+    val EFFORTS = listOf("trivial", "small", "medium", "large", "epic")
+    val MODELS = listOf("haiku_low-effort", "sonnet_low-effort", "sonnet_high-effort", "opus_high-effort", "fable-high_effort")
+
+    val FLAGS = listOf("high" to "High priority", "batched" to "Easy wins (batched)", "running" to "Running", "idle" to "Idle", "blocked" to "Blocked")
+    fun flags(t: Ticket) = listOfNotNull("high".takeIf { t.priority == "high" }, "batched".takeIf { t.batch.isNotBlank() }, "running".takeIf { t.icon == "\uD83D\uDFE2" },
+        "idle".takeIf { t.icon == "\uD83D\uDFE1" }, "blocked".takeIf { t.blockedBy.isNotEmpty() })
 
     private fun tone(t: Ticket) = when {
-        t.ownerPending -> Tone.WARN
-        t.status == "in_progress" -> Tone.WARN
-        t.status == "completed" -> Tone.OK
+        t.state == "completed" -> Tone.OK
+        t.ownerPending || t.state == "owner_pending" || t.state == "shipped" || t.state == "in_progress" -> Tone.WARN
         else -> Tone.NONE
     }
 
+    private fun scopeLabel(t: Ticket) = "${t.area} ${t.areaName} \u203A ${t.project} ${t.projectName}"
+    private fun ordinal(list: List<String>, v: String) = list.indexOf(v).let { if (it < 0) list.size else it }.toString().padStart(2, '0')
+
     /** The row of a ticket: every field of the entry is a fact or the reason, the last progress entry is a section of its own. */
-    fun row(t: Ticket): Row = Row(
-        id = "ticket:${t.id}", group = t.projectName.ifBlank { t.project }, state = t.status, tone = tone(t),
+    fun row(t: Ticket, text: String = ""): Row = Row(
+        id = "ticket:${t.id}", group = t.projectName.ifBlank { t.project }, state = t.state, tone = tone(t),
         title = t.subject.ifBlank { "#${t.id}" }, reason = t.progressLast.ifBlank { "no progress entry" }.take(240),
         metric = t.statusDate.ifBlank { t.updated }, atS = 0L,
         facts = listOf(
-            Fact("id", t.id), Fact("status", t.status), Fact("priority", t.priority), Fact("area", "${t.area} ${t.areaName}"), Fact("project", "${t.project} ${t.projectName}"),
+            Fact("id", t.id), Fact("ticket", t.ticket.ifBlank { "-" }), Fact("status", t.status), Fact("priority", t.priority), Fact("area", "${t.area} ${t.areaName}"), Fact("project", "${t.project} ${t.projectName}"),
             Fact("family", "${t.family} ${t.familyName}".trim()), Fact("repos", t.repos.joinToString(", ").ifBlank { "-" }), Fact("blocks", t.blocks.joinToString(", ").ifBlank { "-" }),
             Fact("blocked by", t.blockedBy.joinToString(", ").ifBlank { "-" }), Fact("progress entries", t.progressCount.toString()), Fact("created", t.created), Fact("updated", t.updated),
             Fact("status date", t.statusDate.ifBlank { "-" }), Fact("shipped", if (t.shipped) "yes, awaiting the owner" else "no"), Fact("waiting on the owner", if (t.ownerPending) "yes" else "no"),
-            Fact("active form", t.activeForm.ifBlank { "-" }),
+            Fact("active form", t.activeForm.ifBlank { "-" }), Fact("effort", t.effort.ifBlank { "-" }), Fact("complexity", t.complexity.ifBlank { "-" }), Fact("agent model", t.agentModel.ifBlank { "-" }),
+            Fact("agent slot", t.agentSlot.ifBlank { "-" }), Fact("batch", t.batch.ifBlank { "-" }), Fact("assignment", "${t.icon} ${t.note}".trim().ifBlank { "-" }),
+            Fact("tags", t.tags.joinToString(", ").ifBlank { "-" }), Fact("ticket file", t.file.ifBlank { "-" }),
         ),
         sections = listOf(Section("Last progress entry", listOf(Line(Tone.NONE, t.progressLast.ifBlank { "none recorded" })))),
-        meta = mapOf("chip" to t.project, "repo" to (t.repos.firstOrNull() ?: "no repo"), "search" to searchText(t)),
+        chips = listOfNotNull("area ${t.area} ${t.areaName}", "project ${t.project} ${t.projectName}", t.family.takeIf { it.isNotBlank() }?.let { "family $it ${t.familyName}" }) + t.repos,
+        meta = mapOf(
+            "chip" to t.project, "repo" to (t.repos.firstOrNull() ?: "no repo"), "status" to t.status, "scope" to scopeLabel(t), "priority" to "${t.priority} priority",
+            "batch" to t.batch.ifBlank { "not batched" }, "effort" to "${t.effort.ifBlank { "unknown" }} effort", "model" to t.agentModel.ifBlank { "unknown model" },
+            "ord_status" to ordinal(STATES.map { it.first }, t.state), "ord_scope" to "${t.area}.${t.project}", "ord_priority" to if (t.priority == "high") "0" else "1",
+            "ord_batch" to if (t.batch.isBlank()) "~" else t.batch, "ord_effort" to ordinal(EFFORTS, t.effort), "ord_model" to ordinal(MODELS, t.agentModel),
+            "flags" to flags(t).joinToString(" "), "search" to searchText(t) + if (text.isBlank()) "" else " $text", "file" to t.file, "ticket" to t.id,
+        ),
     )
 
-    fun searchText(t: Ticket) = listOf("#${t.id}", t.subject, t.status, t.areaName, t.projectName, t.familyName, t.repos.joinToString(" "), t.progressLast, t.activeForm).joinToString(" ").lowercase()
+    fun searchText(t: Ticket) = listOf("#${t.id}", t.subject, t.status, t.areaName, t.projectName, t.familyName, t.repos.joinToString(" "), t.progressLast, t.activeForm, t.tags.joinToString(" ")).joinToString(" ").lowercase()
 
-    /** [page] "open" lists the tickets not completed, "all" every ticket. [reads] holds the manifest and the shards under their keys. */
+    // ── the opened ticket: its own file and its asset directory ───────────
+
+    data class Entry(val date: String, val text: String)
+
+    private val ENTRY_SPLIT = Regex("\\s\\|\\s|\\n{2,}|\\n(?=(?:STATUS[^\\n]{0,20}?)?\\d{4}-\\d{2}-\\d{2})")
+    private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+    /** The progress field (one string or a list) as dated entries, in the order written; an undated entry has no date. */
+    fun timeline(progress: List<String>): List<Entry> = progress.flatMap { it.split(ENTRY_SPLIT) }.map { it.trim() }.filter { it.isNotBlank() }
+        .map { e -> Entry(DATE.find(e.take(40))?.value.orEmpty(), e) }
+
+    private val SHA = Regex("(?<![0-9A-Za-z_./])[0-9a-f]{7,40}(?![0-9A-Za-z_])")
+    private val REPO_WORD = Regex("cloudy?-[a-z0-9]+(?:-[a-z0-9]+)*|_?git-repos-master")
+
+    data class Commit(val repo: String, val sha: String)
+
+    /** The commit ids written in the texts; each is of the last repo of the ticket named before it in the same text, else the ticket's first repo. */
+    fun commits(texts: List<String>, repos: List<String>): List<Commit> = texts.flatMap { text ->
+        SHA.findAll(text).filter { m -> m.value.any { it.isDigit() } && m.value.any { it in 'a'..'f' } }.mapNotNull { m ->
+            val named = REPO_WORD.findAll(text.substring(0, m.range.first)).map { it.value }.lastOrNull { it in repos }
+            (named ?: repos.firstOrNull())?.let { Commit(it, m.value) }
+        }.toList()
+    }.distinctBy { it.sha }
+
+    data class Asset(val name: String, val path: String, val size: Long, val url: String)
+
+    fun assets(body: String?): List<Asset> = (parseObject(body)?.get("entries") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { e ->
+        if (e.s("type") != "file") null else Asset(e.s("name"), e.s("path"), e.s("size").toLongOrNull() ?: 0L, e.s("html_url"))
+    } }
+
+    fun isImage(name: String) = name.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp", "gif")
+    fun isHtml(name: String) = name.substringAfterLast('.').lowercase() in setOf("html", "htm")
+
+    private fun word(v: JsonElement): String = if (v is JsonPrimitive) v.contentOrNull ?: "null" else v.toString()
+
+    private fun link(id: String, byId: Map<String, Ticket>): Line {
+        val t = byId[id] ?: return Line(Tone.NONE, "#$id (not in the index)")
+        return Line(tone(t), "${t.subject.ifBlank { "#$id" }} (${t.status})", act = "row:ticket:$id")
+    }
+
+    /** The row with everything the sheet shows: links, and once read the ticket file (every field), the progress timeline, commits and assets. */
+    fun detail(r: Row, t: Ticket, byId: Map<String, Ticket>, reads: Map<String, Read>): Row {
+        val read = reads[fileKey(t.file)]
+        val doc = parseObject(decode(read?.body))
+        val links = listOf(Section("Blocked by", t.blockedBy.map { link(it, byId) }), Section("Blocks", t.blocks.map { link(it, byId) }))
+        if (doc == null) {
+            val why = if (t.file.isBlank()) "the index names no ticket file" else read?.error ?: "reading the ticket file..."
+            return r.copy(sections = r.sections + Section("Description", listOf(Line(Tone.WARN, why))) + links)
+        }
+        val meta = doc["metadata"] as? JsonObject
+        val progress = when (val p = meta?.get("progress")) { is JsonArray -> p.map(::word); null, JsonNull -> emptyList(); else -> listOf(word(p!!)) }
+        val description = doc.s("description")
+        val extra = (doc.entries.filter { it.key !in setOf("id", "subject", "description", "status", "activeForm", "blocks", "blockedBy", "metadata") }.map { Fact("file.${it.key}", word(it.value)) } +
+            meta?.entries.orEmpty().filter { it.key != "progress" }.map { Fact("metadata.${it.key}", word(it.value)) })
+        val found = commits(listOf(description) + progress + meta?.entries.orEmpty().filter { it.key != "progress" }.map { word(it.value) }, t.repos)
+        val assetRead = reads[assetsKey(t.id)]
+        val files = assets(assetRead?.body)
+        val assetLines = files.map { Line(Tone.NONE, "${it.name} (${(it.size + 1023) / 1024} KB)", url = it.url) }.ifEmpty {
+            val why = assetRead?.error
+            listOf(Line(Tone.NONE, when { assetRead == null -> "reading..."; why == null || "HTTP 404" in why -> "no asset"; else -> "not read: $why" }))
+        }
+        return r.copy(
+            facts = r.facts + extra,
+            sections = r.sections + listOf(
+                Section("Description", description.split(Regex("\\n{2,}")).filter { it.isNotBlank() }.map { Line(Tone.NONE, it.trim()) }),
+                Section("Progress timeline", timeline(progress).map { Line(Tone.NONE, it.text) }.ifEmpty { listOf(Line(Tone.NONE, "none recorded")) }),
+            ) + links + listOf(
+                Section("Commits", found.map { Line(Tone.NONE, "${it.repo} ${it.sha}", url = "https://github.com/$OWNER/${it.repo}/commit/${it.sha}") }),
+                Section("Assets", assetLines),
+                Section("Ticket file", listOf(Line(Tone.NONE, t.file + if (read?.error != null) ", refresh failed, showing the kept copy" else ""))),
+            ),
+            meta = r.meta + ("assets" to files.joinToString("\n") { it.path }),
+        )
+    }
+
+    /** [reads] holds the manifest, the shards, the text shards and the files of the opened tickets under their keys. */
     fun board(page: String, reads: Map<String, Read>, now: Long): Board {
         val manifest = reads[MANIFEST]
         val refs = shards(manifest?.body)
         val shardReads = refs.map { reads[shardKey(it.file)] }
         val tickets = shardReads.flatMap { parseShard(it?.body) }
-        val shown = if (page == "open") tickets.filter { it.open } else tickets
+        val byId = tickets.associateBy { it.id }
+        val textRefs = textShards(manifest?.body, page)
+        val texts = HashMap<String, String>()
+        textRefs.forEach { texts.putAll(parseText(reads[shardKey(it.file)]?.body)) }
+        val rows = tickets.associate { t -> t.id to detail(row(t, texts[t.id].orEmpty()), t, byId, reads) }
+        val shown = tickets.filter { inPage(page, it) }
         val stamp = StoresBoard.stamp(listOf("ticket index" to MANIFEST) + refs.map { it.file to shardKey(it.file) }, reads)
         val projects = shown.groupBy { it.project }.map { (p, ts) -> p to ts.first().projectName.ifBlank { p } }.sortedBy { it.second }
         val missing = refs.size - shardReads.count { it?.body != null }
+        val asked = textRefs.map { reads[shardKey(it.file)] }.count { it != null }
+        val readText = textRefs.count { reads[shardKey(it.file)]?.body != null }
+        val word = PAGES.firstOrNull { it.first == page }?.second ?: page
         return Board(
             page = "tickets_$page",
-            headline = (if (page == "open") "Open tickets" else "All tickets") + " (${shown.size}" + (if (page == "open") " of ${tickets.size})" else ")"),
-            states = if (page == "open") STATES.filter { it.first != "completed" } else STATES,
-            rows = shown.map(::row), stamp = stamp, foldable = true, chips = projects,
-            views = listOf("project" to "By project", "repo" to "By repo"), searchable = true,
+            headline = "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
+            states = STATES.filter { s -> shown.any { it.state == s.first } },
+            rows = shown.map { rows.getValue(it.id) }, linked = rows.values.toList(), stamp = stamp, foldable = true, chips = projects,
+            flags = FLAGS.filter { f -> shown.any { f.first in flags(it) } },
+            views = VIEWS, searchable = true,
             note = when {
                 manifest?.body == null -> "the ticket index is not read yet"
                 refs.isEmpty() -> "the ticket index manifest is unreadable"
                 missing > 0 -> "$missing of ${refs.size} index shards are not read: their tickets are missing from this list"
+                asked > 0 && readText < textRefs.size -> "search: descriptions and progress read in $readText of ${textRefs.size} parts"
                 else -> ""
             },
         )
