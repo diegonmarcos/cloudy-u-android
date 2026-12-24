@@ -151,6 +151,21 @@
         <!-- #2156 the Stop button of the Webserver card the Cloud SuperApp shows (HostedServer): not exported, this app's own PendingIntent only. -->
         <receiver android:name=".HostActionReceiver" android:exported="false" />
 
+        <!-- #2277 screen capture and input for the mesh tools (peers.screencap / peers.input) without adb. Android binds it only after the
+             owner enables it in Settings > Accessibility; it observes no events (res/xml/c3_accessibility_service.xml). -->
+        <service
+            android:name=".C3AccessibilityService"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/c3_accessibility_service" />
+        </service>
+
         <!-- The fleet token's owner door (owner decision on #1835): signature-guarded, read-only, the value is this app's own Keystore-encrypted one. -->
         <provider
           android:name=".FleetTokenOwnerProvider"

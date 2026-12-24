@@ -124,6 +124,7 @@
     "exact_alarm",
     "send_sms",
     "storage_write",
+    "accessibility",
     "keep_unused",
     "full_screen_intent",
     "turn_screen_on"

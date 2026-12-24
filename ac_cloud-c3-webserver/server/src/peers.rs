@@ -33,8 +33,8 @@ pub const TOOLS: [(&str, &str); 15] = [
     ("peers.logcat_full", "SYSTEM logcat through the shell broker, the whole device or one app's uid slice."),
     ("peers.grant", "Grant or revoke an Android permission on any app at shell privilege."),
     ("peers.force_stop", "Force-stop an app (am force-stop at shell privilege)."),
-    ("peers.input", "Inject an input event at shell privilege: tap, swipe, keyevent or text."),
-    ("peers.screencap", "Screenshot the device at shell privilege (saved to /sdcard/Download)."),
+    ("peers.input", "Inject input: tap, swipe, longpress, keyevent or text. Through the Cloud C3 accessibility service (no adb; keys are BACK, HOME, APP_SWITCH), else at shell privilege when ADB is armed."),
+    ("peers.screencap", "Screenshot the device: an image through the Cloud C3 accessibility service (no adb; scale, quality, format), else at shell privilege when ADB is armed (saved to /sdcard/Download)."),
     ("peers.adb_pair", "Pair the SuperApp's embedded adb client with Wireless Debugging (host, port, 6-digit code)."),
     ("peers.adb_autoconnect", "Re-arm the embedded adb channel via mDNS autoconnect."),
     ("peers.adb_status", "Health of the privileged channel behind peers.shell, plus the bootstrap command when it is down."),
@@ -53,7 +53,7 @@ pub fn names() -> Vec<&'static str> {
 pub fn schema(name: &str) -> Value {
     let app = json!({"type": "string", "description": "applicationId, an alias or a substring of it"});
     match name {
-        "peers.apps" | "peers.adb_autoconnect" | "peers.adb_status" | "peers.screencap" => json!({"type": "object", "properties": {"refresh": {"type": "boolean"}}}),
+        "peers.apps" | "peers.adb_autoconnect" | "peers.adb_status" => json!({"type": "object", "properties": {"refresh": {"type": "boolean"}}}),
         "peers.logcat" => json!({"type": "object", "required": ["app"], "properties": {"app": app, "lines": {"type": "integer", "minimum": 1, "maximum": 20000}}}),
         "peers.crashes" | "peers.docs" | "peers.force_stop" => json!({"type": "object", "required": ["app"], "properties": {"app": app}}),
         "peers.wake" => json!({"type": "object", "required": ["app", "target"], "properties": {"app": app, "target": {"type": "string"}}}),
@@ -61,7 +61,8 @@ pub fn schema(name: &str) -> Value {
         "peers.shell" => json!({"type": "object", "required": ["cmd"], "properties": {"cmd": {"type": "string", "maxLength": 2000}, "timeout": {"type": "integer"}, "dangerously_raw": {"type": "boolean"}}}),
         "peers.logcat_full" => json!({"type": "object", "properties": {"app": app, "lines": {"type": "integer"}, "filter": {"type": "string", "maxLength": 80}}}),
         "peers.grant" => json!({"type": "object", "required": ["app", "permission"], "properties": {"app": app, "permission": {"type": "string"}, "revoke": {"type": "boolean"}}}),
-        "peers.input" => json!({"type": "object", "required": ["gesture", "args"], "properties": {"gesture": {"type": "string", "enum": ["tap", "swipe", "keyevent", "text"]}, "args": {"type": "string", "maxLength": 120}}}),
+        "peers.input" => json!({"type": "object", "required": ["gesture", "args"], "properties": {"gesture": {"type": "string", "enum": ["tap", "swipe", "longpress", "keyevent", "text"]}, "args": {"type": "string", "maxLength": 120}}}),
+        "peers.screencap" => json!({"type": "object", "properties": {"scale": {"type": "number", "minimum": 0.1, "maximum": 1, "description": "default 0.5"}, "quality": {"type": "integer", "minimum": 10, "maximum": 100, "description": "JPEG quality, default 70"}, "format": {"type": "string", "enum": ["jpeg", "png"]}}}),
         "peers.adb_pair" => json!({"type": "object", "required": ["host", "port", "code"], "properties": {"host": {"type": "string"}, "port": {"type": "integer"}, "code": {"type": "string"}}}),
         _ => json!({"type": "object", "properties": {}}),
     }
@@ -158,7 +159,7 @@ fn input_ok(gesture: &str, args: &str) -> bool {
     match gesture {
         "keyevent" => !args.is_empty() && args.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'),
         "text" => !args.is_empty() && args.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || " .,:/@-".contains(c)),
-        "tap" | "swipe" => !args.is_empty() && args.chars().all(|c| c.is_ascii_digit() || c == ' '),
+        "tap" | "swipe" | "longpress" => !args.is_empty() && args.chars().all(|c| c.is_ascii_digit() || c == ' '),
         _ => false,
     }
 }
@@ -229,7 +230,14 @@ pub fn plan(tool: &str, a: &Value, apps: &[App]) -> Result<Plan, String> {
             if args.len() > 120 || !input_ok(&g, &args) {
                 return Err(format!("args do not look like {} arguments", g));
             }
-            Ok(Plan::Exec { cmd: format!("input {} {}", g, args), timeout_s: 20 })
+            // `input` has no long press: a swipe that stays on one point for the duration is one
+            let cmd = match (g.as_str(), args.split_whitespace().collect::<Vec<_>>().as_slice()) {
+                ("longpress", [x, y]) => format!("input swipe {x} {y} {x} {y} 700"),
+                ("longpress", [x, y, ms]) => format!("input swipe {x} {y} {x} {y} {ms}"),
+                ("longpress", _) => return Err("args do not look like longpress arguments".to_string()),
+                _ => format!("input {} {}", g, args),
+            };
+            Ok(Plan::Exec { cmd, timeout_s: 20 })
         }
         "peers.screencap" => Ok(Plan::Exec { cmd: "f=/sdcard/Download/screencap-$(date +%Y%m%d-%H%M%S).png; screencap -p \"$f\" && echo \"$f\"".to_string(), timeout_s: 30 }),
         "peers.adb_pair" => {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2277 C3AccessibilityService: screenshot (takeScreenshot, Android 11+), gestures, BACK / HOME / recents and setting the text of
+     the focused field. No events are delivered to it; window content is read only to find the focused input field. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes=""
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/c3_a11y_description"
+    android:notificationTimeout="0" />

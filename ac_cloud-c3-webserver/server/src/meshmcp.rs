@@ -161,6 +161,19 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
                 };
                 let token = crate::meshlogs::current_token();
                 let gw = |path: &str, query: &[(String, String)]| crate::peers::gateway_get(path, query, token.as_deref(), 45);
+                // #2277 the two tools an AccessibilityService can serve without adb: mesh peers only, audited
+                if crate::a11y::TOOLS.contains(&name) {
+                    let args = &msg["params"]["arguments"];
+                    let Some(ip) = req.header(crate::a11y::CALLER_HEADER) else {
+                        return rpc(&id, json!({"content": [{"type": "text", "text": "screen capture and input are served to mesh peers only"}], "isError": true}));
+                    };
+                    let caller = format!("{}@{}", req.header("x-c3-peer").unwrap_or("fleet"), ip);
+                    let shell = || crate::peers::run(name, args, crate::apis::apps(), &ipc, &gw);
+                    return match crate::a11y::run(name, args, &caller, &crate::a11y::call, &shell) {
+                        Ok(out) => rpc(&id, json!({"content": out.content(), "isError": out.is_error})),
+                        Err(e) => rpc_err(&id, -32602, &e),
+                    };
+                }
                 return match crate::peers::run(name, &msg["params"]["arguments"], crate::apis::apps(), &ipc, &gw) {
                     Ok((text, is_err)) => rpc(&id, json!({"content": [{"type": "text", "text": text}], "isError": is_err})),
                     Err(e) => rpc_err(&id, -32602, &e),

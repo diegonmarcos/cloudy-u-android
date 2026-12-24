@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="c3_a11y_description">Lets the fleet\'s agents, over the private mesh only, take screenshots and send taps, swipes, Back, Home, Recents and text to this phone without ADB. Each capture and input is logged. Turn it off here or in Cloud C3 Webserver: Configs, Server, Agent access.</string>
+</resources>

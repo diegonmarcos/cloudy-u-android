@@ -88,7 +88,30 @@ fn install_mesh_hooks() {
     MESH_HOOKS.call_once(|| {
         c3_webserver::meshlogs::set_log_source(Box::new(call_provider));
         c3_webserver::meshlogs::set_token_source(Box::new(read_token));
+        // #2277 screen capture and input through the app's AccessibilityService
+        c3_webserver::a11y::set_hook(Box::new(a11y_call));
     });
+}
+
+/// #2277 A11yBridge.call(context, op, json) -> json. The class is loaded through the Context's own loader: a server thread attached to
+/// the VM only sees the system classes through FindClass.
+fn a11y_call(op: &str, args: &str) -> Result<String, String> {
+    with_env(|env, ctx| {
+        let loader = env.call_method(ctx, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?.l()?;
+        let name = env.new_string("com.diegonmarcos.cloudwebserver.A11yBridge")?;
+        let class = env.call_method(&loader, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", &[JValue::Object(&name)])?.l()?;
+        let op = env.new_string(op)?;
+        let args = env.new_string(args)?;
+        let out = env
+            .call_static_method(
+                jni::objects::JClass::from(class),
+                "call",
+                "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                &[JValue::Object(ctx), JValue::Object(&op), JValue::Object(&args)],
+            )?
+            .l()?;
+        Ok(String::from(env.get_string(&JString::from(out))?))
+    })
 }
 
 fn current(slot: &Mutex<Option<GlobalRef>>) -> Option<GlobalRef> {

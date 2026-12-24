@@ -29,6 +29,7 @@ fun ServerConfigPage() {
     PageColumn("c3_cfg_server") {
         Acts { Act("Refresh", "c3_cfg_refresh") { bump() } }
         Loaded(power, "power") { PowerCard(it, bump) }
+        AgentAccessCard()
         Loaded(serving, "serving") { sv -> ServingCards(sv, (config as? Load.Ok)?.value ?: JSONObject()) }
         Loaded(config, "config") { ConfigCards(it) }
     }

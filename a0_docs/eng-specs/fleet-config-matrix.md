@@ -441,6 +441,7 @@ Module `ac_cloud-c3-webserver`; libs: lib-account, lib-adb-grants, lib-adb-readi
 | `account_migrate` | prefs | device | no | #783 the new-phone migration journal: per app, the hash of the declared copy applied and its outcome, so a re-run resumes. It describes this phone's progress, never configuration. |
 | `adb_shell` | prefs | device | no | Per-install random token shared with the local adb shell server (install identity), the flag that this install was ever paired with Wireless Debugging (drives the Cloud Store channel control: not paired vs down), and channel_mode, the owner's Privileged channel choice (local \| embedded \| shizuku \| auto; default local where the app owns a local server). |
 | `adb_terminal` | prefs | config | yes | Configs > ADB Terminal: the owner's favourite shell commands (string set under key 'favourites', command ids from the shipped shell allowlist) pinned to the top of the terminal. Absent until the first star. |
+| `agent_access` | prefs | device | no | #2277 Cloud C3 Webserver's agent access on this phone: the app switch over its accessibility service (Configs > Server > Agent access) and when the screen was last captured. Consent is per device. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `c3_links` | prefs | device | no | #1682 Cloud C3 Webserver's remembered link choice per link type (build.json::links: Open in browser / Open embedded); a per-device convenience the web shell kept in its WebView localStorage, reset in Configs > Links. |
@@ -477,6 +478,7 @@ Module `ac_cloud-c3-webserver`; libs: lib-account, lib-adb-grants, lib-adb-readi
 | file | class | doc |
 |---|---|---|
 | `shared_prefs/c3_links.xml` | device | The remembered link choice per declared link type (Configs > Links); never migrates. |
+| `shared_prefs/agent_access.xml` | device | The agent access switch and the last capture time (Configs > Server > Agent access); never migrates. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
 Coverage: 9 covered, 0 gaps.

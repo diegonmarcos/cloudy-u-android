@@ -1265,6 +1265,24 @@
         "survives_update": false
       },
       {
+        "id": "agent-access-log",
+        "label": "Agent access log",
+        "path": "files/agent-access.log",
+        "what": "One line per screen capture or injected input through the mesh tools: caller, time, operation, size (A11yBridge); never the image or the text.",
+        "refetch_cost": "Not refetchable: the local audit trail.",
+        "invalidation": "Rotated at 256 kB.",
+        "survives_update": true
+      },
+      {
+        "id": "agent-access-log-previous",
+        "label": "Agent access log (previous)",
+        "path": "files/agent-access.log.1",
+        "what": "The audit file before the last rotation.",
+        "refetch_cost": "Not refetchable: the local audit trail.",
+        "invalidation": "Replaced at each rotation.",
+        "survives_update": true
+      },
+      {
         "id": "keepalive-reason",
         "label": "Keep-alive reason",
         "path": "files/keepalive-reason.txt",
@@ -1415,14 +1433,15 @@
       "exact_alarm",
       "send_sms",
       "storage_write",
+      "accessibility",
       "keep_unused",
       "full_screen_intent",
       "turn_screen_on"
     ],
-    "_doc_parity": "PERMISSIONS PARITY with aa_cloud-superapp (owner decision): needs is the SuperApp's perms.needs plus this app's own storage_read. Not carried, because each is bound to a Kotlin service class the SuperApp owns and this app does not carry (#1682 made it native Kotlin; adding such a service is its own decision): notification_listener, accessibility, device_admin, vpn. write_secure_settings supersedes #1515, which kept it on the SuperApp alone; it is pm-granted per app, and the SuperApp keeps its grant. test/test-c3-webserver-perms-parity.sh holds the manifest and this list to the SuperApp's.",
+    "_doc_parity": "PERMISSIONS PARITY with aa_cloud-superapp (owner decision): needs is the SuperApp's perms.needs plus this app's own storage_read. Not carried, because each is bound to a Kotlin service class the SuperApp owns and this app does not carry (#1682 made it native Kotlin; adding such a service is its own decision): notification_listener, device_admin, vpn (accessibility is carried since #2277: this app has its own AccessibilityService). write_secure_settings supersedes #1515, which kept it on the SuperApp alone; it is pm-granted per app, and the SuperApp keeps its grant. test/test-c3-webserver-perms-parity.sh holds the manifest and this list to the SuperApp's.",
     "parity": {
       "source": "aa_cloud-superapp",
-      "service_bound_not_carried": ["notification_listener", "accessibility", "device_admin", "vpn"]
+      "service_bound_not_carried": ["notification_listener", "device_admin", "vpn"]
     },
     "helpers": [],
     "first_run": "libs:perms"

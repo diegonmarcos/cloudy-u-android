@@ -39,6 +39,9 @@
     "ac_cloud-calc/app": {
       "base_language": "en"
     },
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app": {
+      "base_language": "en"
+    },
     "ac_cloud-search/app": {
       "base_language": "en"
     },

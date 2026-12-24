@@ -45,6 +45,12 @@
   },
   "posters": [
     {
+      "path": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/C3AccessibilityService.kt",
+      "kind": "ongoing_controls",
+      "notify_calls": 1,
+      "why": "#2277 the visible indicator of agent access: an ongoing card present only while the owner has enabled the accessibility service and the app switch is on. A state indicator, not an alert."
+    },
+    {
       "path": "ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/ShipPages.kt",
       "kind": "progress",
       "notify_calls": 1,

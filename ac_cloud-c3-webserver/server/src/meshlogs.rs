@@ -333,6 +333,8 @@ pub fn start(m: Mesh, stop: Arc<std::sync::atomic::AtomicBool>) -> Result<(), St
                     crate::auth::session_seen("api", req.header("x-c3-peer").filter(|p| !p.is_empty() && p.len() <= 80).unwrap_or("fleet"), "mesh", &ip.to_string());
                 }
             }
+            // #2277 the screen tools answer only a mesh peer, also when an Exposure Mode puts this listener on a web address
+            let req = &crate::a11y::stamp_caller(req, peer.filter(|ip| m.is_mesh(*ip)));
             match src {
                 Some(s) => route(&m, apis::apps(), req, token.as_deref(), &**s),
                 None => Resp::json(503, "{\"error\":\"no log bridge in this process\"}".to_string()),

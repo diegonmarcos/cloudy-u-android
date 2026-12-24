@@ -3,7 +3,7 @@
 # equal-capability fleet app). Parity means the webserver GAINS what it lacked; the SuperApp's own manifest is not touched.
 #
 #   M  every <uses-permission> of aa_cloud-superapp's own manifest is in this app's manifest
-#   N  build.json::perms.needs holds the SuperApp's needs, less the four that are bound to a Kotlin service class this
+#   N  build.json::perms.needs holds the SuperApp's needs, less the three that are bound to a Kotlin service class this
 #      Rust-only app may not add (perms.parity.service_bound_not_carried names them; nothing else may be left out)
 #   W  WRITE_SECURE_SETTINGS is carried (it supersedes #1515's single-holder rule) in the manifest and in needs
 #   G  the fleet perms guard (P1..P8: manifest and needs agree, the dataset is regenerated) passes on the repo
@@ -27,8 +27,8 @@ for p in sorted(s - w):
     bad.append("M the SuperApp asks %s and this app's manifest does not" % p)
 wb, sb = json.load(open(os.path.join(app, "build.json")))["perms"], json.load(open(os.path.join(sa, "build.json")))["perms"]
 carried_not = set(wb.get("parity", {}).get("service_bound_not_carried", []))
-if carried_not != {"notification_listener", "accessibility", "device_admin", "vpn"}:
-    bad.append("N the declared not-carried set is %r, not the four service-bound ids" % sorted(carried_not))
+if carried_not != {"notification_listener", "device_admin", "vpn"}:
+    bad.append("N the declared not-carried set is %r, not the three service-bound ids" % sorted(carried_not))
 missing = set(sb["needs"]) - set(wb["needs"]) - carried_not
 for i in sorted(missing):
     bad.append("N perms.needs lacks %s, which the SuperApp declares" % i)

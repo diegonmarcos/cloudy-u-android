@@ -40,3 +40,5 @@
 -dontwarn org.apache.harmony.xnet.provider.jsse.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+# #2277 the core calls A11yBridge.call by name (core/src/bridge.rs a11y_call)
+-keep class com.diegonmarcos.cloudwebserver.A11yBridge { public static java.lang.String call(android.content.Context, java.lang.String, java.lang.String); }
