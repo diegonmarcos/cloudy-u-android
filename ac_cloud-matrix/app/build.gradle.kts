@@ -67,9 +67,13 @@ android {
         versionName = "$fleetVersionName (sha-$gitShortSha)"
         buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")
 
+        // The Ship jobs publish ONE APK per ABI and name it in COMMS_BUNDLE_ABI: build that ABI only. Without it the
+        // splits below package five APKs at once and the publish step took the first by name, arm64-v8a, for every ABI.
+        val bundleAbi = System.getenv("COMMS_BUNDLE_ABI")?.takeIf { it.isNotBlank() }
+
         // Keep abiFilter for the universalApk
         ndk {
-            abiFilters += listOf("armeabi-v7a", "x86", "arm64-v8a", "x86_64")
+            abiFilters += bundleAbi?.let { listOf(it) } ?: listOf("armeabi-v7a", "x86", "arm64-v8a", "x86_64")
         }
 
         // Ref: https://developer.android.com/studio/build/configure-apk-splits.html#configure-abi-split
@@ -79,7 +83,7 @@ android {
                 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle") }
 
                 // Enables building multiple APKs per ABI. This should be disabled when building an AAB.
-                isEnable = !buildingAppBundle
+                isEnable = !buildingAppBundle && bundleAbi == null
 
                 // By default all ABIs are included, so use reset() and include to specify that we only
                 // want APKs for armeabi-v7a, x86, arm64-v8a and x86_64.
