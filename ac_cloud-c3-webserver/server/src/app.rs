@@ -75,7 +75,7 @@ pub const ROUTES: &[Route] = &[
     Route { kind: Kind::Api, path: "/__app__/api/exposure", tab: None, post: true, summary: "#2156 GET how each service is exposed right now (local, mesh without auth, mesh with bearer, web with auth, web without auth), read from the real listeners (a connect and an unauthenticated request per address of the phone); POST {service, mode, confirm?} persists the mode, rebinds and answers the re-read (web without auth needs confirm \"web-without-auth\")", handler: crate::exposure::api_exposure },
     Route { kind: Kind::Api, path: "/__app__/api/open", tab: None, post: true, summary: "POST {url} or {id,via:name|ip}: hand an http(s) link to cloud-browser", handler: api_open },
     Route { kind: Kind::Api, path: "/__app__/api/launch", tab: None, post: true, summary: "POST {target: superapp|browser}: launch a declared fleet app's MAIN/LAUNCHER activity through the Android bridge (the X-Ray Device page's Start Superapp). Only the packages declared in build.json (the SuperApp bridge package, the browser opener package) may be launched", handler: api_launch },
-    Route { kind: Kind::Api, path: "/__app__/api/configs-open", tab: None, post: true, summary: "POST {page: general|agents|cache|perms|logcat|xray|about}: open that tab of the shared native Configs screen (the fleet tail after the | of the Configs strip) through the Android bridge", handler: api_configs_open },
+    Route { kind: Kind::Api, path: "/__app__/api/configs-open", tab: None, post: true, summary: "POST {page: general|agents|cache|perms|logcat|xray|remote|about}: open that tab of the shared native Configs screen (the fleet tail after the | of the Configs strip) through the Android bridge", handler: api_configs_open },
 ];
 
 /// #1677 the tab pages drawn in the TOP bar (its gear), not in the bottom nav: Configs, reached the fleet-default way.
@@ -432,8 +432,8 @@ fn api_configs_open(_ctx: &Ctx, req: &Req) -> Resp {
         Err(_) => return jerr(400, "body must be JSON {page}"),
     };
     let page = match body["page"].as_str() {
-        Some(p @ ("general" | "agents" | "cache" | "perms" | "logcat" | "xray" | "about")) => p,
-        _ => return jerr(400, "page must be general, agents, cache, perms, logcat, xray or about"),
+        Some(p @ ("general" | "agents" | "cache" | "perms" | "logcat" | "xray" | "remote" | "about")) => p,
+        _ => return jerr(400, "page must be general, agents, cache, perms, logcat, xray, remote or about"),
     };
     match crate::served::open_configs(page) {
         Ok(()) => Resp::json(200, format!("{{\"ok\":true,\"page\":{}}}", jstr(page))),

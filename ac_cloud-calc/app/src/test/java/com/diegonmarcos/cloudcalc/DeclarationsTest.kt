@@ -58,7 +58,7 @@ class DeclarationsTest {
         assertEquals(listOf("jev_token", "jev_routing", "jev_models", "jev_test", "image_route", "configs_calc", "configs_general", "configs_agents", "configs_cache", "configs_permissions", "configs_logcat", "configs_xray", "configs_about"), Declarations.modesOf("configs").map { it.id })
         // #1852 the strip ends with the shared tabs, in the exact owner order, the "|" before the first of the six (General)
         val strip = com.diegonmarcos.cloudcalc.ui.ConfigsTail.order("configs", Declarations.modesOf("configs"))
-        assertEquals(listOf("fleet_general", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_about"), strip.takeLast(7).map { it.kind })   // #2031 Cache & Data right before Perms
+        assertEquals(listOf("fleet_general", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_remote", "fleet_about"), strip.takeLast(8).map { it.kind })   // #2031 Cache & Data right before Perms
         assertEquals(listOf("jev_token", "jev_routing", "jev_models", "jev_test", "image_route", "configs_calc"), strip.take(6).map { it.id })   // the own modes come first (#2240 Calc)
         assertEquals("configs_general", com.diegonmarcos.cloudcalc.ui.ConfigsTail.separatorBefore("configs", strip))
         assertTrue("no tab was lost", Declarations.modesOf("configs").all { m -> strip.any { it.id == m.id } })

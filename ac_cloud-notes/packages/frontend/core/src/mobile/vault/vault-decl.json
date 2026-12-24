@@ -656,6 +656,12 @@
         "native": "xray"
       },
       {
+        "id": "remote",
+        "label": "Remote Control",
+        "icon": "smartphone",
+        "native": "remote"
+      },
+      {
         "id": "about",
         "label": "About",
         "icon": "file",

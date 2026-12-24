@@ -50,6 +50,7 @@
     { id: 'perms', label: 'Perms', icon: '🛡', special: true },
     { id: 'logcat', label: 'Logcat', icon: '▤', special: true, native: true },
     { id: 'xray', label: 'X-Ray App', icon: '◎', special: true, native: true },
+    { id: 'remote', label: 'Remote Control', icon: '⌁', special: true, native: true },
     { id: 'about', label: 'About', icon: 'ⓘ', special: true }
   ];
 

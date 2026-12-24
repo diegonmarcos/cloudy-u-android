@@ -33,6 +33,7 @@ pub mod meshlogs;
 pub mod meshmcp;
 pub mod peers;
 pub mod a11y;
+pub mod selfui;
 pub mod power;
 pub mod repos;
 pub mod roots;

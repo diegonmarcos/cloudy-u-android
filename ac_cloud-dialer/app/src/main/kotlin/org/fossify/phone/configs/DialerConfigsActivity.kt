@@ -162,7 +162,7 @@ private fun DialerConfigsScreen(dark: Boolean, start: String?, highlight: Set<St
                 // About scrolls itself.
                 "about" -> FleetAboutPage(FleetConfigs.current, c)
                 // #1630 the opt-in tail tabs (libs:fleetconfigs-agents / -logcat / -xray)
-                "agents", "cache", "logcat", "xray" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(selected, dark)   // #2031 Cache & Data, right before Perms
+                "agents", "cache", "logcat", "xray", "remote" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(selected, dark)   // #2031 Cache & Data, right before Perms
             }
         }
     }

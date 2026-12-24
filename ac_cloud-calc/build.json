@@ -5185,6 +5185,14 @@
         "_doc": "#1630 the fleet-default Configs tail: the opt-in libs:fleetconfigs-xray page."
       },
       {
+        "id": "configs_remote",
+        "label": "Remote Control",
+        "icon": "devices",
+        "tab": "configs",
+        "kind": "fleet_remote",
+        "_doc": "#2301 the fleet-default Configs tail: remote-control tooling (libs:ui-nav-bars)."
+      },
+      {
         "id": "configs_about",
         "label": "About",
         "icon": "info",

@@ -183,5 +183,13 @@
             android:name="android.support.FILE_PROVIDER_PATHS"
             android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- #2301 every app's Configs > Remote Control asks the accessibility tool's state, switch, test capture and audit here. Signature
+             permission; call() re-checks the caller. -->
+        <provider
+            android:name=".RemoteToolsDoor"
+            android:authorities="${applicationId}.remotetools"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
     </application>
 </manifest>

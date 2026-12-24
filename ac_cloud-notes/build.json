@@ -824,6 +824,7 @@
         {"id": "perms", "label": "Perms", "icon": "lock", "native": "perms"},
         {"id": "logcat", "label": "Logcat", "icon": "file", "native": "logcat"},
         {"id": "xray", "label": "X-Ray App", "icon": "search", "native": "xray"},
+        {"id": "remote", "label": "Remote Control", "icon": "smartphone", "native": "remote"},
         {"id": "about", "label": "About", "icon": "file", "native": "about"}
       ],
       "ui": {

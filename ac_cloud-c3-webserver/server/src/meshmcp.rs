@@ -39,7 +39,7 @@ const ENGINES: [&str; 2] = ["opendive", "webbrain"];
 const BROWSER_PKG: &str = "com.diegonmarcos.cloudbrowser";
 
 pub fn tool_names() -> Vec<&'static str> {
-    TOOLS.iter().map(|t| t.0).chain(WEBVIEW.iter().map(|t| t.0)).chain(crate::peers::names()).collect()
+    TOOLS.iter().map(|t| t.0).chain(WEBVIEW.iter().map(|t| t.0)).chain(crate::peers::names()).chain(crate::selfui::names()).collect()
 }
 
 /// The gateway path and JSON body of one WebView engine call, or why it is refused; None when `tool` is not one. Pure.
@@ -146,6 +146,8 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
             tools.extend(WEBVIEW.iter().map(|(n, _, _, d)| json!({"name": n, "description": d, "inputSchema": schema(n)})));
             // #2156 the phone tools the fleet router sends (peers.*), served without a token on the mesh
             tools.extend(crate::peers::TOOLS.iter().map(|(n, d)| json!({"name": n, "description": d, "inputSchema": crate::peers::schema(n)})));
+            // #2300 every app's own screen (libs:devtools), through this listener's IPC gateway
+            tools.extend(crate::selfui::TOOLS.iter().map(|(n, _, d)| json!({"name": n, "description": d, "inputSchema": crate::selfui::schema(n)})));
             rpc(&id, json!({"tools": tools}))
         }
         "tools/call" => {
@@ -161,6 +163,17 @@ pub fn handle(req: &Req, dispatch: &dyn Fn(&Req) -> Resp) -> Resp {
                 };
                 let token = crate::meshlogs::current_token();
                 let gw = |path: &str, query: &[(String, String)]| crate::peers::gateway_get(path, query, token.as_deref(), 45);
+                // #2300 one app's own screen: mesh peers only, the app audits each call
+                if crate::selfui::names().contains(&name) {
+                    let Some(ip) = req.header(crate::a11y::CALLER_HEADER) else {
+                        return rpc(&id, json!({"content": [{"type": "text", "text": "app screens are served to mesh peers only"}], "isError": true}));
+                    };
+                    let caller = format!("{}@{}", req.header("x-c3-peer").unwrap_or("fleet"), ip);
+                    return match crate::selfui::run(name, &msg["params"]["arguments"], crate::apis::apps(), &caller, &ipc) {
+                        Ok(out) => rpc(&id, json!({"content": out.content(), "isError": out.is_error})),
+                        Err(e) => rpc_err(&id, -32602, &e),
+                    };
+                }
                 // #2277 the two tools an AccessibilityService can serve without adb: mesh peers only, audited
                 if crate::a11y::TOOLS.contains(&name) {
                     let args = &msg["params"]["arguments"];

@@ -96,6 +96,8 @@ android {
 
     defaultConfig {
         minSdk 26
+        // #2300 screen/ComposeReader reads Compose's semantics by name
+        consumerProguardFiles 'consumer-rules.pro'
         buildConfigField "String", "LOG_SINK_URL",    "\"${logSinkUrl}\""
         buildConfigField "String", "LOG_SINK_STREAM", "\"${logSinkStream}\""
         buildConfigField "String", "DIAG_REPORT_URL", "\"${diagReportUrl}\""
