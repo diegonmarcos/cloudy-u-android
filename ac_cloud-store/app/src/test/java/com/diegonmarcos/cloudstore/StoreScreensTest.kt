@@ -38,6 +38,7 @@ import com.diegonmarcos.superapp.appstore.StoreCloudFragment
 import com.diegonmarcos.superapp.appstore.StorePages
 import com.diegonmarcos.superapp.appstore.StorePhoneFragment
 import com.diegonmarcos.superapp.appstore.BuildConfig as StoreBuild
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import com.diegonmarcos.superapp.fleetdata.DeviceAccess
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
@@ -103,6 +104,7 @@ class StoreScreensTest(private val section: String, private val shot: String) {
     @Before fun seed() {
         val ctx: Context = ApplicationProvider.getApplicationContext()
         StorePages.hostDrawsStrip = true
+        registerStoreNotifications()   // as App.onCreate: the Store's page is the default row's Notifications
         // Fleet apps installed on the "phone" with a few requested permissions: Access > Android Perms and Identity > Direct access read them.
         val fleet = Fleet.parse(StoreBuild.CONSTELLATION_FLEET_B64).filter { it.pkg != ctx.packageName }.take(6)
         for (a in fleet) shadowOf(ctx.packageManager).installPackage(PackageInfo().apply {
@@ -146,7 +148,7 @@ class StoreScreensTest(private val section: String, private val shot: String) {
             "access/identity" -> FleetIdentityPage(registry, live)
             "access/identity-direct" -> DirectAccessPage(model)
             "access/android" -> AccessPage(page)
-            "settings/sources", "settings/adb", "settings/ai", "settings/notifications", "settings/torrent", "settings/about" -> ConfigsPage(page)
+            "settings/data", "settings/phone", "settings/torrent", "settings/notifications", "settings/about" -> ConfigsPage(page)
             else -> error("no page for $section/$page")
         }
     }
@@ -165,7 +167,9 @@ class StoreScreensTest(private val section: String, private val shot: String) {
                             selectedId = section, onSelect = {},
                         ) {
                             Column(Modifier.fillMaxSize()) {
-                                if (sec.pages.size > 1) NavBarTopSecondRow(sec.pages, stripPage, onSelect = {}, underTopChrome = false)
+                                // #2271 as MainActivity draws it: Settings ends with the fleet's default row
+                                val pages = if (section == MainActivity.TAB_SETTINGS) FleetConfigsExtensions.withTail(sec.pages) else sec.pages
+                                if (pages.size > 1) NavBarTopSecondRow(pages, stripPage, onSelect = {}, underTopChrome = false)
                                 Box(Modifier.weight(1f).fillMaxWidth()) { PageFor() }
                             }
                         }
@@ -272,7 +276,7 @@ class StoreScreensTest(private val section: String, private val shot: String) {
         /** Pages that must render (the rest are best-effort until the first CI run shows which of them can). */
         private val MUST = setOf(
             "access/identity", "access/identity-bottom", "settings/notifications",
-            "settings/sources", "settings/about", "access/ipc",
+            "settings/data", "settings/phone", "settings/about", "access/ipc",
             "access/mcp", "access/apis", "access/apis-open", "access/ipc-open", "access/identity-direct", "access/android",
         )
         /** Shots of one page in another state: the strip shows the page they belong to. */
@@ -284,7 +288,7 @@ class StoreScreensTest(private val section: String, private val shot: String) {
             "cloud/cloud", "phone/installed", "phone/declared", "search/search-cloudy", "search/search-android", "search/search-games", "search/search-torrent", "torrent/torrent",
             "access/mcp", "access/apis", "access/apis-open", "access/ipc", "access/ipc-open", "access/ipc-registry",
             "access/identity", "access/identity-direct", "access/identity-bottom", "access/android",
-            "settings/sources", "settings/adb", "settings/ai", "settings/notifications", "settings/torrent", "settings/about",
+            "settings/data", "settings/phone", "settings/torrent", "settings/notifications", "settings/about",
         ).map { it.split('/').toTypedArray<Any>() }
     }
 }
