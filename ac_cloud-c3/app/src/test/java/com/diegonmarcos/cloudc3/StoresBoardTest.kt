@@ -149,6 +149,19 @@ class StoresBoardTest {
         assertEquals(2, b.rows.count { it.id.startsWith("gha:") })
     }
 
+    @Test
+    fun `a red push run on a commit main has moved past is not a failure`() {
+        fun run(id: Long, sha: String, event: String = "push", conclusion: String = "failure") =
+            StoresBoard.GhRun(id, id, "Verify", "t", "completed", conclusion, event, sha, "", id, id, "v.yml", "main")
+        val old = run(1, "aaa"); val newer = run(2, "bbb", conclusion = "success"); val head = StoresBoard.headSha(listOf(newer, old))
+        assertEquals("bbb", head)
+        assertEquals("idle", StoresBoard.currentState(old, head))
+        assertEquals("superseded", StoresBoard.toFeedRun(old, head).conclusion)
+        assertEquals("red on head stays red", "failed", StoresBoard.currentState(run(3, "bbb"), head))
+        assertEquals("a scheduled failure stays red", "failed", StoresBoard.currentState(run(4, "aaa", "schedule"), head))
+        assertEquals("unknown head hides nothing", "failed", StoresBoard.currentState(old, ""))
+    }
+
     // ── cache first ─────────────────────────────────────────────────────────
 
     @Test

@@ -25,6 +25,9 @@ name: "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Re
 # which builds libs:net's libwg-go.so).
 
 on:
+  # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
+  repository_dispatch:
+    types: [fleet-refresh-ac_c3-watchdog]
   workflow_dispatch:
     inputs:
       variant:

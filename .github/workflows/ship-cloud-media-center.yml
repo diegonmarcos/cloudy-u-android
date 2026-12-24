@@ -15,6 +15,9 @@ name: "Ship → cloud-media-center APK (build + push to GHCR via ORAS + attach t
 # name is written in this file.
 
 on:
+  # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
+  repository_dispatch:
+    types: [fleet-refresh-ac_cloud-media-center]
   workflow_dispatch:
     inputs:
       variant:

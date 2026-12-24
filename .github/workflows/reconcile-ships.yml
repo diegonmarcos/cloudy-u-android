@@ -1,0 +1,55 @@
+name: "Ship reconcile (#2304: only the apps whose published APK misses a change; #2307: one re-run of a stale red verify)"
+
+# A shared-lib push starts many ships; a cancelled or lost one used to go unnoticed. After the lib ship finishes, and every
+# three hours for stragglers, this compares each app's published build commit with the commits touching its inputs and
+# dispatches only the stale apps (at most 6 a pass). Logic and tests: cloud-android-ship-reconcile.py, ship-reconcile.test.sh.
+# Same repository only, so GITHUB_TOKEN is enough (repository_dispatch and workflow_dispatch are its two allowed triggers).
+
+on:
+  workflow_run:
+    workflows: ["Ship → Cloud Libs APKs (one APK per library module + push to GHCR via ORAS + attach to GH Release)"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the plan; dispatch nothing"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # POST /repos/{repo}/dispatches
+  actions: write    # read runs, workflow_dispatch of verify
+
+concurrency:
+  group: reconcile-ships
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main (full history, the published builds are old commits)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The staleness and re-run rules still fail on each way they break
+        run: bash 1_cicd/src/scripts/test/ship-reconcile.test.sh
+      - name: Ship the stale apps
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 1_cicd/src/scripts/cloud-android-ship-reconcile.py apps ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: One re-run of a verify left red on an older commit
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 1_cicd/src/scripts/cloud-android-ship-reconcile.py verify ${{ inputs.dry_run && '--dry-run' || '' }}

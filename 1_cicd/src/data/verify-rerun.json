@@ -1,0 +1,6 @@
+{
+  "_doc": "#2307: the verify workflows cloud-android-ship-reconcile.py may re-run ONCE (per red streak) on head when their newest run is red on an older commit. Owner-approved narrow exception to the 2026-11-04 cost rule. Each entry must have workflow_dispatch.",
+  "workflows": [
+    "c3-webserver-adb-owner-verify.yml"
+  ]
+}

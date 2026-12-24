@@ -24,6 +24,9 @@ name: "Ship → Cloud SuperApp APK (build + push to GHCR via ORAS + attach to GH
 #   - workflow_dispatch                            → manual, same as main push
 
 on:
+  # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
+  repository_dispatch:
+    types: [fleet-refresh-aa_cloud-superapp]
   workflow_dispatch:
     inputs:
       variant:

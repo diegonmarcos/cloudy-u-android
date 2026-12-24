@@ -676,8 +676,10 @@ for (wf, name, text, lines, start, end, final, app, n_entries) in pending:
         except ValueError:
             pass
         on = next((i for i, l in enumerate(out) if l == "on:"), None)
-        if not any(refresh_input(root, d) for d in deferred):
-            pass   # nothing the refresh would ever ship it for
+        # #2304: reconcile-ships.yml dispatches any app its gate judges, so those get the trigger too
+        gated = re.search(r'publish-gate\.sh check "?\$\{?WORK_DIR', "\n".join(out))
+        if not gated and not any(refresh_input(root, d) for d in deferred):
+            pass   # nothing the refresh or the reconcile would ever ship it for
         elif on is None:
             bad.append(f"{name}: no top-level `on:` to inject the refresh trigger under")
         else:

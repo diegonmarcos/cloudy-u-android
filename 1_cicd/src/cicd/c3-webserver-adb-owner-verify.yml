@@ -23,8 +23,10 @@ on:
       - "aa_cloud-superapp/settings.gradle"
       - "aa_cloud-superapp/build.json"
       - "aa_cloud-superapp/app/build.gradle"
-      - "aa_cloud-superapp/app/src/owner/**"
-      - "aa_cloud-superapp/app/src/client/**"
+      # #2307: the unit suites and tree guards this runs, and the SuperApp sources they cover
+      - "aa_cloud-superapp/app/src/**"
+      - "aa_cloud-superapp/test/**"
+      - "ac_cloud-c3-webserver/test/**"
       - "ab_cloud-libs-shared/libs/shell-client/**"
       - "ab_cloud-libs-shared/libs/shell-broker/**"
       - "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/**"

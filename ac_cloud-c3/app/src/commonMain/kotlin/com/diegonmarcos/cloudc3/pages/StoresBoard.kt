@@ -166,7 +166,7 @@ object StoresBoard {
     /** One GitHub Actions run (GET /repos/:o/:r/actions/runs). */
     data class GhRun(
         val id: Long, val number: Long, val name: String, val title: String, val status: String, val conclusion: String, val event: String, val sha: String,
-        val url: String, val startS: Long?, val updatedS: Long?, val file: String,
+        val url: String, val startS: Long?, val updatedS: Long?, val file: String, val branch: String = "",
     )
 
     fun parseGhRuns(body: String?): List<GhRun>? {
@@ -174,7 +174,7 @@ object StoresBoard {
         return list.map { r ->
             val start = iso(r.s("run_started_at")) ?: iso(r.s("created_at"))
             GhRun(r.l("id") ?: 0, r.l("run_number") ?: 0, r.s("name"), r.s("display_title"), r.s("status"), r.s("conclusion"), r.s("event"), r.s("head_sha"), r.s("html_url"),
-                start, iso(r.s("updated_at")), r.s("path").substringAfterLast('/'))
+                start, iso(r.s("updated_at")), r.s("path").substringAfterLast('/'), r.s("head_branch"))
         }
     }
 
@@ -186,6 +186,16 @@ object StoresBoard {
         r.conclusion in setOf("failure", "timed_out", "startup_failure", "cancelled", "action_required", "stale") -> "failed"
         else -> "idle"
     }
+
+    /** #2307 the head of main as the run list shows it: the commit of the newest push run (run ids only grow, a re-run keeps its id). */
+    fun headSha(runs: List<GhRun>): String =
+        runs.filter { it.event == "push" && it.branch in setOf("", "main") }.maxByOrNull { it.id }?.sha.orEmpty()
+
+    /** #2307 a red push run on a commit main has since moved past. A scheduled or dispatched failure is never superseded. */
+    fun superseded(r: GhRun, head: String): Boolean = r.event == "push" && head.isNotBlank() && r.sha != head && runState(r) == "failed"
+
+    /** What a workflow's status chip says: the newest run's state, a superseded red being no failure. */
+    fun currentState(r: GhRun, head: String): String = if (superseded(r, head)) "idle" else runState(r)
 
     /** The run's duration: updated - started for a finished run, now - started while it runs. */
     fun runDurationS(r: GhRun, nowS: Long): Long? {
@@ -231,7 +241,7 @@ object StoresBoard {
         else -> HomeLive.Live.Failed(r.error ?: "not read")
     }
 
-    fun toFeedRun(r: GhRun) = GitHubFeed.Run(r.name, r.title, r.status, r.conclusion, r.url, (r.startS ?: r.updatedS ?: 0L) * 1000, r.file)
+    fun toFeedRun(r: GhRun, head: String = "") = GitHubFeed.Run(r.name, r.title, r.status, if (superseded(r, head)) "superseded" else r.conclusion, r.url, (r.startS ?: r.updatedS ?: 0L) * 1000, r.file)
 
     /** The Releases of a repo as the pipeline fold reads them (tag, assets, published). */
     fun toFeedRelease(r: Rel) = GitHubFeed.Release(r.tag, r.assets.map { GitHubFeed.Release.Asset(it.name, it.size, (it.updatedS ?: 0L) * 1000) }, (r.publishedS ?: 0L) * 1000, r.url)
@@ -244,11 +254,13 @@ object StoresBoard {
             val rd = reads[ghRuns(repo)]
             val runs = parseGhRuns(rd?.body).orEmpty().sortedByDescending { it.startS ?: 0L }
             val byWf = runs.groupBy { it.file.ifBlank { it.name } }
+            val main = headSha(runs)
             for ((file, rs) in byWf) {
                 val head = rs.first()
-                val st = runState(head)
+                val st = currentState(head, main)
+                val word = if (superseded(head, main)) "superseded ${head.conclusion}" else st
                 rows += Row(
-                    "gha:$repo:$file", repo, st, stateTone(st), head.name.ifBlank { file }, "${st}  ${head.title.take(70)}", agoS(nowS, head.startS), head.startS ?: 0L,
+                    "gha:$repo:$file", repo, st, stateTone(st), head.name.ifBlank { file }, "$word  ${head.title.take(70)}", agoS(nowS, head.startS), head.startS ?: 0L,
                     listOf(
                         Fact("Source", "GitHub workflow run"), Fact("Repo", repo), Fact("Workflow file", file), Fact("State", "$st (${head.status} ${head.conclusion})".trim()),
                         Fact("Last run", "#${head.number}  ${dateTime(head.startS)}"), Fact("Duration", ShipProgress.duration(runDurationS(head, nowS))), Fact("Event", head.event),
@@ -291,7 +303,7 @@ object StoresBoard {
         }
         // pipeline lanes and the flow map (moved from the deleted Home page)
         val reading = OrchFlow.fold(i.decl, OrchFlow.Inputs(
-            runs = i.repos.associateWith { r -> live(reads[ghRuns(r)]).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Ok(parseGhRuns(l.value).orEmpty().map { toFeedRun(it) }) else l as HomeLive.Live<List<GitHubFeed.Run>> } },
+            runs = i.repos.associateWith { r -> live(reads[ghRuns(r)]).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Ok(parseGhRuns(l.value).orEmpty().let { rs -> rs.map { toFeedRun(it, headSha(rs)) } }) else l as HomeLive.Live<List<GitHubFeed.Run>> } },
             releases = i.repos.associateWith { r -> live(reads[releases(r)]).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Ok(parseReleases(r, l.value).orEmpty().map { toFeedRelease(it) }) else l as HomeLive.Live<List<GitHubFeed.Release>> } },
             dagu = if (dagu != null) HomeLive.Live.Ok(dagu.runs.map { com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.Run(it.name, it.status, it.startedMs, it.finishedMs) }) else live(dRead).let { l -> if (l is HomeLive.Live.Ok) HomeLive.Live.Failed("unreadable Dagu answer") else l as HomeLive.Live<List<com.diegonmarcos.cloudc3.cloud.DaguRunsFeed.Run>> },
             deploys = live(reads[DEPLOYS]).let { l -> if (l is HomeLive.Live.Ok) (OrchFlow.parseDeploys(l.value)?.let { HomeLive.Live.Ok(it) } ?: HomeLive.Live.Failed("unreadable deploy history")) else l as HomeLive.Live<List<OrchFlow.Deploy>> },
@@ -347,15 +359,18 @@ object StoresBoard {
         for (repo in i.repos) {
             val declRead = reads[ghWorkflows(repo)]
             val declared = parseDeclaredActions(declRead?.body)
-            val byFile = parseGhRuns(reads[ghRuns(repo)]?.body).orEmpty().sortedByDescending { it.startS ?: 0L }.groupBy { it.file }
+            val runs = parseGhRuns(reads[ghRuns(repo)]?.body).orEmpty().sortedByDescending { it.startS ?: 0L }
+            val byFile = runs.groupBy { it.file }
+            val main = headSha(runs)
             val items = declared ?: byFile.keys.map { DeclaredAction(it, it, "active") }
             for (d in items) {
                 val head = byFile[d.file]?.firstOrNull()
                 val active = d.state == "active"
-                val st = if (!active || head == null) "idle" else runState(head)
+                val st = if (!active || head == null) "idle" else currentState(head, main)
                 val reason = when {
                     !active -> "disabled (${d.state})"
                     head == null -> "declared, never run"
+                    superseded(head, main) -> "superseded ${head.conclusion}  ${head.title.take(60)}"
                     else -> "${head.conclusion.ifBlank { head.status }}  ${head.title.take(60)}"
                 }
                 val placed = tax.workflow(repo, d.file)
