@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.widget.Toast
@@ -123,9 +122,9 @@ private fun ToolCard(tool: FleetRemoteTools.Tool, ctx: Context, c: ThemeColors, 
                     }
                 }
             }
-            tool.opens.forEach { (label, intent) ->
+            tool.opens.forEach { (label, open) ->
                 RemoteButton(label, c, FleetRemoteTags.tool(tool.id) + "_open_" + label) {
-                    val opened = runCatching { ctx.startActivity(intent(ctx)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+                    val opened = runCatching { open(ctx) }.getOrDefault(false)
                     if (!opened) Toast.makeText(ctx, "$label could not be opened", Toast.LENGTH_SHORT).show()
                 }
             }

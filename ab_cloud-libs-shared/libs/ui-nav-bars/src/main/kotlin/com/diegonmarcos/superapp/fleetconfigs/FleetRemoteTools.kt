@@ -4,11 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import com.diegonmarcos.superapp.devtools.AppDebugServer
-import com.diegonmarcos.superapp.devtools.FleetIpcWire
-import com.diegonmarcos.superapp.devtools.FleetToken
-import com.diegonmarcos.superapp.screen.ScreenApi
-import com.diegonmarcos.superapp.screen.UiTree
+import com.diegonmarcos.superapp.perms.Perms
+import com.diegonmarcos.superapp.perms.PermsSettings
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,8 +42,8 @@ public object FleetRemoteTools {
         public val id: String, public val title: String, public val state: (Context) -> State,
         public val setOn: ((Context, Boolean) -> Unit)? = null,
         public val tests: List<Pair<String, (Context) -> Answer>> = emptyList(),
-        /** (button label, intent) pairs that open where the rest is set. */
-        public val opens: List<Pair<String, (Context) -> android.content.Intent?>> = emptyList(),
+        /** (button label, open) pairs that open where the rest is set; false = it could not be opened. */
+        public val opens: List<Pair<String, (Context) -> Boolean>> = emptyList(),
     )
 
     private val extra = java.util.concurrent.CopyOnWriteArrayList<Tool>()
@@ -77,37 +74,52 @@ public object FleetRemoteTools {
 
     private fun version(ctx: Context, pkg: String): String? = runCatching { ctx.packageManager.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull()
 
-    private fun launch(pkg: String): (Context) -> android.content.Intent? = { it.packageManager.getLaunchIntentForPackage(pkg) }
+    private fun launch(pkg: String): (Context) -> Boolean = { ctx ->
+        val i = ctx.packageManager.getLaunchIntentForPackage(pkg)
+        i != null && runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    }
 
-    // ── #2300 this app's own window ──
-    private fun own(ctx: Context, method: String, args: Map<String, String> = emptyMap()): Answer {
-        val r = ScreenApi.run(ctx, method, args, "remote-control-test")
-        if (!r.ok) return Answer(r.error)
-        val o = JSONObject(r.json)
+    /** The status line of one unauthenticated ping of a loopback listener (401 = it answers and asks for the token), or null. */
+    private fun ping(port: Int, pkg: String): String? = runCatching {
+        java.net.Socket().use { s ->
+            s.connect(java.net.InetSocketAddress("127.0.0.1", port), 400)
+            s.soTimeout = 2000
+            s.getOutputStream().write("GET /app/$pkg/api/system/ping HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n".toByteArray())
+            s.getInputStream().bufferedReader().readLine()?.substringAfter(' ', "")?.ifEmpty { null }
+        }
+    }.getOrNull()
+
+    // ── #2300 this app's own window, through its own `<package>.screen` door (libs:devtools, in every app) ──
+    private fun own(ctx: Context, method: String, arg: JSONObject = JSONObject()): Answer {
+        val (o, why) = ask(ctx, "${ctx.packageName}.screen", method, arg.put("_caller", "remote-control-test").toString())
+        if (o == null) return Answer(why)
         return when {
             o.has("data") -> Answer("${o.optInt("image_width")}x${o.optInt("image_height")} ${o.optString("mime")} of ${o.optInt("width")}x${o.optInt("height")} px", o.getString("data"))
-            o.has("windows") -> Answer("${Regex("\"ref\":").findAll(r.json).count()} nodes, ${o.optString("kind")}\n${r.json.take(600)}")
+            o.has("windows") -> o.toString().let { Answer("${Regex("\"ref\":").findAll(it).count()} nodes, ${o.optString("kind")}\n${it.take(600)}") }
             else -> Answer("done: ${o.optString("action")} on ${o.optString("ref")}")
         }
     }
 
+    private fun strings(a: org.json.JSONArray?): List<String> = a?.let { (0 until it.length()).map { i -> it.getString(i) } }.orEmpty()
+
     private val self = Tool(
         SELF, "Self-capture, screen description, self-actions",
         state = { ctx ->
-            val on = ScreenApi.enabled(ctx)
-            val served = AppDebugServer.isRunning()
-            val audit = ScreenApi.auditTail(ctx, 20)
+            val (o, why) = ask(ctx, "${ctx.packageName}.screen", "status")
+            val on = o?.optBoolean("enabled")
+            val served = o?.optBoolean("served") == true
+            val audit = strings(o?.optJSONArray("audit"))
             State(
-                on && served, if (!on) "OFF (switched off here)" else if (!served) "OFF (this app's Debug API is off)" else "ON",
+                on == true && served, if (on == null) why else if (!on) "OFF (switched off here)" else if (!served) "OFF (this app's Debug API is off)" else "ON",
                 listOf("needs" to "nothing: no adb, no Accessibility", "scope" to "this app's own windows, while on screen", "secure screens" to "not photographed; texts redacted"),
                 on, audit.firstOrNull()?.let { atOf(it) } ?: 0L, audit,
             )
         },
-        setOn = { ctx, on -> ScreenApi.setEnabled(ctx, on) },
+        setOn = { ctx, on -> ask(ctx, "${ctx.packageName}.screen", "set_enabled", JSONObject().put("enabled", on).toString()) },
         tests = listOf<Pair<String, (Context) -> Answer>>(
             "Screenshot" to { own(it, "screenshot") },
             "Describe screen" to { own(it, "ui_tree") },
-            "Scroll" to { own(it, "action", mapOf("action" to UiTree.SCROLL)) },
+            "Scroll" to { own(it, "action", JSONObject().put("action", "scroll")) },
         ),
     )
 
@@ -117,7 +129,7 @@ public object FleetRemoteTools {
         state = { ctx ->
             val v = version(ctx, BROWSER)
             val (p, why) = if (v == null) null to "Cloud Browser is not installed" else ask(ctx, "$BROWSER.opendive", "allowed")
-            val audit = p?.optJSONArray("audit")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            val audit = strings(p?.optJSONArray("audit"))
             val on = p?.takeIf { it.has("allowed") }?.optBoolean("allowed")
             State(
                 on == true, if (on == true) "ON" else if (on == false) "OFF" else why.ifEmpty { "update Cloud Browser" },
@@ -142,7 +154,7 @@ public object FleetRemoteTools {
             val v = version(ctx, WEBSERVER)
             val (p, why) = if (v == null) null to "Cloud C3 Webserver is not installed" else ask(ctx, "$WEBSERVER.remotetools", "status")
             val on = p?.optBoolean("allowed")
-            val audit = p?.optJSONArray("audit")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            val audit = strings(p?.optJSONArray("audit"))
             State(
                 enabled && on == true,
                 if (!enabled) "DISABLED in Android settings" else if (p == null) "enabled; $why" else if (on != true) "OFF in Cloud C3 Webserver" else "ON",
@@ -159,7 +171,8 @@ public object FleetRemoteTools {
             if (p == null) Answer(why) else Answer("${p.optInt("image_width")}x${p.optInt("image_height")} of the whole screen", p.optString("data").ifEmpty { null })
         }),
         opens = listOf(
-            "Accessibility settings" to { _: Context -> android.content.Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+            // #1274 libs:perms owns every permission settings page
+            "Accessibility settings" to { ctx: Context -> Perms.catalogue(ctx).byId("accessibility")?.let { PermsSettings.open(ctx, it) } == true },
             "Cloud C3 Webserver" to launch(WEBSERVER),
         ),
     )
@@ -188,12 +201,12 @@ public object FleetRemoteTools {
         state = { ctx ->
             val v = version(ctx, WEBSERVER)
             val (door, why) = if (v == null) null to "not installed" else ask(ctx, "$WEBSERVER.remotetools", "status")
-            val gateway = FleetIpcWire.httpGet(38080, "/app/${ctx.packageName}/api/system/ping", FleetToken.get(ctx), 2000)
+            val gateway = ping(38080, ctx.packageName)
             State(
                 door != null, if (door != null) "Cloud C3 Webserver answers" else "Cloud C3 Webserver: $why",
                 listOf(
                     "mesh tools" to "peers.app_screenshot, peers.app_ui_tree, peers.app_action (Cloud C3 Webserver ${v ?: "not installed"}; its mesh listener is not probed from here)",
-                    "SuperApp gateway :38080" to if (gateway == null) "not answering (not needed by the mesh tools)" else "answers ${gateway.status}",
+                    "SuperApp gateway :38080" to if (gateway == null) "not answering (not needed by the mesh tools)" else "answers $gateway",
                 ),
             )
         },

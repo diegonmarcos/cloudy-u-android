@@ -37,6 +37,13 @@ class ScreenProvider : ContentProvider() {
         val ctx = context ?: return null
         val granted = Binder.getCallingUid() == Process.myUid() ||
             ctx.checkPermission(LogExportContract.PERMISSION, Binder.getCallingPid(), Binder.getCallingUid()) == PackageManager.PERMISSION_GRANTED
+        // #2301 the app's own Remote Control page (no lib compiles against devtools for it): its switch and audit, own uid only
+        if (Binder.getCallingUid() == Process.myUid() && (method == STATUS || method == SET_ENABLED)) {
+            if (method == SET_ENABLED) ScreenApi.setEnabled(ctx, args(arg, emptyMap())["enabled"] != "false")
+            val o = JSONObject().put("enabled", ScreenApi.enabled(ctx)).put("served", AppDebugServer.isRunning())
+                .put("audit", org.json.JSONArray(ScreenApi.auditTail(ctx, 20)))
+            return reply(true, o.toString(), "")
+        }
         ScreenGate.refusal(granted, AppDebugServer.isRunning(), method)?.let { return reply(false, "", it) }
         val a = args(arg, emptyMap())
         val caller = listOfNotNull(a["_caller"], callingPackage).joinToString(":").ifEmpty { "uid-${Binder.getCallingUid()}" }
@@ -48,6 +55,11 @@ class ScreenProvider : ContentProvider() {
     private fun args(body: String?, query: Map<String, String>): Map<String, String> {
         val o = runCatching { JSONObject(body.orEmpty()) }.getOrNull() ?: return query
         return query + o.keys().asSequence().associateWith { o.get(it).toString() }
+    }
+
+    private companion object {
+        const val STATUS = "status"
+        const val SET_ENABLED = "set_enabled"
     }
 
     private fun reply(ok: Boolean, payload: String, error: String) = Bundle().apply {

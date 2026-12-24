@@ -7639,7 +7639,7 @@
             "_doc": "#2301 Remote Control, beside X-Ray App: libs:ui-nav-bars FleetRemotePage (remote screenshot, screen description and self-actions, OpenDive, accessibility, shell path, routes, gating, audit), the page every app's Configs strip has.",
             "id": "remote-control",
             "label": "Remote Control",
-            "icon": "ic_devices",
+            "icon": "ic_qs_cast",
             "hidden_on": ["setup"],
             "group": "Configs",
             "subgroup": ""
