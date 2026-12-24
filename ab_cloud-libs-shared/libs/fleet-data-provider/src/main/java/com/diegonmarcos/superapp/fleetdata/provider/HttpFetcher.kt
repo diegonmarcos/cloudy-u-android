@@ -11,6 +11,9 @@ class HttpFetcher(private val maxBytes: Int = 32 * 1024 * 1024) : Fetcher {
         try {
             c.connectTimeout = 15_000; c.readTimeout = 30_000
             c.setRequestProperty("Accept", "application/json")
+            // #2306 every request goes to the network: no on-device HTTP cache, and intermediaries are told to revalidate
+            c.useCaches = false
+            c.setRequestProperty("Cache-Control", "no-cache")
             if (etag != null) c.setRequestProperty("If-None-Match", etag)
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             val code = c.responseCode

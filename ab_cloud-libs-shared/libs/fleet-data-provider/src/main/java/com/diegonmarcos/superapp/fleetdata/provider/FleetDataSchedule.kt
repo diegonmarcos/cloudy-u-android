@@ -42,7 +42,7 @@ object FleetDataSchedule {
             val req = OneTimeWorkRequestBuilder<FleetDataWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.valueOf(BackgroundNet.workNetworkType(JOB_SYNC_NOW, userInitiated = true))).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                .setInputData(Data.Builder().putString("authority", authority).build())
+                .setInputData(Data.Builder().putString("authority", authority).putBoolean("force", true).build())
                 .build()
             WorkManager.getInstance(ctx.applicationContext).enqueueUniqueWork(name(authority) + "-now", ExistingWorkPolicy.REPLACE, req)
         }
@@ -52,7 +52,7 @@ object FleetDataSchedule {
 class FleetDataWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val authority = inputData.getString("authority") ?: return Result.failure()
-        val r = FleetDataEndpoint.of(applicationContext, authority).runSync() ?: return Result.success()
+        val r = FleetDataEndpoint.of(applicationContext, authority).runSync(inputData.getBoolean("force", false)) ?: return Result.success()
         // Every request failed and nothing changed: the network was the problem, retry (WorkManager's backoff, 30 s floor).
         val allFailed = !r.throttled && r.updated.isEmpty() && r.notModified.isEmpty() && r.failed.isNotEmpty()
         return if (allFailed && runAttemptCount < BackgroundNet.maxAttempts(FleetDataSchedule.JOB_SYNC)) Result.retry() else Result.success()   // #2039 declared cap (5)

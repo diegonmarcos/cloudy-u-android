@@ -39,9 +39,9 @@ class FleetDataEndpoint private constructor(private val app: Context, val author
         runCatching { app.contentResolver.notifyChange(Uri.parse("content://$authority/$path"), null) }
     }
 
-    /** Runs one sync (the worker, "Sync now"); writes the status the Data page shows. */
-    fun runSync(): FleetDataSync.Report? {
-        val r = sync?.run() ?: return null
+    /** Runs one sync (the worker, "Sync now"); writes the status the Data page shows. [force] = the user asked. */
+    fun runSync(force: Boolean = false): FleetDataSync.Report? {
+        val r = sync?.run(force) ?: return null
         if (!r.throttled) writeStatus(r)
         return r
     }
@@ -65,13 +65,17 @@ class FleetDataEndpoint private constructor(private val app: Context, val author
             (o["failed"] as JsonObject).mapValues { (_, v) -> (v as JsonPrimitive).content }, (o["source"] as? JsonPrimitive)?.contentOrNull.orEmpty())
     }.getOrNull()
 
+    /** #2306 the manifest version, last confirmed sync and last error: the `status` route and the Data page. */
+    fun state(): FleetDataSync.State = FleetDataSync.state(store, status()?.failed.orEmpty())
+
     /** openFile: read-only, by callingPackage; a body kept encrypted is streamed through a pipe, a plain file by descriptor. */
     fun openFile(uri: Uri, mode: String, callingPackage: String?): ParcelFileDescriptor {
         if (mode != "r") throw SecurityException("read-only")
         val caller = callingPackage ?: if (Binder.getCallingUid() == Process.myUid()) app.packageName else null
         FleetDataSchedule.ensure(app, authority)
-        // #2264 "Sync" on a client's page: the permission-holding caller asks for a run now (the sync's own 30 s floor still applies)
-        if (uri.getQueryParameter("refresh") != null) FleetDataSchedule.syncNow(app, authority)
+        // #2306 "Sync" on a client's page: the permission-holding caller's read fetches from the network BEFORE it is answered
+        if (uri.getQueryParameter("refresh") != null) runCatching { runSync(force = true) }
+        if (uri.pathSegments == listOf("status")) return pipe(state().json().toByteArray())
         val o = server.open(caller, uri.pathSegments)
         if (server.staleFor(o)) nudge()
         return when (o) {

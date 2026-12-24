@@ -61,4 +61,41 @@ class DataSourcesServedTest {
         assertFalse(held.staleFor(held.open("a.other", shared)))
         assertTrue(held.staleFor(held.open("a.other", listOf("shared", "not-listed"))))
     }
+
+    /** #2306 a warm store whose manifest is older than the dataset: Sync fetches the network again, and a failure is reported, not hidden. */
+    @Test fun `a warm stale cache is revalidated by a sync and a failure keeps the copy and names the reason`() {
+        var clock = 1_000L
+        var served: String? = """{"schemaVersion":1,"shared":{}}"""
+        var tag = "old"
+        val sent = mutableListOf<String?>()
+        val fetch = Fetcher { url, etag, _ ->
+            val body = served
+            when {
+                url.endsWith("manifest.json") -> { sent += etag; if (body == null) Reply(503, null, null) else if (etag == tag) Reply(304, null, tag) else Reply(200, body.toByteArray(), tag) }
+                else -> Reply(200, """{"schemaVersion":1,"owner":"o","apps":{}}""".toByteArray(), "d")
+            }
+        }
+        val store = FleetDataStore(tmp.newFolder())
+        val sync = FleetDataSync(store, PublicRepoSource(""), fetch, now = { clock })
+        sync.run()
+        val stale = FleetDataSync.state(store, emptyMap())
+        served = """{"schemaVersion":1,"shared":{"data-sources":{"tier":3,"consumers":["*"]}}}"""
+        tag = "new"
+        clock += 1_000
+        assertTrue("the worker's run is held by the retry floor", sync.run().throttled)
+        val report = sync.run(force = true)
+        assertEquals("the stored ETag is revalidated", "old", sent.last())
+        assertTrue("data-sources" in report.updated)
+        assertTrue(server(store).open("a.b", shared) is FleetDataServer.Outcome.Served)
+        val fresh = FleetDataSync.state(store, report.failed)
+        assertTrue(fresh.manifestVersion != stale.manifestVersion)
+        assertEquals(clock, fresh.syncedAt)
+        assertEquals("", fresh.error)
+        served = null
+        clock += 60_000
+        val down = FleetDataSync.state(store, sync.run(force = true).failed)
+        assertEquals("manifest: HTTP 503", down.error)
+        assertEquals("the last good copy stays", fresh.manifestVersion, down.manifestVersion)
+        assertEquals("a failed attempt is not a sync", fresh.syncedAt, down.syncedAt)
+    }
 }
