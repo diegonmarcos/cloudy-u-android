@@ -54,7 +54,7 @@ class ProjectsTopologyNavTest {
         val oldPages = before["projects"]!!.jsonObject["pages"]!!.jsonArray.map { it.jsonObject }
         assertEquals("#2219 Home and one row per area", listOf("Docs") + oldPages.filter { it["pages"] != null }.map { it["label"]!!.jsonPrimitive.content }, p.groups.map { it.label })
         val wantDocs = oldPages.filter { it["pages"] == null }.map { it["id"]!!.jsonPrimitive.content } + "prj-table" + oldPages.filter { it["pages"] != null }.flatMap { a -> a["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content } }
-        assertEquals("the Docs rows hold today's Projects pages: Home | Repos | Table, then each area's projects", wantDocs, p.groups.flatMap { g -> g.pages.map { it.id } })
+        assertEquals("the Docs rows hold today's Projects pages: Home | Repos | Table, then each area's projects", Unix2276.arrange(wantDocs), Unix2276.withoutAdded(p.groups.flatMap { g -> g.pages.map { it.id } }))
         val s = nav.section("containers")!!
         assertEquals(SecondRowMode.ManyRows, s.rows)
         assertEquals(listOf("Apps by Proj", "Apps by Host"), s.groups.map { it.label })
@@ -85,7 +85,7 @@ class ProjectsTopologyNavTest {
             val kids = o["pages"]?.jsonArray?.map { it.jsonObject }.orEmpty()
             if (what == "Projects" && rows.containsKey(id)) {
                 assertEquals("$what area $id label", o["label"]!!.jsonPrimitive.content, rows.getValue(id).label)
-                assertEquals("$what area $id projects", kids.map { it["id"]!!.jsonPrimitive.content }, rows.getValue(id).pages.map { it.id })
+                assertEquals("$what area $id projects", Unix2276.arrange(kids.map { it["id"]!!.jsonPrimitive.content }), Unix2276.withoutAdded(rows.getValue(id).pages.map { it.id }))
                 kids.forEach { walk(it, what) }
                 return
             }
@@ -93,7 +93,7 @@ class ProjectsTopologyNavTest {
             assertNotNull("$what page $id is gone", p)
             val svcDoc = what == "Projects" && o["label"]!!.jsonPrimitive.content == "Docs" && id.endsWith("_docs") && (id.startsWith("svc_") || id.contains("_svc_")) && have.containsKey(id.removeSuffix("_docs"))
             if (!svcDoc) {
-                assertEquals("$what $id label", o["label"]!!.jsonPrimitive.content, p!!.label)
+                assertEquals("$what $id label", Unix2276.label(id, o["label"]!!.jsonPrimitive.content), p!!.label)
                 assertEquals("$what $id icon", o["icon"]!!.jsonPrimitive.content, p.icon)
             }
             if (what == "Containers") assertEquals("$what $id children", kids.map { it["id"]!!.jsonPrimitive.content }, p!!.pages.map { it.id })

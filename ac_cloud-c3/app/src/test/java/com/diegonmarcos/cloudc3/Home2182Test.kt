@@ -94,7 +94,7 @@ class Home2182Test {
     fun `Docs Home has Cloud Me's Lnktree Projects Home groups, leaves and tile icons`() {
         val me = Json.parseToJsonElement(File(dir, "../ac_cloud-me/build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray.map { it.jsonObject }
         val lt = me.first { it["id"]!!.jsonPrimitive.content == "lnktree" }
-        val mine = lt["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content.startsWith("pj-") }
+        val mine = lt["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["id"]!!.jsonPrimitive.content.startsWith("pj-") }.map { AreaOverrides.apply(it) }
         val groups = ProjectsHome.groups(docs)
         assertEquals(mine.map { it["id"]!!.jsonPrimitive.content }, groups.map { "pj-" + it.id.removePrefix("prj-") })
         assertEquals(mine.map { it["label"]!!.jsonPrimitive.content }, groups.map { it.label })

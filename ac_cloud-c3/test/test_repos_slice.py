@@ -90,7 +90,12 @@ class Slice(unittest.TestCase):
             print("  SKIP  drift vs Cloud Me proj-repo-urls-1932.json (not reachable)")
             return
         me = json.load(open(f))
+        with open(os.path.join(HERE, "..", "build.json"), encoding="utf-8") as b:
+            own = {e["id"]: e["readme"]["repo"] for es in json.load(b)["ui"]["projects_nav"]["area_overrides"].values() if isinstance(es, list) for e in es if "readme" in e}
         for pid, items in CP["project_repos"].items():
+            if pid in own:   # #2276 a project Cloud C3 adds: Cloud Me has no URL for it, its first repo is its README's
+                self.assertEqual("https://github.com/diegonmarcos/" + items[0]["repo"], own[pid], pid)
+                continue
             it = items[0]
             want = "https://github.com/diegonmarcos/" + it["repo"] + ("/tree/main/" + it["path"] if it.get("path") and "lib-chronos" == it["repo"] else "")
             self.assertEqual(me.get(pid), want, pid)

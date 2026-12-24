@@ -51,6 +51,29 @@ def J(p):
         return json.load(f)
 
 
+# #2276 the Unix projects as the ticket renames, adds and orders them; applied to the frozen baseline, which is never regenerated
+UNIX_2276 = {"superapp": "\U0001F4F1 Cloudy-Android", "cloudy": "\u2601\uFE0F Cloudy-C3", "cloudme": "\U0001F64B Cloud Me"}
+ADDED_2276 = {"webapps", "linux"}
+ORDER_2276 = ["webapps", "superapp", "linux", "cloudy", "cloudme"]
+
+
+def declared_2276(fx):
+    """The baseline with the three Unix labels renamed and the area's projects in the new order."""
+    for name, pre in (("projects", "prj-unix-"), ("containers", "pj-unix-")):
+        for p in flat(fx[name]["pages"]):
+            key = p["id"][len(pre):] if p["id"].startswith(pre) else None
+            if key in UNIX_2276:
+                p["label"] = UNIX_2276[key] if name == "projects" else UNIX_2276[key].split(" ", 1)[1]
+    for p in fx["projects"]["pages"]:
+        if p["id"] == "prj-unix":
+            p["pages"].sort(key=lambda q: ORDER_2276.index(q["id"][len("prj-unix-"):]))
+    return fx
+
+
+def without_added(ids):
+    return [i for i in ids if not (i.split("-unix-")[-1] in ADDED_2276 and "-unix-" in i)]
+
+
 def sections(app):
     return {s["id"]: s for s in J(os.path.join(app, "build.json"))["ui"]["sections"]}
 
@@ -89,7 +112,7 @@ def check(app):
     bj = J(os.path.join(app, "build.json"))
     ui = bj["ui"]
     secs = sections(app)
-    fx = J(os.path.join(app, "test", "fixtures", "containers-projects-2171-before.json"))
+    fx = declared_2276(J(os.path.join(app, "test", "fixtures", "containers-projects-2171-before.json")))
     cp = J(os.path.join(app, "data", "container_projects.json"))
 
     # N1
@@ -115,7 +138,7 @@ def check(app):
     if [(g["id"], g["label"]) for g in all_groups] != want_rows:
         bad.append("N2 the Projects rows are %s, not Home and one per area %s" % ([(g["id"], g["label"]) for g in all_groups], want_rows))
     want_docs = [p["id"] for p in fx["projects"]["pages"] if not p.get("pages")] + ["prj-table"] + [q["id"] for p in fx["projects"]["pages"] if p.get("pages") for q in p["pages"]]
-    if [i for g in all_groups for i in g["pages"]] != want_docs:
+    if without_added([i for g in all_groups for i in g["pages"]]) != want_docs:
         bad.append("N2 the Projects rows hold %s, not today's pages %s (Home | Repos | Table, then the projects of each area)" % ([i for g in all_groups for i in g["pages"]], want_docs))
     groups = [{"id": "docs"}] + (cn.get("groups") or [])
     if [(g["id"], g.get("label")) for g in groups[1:]] != [("apps_proj", "Apps by Proj"), ("apps_host", "Apps by Host")]:
@@ -165,7 +188,7 @@ def check(app):
         for p in flat(fx["projects"]["pages"]):
             if p["id"] in areas:
                 g = rows.get(p["id"])
-                if g is None or g["label"] != p["label"] or g["pages"] != [c["id"] for c in p["pages"]]:
+                if g is None or g["label"] != p["label"] or without_added(g["pages"]) != [c["id"] for c in p["pages"]]:
                     bad.append("N3 the area page %s is not a row with the same label and projects" % p["id"])
                 continue
             q = have.get(moved(p["id"]))

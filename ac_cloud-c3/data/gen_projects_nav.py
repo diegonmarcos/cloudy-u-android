@@ -51,11 +51,23 @@ def source_pages(me_build, tpl):
     s = tpl["source"]
     sec = next(x for x in me_build["ui"]["sections"] if x["id"] == s["section"])
     if not s.get("group"):
-        return sec["pages"]
+        return [override(p, tpl) for p in sec["pages"]]
     by = {p["id"]: p for p in sec["pages"]}
     ids = next(g for g in sec.get("groups") or [] if g["id"] == s["group"])["pages"]
     frm = tpl["id_prefix"]["from"]
-    return [by[i] for i in ids if i.startswith(frm)]
+    return [override(by[i], tpl) for i in ids if i.startswith(frm)]
+
+
+def override(area, tpl):
+    """#2276 ui.projects_nav.area_overrides: an area's projects in the declared order, each entry overlaid on Cloud Me's page of that
+    id (or added), then every Cloud Me project the declaration does not list."""
+    decl = (tpl.get("area_overrides") or {}).get(area["id"])
+    if not decl:
+        return area
+    have = {p["id"]: p for p in area.get("pages") or []}
+    listed = [dict(have.get(e["id"], {}), **e) for e in decl]
+    ids = {e["id"] for e in decl}
+    return dict(area, pages=listed + [p for p in area.get("pages") or [] if p["id"] not in ids])
 
 
 def build(app=APP, me=None):
@@ -134,7 +146,7 @@ def build(app=APP, me=None):
             return n
         proj = p["id"]
         pf = os.path.join(me, tpl["source"]["page_files"], *path, p["id"] + ".json")
-        readme = {}
+        readme = p.get("readme") or {}
         if os.path.exists(pf):
             b = load(pf)[0]
             readme = {k: b[k] for k in ("url", "repo", "views", "link") if k in b}

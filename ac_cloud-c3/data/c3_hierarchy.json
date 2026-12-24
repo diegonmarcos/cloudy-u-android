@@ -443,8 +443,56 @@
      "label": "🐧 Unix",
      "children": [
       {
+       "id": "prj-unix-webapps",
+       "label": "🌐 Cloudy-WebApps",
+       "children": [
+        {
+         "id": "docs",
+         "label": "Docs",
+         "children": [
+          {
+           "id": "prj-unix-webapps_readme",
+           "label": "README",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "decl",
+           "label": "Declaration",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "topology",
+           "label": "Topology",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "table",
+           "label": "Table",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "services",
+           "label": "Services",
+           "children": [
+            {
+             "id": "none",
+             "label": "No service",
+             "api": [],
+             "mcp": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
        "id": "prj-unix-superapp",
-       "label": "📱 SuperApp",
+       "label": "📱 Cloudy-Android",
        "children": [
         {
          "id": "docs",
@@ -527,15 +575,15 @@
        ]
       },
       {
-       "id": "prj-unix-cloudme",
-       "label": "🙋 Cloud-me",
+       "id": "prj-unix-linux",
+       "label": "🐧 Cloudy-Linux",
        "children": [
         {
          "id": "docs",
          "label": "Docs",
          "children": [
           {
-           "id": "prj-unix-cloudme_readme",
+           "id": "prj-unix-linux_readme",
            "label": "README",
            "api": [],
            "mcp": []
@@ -563,44 +611,8 @@
            "label": "Services",
            "children": [
             {
-             "id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_docs",
-             "label": "cloud-me-api",
-             "api": [],
-             "mcp": []
-            }
-           ]
-          }
-         ]
-        },
-        {
-         "id": "apks",
-         "label": "APKs",
-         "children": [
-          {
-           "id": "link",
-           "label": "Open Stores > Releases",
-           "api": [],
-           "mcp": []
-          }
-         ]
-        },
-        {
-         "id": "svc_infra-api-cloud-me-api",
-         "label": "cloud-me-api",
-         "children": [
-          {
-           "id": "containers",
-           "label": "Containers",
-           "children": [
-            {
-             "id": "table",
-             "label": "Table",
-             "api": [],
-             "mcp": []
-            },
-            {
-             "id": "graphic",
-             "label": "Graphic",
+             "id": "none",
+             "label": "No service",
              "api": [],
              "mcp": []
             }
@@ -612,7 +624,7 @@
       },
       {
        "id": "prj-unix-cloudy",
-       "label": "☁️ Cloudy",
+       "label": "☁️ Cloudy-C3",
        "children": [
         {
          "id": "docs",
@@ -976,6 +988,90 @@
            "label": "Open the Obsv tab",
            "api": [],
            "mcp": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "prj-unix-cloudme",
+       "label": "🙋 Cloud Me",
+       "children": [
+        {
+         "id": "docs",
+         "label": "Docs",
+         "children": [
+          {
+           "id": "prj-unix-cloudme_readme",
+           "label": "README",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "decl",
+           "label": "Declaration",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "topology",
+           "label": "Topology",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "table",
+           "label": "Table",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "services",
+           "label": "Services",
+           "children": [
+            {
+             "id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_docs",
+             "label": "cloud-me-api",
+             "api": [],
+             "mcp": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "id": "apks",
+         "label": "APKs",
+         "children": [
+          {
+           "id": "link",
+           "label": "Open Stores > Releases",
+           "api": [],
+           "mcp": []
+          }
+         ]
+        },
+        {
+         "id": "svc_infra-api-cloud-me-api",
+         "label": "cloud-me-api",
+         "children": [
+          {
+           "id": "containers",
+           "label": "Containers",
+           "children": [
+            {
+             "id": "table",
+             "label": "Table",
+             "api": [],
+             "mcp": []
+            },
+            {
+             "id": "graphic",
+             "label": "Graphic",
+             "api": [],
+             "mcp": []
+            }
+           ]
           }
          ]
         }
@@ -2274,8 +2370,8 @@
      ]
     },
     {
-     "id": "pj-unix-superapp",
-     "label": "SuperApp",
+     "id": "pj-unix-webapps",
+     "label": "Cloudy-WebApps",
      "children": [
       {
        "id": "topology",
@@ -2290,8 +2386,24 @@
      ]
     },
     {
-     "id": "pj-unix-cloudme",
-     "label": "Cloud-me",
+     "id": "pj-unix-superapp",
+     "label": "Cloudy-Android",
+     "children": [
+      {
+       "id": "topology",
+       "label": "Topology",
+       "same_as": "containers/all/topology"
+      },
+      {
+       "id": "table",
+       "label": "Table",
+       "same_as": "containers/all/table"
+      }
+     ]
+    },
+    {
+     "id": "pj-unix-linux",
+     "label": "Cloudy-Linux",
      "children": [
       {
        "id": "topology",
@@ -2307,7 +2419,23 @@
     },
     {
      "id": "pj-unix-cloudy",
-     "label": "Cloudy",
+     "label": "Cloudy-C3",
+     "children": [
+      {
+       "id": "topology",
+       "label": "Topology",
+       "same_as": "containers/all/topology"
+      },
+      {
+       "id": "table",
+       "label": "Table",
+       "same_as": "containers/all/table"
+      }
+     ]
+    },
+    {
+     "id": "pj-unix-cloudme",
+     "label": "Cloud Me",
      "children": [
       {
        "id": "topology",
@@ -3708,20 +3836,26 @@
   "default_project": "pj-unix-cloudme",
   "projects": [
    {
-    "id": "pj-unix-superapp",
-    "label": "Unix_SuperApp",
+    "id": "pj-unix-webapps",
+    "label": "Unix_Cloudy-WebApps",
     "folder_prefix": [],
     "name_prefix": []
    },
    {
-    "id": "pj-unix-cloudme",
-    "label": "Unix_Cloud-me",
+    "id": "pj-unix-superapp",
+    "label": "Unix_Cloudy-Android",
+    "folder_prefix": [],
+    "name_prefix": []
+   },
+   {
+    "id": "pj-unix-linux",
+    "label": "Unix_Cloudy-Linux",
     "folder_prefix": [],
     "name_prefix": []
    },
    {
     "id": "pj-unix-cloudy",
-    "label": "Unix_Cloudy",
+    "label": "Unix_Cloudy-C3",
     "folder_prefix": [
      "infra-",
      "bc-",
@@ -3733,6 +3867,12 @@
      "user-vault_",
      "user-data_"
     ],
+    "name_prefix": []
+   },
+   {
+    "id": "pj-unix-cloudme",
+    "label": "Unix_Cloud Me",
+    "folder_prefix": [],
     "name_prefix": []
    },
    {

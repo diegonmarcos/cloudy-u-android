@@ -125,7 +125,7 @@ class Hierarchy2250Test {
             val (sec, id) = moved[key] ?: key
             val now = nav.section(sec)!!.allPages().firstOrNull { it.id == id } ?: error("$key is gone")
             assertEquals("$key icon", old.s("icon"), now.icon)
-            assertEquals("$key label", if (key in moved) "📋 Table" else old.s("label"), now.label)
+            assertEquals("$key label", if (key in moved) "📋 Table" else Unix2276.label(id, old.s("label")), now.label)
             if (sec == "projects" && key !in moved) {
                 assertEquals("$key kind", old.s("kind"), ProjectsNav.str(index[id], "kind"))
                 assertEquals("$key project", old.s("project"), ProjectsNav.str(index[id], "project"))
@@ -142,7 +142,7 @@ class Hierarchy2250Test {
             val now = nav.section(row.s("section"))!!.groups.firstOrNull { it.id == id } ?: error("row $id is gone")
             assertEquals("row $id label", if (row.s("section") == "projects" && id == "home") "Docs" else row.s("label"), now.label)
             val want = row.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
-            assertEquals("row $id pages", want, now.pages.map { it.id }.filter { it in want })
+            assertEquals("row $id pages", Unix2276.arrange(want), now.pages.map { it.id }.filter { it in want })
         }
         val parented = hierarchy.parentsOf("infra").flatMap { it.groups }
         assertEquals("every Infra row sits under one parent", nav.section("infra")!!.groups.map { it.id }, parented)

@@ -60,7 +60,7 @@ class ProjectsNavTest {
         val lt = me["sections"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "lnktree" }
         val byId = lt["pages"]!!.jsonArray.map { it.jsonObject }.associateBy { id(it) }
         val proj = lt["groups"]!!.jsonArray.map { it.jsonObject }.first { id(it) == "projects" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
-            .filter { it.startsWith("pj-") }.map { byId.getValue(it) }
+            .filter { it.startsWith("pj-") }.map { AreaOverrides.apply(byId.getValue(it)) }
         return rows(proj) { "prj-" + it.removePrefix("pj-") }
     }
 

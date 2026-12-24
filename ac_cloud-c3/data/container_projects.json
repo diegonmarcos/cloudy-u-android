@@ -3,24 +3,32 @@
  "default": "pj-unix-cloudme",
  "projects": [
   {
-   "id": "pj-unix-superapp",
-   "label": "Unix_SuperApp",
+   "id": "pj-unix-webapps",
+   "label": "Unix_Cloudy-WebApps",
    "category": "Unix",
    "code": "",
    "folder_prefix": [],
    "name_prefix": []
   },
   {
-   "id": "pj-unix-cloudme",
-   "label": "Unix_Cloud-me",
+   "id": "pj-unix-superapp",
+   "label": "Unix_Cloudy-Android",
    "category": "Unix",
-   "code": "1.2",
+   "code": "",
+   "folder_prefix": [],
+   "name_prefix": []
+  },
+  {
+   "id": "pj-unix-linux",
+   "label": "Unix_Cloudy-Linux",
+   "category": "Unix",
+   "code": "",
    "folder_prefix": [],
    "name_prefix": []
   },
   {
    "id": "pj-unix-cloudy",
-   "label": "Unix_Cloudy",
+   "label": "Unix_Cloudy-C3",
    "category": "Unix",
    "code": "1.1",
    "folder_prefix": [
@@ -36,6 +44,14 @@
    ],
    "name_prefix": [],
    "repo_group": "Repos"
+  },
+  {
+   "id": "pj-unix-cloudme",
+   "label": "Unix_Cloud Me",
+   "category": "Unix",
+   "code": "1.2",
+   "folder_prefix": [],
+   "name_prefix": []
   },
   {
    "id": "pj-cg-omniverse",
@@ -516,6 +532,22 @@
    {
     "repo": "cloudy-u-android",
     "path": "aa_cloud-superapp"
+   }
+  ],
+  "pj-unix-webapps": [
+   {
+    "repo": "cloudy-h-webapps-mob"
+   },
+   {
+    "repo": "cloudy-h-webapps-desk"
+   }
+  ],
+  "pj-unix-linux": [
+   {
+    "repo": "cloudy-u-linux"
+   },
+   {
+    "repo": "cloudy-u-desktop"
    }
   ],
   "pj-wiki-modernsc": [

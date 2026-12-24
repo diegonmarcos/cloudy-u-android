@@ -4,8 +4,22 @@
   "source": "git-repos-master 0_registry/projects-repos.json + front-html pages.json"
  },
  "projects": {
+  "pj-unix-webapps": {
+   "families": []
+  },
   "pj-unix-superapp": {
    "families": []
+  },
+  "pj-unix-linux": {
+   "families": []
+  },
+  "pj-unix-cloudy": {
+   "families": [
+    "Android",
+    "C3",
+    "Linux",
+    "WebApps"
+   ]
   },
   "pj-unix-cloudme": {
    "families": [
@@ -20,14 +34,6 @@
     "Tasks",
     "README",
     "Deployer"
-   ]
-  },
-  "pj-unix-cloudy": {
-   "families": [
-    "Android",
-    "C3",
-    "Linux",
-    "WebApps"
    ]
   },
   "pj-cg-omniverse": {
@@ -335,6 +341,11 @@
      "project": "pj-unix-cloudy",
      "path": "",
      "via": "code"
+    },
+    {
+     "project": "pj-unix-linux",
+     "path": "",
+     "via": "declared"
     }
    ]
   },
@@ -356,6 +367,11 @@
      "project": "pj-unix-cloudy",
      "path": "",
      "via": "code"
+    },
+    {
+     "project": "pj-unix-linux",
+     "path": "",
+     "via": "declared"
     }
    ]
   },
@@ -377,6 +393,11 @@
      "project": "pj-unix-cloudy",
      "path": "",
      "via": "code"
+    },
+    {
+     "project": "pj-unix-webapps",
+     "path": "",
+     "via": "declared"
     }
    ]
   },
@@ -398,6 +419,11 @@
      "project": "pj-unix-cloudy",
      "path": "",
      "via": "code"
+    },
+    {
+     "project": "pj-unix-webapps",
+     "path": "",
+     "via": "declared"
     }
    ]
   },

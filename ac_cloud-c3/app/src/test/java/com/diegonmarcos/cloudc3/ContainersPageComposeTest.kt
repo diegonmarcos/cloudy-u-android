@@ -133,10 +133,10 @@ class ContainersPageComposeTest {
         assertFalse("Lib is gone from row 1", "Lib" in cats)
         cats.forEach { assertTrue("$it is not a first-row chip", compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()) }
         compose.onNodeWithText("Topology").assertExists(); compose.onNodeWithText("Table").assertExists()
-        // pick Unix: its three projects are row 2
+        // pick Unix: its five projects are row 2
         compose.onNodeWithText("Unix").performClick(); compose.waitForIdle()
-        listOf("SuperApp", "Cloud-me", "Cloudy").forEach { compose.onNodeWithText(it).assertExists() }
-        assertEquals("pj-unix-superapp", top)
+        listOf("Cloudy-WebApps", "Cloudy-Android", "Cloudy-Linux", "Cloudy-C3", "Cloud Me").forEach { compose.onNodeWithText(it).assertExists() }
+        assertEquals("pj-unix-webapps", top)
     }
 
     @Test

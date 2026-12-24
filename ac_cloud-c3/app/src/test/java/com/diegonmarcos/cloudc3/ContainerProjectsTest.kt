@@ -51,7 +51,7 @@ class ContainerProjectsTest {
         val row = lt["groups"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "projects" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
         val byId = lt["pages"]!!.jsonArray.map { it.jsonObject }.associateBy { it["id"]!!.jsonPrimitive.content }
         fun plain(o: JsonObject) = o["label"]!!.jsonPrimitive.content.dropWhile { !it.isLetterOrDigit() }.trim()
-        return row.filter { it.startsWith("pj-") }.map { byId.getValue(it) }.filter { it["pages"]?.jsonArray?.isNotEmpty() == true }
+        return row.filter { it.startsWith("pj-") }.map { AreaOverrides.apply(byId.getValue(it)) }.filter { it["pages"]?.jsonArray?.isNotEmpty() == true }
             .map { c -> plain(c) to c["pages"]!!.jsonArray.map { it.jsonObject }.map { it["id"]!!.jsonPrimitive.content to plain(it) } }
     }
 
@@ -70,7 +70,7 @@ class ContainerProjectsTest {
         val pageLabels = containersPages().drop(1).filterNot { it["id"]!!.jsonPrimitive.content.startsWith("vm-") }.map { it["label"]!!.jsonPrimitive.content }
         assertEquals(decl.projects.map { it.label.removePrefix("${it.category}_") }, pageLabels)
         // the owner's names, as the Cloud Me data spells them (DeepXTech, FinTerm, ModernSc: the data wins over a typed list)
-        listOf("Unix_SuperApp", "Unix_Cloud-me", "Unix_Cloudy", "CG_Omniverse", "CG_Zirkusverse", "Capital_CB", "Capital_PM", "Capital_FinTerm",
+        listOf("Unix_Cloudy-WebApps", "Unix_Cloudy-Android", "Unix_Cloudy-Linux", "Unix_Cloudy-C3", "Unix_Cloud Me", "CG_Omniverse", "CG_Zirkusverse", "Capital_CB", "Capital_PM", "Capital_FinTerm",
             "Hardtech_BioMed", "Hardtech_CAD", "Hardtech_DeepXTech", "Wiki_ModernSc", "Wiki_Arcanum", "Wiki_Projects").forEach { n ->
             assertTrue("project $n is missing", decl.projects.any { it.label == n })
         }
@@ -81,7 +81,7 @@ class ContainerProjectsTest {
     fun `the first row is the Cloud Me categories (no Lib, it is Wiki) and the second row lists the projects of the category`() {
         assertEquals(cloudMeProj().map { it.first }, decl.categories())
         assertFalse("Lib is gone from the row", "Lib" in decl.categories())
-        assertEquals(listOf("Unix_SuperApp", "Unix_Cloud-me", "Unix_Cloudy"), decl.projectsOf("Unix").map { it.label })
+        assertEquals(listOf("Unix_Cloudy-WebApps", "Unix_Cloudy-Android", "Unix_Cloudy-Linux", "Unix_Cloudy-C3", "Unix_Cloud Me"), decl.projectsOf("Unix").map { it.label })
     }
 
     @Test
