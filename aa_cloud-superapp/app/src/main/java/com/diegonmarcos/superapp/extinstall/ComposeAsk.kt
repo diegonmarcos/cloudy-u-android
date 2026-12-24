@@ -4,11 +4,14 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.ViewGroup
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 
 /**
@@ -47,7 +50,7 @@ object ComposeAsk {
             if (open.value) AlertDialog(
                 onDismissRequest = { if (dismissable) { open.value = false; close() } },
                 title = { Text(title) },
-                text = { Text(text) },
+                text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
                     choices.lastOrNull()?.let { c ->
                         TextButton(onClick = { open.value = false; close(); c.run() }) { Text(c.label) }

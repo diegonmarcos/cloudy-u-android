@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.apps
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -9,6 +8,7 @@ import android.util.Log
 import android.widget.Toast
 import com.diegonmarcos.superapp.core.StoreNotifyGate
 import com.diegonmarcos.superapp.devtools.FleetIpc
+import com.diegonmarcos.superapp.extinstall.ComposeAsk
 import com.diegonmarcos.superapp.updater.EmulatorHold
 import com.diegonmarcos.superapp.updater.VersionPreflight
 import kotlin.concurrent.thread
@@ -53,12 +53,10 @@ object VersionsDialog {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 val text = rows?.filter { !onlyStale || it.verdict == VersionPreflight.Verdict.STALE }?.joinToString("\n") { it.line }
                     ?: "Published versions could not be read: ${result.exceptionOrNull()?.message}"
-                AlertDialog.Builder(activity)
-                    .setTitle(if (rows == null) "Versions" else "$stale stale of ${rows.size} installed")
-                    .setMessage(text)
-                    .setPositiveButton("Update in Cloud Store") { _, _ -> openStore(activity) }
-                    .setNegativeButton("Close", null)
-                    .show()
+                ComposeAsk.show(activity, if (rows == null) "Versions" else "$stale stale of ${rows.size} installed", text, listOf(
+                    ComposeAsk.Choice("Close") {},
+                    ComposeAsk.Choice("Update in Cloud Store") { openStore(activity) },
+                ))
             }
         }
     }
