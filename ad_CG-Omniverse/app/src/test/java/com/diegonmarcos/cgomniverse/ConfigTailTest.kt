@@ -28,7 +28,10 @@ class ConfigTailTest {
 
     @Test fun generalAndAboutAreStillDeclared() {
         val cp = build.getJSONObject("configs_pages")
-        assertTrue(cp.getJSONObject("general").getJSONArray("sections").length() >= 6)   // #1890 Perms is its own tab, not a General section
+        // #1890 Perms, and #2271 Notifications, are tabs of their own, not General sections; every other section stays
+        val general = cp.getJSONObject("general").getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
+        assertTrue(general.containsAll(listOf("battery", "storage", "ui", "language", "app")))
+        assertTrue("notifications" !in general && "perms" !in general)
         assertTrue(cp.getJSONObject("about").has("tagline") && cp.getJSONObject("about").has("features"))
     }
 

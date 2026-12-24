@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -119,7 +120,10 @@ class ConfigsMenuTest {
         show(pages)
         for (p in pages) {
             // the strip scrolls: bring the tab on screen first, or the tap lands on its neighbour (CI: "about" opened its neighbour)
-            compose.onNodeWithTag(PageTabsTags.tab(p.id), useUnmergedTree = true).performScrollTo().performClick()
+            val tab = compose.onNodeWithTag(PageTabsTags.tab(p.id), useUnmergedTree = true)
+            // #2271 four short tabs fit the screen, so there may be nothing to scroll; either way the tab is on screen when tapped
+            if (compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty()) tab.performScrollTo()
+            tab.assertIsDisplayed().performClick()
             compose.waitForIdle()
             assertEquals(p.id, openPage)
             compose.onNodeWithTag("body_${p.id}").assertIsDisplayed()

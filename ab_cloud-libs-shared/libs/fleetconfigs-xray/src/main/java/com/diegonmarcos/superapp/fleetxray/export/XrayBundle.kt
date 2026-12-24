@@ -53,7 +53,13 @@ public object XrayBundle {
             val buf = ByteArray(64 * 1024)
             for (e in entries) {
                 if (!seen.add(e.path)) continue
-                val input = runCatching { e.open() }.getOrElse { failed += e.path + ": " + it.javaClass.simpleName; continue }
+                // no `continue` inside a lambda: apps on a Kotlin before 2.2 compile this file too
+                val opened = runCatching { e.open() }
+                val input = opened.getOrNull()
+                if (input == null) {
+                    failed += e.path + ": " + opened.exceptionOrNull()?.javaClass?.simpleName
+                    continue
+                }
                 input.use { src ->
                     zip.putNextEntry(ZipEntry(e.path))
                     // a read error mid-file keeps what was read and is listed; a write error is the zip's own and propagates
