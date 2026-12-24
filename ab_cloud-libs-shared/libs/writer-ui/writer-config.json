@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-23",
+        "pricing_as_of": "2026-12-24",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -174,8 +174,8 @@
               "bf16"
             ],
             "trained_for": [],
-            "prompt": 0.05,
-            "completion": 0.08,
+            "prompt": 0.02,
+            "completion": 0.04,
             "note": "Cheapest and smallest row; translation-ranked, best for short fixes."
           },
           {
@@ -204,7 +204,6 @@
               "nvfp4"
             ],
             "trained_for": [
-              "academia",
               "marketing",
               "roleplay",
               "translation",
@@ -299,12 +298,13 @@
               "nvfp4"
             ],
             "trained_for": [
+              "academia",
+              "finance",
               "health",
               "marketing",
               "marketing/seo",
               "roleplay",
-              "technology",
-              "translation"
+              "technology"
             ],
             "prompt": 0.06,
             "completion": 0.18,
