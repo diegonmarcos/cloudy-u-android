@@ -723,6 +723,11 @@ class PermissionsFragment : KitComposeFragment() {
             PermButton("Set Install-unknown-apps",
                        com.diegonmarcos.superapp.updater.AutoUpdatePrefs.canInstallSilently(ctxAny())) { openUnknownAppSourcesSettings() }
         }
+        PermButtonRow {
+            PermButton("Installed vs published versions", null, plain = true) {
+                com.diegonmarcos.superapp.apps.VersionsDialog.show(requireActivity())
+            }
+        }
         // Gates the UNATTENDED passes only — "Update now" is the user asking,
         // and that still downloads on mobile data.
         KvRow("Update over Wi-Fi only",

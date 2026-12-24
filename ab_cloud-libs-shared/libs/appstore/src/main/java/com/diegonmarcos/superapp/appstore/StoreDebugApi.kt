@@ -125,7 +125,11 @@ object StoreDebugApi {
         "cache" -> cache(ctx, q["verify"] == "1").toString()
         "downloadAll", "updateAll" -> batch(ctx, op, q["dryRun"] == "1", q["offline"] != "1" && StoreStages.isOnline(ctx)).toString()
         "batch" -> (lastBatch(ctx) ?: JSONObject().put("ok", true).put("batch", JSONObject.NULL)).toString()
-        "auto" -> if (q["pkg"].isNullOrEmpty()) auto(ctx, q["run"] == "1").toString() else verb(ctx, q)
+        "auto" -> if (q["pkg"].isNullOrEmpty()) {
+            // #2309 kick=1: the SuperApp saw a stale build; run the unattended pass with its own gates (auto-update, Wi-Fi)
+            if (q["kick"] == "1") ConstellationWorker.kick(ctx, StoreAuto.TRIGGER_APP_START)
+            auto(ctx, q["run"] == "1").toString()
+        } else verb(ctx, q)
         "progress" -> progress().toString()
         "search" -> search(ctx, q["q"].orEmpty(), q).toString()
         "import" -> importInventory(ctx, q["_body"].orEmpty(), q["run"] == "1").toString()

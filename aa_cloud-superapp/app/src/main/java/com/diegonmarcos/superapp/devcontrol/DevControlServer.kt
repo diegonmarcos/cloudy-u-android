@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Endpoints (Bearer token required unless marked NO-AUTH):
  *
  *   GET  /ping                    → pong                       [NO-AUTH]
+ *   GET  /health                  → {ok, app, version, vc, uptime_s} [NO-AUTH]
  *   GET  /info                    → {version, vc, port}        [NO-AUTH]
  *   GET  /state                   → {section, mode, …}; 503 if no live host
  *   POST /haptic?preset=X         → fire haptic preset
@@ -210,6 +211,12 @@ object DevControlServer {
             // anything reaching it already owns the device shell.
 
             when (op) {
+                // #2310 the MCP phone tools probe this first: no answer means the gateway is down, not the app's route
+                "health" -> {
+                    val up = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+                    reply(writer, "200 OK", """{"ok":true,"app":"${BuildConfig.APPLICATION_ID}","version":"${BuildConfig.VERSION_NAME}","vc":${BuildConfig.VERSION_CODE},"uptime_s":${up / 1000}}""", "application/json")
+                    return
+                }
                 "docs" -> {
                     reply(writer, "200 OK", endpointDocsJson(DevControlPrefs(ctx).port), "application/json")
                     return
@@ -468,6 +475,7 @@ object DevControlServer {
         val rows = listOf(
             Spec("docs",                "GET",  false, "This endpoint — JSON catalog of every route, method, and auth requirement", ""),
             Spec("system/ping",         "GET",  false, "Health probe — returns 'pong'", ""),
+            Spec("health",              "GET",  false, "Gateway health (also at /health): {ok, app, version, vc, uptime_s}", ""),
             Spec("system/info",         "GET",  false, "App build info: version, vc, sha, port", ""),
             Spec("system/about",        "GET",  false, "Full About-page data as JSON: app build, device, stack (languages/frameworks/build times), and the folder/sitemap/AST trees", ""),
             Spec("system/update",       "POST", true,  "Enqueue an update check via libs:updater — replies {ok,message}; 503 when it could not be started", ""),
