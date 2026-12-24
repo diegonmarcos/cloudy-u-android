@@ -167,6 +167,7 @@ class OpsFragment : PagedFragment() {
     // #2105 Obsv > Analytics is ONE console (Matomo, Umami and Both merged are its data sources, not sub-pages)
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
         "analytics" -> AnalyticsFragment.newInstance()
+        "self_healing" -> SelfHealingFragment.newInstance()   // #2270
         else -> null
     }
 

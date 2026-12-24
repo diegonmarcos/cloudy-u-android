@@ -6,6 +6,7 @@
   "network",
   "projects",
   "home",
+  "agi",
   "stores",
   "ops"
  ],
@@ -488,6 +489,18 @@
          ]
         },
         {
+         "id": "apks",
+         "label": "APKs",
+         "children": [
+          {
+           "id": "link",
+           "label": "Open Stores > Releases",
+           "api": [],
+           "mcp": []
+          }
+         ]
+        },
+        {
          "id": "svc_infra-api-cloud-superapp-mcp",
          "label": "cloud-superapp-mcp",
          "children": [
@@ -556,6 +569,18 @@
              "mcp": []
             }
            ]
+          }
+         ]
+        },
+        {
+         "id": "apks",
+         "label": "APKs",
+         "children": [
+          {
+           "id": "link",
+           "label": "Open Stores > Releases",
+           "api": [],
+           "mcp": []
           }
          ]
         },
@@ -927,6 +952,30 @@
              "mcp": []
             }
            ]
+          }
+         ]
+        },
+        {
+         "id": "svc_stores",
+         "label": "Stores",
+         "children": [
+          {
+           "id": "link",
+           "label": "Open the Stores tab",
+           "api": [],
+           "mcp": []
+          }
+         ]
+        },
+        {
+         "id": "svc_obsv",
+         "label": "Obsv",
+         "children": [
+          {
+           "id": "link",
+           "label": "Open the Obsv tab",
+           "api": [],
+           "mcp": []
           }
          ]
         }
@@ -3165,6 +3214,90 @@
    ]
   },
   {
+   "id": "agi",
+   "label": "AGI",
+   "children": [
+    {
+     "id": "models",
+     "label": "Models",
+     "children": [
+      {
+       "id": "agi_ml_router",
+       "label": "C3 ML Router",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_claude",
+       "label": "Claude",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_gemini",
+       "label": "Gemini",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_lite",
+       "label": "Lite",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_tiny",
+       "label": "Tiny",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "apps",
+     "label": "Apps",
+     "children": [
+      {
+       "id": "agi_app_router",
+       "label": "C3 ML Router",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_self_healing",
+       "label": "Self Healing System",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_agents",
+       "label": "Agents",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "context",
+     "label": "Context",
+     "children": [
+      {
+       "id": "agi_skills",
+       "label": "Plugins and Skills",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_mcps",
+       "label": "MCPs",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "stores",
    "label": "Stores",
    "children": [
@@ -3480,6 +3613,12 @@
        "mcp": []
       }
      ]
+    },
+    {
+     "id": "self_healing",
+     "label": "Self Healing System",
+     "api": [],
+     "mcp": []
     },
     {
      "id": "analytics",

@@ -78,8 +78,8 @@ class Hierarchy2250Test {
     @Test
     fun `Home shows the bar's parents, all four Obsv children and Infra as Bare, Services, Diagrams`() {
         val g = gridOf(sectionsJson)
-        assertEquals(listOf("INFRA", "NETWORK", "PROJECTS", "STORES", "OBSV", "CONFIGS"), g.map { it.title })
-        assertEquals(listOf("Alerts", "Health", "Health > Apps by Proj", "Health > Apps by Host", "Analytics", "Logs"), g.first { it.id == "ops" }.groups.map { it.title })
+        assertEquals(listOf("INFRA", "NETWORK", "PROJECTS", "AGI", "STORES", "OBSV", "CONFIGS"), g.map { it.title })
+        assertEquals(listOf("Alerts", "Health", "Health > Apps by Proj", "Health > Apps by Host", "Self Healing System", "Analytics", "Logs"), g.first { it.id == "ops" }.groups.map { it.title })
         val infra = g.first { it.id == "infra" }.groups
         assertEquals(listOf("Bare", "Services", "Diagrams"), infra.map { it.parent }.distinct())
         assertEquals(listOf("Infra Cloud", "Infra Bare"), infra.filter { it.parent == "Bare" }.map { it.title })

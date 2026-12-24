@@ -72,13 +72,13 @@ class Hierarchy(unittest.TestCase):
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
         self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row"])
-        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["alerts", "ops_health", "analytics", "obs"])  # #2206 Alerts first, Logs last
+        self.assertEqual([g["id"] for g in by["ops"]["children"]], ["alerts", "ops_health", "self_healing", "analytics", "obs"])  # #2206 Alerts first, Logs last
         self.assertEqual([g["id"] for g in by["ops"]["children"][0]["children"]], ["apps", "websites", "infra", "network", "stores", "obsv"])  # #2206 Alerts is only the six channel pages
         self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net_readme", "net"])  # #2218 Home row: ReadMe | Topo | Health
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["home", "vpn", "routing", "dns", "sso"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)
         self.assertEqual([g["id"] for g in by["projects"]["children"]][:3], ["home", "prj-unix", "prj-cg"])
-        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "stores", "ops"])  # #2250 Topology moved under Infra > Diagrams
+        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "agi", "stores", "ops"])  # #2250 Topology moved under Infra > Diagrams
         self.assertEqual([g["id"] for g in by["containers"]["children"]], ["all"] + [p["id"] for p in json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "container_projects.json")))["projects"]] + __import__("sys").modules["gen_vm_hosts"].page_ids("vm-", os.path.join(os.path.dirname(__file__), "..", "data")))
         self.assertEqual([f["id"] for f in self.h["containers"]["filters"]], ["mcp", "api", "apps", "db", "repo"])
 

@@ -76,14 +76,14 @@ class Home2182Test {
         }
     }
 
-    // ── #2219 the Home rows list a project's services as icons to the left of its tile ──
+    // ── #2219 the Home rows list a project's services as icons after its tile (#2270) ──
     @Test
     fun `a project row lists its services, Cloudy Network and AGI, and a project without services stays a plain tile`() {
         val groups = ProjectsHome.groups(docs)
         val leaves = groups.flatMap { it.leaves }
         val cloudy = leaves.first { it.id == "prj-unix-cloudy" }
-        assertEquals(listOf("svc_network", "svc_agi"), cloudy.services.map { it.id })
-        assertEquals(listOf("Network", "AGI"), cloudy.services.map { it.label })
+        assertEquals(listOf("svc_network", "svc_agi", "svc_stores", "svc_obsv"), cloudy.services.map { it.id })
+        assertEquals(listOf("Network", "AGI", "Stores", "Obsv"), cloudy.services.map { it.label })
         // every project's services are its pages after Docs: nothing is typed here
         leaves.forEach { l -> assertEquals(l.id, projects.allPages().first { it.id == l.id }.pages.drop(1).map { it.id }, l.services.map { it.id }) }
         assertTrue(leaves.all { l -> l.services.none { it.id.endsWith("_docs") } })

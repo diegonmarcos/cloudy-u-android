@@ -57,7 +57,7 @@ class DeclarationsTest {
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
             6, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Stores | Ops; Configs is off the bar",
-            listOf("Infra", "Network", "Projects", "Home", "Stores", "Obsv"), tabs.map { it.label })
+            listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), tabs.map { it.label })
         assertEquals("Home must be the centre item", "home", tabs[3].id)
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })
@@ -195,7 +195,7 @@ class DeclarationsTest {
 
     @Test
     fun `the Ops tab reads Network Mail, Health Obsv with a divider before Health, and Agents moved to Stores`() {
-        assertEquals("#2047 Network is Network > VPN > Topo now; #2206 Alerts first, Logs last", listOf("alerts", "ops_health", "analytics", "obs"), pageIds("ops"))
+        assertEquals("#2047 Network is Network > VPN > Topo now; #2206 Alerts first, Logs last", listOf("alerts", "ops_health", "self_healing", "analytics", "obs"), pageIds("ops"))
         assertEquals("#2218 Network rows: Home, VPN, Reverse Proxy, DNS", listOf("home", "vpn", "routing", "dns", "sso"), nav().section("network")!!.groups.map { it.id })
         assertEquals("#2218 the Home row", listOf("net_readme", "net", "net_health"), nav().section("network")!!.groups[0].pages.map { it.id })
         assertEquals("#2218 the VPN row", listOf("vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[1].pages.map { it.id })

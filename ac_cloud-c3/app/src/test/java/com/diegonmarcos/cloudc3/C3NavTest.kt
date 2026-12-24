@@ -38,8 +38,8 @@ class C3NavTest {
 
     @Test
     fun `the bottom nav order is Infra, Network, Projects, Home, Stores, Obsv`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "stores", "ops"), nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Stores", "Obsv"), nav.bottomSections().map { it.label })
+        assertEquals(listOf("infra", "network", "projects", "home", "agi", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), nav.bottomSections().map { it.label })
         assertNull("Configs is not on the island", nav.bottomNav.firstOrNull { it == "configs" })
         assertNotNull("but it is a declared section the top bar opens", nav.section("configs"))
     }

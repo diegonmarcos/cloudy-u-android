@@ -165,7 +165,7 @@ object ProjHomeTags {
     fun service(id: String) = "me:projhome:service:$id"
 }
 
-/** One project tile of the page: the page id it opens and its label; [services] (#2219) are the small icons drawn to its left. */
+/** One project tile of the page: the page id it opens and its label; [services] (#2219) are the small icons drawn after it. */
 data class ProjHomeLeaf(val id: String, val label: String, val services: List<ProjHomeLeaf> = emptyList())
 
 /** One group of the page (a main category): [bannerKey] names its entry in me-proj-emoji.json (Cloud Me's ids, pj-*), whatever prefix the host's page ids carry. */
@@ -226,14 +226,15 @@ fun ProjHomeScreen(
             }
             banners[g.bannerKey]?.let { entry -> item(key = "b-${g.id}", span = { GridItemSpan(maxLineSpan) }) { BannerImage(entry, ProjTileIcons.plainLabel(g.label), ProjHomeTags.banner(g.id)) } }
             if (g.leaves.isEmpty()) item(key = "t-${g.id}") { Column(Modifier.clickable { onOpen(g.id) }.padding(8.dp).testTag(ProjHomeTags.tile(g.id)), horizontalAlignment = Alignment.CenterHorizontally) { Text(ProjTileIcons.plainLabel(g.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2) } }
-            // #2219 a project that lists its services (Cloud C3) is one full-width row: its services as small icons to the LEFT of the project's own tile; a project without (Cloud Me) is the cell it always was
+            // #2219 a project that lists its services (Cloud C3) is one full-width row: its own tile first, then its services as small icons (#2270); a project without (Cloud Me) is the cell it always was
             items(g.leaves, key = { it.id }, span = { leaf -> if (leaf.services.isEmpty()) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { leaf ->
                 if (leaf.services.isEmpty()) ProjTile(leaf, tileIcons, onOpen)
                 else androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().testTag(ProjHomeTags.row(leaf.id)), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Row(
-                        Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically,
-                    ) { leaf.services.forEach { ProjServiceIcon(it, onOpen) } }
+                    // #2270 start-aligned: the project's own tile first, then its services
                     ProjTile(leaf, tileIcons, onOpen)
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start), verticalAlignment = Alignment.CenterVertically,
+                    ) { leaf.services.forEach { ProjServiceIcon(it, onOpen) } }
                 }
             }
         }

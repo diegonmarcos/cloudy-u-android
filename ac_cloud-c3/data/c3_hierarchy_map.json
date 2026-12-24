@@ -8,7 +8,7 @@
  "generated_sections": [
   "projects",
   "topology"
- ],
+ , "agi"],
  "catalog_pages": [
   "network/home/net/security",
   "configs/plugins"
@@ -460,6 +460,7 @@
     "devops.caddy.*"
    ]
   },
+  "ops/self_healing": {"api": [], "mcp": []},
   "ops/analytics": {
    "api": [],
    "mcp": []

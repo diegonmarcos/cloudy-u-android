@@ -89,13 +89,13 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Projects", "Home", "Stores", "Obsv"]  # #2250 Topology moved under Infra > Diagrams  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
+want = ["Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"]  # #2270 AGI  # #2250 Topology moved under Infra > Diagrams  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
 bad = []
-if len(ids) != 6: bad.append("ui.bottom_nav declares %d tabs, not six: %s" % (len(ids), ids))
+if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
 for i in ids:
     if i not in secs: bad.append("ui.bottom_nav names %r, which is no ui.sections id" % i)
-if len(ids) == 6 and ids[3] != "home":
+if len(ids) == 7 and ids[3] != "home":
     bad.append("the CENTRE tab is %r, not home — every fleet shell puts Home centre" % ids[3])
 if ui.get("default_section") not in ids:
     bad.append("ui.default_section %r is not a declared id %s" % (ui.get("default_section"), ids))
@@ -571,7 +571,7 @@ if [p["id"] for p in _apps] != ["all"] + _cp: bad.append("Apps pages are %s, not
 for _p in _apps:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
         bad.append("Apps page %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
-if pids("ops") != ["alerts", "ops_health", "analytics", "obs"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
+if pids("ops") != ["alerts", "ops_health", "self_healing", "analytics", "obs"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
 # #2218 Network is rows on the shared navbar (Home: ReadMe | Topo | Health, VPN: T0 | T1 | T2 | T3 | Peers | Keys, Reverse Proxy: Public Routes | Private Routes | HTTPS/TLS | Caddy, DNS: Public Layers | Private Layers | Hickory, SSO: Protocols | Factors | Tools | Products | Redis); Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes. The full shape guard is test-c3-network-2167.sh.
 _net = secs.get("network") or {}
 if [q["id"] for q in next((q for q in _net.get("pages") or [] if q["id"] == "net"), {}).get("pages") or []] != ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"] or pids("network")[:3] != ["net_readme", "net", "net_health"]: bad.append("#2218 Home is not ReadMe | Topo (Repos, Containers, Hub, VPN Tiers, Mesh, Routes, Security) | Health")

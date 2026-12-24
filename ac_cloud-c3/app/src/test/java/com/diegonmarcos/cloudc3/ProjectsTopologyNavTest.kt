@@ -40,8 +40,8 @@ class ProjectsTopologyNavTest {
 
     @Test
     fun `neither Containers nor Topology is a bar tab, Topology is drawn under Infra Diagrams`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "stores", "ops"), nav.bottomNav)
-        assertEquals(listOf("Infra", "Network", "Projects", "Home", "Stores", "Obsv"), nav.bottomSections().map { it.label })
+        assertEquals(listOf("infra", "network", "projects", "home", "agi", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), nav.bottomSections().map { it.label })
         assertEquals(listOf("topology"), NavHierarchy.parse(ui["sections"]!!.toString()).parentsOf("infra").map { it.hosts }.filter { it.isNotBlank() })
         assertEquals("the baseline slot was Containers", "containers", before["bottom_nav"]!!.jsonArray[4].jsonPrimitive.content)
         assertFalse("the Containers section is no bottom tab (#2219: hidden, hosted by Obsv > Health)", "containers" in nav.bottomNav)

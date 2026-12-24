@@ -91,7 +91,9 @@ class ProjectsNavTest {
             val svc = d.pages.last().pages
             assertTrue("${l.id} Docs > Services is empty", svc.isNotEmpty())
             // a service of the row keeps only its Containers; its Docs is under Docs > Services
-            l.pages.drop(1).forEach { s ->
+            // #2270 a service that only opens another tab (APKs, Stores, Obsv) is one link page
+            l.pages.drop(1).filter { s -> s.pages.map { it.id } == listOf(s.id + "_link") }.forEach { s -> assertEquals(s.id, "link", ProjectsNav.str(index[s.id + "_link"], "kind")) }
+            l.pages.drop(1).filter { s -> s.pages.map { it.id } != listOf(s.id + "_link") }.forEach { s ->
                 assertEquals(s.id, listOf("Containers"), s.pages.filter { it.label != "Open the Network tab" }.map { it.label })
                 assertEquals(listOf("Table", "Graphic"), s.pages.first { it.label == "Containers" }.pages.map { it.label })
                 assertTrue("${s.id}'s Docs sits under Docs > Services", svc.any { it.id == s.id + "_docs" })
@@ -103,10 +105,10 @@ class ProjectsNavTest {
     }
 
     @Test
-    fun `Cloudy is Docs | Network | AGI, its former Services pages stay under Docs and Mail carries Mail-Topo`() {
+    fun `Cloudy is Docs | Network | AGI | Stores | Obsv, its former Services pages stay under Docs and Mail carries Mail-Topo`() {
         val cloudy = projects.allPages().first { it.id == "prj-unix-cloudy" }
-        assertEquals(listOf("prj-unix-cloudy_docs", "svc_network", "svc_agi"), cloudy.pages.map { it.id })
-        assertEquals(listOf("Docs", "Network", "AGI"), cloudy.pages.map { it.label })
+        assertEquals(listOf("prj-unix-cloudy_docs", "svc_network", "svc_agi", "svc_stores", "svc_obsv"), cloudy.pages.map { it.id })
+        assertEquals(listOf("Docs", "Network", "AGI", "Stores", "Obsv"), cloudy.pages.map { it.label })
         val svc = projects.allPages().first { it.id == "prj-unix-cloudy_docs_services" }.pages
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"), svc.map { it.id })
         assertEquals(listOf("Drive", "Mail", "Chat", "Analytics", "Others", "DNS & Caddy", "C3", "Network", "AGI"), svc.map { it.label })
@@ -116,6 +118,9 @@ class ProjectsNavTest {
             assertEquals("svc_table", ProjectsNav.str(index["${s.id}_containers_table"], "kind"))
         }
         assertEquals("page:network/vpn", ProjectsNav.str(index["svc_network_link"], "link"))
+        assertEquals("page:stores", ProjectsNav.str(index["svc_stores_link"], "link"))
+        assertEquals("page:ops", ProjectsNav.str(index["svc_obsv_link"], "link"))
+        listOf("prj-unix-superapp", "prj-unix-cloudme").forEach { p -> assertEquals(p + "_apks", projects.allPages().first { it.id == p }.pages[1].id) }
         val mail = svc.first { it.id == "svc_mail" }.pages.first { it.id == "mail" }
         assertEquals("Mail-Topo", mail.label)
         assertEquals(listOf("mail_tables", "mail_topology_inbound", "mail_topology_outbound"), mail.pages.map { it.id })

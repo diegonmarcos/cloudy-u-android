@@ -97,7 +97,7 @@ def build(app=APP, me=None):
         sel = {k: s[k] for k in ("nav_view", "names") if k in s}
         kids = [] if s.get("link") and not s.get("nav_view") and not s.get("names") else pages_of(tpl["service_pages"], s["id"], dict(sel, project=proj))
         if s.get("link"):
-            kids.append({"id": s["id"] + "_link", "label": tpl["link_label"], "icon": n["icon"], "kind": "link", "link": s["link"]})
+            kids.append({"id": s["id"] + "_link", "label": s.get("link_label") or tpl["link_label"], "icon": n["icon"], "kind": "link", "link": s["link"]})
         kids += [dict(a) for a in (tpl.get("attach") or {}).get(s["id"], [])]
         n["pages"] = kids
         return n
@@ -114,10 +114,14 @@ def build(app=APP, me=None):
                     s["select"] = sel
                 out.append(service(proj, s))
             return out
-        out = []
+        out = [service(proj, s) for s in (tpl.get("extra_services") or {}).get(proj, [])]   # #2270 declared before the stacks
         for d, names in sorted((stacks.get(proj) or {}).items()):
             sid = f"{leaf_id}_svc_{re.sub(r'[^A-Za-z0-9-]+', '-', d).strip('-').lower()}"
-            out.append(service(proj, {"id": sid, "label": stack_label(d), "names": sorted(names), "stack": d}))
+            node = service(proj, {"id": sid, "label": stack_label(d), "names": sorted(names), "stack": d})
+            short = (tpl.get("service_labels") or {}).get(sid)
+            if short:   # #2270 the name under the Home icon; the page keeps its own label
+                node["short_label"] = short
+            out.append(node)
         return out
 
     def leaf(path, p):

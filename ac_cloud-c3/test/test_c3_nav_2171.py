@@ -93,14 +93,14 @@ def check(app):
     cp = J(os.path.join(app, "data", "container_projects.json"))
 
     # N1
-    want_nav = ["infra", "network", "projects", "home", "stores", "ops"]
+    want_nav = ["infra", "network", "projects", "home", "agi", "stores", "ops"]
     if ui["bottom_nav"] != want_nav:
         bad.append("N1 bottom nav is %s, not %s" % (ui["bottom_nav"], want_nav))
     if [p.get("label") for p in secs["infra"].get("parents", []) if p.get("hosts") == "topology"] != ["Diagrams"]:
         bad.append("N1 Topology is not drawn under Infra > Diagrams (#2250)")
     if "containers" in ui["bottom_nav"]:
         bad.append("N1 the Containers tab is on the bottom nav again (#2219 it is a hidden section hosted by Obsv > Health)")
-    if [secs[i]["label"] for i in ui["bottom_nav"] if i in secs] != ["Infra", "Network", "Projects", "Home", "Stores", "Obsv"]:
+    if [secs[i]["label"] for i in ui["bottom_nav"] if i in secs] != ["Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"]:
         bad.append("N1 bottom nav labels are %s" % [secs[i]["label"] for i in ui["bottom_nav"] if i in secs])
 
     # N2 (#2219) the Projects tab has the Docs rows only: Home (Home | Repos) and one row per area of today's Projects pages, each holding that area's projects. The Apps rows

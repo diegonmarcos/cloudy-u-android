@@ -40,8 +40,8 @@ for p in flat(src["pages"]):
 want = ["svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"]
 if [p["id"] for p in have.get("prj-unix-cloudy_docs_services", {}).get("pages", [])] != want:
     bad.append("P3 Projects > Unix > Cloudy > Docs > Services is not the former Services pages (Network and AGI as their Docs) %s" % want)
-if [p["id"] for p in have.get("prj-unix-cloudy", {}).get("pages", [])] != ["prj-unix-cloudy_docs", "svc_network", "svc_agi"]:
-    bad.append("P3 Cloudy is not Docs | Network | AGI")
+if [p["id"] for p in have.get("prj-unix-cloudy", {}).get("pages", [])] != ["prj-unix-cloudy_docs", "svc_network", "svc_agi", "svc_stores", "svc_obsv"]:
+    bad.append("P3 Cloudy is not Docs | Network | AGI | Stores | Obsv")
 mail = have.get("mail") or {}
 if mail.get("label") != "Mail-Topo" or [p["id"] for p in mail.get("pages", [])] != ["mail_tables", "mail_topology_inbound", "mail_topology_outbound"]:
     bad.append("P3 Mail-Topo lost its id, label or a page")

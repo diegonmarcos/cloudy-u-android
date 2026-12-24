@@ -87,7 +87,7 @@ class OrchOpsReorgTest {
 
     @Test
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
-        assertEquals(listOf("infra", "network", "projects", "home", "stores", "ops"), nav.bottomNav)
+        assertEquals(listOf("infra", "network", "projects", "home", "agi", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
         assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift"), nav.section("stores")!!.pages.map { it.id })
     }

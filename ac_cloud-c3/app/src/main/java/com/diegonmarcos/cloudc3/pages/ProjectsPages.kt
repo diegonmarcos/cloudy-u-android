@@ -249,12 +249,12 @@ private fun mono(size: Float, c: androidx.compose.ui.graphics.Color, w: FontWeig
  */
 object ProjectsHome {
     /** The Docs pages as the page's groups; the banner of a group is Cloud Me's entry for its pj-* id. */
-    fun groups(docs: List<NavPage>): List<ProjHomeGroup> = docs.map { g ->
-        ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label, services(it)) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
+    fun groups(docs: List<NavPage>, short: (String) -> String = { "" }): List<ProjHomeGroup> = docs.map { g ->
+        ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label, services(it, short)) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
     }
 
-    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn as small icons to the left of the project's tile. */
-    fun services(project: NavPage): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }.map { ProjHomeLeaf(it.id, it.label) }
+    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn as small icons after the project's tile (#2270). */
+    fun services(project: NavPage, short: (String) -> String = { "" }): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }.map { ProjHomeLeaf(it.id, short(it.id).ifBlank { it.label }) }
 
     /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
@@ -282,7 +282,7 @@ val FleetBannerFetch: (String) -> ByteArray? = { u ->
 fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val sections = remember { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
     val banners = remember { runCatching { ProjectsHome.banners(sections) }.getOrDefault(emptyMap()) }
-    val groups = remember { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages), banners) }
+    val groups = remember { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages) { ProjectsNav.str(ProjectsNav.attrs(it), "short_label") }, banners) }
     val icons = remember { runCatching { ProjectsHome.tileIcons(sections) }.getOrDefault(emptyMap()) }
     ProjHomeScreen(groups, icons, banners, onOpen)
 }

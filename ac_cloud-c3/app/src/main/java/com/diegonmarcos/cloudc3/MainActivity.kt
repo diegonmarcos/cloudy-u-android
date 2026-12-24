@@ -31,6 +31,7 @@ import androidx.fragment.app.commit
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.C3MeshFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
+import com.diegonmarcos.cloudc3.pages.AgiFragment
 import com.diegonmarcos.cloudc3.pages.C3FragmentHost
 import com.diegonmarcos.cloudc3.pages.ConfigsFragment
 import com.diegonmarcos.cloudc3.pages.TopologyFragment
@@ -202,6 +203,7 @@ class MainActivity : AppCompatActivity(),
             "topology" -> TopologyFragment()
             "stores" -> StoresFragment()
             "home" -> HomeFragment()
+            "agi" -> AgiFragment()
             "ops" -> OpsFragment()
             "configs" -> ConfigsFragment()
             else -> return null
