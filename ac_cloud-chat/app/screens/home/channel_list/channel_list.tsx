@@ -131,9 +131,11 @@ const ChannelListScreen = (props: ChannelProps) => {
         };
     }, [isFocused, params]);
 
+    // read outside the worklet: slackTheme is plain JS, and calling it on the UI thread crashes the home screen
+    const {sidebarBg} = slackTheme(theme);
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: slackTheme(theme).sidebarBg};
-    }, [theme, insets.top]);
+        return {height: insets.top, backgroundColor: sidebarBg};
+    }, [sidebarBg, insets.top]);
 
     useEffect(() => {
         if (!props.hasTeams) {

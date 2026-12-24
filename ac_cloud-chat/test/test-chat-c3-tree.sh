@@ -9,6 +9,7 @@
 #   T4  a folder tap toggles the user's cloud_chat/tree_collapsed preference (savePreference), the roll-up shows on the folder
 #   T5  the bundled data is the generated copy (gen_tree_data.py, the GENERATED marker) and the fixture carries a seven-level tree
 #   T6  build.json::build.prepare runs the c3_tree jest tests and this guard; the @c3_tree alias is declared for tsc and babel
+#   T9  #2243 no plain JS palette call inside a worklet
 #   T8  #2243 cloud_chat is a kept preference category
 #   T7  #2243 folders: Slack caret (no folder icon), unread message count, long-press menu (a sheet, like the category menu); Unreads keeps the counts
 set -u
@@ -58,6 +59,9 @@ if "openActionSheet(" not in head or "Alert.alert" in head: bad.append("T7 the c
 if "movedUp: catData.sortedChannels.filter" not in flat: bad.append("T7 the channels in the Unreads section drop out of their folder counts")
 # T8 the preference category is one the database keeps: without it nothing collapses and no feed arrives
 if "CLOUD_CHAT: 'cloud_chat'," not in read("app/constants/preferences.ts"): bad.append("T8 the cloud_chat preferences are dropped before they are stored")
+# T9 a worklet (useAnimatedStyle) runs on the UI thread: it must not call the palette's plain JS functions (the home screen crashed)
+home = read("app/screens/home/channel_list/channel_list.tsx")
+if any("Theme(" in body for body in re.findall(r"useAnimatedStyle\(\(\) => \{(.*?)\n    \}", home, re.S)): bad.append("T9 a worklet calls a palette function")
 # T5
 data = json.loads(read(T + "chat_tree.json")); fx = json.loads(read(T + "tree_fixture.json"))
 if "GENERATED" not in data.get("_comment", "") or {k: v for k, v in data.items() if k != "_comment"} != fx["tree"]: bad.append("T5 chat_tree.json is not the generated copy of the fixture's tree")
@@ -76,7 +80,7 @@ ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 
 echo "[chat-c3-tree] the channel tree is wired and guarded"
-out="$(check "$APP")" && ok "T1-T8 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "T1-T9 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
@@ -101,6 +105,7 @@ mutant "the folder has no unread count"         "sed -i 's/unread: unreadCount/u
 mutant "a folder long-press does nothing"      "sed -i 's/onLongPress={showMenu}/onLongPress={toggle}/' $T/components/tree_folder.tsx" "T7 a folder long-press"
 mutant "unread channels drop from the counts"  "sed -i 's/movedUp: catData.sortedChannels.filter/dropped: catData.sortedChannels.filter/' $H/helpers/observe_flattened_categories.ts" "T7 the channels in the Unreads section"
 mutant "the preferences are not stored"       "sed -i '/CLOUD_CHAT: /d' app/constants/preferences.ts"                             "T8 the cloud_chat preferences are dropped"
+mutant "the palette is called in a worklet"    "sed -i 's/backgroundColor: sidebarBg}/backgroundColor: slackTheme(theme).sidebarBg}/' app/screens/home/channel_list/channel_list.tsx" "T9 a worklet calls a palette function"
 mutant "the jest step is dropped"              "sed -i 's#app/products/c3_tree##' build.json"                                       "T6 build.json::build.prepare"
 mutant "the alias is not declared"             "sed -i \"s#'@c3_tree': './app/products/c3_tree',##\" babel.config.js"               "T6 the @c3_tree alias"
 
