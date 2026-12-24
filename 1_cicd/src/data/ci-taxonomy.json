@@ -100,6 +100,7 @@
    "vm-pilotd-test.yml": "TESTS/Unit & contract"
   },
   "cloudy-u-android": {
+   "wasm-default.yml": "PIPELINE/Ship",
    "_ship-wasm.yml": "PIPELINE/Ship",
    "adb-link-emulator.yml": "TESTS/Emulator & walk",
    "ai-chat-guard.yml": "GUARDS/Repo rules",

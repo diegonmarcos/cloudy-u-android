@@ -1,0 +1,19 @@
+{
+  "_doc": "#2275 THE list of the apps whose web build is the DEFAULT shell (this directory): their screens do not compile for Kotlin/Wasm yet. Each gets <asset> on the rolling release (.github/workflows/wasm-default.yml) and assets.wasm on its fleet row (aa_cloud-superapp/data/regen.sh). An app that ships its own wasm (build.json::web.gh_asset) is never listed here: remove its entry in the commit that gives it one.",
+  "apps": [
+    {"dir": "ac_cloud-mail", "asset": "Cloud-Mail.wasm.zip"},
+    {"dir": "ac_cloud-chat", "asset": "Cloud-Chat.wasm.zip"},
+    {"dir": "ac_cloud-matrix", "asset": "Cloud-Matrix.wasm.zip"},
+    {"dir": "ac_cloud-contacts", "asset": "Cloud-Contacts.wasm.zip"},
+    {"dir": "ac_cloud-gallery", "asset": "Cloud-Gallery.wasm.zip"},
+    {"dir": "ac_cloud-tasks", "asset": "Cloud-Tasks.wasm.zip"},
+    {"dir": "ac_cloud-media-center", "asset": "Cloud-Media-Center.wasm.zip"},
+    {"dir": "ac_c3-morpheus", "asset": "C3-Morpheus.wasm.zip"},
+    {"dir": "ac_c3-watchdog", "asset": "C3-Watchdog.wasm.zip"},
+    {"dir": "ac_c3-watchtower", "asset": "C3-Watchtower.wasm.zip"},
+    {"dir": "ac_cloud-c3-webserver", "asset": "Cloud-C3-Webserver.wasm.zip"},
+    {"dir": "ac_cloud-nix-on-droid", "asset": "Cloud-Terminal-Nix.wasm.zip"},
+    {"dir": "ac_cloud-termux", "asset": "Cloud-Terminal-Termux.wasm.zip"},
+    {"dir": "ad_Capital-Stack-FinTerminal", "asset": "Capital-Stack-FinTerminal.wasm.zip"}
+  ]
+}

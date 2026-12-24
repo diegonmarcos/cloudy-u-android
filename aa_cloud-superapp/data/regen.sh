@@ -465,6 +465,12 @@ regen_constellation() {
         $apps | reduce .[] as $e ([];
             if any(.[]; .asset == $e.asset) then . else . + [$e] end)')"
 
+    # #2275 an app without its own wasm ships the DEFAULT web build (ab_cloud-libs-shared/web-default/apps.json): same assets.wasm key,
+    # so the portal serves it and the WebApps tile can open it. The row label is the asset's slug (the workflow's lint enforces that).
+    apps="$(jq -n --argjson apps "$apps" --slurpfile d "$UNIX/ab_cloud-libs-shared/web-default/apps.json" '
+        ($d[0].apps | map({ key: (.asset | ascii_downcase | rtrimstr(".wasm.zip")), value: .asset }) | from_entries) as $w
+        | $apps | map(if $w[.label] != null and .kind != "lib" then .assets = ((.assets // {}) + { wasm: $w[.label] }) else . end)')"
+
     # ── Groups: which Constellation tab each entry is drawn in (#343, #405) ──
     # build.json::constellation.groups lists the tabs in render order.
     #
