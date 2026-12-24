@@ -89,7 +89,7 @@ object StoresTickets {
         val icon: String = "", val note: String = "", val tags: List<String> = emptyList(), val file: String = "",
     ) {
         val state get() = stateOf(status)
-        val open get() = state != "completed"
+        val open get() = state != "completed" && state != "accepted"
     }
 
     // the answers are parsed once: every board build asks again for the same bodies
@@ -112,10 +112,13 @@ object StoresTickets {
         if (o == null || o.s("schema") != TEXT_SCHEMA) emptyMap() else (o["tickets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { t -> t.s("id") to t.s("text").lowercase() } }.toMap()
     }
 
-    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "owner_pending" to "Owner-pending", "shipped" to "Awaiting phone check", "completed" to "Completed", "other" to "Other status")
+    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "owner_pending" to "Owner-pending", "built" to "Built", "on_device" to "On device", "accepted" to "Accepted", "shipped" to "Awaiting phone check", "completed" to "Completed", "other" to "Other status")
 
     fun stateOf(status: String): String = when {
         status == "completed" || status == "DONE" -> "completed"
+        status == "BUILT" -> "built"
+        status == "ON DEVICE" -> "on_device"
+        status == "ACCEPTED" -> "accepted"
         status.startsWith("SHIPPED") -> "shipped"
         status == "owner-pending" -> "owner_pending"
         status == "in_progress" || status == "pending" -> status
@@ -126,7 +129,7 @@ object StoresTickets {
     fun inPage(page: String, t: Ticket): Boolean = when (page) {
         "open" -> t.open
         "owner" -> t.open && (t.state == "owner_pending" || t.ownerPending)
-        "phone" -> t.open && (t.state == "shipped" || t.shipped)
+        "phone" -> t.open && (t.state == "built" || t.state == "on_device" || t.state == "shipped" || t.shipped)
         "done" -> !t.open
         else -> true
     }
@@ -143,8 +146,8 @@ object StoresTickets {
         "idle".takeIf { t.icon == "\uD83D\uDFE1" }, "blocked".takeIf { t.blockedBy.isNotEmpty() })
 
     private fun tone(t: Ticket) = when {
-        t.state == "completed" -> Tone.OK
-        t.ownerPending || t.state == "owner_pending" || t.state == "shipped" || t.state == "in_progress" -> Tone.WARN
+        !t.open -> Tone.OK
+        t.ownerPending || t.state == "owner_pending" || t.state == "shipped" || t.state == "built" || t.state == "on_device" || t.state == "in_progress" -> Tone.WARN
         else -> Tone.NONE
     }
 

@@ -110,6 +110,12 @@ class StoresFeedsTest {
         assertEquals("completed", StoresTickets.stateOf("DONE"))
         assertEquals("owner_pending", StoresTickets.stateOf("owner-pending"))
         assertEquals("other", StoresTickets.stateOf("blocked"))
+        // #2311 the delivery states: each has a chip; BUILT and ON DEVICE await the phone, ACCEPTED is closed
+        assertEquals(listOf("built", "on_device", "accepted"), listOf("BUILT", "ON DEVICE", "ACCEPTED").map { StoresTickets.stateOf(it) })
+        assertEquals(emptyList<String>(), listOf("built", "on_device", "accepted") - StoresTickets.STATES.map { it.first }.toSet())
+        fun at(status: String) = StoresTickets.parseShard(contents(shard0)).first { it.id == "2" }.copy(status = status)
+        assertEquals(listOf(true, true, false), listOf("BUILT", "ON DEVICE", "ACCEPTED").map { StoresTickets.inPage("phone", at(it)) })
+        assertEquals(listOf(false, false, true), listOf("BUILT", "ON DEVICE", "ACCEPTED").map { StoresTickets.inPage("done", at(it)) })
         fun ids(page: String) = StoresTickets.board(page, reads, 2_000L).rows.map { it.id.removePrefix("ticket:") }
         assertEquals(listOf("2"), ids("owner")); assertEquals(listOf("3"), ids("phone")); assertEquals(listOf("1"), ids("done"))
     }
