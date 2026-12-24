@@ -52,17 +52,19 @@ async function fetchOne(serverUrl: string, id: string, at: number) {
     flush = flush || setTimeout(publish, 500);
 }
 
-const pump = () => {
+const finished = () => {
+    running--;
+    pump();
+};
+
+function pump() {
     while (running < PARALLEL && queue.size) {
         const [id, job] = queue.entries().next().value as [string, {serverUrl: string; at: number}];
         queue.delete(id);
         running++;
-        fetchOne(job.serverUrl, id, job.at).finally(() => {
-            running--;
-            pump();
-        });
+        fetchOne(job.serverUrl, id, job.at).finally(finished);
     }
-};
+}
 
 /** Fetch the figures of every channel whose last post time is not the one already read. */
 export function ensureStats(serverUrl: string, channels: Array<{id: string; lastPostAt: number}>) {

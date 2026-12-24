@@ -62,15 +62,15 @@ export function channelStats(posts: StatPost[], now: number, pageSize: number): 
     const errorHours = new Array<number>(24).fill(0);
     let errors1h = 0;
     for (const p of real) {
-        const age = Math.max(0, now - p.create_at);
-        if (age >= DAY) {
+        const old = Math.max(0, now - p.create_at);
+        if (old >= DAY) {
             continue;
         }
-        const at = 23 - Math.floor(age / HOUR);
+        const at = 23 - Math.floor(old / HOUR);
         hours[at]++;
         if (severityOf(p.message) === 'error') {
             errorHours[at]++;
-            errors1h += age < HOUR ? 1 : 0;
+            errors1h += old < HOUR ? 1 : 0;
         }
     }
     const last = real[0];

@@ -165,7 +165,7 @@ const CategoriesList = ({
                 <StatsSync/>
             </>
         );
-    }, [draftsButtonComponent, hasChannels, isTablet, playbooksButtonComponent, threadButtonComponent]);
+    }, [draftsButtonComponent, hasChannels, isCRTEnabled, isTablet, playbooksButtonComponent, threadButtonComponent]);
 
     return (
         <Animated.View style={[styles.container, tabletStyle]}>
