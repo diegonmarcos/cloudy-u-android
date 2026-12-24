@@ -84,7 +84,7 @@ want = {
     ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
     ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
     #  # #1755 Tools renamed Profiling, Agents moved to Configs; Watchdog -> extapp:c3-watchdog; the | before the observability pair; Agents is the in-app hub (the owner's dual listing, kept once here)
-    ('Configs', ''):  ['Profile', '|', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'About'],  # #1755 Profile | Perms, Agents, Logcat app, X-Ray App, About; #1943 shown as the Launcher page's Configs section
+    ('Configs', ''):  ['Profile', '|', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'Remote Control', 'About'],  # #1755 Profile | Perms, Agents, Logcat app, X-Ray App, About; #1943 shown as the Launcher page's Configs section
 }
 problems = ['%s%s = %r' % (g, ' ▸ ' + s if s else '', members(g, s))
             for (g, s), exp in want.items() if members(g, s) != exp]
@@ -181,9 +181,9 @@ print(len(w))
 ")
 # #2209: 33 -> 46 = (+Obsv Logs)  +Dev, Fleet, Buds, Watch, Ring, Others, Cloud-Infra .. Cloud-Obsv (the Device / Cloud parents are `parent`, not a group word)
 # #2264: 46 -> 45, the Account page is renamed Profile, a word the set already held
-[ "$WORDS" = 45 ] \
-  && ok "T4 derived 45 words from the declaration (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
-  || bad "T4 derived $WORDS words, expected 45 — it is checking a different set than it claims"
+[ "$WORDS" = 46 ] \
+  && ok "T4 derived 46 words from the declaration (#2301: Remote Control added) (#1943: Connect and Profiling became the C3 group; the Configs pages stay counted through the Launcher hub) (#1755: Tools renamed Profiling, Logcat -> Logcat app, Profile added) (#1623 one page, six groups: Launcher, Network, Apps, Connect, Tools, Configs; no subgroups; 26 visible page labels incl. the two | separators (one word), Agents (the relabelled hub) and Watchdog (the c3-watchdog launch); Cloudy C3 is the c3 page's label)" \
+  || bad "T4 derived $WORDS words, expected 46 — it is checking a different set than it claims"
 
 # The ONE heading Kotlin may still name is the fallback for a section that
 # declares none, which is every section but this one. Pinned so it stays the only
@@ -241,9 +241,9 @@ print(len(next(s for s in json.load(open('$BJ'))['ui']['sections']
                if s['id'] == 'config')['pages']))
 ")
 # #2209: 79 -> 91 = (+c3-logs, the link to Cloud C3 > Obsv > Logs)  +buds watch ring others fleet-sep-0 and the six c3-* deep-link pages (11 pages, none removed)
-[ "$COUNT" = 91 ] \
-  && ok "91 config pages declared (#2209 +11: Buds, Watch, Ring, Others, a separator and six Cloud C3 deep links; was 79) (#2140 added the hidden profile-credentials tab of the Account page, the shared credential Profile) (#2159 added the hidden profile-connect and profile-sync tabs of the Account page) (#2032 added the hidden data-usage page under X-Ray Device) (#2008 merged the five wifi tabs into three; #1943 added the | and Configs tile of the Launcher row and the | inside the C3 section) (#1915 added the hidden ui-display, ui-background and ui-screensaver tabs of the UI page) (#1846 added the hidden panels-quick-ui and panels-network tabs and retired the hidden panels strip into controls) (#1833 added the hidden panels-security tab) (#1755 added launcher-hub, launcher-sep-0, apps-sep-1 and profile-app) (#1745 added the configs-sep-a separator after Account) (#1737: the #1719 Network page is retired; added the NG Firewall hub, OS Perms, Proxy and three Network separators) (#1623 added the hidden tools-sep-1 | separator for the Tools group; #1596 focus page; #1610's c3-watchdog + sync-clipboard/saving-mode/focus-mode; previous ids unchanged) — the set T5 walks is the whole set" \
-  || bad "$COUNT config pages, expected 91 — a page was added or DELETED, and T5 cannot report a page that is gone"
+[ "$COUNT" = 92 ] \
+  && ok "92 config pages declared (#2301 added remote-control beside X-Ray App) (#2209 +11: Buds, Watch, Ring, Others, a separator and six Cloud C3 deep links; was 79) (#2140 added the hidden profile-credentials tab of the Account page, the shared credential Profile) (#2159 added the hidden profile-connect and profile-sync tabs of the Account page) (#2032 added the hidden data-usage page under X-Ray Device) (#2008 merged the five wifi tabs into three; #1943 added the | and Configs tile of the Launcher row and the | inside the C3 section) (#1915 added the hidden ui-display, ui-background and ui-screensaver tabs of the UI page) (#1846 added the hidden panels-quick-ui and panels-network tabs and retired the hidden panels strip into controls) (#1833 added the hidden panels-security tab) (#1755 added launcher-hub, launcher-sep-0, apps-sep-1 and profile-app) (#1745 added the configs-sep-a separator after Account) (#1737: the #1719 Network page is retired; added the NG Firewall hub, OS Perms, Proxy and three Network separators) (#1623 added the hidden tools-sep-1 | separator for the Tools group; #1596 focus page; #1610's c3-watchdog + sync-clipboard/saving-mode/focus-mode; previous ids unchanged) — the set T5 walks is the whole set" \
+  || bad "$COUNT config pages, expected 92 — a page was added or DELETED, and T5 cannot report a page that is gone"
 
 echo "== T6: ACTIONS — the single shared row (#1610) =="
 # #1610 downgraded the ticket's two per-subpage Actions columns to ONE shared row
@@ -349,6 +349,7 @@ BEFORE = {'network', 'bluetooth-analyze', 'bluetooth-locate', 'presets', 'contro
           'xray', 'app-about',  # added on purpose: Configs ▸ Observability ▸ X-Ray (the former About) and the new About
           'logcat',     # added on purpose: Configs ▸ Observability ▸ Logcat, moved out of About into its own tab before it
           'battery',    # added on purpose: Configs ▸ About ▸ Battery, the battery SoT's stats page (hidden, page:config/battery)
+          'remote-control',  # #2301 added on purpose: Configs ▸ Launcher ▸ Remote Control, beside X-Ray App
           'data-usage',  # #2032 added on purpose: X-Ray Device ▸ Data usage, the Data Usage page (hidden, page:config/data-usage)
           'c3-watchdog',  # #1610 added on purpose: Setup ▸ Configs ▸ Watchdog (the C3-Watchdog launch page -> extapp:c3-watchdog)
           'sync-clipboard', 'saving-mode', 'focus-mode',  # #1610 added on purpose: the three Actions-row entries (Focus Mode opens the #1596 focus page)
@@ -530,7 +531,7 @@ tools   = [p['id'] for p in sec['pages'] if p.get('group') in ('Dev', 'Fleet', '
 cgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'configs')['pages'] if i in configs]
 tgrp = [i for i in next(g for g in sec['groups'] if g['id'] == 'connect')['pages'] if i in tools]
 probs = []
-if configs != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'app-about']: probs.append('Configs group = %r' % (configs,))
+if configs != ['profile-app', 'configs-sep-a', 'perms', 'agents-watchdog', 'logcat', 'xray-app', 'remote-control', 'app-about']: probs.append('Configs group = %r' % (configs,))
 if tools != ['xray', 'c3-watchdog', 'tools-sep-1', 'logcat-fleet', 'c3-logs', 'kde', 'fleet-sep-0', 'buds', 'watch', 'ring', 'others', 'c3', 'c3-sep-0', 'c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv']: probs.append('Dev | Fleet | C3 groups = %r' % (tools,))
 if 'logcat' not in configs: probs.append('the app Logcat left the Configs group')
 if 'logcat-fleet' not in tools: probs.append('Logcat Fleet left the Dev group')

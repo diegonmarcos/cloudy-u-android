@@ -75,7 +75,7 @@ object ScreenApi {
         if (secure.any { it }) return fail("this screen is marked secure (FLAG_SECURE): the app does not photograph it; ui_tree gives its layout with texts redacted")
         val scale = (a["scale"]?.toDoubleOrNull() ?: 0.5).coerceIn(0.1, 1.0)
         val quality = (a["quality"]?.toDoubleOrNull()?.toInt() ?: 70).coerceIn(10, 100)
-        val shot = ScreenCapture.take(scale, quality, a["format"] == "png") { onMain(it) } ?: return fail("no window could be copied")
+        val shot = ScreenCapture.take(scale, quality, a["format"] == "png", onMain = { onMain(it) }) ?: return fail("no window could be copied")
         return Result(true, "{\"ok\":true,\"mime\":\"${shot.mime}\",\"width\":${shot.width},\"height\":${shot.height}," +
             "\"image_width\":${shot.imageWidth},\"image_height\":${shot.imageHeight},\"quality\":${shot.quality},\"data\":\"${shot.data}\"}")
     }

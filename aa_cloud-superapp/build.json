@@ -7016,6 +7016,7 @@
               "agents-watchdog",
               "logcat",
               "xray-app",
+              "remote-control",
               "app-about",
               "battery",
               "data-usage",
@@ -7630,6 +7631,15 @@
             "id": "xray-app",
             "label": "X-Ray App",
             "icon": "ic_p_c3_health",
+            "hidden_on": ["setup"],
+            "group": "Configs",
+            "subgroup": ""
+          },
+          {
+            "_doc": "#2301 Remote Control, beside X-Ray App: libs:ui-nav-bars FleetRemotePage (remote screenshot, screen description and self-actions, OpenDive, accessibility, shell path, routes, gating, audit), the page every app's Configs strip has.",
+            "id": "remote-control",
+            "label": "Remote Control",
+            "icon": "ic_devices",
             "hidden_on": ["setup"],
             "group": "Configs",
             "subgroup": ""

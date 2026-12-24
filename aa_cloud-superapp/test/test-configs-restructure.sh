@@ -107,7 +107,7 @@ probs = []
 want_tools = [('c3', 'Cloudy C3'), ('c3-sep-0', '|'), ('kde', 'Peer Control'), ('tools-sep-1', '|'), ('c3-watchdog', 'Watchdog'), ('xray', 'X-Ray Device'), ('logcat-fleet', 'Logcat Fleet')]
 if [(p['id'], p['label']) for p in tools] != want_tools:
     probs.append('C3 = %r' % [(p['id'], p['label']) for p in tools])
-want_cfg = [('profile-app', 'Profile'), ('configs-sep-a', '|'), ('perms', 'Perms'), ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('app-about', 'About')]
+want_cfg = [('profile-app', 'Profile'), ('configs-sep-a', '|'), ('perms', 'Perms'), ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('remote-control', 'Remote Control'), ('app-about', 'About')]
 if [(p['id'], p['label']) for p in cfg] != want_cfg:
     probs.append('Configs = %r' % [(p['id'], p['label']) for p in cfg])
 for sid in ('launcher-sep-1', 'tools-sep-1'):

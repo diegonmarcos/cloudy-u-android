@@ -208,6 +208,9 @@ object SectionPages {
             com.diegonmarcos.superapp.devcontrol.DevControlFragment.newInstance(label)
         sectionId == "config" && pageId == "xray-app" ->
             com.diegonmarcos.superapp.devcontrol.DevControlFragment.newInstance(label, com.diegonmarcos.superapp.devcontrol.DevControlFragment.APP_XRAY_MACROS)
+        // #2301 Configs ▸ Launcher ▸ Remote Control: the fleet's page (libs:ui-nav-bars), in this hub's own Configs
+        sectionId == "config" && pageId == "remote-control" ->
+            com.diegonmarcos.superapp.devcontrol.RemoteControlFragment.newInstance()
         sectionId == "config" && pageId == "app-about" ->
             com.diegonmarcos.superapp.devcontrol.DevControlFragment.newInstance(label, com.diegonmarcos.superapp.devcontrol.DevControlFragment.ABOUT_MACROS)
         // "browser" section is dead — tile target extapp:cloud-browser bypasses openSectionPage.

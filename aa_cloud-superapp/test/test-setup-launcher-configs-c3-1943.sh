@@ -127,7 +127,7 @@ def check(n, bj):
         if c.get('label') != 'Configs' or c.get('redirect') != 'config/launcher-hub' or c.get('hidden'): f.append('Configs entry = %r' % c)
         if by.get('launcher-hub', {}).get('hub_sections') != ['Launcher', 'Configs']: f.append('Launcher page sections = %r' % by.get('launcher-hub', {}).get('hub_sections'))
         if list(hub) != ['Launcher', 'Configs']: f.append('derived Launcher page sections = %r' % list(hub))
-        if [p['label'] for p in hub.get('Configs', [])] != ['Profile', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'About']: f.append('Configs section = %r' % [p['label'] for p in hub.get('Configs', [])])
+        if [p['label'] for p in hub.get('Configs', [])] != ['Profile', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'Remote Control', 'About']: f.append('Configs section = %r' % [p['label'] for p in hub.get('Configs', [])])
         if 'Configs' in runs: f.append('the Setup page still draws the Configs group')
         if 'Configs' in [p['label'] for p in hub.get('Launcher', [])]: f.append('the Launcher page lists a Configs tile on itself')
     return f

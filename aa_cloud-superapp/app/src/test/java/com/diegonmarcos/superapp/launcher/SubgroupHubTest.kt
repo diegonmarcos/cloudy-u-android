@@ -60,9 +60,9 @@ class SubgroupHubTest : KitPageHarness() {
         assertEquals(listOf("c3", "c3-infra", "c3-network", "c3-projects", "c3-agi", "c3-stores", "c3-obsv"), grp("C3").map { it.id })
         assertEquals(listOf("xray", "c3-watchdog", "logcat-fleet", "c3-logs"), grp("Dev").map { it.id })
         assertEquals(listOf("kde", "buds", "watch", "ring", "others"), grp("Fleet").map { it.id })
-        assertTrue("every Configs page is hidden_on setup (not `hidden`: the Home row, Canopus arc and Sirius tree keep them)", grp("Configs").size == 6 && grp("Configs").all { "setup" in it.hiddenOn })
-        assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "app-about"), grpAll("Configs").map { it.id })
-        assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "About"), grpAll("Configs").map { it.label })
+        assertTrue("every Configs page is hidden_on setup (not `hidden`: the Home row, Canopus arc and Sirius tree keep them)", grp("Configs").size == 7 && grp("Configs").all { "setup" in it.hiddenOn })
+        assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "remote-control", "app-about"), grpAll("Configs").map { it.id })
+        assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "Remote Control", "About"), grpAll("Configs").map { it.label })
         assertEquals("config/profile", config.allPages.first { it.id == "profile-app" }.redirect)   // #2159 the Account page of this app, not the APK
         assertEquals(listOf("X-Ray Device", "Logcat Fleet"),
             grp("Dev").filter { it.id == "xray" || it.id == "logcat-fleet" }.map { it.label })
@@ -144,8 +144,8 @@ class SubgroupHubTest : KitPageHarness() {
         // The Launcher hub is derived (hub_sections), so it shows exactly the visible pages of the group, one tile each, none dropped.
         // #1943 the Launcher page has two sections: Launcher (no self-link tile) and Configs (what the Setup Configs section held).
         assertEquals(listOf("Launcher", "Configs"), hub("launcher-hub").map { it.title })
-        assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "app-about"), hub("launcher-hub")[1].tiles.map { it.id })
-        assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "About"), hub("launcher-hub")[1].tiles.map { it.label })
+        assertEquals(listOf("profile-app", "perms", "agents-watchdog", "logcat", "xray-app", "remote-control", "app-about"), hub("launcher-hub")[1].tiles.map { it.id })
+        assertEquals(listOf("Profile", "Perms", "Agents", "Logcat app", "X-Ray App", "Remote Control", "About"), hub("launcher-hub")[1].tiles.map { it.label })
         assertEquals("config/launcher-hub", config.pages.first { it.id == "launcher-configs" }.redirect)   // the Configs tile opens the Launcher page (redirect, so its tile target stays unique)
         assertEquals("config" to "launcher-hub", Sections.canonicalPage("config", "launcher-configs"))
         assertEquals(listOf("controls", "panels-ui", "app-folders", "onehand", "notify"), hub("launcher-hub")[0].tiles.map { it.id })
