@@ -2,6 +2,7 @@
  "build-engines-16k.yml": {},
  "build-nixdroid-bootstrap.yml": {},
  "build-unison-static.yml": {},
+ "gradle-cache-seed.yml": {},
  "screenshot-baseline.yml": {},
  "ship-garmin-watchface.yml": {},
  "ship-termux-boot.yml": {}

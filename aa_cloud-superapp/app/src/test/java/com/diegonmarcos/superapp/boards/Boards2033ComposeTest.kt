@@ -26,6 +26,11 @@ import com.diegonmarcos.superapp.cal.TaskEvent
 import com.diegonmarcos.superapp.cal.TaskTodo
 import com.diegonmarcos.superapp.cal.TasksPopup
 import com.diegonmarcos.superapp.cal.TasksSource
+import com.diegonmarcos.superapp.daytimelines.DataStatus
+import com.diegonmarcos.superapp.daytimelines.DayRepo
+import com.diegonmarcos.superapp.daytimelines.DayTimelines
+import com.diegonmarcos.superapp.daytimelines.DayTimelinesSource
+import com.diegonmarcos.superapp.daytimelines.DayTimelinesTags
 import com.diegonmarcos.superapp.launcher.BoardDropdowns
 import com.diegonmarcos.superapp.launcher.BoardStatusDropdownBody
 import com.diegonmarcos.superapp.launcher.BoardStatusTags
@@ -81,7 +86,15 @@ class Boards2033ComposeTest : KitPageHarness() {
      */
     @org.junit.Before fun oneProbeSnapshot() { StatusGroups.probeSource = { _, _ -> null } }
 
-    @After fun restore() { DeviceStatusSource.provider = realProvider; BatteryBoardTable.reportSource = realBattery; StatusGroups.probeSource = realProbe }
+    @After fun restore() { DeviceStatusSource.provider = realProvider; BatteryBoardTable.reportSource = realBattery; StatusGroups.probeSource = realProbe; DayTimelinesSource.load = DayTimelinesSource.DEFAULT }
+
+    /** One day-timelines snapshot for both surfaces: the real load lands off the main thread, so a surface could be read while still loading. */
+    private fun oneDaySnapshot() {
+        val zone = ZoneId.systemDefault(); val noon = ms(today, 12)
+        val hours = (0 until 24).map { com.diegonmarcos.superapp.daytimelines.Hour(ms(today, it) / 3_600_000L, 5.0 + it, if (it < 12) "cloudy" else "rain") }
+        val snap = DayRepo.Snapshot(DayTimelines.build(today, zone, "Berlin", 52.52, 13.405, hours, noon), DataStatus(DataStatus.Kind.LIVE, 0L), null)
+        DayTimelinesSource.load = { _, _ -> snap }
+    }
 
     private class Fake(private val mark: String) : DeviceStatusProvider {
         override fun rows(ctx: android.content.Context, section: String, limit: Int) = listOf(ResRow("Field $section", "$mark-$section"))
@@ -162,10 +175,12 @@ class Boards2033ComposeTest : KitPageHarness() {
 
     @Test fun `T1 the Tasks board and the clock dropdown draw the same field ids`() {
         TasksPopup.resetStopwatchForTest(ctx)
+        oneDaySnapshot()
         val (board, dd) = bothSurfaces(TasksBoardTable.BOARD_TAG to "cal:bubble", { waitText("Dentist") }) { w ->
             if (w == 0) TasksBoardTable.TasksBoard(tasks, today) else TasksPopup.TasksBubble(tasks, today)
         }
         assertTrue(board.containsAll(listOf("cal:title", "cal:months", "cal:stopwatch:time", "cal:table:timelines")))
+        assertTrue("the day timelines are loaded, not loading: $board", board.containsAll(listOf(DayTimelinesTags.HEADER, DayTimelinesTags.LANES)))
         assertEquals(dd, board)
         // the Notify board routes tasks_popup to this very table
         assertTrue(BoardDropdowns.TASKS in BoardDropdowns.ALL)

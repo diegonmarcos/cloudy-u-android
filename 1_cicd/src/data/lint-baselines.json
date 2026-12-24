@@ -205,7 +205,7 @@
   "ab_cloud-libs-shared/libs/ui-icons": {},
   "ab_cloud-libs-shared/libs/ui-kit": {},
   "ab_cloud-libs-shared/libs/ui-nav-bars": {
-   "ktlint:no-unused-imports": 86
+   "ktlint:no-unused-imports": 44
   },
   "ab_cloud-libs-shared/libs/updater": {
    "ktlint:no-unused-imports": 16
@@ -242,7 +242,7 @@
   },
   "ac_cloud-browser/web": {},
   "ac_cloud-c3": {
-   "ktlint:no-unused-imports": 16
+   "ktlint:no-unused-imports": 15
   },
   "ac_cloud-c3-webserver": {
    "detekt:InstanceOfCheckForException": 1,

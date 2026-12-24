@@ -24,7 +24,7 @@
       "label": "Quickmarks — the Active Apps and Last Apps rows (#260)",
       "_doc": "The owner's 'all apps line here' is plural and these are the other lines it names. They sit inside the Quickmarks area, above the All Apps divider, and they chunked into rows exactly like the curated groups did. Fixing only the curated groups would have left two sections on the same surface still wrapping, which is indistinguishable from not having fixed it.",
       "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
-      "entry": "private fun LazyListScope.usageSection(",
+      "entry": "internal fun LazyListScope.usageSection(",
       "must_call": [
         "TileStrip("
       ],
@@ -36,7 +36,7 @@
       "label": "Quickmarks — the sideways-scrolling strip itself (#260)",
       "_doc": "A strip that is not a LazyRow does not scroll sideways: a LazyColumn, a FlowRow or a grid is a block of rows. Checked separately from its callers because every rule above is satisfied by calling tileStrip — if tileStrip itself stopped scrolling, every caller would still pass and the page would still be wrong.",
       "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
-      "entry": "private fun TileStrip(tag: String, content: LazyListScope.() -> Unit)",
+      "entry": "internal fun TileStrip(tag: String, content: LazyListScope.() -> Unit)",
       "must_call": [
         "LazyRow("
       ],
@@ -51,7 +51,7 @@
       "label": "Quickmarks — the tile label may not set the row height (#260)",
       "_doc": "A long application name is the thing that most often forces a second line. The label is bounded to one line and ellipsised so it cannot dictate the cell, and the cell is a fixed width rather than a weight — a weighted child inside a HorizontalScrollView measures against an UNSPECIFIED width spec, resolves to zero, and is an invisible tile.",
       "source": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/SuitePhoneAppsFragment.kt",
-      "entry": "private fun AppTile(app: AppInfo)",
+      "entry": "internal fun AppTile(app: AppInfo)",
       "must_call": [
         "maxLines = 1",
         "cellWidth(ctx)"

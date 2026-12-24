@@ -60,4 +60,11 @@ out="$(python3 "$GUARD" --assets "$T/base" --manifest "$T/m6.json" 2>&1)" && { b
 expect 1 "T7 a different unknown .source.old-* orphan (no .swap-N/.old-N name is retained any more) → red" "$T/m7" "Cloud-Unknown-x86_64.apk.source.old-20003"
 grep -Eq '\.(swap|old)-[0-9]+"' "$DECL" && bad "T7b a swap/old leftover is retained again (the sweep deletes them)" || ok "T7b no .swap-N/.old-N leftover is retained (release-orphan-sweep deletes them)"
 
+live="$(grep -m1 '\.apk$' "$T/base")"
+{ cat "$T/base"; echo "$live.source.swap-9526"; } > "$T/m8"
+out="$(python3 "$GUARD" --assets "$T/m8" --assets "$T/base" --wait-secs 0 2>&1)" && [[ "$out" == *"swap in flight"* ]] \
+  && ok "T8 a swap temporary gone on the next listing → green" || { bad "T8 a swap in flight stayed red"; echo "$out"; }
+out="$(python3 "$GUARD" --assets "$T/m8" --attempts 3 --wait-secs 0 2>&1)" && { bad "T9 a leftover swap temporary → guard stayed green"; echo "$out"; } \
+  || { [[ "$out" == *"orphan asset '$live.source.swap-9526'"* ]] && ok "T9 a swap temporary that stays is still an orphan → red" || { bad "T9 red for the wrong reason"; echo "$out"; }; }
+
 exit "$fail"
