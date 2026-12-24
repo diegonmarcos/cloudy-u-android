@@ -15,11 +15,13 @@ import CopyRssBox from './copy_rss_box';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
 
+const firstFeed = (name: string, prefs: Array<{name: string; value: string}>) => channelFeeds(prefs.map((x) => ({name: x.name, value: x.value})), name)[0] || '';
+
 const enhanced = withObservables(['channelId'], ({channelId, database}: WithDatabaseArgs & {channelId: string}) => ({
     feed: combineLatest([
         observeChannel(database, channelId),
         queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']),
-    ]).pipe(map(([c, p]) => (c ? channelFeeds(p.map((x) => ({name: x.name, value: x.value})), c.name)[0] || '' : ''))),
+    ]).pipe(map(([c, p]) => (c ? firstFeed(c.name, p) : ''))),
 }));
 
 export default withDatabase(enhanced(CopyRssBox));

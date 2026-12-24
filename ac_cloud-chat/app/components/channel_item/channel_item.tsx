@@ -207,20 +207,22 @@ const ChannelItem = ({
             >
                 {row && !hasDraft && deleteAt <= 0 && (channel.type === General.OPEN_CHANNEL || channel.type === General.PRIVATE_CHANNEL) ? (
                     <Text style={[denseStyles.hash, isBolded && denseStyles.bright]}>{channel.type === General.PRIVATE_CHANNEL ? '🔒' : '#'}</Text>
-                ) : <ChannelIcon
-                    hasDraft={hasDraft}
-                    isActive={isTablet && isActive}
-                    isOnCenterBg={isOnCenterBg}
-                    isUnread={isBolded}
-                    isArchived={deleteAt > 0}
-                    membersCount={membersCount}
-                    name={channel.name}
-                    shared={channel.shared}
-                    size={row ? 16 : 24}
-                    type={channel.type}
-                    isMuted={isMuted}
-                    style={row ? denseStyles.icon : styles.icon}
-                />}
+                ) : (
+                    <ChannelIcon
+                        hasDraft={hasDraft}
+                        isActive={isTablet && isActive}
+                        isOnCenterBg={isOnCenterBg}
+                        isUnread={isBolded}
+                        isArchived={deleteAt > 0}
+                        membersCount={membersCount}
+                        name={channel.name}
+                        shared={channel.shared}
+                        size={row ? 16 : 24}
+                        type={channel.type}
+                        isMuted={isMuted}
+                        style={row ? denseStyles.icon : styles.icon}
+                    />
+                )}
                 <ChannelBody
                     displayName={displayName}
                     isMuted={isMuted}
