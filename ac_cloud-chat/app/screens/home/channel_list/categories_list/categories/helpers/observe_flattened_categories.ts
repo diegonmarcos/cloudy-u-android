@@ -66,7 +66,7 @@ const observeCategoryData = (
     locale: string,
     isTablet: boolean,
 ): Observable<CategoryData> => {
-    const categoryMyChannels = category.myChannels.observeWithColumns(['last_post_at', 'is_unread']);
+    const categoryMyChannels = category.myChannels.observeWithColumns(['last_post_at', 'is_unread', 'message_count', 'mentions_count']);
     const channelsWithMyChannel = observeCategoryChannels(category, categoryMyChannels);
     const currentChannelId = isTablet ? observeCurrentChannelId(database) : of$('');
     const lastUnreadId = isTablet ? observeLastUnreadChannelId(database) : of$(undefined);
@@ -133,12 +133,15 @@ const observeCategoryData = (
             const allUnreadChannels = sortedChannels.filter((c) => unreadIds.has(c.id));
             const mentionCounts = new Map(cwms.map((c) => [c.channel.id, c.myChannel.mentionsCount || 0]));
 
+            const unreadCounts = new Map(cwms.filter((c) => unreadIds.has(c.channel.id)).map((c) => [c.channel.id, c.myChannel.messageCount || 0]));
+
             return {
                 category,
                 sortedChannels,
                 unreadIds,
                 allUnreadChannels,
                 mentionCounts,
+                unreadCounts,
             };
         }),
     );
@@ -237,6 +240,7 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
         processed = filtered.map((catData) => ({
             ...catData,
             sortedChannels: catData.sortedChannels.filter((ch) => !catData.unreadIds.has(ch.id)),
+            movedUp: catData.sortedChannels.filter((ch) => catData.unreadIds.has(ch.id)),
         }));
     }
 
@@ -321,7 +325,8 @@ const observeFlattenedCategoriesNormal = (
                     }
                 } else if (prevItem.type === 'folder' && currItem.type === 'folder') {
                     if (prevItem.nodeId !== currItem.nodeId || prevItem.collapsed !== currItem.collapsed || prevItem.unread !== currItem.unread ||
-                        prevItem.mentions !== currItem.mentions || prevItem.count !== currItem.count || prevItem.label !== currItem.label) {
+                        prevItem.mentions !== currItem.mentions || prevItem.count !== currItem.count || prevItem.label !== currItem.label ||
+                        prevItem.unreadCount !== currItem.unreadCount || prevItem.channelIds.join() !== currItem.channelIds.join()) {
                         return false;
                     }
                 } else if (prevItem.type === 'channel' && currItem.type === 'channel') {

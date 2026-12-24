@@ -139,6 +139,8 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet}: P
                     unread={item.unread}
                     mentions={item.mentions}
                     count={item.count}
+                    unreadCount={item.unreadCount}
+                    channelIds={item.channelIds}
                 />
             );
         }

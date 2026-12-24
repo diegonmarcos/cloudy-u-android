@@ -82,4 +82,13 @@ describe('c3_tree sidebar', () => {
         expect(applyTree(data, null, new Set())).toEqual({rest: data});
         expect(flattenCategories(data, false).filter((i) => i.type === 'header').length).toBe(6);
     });
+
+    it('a folder counts the unread messages below it, also of the channels the Unreads section took, and knows its channels', () => {
+        const stores = cat('C3-STORES', 'custom', [{name: 'c3-stores-2-build-gha'}]);
+        const commits = cat('x', 'custom', [{name: 'c3-stores-1-src-commits', unread: true}]).sortedChannels;
+        const {tree} = applyTree([{...stores, movedUp: commits, unreadCounts: new Map([['id-c3-stores-1-src-commits', 4]])}], TREE, new Set());
+        const folder = tree?.items.find((i) => i.type === 'folder' && i.nodeId === 'c3');
+        expect(folder).toMatchObject({unreadCount: 4, count: 2, channelIds: ['id-c3-stores-2-build-gha', 'id-c3-stores-1-src-commits']});
+        expect(tree?.items.filter((i) => i.type === 'channel').map((i) => (i.type === 'channel' ? i.channelId : ''))).toEqual(['id-c3-stores-2-build-gha']);
+    });
 });

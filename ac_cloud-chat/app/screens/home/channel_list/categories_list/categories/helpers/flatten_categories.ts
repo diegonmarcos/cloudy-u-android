@@ -11,7 +11,7 @@ import type ChannelModel from '@typings/database/models/servers/channel';
 export type FlattenedItem =
     | {type: 'unreads_header'}
     | {type: 'header'; categoryId: string; category: CategoryModel}
-    | {type: 'folder'; nodeId: string; label: string; depth: number; indent: number; breadcrumb: string; collapsed: boolean; unread: boolean; mentions: number; count: number}
+    | {type: 'folder'; nodeId: string; label: string; depth: number; indent: number; breadcrumb: string; collapsed: boolean; unread: boolean; mentions: number; count: number; unreadCount: number; channelIds: string[]}
     | {type: 'channel'; categoryId: string; categoryType: string; channelId: string; channel: ChannelModel; depth?: number; indent?: number};
 
 export type CategoryData = {
@@ -20,6 +20,8 @@ export type CategoryData = {
     unreadIds: Set<string>;
     allUnreadChannels: ChannelModel[];
     mentionCounts?: Map<string, number>; // #2215 the mentions per channel, for the folder roll-up
+    unreadCounts?: Map<string, number>; // #2243 the unread messages per channel, for the folder count
+    movedUp?: ChannelModel[]; // #2243 the channels the Unreads section took: still counted by their folders
 };
 
 /** #2215 the tree's rows and the category index they stand at (the first of the tree's projection categories). */

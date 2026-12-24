@@ -4,12 +4,13 @@
 import {Database, Q} from '@nozbe/watermelondb';
 import {fireEvent} from '@testing-library/react-native';
 import React from 'react';
-import {Alert} from 'react-native';
 
 import * as bulk from '@actions/remote/category_bulk';
 import {MM_TABLES} from '@constants/database';
 import {renderWithIntlAndTheme} from '@test/intl-test-helper';
 import TestHelper from '@test/test_helper';
+
+import * as actionSheet from '../action_sheet';
 
 import CategoryHeader from './header';
 
@@ -52,10 +53,10 @@ describe('components/channel_list/categories/header', () => {
         expect(wrapper.getByTestId(`channel_list.category_header.${category.type}.unread_sum`).props.children).toBe(12);
     });
 
-    it('long-press menu runs Mark all read, All Mute and All Unmute', () => {
+    it('long-press opens the sheet with Mark all read, All Mute, All Unmute and Cancel', () => {
         const read = jest.spyOn(bulk, 'markCategoryRead').mockResolvedValue({count: 0, failed: 0});
         const mute = jest.spyOn(bulk, 'setCategoryMuted').mockResolvedValue({count: 0, failed: 0});
-        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+        const sheet = jest.spyOn(actionSheet, 'openActionSheet').mockImplementation(() => undefined);
         const wrapper = renderWithIntlAndTheme(
             <CategoryHeader
                 category={category}
@@ -63,11 +64,9 @@ describe('components/channel_list/categories/header', () => {
             />,
         );
         fireEvent(wrapper.getByTestId(`channel_list.category_header.${category.type}.collapsed.${category.collapsed}`), 'longPress');
-        const buttons = alert.mock.calls[0][2]!;
-        expect(buttons.map((b) => b.text)).toEqual(['Mark all read', 'All Mute', 'All Unmute', 'Cancel']);
-        buttons[0].onPress!();
-        buttons[1].onPress!();
-        buttons[2].onPress!();
+        const items = sheet.mock.calls[0][1];
+        expect(items.map((i) => i.text)).toEqual(['Mark all read', 'All Mute', 'All Unmute', 'Cancel']);
+        items.forEach((i) => i.action());
         expect(read).toHaveBeenCalledTimes(1);
         expect(mute).toHaveBeenNthCalledWith(1, expect.anything(), category, true);
         expect(mute).toHaveBeenNthCalledWith(2, expect.anything(), category, false);

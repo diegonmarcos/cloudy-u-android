@@ -208,6 +208,8 @@ export type TreeChannel<C> = {
     mentions: number;
     dmUsername?: string; // the other user of a direct message (placeDm)
     fallbackNodeId?: string; // a direct message no rule names stays in the folder of the category it came from
+    unreadCount?: number; // unread messages, summed into every folder above the channel
+    hidden?: boolean; // drawn elsewhere (the Unreads section): counted by its folders, not listed in them
     channel: C;
 };
 
@@ -222,6 +224,8 @@ export type FolderRow = {
     unread: boolean;
     mentions: number;
     count: number;
+    unreadCount: number;
+    channelIds: string[]; // every channel below the folder (the folder's long-press acts on them)
 };
 
 export type ChannelRow<C> = {kind: 'channel'; nodeId: string; name: string; depth: number; indent: number; channelId: string; channel: C};
@@ -246,20 +250,28 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
         at.set(nodeId, list);
     }
 
-    type Stats = {count: number; unread: boolean; mentions: number};
+    type Stats = {count: number; unread: boolean; mentions: number; unreadCount: number; channelIds: string[]};
+    const ownStats = (own: Array<TreeChannel<C>>): Stats => ({
+        count: own.length,
+        unread: own.some((c) => c.unread),
+        mentions: own.reduce((sum, c) => sum + (c.mentions || 0), 0),
+        unreadCount: own.reduce((sum, c) => sum + (c.unreadCount || 0), 0),
+        channelIds: own.map((c) => c.id),
+    });
     const memo = new Map<string, Stats>();
     const stats = (n: TreeNode): Stats => {
         const cached = memo.get(n.id);
         if (cached) {
             return cached;
         }
-        const own = at.get(n.id) || [];
-        const s: Stats = {count: own.length, unread: own.some((c) => c.unread), mentions: own.reduce((sum, c) => sum + (c.mentions || 0), 0)};
+        const s = ownStats(at.get(n.id) || []);
         for (const ch of n.children || []) {
             const cs = stats(ch);
             s.count += cs.count;
             s.unread = s.unread || cs.unread;
             s.mentions += cs.mentions;
+            s.unreadCount += cs.unreadCount;
+            s.channelIds = [...s.channelIds, ...cs.channelIds];
         }
         memo.set(n.id, s);
         return s;
@@ -294,6 +306,8 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
             unread: s.unread,
             mentions: s.mentions,
             count: s.count,
+            unreadCount: s.unreadCount,
+            channelIds: s.channelIds,
         });
         if (isCollapsed) {
             return;
@@ -301,7 +315,7 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
         for (const ch of n.children || []) {
             emit(ch, depth + 1, lab);
         }
-        for (const c of sortOwn(n, at.get(n.id) || [])) {
+        for (const c of sortOwn(n, at.get(n.id) || []).filter((x) => !x.hidden)) {
             out.push({kind: 'channel', nodeId: n.id, name: c.name, depth: depth + 1, indent: Math.min(depth + 1, budget), channelId: c.id, channel: c.channel});
         }
     };
@@ -319,12 +333,10 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
             indent: 0,
             breadcrumb: '',
             collapsed: isCollapsed,
-            unread: lost.some((c) => c.unread),
-            mentions: lost.reduce((sum, c) => sum + (c.mentions || 0), 0),
-            count: lost.length,
+            ...ownStats(lost),
         });
         if (!isCollapsed) {
-            for (const c of [...lost].sort(byLabel)) {
+            for (const c of lost.filter((x) => !x.hidden).sort(byLabel)) {
                 out.push({kind: 'channel', nodeId: UNFILED_NODE_ID, name: c.name, depth: 1, indent: 1, channelId: c.id, channel: c.channel});
             }
         }

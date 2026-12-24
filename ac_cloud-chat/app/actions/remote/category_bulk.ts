@@ -13,16 +13,14 @@ const channelIdsOf = async (category: CategoryModel) => {
     return channels.map((c) => c.id);
 };
 
-/** Mark every channel of a category read, server-side (channel view API), then locally. */
-export const markCategoryRead = async (serverUrl: string, category: CategoryModel) => {
-    const ids = await channelIdsOf(category);
+/** Mark these channels read, server-side (channel view API), then locally. */
+export const markChannelsRead = async (serverUrl: string, ids: string[]) => {
     const results = await Promise.all(ids.map((id) => markChannelAsRead(serverUrl, id, true)));
     return {count: ids.length, failed: results.filter((r) => 'error' in r).length};
 };
 
-/** Mute (mark_unread=mention) or unmute (mark_unread=all) every channel of a category, server-side, then locally. */
-export const setCategoryMuted = async (serverUrl: string, category: CategoryModel, mute: boolean) => {
-    const ids = await channelIdsOf(category);
+/** Mute (mark_unread=mention) or unmute (mark_unread=all) these channels, server-side, then locally. */
+export const setChannelsMuted = async (serverUrl: string, ids: string[], mute: boolean) => {
     const mark_unread = mute ? General.MENTION : 'all' as const;
     const {database} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
 
@@ -41,3 +39,9 @@ export const setCategoryMuted = async (serverUrl: string, category: CategoryMode
     }));
     return {count: ids.length, failed: results.filter((r) => 'error' in r).length};
 };
+
+/** Mark every channel of a category read. */
+export const markCategoryRead = async (serverUrl: string, category: CategoryModel) => markChannelsRead(serverUrl, await channelIdsOf(category));
+
+/** Mute or unmute every channel of a category. */
+export const setCategoryMuted = async (serverUrl: string, category: CategoryModel, mute: boolean) => setChannelsMuted(serverUrl, await channelIdsOf(category), mute);

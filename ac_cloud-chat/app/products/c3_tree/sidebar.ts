@@ -31,7 +31,8 @@ export function applyTree(categoriesData: CategoryData[], tree: ChatTree | null,
         if (index < 0) {
             index = rest.length;
         }
-        for (const ch of catData.sortedChannels) {
+        const movedUp = new Set((catData.movedUp || []).map((c) => c.id));
+        for (const ch of [...catData.sortedChannels, ...(catData.movedUp || [])]) {
             if (seen.has(ch.id)) {
                 continue;
             }
@@ -42,6 +43,8 @@ export function applyTree(categoriesData: CategoryData[], tree: ChatTree | null,
                 label: ch.displayName || ch.name,
                 unread: catData.unreadIds.has(ch.id),
                 mentions: catData.mentionCounts?.get(ch.id) || 0,
+                unreadCount: catData.unreadCounts?.get(ch.id) || 0,
+                hidden: movedUp.has(ch.id),
                 fallbackNodeId: DM_TYPES.has(ch.type) ? nodeId : undefined,
                 channel: {model: ch, categoryId: catData.category.id, categoryType: catData.category.type},
             });
@@ -61,6 +64,8 @@ export function applyTree(categoriesData: CategoryData[], tree: ChatTree | null,
         unread: r.unread,
         mentions: r.mentions,
         count: r.count,
+        unreadCount: r.unreadCount,
+        channelIds: r.channelIds,
     } : {
         type: 'channel',
         categoryId: r.channel.categoryId,

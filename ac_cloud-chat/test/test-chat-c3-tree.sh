@@ -9,6 +9,7 @@
 #   T4  a folder tap toggles the user's cloud_chat/tree_collapsed preference (savePreference), the roll-up shows on the folder
 #   T5  the bundled data is the generated copy (gen_tree_data.py, the GENERATED marker) and the fixture carries a seven-level tree
 #   T6  build.json::build.prepare runs the c3_tree jest tests and this guard; the @c3_tree alias is declared for tsc and babel
+#   T7  #2243 folders: icon, unread message count, long-press menu (a sheet, like the category menu); Unreads keeps the counts
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
@@ -48,6 +49,12 @@ if "layout.size = FOLDER_ROW_HEIGHT" not in cats: bad.append("T3 the list does n
 if "savePreference(serverUrl, [{category: PREF_CATEGORY, name: PREF_COLLAPSED" not in fold or "toggledCollapsed(" not in fold: bad.append("T4 a folder tap does not toggle the collapsed preference")
 if "mentions > 0" not in fold or "styles.unread" not in fold: bad.append("T4 the folder does not show the roll-up (mentions badge, unread)")
 if "observeCurrentUserId(database)" not in idx: bad.append("T4 the folder does not know the user whose preference it writes")
+# T7 #2243 the folder system: a folder icon, the unread message count, a long-press menu; unread channels stay counted by their folders
+menu = read("app/screens/home/channel_list/categories_list/categories/bulk_menu.ts"); head = read("app/screens/home/channel_list/categories_list/categories/header/header.tsx")
+if "name='folder-outline'" not in fold or "{unreadCount}" not in fold: bad.append("T7 the folder lost its icon or its unread count")
+if "onLongPress={showMenu}" not in fold or "setChannelsMuted(serverUrl, channelIds, true)" not in menu or "markChannelsRead(serverUrl, channelIds)" not in menu: bad.append("T7 a folder long-press does not act on its channels")
+if "openActionSheet(" not in head or "Alert.alert" in head: bad.append("T7 the category menu is not the dismissable sheet")
+if "movedUp: catData.sortedChannels.filter" not in flat: bad.append("T7 the channels in the Unreads section drop out of their folder counts")
 # T5
 data = json.loads(read(T + "chat_tree.json")); fx = json.loads(read(T + "tree_fixture.json"))
 if "GENERATED" not in data.get("_comment", "") or {k: v for k, v in data.items() if k != "_comment"} != fx["tree"]: bad.append("T5 chat_tree.json is not the generated copy of the fixture's tree")
@@ -66,7 +73,7 @@ ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 
 echo "[chat-c3-tree] the channel tree is wired and guarded"
-out="$(check "$APP")" && ok "T1-T6 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "T1-T7 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
@@ -87,6 +94,9 @@ mutant "folders are not drawn"                 "sed -i 's/<TreeFolder/<View/' $H
 mutant "tree channels are not indented"        "sed -i 's/paddingLeft: item.indent \* INDENT_PX/paddingLeft: 0/' $H/categories.tsx"  "T3 a channel of the tree is not indented"
 mutant "a tap does not collapse"               "sed -i 's/savePreference(serverUrl, \[{category: PREF_CATEGORY, name: PREF_COLLAPSED/noop(serverUrl, [{category: PREF_CATEGORY, name: PREF_COLLAPSED/' $T/components/tree_folder.tsx" "T4 a folder tap does not toggle"
 mutant "the bundled tree is hand edited"       "python3 -c \"import json;p='$T/chat_tree.json';d=json.load(open(p));d['nodes']=d['nodes'][:1];open(p,'w').write(json.dumps(d))\"" "T5 chat_tree.json is not the generated copy"
+mutant "the folder has no unread count"         "sed -i 's/{unreadCount}$/{null}/' $T/components/tree_folder.tsx"                    "T7 the folder lost its icon or its unread count"
+mutant "a folder long-press does nothing"      "sed -i 's/onLongPress={showMenu}/onLongPress={toggle}/' $T/components/tree_folder.tsx" "T7 a folder long-press"
+mutant "unread channels drop from the counts"  "sed -i 's/movedUp: catData.sortedChannels.filter/dropped: catData.sortedChannels.filter/' $H/helpers/observe_flattened_categories.ts" "T7 the channels in the Unreads section"
 mutant "the jest step is dropped"              "sed -i 's#app/products/c3_tree##' build.json"                                       "T6 build.json::build.prepare"
 mutant "the alias is not declared"             "sed -i \"s#'@c3_tree': './app/products/c3_tree',##\" babel.config.js"               "T6 the @c3_tree alias"
 

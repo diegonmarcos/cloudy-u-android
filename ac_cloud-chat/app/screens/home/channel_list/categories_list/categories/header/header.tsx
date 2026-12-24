@@ -3,7 +3,7 @@
 
 import React, {useCallback, useEffect} from 'react';
 import {useIntl} from 'react-intl';
-import {Alert, Text, TouchableOpacity, View} from 'react-native';
+import {Text, TouchableOpacity, View} from 'react-native';
 import Animated, {Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming} from 'react-native-reanimated';
 
 import {toggleCollapseCategory} from '@actions/local/category';
@@ -14,6 +14,8 @@ import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
+
+import {openActionSheet} from '../action_sheet';
 
 import type CategoryModel from '@typings/database/models/servers/category';
 
@@ -66,27 +68,35 @@ const CategoryHeader = ({category, hasChannels, unreadCount = 0}: Props) => {
     // Action
     const toggleCollapse = useCallback(() => toggleCollapseCategory(serverUrl, category.id), [category.id, serverUrl]);
 
+    // #2243 a bottom sheet, not an alert: a tap outside closes it (an Android alert is not dismissable by default and holds 3 buttons)
     const showMenu = useCallback(() => {
-        const name = category.displayName;
-        Alert.alert(name, undefined, [
+        openActionSheet(category.displayName, [
             {
+                id: 'mark_read',
+                icon: 'check',
                 text: formatMessage({id: 'channel_list.category.mark_all_read', defaultMessage: 'Mark all read'}),
-                onPress: () => markCategoryRead(serverUrl, category),
+                action: () => markCategoryRead(serverUrl, category),
             },
             {
+                id: 'all_mute',
+                icon: 'bell-off-outline',
                 text: formatMessage({id: 'channel_list.category.all_mute', defaultMessage: 'All Mute'}),
-                onPress: () => setCategoryMuted(serverUrl, category, true),
+                action: () => setCategoryMuted(serverUrl, category, true),
             },
             {
+                id: 'all_unmute',
+                icon: 'bell-outline',
                 text: formatMessage({id: 'channel_list.category.all_unmute', defaultMessage: 'All Unmute'}),
-                onPress: () => setCategoryMuted(serverUrl, category, false),
+                action: () => setCategoryMuted(serverUrl, category, false),
             },
             {
+                id: 'cancel',
+                icon: 'close',
                 text: formatMessage({id: 'channel_list.category.cancel', defaultMessage: 'Cancel'}),
-                style: 'cancel',
+                action: () => undefined,
             },
-        ]);
-    }, [category, formatMessage, serverUrl]);
+        ], theme);
+    }, [category, formatMessage, serverUrl, theme]);
 
     const rotate = useDerivedValue(() => {
         return withTiming(collapsed.value ? -90 : 0, {

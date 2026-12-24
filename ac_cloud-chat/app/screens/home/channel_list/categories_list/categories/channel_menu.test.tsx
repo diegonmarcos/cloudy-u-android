@@ -32,8 +32,8 @@ const items = async (feeds: string, isMuted: boolean) => {
     jest.mocked(getCurrentTeam).mockResolvedValue({name: 'team'} as unknown as TeamModel);
     await openChannelMenu('https://chat.test', channel, isMuted, intl, Preferences.THEMES.denim);
     const {renderContent} = jest.mocked(bottomSheet).mock.calls.at(-1)![0];
-    const sheet = renderContent() as unknown as {props: {children: Item[]}};
-    return sheet.props.children.map(textOf);
+    const sheet = renderContent() as unknown as {props: {children: [unknown, Item[]]}};
+    return sheet.props.children[1].map(textOf);
 };
 
 describe('channel long-press menu', () => {
