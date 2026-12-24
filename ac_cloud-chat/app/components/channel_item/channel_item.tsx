@@ -18,7 +18,7 @@ import {typography} from '@utils/typography';
 import {getUserIdFromChannelName} from '@utils/user';
 
 import {ChannelBody} from './channel_body';
-import {DenseColumns, DensePreview, denseStyles, rowHeight} from './dense';
+import {DenseColumns, DensePreview, denseIcon, denseStyles, rowHeight} from './dense';
 
 import type {RowData} from '../../products/c3_slack/rows';
 import type ChannelModel from '@typings/database/models/servers/channel';
@@ -217,10 +217,11 @@ const ChannelItem = ({
                         membersCount={membersCount}
                         name={channel.name}
                         shared={channel.shared}
-                        size={row ? 16 : 24}
+                        size={24}
                         type={channel.type}
                         isMuted={isMuted}
-                        style={row ? denseStyles.icon : styles.icon}
+                        style={styles.icon}
+                        {...(row && denseIcon)}
                     />
                 )}
                 <ChannelBody

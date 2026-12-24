@@ -33,6 +33,9 @@ export const denseStyles = StyleSheet.create({
     preview: {height: PREVIEW_HEIGHT, lineHeight: 13, marginTop: -2, paddingLeft: 36, paddingRight: 10, color: SLACK.faint, fontSize: 10.5},
 });
 
+// a DM, group, draft or archived row keeps its icon, smaller; the classic row's own size stays what the SuperApp mirrors (#2093)
+export const denseIcon = {size: 16, style: denseStyles.icon};
+
 export const DenseColumns = ({row, testID}: {row: RowData; testID: string}) => {
     const pill = row.unread || row.mentions;
     const mention = row.mentions > 0 ? `@${row.mentions}` : '';
