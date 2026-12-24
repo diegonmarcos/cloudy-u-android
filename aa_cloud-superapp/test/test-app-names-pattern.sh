@@ -171,6 +171,14 @@ for directory, data in sorted(build_files.items()):
     src_dir = os.path.relpath(os.path.dirname(os.path.normpath(os.path.join(root, directory, src))), root)
     project_tabs.setdefault(directory, set()).update(
         (to + pid[len(frm):], label) for pid, label in project_tabs.get(src_dir, ()) if pid.startswith(frm))
+# #2276 a project an app renames or adds itself (ui.projects_nav.area_overrides: the owner's project names, e.g. the Cloud Me project) is
+# that same project tab. Exact as above: the declared id, or its mapped page id, AND the declared label.
+for directory, data in sorted(build_files.items()):
+    nav = (data.get("ui") or {}).get("projects_nav") or {}
+    frm, to = (nav.get("id_prefix") or {}).get("from", ""), (nav.get("id_prefix") or {}).get("to", "")
+    for entries in (nav.get("area_overrides") or {}).values():
+        for e in entries if isinstance(entries, list) else []:
+            project_tabs.setdefault(directory, set()).update({(e["id"], e["label"]), (to + e["id"][len(frm):], e["label"])})
 # #2171 Cloud C3 gathers the project CATEGORIES (Unix | CG | Capital | Hardtech | Wiki | Projects | 42, the `category` of its own
 # data/container_projects.json) as the Apps by Proj row (page `cat-<category>`) and as Topology's Apps by Proj maps (page `topo_proj_<category>`):
 # a category is a project area, not an application. Exact as above: the id AND the category's label, declared by the same app.
