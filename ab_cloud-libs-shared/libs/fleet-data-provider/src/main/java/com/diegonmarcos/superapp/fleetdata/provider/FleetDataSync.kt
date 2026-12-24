@@ -2,6 +2,9 @@ package com.diegonmarcos.superapp.fleetdata.provider
 
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import com.diegonmarcos.superapp.fleetdata.SchemaCheck
+import java.security.MessageDigest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** One conditional GET. [code] 200 with a body, 304 not modified, anything else a failure. */
 data class Reply(val code: Int, val body: ByteArray?, val etag: String?)
@@ -34,9 +37,26 @@ class FleetDataSync(
     @Volatile var last: Report? = null; private set
     private var lastRunAt = Long.MIN_VALUE / 2
 
-    @Synchronized fun run(): Report {
+    /** #2306 what a client shows: the manifest held here (a hash of its bytes), when the network last confirmed it, and why the last run failed. */
+    data class State(val manifestVersion: String, val syncedAt: Long, val error: String) {
+        fun json(): String = buildJsonObject { put("manifestVersion", manifestVersion); put("syncedAt", syncedAt); put("error", error) }.toString()
+    }
+
+    companion object {
+        fun state(store: FleetDataStore, failed: Map<String, String>): State {
+            val r = Route.Shared(FleetManifest.DATASET)
+            val version = store.read(r)?.let { b -> MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }.take(12) }.orEmpty()
+            // a tier this provider never serves is policy, not a failure of the sync
+            val bad = failed.filterValues { !it.startsWith("tier ") }.map { (k, v) -> "$k: $v" }
+            val error = bad.take(3).joinToString("; ") + if (bad.size > 3) "; +${bad.size - 3} more" else ""
+            return State(version, store.meta(r)?.checkedAt ?: 0L, error)
+        }
+    }
+
+    /** [force]: the user's own Sync, which the retry floor does not refuse. */
+    @Synchronized fun run(force: Boolean = false): Report {
         val t = now()
-        if (t - lastRunAt < minGapMs) return Report(emptyList(), emptyList(), emptyMap(), throttled = true, at = t)
+        if (!force && t - lastRunAt < minGapMs) return Report(emptyList(), emptyList(), emptyMap(), throttled = true, at = t)
         lastRunAt = t
         val updated = ArrayList<String>(); val same = ArrayList<String>(); val failed = LinkedHashMap<String, String>()
         fun pull(r: Route, req: Req?, label: String, validate: (String) -> String?) {

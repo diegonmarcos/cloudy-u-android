@@ -28,7 +28,7 @@ class ProjEmojiTest {
 
     @Test fun `every Proj page label starts with its Linktree emoji`() {
         val pages = flat(projView())
-        assertEquals(35, table.getJSONObject("emoji").length())
+        assertEquals(37, table.getJSONObject("emoji").length())
         assertTrue(pages.size >= 35)
         for (p in pages) {
             val e = table.getJSONObject("emoji").getJSONObject(p.getString("id")).getString("emoji")

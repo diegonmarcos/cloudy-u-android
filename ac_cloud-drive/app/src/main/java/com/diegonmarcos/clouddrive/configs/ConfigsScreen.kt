@@ -91,7 +91,7 @@ fun ConfigsScreen(
                         "perms" -> FleetConfigsPageBody(id)
                         "about" -> FleetConfigsPageBody(id)
                         // #1630 the fleet-default tail: {own tabs} | Agents, Perms, Logcat, X-Ray App, About
-                        "agents", "cache", "logcat", "xray" -> FleetConfigsPageBody(id)   // #2031 Cache & Data, right before Perms
+                        "agents", "cache", "logcat", "xray", "remote" -> FleetConfigsPageBody(id)   // #2031 Cache & Data, right before Perms
                         "drive" -> GeneralPage(prefs, actions, hasAccess, rcloneVersion)
                         "webserver" -> WebserverPage(actions)
                         "fsync" -> ConfigsFsyncPage(storage, actions)

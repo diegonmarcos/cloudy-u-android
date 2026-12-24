@@ -46,6 +46,12 @@
    "what": "Cloud-Browser Browser Use / WebBrain WebView engine (served via /ipc, #2261)"
   },
   {
+   "id": "screen",
+   "kind": "provider",
+   "authority": "<app>.screen",
+   "what": "every app's own screenshot, UI tree and self-actions (libs:devtools screen/, served via /ipc, #2300)"
+  },
+  {
    "id": "shellbroker",
    "kind": "provider",
    "authority": "com.diegonmarcos.cloudwebserver.shellbroker",
@@ -450,6 +456,7 @@
   "logs.read": "read an app's recent logcat and crash ring (logexport provider)",
   "browser.control": "drive the headless browser (headless provider)",
   "shell.exec": "run a command through the SuperApp shell broker (shellbroker provider)",
+  "screen.access": "see and act on an app's own screen (screen provider)",
   "diag.read": "read the SuperApp fleet diagnostics (fleetdiag provider)"
  },
  "peers": {
@@ -503,6 +510,57 @@
      ],
      "default_method": "export",
      "post": false
+    }
+   },
+   {
+    "route": "screen/screenshot",
+    "app_class": "fleet",
+    "mcp_tool": "phone.app_screenshot",
+    "legacy_route": null,
+    "acl": "screen.access",
+    "status": "active",
+    "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}",
+    "ipc": {
+     "endpoint": "screen",
+     "kind": "provider",
+     "authority": "{package}.screen",
+     "method": "screenshot",
+     "post": true,
+     "max_body": 20000
+    }
+   },
+   {
+    "route": "screen/ui_tree",
+    "app_class": "fleet",
+    "mcp_tool": "phone.app_ui_tree",
+    "legacy_route": null,
+    "acl": "screen.access",
+    "status": "active",
+    "what": "#2300 the semantic UI tree of the current screen {max_nodes}",
+    "ipc": {
+     "endpoint": "screen",
+     "kind": "provider",
+     "authority": "{package}.screen",
+     "method": "ui_tree",
+     "post": true,
+     "max_body": 20000
+    }
+   },
+   {
+    "route": "screen/action",
+    "app_class": "fleet",
+    "mcp_tool": "phone.app_action",
+    "legacy_route": null,
+    "acl": "screen.access",
+    "status": "active",
+    "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}",
+    "ipc": {
+     "endpoint": "screen",
+     "kind": "provider",
+     "authority": "{package}.screen",
+     "method": "action",
+     "post": true,
+     "max_body": 20000
     }
    },
    {

@@ -53,7 +53,7 @@ public object FleetConfigsExtensions {
      * #1852 / #2031 THE shared tabs of every app's Configs, in the order they sit AFTER the `|`: General, Agents, Cache & Data, Perms,
      * Logcat, X-Ray App, About (configs-pages.json::tabs.tail.ids; the app's own tabs come first, before the `|`).
      */
-    public val TAIL_IDS: List<String> = listOf("general", "agents", "cache", "perms", "logcat", "xray", "about")
+    public val TAIL_IDS: List<String> = listOf("general", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
 
     public const val AGENTS_ID: String = "agents"
 

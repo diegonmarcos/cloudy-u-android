@@ -15,20 +15,30 @@ import TreeFolder, {FOLDER_ROW_HEIGHT, INDENT_PX} from './tree_folder';
 
 import type {WithDatabaseArgs} from '@typings/database/database';
 
+type Pref = {name: string; value: string};
+
+const pairs = (list: Array<{name: string; value: string}>): Pref[] => list.map((p) => ({name: p.name, value: p.value}));
+
+const collapsedOf = (name: string) => (list: Pref[]) => [...parseCollapsed(list.find((p) => p.name === name)?.value)];
+
+const pathsOf = (list: Pref[]) => treePaths((treeFromPreferences(list) || BUNDLED_TREE)?.nodes);
+
+const labelPath = (nodeId: string) => (all: ReturnType<typeof treePaths>) => all.find((p) => p[p.length - 1].id === nodeId)?.map((n) => n.label).join(' › ') || '';
+
+const nodeIds = (all: ReturnType<typeof treePaths>) => all.map((p) => p[p.length - 1].id);
+
 const enhanced = withObservables(['nodeId'], ({database, nodeId}: WithDatabaseArgs & {nodeId: string}) => {
-    const prefs = queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(
-        map((list) => list.map((p) => ({name: p.name, value: p.value}))),
-    );
-    const paths = prefs.pipe(map((list) => treePaths((treeFromPreferences(list) || BUNDLED_TREE)?.nodes)));
-    const ids = (name: string) => prefs.pipe(map((list) => [...parseCollapsed(list.find((p) => p.name === name)?.value)]));
+    const prefs = queryPreferencesByCategoryAndName(database, PREF_CATEGORY).observeWithColumns(['value']).pipe(map(pairs));
+    const paths = prefs.pipe(map(pathsOf));
+    const ids = (name: string) => prefs.pipe(map(collapsedOf(name)));
 
     return {
         currentUserId: observeCurrentUserId(database),
         collapsedIds: ids(PREF_COLLAPSED),
         sortIds: ids(PREF_SORT),
         errorIds: ids(PREF_ERRORS),
-        path: paths.pipe(map((all) => all.find((p) => p[p.length - 1].id === nodeId)?.map((n) => n.label).join(' › ') || '')),
-        folderIds: paths.pipe(map((all) => all.map((p) => p[p.length - 1].id))),
+        path: paths.pipe(map(labelPath(nodeId))),
+        folderIds: paths.pipe(map(nodeIds)),
     };
 });
 

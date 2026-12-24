@@ -111,7 +111,7 @@ if "prof-web" in set(ids(secs.get("prof", {}).get("pages"))) or ren.get("pages",
     bad("tree", "#2022 the prof-web container is declared again, or prof/prof-web does not resolve to prof/prof-professional")
 for _gone in ("prof-profiles", "professional", "work", "study", "cv", "roadmap"):
     if _gone in set(ids(secs.get("prof", {}).get("pages"))): bad("tree", f"#1937 the removed Prof page {_gone} is declared again")
-PROJ = {"unix": ["superapp", "cloudme", "cloudy"], "cg": ["omniverse", "zirkusverse"], "capital": ["cb", "pm", "finterm"], "hardtech": ["biomed", "cad", "deepxtech"],
+PROJ = {"unix": ["webapps", "superapp", "linux", "cloudy", "cloudme"], "cg": ["omniverse", "zirkusverse"], "capital": ["cb", "pm", "finterm"], "hardtech": ["biomed", "cad", "deepxtech"],
         "wiki": ["modernsc", "arcanum", "projects"], "projects": ["endeavours", "duckpeng"], "lecole42": ["algo", "graphic", "system", "mylibs", "curriculum", "agentic", "datascience", "machinelearning", "cyberwarfare", "dev"]}
 _pjs = [p for p in secs.get("lnktree", {}).get("pages", []) if p["id"].startswith("pj-")]   # #2048 the Proj pages, in Lnktree > Projects
 if [p["id"] for p in _pjs] != ["pj-home", "pj-repos"] + ["pj-" + g for g in PROJ] or \
@@ -155,6 +155,8 @@ RELABELED = {  # the owner's renames of #1901, and the page whose name the move 
     # #2048 OWNER_MOVED_2048: the pages of the removed Lnktree rows are named by their own section now (the same page)
     "lnktree/professional": "LinkedIn", "lnktree/personal": "ig0", "lnktree/health": "Record",
     "pers/geo-timeline": "Nav",   # #2089 the owner named Geo > Timeline's new home Trackers > Nav (the page file is byte-equal, held below)
+    # #2305 the Unix row carries Cloud C3's project names (#2276)
+    "lnktree/pj-unix-superapp": "📱 Cloudy-Android", "lnktree/pj-unix-cloudy": "☁️ Cloudy-C3", "lnktree/pj-unix-cloudme": "🙋 Cloud Me",
 }
 # #1976 the Achieves container (Personal Archives) is the second ROW of Pers now (ui.sections[pers].groups, label Achieves): its old ids resolve to its first tab Geo
 ROW_1976 = {"experiences/achieves": "pers/geo", "experiences/geo": "pers/geo"}   # #1981 Geo is a container too (Summary | Globe | Atlas | Collections | Stats | Timeline): its leaves are held by test-geo-1976.sh over test/fixtures/geo-before-1981.json
@@ -267,7 +269,10 @@ OWNER_OFF_BAR_2050B = {"configs"}
 # owner-ordered content change (2026-12, Geo > Summary long stays: cities table and Long Stays text; test-geo-1976.sh declares it): the before-snapshot stays as it was, the page
 # file may be EITHER the snapshot bytes OR exactly these bytes (sha1 pinned, so any other edit is still red)
 # #2264 the avatar page draws the default shared Profile (app_profile); what it held is in ID, Secrets and Configs (test-profile-moved-2264.sh)
-OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05"}
+OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05",
+                 # #2305 the Unix page files are generated (data/regen-proj-row.py); their urls are held by proj-repo-urls-1932.json
+                 "lnktree/pj-unix-superapp": "b4fc761e5e0b201505c43586c3d797dd4d4bf9f1", "lnktree/pj-unix-cloudy": "947dce14ac403ba549df15e9024230106a231c6b",
+                 "lnktree/pj-unix-cloudme": "26f16e858d4a3a0f30a8f3d8f0e5ccf022a7bb2e"}
 for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, set()), ("nav-before-2050b.json", "#2050b", 165, 13, OWNER_OFF_BAR_2050B)):
     try: _n50 = json.load(open(os.path.join(app, "test/fixtures", _fx), encoding="utf-8"))
     except (OSError, ValueError): _n50 = {}; bad("parity", f"test/fixtures/{_fx} is missing")
@@ -406,7 +411,7 @@ for e in json.load(open(os.path.join(app, "data/web/me-links.json")))["entries"]
     if b.get("url") != e["url"] or b.get("kind") != "fragment" or b.get("id") != "web": bad("urls", f"Proj leaf {e['id']} does not embed {e['url']}")
     if e["url"] in _seen: bad("urls", f"Proj leaves {_seen[e['url']]} and {e['id']} embed the same page")
     _seen[e["url"]] = e["id"]
-if len(_seen) != 26: bad("urls", f"Proj holds {len(_seen)} leaves, wanted the 26 of Unix, CG, Capital, Hardtech, Wiki, Projects, 42")
+if len(_seen) != 28: bad("urls", f"Proj holds {len(_seen)} leaves, wanted the 28 of Unix, CG, Capital, Hardtech, Wiki, Projects, 42")
 main = os.path.join(app, "app/src/main/java")
 for r, _, fs in os.walk(main):
     for f in fs:

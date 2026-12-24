@@ -1,0 +1,31 @@
+# #2305 Cloud Me > Lnktree > Projects > Unix is generated from Cloud C3's Projects declaration. Cloud Me's own Ship only warns about a
+# tester that reads another application, so the drift check runs here, fatal, on a change of either side.
+name: me-proj-row-2305
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ac_cloud-c3/build.json'
+      - 'ac_cloud-me/build.json'
+      - 'ac_cloud-me/data/**'
+      - 'ac_cloud-me/test/test-proj-row-2305.sh'
+      - 'ac_cloud-me/test/fixtures/proj-repo-urls-1932.json'
+      - '.github/workflows/me-proj-row-2305.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: me-proj-row-2305-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ac_cloud-me
+            ac_cloud-c3
+      - name: The row equals the declaration, and every mutant is red
+        run: bash ac_cloud-me/test/test-proj-row-2305.sh

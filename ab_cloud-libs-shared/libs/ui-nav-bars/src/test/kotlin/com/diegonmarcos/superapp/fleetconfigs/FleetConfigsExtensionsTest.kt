@@ -51,7 +51,10 @@ class FleetConfigsExtensionsTest {
 
     @Test fun the_shared_tail_is_exactly_the_declared_order() {
         // configs-pages.json::tabs.tail.ids; the guard reads the same list from FleetConfigsExtensions.TAIL_IDS
-        assertEquals(listOf("general", "agents", "cache", "perms", "logcat", "xray", "about"), FleetConfigsExtensions.TAIL_IDS)
+        assertEquals(listOf("general", "agents", "cache", "perms", "logcat", "xray", "remote", "about"), FleetConfigsExtensions.TAIL_IDS)
+        // #2301 Remote Control sits right beside X-Ray App once it registered
+        reg("xray", "X-Ray App"); reg("remote", "Remote Control")
+        assertEquals(listOf("general", "cache", "perms", "xray", "remote", "about"), FleetConfigsExtensions.stripOrder().map { it.id })
     }
 
     // #2031 Cache & Data: every app, right before Perms, with no registration; FIELD PARITY (rule 16): the six tabs of the former tail
@@ -59,7 +62,7 @@ class FleetConfigsExtensionsTest {
     @Test fun cache_and_data_sits_right_before_perms_and_the_former_tail_is_intact() {
         val t = FleetConfigsExtensions.TAIL_IDS
         assertEquals(t.indexOf("perms") - 1, t.indexOf("cache"))
-        assertEquals(listOf("general", "agents", "perms", "logcat", "xray", "about"), t - "cache")
+        assertEquals(listOf("general", "agents", "perms", "logcat", "xray", "remote", "about"), t - "cache")
         reg("xray", "X-Ray App"); reg("logcat"); reg("agents")
         val s = FleetConfigsExtensions.stripOrder().map { it.id }
         assertEquals(s.indexOf("perms") - 1, s.indexOf("cache"))

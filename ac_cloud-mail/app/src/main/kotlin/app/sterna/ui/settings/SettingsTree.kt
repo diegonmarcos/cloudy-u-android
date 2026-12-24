@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
@@ -117,7 +118,7 @@ internal const val FOCUS_FOLDERS = "folders"
 internal const val FOCUS_OTHERS = "others"
 
 /** The fleet Configs pages, in the lib's strip order: FleetConfigsExtensions.TAIL_IDS (General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About; #2031). */
-internal val FLEET_PAGE_IDS = listOf("general", "agents", "cache", "perms", "logcat", "xray", "about")
+internal val FLEET_PAGE_IDS = listOf("general", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
 
 private fun fleetNode(id: String, icon: ImageVector) =
     TreeNode("fleet_$id", TreeKind.FLEET, "fleet/$id", 0, icon, group = "configs")
@@ -188,6 +189,7 @@ internal val SETTINGS_TREE: List<TreeNode> = listOf(
             fleetNode("perms", Icons.Filled.Lock),
             fleetNode("logcat", Icons.Filled.Code),
             fleetNode("xray", Icons.Filled.Search),
+            fleetNode("remote", Icons.Filled.Devices),   // #2301 Remote Control, beside X-Ray App
             // #1828 ONE About: the fleet's About page also shows the app's own About rows (version, source, licence, author).
             TreeNode(
                 "fleet_about", TreeKind.FLEET, "fleet/about", 0, Icons.Filled.Info, group = "configs",

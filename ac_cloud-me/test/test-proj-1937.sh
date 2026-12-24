@@ -37,7 +37,7 @@ if home.index("entry.asset") > home.index("fetch(entry.url)") if ("entry.asset" 
 # I1
 seen_name, seen_art = {}, {}
 leaves = [p for g in proj["pages"] for p in g.get("pages", [])]
-if len(leaves) != 26: print("I1\tProj has %d leaves, wanted 26" % len(leaves))
+if len(leaves) != 28: print("I1\tProj has %d leaves, wanted 28" % len(leaves))
 for l in leaves:
     n = l.get("tile_icon", "")
     if not n or n in ("ic_world", "ic_link_tile") or not n.startswith("ic_pj_"): print("I1\t%s tile_icon %r is missing or shared" % (l["id"], n)); continue

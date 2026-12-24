@@ -246,7 +246,7 @@ object CalcTags {
  */
 object ConfigsTail {
     /** The tail's mode kinds, in the order they are drawn after the "|". */
-    val KINDS: List<String> = listOf("fleet_general", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_about")
+    val KINDS: List<String> = listOf("fleet_general", "fleet_agents", "fleet_cache", "fleet_perms", "fleet_logcat", "fleet_xray", "fleet_remote", "fleet_about")
 
     fun order(tabId: String, modes: List<Declarations.Mode>): List<Declarations.Mode> {
         if (tabId != "configs") return modes

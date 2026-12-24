@@ -126,6 +126,14 @@
       "emoji": "📱",
       "source": "fallback"
     },
+    "pj-unix-webapps": {
+      "emoji": "🌐",
+      "source": "fallback"
+    },
+    "pj-unix-linux": {
+      "emoji": "🐧",
+      "source": "fallback"
+    },
     "pj-hardtech-biomed": {
       "emoji": "💊",
       "source": "fallback"

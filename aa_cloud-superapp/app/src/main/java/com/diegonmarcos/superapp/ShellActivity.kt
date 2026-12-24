@@ -693,6 +693,8 @@ open class ShellActivity : AppCompatActivity(),
             if (com.diegonmarcos.superapp.apps.CloudStoreHandoff.ownsInstalls(applicationContext))
                 Updater.cancel(applicationContext)
             else Updater.start(applicationContext)
+            // #2309 installed against published: a one-tap prompt when a constellation app is behind
+            com.diegonmarcos.superapp.apps.VersionsDialog.onLaunch(this)
             Trace.i(TAG, "onCreate done")
         } catch (t: Throwable) {
             Trace.e(TAG, "onCreate FAILED", t)

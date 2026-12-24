@@ -25,9 +25,9 @@ import {isMainActivity} from '@utils/helpers';
 import {tryRunAppReview} from '@utils/reviews';
 import {addSentryContext} from '@utils/sentry';
 
-import AdditionalTabletView from './additional_tablet_view';
 import {slackTheme, SlackThemeProvider} from '../../../products/c3_slack/palette';
 
+import AdditionalTabletView from './additional_tablet_view';
 import CategoriesList from './categories_list';
 import Servers from './servers';
 

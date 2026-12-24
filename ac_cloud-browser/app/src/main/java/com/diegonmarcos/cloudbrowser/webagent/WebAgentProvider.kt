@@ -26,6 +26,17 @@ abstract class WebAgentProvider(private val engine: String) : ContentProvider() 
         if (!granted) return reply(JSONObject().put("ok", false).put("error", "caller lacks $PERMISSION"))
         val args = runCatching { JSONObject(arg?.takeIf { it.isNotBlank() } ?: "{}") }.getOrNull()
             ?: return reply(JSONObject().put("ok", false).put("error", "the argument is not a JSON object"))
+        // #2301 Configs > Remote Control of every app: the engine's own switch, last use and audit (caller, time, tool; never content)
+        val prefs = ctx.getSharedPreferences("web_agent_$engine", android.content.Context.MODE_PRIVATE)
+        fun log() = prefs.getString("audit", "").orEmpty().lines().filter { it.isNotEmpty() }
+        if (method == "set_allowed") prefs.edit().putBoolean("allowed", args.optBoolean("allowed", true)).apply()
+        val allowed = prefs.getBoolean("allowed", true)
+        if (method == "allowed" || method == "set_allowed") {
+            return reply(JSONObject().put("ok", true).put("allowed", allowed).put("audit", org.json.JSONArray(log())))
+        }
+        if (!allowed) return reply(JSONObject().put("ok", false).put("error", "this engine is switched off (Configs > Remote Control)"))
+        val line = "at=${System.currentTimeMillis()} caller=${callingPackage ?: Binder.getCallingUid()} op=$engine:${method.filter { it.isLetter() || it == '_' }.take(40)}"
+        prefs.edit().putString("audit", (listOf(line) + log()).take(20).joinToString("\n")).apply()
         return reply(WebAgentRuntime.get(ctx).call(engine, method, args))
     }
 

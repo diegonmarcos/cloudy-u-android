@@ -30,7 +30,7 @@ function btn(label, iconName, onclick) {
 // native fleet Configs screen (libs:ui-nav-bars FleetConfigsActivity, own package, not exported) on the tapped tab.
 const FLEET_PKG = "com.diegonmarcos.code";
 const FLEET_ACTIVITY = "com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity";
-export const FLEET_TAIL = [["general", "General"], ["agents", "Agents"], ["cache", "Cache & Data"], ["perms", "Perms"], ["logcat", "Logcat"], ["xray", "X-Ray App"], ["about", "About"]];
+export const FLEET_TAIL = [["general", "General"], ["agents", "Agents"], ["cache", "Cache & Data"], ["perms", "Perms"], ["logcat", "Logcat"], ["xray", "X-Ray App"], ["remote", "Remote Control"], ["about", "About"]];
 
 function openFleetTab(id) {
 	try {

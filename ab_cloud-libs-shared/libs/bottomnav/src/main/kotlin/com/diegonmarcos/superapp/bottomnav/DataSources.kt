@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -47,11 +48,23 @@ public object DataSources {
     public const val ROOT_TAG: String = "appprofile:data-sources"
     public const val SYNC_TAG: String = "appprofile:data-sources:sync"
     public const val OPEN_TAG: String = "appprofile:data-sources:open"
-    /** #2264 asks the provider to sync now, then answers with the dataset when it holds one (`?refresh=1`, the provider's signature permission gates it). */
+    /** #2306 reading this makes the provider fetch from the network before it answers (`?refresh=1`, its signature permission gates it). */
     public const val REFRESH_URI: String = "content://${FleetDataRouting.STORE}/shared/$DATASET?refresh=1"
-    public const val ASKED: String = "Asked Cloud Store to sync; the list appears when it has."
+    public const val STATUS_URI: String = "content://${FleetDataRouting.STORE}/status"
+    public const val STATE_TAG: String = "appprofile:data-sources:state"
+    public const val ERROR_TAG: String = "appprofile:data-sources:error"
+    public const val SYNCING: String = "Syncing…"
+    public const val NOT_INSTALLED: String = "Cloud Store is not installed"
+    public const val NO_ANSWER: String = "Cloud Store does not answer"
+    public const val NO_STATUS: String = "This Cloud Store reports no sync status: update it"
 
-    public const val NOT_SYNCED: String = "Not synced yet: this list is served by Cloud Store."
+    /** What Cloud Store says about its copy: [version] of the manifest it holds, when the network last confirmed it, and why it failed. */
+    public data class Status(val version: String, val syncedAt: Long, val error: String) {
+        public fun line(now: Long): String =
+            if (version.isBlank() || syncedAt <= 0L) "Never synced" else "Manifest $version · synced ${AppProfileFormat.ago(syncedAt, now)}"
+    }
+
+    public fun status(json: String): Status = JSONObject(json).let { Status(it.optString("manifestVersion"), it.optLong("syncedAt"), it.optString("error")) }
     public fun tag(repo: String): String = "appprofile:source:$repo"
 
     public data class Source(val repo: String, val role: String, val data: String, val transport: String, val visibility: String, val url: String) {
@@ -80,12 +93,13 @@ public object DataSources {
     }
 }
 
-/** The Profile sheet's "Data sources" section: one tappable row per repository, opening it on GitHub. Never blank: before the first sync it says so. */
+/** The Profile sheet's "Data sources" section: the sync state of Cloud Store's copy, then one tappable row per repository, opening it on GitHub. */
 @Composable
 public fun DataSourcesSection(
     modifier: Modifier = Modifier,
     source: (Context) -> Flow<String?> = { c -> FleetData.observe(c, DataSources.DATASET) { it } },
     sync: (Context) -> String = ::requestSync,
+    status: (Context) -> DataSources.Status = ::readStatus,
 ) {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
@@ -93,26 +107,31 @@ public fun DataSourcesSection(
     val scope = rememberCoroutineScope()
     // a new collection re-reads the provider, which asks for a sync when it holds no copy yet
     val json by remember(tick) { source(ctx) }.collectAsState(null)
+    val state by produceState<DataSources.Status?>(null, tick) { value = withContext(Dispatchers.IO) { status(ctx) } }
     val parsed = json?.let { runCatching { DataSources.forPackage(it, ctx.packageName) } }
     val list = parsed?.getOrNull()
+    val error = if (note == DataSources.SYNCING) "" else note.ifBlank { state?.error.orEmpty() }
     Card(modifier.fillMaxWidth().testTag(DataSources.ROOT_TAG)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Data sources" + list?.let { " (${it.size})" }.orEmpty(), style = MaterialTheme.typography.titleSmall)
+            state?.let { Text(it.line(System.currentTimeMillis()), Modifier.testTag(DataSources.STATE_TAG), style = MaterialTheme.typography.bodySmall) }
+            if (note == DataSources.SYNCING) Text(note, style = MaterialTheme.typography.bodySmall)
+            if (error.isNotBlank()) Text("Sync failed: $error", Modifier.testTag(DataSources.ERROR_TAG), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // the dense 32dp button every Configs page holds: this section is also drawn inside the SuperApp's pages
+                val pad = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                OutlinedButton({
+                    note = DataSources.SYNCING
+                    scope.launch { note = withContext(Dispatchers.IO) { sync(ctx) }; tick++ }
+                }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), enabled = note != DataSources.SYNCING, contentPadding = pad) { Text("Sync") }
+                OutlinedButton({ note = openProvider(ctx) }, Modifier.height(32.dp).testTag(DataSources.OPEN_TAG), contentPadding = pad) { Text("Open Cloud Store") }
+            }
             when {
-                parsed == null -> {
-                    Text(DataSources.NOT_SYNCED, style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // the dense 32dp button every Configs page holds: this section is also drawn inside the SuperApp's pages
-                        val pad = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                        OutlinedButton({ scope.launch { note = withContext(Dispatchers.IO) { sync(ctx) }; tick++ } }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), contentPadding = pad) { Text("Sync") }
-                        OutlinedButton({ note = openProvider(ctx) }, Modifier.height(32.dp).testTag(DataSources.OPEN_TAG), contentPadding = pad) { Text("Open Cloud Store") }
-                    }
-                }
+                parsed == null -> Text("No copy of the list is held yet: it is served by Cloud Store.", style = MaterialTheme.typography.bodySmall)
                 parsed.isFailure -> Text("The synced list cannot be read: update this app.", style = MaterialTheme.typography.bodySmall)
                 list == null -> Text("No data-source declaration for this app.", style = MaterialTheme.typography.bodySmall)
                 list.isEmpty() -> Text("This app reads no repository.", style = MaterialTheme.typography.bodySmall)
             }
-            if (note.isNotBlank()) Text(note, color = if (note == DataSources.ASKED) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             list.orEmpty().forEach { SourceRow(it) }
         }
     }
@@ -130,10 +149,28 @@ private fun SourceRow(s: DataSources.Source) {
     }
 }
 
-/** Asks Cloud Store for a sync; the line to show. A copy not there yet answers with an error AFTER the request was taken, which is the normal first run. */
-private fun requestSync(ctx: Context): String = runCatching { ctx.contentResolver.openFileDescriptor(Uri.parse(DataSources.REFRESH_URI), "r")?.close(); DataSources.ASKED }
-    .getOrElse { if (it is java.io.FileNotFoundException || it is SecurityException) DataSources.ASKED else "Cloud Store does not answer" }
-    .let { if (it == DataSources.ASKED && ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) == null) "Cloud Store is not installed" else it }
+private fun installed(ctx: Context): Boolean = ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) != null
+
+/** Blocks while Cloud Store fetches; "" when it took the request (its status says how it went), else why it did not. */
+private fun requestSync(ctx: Context): String = runCatching { ctx.contentResolver.openFileDescriptor(Uri.parse(DataSources.REFRESH_URI), "r")?.close() }
+    .fold({ "" }, {
+        when {
+            !installed(ctx) -> DataSources.NOT_INSTALLED
+            it is java.io.FileNotFoundException -> ""   // fetched or not, no copy of this dataset: the status carries the reason
+            else -> DataSources.NO_ANSWER
+        }
+    })
+
+private fun readStatus(ctx: Context): DataSources.Status = runCatching {
+    ctx.contentResolver.openInputStream(Uri.parse(DataSources.STATUS_URI))!!.use { DataSources.status(it.readBytes().decodeToString()) }
+}.getOrElse {
+    val why = when {
+        !installed(ctx) -> DataSources.NOT_INSTALLED
+        it is java.io.FileNotFoundException -> DataSources.NO_STATUS
+        else -> DataSources.NO_ANSWER
+    }
+    DataSources.Status("", 0L, why)
+}
 
 /** "" when Cloud Store opened, else why it did not. */
 private fun openProvider(ctx: Context): String {

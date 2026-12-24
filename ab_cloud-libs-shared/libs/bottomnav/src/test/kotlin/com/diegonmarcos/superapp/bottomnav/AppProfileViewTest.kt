@@ -158,16 +158,26 @@ class AppProfileViewTest {
         assertEquals(null, DataSources.forPackage(json, "a.c"))
     }
 
-    @Test fun `before the first sync the section names the provider and offers sync and open`() {
+    @Test fun `before the first sync the section says so and offers sync and open`() {
         val reads = java.util.concurrent.atomic.AtomicInteger()
         val asked = java.util.concurrent.atomic.AtomicInteger()
-        compose.setContent { MaterialTheme { DataSourcesSection(source = { reads.incrementAndGet(); flowOf<String?>(null) }, sync = { asked.incrementAndGet(); DataSources.ASKED }) } }
-        compose.onNodeWithText(DataSources.NOT_SYNCED).assertIsDisplayed()
+        compose.setContent { MaterialTheme { DataSourcesSection(
+            source = { reads.incrementAndGet(); flowOf<String?>(null) },
+            sync = { asked.incrementAndGet(); "" },
+            status = { DataSources.Status("", 0L, "") }) } }
+        compose.onNodeWithText("Never synced").assertIsDisplayed()
         compose.onNodeWithTag(DataSources.OPEN_TAG).assertIsDisplayed()
         compose.onNodeWithTag(DataSources.SYNC_TAG).performClick()
         compose.waitUntil(5000) { reads.get() == 2 }
         assertEquals("Sync asks Cloud Store, it does not only read again", 1, asked.get())
-        compose.onNodeWithText(DataSources.ASKED).assertIsDisplayed()
+    }
+
+    @Test fun `a failed sync shows its reason, and the version and time of the copy kept`() {
+        val now = System.currentTimeMillis()
+        compose.setContent { MaterialTheme { DataSourcesSection(source = { flowOf<String?>(null) }, status = { DataSources.status("""{"manifestVersion":"abc123","syncedAt":$now,"error":"manifest: HTTP 503"}""") }) } }
+        compose.onNodeWithTag(DataSources.STATE_TAG).assertIsDisplayed()
+        compose.onNodeWithText("Manifest abc123", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Sync failed: manifest: HTTP 503").assertIsDisplayed()
     }
 
     @Test fun `after sync every field of a source is shown`() {

@@ -15,7 +15,8 @@ LEAVES = {"pj-unix-cloudy": "1.1", "pj-unix-cloudme": "1.2", "pj-cg-omniverse": 
           "pj-capital-finterm": "3.3", "pj-hardtech-deepxtech": "4.2", "pj-hardtech-cad": "4.3", "pj-projects-endeavours": "6.1", "pj-projects-duckpeng": "6.2",
           "pj-lecole42-algo": "5.1", "pj-lecole42-graphic": "5.2", "pj-lecole42-system": "5.3", "pj-lecole42-mylibs": "5.4", "pj-lecole42-curriculum": "5.5",
           "pj-lecole42-agentic": "5.6", "pj-lecole42-datascience": "5.7", "pj-lecole42-machinelearning": "5.8", "pj-lecole42-cyberwarfare": "5.9", "pj-lecole42-dev": "5.10"}
-FALLBACK = {"pj-home": "\U0001F3E0", "pj-wiki": "\U0001F4D6", "pj-repos": None, "pj-unix-superapp": "\U0001F4F1", "pj-hardtech-biomed": "\U0001F48A",
+FALLBACK = {"pj-home": "\U0001F3E0", "pj-wiki": "\U0001F4D6", "pj-repos": None, "pj-unix-superapp": "\U0001F4F1", "pj-unix-webapps": "\U0001F310", "pj-unix-linux": "\U0001F427",
+            "pj-hardtech-biomed": "\U0001F48A",
             "pj-wiki-modernsc": "\U0001F52D", "pj-wiki-arcanum": "\U0001F52E", "pj-wiki-projects": "\U0001F5C2️"}
 FALLBACK_BANNER = {"pj-wiki": "public/images/banners/suite.gif"}
 def sot_root():

@@ -122,6 +122,7 @@ fun ModeScreen(mode: Declarations.Mode) {
             "fleet_cache" -> FleetTailMode("cache")   // #2031 Cache & Data, right before Permissions
             "fleet_logcat" -> FleetTailMode("logcat")
             "fleet_xray" -> FleetTailMode("xray")
+            "fleet_remote" -> FleetTailMode("remote")
             "history" -> HistoryMode(mode)
             "latex_library" -> LatexLibraryMode(mode)
             "latex_editor" -> LatexEditorMode(mode)

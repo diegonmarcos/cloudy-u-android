@@ -44,6 +44,7 @@ public object FleetConfigsShortcuts {
 public class FleetConfigsInitProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val ctx = context ?: return true
+        FleetRemoteTools.registerTab()   // #2301 Remote Control, beside X-Ray App in every app
         Thread({ FleetConfigsShortcuts.publish(ctx) }, "fleetcfg-shortcuts").start()
         return true
     }

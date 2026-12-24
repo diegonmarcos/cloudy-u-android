@@ -86,6 +86,14 @@
             android:authorities="${applicationId}.logexport"
             android:exported="true"
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+
+        <!-- #2300 every app's screen door (screen/): a picture of its OWN windows, their semantic tree and actions on its own nodes, no adb
+             and no AccessibilityService. Exported and gated on the signature permission; call() re-checks the caller; one audit line per call. -->
+        <provider
+            android:name="com.diegonmarcos.superapp.screen.ScreenProvider"
+            android:authorities="${applicationId}.screen"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
     </application>
 
 </manifest>

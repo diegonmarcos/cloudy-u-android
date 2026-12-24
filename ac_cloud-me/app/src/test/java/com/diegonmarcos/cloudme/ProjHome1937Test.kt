@@ -114,7 +114,7 @@ class ProjHome1937Test {
 
     @Test fun `tile labels carry no emoji and every project resolves its own declared drawable, never the globe`() {
         val leaves = projPages().flatMap { it.pages }
-        assertEquals(26, leaves.size)
+        assertEquals(28, leaves.size)
         val seen = HashMap<String, String>()
         for (leaf in leaves) {
             assertTrue("${leaf.id} tile label ${ProjTileIcons.plainLabel(leaf.label)} starts with a symbol", ProjTileIcons.plainLabel(leaf.label).first().isLetterOrDigit())

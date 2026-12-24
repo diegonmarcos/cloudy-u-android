@@ -76,7 +76,7 @@ class ConfigsFragment : KitComposeFragment() {
         "cache" -> CacheConfigFragment()
         "layers" -> LayersConfigFragment()
         // #1443 General | Perms | About are the fleet's shared pages (libs:ui-nav-bars), after the own pages (#1852).
-        "general", "perms", "about", "agents", "logcat", "xray" -> FleetConfigsPageFragment.newInstance(id)
+        "general", "perms", "about", "agents", "logcat", "xray", "remote" -> FleetConfigsPageFragment.newInstance(id)
         else -> DevControlFragment()
     }
 

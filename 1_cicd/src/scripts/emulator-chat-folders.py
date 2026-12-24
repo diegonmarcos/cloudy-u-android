@@ -355,6 +355,7 @@ def states():
 
 before = states()
 shot("06-before-restart")
+note(before.get("c3-infra") is True and before.get("c3-obsv-engines") is True, "a tap collapses a folder")
 sh("am force-stop " + PKG)
 time.sleep(3)
 sh("monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)

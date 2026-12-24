@@ -20,6 +20,8 @@ export type ActionSheetItem = {id: string; icon: string; text: string; action: (
 export type ActionSheetHeader = {tile: string; subtitle?: string; stats?: Array<[string, string]>; grid?: boolean};
 
 const ROW = 44;
+const CHROME = 140; // the handle, the header and the bottom inset: a shorter sheet cuts its last actions off
+const STATS = 56;
 
 const styles = {
     head: {flexDirection: 'row' as const, alignItems: 'center' as const, marginBottom: 8},
@@ -109,7 +111,7 @@ export function openActionSheet(title: string, items: ActionSheetItem[], theme: 
     bottomSheet({
         closeButtonId: 'close-channel-menu',
         renderContent,
-        snapPoints: [1, bottomSheetSnapPoint(rows, ROW) + 80 + (header.stats ? 50 : 0)],
+        snapPoints: [1, bottomSheetSnapPoint(rows, ROW) + CHROME + (header.stats ? STATS : 0)],
         title,
         theme: sheetTheme(theme),
         sheetTheme: sheetTheme(theme),

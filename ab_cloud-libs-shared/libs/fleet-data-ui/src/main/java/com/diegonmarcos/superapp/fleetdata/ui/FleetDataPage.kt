@@ -304,11 +304,14 @@ private fun Notice(title: String, caption: String, action: String?, onAction: ()
 private fun SyncTab(ctx: Context, ep: FleetDataEndpoint, authority: String, onRefresh: () -> Unit) {
     val p = LocalKitPalette.current
     val s = ep.status()
+    val state = ep.state()
     Column(Modifier.padding(KitDensity.medium), verticalArrangement = Arrangement.spacedBy(KitDensity.small)) {
         KitCard {
             Text("Authority: $authority", color = p.textSecondary, fontSize = KitDensity.caption, fontFamily = FontFamily.Monospace)
             Text("Source: ${s?.source?.ifBlank { null } ?: "not synced yet"}", fontSize = KitDensity.body)
-            Text("Last sync: ${stamp(s?.at ?: 0)}", fontSize = KitDensity.body)
+            Text("Manifest: ${state.manifestVersion.ifBlank { "none" }} | last sync: ${stamp(state.syncedAt)}", fontSize = KitDensity.body, modifier = Modifier.testTag("fleetdata:sync-state"))
+            Text("Last attempt: ${stamp(s?.at ?: 0)}", fontSize = KitDensity.body)
+            if (state.error.isNotBlank()) Text("Sync failed: ${state.error}", color = p.bad, fontSize = KitDensity.body)
             Text("Updated: ${s?.updated?.size ?: 0} | not modified: ${s?.notModified?.size ?: 0} | failed: ${s?.failed?.size ?: 0}", fontSize = KitDensity.body)
             s?.failed?.forEach { (k, v) -> Text("$k: $v", color = p.bad, fontSize = KitDensity.caption) }
             Text("Signature check: not enforced yet (verifier present, trust key pending).", color = p.textSecondary, fontSize = KitDensity.caption)

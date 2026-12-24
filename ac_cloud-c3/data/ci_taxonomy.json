@@ -249,6 +249,7 @@
    "me-media-dead-1980-mutation.yml": "TESTS/Mutation",
    "me-dead-thumbs-probe-1980.yml": "TESTS/Live probes",
    "me-repos-dense-2172.yml": "DATA/Datasets",
+   "me-proj-row-2305.yml": "DATA/Datasets",
    "me-scroll-2042-mutation.yml": "TESTS/Mutation",
    "me-socials-emulator.yml": "TESTS/Emulator & walk",
    "me-throttled-1947-emulator.yml": "TESTS/Emulator & walk",
