@@ -222,10 +222,12 @@ public fun NavBarTopSecondRow(
     val rows = starts.mapIndexed { n, from -> shown.subList(from, starts.getOrElse(n + 1) { shown.size }) }
     platformChromeBarVisibility(hidden) {
     Column(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)
-        .testTag(SecondRowTags.STRIP)
+        // the strip's tag is on the node that scrolls: its one row, or (two rows, each scrolling alone) the box around them
+        .then(if (rows.size > 1) Modifier.testTag(SecondRowTags.STRIP) else Modifier)
         .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
         .padding(vertical = SecondRowSpec.STRIP_PAD_V)) {
-        rows.forEach { row -> SecondRowLine(row, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor) }
+        val own = if (rows.size > 1) Modifier else Modifier.testTag(SecondRowTags.STRIP)
+        rows.forEach { row -> SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor) }
     }
     }
 }
@@ -234,6 +236,7 @@ public fun NavBarTopSecondRow(
 @Composable
 private fun SecondRowLine(
     shown: List<NavPage>,
+    tagged: Modifier,
     selectedId: String?,
     onSelect: (NavPage) -> Unit,
     onReselect: (NavPage) -> Unit,
@@ -255,6 +258,7 @@ private fun SecondRowLine(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     Row(
         Modifier.fillMaxWidth()
+            .then(tagged)
             // A crowded row scrolls rather than clipping a tab; the free width of a roomy one is shared SpaceEvenly.
             .horizontalScroll(scroll)
             .widthIn(min = maxWidth)
