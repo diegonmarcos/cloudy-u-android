@@ -100,6 +100,7 @@
    "vm-pilotd-test.yml": "TESTS/Unit & contract"
   },
   "cloudy-u-android": {
+   "chat-folders-emulator.yml": "TESTS/Emulator & walk",
    "wasm-default.yml": "PIPELINE/Ship",
    "_ship-wasm.yml": "PIPELINE/Ship",
    "adb-link-emulator.yml": "TESTS/Emulator & walk",
@@ -767,6 +768,7 @@
    "cg-omniverse-f796-cdp.yml": "ad_CG-Omniverse",
    "cg-omniverse-proof.yml": "ad_CG-Omniverse",
    "cg-omniverse-voxel-screens.yml": "ad_CG-Omniverse",
+   "chat-folders-emulator.yml": "ac_cloud-chat",
    "code-backlog-emulator.yml": "ac_cloud-code",
    "configs-screens.yml": "aa_cloud-superapp",
    "configs-table-rows-2038-mutation.yml": "ac_cloud-me",
