@@ -1043,18 +1043,18 @@
       },
       {
        "provider": "inclusionAI",
-       "id": "inclusionai/ling-3.0-flash",
-       "name": "Ling 3.0 Flash",
-       "params": "MoE 124B / 5.1B",
+       "id": "inclusionai/ling-3.1-flash",
+       "name": "Ling 3.1 Flash",
+       "params": "MoE 560B / 25B",
        "params_est": false,
        "license": "MIT",
-       "license_est": true,
+       "license_est": false,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.021,
-        "out": 0.063,
-        "floor_in": 0.021,
-        "floor_out": 0.063
+        "in": 0.075,
+        "out": 0.225,
+        "floor_in": 0.075,
+        "floor_out": 0.225
        }
       },
       {
@@ -1164,18 +1164,18 @@
       },
       {
        "provider": "Thinking Machines",
-       "id": "thinkingmachines/inkling-small",
-       "name": "Inkling Small",
-       "params": "MoE 276B / 12B",
+       "id": "thinkingmachines/inkling",
+       "name": "Inkling",
+       "params": "MoE 975B / 41B",
        "params_est": false,
-       "license": "Open weights",
-       "license_est": true,
+       "license": "Apache-2.0",
+       "license_est": false,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.45,
-        "out": 1.2,
-        "floor_in": 0.45,
-        "floor_out": 1.2
+        "in": 1.2,
+        "out": 5.0,
+        "floor_in": 1.2,
+        "floor_out": 5.0
        }
       },
       {
