@@ -265,7 +265,8 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     }
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }
-    folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> click(child.target) }) }
+    // #2273 a folder inside a folder (Cloud - AGI > Models) opens in turn: it holds destinations, it has no target.
+    folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> if (child.children.isEmpty()) click(child.target) else folder = child }) }
     apps?.let { PhoneFolderSheet(it, cloudStars = declared) { apps = null } }
 }
 

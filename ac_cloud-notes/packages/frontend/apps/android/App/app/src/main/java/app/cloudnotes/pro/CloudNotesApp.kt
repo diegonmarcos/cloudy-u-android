@@ -9,8 +9,11 @@ import androidx.webkit.WebViewOutcomeReceiver
 import androidx.webkit.WebViewStartUpConfig
 import androidx.webkit.WebViewStartUpResult
 import androidx.webkit.WebViewStartupException
+import app.cloudnotes.pro.utils.DataStoreSetupHandler
+import app.cloudnotes.pro.utils.authDataStore
 import app.cloudnotes.pro.utils.logger.CloudNotesDebugTree
 import app.cloudnotes.pro.utils.logger.FileTree
+import com.diegonmarcos.superapp.fleetconfig.SetupStores
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import java.util.concurrent.Executors
@@ -23,6 +26,8 @@ class CloudNotesApp : Application() {
         LifecycleProbe.install(this)
         // #2030 Configs > Cache & Data: the workspaces as a section of their own (read only when the page measures)
         runCatching { app.cloudnotes.pro.configs.NotesCacheDetails.register(this) }
+        // #2265 Fleet Setup places the auth sessions through this process's own DataStore instance
+        SetupStores.register("datastore:auth-sessions", DataStoreSetupHandler { applicationContext.authDataStore })
         startWebView()
         _context = applicationContext
         // DE-CLOUDED (#469): Firebase/Crashlytics removed — this is a local-first

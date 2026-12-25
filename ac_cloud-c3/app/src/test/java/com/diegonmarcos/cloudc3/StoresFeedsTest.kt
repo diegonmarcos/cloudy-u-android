@@ -179,6 +179,46 @@ class StoresFeedsTest {
         assertEquals("", active.note)
     }
 
+    private val nestedSessions = """{"sessions":[
+{"session_id":"p1","kind":"session","agent":"claude","host":"vm","repo":"git-repos-master","first_seen":1789990000,"last_activity":1789999990,"state":"active","ended":false,"subagent_count":3,"subagents":[
+ {"agent_id":"a1","agent_type":"Explore","repo":"cloudy-u-android","status":"working","tool":"Bash","started_at":1789999000,"last_activity":1789999990,"state":"active","ended":false},
+ {"agent_id":"a2","agent_type":"general-purpose","status":"started","started_at":1789999100,"last_activity":1789999980,"state":"active","ended":false},
+ {"agent_id":"a3","agent_type":"Explore","status":"completed","started_at":1789999000,"last_activity":1789999500,"state":"history","ended":true}]}]}"""
+
+    @Test
+    fun `subagents are nested under their session and counted with it`() {
+        val reads = mapOf(StoresAgents.SOURCE to StoresBoard.Read(nestedSessions, 1_000L))
+        val active = StoresAgents.board("active", reads, 1_790_000_000_000L)
+        assertEquals("Active 3 (1 session \u00B7 2 subagents)", active.headline)
+        assertEquals(3, active.count("active"))
+        val session = active.rows.single()
+        assertEquals(listOf("subagent:p1:a1", "subagent:p1:a2"), session.children.map { it.id })
+        assertTrue(session.reason.endsWith(", 3 subagents"))
+        val f = session.children.first().facts.associate { it.key to it.value }
+        assertEquals("Explore", f["type"]); assertEquals("active", f["state"]); assertEquals("cloudy-u-android", f["repo"]); assertEquals("vm", f["host"])
+        listOf("description", "started", "last activity").forEach { assertTrue(it, it in f) }
+        // every field the session row had before (#2219) is still there
+        val old = listOf("session", "agent", "host", "repo", "state", "first seen", "last activity", "ended")
+        assertEquals(old, session.facts.map { it.key }.filter { it in old })
+        // a finished subagent is on the History page, under its still active session, and only it is counted
+        val history = StoresAgents.board("history", reads, 1_790_000_000_000L)
+        assertEquals("History 1 (0 sessions \u00B7 1 subagent)", history.headline)
+        assertEquals(listOf("subagent:p1:a3"), history.rows.single().children.map { it.id })
+        assertEquals(1, history.count("history"))
+        assertTrue(StoresAgents.board("idle", reads, 1_790_000_000_000L).rows.isEmpty())
+    }
+
+    @Test
+    fun `by host, repo and type and the search reach the nested rows`() {
+        val b = StoresAgents.board("active", mapOf(StoresAgents.SOURCE to StoresBoard.Read(nestedSessions, 1_000L)), 1_790_000_000_000L)
+        assertEquals(listOf("all", "host", "repo", "type"), b.views.map { it.first })
+        assertEquals(setOf("session", "Explore", "general-purpose"), b.all.map { it.meta.getValue("type") }.toSet())
+        val found = StoresBoard.nested(b.rows, null, "general-purpose") { true }.single()
+        assertEquals(listOf("subagent:p1:a2"), found.children.map { it.id })
+        assertEquals(2, StoresBoard.nested(b.rows, "active", "git-repos-master") { true }.single().children.size)
+        assertTrue(StoresBoard.nested(b.rows, null, "nothing like this") { true }.isEmpty())
+    }
+
     @Test
     fun `no sessions says why`() {
         val b = StoresAgents.board("active", mapOf(StoresAgents.SOURCE to StoresBoard.Read("""{"sessions":[]}""", 1L)), 1_000L)

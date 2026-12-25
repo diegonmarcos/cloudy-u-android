@@ -37,17 +37,12 @@
   "_doc_exempt": "{<app module dir>: <reason>}. Empty today: every fleet app links libs:core (forks, the IME and the single-WebView apps included), so each one answers. An app that cannot link it (no Gradle project, a build that cannot take a project dependency) goes here WITH the reason; an exemption for an app that links is stale and fails.",
   "unserved": {
     "ac_cloud-matrix": {
-      "datastore:push_store_<userId>": "a Preferences DataStore the app holds a live in-memory copy of: a handler has to write through the app's own DataStore instance, so it is registered by the app (SetupStores.register in App.kt) - not yet; describe reports served:false and Fleet Setup names it.",
-      "datastore:session_<hash>_preferences": "a Preferences DataStore the app holds a live in-memory copy of: a handler has to write through the app's own DataStore instance, so it is registered by the app (SetupStores.register in App.kt) - not yet; describe reports served:false and Fleet Setup names it."
-    },
-    "ac_cloud-gallery": {
-      "datastore:settings": "a Preferences DataStore the app holds a live in-memory copy of: a handler has to write through the app's own DataStore instance, so it is registered by the app (SetupStores.register in App.kt) - not yet; describe reports served:false and Fleet Setup names it."
-    },
-    "ac_cloud-notes": {
-      "datastore:auth-sessions": "a Preferences DataStore the app holds a live in-memory copy of: a handler has to write through the app's own DataStore instance, so it is registered by the app (SetupStores.register in App.kt) - not yet; describe reports served:false and Fleet Setup names it."
+      "datastore:push_store_<userId>": "one DataStore per account, its file name built at run time, each held live by the session that owns it: no handler can name or open it safely. The manifest declares it `datastore-unserved`, so coverage counts a gap.",
+      "datastore:session_<hash>_preferences": "one DataStore per account, its file name built at run time, each held live by the session that owns it: no handler can name or open it safely. The manifest declares it `datastore-unserved`, so coverage counts a gap."
     },
     "ac_cloud-vault": {
       "room:PrivilegedAppDatabase": "a Room table: config inside a database is not yet covered by the migration contract (fleet-config.json kinds.room); no handler registered yet, describe reports served:false."
     }
-  }
+  },
+  "coverage_policy": "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
 }

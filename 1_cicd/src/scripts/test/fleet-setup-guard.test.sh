@@ -11,6 +11,7 @@
 #   M3  the provider is not exported / not behind the permission / authority changed -> S0
 #   M4  a datastore store with no handler and no `unserved` entry         -> S3
 #   M5  a hand-written settings file includes libs:core, not the model    -> S1
+#   M11 an `unserved` store of a kind FleetPolicy.coverage counts as moved -> S6
 #   M6  a stale `unserved` entry (the store is served by the default)     -> S3
 #   M7  an exemption under the reason length / an exemption for a linked app -> S2
 #   M8  a bundle route to an undeclared store / a device key              -> S4
@@ -34,6 +35,7 @@ MODEL=ab_cloud-libs-shared/libs/fleetconfig-model
 fixture() {   # fixture <dir>
   local T="$1"; rm -rf "$T"; mkdir -p "$T/fleet-private-data" "$T/$MODEL/src/main/assets" "$T/$MODEL/src/main/java/x" "$T/ab_cloud-libs-shared/libs/core" "$T/ac_cloud-a" "$T/ac_cloud-b" "$T/ac_cloud-c"
   cp "$ROOT/$MODEL/src/main/AndroidManifest.xml" "$T/$MODEL/src/main/AndroidManifest.xml"
+  cp "$ROOT/$MODEL/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt" "$T/$MODEL/src/main/java/x/FleetPolicy.kt"
   cp "$ROOT/$MODEL/src/main/java/com/diegonmarcos/superapp/fleetconfig/SetupProvider.kt" "$T/$MODEL/src/main/java/x/SetupProvider.kt"
   printf "dependencies {\n    api project(':libs:devtools')\n    api project(':libs:fleetconfig-model')\n}\n" > "$T/ab_cloud-libs-shared/libs/core/build.gradle"
   # the manifest is the fleet-private dataset since 8c9c6c76b (#1566), where the policy reads it (fleet-private-data/fleet-config.json)
@@ -58,6 +60,7 @@ import json, sys
 c = json.load(open(sys.argv[1]))
 c["manifest"] = "fleet-private-data/fleet-config.json"
 c["provider_source"] = "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/x/SetupProvider.kt"
+c["coverage_policy"] = "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/x/FleetPolicy.kt"
 c["register_roots"] = ["ac_cloud-b"]
 c["exempt"] = {}; c["unserved"] = {}
 json.dump(c, open(sys.argv[2], "w"))
@@ -103,6 +106,7 @@ red "$T" "S0 .*re-check the caller" "" "M10 provider that stops re-checking the 
 # M4
 fixture "$T"; rm "$T/ac_cloud-b/app/src/main/kotlin/App.kt"; red "$T" "S3 ac_cloud-b: store a_ds (datastore) has no handler" "" "M4 a datastore store with no handler fails"
 printf '// SetupStores.register("a_ds", H)\n' > "$T/ac_cloud-b/app/src/main/kotlin/App.kt"; red "$T" "S3 ac_cloud-b: store a_ds" "" "M4b a comment that names the register call is not a handler"
+sed -i 's/"kind":"datastore"/"kind":"datastore-unserved"/' "$T/fleet-private-data/fleet-config.json"
 setpol "$T" 'c["unserved"]={"ac_cloud-b":{"a_ds":"waiting for the app to expose its DataStore instance"}}'; green "$T" "" "control: an unserved entry with a reason is green"
 setpol "$T" 'c["unserved"]={"ac_cloud-b":{"a_ds":"short"}}'; red "$T" "S3 ac_cloud-b: the .unserved. reason" "" "M4c a thin unserved reason fails"
 # M6
@@ -135,6 +139,9 @@ import json, sys
 p = sys.argv[1]; m = json.load(open(p)); m["bundle"]["x.y"] = [{"store": "mail_prefs", "key": "password", "pull": "b"}]; json.dump(m, open(p, "w"))
 PY
 red "$T" "S4 bundle route x.y -> mail_prefs: .pull. app b does not declare that store" "" "M8d a pull from an app that does not declare the store fails"
+# M11 #2265 an unserved store of a portable kind is counted as moved by coverage
+fixture "$T"; rm "$T/ac_cloud-b/app/src/main/kotlin/App.kt"; setpol "$T" 'c["unserved"]={"ac_cloud-b":{"a_ds":"a reason long enough for a reviewer to disagree with"}}'
+red "$T" "S6 ac_cloud-b: store a_ds is .unserved. but its kind .datastore. is portable" "" "M11 an unserved store that coverage counts as moved fails"
 # M9
 mkdir -p "$WORK/empty"; cp "$POLICY" "$WORK/empty/policy.json"; red "$WORK/empty" "S5" "" "M9 an empty checkout is not a clean fleet"
 

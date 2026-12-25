@@ -46,6 +46,8 @@ object StoresBoard {
         val meta: Map<String, String> = emptyMap(), val extra: String = "",
         /** #2274 short labels drawn as pills at the top of the detail sheet (a ticket's scope). */
         val chips: List<String> = emptyList(),
+        /** #2330 rows nested under this one (an agent session's subagents): drawn below it, counted like rows. */
+        val children: List<Row> = emptyList(),
     )
 
     /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
@@ -76,10 +78,14 @@ object StoresBoard {
         val sources: List<String> = emptyList(),
         /** #2327 what the empty list says instead of "Nothing to list yet." (the reason it is empty). */
         val empty: String = "",
+        /** #2330 views that list the nested rows on their own instead of under their parent. */
+        val flatViews: Set<String> = emptySet(),
     ) {
-        fun flagCount(flag: String) = rows.count { flag in it.meta["flags"].orEmpty().split(' ') }
-        fun count(state: String) = rows.count { it.state == state }
-        fun chipCount(chip: String) = rows.count { it.meta["chip"] == chip }
+        /** #2330 every row of the page, the nested ones too. */
+        val all: List<Row> get() = rows.flatMap { listOf(it) + it.children }
+        fun flagCount(flag: String) = all.count { flag in it.meta["flags"].orEmpty().split(' ') }
+        fun count(state: String) = all.count { it.state == state }
+        fun chipCount(chip: String) = all.count { it.meta["chip"] == chip }
     }
 
     /** The answer to keep after a refresh: a fresh body replaces the copy; a failed refresh keeps the previous copy (and its time) with the real error, never a blank. */
@@ -128,6 +134,23 @@ object StoresBoard {
 
     /** The rows a state filter keeps; null = all. */
     fun filter(rows: List<Row>, state: String?): List<Row> = if (state == null) rows else rows.filter { it.state == state }
+
+    /**
+     * #2330 [rows] under a filter, nested rows included: a row stays when it or one of its children passes. The children that pass stay; a row that passes on its own
+     * while no child does (a search for its own text) keeps the children of the chosen [state].
+     */
+    fun nested(rows: List<Row>, state: String?, query: String, keep: (Row) -> Boolean): List<Row> {
+        fun passes(list: List<Row>) = search(filter(list, state), query).filter(keep)
+        return rows.mapNotNull { r ->
+            val own = passes(listOf(r)).isNotEmpty()
+            val kids = passes(r.children)
+            when {
+                kids.isNotEmpty() -> r.copy(children = kids)
+                own -> r.copy(children = filter(r.children, state).filter(keep))
+                else -> null
+            }
+        }
+    }
 
     /** Rows in groups, in the order the groups first appear. */
     fun grouped(rows: List<Row>): List<Pair<String, List<Row>>> = rows.groupBy { it.group }.map { it.key to it.value }

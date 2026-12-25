@@ -196,7 +196,8 @@ def check(repo, cfg, manifest, roster):
                        "fleet-config.json with its class (config/secret/device/content) and doc, or a new "
                        "phone silently loses it." % (name, ", ".join("%s: %s" % (m, sorted(r)[0]) for m, r in sorted(mods.items()))))
             continue
-        if decl.get("kind") not in rkinds[name]:
+        # `<kind>-unserved` (#2265): opened as <kind>, but no handler can serve it, so it is outside PORTABLE
+        if str(decl.get("kind")).replace("-unserved", "") not in rkinds[name]:
             bad.append("C9 store %r: kind %r, the code opens it as %s — the migration contract reads an "
                        "encrypted store through its cipher and a plain one directly, so the kind must be true"
                        % (name, decl.get("kind"), sorted(rkinds[name])))
