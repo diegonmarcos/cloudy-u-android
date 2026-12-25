@@ -352,7 +352,6 @@ class BrowserHostFragment : Fragment() {
 
         favStore = FavBarStore(ctx)
         favBar = favStore.items(config.favouritesBar)
-        val firstStart = !prefs.seeded()   // #2372 read before seedOnce sets the flag
 
         // FIRST RUN ONLY, and only with what the app configured. A library
         // default of zero tabs means an app that supplies nothing gets
@@ -382,8 +381,9 @@ class BrowserHostFragment : Fragment() {
             "open_url" -> { openUrlHandled = true; openUrlInTab(openUrl.orEmpty()) }
             "kept" -> showDetail(kept!!)
             "restore" -> showDetail(lastTab!!)
-            // #2372 a fresh install starts on the default tab
-            else -> if (DefaultTab.openOnStart(firstStart, lastTab != null, config.defaultTabUrl)) openEntry("") else showGrid()
+            // #2402 the app opens on Browser: with no tab to come back to (or after an unclean end) that is the default tab
+            else -> if (DefaultTab.openOnStart(uncleanStart, lastTab != null, config.defaultTabUrl))
+                openUrlInTab(DefaultTab.url(browserSettings.string("homepage"), config.defaultTabUrl)) else showGrid()
         }
         return root
     }
@@ -528,19 +528,29 @@ class BrowserHostFragment : Fragment() {
 
     private fun saveFavBar(items: List<FavBarItem>) {
         favBar = items
-        favStore.save(items)
+        favStore.save(items, config.favouritesBar)
     }
 
-    /** The cached favicon of [item]; a missing one is fetched once per run and the bar redrawn when it lands. */
+    /**
+     * The cached favicon of [item] (by its whole address: one host serves many sites by path); a missing one is asked for once per
+     * run, from the app's favicon service when it has one, and the bar is redrawn when it lands.
+     */
     private fun favIcon(item: FavBarItem): String? {
         favIconTick.let { }   // read: the bar redraws when a fetch lands
-        faviconFile(item.url)?.let { return it.absolutePath }
-        val host = BrowserSitePolicy.hostOf(item.url).ifEmpty { return null }
-        if (favFetched.add(host)) {
-            val file = File(File(requireContext().cacheDir, "favicons"), sha256(host) + ".png")
-            Thread { if (fetchFavicon(item, file)) ui.post { favIconTick++ } }.apply { isDaemon = true; name = "favbar-icon" }.start()
+        val dir = File(requireContext().cacheDir, "favicons")
+        val file = File(dir, sha256(item.url) + ".png")
+        if (file.isFile) return file.absolutePath
+        if (item.url.isNotEmpty() && favFetched.add(item.url)) {
+            val service = BrowserHostHooks.favicon
+            if (service != null) service(item.url) { icon ->
+                if (icon != null) runCatching {
+                    dir.mkdirs()
+                    file.outputStream().use { icon.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    favIconTick++
+                }
+            } else Thread { if (fetchFavicon(item, file)) ui.post { favIconTick++ } }.apply { isDaemon = true; name = "favbar-icon" }.start()
         }
-        return null
+        return faviconFile(item.url)?.absolutePath   // meanwhile, what a visit to the host left
     }
 
     private fun openFavourite(item: FavBarItem) {
@@ -549,20 +559,20 @@ class BrowserHostFragment : Fragment() {
     }
 
     private fun showFavMenu(item: FavBarItem) {
+        val rows = listOfNotNull(if (item.isDropdown) null else SheetRow("open_new", "Open in new tab"), SheetRow("remove", "Remove"), SheetRow("move", "Move"))
         overlay { close ->
-            BrowserSheet(emptyList(), listOf(item.title to listOf(SheetRow("open_new", "Open in new tab"), SheetRow("remove", "Remove"), SheetRow("move", "Move"))),
-                onPick = { id ->
-                    close()
-                    when (id) {
-                        "open_new" -> {
-                            val tab = prefs.addNew(item.url, item.title, isPrivate = currentTab()?.isPrivate == true)
-                            prefs.setActiveId(tab.key)
-                            showDetail(tab)
-                        }
-                        "remove" -> saveFavBar(FavBarRules.remove(favBar, item.url))
-                        "move" -> movingFav = item.url
+            BrowserSheet(emptyList(), listOf(item.title to rows), onPick = { id ->
+                close()
+                when (id) {
+                    "open_new" -> {
+                        val tab = prefs.addNew(item.url, item.title, isPrivate = currentTab()?.isPrivate == true)
+                        prefs.setActiveId(tab.key)
+                        showDetail(tab)
                     }
-                }, onDismiss = close)
+                    "remove" -> saveFavBar(FavBarRules.remove(favBar, item.key))
+                    "move" -> movingFav = item.key
+                }
+            }, onDismiss = close)
         }
     }
 
@@ -2335,7 +2345,8 @@ class BrowserHostFragment : Fragment() {
 
             // #2372 the favourites bar, directly below the URL bar
             if (favBar.isNotEmpty()) BrowserFavBar(favBar, ::favIcon, onOpen = ::openFavourite, onLongPress = ::showFavMenu,
-                movingUrl = movingFav, onMoved = { urls -> movingFav = null; saveFavBar(FavBarRules.reorder(favBar, urls)) })
+                movingKey = movingFav, onMoved = { keys -> movingFav = null; saveFavBar(FavBarRules.reorder(favBar, keys)) },
+                menuOf = { BrowserHostHooks.favMenu?.invoke(it).orEmpty() })
 
             // #886 the strip of tabs for this tab's group, under the bar; on by default.
             if (browserSettings.bool("tab_strip") != false) {

@@ -25,4 +25,10 @@ object BrowserHostHooks {
 
     /** #1856 a secret by its store key NAME (the Scrapper tab's bearer for cloudy-browser-headless); null = none. The value never leaves this call. */
     @Volatile var secret: ((key: String) -> String?)? = null
+
+    /** #2402 the app's one favicon service: the icon of the page at [url], answered on the main thread (null = it has none). */
+    @Volatile var favicon: ((url: String, done: (android.graphics.Bitmap?) -> Unit) -> Unit)? = null
+
+    /** #2402 the rows of a favourites-bar dropdown the app fills (`menu`: "weby", "cloudy"). */
+    @Volatile var favMenu: ((menu: String) -> List<FavMenuEntry>)? = null
 }
