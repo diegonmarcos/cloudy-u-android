@@ -90,6 +90,10 @@ build_repo "$WORK/repo"; base=$(git -C "$WORK/repo" rev-parse HEAD)
 ( cd "$WORK/repo" && sed -i '1,250d' a.txt && git commit -q -a -m '#1102 tidy' && python3 "$GUARD_SRC" --range "$base..HEAD" >"$WORK/out" 2>&1 )
 grep -q 'owner #1101 ' "$WORK/out" && grep -q 'a.txt' "$WORK/out" && ok "the report names the owning ticket and the path" || fail "the report does not name owner and path"
 
+grep -q 'swept tickets: #1101$' "$WORK/out" && grep -q "another ticket's work: #1101$" "$WORK/out" && ok "the report names the swept tickets" || fail "the report does not name the swept tickets"
+( cd "$WORK/repo" && GITHUB_ACTIONS=true python3 "$GUARD_SRC" --range "$base..HEAD" >"$WORK/out" 2>&1 )
+grep -q '^::error title=anti-sweep swept #1101::' "$WORK/out" && ok "the CI annotation names the swept tickets" || fail "the CI annotation does not name the swept tickets"
+
 # ---- mutations of the guard itself: each must turn at least one case red
 mutate() { # mutate <label> <python-re-sub-old> <new>
   local label="$1" old="$2" new="$3" m="$WORK/mut.py"
