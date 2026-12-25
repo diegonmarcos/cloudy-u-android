@@ -23,6 +23,10 @@ data class FleetRequest(
     val body: String? = null,
     val contentType: String? = null,
     val headers: Map<String, String> = emptyMap(),
+    /** A third-party public API: a browser sends no cookie (a wildcard-CORS answer is refused with one). Android ignores it. */
+    val anonymous: Boolean = false,
+    /** Android: connect and read timeout; null = the engine's own. A browser keeps its own. */
+    val timeoutMs: Int? = null,
 )
 
 interface FleetHttpEngine {

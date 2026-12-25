@@ -250,7 +250,7 @@
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
-   "path": "ab_cloud-libs-shared/libs/decisions/src/main/kotlin/com/diegonmarcos/superapp/decisions/Decisions.kt",
+   "path": "ab_cloud-libs-shared/libs/decisions/src/commonMain/kotlin/com/diegonmarcos/superapp/decisions/Decisions.kt",
    "class": "direct",
    "app": "libs:decisions (Calc Jev, image and sound routes)",
    "transport": "Decisions API POST with a token, or through EngineKeyedHttp (the engine adds the key)",

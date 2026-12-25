@@ -270,3 +270,9 @@ internal suspend fun platformReleaseCommit(url: String): String? = withContext(D
 /** A GitHub REST read (the release notes), off the main thread. */
 internal suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
 
+
+/** FleetConfigsMenu: the APK opens its Configs activity (true = handled, nothing to draw in place). */
+internal fun platformOpenFleetConfigsPage(ctx: Context, page: FleetConfigsPage): Boolean {
+    FleetConfigsEntries.open(ctx, page)
+    return true
+}

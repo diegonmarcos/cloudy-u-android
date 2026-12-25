@@ -4,28 +4,25 @@ import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
-import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
+import com.diegonmarcos.fleet.platform.AndroidAppPlatform
+import com.diegonmarcos.fleet.platform.AndroidStores
+import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.MapDocs
+import com.diegonmarcos.fleet.platform.MemoryKvStore
+import com.diegonmarcos.fleet.platform.WebHost
+import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
 import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
-import com.diegonmarcos.superapp.bottomnav.NavChromeScroll
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu
-import com.diegonmarcos.superapp.uikit.CloudKitTheme
-import com.diegonmarcos.superapp.uikit.KitPalette
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import com.diegonmarcos.superapp.watchdog.WatchdogBridge
 
 /**
- * A Compose host (CloudKitTheme) around a WebView showing the shipped dashboard, filled from
+ * A Compose host around a WebView showing the shipped dashboard (#2294 the screen is [AppRoot], src/commonMain, the same root the web build
+ * calls; the WebView itself is built here, [platformDashboardHost]), filled from
  * envelopes the env pushes into this app. Nothing here measures anything or reaches any host.
  *
  * #2045 the dashboard hides its chrome (the Configs menu over its top-right corner) on a downward
@@ -39,63 +36,46 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         /** #2045 the test tag of the dashboard's chrome (the Configs menu), the part that hides on a downward scroll. */
-        const val CONFIGS_TAG = "watchdog:configs"
+        const val CONFIGS_TAG = DASHBOARD_CONFIGS_TAG
     }
 
-    private var bridge: WatchdogBridge? = null
+    internal var bridge: WatchdogBridge? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        fun c(id: Int) = ContextCompat.getColor(this, id)
-        val palette = KitPalette.fromArgb(
-            surface = c(R.color.kit_surface),
-            surfaceSelected = c(R.color.kit_surface_selected),
-            textPrimary = c(R.color.kit_text_primary),
-            textSecondary = c(R.color.kit_text_secondary),
-            accent = c(R.color.kit_accent),
-            hairline = c(R.color.kit_hairline),
-            tileInk = c(R.color.kit_tile_ink),
-        )
-        setContent {
-            CloudKitTheme(palette) {
-              NavChromeScroll { collapse ->
-              androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize().background(LocalKitPalette.current.surface),
-                    factory = { ctx ->
-                        CloudWeb.create(ctx, WebProfile.APP_PAGE).apply {
-                            settings.useWideViewPort = false
-                            settings.loadWithOverviewMode = false
-                            setBackgroundColor(c(R.color.kit_surface))
-                            val b = WatchdogBridge(this@MainActivity, this)
-                            bridge = b
-                            addJavascriptInterface(b, "AndroidWatchdog")
-                            webViewClient = object : CloudWebClient(WebProfile.APP_PAGE) {
-                                override fun onPageFinished(v: WebView?, url: String?) {
-                                    v?.let { ChromeWebScroll.inject(it) }   // #2045 the inner-scroller reporter
-                                    b.renderLast()
-                                }
-                            }
-                            // the bridge's JavaScript interface must exist BEFORE the first load
-                            ChromeWebScroll.attach(this, collapse)
-                            loadUrl("file:///android_asset/watchdog-app.html")
-                        }
-                    },
-                    update = { ChromeWebScroll.attach(it, collapse) },
-                )
-                // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars), over the dashboard's top-right corner
-                ChromeBarVisibility(Modifier.align(androidx.compose.ui.Alignment.TopEnd).testTag(CONFIGS_TAG), hidden = !collapse.firstRowVisible) {
-                    FleetConfigsMenu(tint = LocalKitPalette.current.accent)
-                }
-              }
-              }
-            }
-        }
+        // the dashboard keeps no key/value store of its own, so the platform's are in memory
+        val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ MemoryKvStore() }, { MemoryKvStore() }))
+        FleetPlatform.install(platform)
+        setContent { AppRoot(platform, null) }
     }
 
     override fun onResume() {
         super.onResume()
         bridge?.renderLast()
     }
+}
+
+/** #2294 the Android twin: the app's own WebView over the packed dashboard asset, with its bridge and the chrome's scroll hooks. */
+@SuppressLint("SetJavaScriptEnabled")
+internal fun platformDashboardHost(ctx: Context, collapse: BottomNavCollapse, surfaceArgb: Int): WebHost = object : WebHost {
+    override fun create(context: Any): Any = CloudWeb.create(context as Context, WebProfile.APP_PAGE).apply {
+        val activity = ctx as MainActivity
+        settings.useWideViewPort = false
+        settings.loadWithOverviewMode = false
+        setBackgroundColor(surfaceArgb)
+        val b = WatchdogBridge(activity, this)
+        activity.bridge = b
+        addJavascriptInterface(b, "AndroidWatchdog")
+        webViewClient = object : CloudWebClient(WebProfile.APP_PAGE) {
+            override fun onPageFinished(v: WebView?, url: String?) {
+                v?.let { ChromeWebScroll.inject(it) }   // #2045 the inner-scroller reporter
+                b.renderLast()
+            }
+        }
+        // the bridge's JavaScript interface must exist BEFORE the first load
+        ChromeWebScroll.attach(this, collapse)
+        loadUrl("file:///android_asset/$DASHBOARD_ASSET")
+    }
+
+    override fun update(view: Any) { ChromeWebScroll.attach(view as WebView, collapse) }
 }

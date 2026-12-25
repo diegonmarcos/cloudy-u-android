@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudstore
 
+import android.app.Application
+import android.content.ComponentName
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +15,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.fragment.app.FragmentActivity
 import com.diegonmarcos.superapp.appstore.StoreActivity
 import com.diegonmarcos.superapp.appstore.StoreAuto
+import com.diegonmarcos.superapp.updater.cache.ApkCache
+import com.diegonmarcos.superapp.appstore.StoreStages
+import com.diegonmarcos.superapp.appstore.StoreJobs
+import com.diegonmarcos.superapp.appstore.JobBoard
 import com.diegonmarcos.superapp.appstore.StoreEngine
 import com.diegonmarcos.superapp.appstore.StoreQueue
 import com.diegonmarcos.superapp.appstore.StoreQueueActions
@@ -26,16 +32,32 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** #2337 The Queue page as it is drawn, and the persisted pause against the real auto chain. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w420dp-h1200dp")
+@Config(sdk = [34], application = Application::class, qualifiers = "w420dp-h1200dp")
 class StoreQueuePageTest {
-    @get:Rule val compose = createAndroidComposeRule<FragmentActivity>()
+    private val compose = createAndroidComposeRule<FragmentActivity>()
+
+    /** The host activity is not in the manifest: registered before the compose rule launches it (as AccessPageTest does). */
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val app = RuntimeEnvironment.getApplication()
+                shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, FragmentActivity::class.java))
+                base.evaluate()
+            }
+        }
+    }).around(compose)
 
     private val calls = ArrayList<String>()
     private val actions = object : StoreQueueActions {
@@ -110,6 +132,36 @@ class StoreQueuePageTest {
     @Test fun `a paused queue offers resume all`() {
         show(three, StoreQueue.Control(downloadPaused = true))
         tag("toggle").assertIsEnabled().assertTextContains("Resume all", substring = true)
+    }
+
+    /** #2337 A cached APK: a paused install queue opens no install; resumed, the same Update hands it to the installer. */
+    @Test fun `a cached update installs when the queue runs and waits when it is paused`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val app = Fleet.parse(com.diegonmarcos.superapp.appstore.BuildConfig.CONSTELLATION_FLEET_B64)
+            .first { it.kind == "app" && !it.blocked && it.pkg != ctx.packageName }
+        val installer = StoreStages.installer; val free = ApkCache.freeBytes
+        val handed = ArrayList<String>()
+        try {
+            ApkCache.freeBytes = { 40_000_000_000L }
+            ApkCache.clear(ctx)
+            val apk = java.io.ByteArrayOutputStream().also { bos ->
+                java.util.zip.ZipOutputStream(bos).use { z -> z.putNextEntry(java.util.zip.ZipEntry("AndroidManifest.xml")); z.write(1); z.closeEntry() }
+            }.toByteArray()
+            val file = java.io.File(ApkCache.dir(ctx), "fleet-${app.id}-dl.apk").also { it.writeBytes(apk) }
+            val sha = java.security.MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
+            ApkCache.writeRecord(file, ApkCache.Record(app.pkg, 99L, sha, null, apk.size.toLong()))   // as a finished download records it
+            StoreStages.installer = { _, a, _ -> handed += a.pkg; null }
+            StoreQueueControl.update(ctx) { it.pauseQueue(StoreQueue.Q.INSTALL) }
+            StoreStages.install(ctx, app)
+            assertEquals("paused: no session", emptyList<String>(), handed)
+            assertEquals(JobBoard.Phase.PAUSED, StoreJobs.board.row(app.pkg)?.phase)
+            StoreQueueControl.update(ctx) { it.resumeQueue(StoreQueue.Q.INSTALL) }
+            StoreStages.install(ctx, app)
+            assertEquals("running: the cached APK reaches the installer", listOf(app.pkg), handed)
+        } finally {
+            StoreStages.installer = installer; ApkCache.freeBytes = free; ApkCache.clear(ctx)
+            StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+        }
     }
 
     @Test fun `the auto chain never resumes a queue the user paused, and the pause is persisted`() {

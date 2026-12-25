@@ -174,6 +174,10 @@ class StoreCloudFragment : KitComposeFragment() {
      *  consulted: that was a second category assignment, and it filed apps elsewhere. */
     private fun shelfOf(app: Fleet.App): AppStoreHost.Shelf? = libShelves[app.id] ?: appShelves[app.id]
 
+    /** #2359 a web app's category: the shelf of the fleet row whose label is its slug, the same one the Apps list files it on. */
+    private fun webAppShelf(slug: String): Pair<String, String>? = fleet.firstOrNull { it.label == slug }
+        ?.let { appShelves[it.id] }?.let { it.order to it.heading }
+
     /** Position of an app inside its category = its tile's position on the SuperApp page. */
     private val appRank: Map<String, Int> by lazy {
         val rank = HashMap<String, Int>()
@@ -250,6 +254,8 @@ class StoreCloudFragment : KitComposeFragment() {
     private val ventoy = com.diegonmarcos.superapp.appstore.ventoy.VentoyPage(this)
     /** #1547 the Fleet Data tab is open (drawn in place by the host's [fleetDataPane], like Ventoy: same scaffold, same insets). */
     private var fleetOpen by mutableStateOf(false)
+    /** #2359 the WebApps tab is open (drawn by [StoreWebAppsPage], not a group's rows). */
+    private var webAppsOpen by mutableStateOf(false)
     /** The Ventoy tab's place on the strip: right after the declared group, or -1 when this host declares none. */
     private val ventoyBar: Int get() = BuildConfig.VENTOY_AFTER_GROUP.takeIf { it.isNotEmpty() }
         ?.let { g -> tabs.indexOfFirst { it.id == g }.let { if (it < 0) -1 else it + 1 } } ?: -1
@@ -454,7 +460,8 @@ class StoreCloudFragment : KitComposeFragment() {
             TabBar()
             // Each blurb is data beside its group, so the caption naming the out-of-process engines moves
             // with the engines. (#896.3: Apps Mesh left this page for Access, so every tab is a group.)
-            if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
+            if (webAppsOpen) StoreWebAppsPage.Content(ctx, ::webAppShelf) { key, title, count, content -> GroupHeader(key, title, count, content) }
+            else if (ventoyOpen && ventoyBar >= 0) ventoy.Content(ctx)
             else if (shown != null) FleetPage(ctx, shown.rows, shown.blurb, shown.id == libConsumers.optString("group"), shown.buildTimeLibs)
             }
         }
@@ -528,13 +535,16 @@ class StoreCloudFragment : KitComposeFragment() {
         // or KIND_VENTOY / KIND_FLEETDATA), so no index arithmetic decides what a tap means.
         val vb = ventoyBar
         val slots = StoreStrip.slots(tabs.map { it.label }, vb, BuildConfig.VENTOY_LABEL, tabs.indexOfFirst { it.id == ANCHOR_GROUP },
-            hostsStoreProvider(), FLEET_DATA_LABEL)
+            hostsStoreProvider(), FLEET_DATA_LABEL,
+            BuildConfig.WEBAPPS_AFTER_GROUP.takeIf { it.isNotEmpty() }?.let { g -> tabs.indexOfFirst { it.id == g } } ?: -1, BuildConfig.WEBAPPS_LABEL)
         val labelList = slots.map { it.label }
         val kinds = slots.map { it.kind }
         val controls = labelList.map { StoreControls.Control(it, "", groupTab) }
-        val selectedBar = if (fleetOpen) kinds.indexOf(KIND_FLEETDATA) else if (ventoyOpen && vb >= 0) kinds.indexOf(KIND_VENTOY) else kinds.indexOf(tab)
+        val selectedBar = if (webAppsOpen) kinds.indexOf(StoreStrip.KIND_WEBAPPS) else if (fleetOpen) kinds.indexOf(KIND_FLEETDATA) else if (ventoyOpen && vb >= 0) kinds.indexOf(KIND_VENTOY) else kinds.indexOf(tab)
         StoreTabs.Bar(listOf(controls), selectedBar) { index ->
+            if (kinds[index] != KIND_SEPARATOR) webAppsOpen = kinds[index] == StoreStrip.KIND_WEBAPPS
             when (val k = kinds[index]) {
+                StoreStrip.KIND_WEBAPPS -> { fleetOpen = false; ventoyOpen = false }
                 KIND_VENTOY -> { fleetOpen = false; ventoyOpen = true }
                 KIND_FLEETDATA -> { ventoyOpen = false; fleetOpen = true }
                 KIND_SEPARATOR -> Unit
@@ -578,7 +588,7 @@ class StoreCloudFragment : KitComposeFragment() {
     private fun openDetail(app: Fleet.App) {
         val target = tabs.indexOfFirst { t -> t.rows.any { it.id == app.id } }
         if (target < 0) return
-        ventoyOpen = false; fleetOpen = false
+        ventoyOpen = false; fleetOpen = false; webAppsOpen = false
         tab = target; filter = 0; expanded[app.id] = true
         scrollTarget = app.id
     }

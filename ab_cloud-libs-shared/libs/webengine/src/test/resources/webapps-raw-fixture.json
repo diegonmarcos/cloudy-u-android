@@ -1,0 +1,105 @@
+{
+ "usage": 5000,
+ "apps": [
+  {
+   "id": "cloud-calc",
+   "manifest": {
+    "id": "cloud-calc",
+    "version": "1.0",
+    "commit": "bbb",
+    "published_at": "2026-12-24T10:00:00Z",
+    "files": [
+     {
+      "path": "index.html",
+      "size": 100
+     },
+     {
+      "path": "cloud-calc.wasm",
+      "size": 900
+     }
+    ]
+   },
+   "offline": false,
+   "caches": [
+    {
+     "name": "cloud-calc@bbb",
+     "complete": {
+      "commit": "bbb",
+      "updated_at": 1700000000000
+     },
+     "wasm": 900,
+     "assets": 100
+    }
+   ],
+   "data": 50
+  },
+  {
+   "id": "cloud-wiki",
+   "manifest": {
+    "id": "cloud-wiki",
+    "version": "1.0",
+    "commit": "ccc",
+    "published_at": "2026-12-24T10:00:00Z",
+    "files": [
+     {
+      "path": "index.html",
+      "size": 100
+     },
+     {
+      "path": "cloud-wiki.wasm",
+      "size": 900
+     }
+    ]
+   },
+   "offline": false,
+   "caches": [
+    {
+     "name": "cloud-wiki@aaa",
+     "complete": {
+      "commit": "aaa",
+      "updated_at": 1600000000000
+     },
+     "wasm": 800,
+     "assets": 90
+    }
+   ],
+   "data": 0
+  },
+  {
+   "id": "cloud-nav",
+   "manifest": {
+    "id": "cloud-nav",
+    "version": "1.0",
+    "commit": "ddd",
+    "published_at": "2026-12-24T10:00:00Z",
+    "files": [
+     {
+      "path": "index.html",
+      "size": 100
+     },
+     {
+      "path": "cloud-nav.wasm",
+      "size": 900
+     }
+    ]
+   },
+   "offline": false,
+   "caches": [
+    {
+     "name": "cloud-nav@ddd",
+     "complete": null,
+     "wasm": 10,
+     "assets": 0
+    }
+   ],
+   "data": 7
+  },
+  {
+   "id": "cloud-old",
+   "manifest": null,
+   "offline": false,
+   "caches": [],
+   "data": 0
+  }
+ ]
+}

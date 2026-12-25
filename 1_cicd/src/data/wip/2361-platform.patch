@@ -1,0 +1,900 @@
+diff --git a/1_cicd/src/cicd/wasm-platform-compile.yml b/1_cicd/src/cicd/wasm-platform-compile.yml
+index c543d7c873..8aa0d8b3bf 100644
+--- a/1_cicd/src/cicd/wasm-platform-compile.yml
++++ b/1_cicd/src/cicd/wasm-platform-compile.yml
+@@ -164,7 +164,7 @@ jobs:
+           }
+           EOF
+           printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n' > "$root/gradle.properties"
+-          # #2279 and the Android side of the local database seam passes its contract (Robolectric)
++          # #2279 and the Android side of the local database seam passes its contract (Robolectric); #2361 the JVM run of src/commonTest is in the same task
+           gradle -p "$root" :libs:platform:compileDebugKotlin :libs:platform:testDebugUnitTest --no-daemon --console=plain
+       - name: Cloud Shopping compiles with the nav libs, and the nav libs' unit tests pass (the consumer view of a lib move)
+         run: |
+diff --git a/1_cicd/src/data/wasm-migration.json b/1_cicd/src/data/wasm-migration.json
+index 5e8a1582b9..167bdc3664 100644
+--- a/1_cicd/src/data/wasm-migration.json
++++ b/1_cicd/src/data/wasm-migration.json
+@@ -1,6 +1,6 @@
+ {
+   "_doc": "#876 THE guard and THE ratchet of the fleet's move to Kotlin/Wasm, as data. Read by 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py (wasm-purity-guard.yml, on every change to a commonMain or web source). `forbidden` is what code in a lib's src/commonMain/kotlin or a web root may not name (regexes, matched against code only: comments and string literals are not code). `baseline.libs` is the number of non-blank Kotlin lines under each lib's src/commonMain; the ratchet only goes UP: fewer fails (code left the wasm-pure surface), more fails until the baseline is raised in the same commit (progress is written down and cannot slide back). `baseline.total` is their sum. A lib with commonMain and no entry has an implicit baseline of 0, and must be in ab_cloud-libs-shared/web/web.json::libs. Pilot (#876): libs:ui-kit's CloudKit.kt and libs:bottomnav (the island, the page tabs, the nav declaration; part 2), then the other ~10 libs that hold @Composable.",
+-  "_baseline_note": "2026-12-25 (#2294): platform 747 -> 802, ui-nav-bars 3942 -> 3992, total 10753 -> 10858 (HostedWebView, the screen-driven web view seam, two FleetRequest fields and the FleetDb local database seam #2279; FleetConfigsMenu moved from src/main to src/commonMain with its platform open twin; W1 clean). 2026-12-25 (#2358): apps.ac_cloud-c3 16706 -> 18698 (+1992 commonMain lines: Stores, Health views, alerts feed, self-healing, Home, Network declaration, mail pages, Projects nav and the topology live state moved from src/main; progress, W1 clean). 2026-12-25 (#2355): apps.ac_cloud-drive enters at 217 and apps.aa_cloud-superapp at 1044 commonMain lines (wasm-pure Kotlin moved from src/main; their web/ builds compile the directory). 2026-12-25 (#2350): baseline.modules enters (an app's plain-JVM modules holding shared logic): ac_cloud-calc jev 455, sheet 1441, sound 838, tools 1027, measure 724, num 144 (the logic moved from src/main to src/commonMain; num is the exact-decimal and number-format code that replaces java.math.BigDecimal and String.format); libs.decisions enters at 133 (the Decisions protocol; UrlHttp stays in src/main), total 10620 -> 10753. 2026-12-25 (#2330): apps.ac_cloud-c3 16630 -> 16706 (+76 commonMain lines of pure Kotlin: subagents nested under their agent session, nested rows and their counts on the Stores board). 2026-12-25 (#2327): apps.ac_cloud-c3 16524 -> 16630 (the shared ticket address chain TicketSources.kt and the per-source lines of the Stores board). 2026-12-25 (#2302): apps.ac_cloud-c3 16525 -> 16524 (-1: the lint-agent-credential card was deleted from EnginesModel.kt with its workflow, cloudy-t-infra d232786cf; no code moved back to src/main). 2026-12-24 (#2274): apps.ac_cloud-c3 16349 -> 16510 (+161 commonMain lines of pure Kotlin: the Stores > Tickets pages, views and detail sheet; W1 clean). 2026-12-23 (#2216 C3 step 6): baseline.apps.ac_cloud-c3 enters at 16278 lines (Cloud C3's wasm-pure files moved from src/main to app/src/commonMain; the count succeeds the file list of data/web_shared.json). 2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
++  "_baseline_note": "2026-12-25 (#2361): platform 802 -> 950, total 10858 -> 11006 (+148 commonMain lines of pure Kotlin: FleetCalendar, FleetBig, FleetRes with FleetTheme, FleetFmt amounts and percentages, the redacted FleetRequest text). 2026-12-25 (#2294): platform 747 -> 802, ui-nav-bars 3942 -> 3992, total 10753 -> 10858 (HostedWebView, the screen-driven web view seam, two FleetRequest fields and the FleetDb local database seam #2279; FleetConfigsMenu moved from src/main to src/commonMain with its platform open twin; W1 clean). 2026-12-25 (#2358): apps.ac_cloud-c3 16706 -> 18698 (+1992 commonMain lines: Stores, Health views, alerts feed, self-healing, Home, Network declaration, mail pages, Projects nav and the topology live state moved from src/main; progress, W1 clean). 2026-12-25 (#2355): apps.ac_cloud-drive enters at 217 and apps.aa_cloud-superapp at 1044 commonMain lines (wasm-pure Kotlin moved from src/main; their web/ builds compile the directory). 2026-12-25 (#2350): baseline.modules enters (an app's plain-JVM modules holding shared logic): ac_cloud-calc jev 455, sheet 1441, sound 838, tools 1027, measure 724, num 144 (the logic moved from src/main to src/commonMain; num is the exact-decimal and number-format code that replaces java.math.BigDecimal and String.format); libs.decisions enters at 133 (the Decisions protocol; UrlHttp stays in src/main), total 10620 -> 10753. 2026-12-25 (#2330): apps.ac_cloud-c3 16630 -> 16706 (+76 commonMain lines of pure Kotlin: subagents nested under their agent session, nested rows and their counts on the Stores board). 2026-12-25 (#2327): apps.ac_cloud-c3 16524 -> 16630 (the shared ticket address chain TicketSources.kt and the per-source lines of the Stores board). 2026-12-25 (#2302): apps.ac_cloud-c3 16525 -> 16524 (-1: the lint-agent-credential card was deleted from EnginesModel.kt with its workflow, cloudy-t-infra d232786cf; no code moved back to src/main). 2026-12-24 (#2274): apps.ac_cloud-c3 16349 -> 16510 (+161 commonMain lines of pure Kotlin: the Stores > Tickets pages, views and detail sheet; W1 clean). 2026-12-23 (#2216 C3 step 6): baseline.apps.ac_cloud-c3 enters at 16278 lines (Cloud C3's wasm-pure files moved from src/main to app/src/commonMain; the count succeeds the file list of data/web_shared.json). 2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
+   "forbidden": {
+     "android.*": "\\bandroid\\.",
+     "androidx.(activity|fragment|core|lifecycle|navigation|appcompat)": "\\bandroidx\\.(activity|fragment|core|lifecycle|navigation|appcompat)\\b",
+@@ -36,11 +36,11 @@
+       "ui-icons": 346,
+       "ui-nav-bars": 3992,
+       "updater": 240,
+-      "platform": 802,
++      "platform": 950,
+       "fleetconfig-model": 65,
+       "decisions": 133
+     },
+-    "total": 10858
++    "total": 11006
+   },
+   "_shim_doc": "#2216 S3 shim_allowed: THE cap of the Android compatibility layer for Kotlin/Wasm (ab_cloud-libs-shared/web/android-shim): exactly the public names it declares under android.*, androidx.*, org.json and java.* (cloud-android-web-parity-guard.py S1 fails on a name it declares that is not listed, and on a listed name it does not declare). A screen file that names only these compiles unchanged for the browser (tier T2); any other platform name is a device or blocking API (tier T3) and goes behind a libs:platform seam. The layer grows by compiler error: a name is added here, once for the whole fleet, in the commit that implements it.",
+   "shim_allowed": [
+diff --git a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+index 329a7af588..5b91f5501b 100644
+--- a/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
++++ b/1_cicd/src/scripts/cloud-android-wasm-purity-guard.py
+@@ -30,8 +30,8 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
+       the Android build silently stops compiling the file)
+ 
+ #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
+-<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2360 the package of the app's own namespace and libs:platform
+-pass), W2 its own only-goes-up line count, W3 its web build compiles the directory or (#2360) build.json::web.shared has the generated root do it, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
++<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2361 the package of the app's own namespace and libs:platform
++pass), W2 its own only-goes-up line count, W3 its web build compiles the directory or (#2361) build.json::web.shared has the generated root do it, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
+ 
+ #2350: an app's plain-JVM MODULE that holds shared logic (wasm-migration.json::baseline.modules, "<app>/<module>") is held the same way over its
+ src/commonMain: W1 (the forbidden patterns, java.* and Math. too; only a shim_allowed import passes), W2 its own only-goes-up line count, W3 the
+@@ -75,7 +75,7 @@ def lines_of(path):
+ 
+ # #2216 step 6: what the deleted web-shared-guard forbade in a file the wasm shares (its H2), still forbidden in an app's commonMain, pattern for pattern
+ def app_forbidden(namespace):
+-    """#2360 the pattern of one app: its OWN package (the app gradle's namespace) and the shared commonMain libs pass; its R, every other app's
++    """#2361 the pattern of one app: its OWN package (the app gradle's namespace) and the shared commonMain libs pass; its R, every other app's
+     package and every other fleet lib do not. No namespace found = no package of its own passes."""
+     own = re.escape(namespace.removeprefix("com.diegonmarcos.")) + r"\." if namespace else r"(?!)"
+     own_r = re.escape(namespace) + r"\.R$|" if namespace else ""
+@@ -86,7 +86,7 @@ def app_forbidden(namespace):
+ 
+ 
+ def web_shared(root, app):
+-    """#2360 build.json::web.shared: the generated web root compiles <app>/app/src/commonMain itself, there is no <app>/web to name it."""
++    """#2361 build.json::web.shared: the generated web root compiles <app>/app/src/commonMain itself, there is no <app>/web to name it."""
+     p = os.path.join(root, app, "build.json")
+     web = json.load(open(p)).get("web") if os.path.isfile(p) else None
+     return isinstance(web, dict) and web.get("kind") == "wasm" and web.get("shared") is True
+diff --git a/1_cicd/src/scripts/cloud-android-web-root.py b/1_cicd/src/scripts/cloud-android-web-root.py
+index 7a5180920e..fe5f369c27 100644
+--- a/1_cicd/src/scripts/cloud-android-web-root.py
++++ b/1_cicd/src/scripts/cloud-android-web-root.py
+@@ -670,6 +670,10 @@ import com.diegonmarcos.fleet.shim.ShimHost
+ object GeneratedResources : ResourceTable {
+ """ % app)
+         f.write("    private val strings: Map<Int, String> = mapOf(%s)\n" % ", ".join("0x%08x to %s" % (i, kotlin_str(v)) for i, _, _, v in table["string"]))
++        # #2361 libs:platform FleetRes reads by name; on a name two modules declare the app's wins, as Android's resource merge does
++        by_name = lambda t: sorted(table[t], key=lambda e: e[1] == app_ns)
++        f.write("    val stringsByName: Map<String, String> = mapOf(%s)\n" % ", ".join("%s to %s" % (kotlin_str(n), kotlin_str(v)) for _, _, n, v in by_name("string")))
++        f.write("    val colorsByName: Map<String, Long> = mapOf(%s)\n" % ", ".join("%s to 0x%08XL" % (kotlin_str(n), v) for _, _, n, v in by_name("color")))
+         f.write("    private val plurals: Map<Int, Map<String, String>> = mapOf(%s)\n" % ", ".join(
+             "0x%08x to mapOf(%s)" % (i, ", ".join("%s to %s" % (kotlin_str(q), kotlin_str(t)) for q, t in v.items())) for i, _, _, v in table["plurals"]))
+         f.write("    private val arrays: Map<Int, List<String>> = mapOf(%s)\n" % ", ".join("0x%08x to listOf(%s)" % (i, ", ".join(kotlin_str(x) for x in v)) for i, _, _, v in table["array"]))
+diff --git a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+index 790995f4cb..24976a0b90 100755
+--- a/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
++++ b/1_cicd/src/scripts/test/wasm-purity-guard.test.sh
+@@ -159,7 +159,7 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
+ if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
+ else fail "a deleted app commonMain stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
+ 
+-# #2360 the package an app may import is its OWN namespace, and build.json::web.shared stands for a web project
++# #2361 the package an app may import is its OWN namespace, and build.json::web.shared stands for a web project
+ FIX=ac_cloud-fix2
+ FKT=$FIX/app/src/commonMain/kotlin/Fix.kt
+ stage_fix() {
+diff --git a/ab_cloud-libs-shared/libs/platform/README.md b/ab_cloud-libs-shared/libs/platform/README.md
+index 12fe446a34..7797595eff 100644
+--- a/ab_cloud-libs-shared/libs/platform/README.md
++++ b/ab_cloud-libs-shared/libs/platform/README.md
+@@ -16,5 +16,13 @@ app's wasm. Device APIs are reached only through this lib.
+ | `DeviceOnly` (`DeviceFeature`) | the real engine | `Unavailable(reason)`, drawn by `KitUnavailable` |
+ | `FleetDispatchers.io` | Dispatchers.IO | Dispatchers.Default |
+ 
++| `FleetCalendar` | time zones and instants (kotlinx-datetime) over java.time's zone data | the same, with the js-joda zone database |
++| `FleetBig` | exact decimals over a multiplatform BigInteger | the same pure code |
++| `FleetRes`: `fleetString`, `fleetColor`, `FleetTheme` | the merged res/ by name | the table generated from the same res/ |
++
++`PlatformActions` is the clipboard, share and open-URL seam. `SecureStore` on the web is WebCrypto over IndexedDB (`WebSecrets`). `FleetRoute` sends the
++bearer to the public leg only, and `FleetRequest` never prints it. Tests: `src/commonTest` runs on the JVM and on wasm; browser-only ones are in
++`ab_cloud-libs-shared/web/platform/src/wasmJsTest`.
++
+ A twin (`platform*` function) is defined once per target with the same signature; the parity guard's G7 check holds them equal.
+ `FixtureAppPlatform` is the parity platform: both sides render every page over the same recorded replies.
+diff --git a/ab_cloud-libs-shared/libs/platform/build.gradle b/ab_cloud-libs-shared/libs/platform/build.gradle
+index e51469c69c..75800bbb86 100644
+--- a/ab_cloud-libs-shared/libs/platform/build.gradle
++++ b/ab_cloud-libs-shared/libs/platform/build.gradle
+@@ -22,6 +22,8 @@ android {
+ 
+     // #2216 the seam interfaces and the pure code live in src/commonMain/kotlin so the wasm web root compiles the very same files
+     sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
++    // #2361 the one test file set of both targets (the wasm build is ab_cloud-libs-shared/web/platform)
++    sourceSets.test.kotlin.srcDirs += 'src/commonTest/kotlin'
+ 
+     buildFeatures {
+         compose = true
+@@ -53,6 +55,12 @@ dependencies {
+     implementation 'androidx.activity:activity-compose:1.9.3'
+     implementation 'androidx.core:core-ktx:1.15.0'
+     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
++    // #2361 FleetCalendar (zones) and FleetBig (java.math is JVM only); the wasm builds declare the same two from gradle/libs.versions.toml
++    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
++    api 'com.ionspin.kotlin:bignum:0.3.10'
++
++    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
++    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
+ 
+     // #2279 AndroidFleetDbTest (Robolectric), run by wasm-platform-compile.yml
+     testImplementation 'junit:junit:4.13.2'
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetBig.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetBig.kt
+new file mode 100644
+index 0000000000..6fc4c612e6
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetBig.kt
+@@ -0,0 +1,64 @@
++package com.diegonmarcos.fleet.platform
++
++import com.ionspin.kotlin.bignum.integer.BigInteger
++
++/**
++ * #2361 an exact arbitrary-precision decimal on both targets (java.math is JVM only): [unscaled] × 10^-[scale], over a multiplatform BigInteger.
++ * Plus, minus and times are exact; [div] and [setScale] round HALF_UP, as BigDecimal does with RoundingMode.HALF_UP.
++ */
++class FleetBig private constructor(val unscaled: BigInteger, val scale: Int) : Comparable<FleetBig> {
++    operator fun plus(o: FleetBig): FleetBig = maxOf(scale, o.scale).let { s -> FleetBig(at(s) + o.at(s), s) }
++    operator fun minus(o: FleetBig): FleetBig = plus(-o)
++    operator fun times(o: FleetBig): FleetBig = FleetBig(unscaled * o.unscaled, scale + o.scale)
++    operator fun unaryMinus(): FleetBig = FleetBig(-unscaled, scale)
++
++    fun div(o: FleetBig, resultScale: Int): FleetBig {
++        require(o.unscaled != BigInteger.ZERO) { "division by zero" }
++        val shift = resultScale - scale + o.scale
++        val n = if (shift >= 0) unscaled * pow10(shift) else unscaled
++        val d = if (shift >= 0) o.unscaled else o.unscaled * pow10(-shift)
++        return FleetBig(halfUp(n, d), resultScale)
++    }
++
++    fun setScale(n: Int): FleetBig = if (n >= scale) FleetBig(at(n), n) else FleetBig(halfUp(unscaled, pow10(scale - n)), n)
++
++    private fun at(s: Int): BigInteger = unscaled * pow10(s - scale)
++
++    override fun compareTo(other: FleetBig): Int = maxOf(scale, other.scale).let { at(it).compareTo(other.at(it)) }
++    override fun equals(other: Any?): Boolean = other is FleetBig && compareTo(other) == 0
++    override fun hashCode(): Int = toString().let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }.hashCode()
++
++    /** Plain notation, [scale] decimals kept. */
++    override fun toString(): String {
++        val neg = unscaled < BigInteger.ZERO
++        val digits = unscaled.abs().toString().padStart(maxOf(scale, 0) + 1, '0')
++        val body = if (scale <= 0) (if (unscaled == BigInteger.ZERO) "0" else digits + "0".repeat(-scale)) else digits.dropLast(scale) + "." + digits.takeLast(scale)
++        return if (neg) "-$body" else body
++    }
++
++    fun toDouble(): Double = toString().toDouble()
++
++    companion object {
++        private fun pow10(n: Int): BigInteger = BigInteger.parseString("1" + "0".repeat(n))
++
++        private fun halfUp(n: BigInteger, d: BigInteger): BigInteger {
++            val an = n.abs(); val ad = d.abs()
++            var q = an / ad
++            if ((an - q * ad) * BigInteger.fromInt(2) >= ad) q += BigInteger.ONE
++            return if ((n < BigInteger.ZERO) != (d < BigInteger.ZERO)) -q else q
++        }
++
++        /** "-12.50", "3", "1.5E-7"; throws NumberFormatException otherwise, as BigDecimal(String) does. */
++        fun of(text: String): FleetBig {
++            val m = Regex("""^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,6}))?$""").matchEntire(text.trim())
++            if (m == null || (m.groupValues[2] + m.groupValues[3]).isEmpty()) throw NumberFormatException("not a decimal: $text")
++            val (sign, whole, frac, exp) = m.destructured
++            var v = BigInteger.parseString(whole + frac)
++            if (sign == "-") v = -v
++            val scale = frac.length - (exp.ifEmpty { "0" }.toInt())
++            return if (scale < 0) FleetBig(v * pow10(-scale), 0) else FleetBig(v, scale)
++        }
++
++        fun of(v: Long): FleetBig = FleetBig(BigInteger.fromLong(v), 0)
++    }
++}
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetCalendar.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetCalendar.kt
+new file mode 100644
+index 0000000000..0a963e24bc
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetCalendar.kt
+@@ -0,0 +1,45 @@
++package com.diegonmarcos.fleet.platform
++
++import kotlin.time.Instant
++import kotlinx.datetime.LocalDateTime
++import kotlinx.datetime.TimeZone
++import kotlinx.datetime.offsetAt
++import kotlinx.datetime.toInstant
++
++/**
++ * #2361 named time zones and date-time texts over kotlinx-datetime, beside [FleetDate] (the calendar date) and [FleetClock] (now): what the screens used
++ * java.time.ZoneId, Instant, LocalDateTime and OffsetDateTime for. An instant is epoch millis. Non-Gregorian calendars are not here: the only app that
++ * prints them (Cloud Calc) already shares them in ac_cloud-calc/tools/src/commonMain (Calendars.kt, UmmAlQura.kt).
++ * Twin: platformZoneData() (the browser loads the IANA zone database).
++ */
++object FleetCalendar {
++    private const val DAY_MS = 86_400_000L
++
++    private fun zone(id: String): TimeZone { platformZoneData(); return TimeZone.of(id) }
++
++    /** The device's zone id. */
++    fun systemZone(): String { platformZoneData(); return TimeZone.currentSystemDefault().id }
++
++    /** The UTC offset of [zoneId] at [atMs], in millis (daylight saving included). Throws for an unknown id, as ZoneId.of does. */
++    fun offsetMs(zoneId: String, atMs: Long): Long = zone(zoneId).offsetAt(Instant.fromEpochMilliseconds(atMs)).totalSeconds * 1000L
++
++    fun dateAt(atMs: Long, zoneId: String): FleetDate = FleetDate.ofEpochDay((atMs + offsetMs(zoneId, atMs)).floorDiv(DAY_MS))
++
++    /** Seconds since local midnight in [zoneId]. */
++    fun secondOfDay(atMs: Long, zoneId: String): Int = ((atMs + offsetMs(zoneId, atMs)).mod(DAY_MS) / 1000).toInt()
++
++    /** The instant of a wall-clock time in [zoneId]. */
++    fun millisOf(date: FleetDate, hour: Int, minute: Int, second: Int, zoneId: String): Long =
++        LocalDateTime.parse("$date" + "T" + two(hour) + ":" + two(minute) + ":" + two(second)).toInstant(zone(zoneId)).toEpochMilliseconds()
++
++    /** An ISO instant with Z or an offset ("2026-01-02T03:04:05.5+01:00") as epoch millis; null when it is not one. */
++    fun parseInstant(text: String): Long? = runCatching { Instant.parse(text).toEpochMilliseconds() }.getOrNull()
++
++    /** An ISO date-time without offset, read in [zoneId]; null when it is not one. */
++    fun parseLocal(text: String, zoneId: String): Long? {
++        val zone = zone(zoneId)
++        return runCatching { LocalDateTime.parse(text).toInstant(zone).toEpochMilliseconds() }.getOrNull()
++    }
++
++    private fun two(n: Int) = n.toString().padStart(2, '0')
++}
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetFmt.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetFmt.kt
+index 4f94fa64e8..292590c603 100644
+--- a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetFmt.kt
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetFmt.kt
+@@ -4,6 +4,14 @@ import kotlin.math.abs
+ import kotlin.math.floor
+ import kotlin.math.pow
+ 
++/** #2361 the separators of a printed amount. */
++class FleetLocale(val group: Char, val decimal: Char, val symbolFirst: Boolean) {
++    companion object {
++        val US = FleetLocale(',', '.', true)
++        val DE = FleetLocale('.', ',', false)
++    }
++}
++
+ /**
+  * #2216 S4 the number texts the pages print without String.format / java.util.Locale, promoted from Cloud C3 C3Fmt (#2207 stage B): java's `%.Nf`
+  * rounding (HALF_UP on the printed digits) and `%,d` grouping, in the US locale. [format] is `String.format(Locale.ROOT, ...)` for the conversions the
+@@ -33,6 +41,27 @@ object FleetFmt {
+         return (if (v < 0) "-" else "") + out
+     }
+ 
++    /** A grouped number with [decimals] places in [locale] (what NumberFormat.getNumberInstance printed with fixed fraction digits). */
++    fun number(v: Double, decimals: Int, locale: FleetLocale = FleetLocale.US): String {
++        if (v.isNaN() || v.isInfinite()) return fixed(v, decimals)
++        val t = fixed(v, decimals)
++        val whole = grouped(t.removePrefix("-").substringBefore('.').toLong()).replace(',', locale.group)
++        val frac = t.substringAfter('.', "")
++        val zero = t.all { it == '-' || it == '0' || it == '.' }
++        return (if (t.startsWith("-") && !zero) "-" else "") + whole + (if (frac.isEmpty()) "" else "${locale.decimal}$frac")
++    }
++
++    /** An amount with its currency [symbol], before the number (US, GB) or after it (DE). */
++    fun currency(v: Double, symbol: String, decimals: Int = 2, locale: FleetLocale = FleetLocale.US): String {
++        val n = number(v, decimals, locale)
++        val sign = if (n.startsWith("-")) "-" else ""
++        val body = n.removePrefix("-")
++        return if (locale.symbolFirst) "$sign$symbol$body" else "$sign$body $symbol"
++    }
++
++    /** A fraction as a percentage: 0.1234 with one decimal is "12.3%". */
++    fun percent(fraction: Double, decimals: Int = 0, locale: FleetLocale = FleetLocale.US): String = number(fraction * 100, decimals, locale) + "%"
++
+     private val SPEC = Regex("""%(\d+\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])""")
+ 
+     fun format(pattern: String, vararg args: Any?): String {
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetHttp.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetHttp.kt
+index d812a97460..da2b3ce862 100644
+--- a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetHttp.kt
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetHttp.kt
+@@ -27,7 +27,10 @@ data class FleetRequest(
+     val anonymous: Boolean = false,
+     /** Android: connect and read timeout; null = the engine's own. A browser keeps its own. */
+     val timeoutMs: Int? = null,
+-)
++) {
++    /** A request that is logged never shows its credential, headers or body. */
++    override fun toString(): String = "FleetRequest($method $url bearer=${if (bearer == null) "none" else "<redacted>"})"
++}
+ 
+ interface FleetHttpEngine {
+     suspend fun send(request: FleetRequest): FleetReply
+@@ -38,7 +41,7 @@ suspend fun FleetHttpEngine.get(url: String, bearer: String? = null, accept: Str
+ 
+ /**
+  * The declared legs of one fleet service, mesh first (no credential: a device on the mesh reaches the WireGuard names), then the public route with the
+- * session (Authelia forward_auth); the pattern of WasmFleetLive (#2207). Every leg that failed says why; none is hidden behind an empty answer.
++ * bearer or the session (Authelia forward_auth); the bearer is sent to the public leg only; the pattern of WasmFleetLive (#2207). Every leg that failed says why; none is hidden behind an empty answer.
+  */
+ class FleetRoute(val mesh: List<String>, val public: String?) {
+     sealed class Result {
+@@ -51,7 +54,7 @@ class FleetRoute(val mesh: List<String>, val public: String?) {
+     suspend fun get(http: FleetHttpEngine, path: String, bearer: String? = null): Result {
+         val why = mutableListOf<String>()
+         for (base in legs()) {
+-            val r = http.send(FleetRequest(base + path, bearer = bearer))
++            val r = http.send(FleetRequest(base + path, bearer = bearer.takeIf { base == public?.trim()?.trimEnd('/') }))
+             if (r.ok) return Result.Body(r.body, base)
+             why += base.substringAfter("://").substringBefore('/') + ": " + (if (r.code < 0) r.body.ifEmpty { "unreachable" } else "HTTP ${r.code}")
+         }
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetRes.kt b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetRes.kt
+new file mode 100644
+index 0000000000..b3bef600e5
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform/FleetRes.kt
+@@ -0,0 +1,40 @@
++package com.diegonmarcos.fleet.platform
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
++import com.diegonmarcos.superapp.uikit.CloudKitTheme
++import com.diegonmarcos.superapp.uikit.KitPalette
++
++/**
++ * #2361 the app's res/values strings and colours by NAME, so a commonMain screen needs no R and no Context. One source on both targets: Android reads
++ * the merged resources, the browser the table the generated web root builds from the same res/ files. Twin: platformFleetResources().
++ */
++interface FleetResources {
++    fun string(name: String): String?
++    fun color(name: String): Color?
++}
++
++@Composable
++fun fleetResources(): FleetResources = platformFleetResources()
++
++/** A missing name is an error on both targets, never a blank label. */
++@Composable
++fun fleetString(name: String): String = requireNotNull(fleetResources().string(name)) { "res: no string $name" }
++
++@Composable
++fun fleetColor(name: String): Color = requireNotNull(fleetResources().color(name)) { "res: no color $name" }
++
++/** The fleet theme: libs:ui-kit's CloudKitTheme over the app's res/values colours app_surface, app_surface_raised, app_text, app_text_secondary, app_accent, app_outline and app_on_accent. */
++@Composable
++fun FleetTheme(content: @Composable () -> Unit) {
++    val palette = KitPalette(
++        surface = fleetColor("app_surface"),
++        surfaceSelected = fleetColor("app_surface_raised"),
++        textPrimary = fleetColor("app_text"),
++        textSecondary = fleetColor("app_text_secondary"),
++        accent = fleetColor("app_accent"),
++        hairline = fleetColor("app_outline"),
++        tileInk = fleetColor("app_on_accent"),
++    )
++    CloudKitTheme(palette, content)
++}
+diff --git a/ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformGroundworkTest.kt b/ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformGroundworkTest.kt
+new file mode 100644
+index 0000000000..63648b1115
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformGroundworkTest.kt
+@@ -0,0 +1,69 @@
++package com.diegonmarcos.fleet.platform
++
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertFalse
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** #2361 runs on the JVM and on Kotlin/Wasm: the expected texts are java.time's and java.math's. */
++class PlatformGroundworkTest {
++    @Test fun calendarZonesAndInstants() {
++        val at = FleetCalendar.parseInstant("2026-07-01T12:00:00Z")!!
++        assertEquals(-4 * 3_600_000L, FleetCalendar.offsetMs("America/New_York", at))
++        assertEquals(3_600_000L, FleetCalendar.offsetMs("Europe/Paris", FleetCalendar.parseInstant("2026-01-15T00:00:00Z")!!))
++        assertEquals(at, FleetCalendar.parseInstant("2026-07-01T14:00:00+02:00"))
++        assertEquals(at, FleetCalendar.parseLocal("2026-07-01T08:00:00", "America/New_York"))
++        assertEquals(at, FleetCalendar.millisOf(FleetDate.of(2026, 7, 1), 8, 0, 0, "America/New_York"))
++        assertEquals("2026-07-02", FleetCalendar.dateAt(at, "Pacific/Auckland").toString())
++        assertEquals(8 * 3600, FleetCalendar.secondOfDay(at, "America/New_York"))
++        assertTrue(FleetCalendar.systemZone().isNotEmpty())
++        assertNull(FleetCalendar.parseInstant("not a date"))
++        assertFailsWith<Exception> { FleetCalendar.offsetMs("Mars/Olympus", at) }
++    }
++
++    @Test fun bigDecimalsAreExact() {
++        assertEquals("0.3", (FleetBig.of("0.1") + FleetBig.of("0.2")).toString())
++        assertEquals("1.01", FleetBig.of("1.005").setScale(2).toString())
++        assertEquals("-3", FleetBig.of("-2.5").setScale(0).toString())
++        assertEquals("0.333333", FleetBig.of(1).div(FleetBig.of(3), 6).toString())
++        assertEquals("-0.6667", FleetBig.of("-2").div(FleetBig.of("3"), 4).toString())
++        assertEquals("121932631112635269000000", (FleetBig.of("123456789000") * FleetBig.of("987654321000")).toString())
++        assertEquals("0.00000015", FleetBig.of("1.5E-7").toString())
++        assertEquals("1500", FleetBig.of("1.5E3").toString())
++        assertEquals(FleetBig.of("2.50"), FleetBig.of("2.5"))
++        assertTrue(FleetBig.of("10") > FleetBig.of("9.999"))
++        assertFailsWith<NumberFormatException> { FleetBig.of("1,5") }
++    }
++
++    @Test fun amountsAndPercentages() {
++        assertEquals("1,234,567.50", FleetFmt.number(1234567.5, 2))
++        assertEquals("-\$1,000.00", FleetFmt.currency(-1000.0, "\$"))
++        assertEquals("1.234,50 €", FleetFmt.currency(1234.5, "€", locale = FleetLocale.DE))
++        assertEquals("12.3%", FleetFmt.percent(0.1234, 1))
++        assertEquals("0.00", FleetFmt.number(-0.0001, 2))
++    }
++
++    @Test fun theBearerGoesToThePublicLegOnlyAndIsNeverPrinted() = runTest {
++        val p = FixtureAppPlatform()
++        FleetRoute(listOf("http://mesh.internal:1"), "https://pub.example/api/").get(p.http, "/x", bearer = "s3cret")
++        assertEquals(listOf(null, "s3cret"), p.requests.map { it.bearer })
++        assertFalse(p.requests.last().toString().contains("s3cret"))
++    }
++
++    @Test fun filesStoresAndActions() = runTest {
++        val p = FixtureAppPlatform()
++        p.files.writeText("a/b.txt", "v")
++        assertEquals("v", p.files.readText("a/b.txt"))
++        assertTrue(p.files.delete("a/b.txt"))
++        assertFailsWith<IllegalArgumentException> { p.files.read("../x") }
++        p.kv("s").putInt("n", 3)
++        assertEquals(3, p.kv("s").getInt("n", 0))
++        p.secure("s").putString("k", "v")
++        assertNull(p.kv("s").getString("k"))
++        p.actions.copy("l", "t"); p.actions.share("t"); p.actions.openUrl("https://x.example")
++        assertEquals(listOf("copy l|t", "share |t", "open https://x.example"), p.actions.log)
++    }
++}
+diff --git a/ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt b/ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt
+similarity index 94%
+rename from ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt
+rename to ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt
+index 83cc894efc..eee1b12cfc 100644
+--- a/ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt
++++ b/ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt
+@@ -8,7 +8,7 @@ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ /**
+- * #2216 the pure code of libs:platform, on Kotlin/Wasm. Every expected text below is what the JVM prints for the same call (String.format(Locale.ROOT, ...),
++ * #2216 the pure code of libs:platform; this one file runs on the JVM (testDebugUnitTest) and on Kotlin/Wasm (wasmJsBrowserTest). Every expected text below is what the JVM prints for the same call (String.format(Locale.ROOT, ...),
+  * java.time.LocalDate, URLEncoder), so the two targets print the same.
+  */
+ class PlatformPureTest {
+diff --git a/ab_cloud-libs-shared/libs/platform/src/main/kotlin/com/diegonmarcos/fleet/platform/FleetResAndroid.kt b/ab_cloud-libs-shared/libs/platform/src/main/kotlin/com/diegonmarcos/fleet/platform/FleetResAndroid.kt
+new file mode 100644
+index 0000000000..261f354988
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/main/kotlin/com/diegonmarcos/fleet/platform/FleetResAndroid.kt
+@@ -0,0 +1,24 @@
++package com.diegonmarcos.fleet.platform
++
++import android.annotation.SuppressLint
++import android.content.Context
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.LocalContext
++
++@Composable
++internal fun platformFleetResources(): FleetResources {
++    val context = LocalContext.current
++    return remember(context) { AndroidFleetResources(context) }
++}
++
++@SuppressLint("DiscouragedApi")
++private class AndroidFleetResources(private val context: Context) : FleetResources {
++    private fun id(name: String, type: String) = context.resources.getIdentifier(name, type, context.packageName)
++    override fun string(name: String): String? = id(name, "string").takeIf { it != 0 }?.let { context.getString(it) }
++    override fun color(name: String): Color? = id(name, "color").takeIf { it != 0 }?.let { Color(context.getColor(it)) }
++}
++
++/** java.time on Android carries the zone database. */
++internal fun platformZoneData() {}
+diff --git a/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/FleetResWasm.kt b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/FleetResWasm.kt
+new file mode 100644
+index 0000000000..94a0c8a8e2
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/FleetResWasm.kt
+@@ -0,0 +1,23 @@
++package com.diegonmarcos.fleet.platform
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
++
++/** The resource table of the page, by name: installed by the generated web host before AppRoot (colours are ARGB). */
++object WasmFleetResources : FleetResources {
++    var strings: Map<String, String> = emptyMap()
++    var colors: Map<String, Long> = emptyMap()
++    override fun string(name: String): String? = strings[name]
++    override fun color(name: String): Color? = colors[name]?.let { Color(it.toInt()) }
++}
++
++@Composable
++internal fun platformFleetResources(): FleetResources = WasmFleetResources
++
++@JsModule("@js-joda/timezone")
++private external object JsJodaTimeZones
++
++private var zones: Any? = null
++
++/** kotlinx-datetime on the web knows only UTC and the system zone until the IANA database is loaded. */
++internal fun platformZoneData() { if (zones == null) zones = JsJodaTimeZones }
+diff --git a/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WasmAppPlatform.kt b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WasmAppPlatform.kt
+index a29f6c6f51..c96f45d908 100644
+--- a/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WasmAppPlatform.kt
++++ b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WasmAppPlatform.kt
+@@ -22,7 +22,7 @@ import kotlin.js.Promise
+ 
+ /** #2359 the web app's own slug (/…/apps/<slug>/…), empty elsewhere: every web app shares one origin, so its stores carry this prefix. */
+ @JsFun("() => { const m = location.pathname.match(/\\/apps\\/([a-z0-9-]+)\\//); return m ? m[1] : ''; }")
+-private external fun jsAppSlug(): String
++internal external fun jsAppSlug(): String
+ 
+ @JsFun("""(req) => { const r = JSON.parse(req); const h = Object.assign({}, r.headers || {}); if (r.bearer) h['Authorization'] = 'Bearer ' + r.bearer; if (r.accept) h['Accept'] = r.accept; if (r.contentType) h['Content-Type'] = r.contentType;
+   return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: r.anonymous ? 'omit' : 'include' })
+@@ -114,7 +114,7 @@ private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.ta
+ 
+ /**
+  * #2216 S4 the browser implementation of every seam of [AppPlatform], built by the generated web host: `WasmAppPlatform(docs)`. Same contracts as
+- * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: sessionStorage only), files are
++ * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: [WebSecrets]), files are
+  * the origin private file system, actions are a tab, the Web Share API and the clipboard, another fleet app opens at its WebApps URL ([webAppsBase]).
+  */
+ class WasmAppPlatform(
+@@ -153,7 +153,7 @@ class WasmAppPlatform(
+     override fun kv(name: String): KvStore = Storage(name, session = false)
+ 
+     /** Secrets live for the browser session only: a public page never persists a credential. */
+-    override fun secure(name: String): SecureStore = Storage("$name.secure", session = true)
++    override fun secure(name: String): SecureStore = WebSecrets.store("$name.secure")
+ 
+     override fun db(name: String): FleetDb = WasmFleetDb(name)
+ 
+diff --git a/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WebSecrets.kt b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WebSecrets.kt
+new file mode 100644
+index 0000000000..9b8d437222
+--- /dev/null
++++ b/ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/platform/WebSecrets.kt
+@@ -0,0 +1,96 @@
++package com.diegonmarcos.fleet.platform
++
++import kotlin.js.JsString
++import kotlin.js.Promise
++import kotlinx.coroutines.await
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++
++/**
++ * #2361 the browser's [SecureStore]: values are AES-GCM encrypted by WebCrypto under a non-extractable key and kept in IndexedDB, per web app
++ * (/apps/<slug>/). [SecureStore] is synchronous, so the host calls [load] once before AppRoot; writes go to memory at once and are persisted in order.
++ * Where IndexedDB or WebCrypto is missing (or [load] was not called) a secret lives for the session only, as before. A value left in sessionStorage is
++ * still read. All web apps of one origin can reach the same database and key: this protects a secret at rest, not from a script of that origin.
++ */
++@JsFun("""(scope) => (async () => {
++  try {
++    const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
++    const open = indexedDB.open('fleet-secrets', 1);
++    open.onupgradeneeded = () => { open.result.createObjectStore('keys'); open.result.createObjectStore('values'); };
++    const db = await req(open);
++    const tx = (name, mode) => db.transaction(name, mode).objectStore(name);
++    let key = await req(tx('keys', 'readonly').get('aes'));
++    if (!key) {
++      const made = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
++      try { await req(tx('keys', 'readwrite').add(made, 'aes')); } catch (e) {}
++      key = await req(tx('keys', 'readonly').get('aes'));
++    }
++    const names = await req(tx('values', 'readonly').getAllKeys());
++    const items = {};
++    for (const n of names) {
++      if (!n.startsWith(scope)) continue;
++      const v = await req(tx('values', 'readonly').get(n));
++      try { items[n] = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.iv }, key, v.data)); } catch (e) {}
++    }
++    globalThis.__fleetSecrets = { db, key, queue: Promise.resolve() };
++    return JSON.stringify({ items });
++  } catch (e) { return JSON.stringify({ err: String(e && e.name ? e.name : e) }); }
++})()""")
++private external fun jsSecretsLoad(scope: String): Promise<JsString>
++
++@JsFun("""(name, value) => { const s = globalThis.__fleetSecrets; s.queue = s.queue.then(async () => {
++  const store = () => s.db.transaction('values', 'readwrite').objectStore('values');
++  if (value === null) { store().delete(name); return; }
++  const iv = crypto.getRandomValues(new Uint8Array(12));
++  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, s.key, new TextEncoder().encode(value));
++  await new Promise((ok, ko) => { const r = store().put({ iv, data }, name); r.onsuccess = ok; r.onerror = () => ko(r.error); });
++}).catch(e => console.warn('fleet secrets: not persisted', e && e.name)); }""")
++private external fun jsSecretsPut(name: String, value: String?)
++
++@JsFun("() => globalThis.__fleetSecrets.queue.then(() => '')")
++private external fun jsSecretsFlush(): Promise<JsString>
++
++@JsFun("(k) => window.sessionStorage.getItem(k)")
++private external fun jsSessionGet(k: String): String?
++
++@JsFun("(k, v) => { if (v === null) window.sessionStorage.removeItem(k); else window.sessionStorage.setItem(k, v); }")
++private external fun jsSessionPut(k: String, v: String?)
++
++object WebSecrets {
++    private val memory = LinkedHashMap<String, String>()
++    private var persistent = false
++
++    /** Reads this app's secrets; false (and session-only secrets) when the browser cannot persist them. */
++    suspend fun load(): Boolean {
++        memory.clear()
++        persistent = false
++        val answer = Json.parseToJsonElement(jsSecretsLoad(scope()).await<JsString>().toString()).jsonObject
++        val items = answer["items"]?.jsonObject ?: return false
++        items.forEach { (k, v) -> memory[k] = v.jsonPrimitive.content }
++        persistent = true
++        return true
++    }
++
++    /** Waits until every write so far is in IndexedDB. */
++    suspend fun flush() { if (persistent) jsSecretsFlush().await<JsString>() }
++
++    /** The same "<slug>/" prefix the other web stores use (#2359). */
++    private fun scope(): String = jsAppSlug().let { if (it.isEmpty()) "" else "$it/" }
++
++    fun store(name: String): SecureStore = object : SecureStore {
++        private val scope = WebSecrets.scope()
++        private fun full(key: String) = "$scope$name/$key"
++        override fun getString(key: String): String? = memory[full(key)] ?: jsSessionGet(full(key)) ?: jsSessionGet("$name/$key")
++        override fun putString(key: String, value: String) {
++            if (persistent) { memory[full(key)] = value; jsSecretsPut(full(key), value) } else jsSessionPut(full(key), value)
++        }
++        override fun remove(key: String) {
++            memory.remove(full(key))
++            if (persistent) jsSecretsPut(full(key), null)
++            jsSessionPut(full(key), null)
++            jsSessionPut("$name/$key", null)
++        }
++        override fun keys(): Set<String> = memory.keys.filter { it.startsWith("$scope$name/") }.map { it.removePrefix("$scope$name/") }.toSet()
++    }
++}
+diff --git a/ab_cloud-libs-shared/web/android-shim/build.gradle.kts b/ab_cloud-libs-shared/web/android-shim/build.gradle.kts
+index 3840927732..f239e97254 100644
+--- a/ab_cloud-libs-shared/web/android-shim/build.gradle.kts
++++ b/ab_cloud-libs-shared/web/android-shim/build.gradle.kts
+@@ -38,6 +38,10 @@ kotlin {
+             api(compose.material3)
+             api(libs.compose.ui)
+             api(libs.kotlinx.serialization.json)
++            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
++            api(libs.kotlinx.datetime)
++            api(libs.bignum)
++            implementation(npm("@js-joda/timezone", "2.22.0"))
+         }
+         wasmJsTest.dependencies { implementation(kotlin("test")); implementation(libs.kotlinx.coroutines.test) }
+     }
+diff --git a/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts b/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
+index 9c033a655c..54e6d9cd60 100644
+--- a/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
++++ b/ab_cloud-libs-shared/web/fleet-ui/build.gradle.kts
+@@ -65,6 +65,10 @@ kotlin {
+                 api(libs.compose.ui)
+                 api(libs.compose.resources)
+                 api(libs.kotlinx.serialization.json)   // #2207 the updater report model (PhoneStoreReport) reads JSON
++                // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
++                api(libs.kotlinx.datetime)
++                api(libs.bignum)
++                implementation(npm("@js-joda/timezone", "2.22.0"))
+             }
+         }
+     }
+diff --git a/ab_cloud-libs-shared/web/gradle/libs.versions.toml b/ab_cloud-libs-shared/web/gradle/libs.versions.toml
+index ef83ca9718..b4d74d8a38 100644
+--- a/ab_cloud-libs-shared/web/gradle/libs.versions.toml
++++ b/ab_cloud-libs-shared/web/gradle/libs.versions.toml
+@@ -20,3 +20,6 @@ compose-resources = { module = "org.jetbrains.compose.components:components-reso
+ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.10.0" }
+ # #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run in headless Chrome by the foundation root (web/foundation).
+ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version = "1.10.2" }
++# #2361 what libs:platform's commonMain uses (FleetCalendar, FleetBig); js-joda-timezone is the npm zone database of the browser.
++kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.7.1" }
++bignum = { module = "com.ionspin.kotlin:bignum", version = "0.3.10" }
+diff --git a/ab_cloud-libs-shared/web/platform/build.gradle.kts b/ab_cloud-libs-shared/web/platform/build.gradle.kts
+index 050692feb6..9f279e1540 100644
+--- a/ab_cloud-libs-shared/web/platform/build.gradle.kts
++++ b/ab_cloud-libs-shared/web/platform/build.gradle.kts
+@@ -35,7 +35,13 @@ kotlin {
+             api(compose.material3)
+             api(libs.compose.ui)
+             api(libs.kotlinx.serialization.json)
++            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
++            api(libs.kotlinx.datetime)
++            api(libs.bignum)
++            implementation(npm("@js-joda/timezone", "2.22.0"))
+         }
++        // #2361 the tests both targets run live beside the lib (libs/platform/src/commonTest, also testDebugUnitTest); the browser-only ones here
++        wasmJsTest { kotlin.srcDir("../../libs/platform/src/commonTest/kotlin") }
+         wasmJsTest.dependencies { implementation(kotlin("test")); implementation(libs.kotlinx.coroutines.test) }
+     }
+ }
+diff --git a/ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/WebStoresTest.kt b/ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/WebStoresTest.kt
+new file mode 100644
+index 0000000000..ab56b53cbd
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/platform/src/wasmJsTest/kotlin/com/diegonmarcos/fleet/platform/WebStoresTest.kt
+@@ -0,0 +1,44 @@
++package com.diegonmarcos.fleet.platform
++
++import kotlinx.coroutines.test.runTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** #2361 the real browser implementations in headless Chrome: IndexedDB + WebCrypto secrets, the private file system, localStorage. */
++class WebStoresTest {
++    @Test fun secretsSurviveAReload() = runTest {
++        assertTrue(WebSecrets.load())
++        val store = WebSecrets.store("t.secure")
++        store.putString("k", "first")
++        store.putString("k", "kept")
++        WebSecrets.flush()
++        assertTrue(WebSecrets.load())
++        assertEquals("kept", WebSecrets.store("t.secure").getString("k"))
++        assertEquals(setOf("k"), WebSecrets.store("t.secure").keys())
++        WebSecrets.store("t.secure").remove("k")
++        WebSecrets.flush()
++        assertTrue(WebSecrets.load())
++        assertNull(WebSecrets.store("t.secure").getString("k"))
++    }
++
++    @Test fun filesAndKeyValuesArePersisted() = runTest {
++        val p = WasmAppPlatform(MapDocs(emptyMap()))
++        p.files.writeText("t2360/a.txt", "hello")
++        assertEquals("hello", p.files.readText("t2360/a.txt"))
++        assertTrue(p.files.delete("t2360/a.txt"))
++        assertNull(p.files.read("t2360/a.txt"))
++        p.kv("t2360").putString("k", "v")
++        assertEquals("v", WasmAppPlatform(MapDocs(emptyMap())).kv("t2360").getString("k"))
++        p.kv("t2360").remove("k")
++    }
++
++    @Test fun resourcesByName() {
++        WasmFleetResources.strings = mapOf("title" to "T")
++        WasmFleetResources.colors = mapOf("app_accent" to 0xFF112233L)
++        assertEquals("T", WasmFleetResources.string("title"))
++        assertEquals(androidx.compose.ui.graphics.Color(0xFF112233), WasmFleetResources.color("app_accent"))
++        assertNull(WasmFleetResources.color("nope"))
++    }
++}
+diff --git a/ab_cloud-libs-shared/web/web-root/Main.kt.in b/ab_cloud-libs-shared/web/web-root/Main.kt.in
+index 52e6cc11e7..dfd20e635a 100644
+--- a/ab_cloud-libs-shared/web/web-root/Main.kt.in
++++ b/ab_cloud-libs-shared/web/web-root/Main.kt.in
+@@ -29,6 +29,8 @@ import com.diegonmarcos.fleet.platform.FleetPlatform
+ import com.diegonmarcos.fleet.platform.LocalAppPlatform
+ import com.diegonmarcos.fleet.platform.MapDocs
+ import com.diegonmarcos.fleet.platform.WasmAppPlatform
++import com.diegonmarcos.fleet.platform.WasmFleetResources
++import com.diegonmarcos.fleet.platform.WebSecrets
+ import com.diegonmarcos.fleet.shim.ShimHost
+ import com.diegonmarcos.fleet.shim.ShimResources
+ import com.diegonmarcos.fleet.webroot.generated.Res
+@@ -54,6 +56,9 @@ fun main() {
+         val bundle = Json.parseToJsonElement(Res.readBytes("files/app-bundle.json").decodeToString()).jsonObject
+         val docs = bundle["docs"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }
+         bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }
++        WasmFleetResources.strings = GeneratedResources.stringsByName
++        WasmFleetResources.colors = GeneratedResources.colorsByName
++        WebSecrets.load()
+         val platform = WasmAppPlatform(MapDocs(docs))
+         FleetPlatform.install(platform)
+         ComposeViewport(document.body!!) {
+diff --git a/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in b/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
+index 02e2297655..d46d7cda04 100644
+--- a/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
++++ b/ab_cloud-libs-shared/web/web-root/build.gradle.kts.in
+@@ -39,6 +39,10 @@ kotlin {
+             implementation(libs.compose.ui)
+             implementation(libs.compose.resources)
+             implementation(libs.kotlinx.serialization.json)
++            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
++            implementation(libs.kotlinx.datetime)
++            implementation(libs.bignum)
++            implementation(npm("@js-joda/timezone", "2.22.0"))
+         }
+         wasmJsTest.dependencies {
+             implementation(kotlin("test"))
+diff --git a/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in b/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in
+index aeac6bb766..14958fd85f 100644
+--- a/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in
++++ b/ab_cloud-libs-shared/web/web-root/parity/WasmParityTest.kt.in
+@@ -56,6 +56,8 @@ private suspend fun post(path: String, body: String) { parityPost("$RECEIVER/$pa
+ /** The same document and asset bundle the page itself installs (Main.kt), served by the receiver from the generated root. */
+ private suspend fun installHost() {
+     ShimResources.install(GeneratedResources, "@APP_PACKAGE@")
++        com.diegonmarcos.fleet.platform.WasmFleetResources.strings = GeneratedResources.stringsByName
++        com.diegonmarcos.fleet.platform.WasmFleetResources.colors = GeneratedResources.colorsByName
+     installBuildConfig()
+     val bundle = Json.parseToJsonElement(get("app-bundle.json")).jsonObject
+     bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }
+diff --git a/docs/kmp-app-template.md b/docs/kmp-app-template.md
+new file mode 100644
+index 0000000000..1e9d340f62
+--- /dev/null
++++ b/docs/kmp-app-template.md
+@@ -0,0 +1,59 @@
++# One source for the APK and the web page (commonMain app template, #2361)
++
++The template is `ac_cloud-shopping`. Copy its shape; no app carries a `web/` project.
++
++## 1. Files
++
++| Path in the app | Holds |
++|---|---|
++| `app/src/commonMain/kotlin/<pkg>/AppRoot.kt` | `@Composable fun AppRoot(platform: AppPlatform, start: String?)`: provides `LocalAppPlatform`, applies the theme, routes to every page |
++| `app/src/commonMain/kotlin/...` | every screen, model, store and piece of logic |
++| `app/src/main/java/.../MainActivity.kt` | builds `AndroidAppPlatform(this, docs, stores)`, calls `FleetPlatform.install`, then `setContent { AppRoot(platform, null) }` and nothing else |
++| `app/src/wasmJsMain/kotlin/...` | browser twins of the app's own `platform*()` seams, only if it has any |
++| `app/build.gradle` | `sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'` and `implementation project(':libs:platform')` |
++
++`AndroidStores` maps each seam store name onto the SharedPreferences file the app already writes, so nothing saved is lost.
++
++## 2. build.json
++
++`modules` lists `libs:platform` (with `libs:web-core` and `libs:location-client`, which it compiles) beside the app's other libs.
++
++```json
++"web": {
++  "kind": "wasm", "shared": true,
++  "entry": "com.example.app.AppRoot",
++  "artifact": "App.wasm.zip", "gh_asset": "App.wasm.zip",
++  "portal_slug": "app", "size_budget_mb": 20,
++  "docs": { "ui": "build.json::ui" }
++}
++```
++
++`docs` are the documents both targets read through `platform.docs`. Nothing private may be bundled (the generator refuses it).
++The ship workflow's `WASM-MANAGED` job is injected from this block (`cloud-android-wasm-inject.py`, run by the ship workflow engine).
++
++## 3. Seams (libs:platform)
++
++`java.time` -> `FleetDate`, `FleetCalendar`, `FleetClock`. `String.format` -> `fleetFormat`, `FleetFmt.number/currency/percent`.
++`BigDecimal` -> `FleetBig`. HTTP -> `platform.http`, `FleetRoute` (mesh first; the bearer goes to the public leg only).
++Files -> `platform.files`. Preferences -> `platform.kv`, secrets -> `platform.secure`. Intents -> `platform.actions`.
++`R` colours and strings -> `fleetColor`, `fleetString`, `FleetTheme` (the generated root also builds `R`, but the purity guard
++forbids `R` in the commonMain of an app listed in `baseline.apps`). Anything missing gets one seam in `libs:platform`, never a per-app copy.
++Not covered yet: fonts (`res/font`).
++
++## 4. Parity fixtures
++
++The pages are the leaf pages of `build.json::ui`. `<app>/test/fixtures/replies.json` records the HTTP answers both targets render from:
++`{"<url>": {"code": 200, "body": "..."}}`; `kv.json` beside it seeds the stores (`{"<store>": {"<key>": "<value>"}}`). The ship opens every page on
++Robolectric and in headless Chrome and requires equal semantics and pictures within 2%.
++
++## 5. Ratchet
++
++Add the app to `1_cicd/src/data/wasm-migration.json::baseline.apps` with its non-blank commonMain line count. It only goes up.
++An app may import its own namespace, `libs:platform` and the shared commonMain libs the guard names.
++Run `python3 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py .`.
++
++## 6. Probe before the one push
++
++Builds run in CI only. Commit the change as a patch to `1_cicd/src/data/wip/<name>.patch` (a path no ship watches), then dispatch
++`wasm-platform-compile.yml` with `patch_path`. It compiles both targets, runs the tests and runs each shared app's full wasm ship
++with publishing off. When green, push the change itself and delete the patch in the same commit.

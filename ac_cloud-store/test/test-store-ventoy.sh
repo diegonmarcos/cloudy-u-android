@@ -99,7 +99,7 @@ while IFS='|' read -r name file a b; do
   mutate "$file" "$a" "$b" || { echo "  FAIL  mutant $name: anchor missing"; stayed=$((stayed+1)); continue; }
   if python3 -I -c "$CHECK" "$T/m" >/dev/null 2>&1; then echo "  FAIL  mutant stayed green: $name"; stayed=$((stayed+1)); else proven=$((proven+1)); fi
 done <<MUTANTS
-unknown-group|ac_cloud-store/build.json|"after_group": "libs"|"after_group": "libs-x-ml"
+unknown-group|ac_cloud-store/build.json|"after_group": "libs",\n    "label": "Ventoy"|"after_group": "libs-x-ml",\n    "label": "Ventoy"
 asset-disagrees|$CA|"after_group": "libs"|"after_group": "apps"
 table-order|$CA|"id": "android-mobile"|"id": "android-mobiles"
 http-link|$CA|"link": "https://ubuntu.com/download/desktop"|"link": "http://ubuntu.com/download/desktop"

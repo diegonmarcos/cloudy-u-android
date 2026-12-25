@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,11 +39,7 @@ class HomeFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        // #2182 the page is the grouped icon grid (HomeGrid): the declared hierarchy, a tile per declared page
-        val grid = remember { HomeGrid.live() }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-            HomeGridContent(grid) { page -> (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked("page:c3/$page") }
-        }
+        HomePage { page -> (activity as? com.diegonmarcos.cloudc3.cloud.C3StackFragment.TargetListener)?.onTargetClicked("page:c3/$page") }
     }
 
     /** A card title names a TAB, so it is read from the tab declaration, never spelled. */

@@ -1,0 +1,70 @@
+{
+ "v": 1,
+ "at": 1700000000001,
+ "usage_bytes": 5000,
+ "apps": [
+  {
+   "id": "cloud-calc",
+   "published": {
+    "version": "1.0",
+    "commit": "bbb",
+    "published_at": "2026-12-24T10:00:00Z",
+    "bytes": 1000
+   },
+   "cached": true,
+   "cached_commit": "bbb",
+   "updated_at": 1700000000000,
+   "wasm_bytes": 900,
+   "asset_bytes": 100,
+   "data_bytes": 50,
+   "total_bytes": 1050,
+   "state": "current"
+  },
+  {
+   "id": "cloud-wiki",
+   "published": {
+    "version": "1.0",
+    "commit": "ccc",
+    "published_at": "2026-12-24T10:00:00Z",
+    "bytes": 1000
+   },
+   "cached": true,
+   "cached_commit": "aaa",
+   "updated_at": 1600000000000,
+   "wasm_bytes": 800,
+   "asset_bytes": 90,
+   "data_bytes": 0,
+   "total_bytes": 890,
+   "state": "outdated"
+  },
+  {
+   "id": "cloud-nav",
+   "published": {
+    "version": "1.0",
+    "commit": "ddd",
+    "published_at": "2026-12-24T10:00:00Z",
+    "bytes": 1000
+   },
+   "cached": false,
+   "cached_commit": "",
+   "updated_at": 0,
+   "wasm_bytes": 10,
+   "asset_bytes": 0,
+   "data_bytes": 7,
+   "total_bytes": 17,
+   "state": "not_cached"
+  },
+  {
+   "id": "cloud-old",
+   "published": null,
+   "cached": false,
+   "cached_commit": "",
+   "updated_at": 0,
+   "wasm_bytes": 0,
+   "asset_bytes": 0,
+   "data_bytes": 0,
+   "total_bytes": 0,
+   "state": "not_published"
+  }
+ ]
+}

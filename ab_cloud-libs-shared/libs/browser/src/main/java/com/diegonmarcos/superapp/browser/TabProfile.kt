@@ -12,16 +12,12 @@ import android.webkit.WebView
 object TabProfile {
     /** MUST run before [wv] loads anything. A null [name] leaves the default profile. */
     fun bind(wv: WebView, name: String?) {
-        name ?: return
-        runCatching {
-            androidx.webkit.ProfileStore.getInstance().getOrCreateProfile(name)
-            androidx.webkit.WebViewCompat.setProfile(wv, name)
-        }
+        com.diegonmarcos.cloudlib.webengine.NamedProfiles.bind(wv, name)   // #2359 the shared host's binding
     }
 
     /** The cookie manager a request for profile [name] must read and write. */
     fun cookies(name: String?): CookieManager =
         PrivateProfile.jarFor(name,
-            { n -> androidx.webkit.ProfileStore.getInstance().getOrCreateProfile(n).cookieManager },
+            { n -> com.diegonmarcos.cloudlib.webengine.NamedProfiles.cookies(n) },
             { CookieManager.getInstance() })
 }
