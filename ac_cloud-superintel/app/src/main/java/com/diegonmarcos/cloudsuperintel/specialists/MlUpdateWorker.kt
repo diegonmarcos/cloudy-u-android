@@ -13,8 +13,8 @@ import com.diegonmarcos.superapp.core.BackgroundNet
 import java.util.concurrent.TimeUnit
 
 /**
- * #2336 the auto update of the local ML libs Cloud SI owns: every [PERIOD_H] hours, the installed ones with a newer fleet
- * release are updated. Off with the Auto update switch; on unmetered networks only while Wi-Fi only is on.
+ * #2336 the auto update of the local ML libs Cloud SI owns: every [PERIOD_H] hours, the missing ones are installed (the
+ * apps need their engines, which Cloud Store used to take) and the installed ones with a newer fleet release are updated. Off with the Auto update switch; on unmetered networks only while Wi-Fi only is on.
  */
 class MlUpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
@@ -25,7 +25,7 @@ class MlUpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
             runCatching {
                 val catalog = Specialists.catalog(app)
                 val rows = listOf(Specialists.LITE, Specialists.TINY).flatMap { Specialists.page(it, catalog, null, installed = Specialists.installed(app)) }
-                MlLibs.installEach(app, MlLibs.updatable(rows, StoreLibInstall.updates(app, rows))) {}
+                MlLibs.installEach(app, MlLibs.downloadable(rows, StoreLibInstall.updates(app, rows))) {}
             }
             Result.success()
         }
