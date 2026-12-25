@@ -319,13 +319,12 @@ object FleetDns {
                     if (fleet.isEmpty()) return@runCatching
                     // #2184 every fleet resolver is asked: the probe fails only when NONE answers (one dead resolver used to flip the whole phone to public DNS, where a .mesh name is NXDOMAIN)
                     var quickest: Long? = null
-                    val ok = anyAnswered(fleet.map { s ->
-                        val t0 = System.nanoTime()
-                        runCatching { query(s, fo.probeName, probeTimeout.ms) }.fold({ r ->
-                            if (anyAnswered(listOf(r))) quickest = minOf(quickest ?: Long.MAX_VALUE, (System.nanoTime() - t0) / 1_000_000)
-                            r
-                        }, { "timeout" })
-                    })
+                    var from = System.nanoTime()
+                    val ok = anyAnswered(fleet.map { s -> runCatching { query(s, fo.probeName, probeTimeout.ms) }.fold({ it }, { "timeout" }).also { r ->
+                        val now = System.nanoTime()
+                        if (anyAnswered(listOf(r))) quickest = minOf(quickest ?: Long.MAX_VALUE, (now - from) / 1_000_000)
+                        from = now
+                    } })
                     probeTimeout.observe(quickest)
                     // a brief reconnect: GoBackend re-establishes the VPN with the new DNS list
                     if (failover.observe(ok, System.currentTimeMillis())) runCatching {
