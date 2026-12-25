@@ -26,6 +26,7 @@ Main only, no branches or PRs. Every git write goes inside ONE `flock <repo>/.gi
 - check that `git diff --cached --name-only` is empty before adding;
 - `git add -- <explicit files>` only (never a directory, never -A), then verify the staged list;
 - `git commit -F <msgfile> -- <files>`;
+- backlog commits in cloud-me-pvt-tasks: when `node build.js` and `bash 4___ASSETS___/4.1.Bin/test-backlog-metadata.sh` both passed under this lock on exactly what is being committed, add the trailer line `Local-Verified: backlog-metadata` to the message (with the other trailers, after the last blank line). The private CI job is skipped for it (#2437). Never add it otherwise; a merge commit made by a push retry does not carry it;
 - push with retry (fetch + merge on reject);
 - leave nothing staged.
 
