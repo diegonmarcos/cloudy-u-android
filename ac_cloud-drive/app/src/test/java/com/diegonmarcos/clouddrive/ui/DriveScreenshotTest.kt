@@ -171,6 +171,7 @@ class DriveScreenshotTest {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/drive-screens").apply { mkdirs() }
+        // #2445 the debug and release suites share build/drive-screens: Shots.save fills a file of its own, then renames it onto this path
         Shots.save(bmp, File(out, name))
     }
 }
