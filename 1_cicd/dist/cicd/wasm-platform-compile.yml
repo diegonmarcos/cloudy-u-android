@@ -164,7 +164,7 @@ jobs:
           }
           EOF
           printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n' > "$root/gradle.properties"
-          # #2279 and the Android side of the local database seam passes its contract (Robolectric)
+          # #2279 and the Android side of the local database seam passes its contract (Robolectric); #2361 the JVM run of src/commonTest is in the same task
           gradle -p "$root" :libs:platform:compileDebugKotlin :libs:platform:testDebugUnitTest --no-daemon --console=plain
       - name: Cloud Shopping compiles with the nav libs, and the nav libs' unit tests pass (the consumer view of a lib move)
         run: |
