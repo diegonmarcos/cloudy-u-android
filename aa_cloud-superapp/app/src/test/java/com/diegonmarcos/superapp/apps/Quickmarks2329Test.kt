@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.apps.Quickmarks.Installed
@@ -50,7 +49,9 @@ class Quickmarks2329Test : KitPageHarness() {
     )
     private val none = Quickmarks.State()
 
-    @After fun clean() { Quickmarks.save(ctx, none); PhoneAppsFragment.seeded = null; PhoneAppsFragment.invalidateCache() }
+    private val loadContext = SuitePhoneAppsFragment.loadContext
+
+    @After fun clean() { SuitePhoneAppsFragment.loadContext = loadContext; Quickmarks.save(ctx, none); PhoneAppsFragment.seeded = null; PhoneAppsFragment.invalidateCache() }
 
     private fun fill(st: Quickmarks.State, vararg apps: Installed) = Quickmarks.fill(Quickmarks.apply(declared, st), declared, st, apps.toList())
     private fun rest(g: List<Group>) = g.associate { it.title to it.folders.flatMap { f -> f.filed.map { e -> e.pkg } } }.filterValues { it.isNotEmpty() }
@@ -117,6 +118,9 @@ class Quickmarks2329Test : KitPageHarness() {
 
     @Test fun `the star removes without launching, Undo restores, the Removed list restores`() {
         seedZeta()
+        // #2422 load on the composition's own dispatcher. On timed-out runs neither All Apps nor the rows got the background load's
+        // result, while the same load from the test thread found the app: the hand-back to the test dispatcher was lost.
+        SuitePhoneAppsFragment.loadContext = kotlin.coroutines.EmptyCoroutineContext
         // #2431 the folder the page files Zeta in: its tile sits beyond the screen edge of its row, so the strip is scrolled to it
         val fleet = PhonePageFleet.forContext(ctx)
         val real = SuitePhoneAppsFragment.parseGroups()
@@ -146,18 +150,6 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.runOnUiThread { Quickmarks.changes.intValue++ }
             compose.waitForIdle()
             System.err.println("after a Quickmarks change (the page body runs again): ${seek()}")
-            // #2422 which step fails and what the list holds
-            fun why(f: () -> Unit) = runCatching(f).exceptionOrNull()?.message?.take(600) ?: "ok"
-            val list = compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST)
-            System.err.println("to strip: " + why { list.performScrollToNode(hasTestTag(SuitePhoneAppsFragment.strip(group))) })
-            System.err.println("to face: " + why { compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(face)) })
-            System.err.println("to All Apps: " + why { list.performScrollToNode(androidx.compose.ui.test.hasText("All Apps")) })
-            System.err.println("page-installed=" + runCatching { Quickmarks.installed(allApps(ctx, exclude = fleet), ctx) })
-            System.err.println(list.printToString().lines().filter { "Tag:" in it }.joinToString("\n") { it.substringAfter("Tag: ") })
-            // what the page's OWN All Apps "others" folder holds (opening it also needs the page to recompose)
-            System.err.println("pins=" + runCatching { com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.list(ctx) })
-            System.err.println("open others: " + why { compose.onNodeWithTag("phone:folder:others").performClick(); compose.waitForIdle() })
-            System.err.println("sheet: " + why { System.err.println(compose.onNodeWithTag(TAG_FOLDER_SHEET).printToString().lines().filter { "Tag:" in it || "Text" in it }.joinToString("\n")) })
         }.getOrThrow()
         compose.onNodeWithTag("quickmark:count:$folder", useUnmergedTree = true).assertExists()
         open()
