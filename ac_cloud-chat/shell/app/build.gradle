@@ -54,6 +54,10 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // As the React Native app's build: release lint-vital is off (AGP 8.7.3's lint crashes on Kotlin 2.3.20 sources in
+    // NonNullableMutableLiveDataDetector); the pre-build ktlint and detekt stage lints this app.
+    lint { checkReleaseBuilds false }
+
     // The CI engine re-signs with the ONE shared constellation key (build.json forks.chat.build.resign_unsigned).
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.debug }
