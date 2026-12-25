@@ -127,12 +127,17 @@
         "libs:ml-l-image",
         "libs:ml-l-sound",
         "sheet",
+        "num",
         "libs:ai",
         "libs:light",
         "libs:bluetooth",
         "libs:nfc",
         "libs:wifi"
       ]
+    },
+    "num": {
+      "_doc": "#2350 exact decimals and number formats for the logic modules, the same on the APK and the wasm (num/).",
+      "type": "library"
     },
     "sheet": {
       "_doc": "The Sheet page's logic as a plain-JVM Kotlin module (sheet/): the formula engine (parser, evaluator, SUM/AVERAGE/MIN/MAX/COUNT/COUNTA/IF/AND/OR/NOT/ROUND/ABS/SQRT/POWER/MOD/CONCAT/CONCATENATE/LEN/UPPER/LOWER/TODAY/NOW, #DIV/0! #REF! #NAME? #VALUE! #CIRC!), the workbook (sheets, dependency recalculation, insert/delete with reference adjustment, formats, clipboard, undo/redo), CSV and the workbook JSON file. No Android in it. The grid, files and the AI tools are app/.../ui/SheetScreens.kt and sheet/.",
