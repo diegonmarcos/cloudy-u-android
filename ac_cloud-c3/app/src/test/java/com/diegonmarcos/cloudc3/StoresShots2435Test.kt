@@ -6,12 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import com.diegonmarcos.cloudc3.cloud.C3Reply
 import com.diegonmarcos.cloudc3.pages.StoresAgents
 import com.diegonmarcos.cloudc3.pages.StoresBoard
@@ -44,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
  * agents from a seeded `/agents/sessions` answer.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoresShots2435Test {
     private val compose = createAndroidComposeRule<ComponentActivity>()
@@ -83,7 +80,13 @@ class StoresShots2435Test {
         compose.setContent { CloudKitTheme(palette) { Box(Modifier.fillMaxSize().background(palette.surface)) { StoresBoardScreen(StoresUi(board, now), onRefresh = {}) } } }
         compose.waitForIdle()
         val out = File(dir, "app/build/c3-2435").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        // the window drawn into a bitmap, as NetViewerComposeTest does: captureToImage hangs under Robolectric
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val img = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(img))
+            java.io.FileOutputStream(File(out, name)).use { img.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         assertTrue(name, File(out, name).length() > 10_000)
     }
 
