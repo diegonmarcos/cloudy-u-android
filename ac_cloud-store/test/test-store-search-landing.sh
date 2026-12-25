@@ -29,7 +29,8 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 LIBREL="ab_cloud-libs-shared/libs/appstore/src/main"
 APPSREL="$LIBREL/java/com/diegonmarcos/superapp/apps"
 STOREREL="$LIBREL/java/com/diegonmarcos/superapp/appstore"
-SAREL="aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/PhoneAppsFragment.kt"
+SAREL="aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/PhoneAppsUi.kt"
+SAFRAG="aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/PhoneAppsFragment.kt"
 KC="$(command -v kotlinc || true)"
 # Reads ALL its input (never has on a pipe: an early exit SIGPIPEs the writer).
 has() { grep "$@" >/dev/null; }
@@ -49,8 +50,8 @@ check() {
   ok()  { echo "  PASS: $1"; }
   bad() { echo "  FAIL: $1"; fails=$((fails+1)); }
   local LAY="$R/$APPSREL/PhoneTaxonomyLayout.kt" SUG="$R/$STOREREL/StoreSuggest.kt" PAGE="$R/$STOREREL/StoreSearchPage.kt"
-  local SA="$R/$SAREL" ASSET="$R/fleet-private-data/appstore-install-sources.json" BJ="$R/aa_cloud-superapp/build.json"
-  for f in "$LAY" "$SUG" "$PAGE" "$SA" "$ASSET" "$BJ" "$R/ac_cloud-store/build.json"; do [ -f "$f" ] || { bad "missing ${f#$R/}"; return 99; }; done
+  local SA="$R/$SAREL" SAF="$R/$SAFRAG" ASSET="$R/fleet-private-data/appstore-install-sources.json" BJ="$R/aa_cloud-superapp/build.json"
+  for f in "$LAY" "$SUG" "$PAGE" "$SA" "$SAF" "$ASSET" "$BJ" "$R/ac_cloud-store/build.json"; do [ -f "$f" ] || { bad "missing ${f#$R/}"; return 99; }; done
   local work; work="$(mktemp -d)"
 
   # The real taxonomy as the landing reads it, and SuperApp's order for it computed independently.
@@ -97,10 +98,11 @@ PY
 
   local lay sug page sa
   lay="$(strip "$LAY")"; sug="$(strip "$SUG")"; page="$(strip "$PAGE")"; sa="$(strip "$SA")"
+  local saf; saf="$(strip "$SAF")"
 
   # 2. one layout function for both pages
   printf '%s' "$sa" | has -F 'PhoneTaxonomyLayout.bucket(sections, visible)' && ok "SuperApp > Phone lays its sections out through PhoneTaxonomyLayout.bucket" || bad "SuperApp > Phone does not call PhoneTaxonomyLayout.bucket"
-  ! printf '%s' "$sa" | has -F 'folder.label.startsWith(it.prefix)' && ok "SuperApp keeps no bucketing loop of its own" || bad "SuperApp buckets folders by prefix itself (a second layout)"
+  ! printf '%s\n%s' "$sa" "$saf" | has -F 'folder.label.startsWith(it.prefix)' && ok "SuperApp keeps no bucketing loop of its own" || bad "SuperApp buckets folders by prefix itself (a second layout)"
   printf '%s' "$sug" | has -F 'PhoneTaxonomyLayout.bucket(sections, shown)' && ok "the landing lays its shelves out through the same PhoneTaxonomyLayout.bucket" || bad "the landing does not lay out through PhoneTaxonomyLayout.bucket"
   printf '%s' "$lay" | has 'label(f).startsWith(it.second)' && ok "a folder joins its section by its label prefix" || bad "the shared layout does not join folders by prefix"
 
@@ -199,7 +201,7 @@ mutate() {  # <name> <file-rel> <from> <to>
   cp -r "$ROOT/ab_cloud-libs-shared/libs/appstore" "$box/ab_cloud-libs-shared/libs/"
   rm -rf "$box/ab_cloud-libs-shared/libs/appstore/build"
   mkdir -p "$box/fleet-private-data"; cp "$ROOT/fleet-private-data/appstore-install-sources.json" "$box/fleet-private-data/"   # #1566 fleet-private: CI materialises it
-  cp "$ROOT/$SAREL" "$box/$SAREL"; cp "$ROOT/aa_cloud-superapp/build.json" "$box/aa_cloud-superapp/"; cp "$ROOT/ac_cloud-store/build.json" "$box/ac_cloud-store/"
+  cp "$ROOT/$SAREL" "$box/$SAREL"; cp "$ROOT/$SAFRAG" "$box/$SAFRAG"; cp "$ROOT/aa_cloud-superapp/build.json" "$box/aa_cloud-superapp/"; cp "$ROOT/ac_cloud-store/build.json" "$box/ac_cloud-store/"
   python3 - "$box/$rel" "$from" "$to" <<'PY' || { echo "  MUTATION NOT PLANTED: $name"; rm -rf "$box"; return 1; }
 import sys
 p, a, b = sys.argv[1:]
@@ -214,7 +216,7 @@ PY
 echo "== mutations =="
 S=$STOREREL; A=$APPSREL
 mutate "SuperApp goes back to its own bucketing loop" "$SAREL" 'PhoneTaxonomyLayout.bucket(sections, visible) { it.label }' 'myBucket(sections, visible).also { folder.label.startsWith(it.prefix) }' || M=$((M+1))
-mutate "the landing suggests search hits" $S/StoreSearchPage.kt 'for ((pkg, label) in declaredList(ctx, cfg)) {' 'for ((pkg, label) in FDroidIndex.search(ctx, cfg.fdroid, "a").associate { it.pkg to it.name }) {' || M=$((M+1))
+mutate "the landing suggests search hits" $S/StoreSearchPage.kt 'else declaredList(ctx, cfg)) {' 'else FDroidIndex.search(ctx, cfg.fdroid, "a").associate { it.pkg to it.name }.toList()) {' || M=$((M+1))
 mutate "a shelf's row stops scrolling sideways" $S/StoreSearchPage.kt 'LazyRow(Modifier.fillMaxWidth().testTag(TAG_SHELF_ROW + shelf.folderId),' 'Column(Modifier.fillMaxWidth().testTag(TAG_SHELF_ROW + shelf.folderId),' || M=$((M+1))
 mutate "result rows stop using StoreRow" $S/StoreSearchPage.kt 'StoreRow.Card(Modifier.fillMaxWidth()' 'Column(Modifier.fillMaxWidth()' || M=$((M+1))
 mutate "Search opens its own connection" $S/StoreSearchPage.kt 'val body = SourceResolver.getBody(url) ?: return emptyList()' 'val body = java.net.URL(url).openConnection().getInputStream().reader().readText()' || M=$((M+1))

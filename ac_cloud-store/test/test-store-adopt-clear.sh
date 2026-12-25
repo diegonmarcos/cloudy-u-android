@@ -25,7 +25,8 @@ check "$ROOT/$REL"; FAIL=$?
 
 mutant() {  # mutant <name> <sed expr> <expected check>
   local t; t="$(mktemp)"; sed "$2" "$ROOT/$REL" > "$t"
-  if check "$t" | grep -q "FAIL: $3"; then echo "  RED (good): $1"; else echo "  NOT RED: $1"; FAIL=1; fi
+  local out; out="$(check "$t")"
+  if grep -q "FAIL: $3" <<<"$out"; then echo "  RED (good): $1"; else echo "  NOT RED: $1"; FAIL=1; fi
   rm -f "$t"
 }
 echo "== mutations"

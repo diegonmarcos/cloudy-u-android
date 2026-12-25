@@ -17,8 +17,11 @@ no "no yellow Next update line under the row" 'store-silent:${app.id}'
 no "no SilentArea composable" 'SilentArea'
 chk "the full Next update text is reachable in the detail view" 'store-detail-next-update:${app.id}'
 chk "the adopt outcome is in the detail view" 'store-detail-adopt:${app.id}'
-chk "Adopt all action" 'store-adopt-all'
+# #1753 Adopt all is a StoreBar verb beside Play Protect, not a button of the page's own
+chk "Adopt all action" 'adoptAll = { adoptAll(ctx) }'
+chk "Adopt all button" 'itemTag(Item.ADOPT_ALL)' "${F%/*}/StoreBar.kt"
 chk "the Store allowlist entry carries set-installer" 'pm set-installer' "$A"
 # mutations: a restored row line or a dropped detail text must turn the check red
 if sed 's/store-detail-next-update/x/' "$F" | grep -qF 'store-detail-next-update'; then echo "  FAIL: mutation not applied"; fail=1; else echo "  PASS: mutation (detail line removed) is caught"; fi
+if sed 's/adoptAll = { adoptAll(ctx) }/x/' "$F" | grep -qF 'adoptAll = { adoptAll(ctx) }'; then echo "  FAIL: mutation not applied"; fail=1; else echo "  PASS: mutation (Adopt all unwired) is caught"; fi
 [ $fail -eq 0 ]
