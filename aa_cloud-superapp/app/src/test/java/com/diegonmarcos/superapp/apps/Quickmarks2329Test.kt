@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 /**
  * #2329 Phone ▸ Apps ▸ Quickmarks: every installed third-party app is a Quickmark until its star is tapped; the Undo, the Removed list
  * and the outline star on the Phone page bring it back. The quickmarks-2329-mutation workflow breaks each property once.
+ * #2431 the filed apps sit inside folders, so these tests read [Folder.filed] and drive the star in the folder sheet.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w1600dp-h4000dp-mdpi")
@@ -44,14 +45,14 @@ class Quickmarks2329Test : KitPageHarness() {
     private fun e(p: String, l: String = p) = Entry(p, l)
     private val declared = listOf(
         Group("Social", listOf(e("a.curated")), listOf(Folder("Chat", listOf(e("a.inFolder"))))),
-        Group("Tools", listOf(e("t.one")), emptyList()),
+        Group("Tools", listOf(e("t.one")), listOf(Folder("Kit", listOf(e("t.kit"))))),
     )
     private val none = Quickmarks.State()
 
     @After fun clean() { Quickmarks.save(ctx, none); PhoneAppsFragment.seeded = null; PhoneAppsFragment.invalidateCache() }
 
     private fun fill(st: Quickmarks.State, vararg apps: Installed) = Quickmarks.fill(Quickmarks.apply(declared, st), declared, st, apps.toList())
-    private fun rest(g: List<Group>) = g.associate { it.title to it.rest.map { e -> e.pkg } }.filterValues { it.isNotEmpty() }
+    private fun rest(g: List<Group>) = g.associate { it.title to it.folders.flatMap { f -> f.filed.map { e -> e.pkg } } }.filterValues { it.isNotEmpty() }
 
     @Test fun `an uncurated installed app is a Quickmark by default`() {
         assertTrue(Quickmarks.isQuickmark(none, "x.app"))
@@ -59,30 +60,31 @@ class Quickmarks2329Test : KitPageHarness() {
     }
 
     @Test fun `removing and undoing round-trips`() {
-        val st = Quickmarks.State(added = mapOf("x.app" to Quickmarks.Add("Tools", "X")))
+        val st = Quickmarks.State(added = mapOf("x.app" to Quickmarks.Add("Others", "X")))
         val off = Quickmarks.remove(st, "x.app")
         assertFalse(Quickmarks.isQuickmark(off, "x.app"))
         assertEquals(emptyMap<String, List<String>>(), rest(fill(off, Installed("x.app", "X", null))))
         assertEquals(st, Quickmarks.restore(off, "x.app"))
-        assertEquals(mapOf("Tools" to listOf("x.app")), rest(fill(Quickmarks.restore(off, "x.app"), Installed("x.app", "X", null))))
+        assertEquals(mapOf("Others" to listOf("x.app")), rest(fill(Quickmarks.restore(off, "x.app"), Installed("x.app", "X", null))))
     }
 
     @Test fun `apps are filed by folder, curated first, the rest alphabetically, Others last`() {
         val out = fill(Quickmarks.State(added = mapOf("m.mine" to Quickmarks.Add("Tools", "Mine"))),
-            Installed("z.app", "zulu", "Chat"), Installed("b.app", "Bravo", "Social"), Installed("o.app", "Odd", "Games"),
-            Installed("m.mine", "Alpha", "Games"), Installed("d.app", "delta", "tools"), Installed("a.curated", "A", "Games"))
+            Installed("z.app", "zulu", "Chat"), Installed("b.app", "Bravo", "chat"), Installed("o.app", "Odd", "Games"),
+            Installed("m.mine", "Alpha", "Kit"), Installed("d.app", "delta", " KIT "), Installed("a.curated", "A", "Games"))
         assertEquals(listOf("Social", "Tools", "Others"), out.map { it.title })
         assertEquals(listOf("a.curated"), out[0].entries.map { it.pkg })
-        assertEquals(listOf("b.app", "z.app"), out[0].rest.map { it.pkg })
+        assertEquals(listOf("b.app", "z.app"), out[0].folders.flatMap { it.filed }.map { it.pkg })
         assertEquals(listOf("t.one"), out[1].entries.map { it.pkg })
-        assertEquals(listOf("m.mine", "d.app"), out[1].rest.map { it.pkg })
-        assertEquals(listOf("o.app"), out[2].rest.map { it.pkg })
+        assertEquals(listOf("m.mine", "d.app"), out[1].folders.flatMap { it.filed }.map { it.pkg })
+        assertEquals(listOf("o.app"), out[2].folders.flatMap { it.filed }.map { it.pkg })
     }
 
-    @Test fun `an old state file migrates - removed stays removed, added keeps its group`() {
+    @Test fun `an old state file migrates - removed stays removed, added stays recorded, its app is filed by folder`() {
         val st = Quickmarks.parse("""{"added":[{"pkg":"x.app","group":"Tools","label":"X"}],"removed":["t.one","gone.app"]}""")
+        assertEquals(Quickmarks.Add("Tools", "X"), st.added["x.app"])
         val out = fill(st, Installed("x.app", "X", "Chat"), Installed("t.one", "T", null), Installed("gone.app", "G", null))
-        assertEquals(mapOf("Tools" to listOf("x.app")), rest(out))
+        assertEquals(mapOf("Social" to listOf("x.app")), rest(out))
         assertEquals(emptyList<String>(), out[1].entries.map { it.pkg })
     }
 
@@ -109,21 +111,28 @@ class Quickmarks2329Test : KitPageHarness() {
         PhoneAppsFragment.seeded = listOf(PhoneApp(zeta, main, "Zeta", ColorDrawable(0), android.os.Process.myUserHandle()))
     }
 
-    private val tile = SuitePhoneAppsFragment.tileTag(zeta)
     private val star = Quickmarks.buttonTag(zeta)
     private fun count(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
     @Test fun `the star removes without launching, Undo restores, the Removed list restores`() {
         seedZeta()
-        // the group the page files Zeta in: its cell sits after the folders, beyond the screen edge, so the strip is scrolled to it
+        // #2431 the folder the page files Zeta in: its tile sits beyond the screen edge of its row, so the strip is scrolled to it
         val fleet = PhonePageFleet.forContext(ctx)
         val real = SuitePhoneAppsFragment.parseGroups()
-        val group = Quickmarks.fill(PhonePageFleet.groups(real, fleet), real, none, Quickmarks.installed(allApps(ctx, exclude = fleet)))
-            .single { g -> g.rest.any { it.pkg == zeta } }.title
+        val (group, folder) = Quickmarks.fill(PhonePageFleet.groups(real, fleet), real, none, Quickmarks.installed(allApps(ctx, exclude = fleet)))
+            .flatMap { g -> g.folders.map { g.title to it } }.single { (_, f) -> f.filed.any { it.pkg == zeta } }
+            .let { it.first to it.second.label }
+        val face = SuitePhoneAppsFragment.folderTileTag(folder)
+        val tile = SuitePhoneAppsFragment.tileTag("sheet:$zeta")
         fun seek() = runCatching {
             compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(hasTestTag(SuitePhoneAppsFragment.strip(group)))
-            compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(tile))
+            compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(face))
         }.isSuccess
+        fun open() {
+            assertTrue("Zeta's folder is not on the page", seek())
+            compose.onNodeWithTag(face).performClick()
+            compose.waitForIdle()
+        }
         show(SuitePhoneAppsFragment.newInstance())
         // #2422 the same wait and timeout. The failing runs showed All Apps drawn (the list reads it while it lays out) but no
         // "Others" group (the page body had not run again), so each look first gives the paused main looper one frame, as a device does.
@@ -137,6 +146,8 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.waitForIdle()
             System.err.println("after a Quickmarks change (the page body runs again): ${seek()}")
         }.getOrThrow()
+        compose.onNodeWithTag("quickmark:count:$folder", useUnmergedTree = true).assertExists()
+        open()
         val s = compose.onNodeWithTag(star).getUnclippedBoundsInRoot()
         val t = compose.onNodeWithTag(tile).getUnclippedBoundsInRoot()
         assertTrue("hit target", s.right - s.left >= 48.dp && s.bottom - s.top >= 48.dp)
@@ -146,18 +157,21 @@ class Quickmarks2329Test : KitPageHarness() {
         compose.waitForIdle()
         assertEquals(zeta, started.nextStartedActivity?.component?.packageName)
 
+        open()
         compose.onNodeWithTag(star).performClick()
         compose.waitForIdle()
         assertNull(started.nextStartedActivity)
         compose.onAllNodesWithTag(tile).assertCountEquals(0)
         assertEquals(setOf(zeta), Quickmarks.load(ctx).removed)
-        compose.onNodeWithText("Removed Zeta from Quickmarks").assertExists()
-        compose.onNodeWithText("Undo").performClick()
+        compose.onAllNodesWithText("Removed Zeta from Quickmarks")[0].assertExists()
+        compose.onAllNodesWithText("Undo")[0].performClick()
         compose.waitForIdle()
         assertEquals(none, Quickmarks.load(ctx))
-        assertTrue("Undo did not bring the tile back", seek())
+        compose.onAllNodesWithTag(tile).assertCountEquals(1)
 
         compose.onNodeWithTag(star).performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(hasTestTag(SuitePhoneAppsFragment.TAG_REMOVED))
         compose.onNodeWithText("Removed (1)  ▸").assertExists()
@@ -168,7 +182,7 @@ class Quickmarks2329Test : KitPageHarness() {
         compose.waitForIdle()
         assertEquals(none, Quickmarks.load(ctx))
         compose.onAllNodesWithTag(SuitePhoneAppsFragment.TAG_REMOVED).assertCountEquals(0)
-        assertTrue("the Removed list's star did not bring the tile back", seek())
+        assertTrue("the Removed list's star did not bring the folder back", seek())
     }
 
     @Test fun `a star in a folder sheet removes the app from the folder and Undo brings it back`() {

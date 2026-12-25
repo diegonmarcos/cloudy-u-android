@@ -12,8 +12,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.graphics.Point
-import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -44,7 +42,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -88,6 +85,7 @@ import cld.camera.ui.ModeNav
 import cld.camera.vr.VrController
 import cld.camera.scanner.ScannerActivity
 import cld.camera.ui.CameraOptions
+import cld.camera.ui.CameraOptionCategory
 import cld.camera.ui.CameraOptionsCatalog
 import cld.camera.ui.CountDownTimerUI
 import cld.camera.ui.ZoomPresetRow
@@ -111,6 +109,7 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.snackbar.Snackbar
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.PageTabsView
 import com.google.zxing.BarcodeFormat
 import java.io.File
 import java.util.concurrent.Executors
@@ -163,6 +162,7 @@ open class MainActivity : AppCompatActivity(),
     lateinit var flipCameraCircle: View
     lateinit var cancelButtonView: ImageView
     lateinit var modeNav: ModeNav
+    lateinit var modeStrip: PageTabsView
 
     private var objectsController: ObjectsController? = null
 
@@ -209,7 +209,6 @@ open class MainActivity : AppCompatActivity(),
 
     lateinit var threeButtons: LinearLayout
 
-    lateinit var settingsIcon: ImageView
     lateinit var filtersIcon: ImageView
 
     private lateinit var exposurePlusIcon: ImageView
@@ -223,6 +222,12 @@ open class MainActivity : AppCompatActivity(),
     lateinit var mainOverlay: ImageView
 
     lateinit var settingsDialog: SettingsDialog
+
+    private lateinit var cameraOptions: CameraOptions
+    private lateinit var optionCategories: List<CameraOptionCategory>
+
+    /** #2433 opens one tool of the strip, for whatever used to open the settings panel. */
+    fun openTool(id: String) = cameraOptions.open(optionCategories.first { it.id == id })
     lateinit var previewGrid: CustomGrid
 
     private var wasSwiping = false
@@ -791,9 +796,11 @@ open class MainActivity : AppCompatActivity(),
         bottomOverlay = binding.bottomOverlay
         scaleGestureDetector = ScaleGestureDetector(this, this)
 
-        // #868 the mode switcher: libs:bottomnav's island + page strip, declared in build.json::ui.
+        // #868 the mode switcher: libs:bottomnav's island, declared in build.json::ui. #2433 the page strip is not laid out:
+        // it holds what the Modes tool shows.
+        modeStrip = PageTabsView(this)
         modeNav = ModeNav(
-            binding.cameraModeTabs, binding.cameraModeIsland, binding.cameraModeStrip,
+            binding.cameraModeTabs, binding.cameraModeIsland, modeStrip,
             NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION),
             // #1839 the island's Scanner slot opens the Scanner page (its own activity), not a camera mode.
             onLaunch = { startActivity(ScannerActivity.intent(this)) },
@@ -814,10 +821,6 @@ open class MainActivity : AppCompatActivity(),
                 camConfig.reloadSettings()
                 if (!camConfig.isQRMode) {
                     previewGrid.visibility = View.VISIBLE
-                    if (!settingsDialog.isShowing) {
-                        settingsIcon.visibility = View.VISIBLE
-                    }
-                    settingsIcon.isEnabled = true
                 }
 
                 restartRecordingIfPermissionsWasUnavailable()
@@ -826,8 +829,6 @@ open class MainActivity : AppCompatActivity(),
                 val lastFrame = lastFrame
                 if (lastFrame != null && this !is CaptureActivity) {
                     setBlurBitmapCompat(mainOverlay, lastFrame)
-                    settingsIcon.visibility = View.INVISIBLE
-                    settingsIcon.isEnabled = false
                     mainOverlay.visibility = View.VISIBLE
                 }
             }
@@ -977,41 +978,6 @@ open class MainActivity : AppCompatActivity(),
         qrOverlay = binding.qrOverlay
 
         threeButtons = binding.threeButtons
-        settingsIcon = binding.settingsOption
-        settingsIcon.setOnClickListener {
-            if (!camConfig.isQRMode)
-                settingsDialog.show()
-        }
-
-        settingsIcon.viewTreeObserver.addOnGlobalLayoutListener(
-            object : ViewTreeObserver.OnGlobalLayoutListener {
-                override fun onGlobalLayout() {
-                    rootView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                    val displayCutout = window.decorView.rootWindowInsets.displayCutout
-                    val layoutParams = (settingsIcon.layoutParams as RelativeLayout.LayoutParams)
-
-                    val rect = if (displayCutout?.boundingRects?.isNotEmpty() == true)
-                        displayCutout.boundingRects.first() else null
-
-                    val windowsSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        windowManager.currentWindowMetrics.bounds
-                    } else {
-                        val size = Point()
-                        // defaultDisplay isn't deprecated below API 30 as highlighted by the IDE
-                        // and this code would only execute if it is (Hint: enclosing if-block)
-                        @Suppress("DEPRECATION")
-                        windowManager.defaultDisplay.getRealSize(size)
-                        Rect(0, 0, size.x, size.y)
-                    }
-
-                    if (rect == null || rect.left <= 0 || rect.right == windowsSize.right) {
-                        layoutParams.addRule(RelativeLayout.CENTER_HORIZONTAL)
-                    } else {
-                        layoutParams.addRule(RelativeLayout.ALIGN_PARENT_LEFT)
-                    }
-                }
-            })
-
         exposurePlusIcon = binding.exposurePlusIcon
         exposureNegIcon = binding.exposureNegIcon
 
@@ -1099,7 +1065,8 @@ open class MainActivity : AppCompatActivity(),
 
         // #2319 the option icon row and the zoom presets, both drawn from res/xml/camera_options.xml.
         val catalog = CameraOptionsCatalog.load(resources)
-        val cameraOptions = CameraOptions(this, catalog)
+        optionCategories = catalog.categories
+        cameraOptions = CameraOptions(this, catalog)
         buildCameraOptionsRow(binding.cameraOptionsRow, catalog) { cameraOptions.open(it) }
         zoomPresets = ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets) { ratio ->
             resetAutoSleep()
@@ -1677,9 +1644,7 @@ open class MainActivity : AppCompatActivity(),
                 camConfig.showMoreOptionsForQR()
             }
         } else {
-            if (settingsIcon.isEnabled) {
-                settingsIcon.performClick()
-            }
+            openTool("display")
         }
     }
 

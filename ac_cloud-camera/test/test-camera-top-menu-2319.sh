@@ -96,7 +96,7 @@ def checks(s):
     need("T4 one of action/builtin/reason each",
          all(sum(1 for k in ("action", "builtin", "reason") if o.get(k)) == 1 for c in cats for o in c["options"]))
     actions = {o["action"] for c in cats for o in c["options"] if o.get("action")}
-    wired = set(re.findall(r'"(\w+)" to (?:Control|modeControl|flashControl)\b', code(s["options"])))
+    wired = set(re.findall(r'"(\w+)" to (?:Control|modeControl|flashControl|idleControl)\b', code(s["options"])))
     need("T4 every declared action has a control: %s" % sorted(actions ^ wired), actions == wired)
     need("T4 zoom presets are 0.5 1 2 4 6", [float(z.get("preset")) for z in root.findall("zoom")] == [0.5, 1, 2, 4, 6])
     return bad

@@ -149,7 +149,9 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
     /** [opensFolder] (#1902, build.json `opens_folder`): the id of an All Apps folder (ui.phone_folders) this tile OPENS, instead of listing apps of its own: Services · Leisure's Social opens media_social. A folder with it needs no `packages`. */
     internal data class Folder(val label: String, val entries: List<Entry>, val iconPkg: String = "", val iconRes: String = "", val opensFolder: String = "", val links: List<Link> = emptyList(),
         /** #2146 (build.json `icon_obj`, per folder): the drawable of the real-object icon that IS the folder tile (a drawable name declared in build.json); declared, never chosen in code. */
-        val iconObj: String = "")
+        val iconObj: String = "",
+        /** #2431 never declared: the other installed Quickmarks filed into this folder ([Quickmarks.fill]). */
+        val filed: List<Entry> = emptyList())
     /** #1764 A web-shortcut tile (build.json `links`): opens [url] in Cloud Browser, else the default browser. [icon] is a drawable name. */
     internal data class Link(val label: String, val url: String, val icon: String)
     internal data class Group(
@@ -157,8 +159,6 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         val entries: List<Entry>,
         val folders: List<Folder>,
         val links: List<Link> = emptyList(),
-        /** #2329 never declared: the other installed Quickmarks filed here, drawn after the folders ([Quickmarks.fill]). */
-        val rest: List<Entry> = emptyList(),
     )
     /** Resolved app payload — populated after LauncherApps lookup so
      *  both the plain-grid tile and the folder-dialog tile can launch
@@ -418,8 +418,9 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // #2329 every installed third-party app is a Quickmark unless removed: the uncurated ones join the groups, the removed ones the list below
     val declared = remember { SuitePhoneAppsFragment.parseGroups() }
     val marks = remember(epoch, quickVersion) { Quickmarks.load(ctx) }
-    val installed = remember(all, web) { if (web) emptyList() else all?.let { Quickmarks.installed(it) }.orEmpty() }
-    val groups = remember(listed, installed, marks) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed) }
+    val installed = remember(all, web) { if (web) emptyList() else all?.let { Quickmarks.installed(it, ctx) }.orEmpty() }
+    val filing = remember(epoch) { Quickmarks.filing(ctx) }
+    val groups = remember(listed, installed, marks, filing) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed, filing) }
     val removedApps = remember(marks, web, epoch) {
         val labels = declared.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.associate { it.pkg to it.label }
         if (web) emptyList() else PhonePageFleet.apps(marks.removed.toList(), ourApps)
@@ -433,11 +434,15 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     val openWeb: (PhoneApp) -> Unit = { a -> webUrls[a.packageName]?.let { WebAppIcons.launch(ctx, it) } ?: view.snack("${a.label}: no web version") }
     val dimmedPkgs = remember(web, webUrls) { webUrls.filterValues { it == null }.keys }
     // The same sheet a tap on an All Apps folder opens; a quickmark folder declaring `opens_folder` (Phone quickmark Social) calls it.
-    fun openAllAppsFolder(id: String) {
+    fun openAllAppsFolder(id: String, filed: List<Entry>) {
         val data = all ?: return
         val prefixes = PhoneSections.loadFromBuildConfig().map { it.prefix }
         data.sections.asSequence().flatMap { it.folders.asSequence() }.firstOrNull { it.id == id }?.let { f ->
-            phoneOpen = OpenFolder(PhoneTaxonomyLayout.displayLabel(f.label, prefixes), data.grouped[f.id].orEmpty(), onApp = if (web) openWeb else null, dimmed = dimmedPkgs)
+            // #2431 an app filed (or moved) into this tile is listed with the All Apps folder's own
+            val own = data.grouped[f.id].orEmpty()
+            val extra = filed.map { it.pkg }.toSet() - own.map { it.packageName }.toSet()
+            val apps = own + data.grouped.values.flatten().filter { it.packageName in extra }.distinctBy { it.packageName }
+            phoneOpen = OpenFolder(PhoneTaxonomyLayout.displayLabel(f.label, prefixes), apps, onApp = if (web) openWeb else null, dimmed = dimmedPkgs)
         }
     }
     val smart by produceState<SmartState>(SmartState.Loading, epoch) {
@@ -466,13 +471,12 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         item(key = "h:quick") { PhoneSubhead("Quickmarks") }
         var anyRendered = false
         for (group in groups) {
-            val restTiles = group.rest.map(::curated)
             val packageTiles = group.entries.map(::curated)
             // A folder is skipped only when it DECLARES nothing.
             val folderTiles = group.folders.map { folder ->
-                folder to folder.entries.map(::curated)
+                folder to folder.entries.map(::curated) + folder.filed.map(::curated)
             }.filter { (folder, contents) -> contents.isNotEmpty() || folder.opensFolder.isNotEmpty() || folder.links.isNotEmpty() }
-            if (packageTiles.isEmpty() && folderTiles.isEmpty() && restTiles.isEmpty() && group.links.isEmpty()) continue
+            if (packageTiles.isEmpty() && folderTiles.isEmpty() && group.links.isEmpty()) continue
             anyRendered = true
             item(key = "g:${group.title}") {
                 Column {
@@ -492,15 +496,14 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
                             // #2146 EVERY folder tile shows its OWN declared real-object icon (folder.iconObj, read by FolderTile from LocalFolderObject), alone: no frame behind it
-                            CompositionLocalProvider(LocalFolderObject provides folder.iconObj) {
+                            CompositionLocalProvider(LocalFolderObject provides folder.iconObj, LocalFiledCount provides folder.filed.size) {
                                 Box(level) {
                                     FolderTile(folder.label, contents, null, folder.iconRes) {
-                                        if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
+                                        if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder, folder.filed) else open = SuiteOpen(folder.label, contents, folder.links)
                                     }
                                 }
                             }
                         }
-                        for (a in restTiles) tile(a)
                     }
                 }
             }
@@ -716,6 +719,9 @@ private fun LinkTile(link: SuitePhoneAppsFragment.Link) {
 /** #2146 The folder's declared object drawable, the whole face of its tile ("" = the folder declares none: the old framed face). */
 private val LocalFolderObject = androidx.compose.runtime.compositionLocalOf { "" }
 
+/** #2431 How many apps were filed into the folder: the small count badge on its tile (0 = none). */
+private val LocalFiledCount = androidx.compose.runtime.compositionLocalOf { 0 }
+
 /** Folder tile rendered in-line with the package grid — same fixed cell as a single-app tile so it slots seamlessly.
  *  Shows a 2×2 preview of the first four members (a not-installed member shows the placeholder glyph rather than a
  *  blank slot, which would claim the folder has fewer than four apps); a tap opens the sheet with every app. */
@@ -730,6 +736,7 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
         horizontalAlignment = Alignment.CenterHorizontally) {
         val objectRes = LocalFolderObject.current
         val objRes = remember(objectRes) { if (objectRes.isBlank()) 0 else ctx.resources.getIdentifier(objectRes, "drawable", ctx.packageName) }
+        Box {
         // qm2146:frameless-begin #2146 the object IS the tile face: full colour, never tinted, no rounded square / background / border / padding behind it
         if (objRes != 0) Image(painterResource(objRes), contentDescription = null, modifier = Modifier.size(cell))
         // qm2146:frameless-end
@@ -754,6 +761,11 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
                     }
                 }
             }
+        }
+        val filed = LocalFiledCount.current
+        if (filed > 0) Text("$filed", color = p.textPrimary, fontSize = 9.sp,
+            modifier = Modifier.align(Alignment.TopEnd).background(FolderSheetFill, RoundedCornerShape(8.dp))
+                .padding(horizontal = 4.dp).testTag("quickmark:count:$label"))
         }
         Text(label, color = p.textPrimary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))

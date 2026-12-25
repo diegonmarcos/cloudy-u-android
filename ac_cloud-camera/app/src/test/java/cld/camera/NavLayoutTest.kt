@@ -51,6 +51,14 @@ class NavLayoutTest {
         assertTrue(Box(0, 0, 10, 11).intersects(Box(0, 10, 10, 20)))
     }
 
+    @Test fun nothingButTheIslandSitsUnderThePreviewAndNoChevronAboveIt() {
+        val layout = java.io.File("src/main/res/layout/activity_main.xml").readText()
+        val tabs = layout.substringAfter("@+id/camera_mode_tabs").substringBefore("</LinearLayout>")
+        assertEquals(1, Regex("<com\\.").findAll(tabs).count())
+        assertTrue("BottomNavIslandView" in tabs)
+        assertFalse("settings_option" in layout)
+    }
+
     @Test fun cameraModesAreDeclaredInNavOrder() {
         val order = CameraMode.entries.map { it.name }
         val flat = listOf("QR_SCAN", "OBJECTS", "AUTO", "FACE_RETOUCH", "PORTRAIT", "NIGHT", "HDR", "CAMERA", "VIDEO", "VR")

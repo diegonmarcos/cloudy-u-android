@@ -47,6 +47,16 @@ class CameraOptionsTest {
         assertEquals(CameraOptions.ACTIONS, catalog.categories.flatMap { c -> c.options.mapNotNull { it.action } }.toSet())
     }
 
+    /** #2433 the former mode chips and the former panel-only options are all in the strip's declared tools. */
+    @Test fun theStripHoldsEveryModeAndFormerPanelOption() {
+        assertEquals(listOf("modes" to "photo"), catalog.categories.mapNotNull { c -> c.pages?.let { c.id to it } })
+        val actions = catalog.categories.flatMap { c -> c.options.mapNotNull { it.action } }.toSet()
+        listOf(
+            "voice_shutter", "identify", "save_image_preview", "save_video_preview", "image_route", "sound_route",
+            "storage", "storage_reset", "configs_general", "configs_about",
+        ).forEach { assertTrue(it, it in actions) }
+    }
+
     @Test fun rowIsGeneratedFromTheDeclaredCategories() {
         val row = LinearLayout(context)
         val picked = mutableListOf<String>()

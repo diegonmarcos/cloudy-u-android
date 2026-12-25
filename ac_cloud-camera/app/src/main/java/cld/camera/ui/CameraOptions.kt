@@ -1,9 +1,11 @@
 package cld.camera.ui
 
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -13,6 +15,14 @@ import cld.camera.R
 import cld.camera.ui.activities.CaptureActivity
 import cld.camera.ui.activities.MainActivity
 import cld.camera.ui.activities.SecureActivity
+import cld.camera.util.storageLocationToUiString
+import com.diegonmarcos.superapp.bottomnav.PageTabsView
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.image.mlkit.RecognitionConfig
+import com.diegonmarcos.superapp.image.mlkit.RecognitionPrefs
+import com.diegonmarcos.superapp.sound.SoundConfig
+import com.diegonmarcos.superapp.sound.SoundPrefs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
 
@@ -175,9 +185,16 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             when {
                 activity is SecureActivity -> off("not on the lock-screen camera")
                 recording -> off("recording")
-                else -> on("Opens the camera menu")
+                else -> on(storageLocationToUiString(activity, camConfig.storageLocation))
             }
-        }, { dialog.show() }),
+        }, { tap(R.id.storage_location_field) }),
+        "storage_reset" to Control({
+            when {
+                activity is SecureActivity -> off("not on the lock-screen camera")
+                recording -> off("recording")
+                else -> on("Back to the default folder")
+            }
+        }, { tap(R.id.refresh_storage_location) }),
         "gallery" to Control({
             when {
                 activity is CaptureActivity -> off("not while capturing for another app")
@@ -196,6 +213,23 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             if (recording) off("recording")
             else on(if (camConfig.lensFacing == CameraSelector.LENS_FACING_FRONT) "Front" else "Rear")
         }, { activity.flipCameraCircle.performClick() }),
+        // #2433 what only the settings panel held: the panel's own views stay the one owner of each value.
+        "voice_shutter" to Control({ onOff(activity.voiceShutter.enabled) }, { tap(R.id.voice_shutter_switch) }),
+        "identify" to idleControl("Opens the live viewfinder") { tap(R.id.identify_live) },
+        "save_image_preview" to idleControl({ if (camConfig.saveImageAsPreviewed) "On" else "Off" }) {
+            tap(R.id.save_image_as_preview_toggle)
+        },
+        "save_video_preview" to idleControl({ if (camConfig.saveVideoAsPreviewed) "On" else "Off" }) {
+            tap(R.id.save_video_as_preview_toggle)
+        },
+        "image_route" to idleControl({
+            "${RecognitionConfig.routes()[RecognitionPrefs.route(activity)]}, ${RecognitionPrefs.model(activity)}"
+        }) { tap(R.id.image_route_setting) },
+        "sound_route" to idleControl({
+            "${SoundConfig.routes()[SoundPrefs.route(activity)]}, ${RecognitionPrefs.model(activity)}"
+        }) { tap(R.id.sound_route_setting) },
+        "configs_general" to idleControl("Opens Configs") { FleetConfigsEntries.open(activity, FleetConfigsPage.General) },
+        "configs_about" to idleControl("Opens About") { FleetConfigsEntries.open(activity, FleetConfigsPage.About) },
     )
 
     init {
@@ -203,6 +237,8 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
     }
 
     fun open(category: CameraOptionCategory) {
+        // #2433 the panel is never shown: bring its views up to date before one is read or tapped.
+        dialog.sync()
         val statuses = category.options.map(::status)
         val adapter = object : ArrayAdapter<CameraOption>(
             activity, android.R.layout.simple_list_item_2, android.R.id.text1, category.options
@@ -219,11 +255,14 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
                 return view
             }
         }
-        MaterialAlertDialogBuilder(activity)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(category.title)
             .setAdapter(adapter) { _, i -> category.options[i].action?.let { controls[it]?.run?.invoke() } }
             .setNegativeButton(R.string.cancel, null)
-            .showIgnoringShortEdgeMode()
+        // #2433 the former mode chips: the same strip ModeNav fills (current page highlighted, unusable ones dimmed with their reason).
+        var shown: AlertDialog? = null
+        if (category.pages != null) builder.setView(modePicker(activity, activity.modeStrip) { shown?.dismiss() })
+        shown = builder.showIgnoringShortEdgeMode()
     }
 
     private fun status(option: CameraOption): Status {
@@ -242,6 +281,16 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             }
             .showIgnoringShortEdgeMode()
     }
+
+    private fun tap(id: Int) {
+        dialog.findViewById<View>(id).performClick()
+    }
+
+    /** A control that, like the former More settings section, is closed while a recording runs. */
+    private fun idleControl(text: () -> String, run: () -> Unit): Control =
+        Control({ if (recording) off("recording") else on(text()) }, run)
+
+    private fun idleControl(text: String, run: () -> Unit): Control = idleControl({ text }, run)
 
     private fun modeControl(mode: CameraMode) = Control({
         when {
@@ -290,10 +339,21 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             "exposure_comp", "hdr", "mode_night", "mode_portrait", "mode_auto", "mode_scene", "flash_off", "flash_on",
             "flash_auto", "torch", "self_illum", "focus_timeout", "wait_focus", "timer", "zsl", "highest_res",
             "photo_quality", "aspect", "zoom", "video_quality", "audio", "eis", "grid", "level", "geotag", "storage",
-            "gallery", "sounds", "strip_exif", "flip",
+            "gallery", "sounds", "strip_exif", "flip", "storage_reset",
+            "voice_shutter", "identify", "save_image_preview", "save_video_preview", "image_route", "sound_route",
+            "configs_general", "configs_about",
         )
 
         /** What still means something while the screen is a code scanner. */
         private val QR_ACTIONS = setOf("torch", "zoom", "sounds", "strip_exif", "geotag", "gallery", "level")
     }
+}
+
+/** A copy of ModeNav's [strip] for one showing of the Modes tool; a usable page closes it ([close]) and is picked as on the strip. */
+fun modePicker(context: Context, strip: PageTabsView, close: () -> Unit) = PageTabsView(context).apply {
+    underTopChrome = false
+    pages = strip.pages
+    selectedId = strip.selectedId
+    onSelect = { close(); strip.onSelect(it) }
+    onReselect = { close() }
 }

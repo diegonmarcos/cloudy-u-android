@@ -1,6 +1,6 @@
 #!/bin/sh
 # ╔══════════════════════════════════════════════════════════════════╗
-# ║ #868 cloud-camera's mode switcher is the fleet's: an island and a page strip
+# ║ #868 cloud-camera's mode switcher is the fleet's: an island and a page strip (#2433: in the Modes tool)
 # ╚══════════════════════════════════════════════════════════════════╝
 #
 # What this certifies, statically (the nav is data, the bar and the strips are libs:bottomnav's):
@@ -10,7 +10,8 @@
 #      CameraMode is declared, under its lower-cased name.
 #   S2 the app compiles libs:bottomnav and bakes UI_BOTTOM_NAV + UI_SECTIONS_B64 + UI_DEFAULT_SECTION.
 #   S3 ui/ModeNav.kt draws the modes with BottomNavIslandView + PageTabsView fed by NavDecl;
-#      activity_main.xml hosts both inside camera_mode_tabs; ui/BottomTabLayout.kt is gone.
+#      activity_main.xml hosts the island inside camera_mode_tabs and no strip (#2433: MainActivity holds the strip
+#      for the Modes tool); ui/BottomTabLayout.kt is gone.
 #   S5 the preview never runs under the nav: activity_main.xml lays main_frame (the preview's host) ABOVE
 #      camera_mode_tabs, the nav is parent-bottom with no margin of its own (only the navigation-bar inset
 #      lifts it, in code), and the old "float the nav up to the preview's foot" math is gone.
@@ -62,7 +63,8 @@ CFG = json.loads(r'''{
   "app/src/main/java/cld/camera/ui/activities/MainActivity.kt": [
    "ModeNav(",
    "NavDecl.fromBuildConfig",
-   "finalizeMode(mode)"
+   "finalizeMode(mode)",
+   "PageTabsView(this)"
   ],
   "app/src/main/java/cld/camera/ui/ModeNav.kt": [
    "BottomNavIslandView",
@@ -76,11 +78,13 @@ CFG = json.loads(r'''{
   ],
   "app/src/main/res/layout/activity_main.xml": [
    "com.diegonmarcos.superapp.bottomnav.BottomNavIslandView",
-   "com.diegonmarcos.superapp.bottomnav.PageTabsView",
    "@+id/camera_mode_tabs"
   ]
  },
  "mustnot": {
+  "app/src/main/res/layout/activity_main.xml": [
+   "PageTabsView"
+  ],
   "app/src/main/res/layout/scan_result_dialog.xml": [
    "TabLayout"
   ]
@@ -108,8 +112,8 @@ CFG = json.loads(r'''{
    "modeNav.setModes"
   ],
   [
-   "app/src/main/res/layout/activity_main.xml",
-   "com.diegonmarcos.superapp.bottomnav.PageTabsView"
+   "app/src/main/java/cld/camera/ui/activities/MainActivity.kt",
+   "PageTabsView(this)"
   ]
  ]
 }''')
@@ -279,6 +283,7 @@ MUTATIONS = [
     ("a section is dropped", "build.json", edit_json(lambda ui, d: ui.__setitem__("sections", ui["sections"][1:]))),
     ("the app stops compiling libs:bottomnav", CFG["gradles"][-1], lambda t: t.replace(":libs:bottomnav", ":libs:gone")),
     ("the gradle stops baking the sections", CFG["gradles"][-1], lambda t: t.replace("UI_SECTIONS_B64", "UI_SECTIONS_X")),
+    ("the mode-chips row is back", "app/src/main/res/layout/activity_main.xml", lambda t: t + "\n<com.diegonmarcos.superapp.bottomnav.PageTabsView />\n"),
     ("the host grows a BottomNavigationView", CFG["mutate_host"], lambda t: t + "\nval nav: BottomNavigationView? = null\n"),
     ("the host grows a TabLayout", CFG["mutate_host"], lambda t: t + "\nval tabs: TabLayout? = null\n"),
     ("the host grows a Material3 NavigationBar", CFG["mutate_host"], lambda t: t + "\n@Composable fun X() { NavigationBar { } }\n"),

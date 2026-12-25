@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.apps
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
@@ -14,41 +15,48 @@ import kotlin.concurrent.thread
 
 /**
  * #2309 The SuperApp's version preflight: installed against published per constellation app, with one tap to Cloud Store (the one
- * installer of the fleet, #1675; the SuperApp installs nothing itself). On launch it speaks only when something is stale, at most
- * once per [EVERY_MS] in one process, and asks Cloud Store to run its own gated update pass. No worker, no notification.
+ * installer of the fleet, #1675; the SuperApp installs nothing itself). #2430 On launch it is silent: at most once per [EVERY_MS]
+ * in one process it checks and, when something is stale, asks Cloud Store to run its own gated update pass. No dialog, no toast,
+ * no worker, no notification. Only [show] (the manual check) draws.
  */
 object VersionsDialog {
     private const val TAG = "Versions"
     private const val EVERY_MS = 6L * 60 * 60 * 1000
-    @Volatile private var checkedAt = 0L
+    @Volatile internal var checkedAt = 0L
+
+    // seams: the tests drive the network, the IPC, the emulator hold and the thread
+    internal var held: () -> Boolean = { EmulatorHold.held() || Build.FINGERPRINT == "robolectric" }
+    internal var check: (Context) -> List<VersionPreflight.Row> = VersionPreflight::check
+    internal var kick: (Context) -> Unit = { FleetIpc.call(it, StoreNotifyGate.STORE_PKG, "store/kick") }
+    internal var spawn: (() -> Unit) -> Unit = { block -> thread(name = "version-preflight") { block() } }
 
     fun onLaunch(activity: Activity) {
-        if (EmulatorHold.held() || Build.FINGERPRINT == "robolectric") return
+        if (held()) return
         if (System.currentTimeMillis() - checkedAt < EVERY_MS) return
-        run(activity, onlyStale = true)
+        run(activity, report = false)
     }
 
     fun show(activity: Activity) {
         Toast.makeText(activity, "Checking published versions…", Toast.LENGTH_SHORT).show()
-        run(activity, onlyStale = false)
+        run(activity, report = true)
     }
 
-    private fun run(activity: Activity, onlyStale: Boolean) {
+    private fun run(activity: Activity, report: Boolean) {
         val app = activity.applicationContext
-        thread(name = "version-preflight") {
-            val result = runCatching { VersionPreflight.check(app) }
+        spawn {
+            val result = runCatching { check(app) }
             val rows = result.getOrNull()
             val stale = rows?.count { it.verdict == VersionPreflight.Verdict.STALE } ?: 0
             // only a completed check counts against the throttle: an offline launch asks again next time
             if (rows != null) checkedAt = System.currentTimeMillis()
             if (stale > 0 && CloudStoreHandoff.ownsInstalls(app)) {
-                runCatching { FleetIpc.call(app, StoreNotifyGate.STORE_PKG, "store/kick") }
+                runCatching { kick(app) }
                     .onFailure { Log.w(TAG, "Cloud Store not asked: ${it.message}") }
             }
-            if (onlyStale && stale == 0) return@thread
+            if (!report) return@spawn
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                val text = rows?.filter { !onlyStale || it.verdict == VersionPreflight.Verdict.STALE }?.joinToString("\n") { it.line }
+                val text = rows?.joinToString("\n") { it.line }
                     ?: "Published versions could not be read: ${result.exceptionOrNull()?.message}"
                 ComposeAsk.show(activity, if (rows == null) "Versions" else "$stale stale of ${rows.size} installed", text, listOf(
                     ComposeAsk.Choice("Close") {},

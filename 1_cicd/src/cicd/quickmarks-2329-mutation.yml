@@ -1,6 +1,7 @@
 # #2329 Phone Quickmarks mutation runs: `baseline` must find Quickmarks2329Test, QuickmarksTest and CloudPageParity2329Test all GREEN in the
 # SuperApp JVM suite; every other leg applies ONE deliberate break and the JOB is green only when the named test FAILED (KILLED).
 # A survivor, or a test that never ran, fails the job. Manual only.
+# #2430/#2431 add their legs here (Quickmarks2431Test: filed inside folders; VersionsDialog2430Test: the silent launch check).
 name: quickmarks-2329-mutation
 on:
   workflow_dispatch:
@@ -15,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [baseline, curated-only, removal-ignored, others-first, no-undo, no-outline-star, sheet-keeps-app, fleet-marked, cloud-tile-dropped]
+        name: [baseline, curated-only, removal-ignored, others-first, no-undo, no-outline-star, sheet-keeps-app, fleet-marked, cloud-tile-dropped,
+               loose-app, label-ignored, move-forgotten, filed-lost, no-move-row, launch-dialog, launch-no-kick, manual-stale-only]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -30,7 +32,8 @@ jobs:
           import json, sys
           m = sys.argv[1]
           J = 'aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/'
-          Q, S = J + 'Quickmarks.kt', J + 'SuitePhoneAppsFragment.kt'
+          Q, S, V = J + 'Quickmarks.kt', J + 'SuitePhoneAppsFragment.kt', J + 'VersionsDialog.kt'
+          L = 'aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/AppLongPressMenu.kt'
           if m == 'baseline': sys.exit(0)
           if m == 'cloud-tile-dropped':
               P = 'aa_cloud-superapp/build.json'
@@ -45,6 +48,14 @@ jobs:
               'no-outline-star': (Q, 'if (removed) Star(', 'if (false) Star('),
               'sheet-keeps-app': (S, 'open.contents.filter { !Quickmarks.isRemoved(ctx, it.pkg) }', 'open.contents'),
               'fleet-marked':    (Q, 'if (isFleet(ctx, pkg)) isQuickmark(declared, load(ctx), pkg) else', 'if (false) isQuickmark(declared, load(ctx), pkg) else'),
+              'loose-app':       (Q, 'g.entries.filter { it.pkg in curated && it.pkg !in moved }', 'g.entries.filter { it.pkg !in moved }'),
+              'label-ignored':   (Q, 'filing.apps[pkg], labelled, mapped,', 'filing.apps[pkg], mapped,'),
+              'move-forgotten':  (Q, '?.let { moved[k] = it }', '?.let { }'),
+              'filed-lost':      (Q, 'return (out + added).sortedBy', 'return out.sortedBy'),
+              'no-move-row':     (L, 'if (isQuick && !', 'if (false && !'),
+              'launch-dialog':   (V, 'run(activity, report = false)', 'run(activity, report = true)'),
+              'launch-no-kick':  (V, 'runCatching { kick(app) }', 'runCatching { }'),
+              'manual-stale-only': (V, 'rows?.joinToString', 'rows?.take(1)?.joinToString'),
           }[m]
           s = open(path).read()
           assert a in s, 'mutation target missing: ' + a
@@ -99,6 +110,7 @@ jobs:
           import glob, sys, xml.etree.ElementTree as ET
           leg = sys.argv[1]
           P, C = 'Quickmarks2329Test', 'CloudPageParity2329Test'
+          F, D = 'Quickmarks2431Test', 'VersionsDialog2430Test'
           kill = {
               'curated-only':       (P, 'an uncurated installed app is a Quickmark by default'),
               'removal-ignored':    (P, 'removing and undoing round-trips'),
@@ -108,6 +120,14 @@ jobs:
               'sheet-keeps-app':    (P, 'a star in a folder sheet removes the app from the folder and Undo brings it back'),
               'fleet-marked':       (P, 'a fleet app keeps the old rule, a third-party app is marked until removed'),
               'cloud-tile-dropped': (C, 'every group and tile from before is still declared in the same order'),
+              'loose-app':          (F, 'no third-party app is a loose tile in a group row'),
+              'label-ignored':      (F, 'each app is filed in the expected folder'),
+              'move-forgotten':     (F, 'a Move to folder is remembered, for a filed and for a curated app'),
+              'filed-lost':         (F, 'the set of quickmarked packages is unchanged, only the place differs'),
+              'no-move-row':        (F, 'long-press offers Move to folder and the picker remembers the choice'),
+              'launch-dialog':      (D, 'a stale check on launch shows no dialog'),
+              'launch-no-kick':     (D, 'the launch asks Cloud Store when something is stale, once per six hours'),
+              'manual-stale-only':  (D, 'the manual check lists every row and opens Cloud Store'),
           }
           def why(c):
               f = c.find('failure')
@@ -117,7 +137,7 @@ jobs:
           for p in glob.glob('aa_cloud-superapp/app/build/**/TEST-*.xml', recursive=True):
               every += [(c.get('classname').rsplit('.', 1)[-1], c.get('name'), why(c)) for c in ET.parse(p).getroot().iter('testcase')]
           if leg == 'baseline':
-              mine = (P, C, 'QuickmarksTest')
+              mine = (P, C, F, D, 'QuickmarksTest')
               failed = ['%s: %s :: %s' % x for x in every if x[0] in mine and x[2] is not None]
               failed += ['%s did not run' % k for k in mine if not any(x[0] == k for x in every)]
               print('%d tests, %d of this ticket failed' % (len(every), len(failed)))

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- #2319 the camera option row: one icon per category of camera-settings-reference.md, in its order, and the zoom
-     presets. action = a real control (ui/CameraOptions.kt), builtin = always on, reason = why it is unavailable. -->
+     presets. pages = the build.json::ui section whose pages (ModeNav) the tool shows as a
+     page strip (#2433, the former mode chips). action = a real control (ui/CameraOptions.kt), builtin = always on, reason = why it is unavailable. -->
 <camera-options>
     <zoom preset="0.5" />
     <zoom preset="1" />
@@ -45,6 +46,7 @@
         id="modes"
         title="Shooting Modes (Exposure Control)"
         short="Modes"
+        pages="photo"
         icon="@drawable/ic_opt_modes">
         <option name="Auto / Intelligent Auto" action="mode_auto" />
         <option name="Scene Modes" action="mode_scene" />
@@ -98,6 +100,7 @@
         <option name="Long Exposure Noise Reduction" reason="No long exposure noise reduction control" />
         <option name="Pixel Shift / High-Res Multi-Shot" reason="No pixel shift" />
         <option name="Zero Shutter Lag" action="zsl" />
+        <option name="Voice Shutter" action="voice_shutter" />
     </category>
     <category
         id="quality"
@@ -112,6 +115,7 @@
         <option name="Crop Mode (APS-C / DX / Digital Teleconverter)" action="zoom" />
         <option name="Lens Corrections" reason="No lens correction controls" />
         <option name="Lens Filters / Macro Mode" reason="No macro or filter control" />
+        <option name="Save Image as Previewed" action="save_image_preview" />
     </category>
     <category
         id="video"
@@ -124,6 +128,7 @@
         <option name="Color Profile &amp; Bit Depth" reason="No log or HDR video profile control" />
         <option name="Codec &amp; Bitrate" reason="The codec and bitrate are chosen by the camera" />
         <option name="Audio Controls" action="audio" />
+        <option name="Save Video as Previewed" action="save_video_preview" />
         <option name="Video Assist" reason="No waveform, false color, proxy or timecode" />
     </category>
     <category
@@ -139,6 +144,9 @@
         <option name="Custom Buttons &amp; Touch Controls" reason="Buttons cannot be remapped; volume keys take the shot" />
         <option name="Connectivity" action="geotag" />
         <option name="File Management &amp; Storage" action="storage" />
+        <option name="Revert Storage to DCIM" action="storage_reset" />
+        <option name="Configs: General" action="configs_general" />
+        <option name="Configs: About" action="configs_about" />
         <option name="Maintenance &amp; Power" reason="Handled by Android system settings" />
     </category>
     <category
@@ -167,6 +175,9 @@
         <option name="ProRAW / Computational RAW" reason="No RAW capture" />
         <option name="Action / Pan Mode" reason="No action or pan mode" />
         <option name="AI Scene Optimizer" action="mode_auto" />
+        <option name="Identify (live objects, text and sound)" action="identify" />
+        <option name="Image Recognition Route" action="image_route" />
+        <option name="Sound Recognition Route" action="sound_route" />
         <option name="De-Flicker / Object Eraser (In-Camera)" reason="No object eraser or de-flicker" />
     </category>
     <category

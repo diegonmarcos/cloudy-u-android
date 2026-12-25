@@ -13,7 +13,9 @@ import org.xmlpull.v1.XmlPullParser
 data class CameraOption(val name: String, val action: String?, val reason: String?, val builtin: String?)
 
 data class CameraOptionCategory(
-    val id: String, val title: String, val short: String, val icon: Int, val options: List<CameraOption>
+    val id: String, val title: String, val short: String, val icon: Int, val options: List<CameraOption>,
+    /** #2433 the build.json::ui section whose pages this tool shows as a page strip. */
+    val pages: String? = null,
 )
 
 data class CameraOptionsCatalog(val categories: List<CameraOptionCategory>, val zoomPresets: List<Float>) {
@@ -33,7 +35,7 @@ data class CameraOptionsCatalog(val categories: List<CameraOptionCategory>, val 
                                 options = mutableListOf()
                                 categories.add(CameraOptionCategory(
                                     attr("id")!!, attr("title")!!, attr("short")!!,
-                                    xml.getAttributeResourceValue(null, "icon", 0), options,
+                                    xml.getAttributeResourceValue(null, "icon", 0), options, attr("pages"),
                                 ))
                             }
                             "option" -> options.add(
