@@ -53,6 +53,12 @@ class RepoContentsTest {
         assertNull("a link that leaves the clone is not followed", RepoContents.answer(root, "4___ASSETS___/out", web))
     }
 
+    @Test fun theServedSetIsTheDeclaredOne() {
+        val declared = JSONObject(File("../build.json").readText()).getJSONObject("ui").getJSONObject("repo_ipc").getJSONObject("served")
+        val served = declared.keys().asSequence().associateWith { repo -> declared.getJSONArray(repo).let { a -> (0 until a.length()).map(a::getString) } }
+        assertEquals(RepoContents.SERVED, served)
+    }
+
     @Test fun headIsReadFromTheLooseRefThenThePackedOnes() {
         val root = clone()
         assertEquals(sha, RepoContents.head(root))
