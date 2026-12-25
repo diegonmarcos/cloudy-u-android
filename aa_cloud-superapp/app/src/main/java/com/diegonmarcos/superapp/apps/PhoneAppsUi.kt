@@ -325,8 +325,9 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(TAG_FOLDER_NOTE))
         for (row in open.apps.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
-                for (app in row) {
-                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.weight(1f), starPkg = if (open.onApp != null) null else app.packageName,
+                // #2329 a removed app carries the outline star above its tile; the tap puts it back
+                for (app in row) Quickmarks.Restorable(if (open.onApp != null) "" else app.packageName, app.label, Modifier.weight(1f)) {
+                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.fillMaxWidth(), starPkg = if (open.onApp != null) null else app.packageName,
                         dim = app.packageName in open.dimmed,
                         onClick = {
                             Haptics.tap(view)
