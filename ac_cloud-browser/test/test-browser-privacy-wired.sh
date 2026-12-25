@@ -38,7 +38,10 @@ def check(root, ok):
     ok("BrowserSitePolicy.shouldRecord(tab)" in src.get(os.path.join(LIB, "BrowserTabsBar.kt"), ""), "the private-session gate is the shouldRecord policy")
     ok("tabs.filter { BrowserSitePolicy.shouldRecord(it) }" in sug, "suggestions skip private tabs")
     ok("LOAD_NO_CACHE" in frag, "a private tab keeps no HTTP cache")
-    ok("WebViewCompat.setProfile(wv, name)" in src.get(os.path.join(LIB, "TabProfile.kt"), "") and "WebViewFeature.MULTI_PROFILE" in frag, "private tabs bind the incognito profile where multi-profile exists")
+    # #2359 the binding itself lives in libs:webengine; TabProfile hands it over
+    engine = open(os.path.join(os.environ["ROOT"], "ab_cloud-libs-shared/libs/webengine/src/main/java/com/diegonmarcos/cloudlib/webengine/NamedProfiles.kt"), encoding="utf-8").read()
+    ok("NamedProfiles.bind(wv, name)" in src.get(os.path.join(LIB, "TabProfile.kt"), "") and "WebViewCompat.setProfile(wv, name)" in engine
+       and "WebViewFeature.MULTI_PROFILE" in frag, "private tabs bind the incognito profile where multi-profile exists")
     # #1371 CloudWeb.create runs its prepare hook on the bare view before any setting is touched
     ok("webView = CloudWeb.create(ctx, WebProfile.BROWSER) { bindProfile(it, tab) }" in frag, "setProfile runs before the WebView loads anything")
     ok("store.deleteProfile(PrivateProfile.NAME)" in frag, "the last private tab closing deletes the profile")
