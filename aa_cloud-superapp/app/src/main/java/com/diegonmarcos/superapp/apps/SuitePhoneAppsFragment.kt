@@ -511,20 +511,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
                 color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(vertical = 8.dp).testTag(SuitePhoneAppsFragment.TAG_NONE_DECLARED))
         }
-        // ── #2329 the end of the Quickmarks block: what the user removed, collapsed, each with an outline star ──
-        if (removedApps.isNotEmpty()) item(key = "g:removed") {
-            Column {
-                Text("Removed (${removedApps.size})  ${if (showRemoved) "▾" else "▸"}", color = LocalKitPalette.current.textPrimary,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.fillMaxWidth().clickable { showRemoved = !showRemoved }
-                        .padding(start = 4.dp, top = 12.dp, bottom = 4.dp).testTag(SuitePhoneAppsFragment.TAG_REMOVED))
-                if (showRemoved) TileStrip(SuitePhoneAppsFragment.strip("Removed")) {
-                    for (a in removedApps) item(key = "t:${a.pkg}") {
-                        Quickmarks.StarCell(a.pkg, a.label, filled = false, Modifier.animateItem(), { Quickmarks.setRemoved(ctx, a.pkg, false) }) { AppTile(a) }
-                    }
-                }
-            }
-        }
+        removedSection(removedApps, showRemoved, { showRemoved = !showRemoved }) { Quickmarks.setRemoved(ctx, it.pkg, false) }
         // ── Active Apps — apps that are STILL RUNNING (a foreground service, or in the foreground), not "recently
         //    used". AppUsageProvider.activeNow via libs:datamanager; hidden when the grant is missing or nothing
         //    launchable matches. Constellation packages filtered out.
@@ -598,7 +585,25 @@ internal fun LazyListScope.usageSection(title: String, apps: List<SuitePhoneApps
             PhoneSubhead(title)
             if (note != null) Text(note, color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(start = 4.dp).testTag("suitephone:source:$title"))
-            TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = "t:${a.pkg}") { if (a.web) AppTile(a) else Quickmarks.Restorable(a.pkg, a.label) { AppTile(a) } } }
+            TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = "t:${a.pkg}") { AppTile(a) } }
+        }
+    }
+}
+
+/** #2329 The end of the Quickmarks block: what the user removed, collapsed, each with an outline star. */
+private fun LazyListScope.removedSection(apps: List<SuitePhoneAppsFragment.AppInfo>, shown: Boolean, onToggle: () -> Unit, onRestore: (SuitePhoneAppsFragment.AppInfo) -> Unit) {
+    if (apps.isEmpty()) return
+    item(key = "g:removed") {
+        Column {
+            Text("Removed (${apps.size})  ${if (shown) "▾" else "▸"}", color = LocalKitPalette.current.textPrimary,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle)
+                    .padding(start = 4.dp, top = 12.dp, bottom = 4.dp).testTag(SuitePhoneAppsFragment.TAG_REMOVED))
+            if (shown) TileStrip(SuitePhoneAppsFragment.strip("Removed")) {
+                for (a in apps) item(key = "t:${a.pkg}") {
+                    Quickmarks.StarCell(a.pkg, a.label, filled = false, Modifier.animateItem(), { onRestore(a) }) { AppTile(a) }
+                }
+            }
         }
     }
 }
@@ -662,6 +667,8 @@ internal fun AppTile(app: AppInfo) {
         val sz = (GridColumns.iconPx((52 * ctx.resources.displayMetrics.density).toInt(),
             (cell.value * ctx.resources.displayMetrics.density).toInt(), (12 * ctx.resources.displayMetrics.density).toInt(),
             (24 * ctx.resources.displayMetrics.density).toInt()) / ctx.resources.displayMetrics.density).dp
+        // #2329 Active and Last Apps: a removed app carries the outline star above its icon; the tap puts it back
+        if (!app.web) Quickmarks.OutlineStar(app.pkg, app.label)
         if (app.web) AppIcon(app.icon, sz)
         else if (app.installed) Quickmarks.StarBadge(app.pkg, sz) { AppIcon(app.icon, sz) }
         else Icon(painterResource(R.drawable.ic_app_not_installed), contentDescription = null, tint = p.textSecondary, modifier = Modifier.size(sz))

@@ -219,7 +219,7 @@ object Quickmarks {
         return !PinnedKey.isPin(pkg) && isQuickmark(ctx, pkg)
     }
 
-    /** True inside a [StarCell] or under a [Restorable] star: the tile's small badge is not drawn a second time. */
+    /** True inside a [StarCell] or under an [OutlineStar]: the tile's small badge is not drawn a second time. */
     private val LocalStarDrawn = androidx.compose.runtime.compositionLocalOf { false }
 
     /** The small star at the top right of an icon of edge [size]; drawn only for a Quickmark. */
@@ -258,16 +258,15 @@ object Quickmarks {
         }
     }
 
-    /** A tile anywhere else on the Phone page: a removed app gets the outline star above it, whose tap puts it back. */
+    /** A tile anywhere else on the Phone page: the outline star of a removed app, whose tap puts it back; nothing otherwise
+     *  (nor inside a [StarCell], which carries its own star). */
     @Composable
-    fun Restorable(pkg: String, label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    fun OutlineStar(pkg: String, label: String) {
         val ctx = LocalContext.current
         val version = changes.intValue
         val removed = remember(pkg, version) { pkg.isNotEmpty() && !PinnedKey.isPin(pkg) && isRemoved(ctx, pkg) }
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (removed) Star(pkg, label, filled = false) { setRemoved(ctx, pkg, false) }
-            content()
-        }
+        if (LocalStarDrawn.current) return
+        if (removed) Star(pkg, label, filled = false) { setRemoved(ctx, pkg, false) }
     }
 
     /** "Removed <app> from Quickmarks · Undo"; the caller holds [label] and clears it after [UNDO_MILLIS]. */

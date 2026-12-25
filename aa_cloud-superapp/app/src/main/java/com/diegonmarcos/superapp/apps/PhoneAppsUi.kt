@@ -326,7 +326,8 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
         for (row in open.apps.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
                 // #2329 a removed app carries the outline star above its tile; the tap puts it back
-                for (app in row) Quickmarks.Restorable(if (open.onApp != null) "" else app.packageName, app.label, Modifier.weight(1f)) {
+                for (app in row) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (open.onApp == null) Quickmarks.OutlineStar(app.packageName, app.label)
                     ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.fillMaxWidth(), starPkg = if (open.onApp != null) null else app.packageName,
                         dim = app.packageName in open.dimmed,
                         onClick = {
