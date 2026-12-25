@@ -134,6 +134,22 @@ object Fleet {
         class Error(val message: String) : State(0L)
     }
 
+    /**
+     * #2336 the fleet Cloud Store handles: [parse] without the members of a group that declares `moved_to` (the ML libs,
+     * owned by Cloud SuperIntel). Store's rows, queue, counters and background passes are built from this.
+     */
+    fun parseStore(fleetB64: String): List<App> {
+        val moved = movedIds(runCatching { String(android.util.Base64.decode(fleetB64, android.util.Base64.DEFAULT)) }.getOrDefault(""))
+        return parse(fleetB64).filter { it.id !in moved }
+    }
+
+    /** The ids in a `moved_to` group of the fleet JSON (pure). */
+    fun movedIds(fleetJson: String): Set<String> = runCatching {
+        val groups = org.json.JSONObject(fleetJson).optJSONArray("groups") ?: return emptySet()
+        (0 until groups.length()).map { groups.getJSONObject(it) }.filter { it.optString("moved_to").isNotEmpty() }
+            .flatMap { g -> g.optJSONArray("members")?.let { m -> (0 until m.length()).map { m.getString(it) } }.orEmpty() }.toSet()
+    }.getOrDefault(emptySet())
+
     /** Decode BuildConfig.CONSTELLATION_FLEET_B64 (base64 JSON) into apps. */
     fun parse(fleetB64: String): List<App> {
         return try {

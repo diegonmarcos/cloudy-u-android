@@ -212,7 +212,7 @@ class UpdateWorker(
             Log.i("Updater/Worker", "fleet pass is Cloud Store's - ${applicationContext.packageName} updates only itself")
             return
         }
-        val fleet = Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64)
+        val fleet = Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64)
         if (fleet.isEmpty()) return
         runCatching {
             // CAP IT. This pass is unattended, and installAll's own contract

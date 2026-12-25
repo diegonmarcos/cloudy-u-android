@@ -584,6 +584,8 @@ regen_constellation() {
             # table (#1441); only where declared, so the other groups stay byte-identical.
             | { id, label: (.label // .id), blurb: (.blurb // "") }
               + (if .build_time_libs then { build_time_libs } else {} end)
+              # #2336 moved_to names the app that owns a group now: Cloud Store lists no row of it.
+              + (if .moved_to then { moved_to, moved_extras } else {} end)
               + { members: [ ($apps[], $catalogue[]) | select(.group == $id) | .id ] } ] as $groups
         | "{\"schemaVersion\":1,\"version\":1,",
           "\"groups\":[", ($groups | map(tojson) | join(",\n")), "],",

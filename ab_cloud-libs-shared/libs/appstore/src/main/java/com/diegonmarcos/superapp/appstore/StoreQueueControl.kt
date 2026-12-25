@@ -49,7 +49,7 @@ object StoreQueueControl {
     fun noteInstall(ctx: Context, pkg: String) { update(ctx) { it.intend(pkg) } }
     fun landed(ctx: Context, pkg: String) { update(ctx) { it.landed(pkg) } }
 
-    private val fleet by lazy { runCatching { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }.getOrDefault(emptyList()) }
+    private val fleet by lazy { runCatching { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }.getOrDefault(emptyList()) }
     private fun appOf(e: StoreQueue.Entry) = fleet.firstOrNull { it.pkg == e.key }
 
     /** The model's inputs as they are now. Reads the disk: not for the main thread on a hot path. */

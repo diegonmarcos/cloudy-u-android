@@ -23,9 +23,9 @@ class VentoyCatalogueTest {
     private val sha = "a".repeat(64)
     private val shb = "b".repeat(64)
 
-    @Test fun realAssetParsesIntoTheFourTablesAfterTinyMl() {
+    @Test fun realAssetParsesIntoTheFourTablesAfterLibs() {
         val c = VentoyCatalogue.parse(asset())
-        assertEquals("libs-t-ml", c.afterGroup)
+        assertEquals("libs", c.afterGroup)
         assertEquals(VentoyCatalogue.TABLES, c.tables.map { it.id })
         assertTrue(c.tables[0].rows.map { it.id }.containsAll(listOf("ubuntu", "fedora", "debian", "arch", "mint", "opensuse", "nixos", "popos", "kali", "tails")))
         assertTrue(c.tables[2].rows.all { it.kind == VentoyCatalogue.Kind.DEVICE && !it.installable })
@@ -36,7 +36,7 @@ class VentoyCatalogueTest {
     }
 
     private fun minimal(rowJson: String, table: String = "linux") = """
-        {"after_group":"libs-t-ml","ventoy":{"source":{"type":"github","feed":"ventoy/Ventoy","asset":"v.*","sums_asset":"sha256\\.txt"},"installer_assets":["v.*"]},
+        {"after_group":"libs","ventoy":{"source":{"type":"github","feed":"ventoy/Ventoy","asset":"v.*","sums_asset":"sha256\\.txt"},"installer_assets":["v.*"]},
          "tables":[${VentoyCatalogue.TABLES.joinToString(",") { t -> """{"id":"$t","label":"$t","rows":[${if (t == table) rowJson else ""}]}""" }}]}
     """.trimIndent()
 

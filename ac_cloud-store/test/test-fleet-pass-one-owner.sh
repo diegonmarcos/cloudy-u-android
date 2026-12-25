@@ -124,9 +124,9 @@ if runners == [h for h, p in pkgs.items() if p == store] and len(runners) == 1:
 else:
     bad(f"L1 {len(runners)} apps run the unattended fleet pass, each asking for the rootfs libs "
         f"({', '.join(runners)}) - expected only Cloud Store ({store})")
-if "Fleet.parse(" in upf and ap >= 0:
+if "Fleet.parseStore(" in upf and ap >= 0:
     first_gate = min([g.start() for g in re.finditer(r"if \(!\w+\(applicationContext\.packageName\)\)", upf)] or [10**9])
-    if first_gate < upf.find("Fleet.parse("):
+    if first_gate < upf.find("Fleet.parseStore("):
         ok("L1 a non-owner returns before the fleet is even parsed")
     else:
         bad("L1 the fleet is parsed (and acted on) before the ownership gate")
@@ -225,7 +225,7 @@ PY
 W="$UPD_REL/UpdateWorker.kt"; F="$UPD_REL/Fleet.kt"; L="$UPD_REL/PassLedger.kt"; B="$UPD_REL/BatchForegroundService.kt"
 mutate "no ownership gate in updateFleet"  "$W" 'if (!ownsFleetPass(applicationContext.packageName)) {' 'if (false) {'
 mutate "every app owns the fleet pass"     "$W" '= packageName == StoreNotifyGate.STORE_PKG' '= packageName != StoreNotifyGate.SUPERAPP_PKG'
-mutate "a fleet pass before the gate"      "$W" 'if (!ownsFleetPass(applicationContext.packageName)) {' 'Fleet.autoPass(applicationContext, Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64), owner = "early"); if (!ownsFleetPass(applicationContext.packageName)) {'
+mutate "a fleet pass before the gate"      "$W" 'if (!ownsFleetPass(applicationContext.packageName)) {' 'Fleet.autoPass(applicationContext, Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64), owner = "early"); if (!ownsFleetPass(applicationContext.packageName)) {'
 mutate "AUTO re-offers the same bytes"     "$F" 'PassLedgerStore.offeredBefore(ctx, app.pkg, candidateSha)) {' 'false) {'
 mutate "a pending offer is not remembered" "$F" 'if (mode == Mode.AUTO && candidateSha != null) PassLedgerStore.markOffered(ctx, app.pkg, candidateSha)' ''
 mutate "a landed install keeps the marker" "$F" 'PassLedgerStore.clearOffered(ctx, app.pkg)' ''

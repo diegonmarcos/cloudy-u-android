@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #1405 Cloud Store > Cloud > Ventoy on an emulator, with vold's virtual disk as the USB-C drive (the #1375 method):
-#   01 the Cloud page with the Ventoy tab right after Tiny-ML      02 the Ventoy section (drive picker, the virtual disk)
+#   01 the Cloud page with the Ventoy tab right after Libs      02 the Ventoy section (drive picker, the virtual disk)
 #   03 the SAF grant of exactly that drive                        04-07 the four tables (Linux, Android Desktop, Android
 #   Mobile, Customised ISOs)                                       08 a small test image installed onto the virtual drive
 # and asserts the file landed in /ISO on the drive (adb ls), never in the phone's own storage.
@@ -74,14 +74,14 @@ timeout 120 adb shell am start -W -n "$PKG/.MainActivity" --es tab cloud >/dev/n
 front() { for k in 1 2 3 4 5 6; do adb shell dumpsys window | tr -d '\r' | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$PKG" && return 0; adb shell input keyevent 4; sleep 2; done; timeout 60 adb shell am start -W -n "$PKG/.MainActivity" --es tab cloud >/dev/null; sleep 5; }
 for i in 1 2 3 4; do front; calm; has 'text="Ventoy"' && break; tap '^Cloud$' || true; sleep 3; done
 shot 01-cloud-tabs
-has 'text="Tiny-ML"' || fail "no Tiny-ML tab on the Cloud page: $(texts)"
+has 'text="Libs"' || fail "no Libs tab on the Cloud page: $(texts)"
 python3 -I -c '
 import re,sys
 t=[m for m in re.findall(r"text=\"([^\"]+)\"",open(sys.argv[1]).read())]
-# StoreStrip order: the declared groups, then right after Tiny-ML only the non-group slots Fleet Data, "|" and Ventoy.
-i=t.index("Tiny-ML") if "Tiny-ML" in t else -1
+# StoreStrip order: the declared groups, then right after Libs only the non-group slots Fleet Data, "|" and Ventoy.
+i=t.index("Libs") if "Libs" in t else -1
 j=t.index("Ventoy",i+1) if i>=0 and "Ventoy" in t[i+1:] else -1
-sys.exit(0 if j>i>=0 and all(x in ("Fleet Data","|") for x in t[i+1:j]) else 1)' "$OUT/ui.xml" || fail "Ventoy is not the tab after Tiny-ML (only Fleet Data and the | separator may sit between): $(texts)"
+sys.exit(0 if j>i>=0 and all(x in ("WebApps","Fleet Data","|") for x in t[i+1:j]) else 1)' "$OUT/ui.xml" || fail "Ventoy is not the tab after Libs (only Fleet Data and the | separator may sit between): $(texts)"
 tap '^Ventoy$' || fail "the Ventoy tab is not tappable"; sleep 3
 shot 02-ventoy-section
 has 'Drive' || fail "no Drive heading: $(texts)"
@@ -169,4 +169,4 @@ GOT=$(adb shell "sha256sum '$ROOTV/ISO/ventoy-test.iso'" | tr -d '\r' | awk '{pr
 adb logcat -d -v threadtime > "$OUT/logcat.txt"
 grep -A5 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$PKG" && fail "Store crashed"
 adb shell sm set-virtual-disk false || true
-echo "Store Ventoy: tab after Tiny-ML, virtual drive picked and granted, four tables as Apps-style rows, test image installed ($SHA) on $ROOTV/ISO, erase gate: wrong phrase refused, right phrase refused before any write on a non-USB drive."
+echo "Store Ventoy: tab after Libs, virtual drive picked and granted, four tables as Apps-style rows, test image installed ($SHA) on $ROOTV/ISO, erase gate: wrong phrase refused, right phrase refused before any write on a non-USB drive."
