@@ -1,7 +1,7 @@
 [
   {
     "kind": "fragment",
-    "id": "header_tabs",
-    "_doc": "#2403 Trackers > Money: the details of the tab trk-money (Analytics, Statements) as tabs in the page's own header."
+    "id": "money",
+    "_doc": "#2409 Trackers > Money: MoneyPage (money/MoneyPage.kt). The details of the tab trk-money are the three words of the page's hero."
   }
 ]

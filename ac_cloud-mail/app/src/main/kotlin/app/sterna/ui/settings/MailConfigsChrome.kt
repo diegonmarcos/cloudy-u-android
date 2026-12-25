@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.sterna.R
-import app.sterna.core.data.account.StoredAccount
 import app.sterna.ui.components.Icon
 import app.sterna.ui.components.IconButton
 import app.sterna.ui.theme.LocalSternaDarkTheme

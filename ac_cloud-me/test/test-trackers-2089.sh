@@ -2,7 +2,7 @@
 # Tester (#2089): Cloud Me > Pers > Trackers (Nav | Health | Money | Media), after Achieves and before Refs. Health and Geo > Timeline MOVED (not copied).
 #   K1 order    Pers' rows are Profiles, Achieves, Trackers, Refs, Connect; the Trackers row is Nav | Health | Money | Media (#2403: pages of the row, no page above them)
 #   K2 children #2403 Health and Money are ONE page each (no strip below): Health's page declares health_full and holds every former subpage as a section (details: Trackers,
-#               then Plan, then Record), Money's declares header_tabs and holds Analytics and Statements (details); SectionScreen dispatches both and the two composables exist
+#               then Plan, then Record), Money's declares the money page and holds Analytics, Statements and Portfolio (details, #2409: the three words of its hero, no tab strip); SectionScreen dispatches both and the two composables exist
 #   K3 parity   field parity against test/fixtures/trackers-before-2089.json (origin/main 37b6ada61c): every page of Health (id, label, icon, group, order) is a section with its
 #               page file (sha256) unchanged, Geo > Timeline's file is Trackers > Nav's; nothing is left behind in the old folders
 #   K4 renamed  pers/health, pers/geo-timeline and the retired ids (trackers-top, trackers, plan) resolve to a live page or section; every other app's Cloud Me link still resolves
@@ -56,8 +56,8 @@ if "trackers-top" in strip: bad("children", "the intermediate page Trackers is b
 if any(c["id"] == "geo-timeline" for p in pers["pages"] if p["id"] == "geo" for c in p.get("pages", [])): bad("children", "Geo still holds Timeline (it moved to Trackers > Nav)")
 details = pers.get("details", [])
 hd = [d for d in details if d["tab"] == "trk-health"]; md = [d for d in details if d["tab"] == "trk-money"]
-if [(d["id"], d["label"]) for d in md] != [("trk-money-analytics", "Analytics"), ("trk-money-statements", "Statements")]: bad("tabs", f"Money's header tabs are {[d['id'] for d in md]}, wanted Analytics, Statements")
-for page_id, kind in (("trk-health", "health_full"), ("trk-money", "header_tabs")):
+if [(d["id"], d["label"]) for d in md] != [("trk-money-analytics", "Analytics"), ("trk-money-statements", "Statements"), ("trk-money-portfolio", "Portfolio")]: bad("tabs", f"Money's parts are {[d['id'] for d in md]}, wanted Analytics, Statements, Portfolio")
+for page_id, kind in (("trk-health", "health_full"), ("trk-money", "money")):
     try: blk = J(os.path.join(app, f"data/ui/pers/{page_id}.json"))
     except Exception as e: blk = [str(e)]
     if [b.get("id") if isinstance(b, dict) else b for b in blk] != [kind]: bad("children" if kind == "health_full" else "tabs", f"{page_id}.json is not the one fragment {kind}")
@@ -79,11 +79,14 @@ for need in ('testTag("me:health:section:$id")', 'testTag("me:health:open:$id")'
     if need not in bento: bad("bento", f"HealthBento lost {need}")
 if "HealthMock" in bento or "HealthMock" in hp: bad("bento", "the hero or a tile draws sample data")
 if re.search(r'\bPill\(|FlowRow|NavBarTop|me:health:index', hp + bento) or "FlowRow" in plans: bad("bento", "a strip of subpage chips is back on the Health page")
-body = sc[sc.find("private fun HeaderTabsPage("):]
-if '"header_tabs" -> HeaderTabsPage(' not in sc: bad("tabs", "SectionScreen does not draw the header tabs")
-for need in ("NavBarTopSecondRow(", "StackScreen(remember { Sections.detailStack(ctx, sectionId, d) }", "hidden = false"):
-    if need not in body: bad("tabs", f"the header tabs lost {need}")
-if "NavBarTopSecondRow(" in body and "StackScreen(" in body and body.index("NavBarTopSecondRow(") > body.index("StackScreen("): bad("tabs", "the tabs are below the content: they belong in the page's header")
+if '"money" -> com.diegonmarcos.cloudme.money.MoneyPage(' not in sc: bad("tabs", "SectionScreen does not draw the Money page")
+mp = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/money/MoneyPage.kt"), encoding="utf-8").read()
+page = mp[mp.find("fun MoneyPage("):mp.find("internal fun Hero(")]
+for need in ("Sections.details(ctx, sectionId).filter { it.tab == tab }", 'testTag("me:money:switch:${v.id}")', "clickable { selected = v.id }", "verticalScroll(rememberScrollState())",
+             "Analytics(decl, switch,", "Statements(switch,", "Portfolio(decl, switch)"):
+    if need not in page: bad("tabs", f"the Money page lost {need}")
+for f in ("MoneyPage.kt", "MoneyPortfolio.kt"):
+    if "NavBarTopSecondRow" in open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/money", f), encoding="utf-8").read(): bad("tabs", f"a tab strip is back in {f}: the switch belongs in the hero")
 # K3
 def flat(n, group=""):
     for c in n.get("pages", []):
@@ -201,7 +204,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -235,10 +238,14 @@ mutant bento "a Plan tile is dropped from the grid" "sed -i 's/, \"shop\" to 2//
 mutant bento "a tile no longer opens" "sed -i 's/clickable(onClick = onOpen)/clickable {}/' $H/HealthBento.kt"
 mutant bento "an open tile shows no page" "sed -i 's/HealthBody(block.optString(\"page\"), env) else/Unit else/' $H/HealthPage.kt"
 mutant bento "the open record is gone" "sed -i 's/ProfileRecordBlock(JSONObject/Unit(JSONObject/' $H/HealthBento.kt"
-mutant tabs "Money gains a third tab" "$J \"$BJ;D.append({'id':'x','label':'X','icon':'home','tab':'trk-money','file':'trackers-top/trk-money/trk-money-analytics'});$W_\""
-mutant tabs "the Money page declares no header tabs" "echo '[]' > data/ui/pers/trk-money.json"
-mutant tabs "the Money tabs move under the content" "python3 -c \"f='app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt';s=open(f).read();i=s.index('private fun HeaderTabsPage(');a=s.index('        NavBarTopSecondRow(',i);b=s.index('        val d = tabs',a);r=s[a:b];s=s[:a]+s[b:];j=s.index('@Suppress(\\\"DiscouragedApi',i);s=s[:j]+r+s[j:];open(f,'w').write(s)\""
-mutant tabs "the Money tabs hide on scroll" "sed -i 's/hidden = false,/hidden = true,/' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
+MP="app/src/main/java/com/diegonmarcos/cloudme/money/MoneyPage.kt"
+mutant tabs "Money gains a fourth part" "$J \"$BJ;D.append({'id':'x','label':'X','icon':'home','tab':'trk-money','file':'trackers-top/trk-money/trk-money-analytics'});$W_\""
+mutant tabs "Money loses Portfolio" "$J \"$BJ;D[:]=[d for d in D if d['id']!='trk-money-portfolio'];$W_\""
+mutant tabs "the Money page declares no page" "echo '[]' > data/ui/pers/trk-money.json"
+mutant tabs "SectionScreen stops drawing the Money page" "sed -i 's/money.MoneyPage(/money.MoneyPageX(/' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
+mutant tabs "the hero switch no longer flips the page" "sed -i 's/clickable { selected = v.id }/clickable { }/' $MP"
+mutant tabs "the switch stays pinned instead of scrolling with the hero" "sed -i 's/.verticalScroll(rememberScrollState()).testTag(\"me:money:page\")/.testTag(\"me:money:page\")/' $MP"
+mutant tabs "a tab strip is back" "echo '// NavBarTopSecondRow' >> $MP"
 mutant children "Timeline is back under Geo" "$J \"$BJ;[g['pages'].append({'id':'geo-timeline','label':'Timeline','icon':'timeline'}) for g in P['pages'] if g['id']=='geo'];$W_\""
 # K3 parity
 mutant parity "a Health plan page loses a field" "$J \"import json;f='data/ui/pers/trackers-top/trk-health/plan/circadian.json';d=json.load(open(f));d[0].pop('page');json.dump(d,open(f,'w'),indent=2)\""
