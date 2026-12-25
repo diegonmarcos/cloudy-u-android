@@ -126,6 +126,9 @@ class DeviceSpecialists(ctx: Context, private val doors: () -> List<SpecialistsC
 
     companion object {
         const val PREFS = "specialists"
+
+        /** The specialists' settings file, opened here so the fleet config guard reads the store name (#2336). */
+        fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         const val KEY_QUOTA = "quota_bytes"
 
         /** The fleet bearer Cloud Account files (the same credential Cloud SI's C3 Bot feed sends); null when not filed. */

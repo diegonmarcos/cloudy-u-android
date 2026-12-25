@@ -274,6 +274,7 @@
    "prebuild-lint-ratchet.yml": "PIPELINE/Lint",
    "prebuild-lintdebug-check.yml": "PIPELINE/Lint",
    "probe-phoneapps.yml": "TESTS/Live probes",
+   "profile-2326-mutation.yml": "TESTS/Mutation",
    "prove-terminal-target-sdk.yml": "TESTS/Emulator & walk",
    "publish-gate-guard.yml": "GUARDS/Repo rules",
    "publish-module-guard.yml": "GUARDS/Repo rules",

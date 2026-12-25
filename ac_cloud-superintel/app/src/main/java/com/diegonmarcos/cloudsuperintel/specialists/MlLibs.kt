@@ -20,7 +20,7 @@ object MlLibs {
     private const val WIFI = "ml_wifi_only"
 
     // The specialists' own settings file (the storage quota lives there too).
-    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(DeviceSpecialists.PREFS, Context.MODE_PRIVATE)
+    private fun prefs(ctx: Context) = DeviceSpecialists.prefs(ctx)
     fun autoUpdate(ctx: Context): Boolean = prefs(ctx).getBoolean(AUTO, true)
     fun wifiOnly(ctx: Context): Boolean = prefs(ctx).getBoolean(WIFI, true)
     fun setAutoUpdate(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean(AUTO, on).apply()
