@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """
-cloud-android-ship-reconcile -- #2304: after a shared-lib fan-out, ship only the apps whose published APK misses a change;
+cloud-android-ship-reconcile -- #2304: ship the apps whose published APK misses a change, in waves of at most the fan-out budget;
 #2307: re-run a red verify workflow once on a newer head.
 
 STALE, per app, mirrors the publish gate so a dispatch never meets a gate that skips: the release's <asset>.source sidecar
 names the identity (line 1) and the commit (line 2) the bytes were built from. An app is stale when the identity at HEAD
 differs, a file changed since that commit is BOTH watched by its ship workflow and hashed by the gate, and the lib usage
 decision (#2181) does not say skip. A stale app is dispatched unless a run is already active (busy), a run containing the
-change failed (failed: a re-run of the same source fails again) or already succeeded (attempted).
+change failed (failed: a re-run of the same source fails again) or a dispatched run already succeeded (attempted).
+
+WAVES: a push that would start more app ships than the budget (fanout-budget.json) starts none of them (`hold`, the `wave`
+job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. The
+first failure halts the queue and raises one error.
 
 VERIFY: for each workflow of 1_cicd/src/data/verify-rerun.json whose newest finished run on main is red on a commit that is
 no longer HEAD, one workflow_dispatch, unless the current red streak already holds one.
 
 USAGE
   cloud-android-ship-reconcile.py apps   [--root DIR] [--max N] [--dry-run]
+  cloud-android-ship-reconcile.py hold   [--root DIR] --range A..B      prints go=true|false (also to GITHUB_OUTPUT)
   cloud-android-ship-reconcile.py verify [--root DIR] [--dry-run]
 EXIT 0 ok, 1 a dispatch or a read failed, 2 usage. Needs GH_TOKEN and GITHUB_REPOSITORY.
 """
-import glob, importlib.util, json, os, re, subprocess, sys
+import glob, importlib.util, json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,6 +30,7 @@ sys.dont_write_bytecode = True
 import cloud_android_ci_fanout as fan  # noqa: E402
 
 VERIFY_DATA = "1_cicd/src/data/verify-rerun.json"
+BUDGET_DATA = "1_cicd/src/data/fanout-budget.json"
 RED = ("failure", "timed_out", "startup_failure")
 CALL = re.compile(r'publish-gate\.sh check "?\$\{?WORK_DIR\}?"?(?![^\n]*--asset)')
 EVENT = re.compile(r"^    types: \[(fleet-refresh-[^\]]+)\]$", re.M)
@@ -96,7 +102,7 @@ def verdict(runs, contains):
     covering = [r for r in runs if contains(r["head_sha"])]
     if any(r["conclusion"] in RED for r in covering):
         return "failed"
-    if any(r["conclusion"] == "success" and r["event"] != "workflow_dispatch" for r in covering):
+    if any(r["conclusion"] == "success" and r["event"] == "repository_dispatch" for r in covering):
         return "attempted"
     return "dispatch"
 
@@ -137,16 +143,17 @@ def report(rows):
             fh.write("```\n" + text + "\n```\n")
 
 
-def reconcile_apps(root, repo, cap, dry):
+def survey(root, repo):
+    """(rows [(app, workflow, event, state, latest)], reads that failed) of every queueable ship."""
     usage = _load("cloud-android-lib-usage")
-    cache, rows, sent, bad = {}, [], 0, 0
+    cache, rows, bad = {}, [], 0
     for app, wf, event, patterns in ships(root):
         names, tag = assets(root, app)
         if tag not in cache:
             raw = api(f"repos/{repo}/releases/tags/{tag}")
             cache[tag] = None if raw is None else {a["name"]: a["id"] for a in json.loads(raw)["assets"]}
         if cache[tag] is None:
-            rows.append(f"{app:40} unread   release {tag}")
+            rows.append((app, wf, event, "unread", None))
             bad += 1
             continue
         ids = [cache[tag].get(n + ".source") for n in names]
@@ -154,7 +161,7 @@ def reconcile_apps(root, repo, cap, dry):
         ident = subprocess.run(["sh", os.path.join(root, fan.IDENTITY), "compute", app], capture_output=True, text=True, cwd=root)
         paths = fan.identity_paths(root, app)
         if ident.returncode or not paths:
-            rows.append(f"{app:40} unread   identity: {ident.stderr.strip()[-120:]}")
+            rows.append((app, wf, event, "unread", None))
             bad += 1
             continue
         state, latest = stale(root, app, patterns, sidecars, ident.stdout.strip(), paths,
@@ -165,16 +172,117 @@ def reconcile_apps(root, repo, cap, dry):
                 state, bad = "unread", bad + 1
             else:
                 state = verdict(runs, lambda sha: ancestor(root, latest, sha))
-        if state == "dispatch":
-            if sent >= cap:
-                state = "deferred"
-            else:
-                sent += 1
-                if not dry and api("-X", "POST", f"repos/{repo}/dispatches", "-f", f"event_type={event}") is None:
-                    state, bad = "FAILED-dispatch", bad + 1
-        rows.append(f"{app:40} {state:9} {(latest or '')[:9]}")
-    report(rows + [f"-- {sent} dispatched{' (dry run)' if dry else ''} of {len(rows)} ship(s), cap {cap} --"])
-    return 1 if bad else 0
+        rows.append((app, wf, event, state, latest))
+    return rows, bad
+
+
+def drive(look, ship, size, pause):
+    """The wave dispatcher. look() = survey rows; ship(wave) dispatches one wave and returns {app: conclusion} once every run
+    of it has finished. The next wave starts only when the previous one is green; the first failure halts the queue.
+    Returns (waves started, [apps that halted it])."""
+    waves, tries = [], {}
+    while True:
+        rows = look()
+        failed = [r[0] for r in rows if r[3] == "failed"]
+        if failed:
+            return waves, failed
+        if any(r[3] == "busy" for r in rows):
+            pause()
+            continue
+        wave = [r for r in rows if r[3] == "dispatch"][:size]
+        if not wave:
+            return waves, []
+        for r in wave:
+            tries[r[0]] = tries.get(r[0], 0) + 1
+        lost = [r[0] for r in wave if tries[r[0]] > 2]
+        if lost:
+            return waves, lost
+        waves.append([r[0] for r in wave])
+        red = [app for app, concl in ship(wave).items() if concl not in ("success", "cancelled")]
+        if red:
+            return waves, red
+
+
+def budget(root):
+    return json.load(open(os.path.join(root, BUDGET_DATA)))["budget"]
+
+
+def hold(root, files):
+    """(go, apps): a change set that starts more app ships than the budget starts none of them; the dispatcher queues all."""
+    apps = [app for app, _, _, patterns in ships(root) if fan.fires("paths", patterns, files)]
+    return len(apps) <= budget(root), apps
+
+
+def ship_wave(repo, wave, limit=5400, step=60):
+    """Dispatch one wave and wait for its runs; {app: conclusion}."""
+    last = {r[1]: max([x["id"] for x in runs_of(repo, r[1]) or []], default=0) for r in wave}
+    done, waiting = {}, {}
+    for app, wf, event, _, _ in wave:
+        if api("-X", "POST", f"repos/{repo}/dispatches", "-f", f"event_type={event}") is None:
+            done[app] = "not dispatched"
+        else:
+            waiting[app] = wf
+    end = time.time() + limit
+    while waiting and time.time() < end:
+        time.sleep(step)
+        for app, wf in list(waiting.items()):
+            new = [x for x in runs_of(repo, wf) or [] if x["id"] > last[wf] and x["event"] == "repository_dispatch"]
+            if new and all(x["status"] == "completed" for x in new):
+                done[app] = min(new, key=lambda x: x["id"])["conclusion"]
+                del waiting[app]
+    done.update({app: "no finished run" for app in waiting})
+    return done
+
+
+def raise_once(repo, failed, rows):
+    """ONE error per failing run, however many passes see the halted queue: a commit status on its head marks it raised."""
+    queued = sorted(r[0] for r in rows if r[3] in ("dispatch", "busy"))
+    fresh, where = [], []
+    for app, wf, _, state, latest in rows:
+        if app not in failed:
+            continue
+        red = [x for x in runs_of(repo, wf) or [] if x["conclusion"] in RED]
+        if not red:
+            fresh.append(app)
+            continue
+        run = max(red, key=lambda x: x["id"])
+        context = f"ship-wave/halt/{run['id']}"
+        old = api(f"repos/{repo}/commits/{run['head_sha']}/statuses?per_page=100")
+        if old is not None and any(s["context"] == context for s in json.loads(old)):
+            continue
+        fresh.append(app)
+        where.append(run.get("html_url") or str(run["id"]))
+        api("-X", "POST", f"repos/{repo}/statuses/{run['head_sha']}", "-f", "state=failure", "-f", f"context={context}",
+            "-f", "description=ship queue halted here")
+    if not fresh:
+        print(f"::notice::ship queue still halted by {' '.join(failed)} (already raised); {len(queued)} app(s) queued")
+        return 0
+    print(f"::error::ship queue HALTED: {' '.join(fresh)} failed, {len(queued)} app(s) not started {' '.join(where)}")
+    return 1
+
+
+def reconcile_apps(root, repo, size, dry):
+    state = {}
+
+    def look():
+        if git(root, "symbolic-ref", "-q", "HEAD").returncode == 0:
+            git(root, "pull", "-q", "--ff-only")
+        rows, bad = survey(root, repo)
+        state.update(rows=rows, bad=state.get("bad", 0) + bad)
+        report([f"{r[0]:40} {r[3]:11} {(r[4] or '')[:9]}" for r in rows])
+        return rows
+
+    if dry:
+        rows = look()
+        queue = [r[0] for r in rows if r[3] == "dispatch"]
+        report([f"wave {i // size + 1}: {' '.join(queue[i:i + size])}" for i in range(0, len(queue), size)]
+               + [f"-- {len(queue)} queued, {size} a wave (dry run) --"])
+        return 1 if state["bad"] else 0
+    waves, failed = drive(look, lambda wave: ship_wave(repo, wave), size, lambda: time.sleep(60))
+    report([f"wave {i + 1}: {' '.join(w)}" for i, w in enumerate(waves)] + [f"-- {len(waves)} wave(s) of at most {size} --"])
+    if failed:
+        return raise_once(repo, failed, state["rows"])
+    return 1 if state["bad"] else 0
 
 
 def reconcile_verify(root, repo, dry):
@@ -195,12 +303,21 @@ def reconcile_verify(root, repo, dry):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("apps", "verify"):
+    if not argv or argv[0] not in ("apps", "verify", "hold"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     cmd, a = argv[0], argv[1:]
     root = a[a.index("--root") + 1] if "--root" in a else "."
-    cap = int(a[a.index("--max") + 1]) if "--max" in a else 6
+    if cmd == "hold":
+        go, apps = hold(os.path.abspath(root), fan.changed(a[a.index("--range") + 1], root))
+        print(f"{len(apps)} app ship(s) started by this change; " + ("within budget" if go else "held, the wave dispatcher ships them"))
+        out = f"go={'true' if go else 'false'}"
+        print(out)
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                fh.write(out + "\n")
+        return 0
+    cap = int(a[a.index("--max") + 1]) if "--max" in a else budget(os.path.abspath(root))
     repo, dry = os.environ.get("GITHUB_REPOSITORY"), "--dry-run" in a
     if not repo or not os.environ.get("GH_TOKEN"):
         print("::error::GITHUB_REPOSITORY and GH_TOKEN must be set and non-empty", file=sys.stderr)

@@ -137,6 +137,44 @@ LIBSJOB = """  # per-lib Android Lint of the shared libs (lint-compile.json::lin
         run: sh 1_cicd/src/scripts/cloud-android-prebuild-lint-libs.sh "${{ matrix.batch }}"
 """
 NEEDS = "    needs: [lint]  # lint-managed"
+# #2317 the wave gate: a push that starts more app ships than the fan-out budget starts none of them here (the dispatcher,
+# reconcile-ships.yml, ships them in waves). Inside the LINT fence, so it moves no publish identity; every lint root is gated
+# and the build job is downstream of them. lint_libs is one workflow's own job and stays ungated.
+WAVE = """  wave:
+    name: "Wave gate: @@APP@@"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      go: ${{ github.event_name != 'push' && 'true' || steps.hold.outputs.go }}
+    steps:
+      - name: Checkout the CI sources with history
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: 1_cicd
+      - id: hold
+        name: Does this push start more app ships than the budget
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then R="$BEFORE..$GITHUB_SHA"; else R="$GITHUB_SHA^..$GITHUB_SHA"; fi
+          python3 1_cicd/src/scripts/cloud-android-ship-reconcile.py hold --range "$R"
+"""
+GATED = ("lint", "lint_compile", "lint_js", "lint_android")
+GATE = ["    needs: [wave]", "    if: needs.wave.outputs.go == 'true'"]
+
+
+def queueable(root):
+    """The ship workflows the wave dispatcher can queue (the same predicate it uses)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("ship_reconcile", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                                "cloud-android-ship-reconcile.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {s[1] for s in mod.ships(root)}
 
 
 def strip(lines):
@@ -234,6 +272,16 @@ def render(root, cfg, tmpl, name, lines):
     tmpl = tmpl.replace("@@LINTJOB@@\n", lj)
     tmpl = tmpl.replace("@@JSJOB@@\n", js)
     block = tmpl.replace("@@APP@@", app).replace("@@WORKFLOW@@", "1_cicd/src/cicd/" + name).rstrip("\n").split("\n")
+    if name in cfg.get("queueable", ()):
+        gated = []
+        for l in block:
+            m = re.match(r"^  (\S+):\s*$", l)
+            gated.append(l)
+            if l.startswith(BEG):
+                gated += WAVE.replace("@@APP@@", app).rstrip("\n").split("\n")
+            if m and m.group(1) in GATED:
+                gated += GATE
+        block = gated
     out = []
     for l in base:
         out.append(l)
@@ -258,6 +306,7 @@ def main(a):
     if os.path.exists(cp):
         cfg.update(json.load(open(cp)))
     tmpl = open(os.path.join(root, "1_cicd/src/templates/_lint.yml.in")).read()
+    cfg["queueable"] = queueable(root)
     bad = 0
     files = set(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml")))
     files |= {os.path.join(root, "1_cicd/src/cicd", w) for w in cfg["rollout"].get("workflow", [])}

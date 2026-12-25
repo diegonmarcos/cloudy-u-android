@@ -144,10 +144,34 @@ env:
 
 jobs:
   # ── LINT-MANAGED: injected by cloud-android-lint-inject.py from 1_cicd/src/templates/_lint.yml.in; edit that, never this block ──
+  wave:
+    name: "Wave gate: ac_c3-watchdog"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      go: ${{ github.event_name != 'push' && 'true' || steps.hold.outputs.go }}
+    steps:
+      - name: Checkout the CI sources with history
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: 1_cicd
+      - id: hold
+        name: Does this push start more app ships than the budget
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then R="$BEFORE..$GITHUB_SHA"; else R="$GITHUB_SHA^..$GITHUB_SHA"; fi
+          python3 1_cicd/src/scripts/cloud-android-ship-reconcile.py hold --range "$R"
   # #2208 P1c stage A: ktlint + detekt over this app and the shared libs its trigger list watches, in seconds, before the
   # build. The build job needs it; it never continues on error; 8 minutes is the hard cap (target 5). Not part of the
   # publish identity (cloud-android-source-identity.sh drops this block), so adding it republishes nothing.
   lint:
+    needs: [wave]
+    if: needs.wave.outputs.go == 'true'
     name: "Pre-build lint (ktlint + detekt): ac_c3-watchdog"
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -166,6 +190,8 @@ jobs:
         run: python3 1_cicd/src/scripts/cloud-android-prebuild-lint.py android --warn-stale --workflow 1_cicd/src/cicd/ship-c3-watchdog.yml
   # compile has its OWN job, parallel to the style lint: each gates the build under its own 8-minute cap
   lint_compile:
+    needs: [wave]
+    if: needs.wave.outputs.go == 'true'
     name: "Pre-build compile: ac_c3-watchdog"
     runs-on: ubuntu-latest
     timeout-minutes: 8

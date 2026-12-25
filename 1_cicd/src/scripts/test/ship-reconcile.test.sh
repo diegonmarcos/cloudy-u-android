@@ -50,6 +50,55 @@ eq("failed build", r.verdict([run(1, "failure")], has), "failed")
 eq("old failure", r.verdict([run(1, "failure", "old")], has), "dispatch")
 eq("already built", r.verdict([run(1, "success", ev="repository_dispatch")], has), "attempted")
 eq("manual run never stamps", r.verdict([run(1, "success", ev="workflow_dispatch")], has), "dispatch")
+eq("a held push run shipped nothing", r.verdict([run(1, "success", ev="push")], has), "dispatch")
+def never_ship(wave): return {a: "success" for a, *_ in wave}
+# waves: a fake fleet where a green ship makes the app current
+def fleet(n, red=(), busy=0, cancel=()):
+    st = {f"a{i:02}": "dispatch" for i in range(n)}
+    log, waits, cancels = [], [busy], set(cancel)
+    def look():
+        rows = [(a, a, a, s, None) for a, s in st.items()]
+        if waits[0]:
+            rows.append(("z", "z", "z", "busy", None))
+        return rows
+    def ship(wave):
+        log.append(len(wave))
+        out = {}
+        for a, *_ in wave:
+            c = "failure" if a in red else "cancelled" if a in cancels else "success"
+            cancels.discard(a)
+            st[a] = "failed" if c == "failure" else "dispatch" if c == "cancelled" else "current"
+            out[a] = c
+        return out
+    def pause():
+        if not waits[0]: raise RuntimeError("paused with nothing busy")
+        waits[0] -= 1
+    def go(size=5):
+        waves, failed = r.drive(look, ship, size, pause)
+        return waves, failed, log, waits[0]
+    return go
+waves, failed, log, _ = fleet(12)()
+eq("12 apps go in three waves", (log, failed), ([5, 5, 2], []))
+eq("each app once", sorted(a for w in waves for a in w), [f"a{i:02}" for i in range(12)])
+waves, failed, log, _ = fleet(12, red={"a06"})()
+eq("first failure halts the queue", (log, failed), ([5, 5], ["a06"]))
+waves, failed, log, left = fleet(3, busy=2)()
+eq("waits for the running wave", (log, left), ([3], 0))
+eq("a cancelled run is queued again", fleet(6, cancel={"a00"})()[2], [5, 2])
+eq("a queue already halted starts nothing", r.drive(lambda: [("a", "a", "a", "failed", None), ("b", "b", "b", "dispatch", None)], never_ship, 5, None), ([], ["a"]))
+published = [[("a", "a", "a", "dispatch", None)], [("b", "b", "b", "dispatch", None)], []]
+eq("red after publishing still halts", r.drive(lambda: published.pop(0), lambda wave: {wave[0][0]: "failure"}, 5, None), ([["a"]], ["a"]))
+def never(wave): return {a: "cancelled" for a, *_ in wave}
+eq("an app cancelled twice halts", r.drive(lambda: [("a", "a", "a", "dispatch", None)], never, 5, None)[1], ["a"])
+for k in range(8):
+    os.makedirs(f"{tmp}/h{k}/1_cicd/src/data", exist_ok=True)
+open(f"{tmp}/h0/1_cicd/src/data/fanout-budget.json", "w").write('{"budget": 5}')
+real = r.ships
+r.ships = lambda root: [(f"app{i}", "w", "e", ["libs/u/**", f"app{i}/**"]) for i in range(7)]
+eq("a lib change starting 7 ships is held", r.hold(f"{tmp}/h0", ["libs/u/b.kt"])[0], False)
+eq("five ships go", r.hold(f"{tmp}/h0", [f"app{i}/a" for i in range(5)])[0], True)
+eq("six ships are held", r.hold(f"{tmp}/h0", [f"app{i}/a" for i in range(6)])[0], False)
+r.ships = real
 due = lambda *runs: r.rerun_due(list(runs), "headsha")[0]
 eq("red on older commit", due(run(2, "failure", "old"), run(1, "success", "older")), True)
 eq("red on head", due(run(2, "failure", "headsha")), False)
@@ -84,6 +133,13 @@ mutant "failed build re-dispatched"  'return "failed"'                      'pas
 mutant "attempted re-dispatched"     'return "attempted"'                   'pass'
 mutant "red on head re-run"          'if done[0]["head_sha"] == head:'      'if False:'
 mutant "second re-run allowed"       'if r["event"] == "workflow_dispatch":' 'if False:'
+mutant "held push run counts as tried" 'r["event"] == "repository_dispatch" for r in covering' 'r["event"] == "push" for r in covering'
+mutant "failure does not halt"       'return waves, failed'                 'pass'
+mutant "red wave goes on"            'return waves, red'                    'pass'
+mutant "no waiting on a busy wave"   'if any(r[3] == "busy" for r in rows):' 'if False:'
+mutant "wave is not capped"          '[:size]'                              ''
+mutant "cancelled loop unbounded"    'return waves, lost'                   'raise SystemExit(1)'
+mutant "budget not applied"          'return len(apps) <= budget(root), apps' 'return True, apps'
 mutant "green never resets"          'if r["conclusion"] == "success":
             break'  'if False:
             break'
@@ -101,6 +157,17 @@ r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
 n = len(r.ships(root))
 assert n >= 40, f"only {n} ships are reconcilable: the dispatch trigger is missing"
 print(f"ok     {n} ships reconcilable")
+# every queueable ship is gated: the wave job exists and every job without needs is it (the wasm page job aside)
+for app, wf, _, _ in r.ships(root):
+    jobs = yaml.safe_load(open(f"{root}/1_cicd/src/cicd/{wf}"))["jobs"]
+    assert "wave" in jobs, wf + " has no wave gate"
+    loose = [j for j, v in jobs.items() if not v.get("needs") and j not in ("wave", "wasm")]
+    assert not loose, f"{wf}: {loose} start without the wave gate"
+    for j, v in jobs.items():
+        cond = str(v.get("if") or "")
+        if "!cancelled()" in cond or "always()" in cond:
+            assert "result == 'success'" in cond, f"{wf}: {j} can run when the wave gate holds"
+print("ok     every queueable ship is behind the wave gate")
 PY
 [ "$FAILURES" = 0 ] && echo "ship-reconcile: PASS" || echo "ship-reconcile: FAIL"
 exit "$FAILURES"

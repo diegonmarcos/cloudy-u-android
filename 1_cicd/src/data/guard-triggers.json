@@ -3,6 +3,7 @@
   "unfiltered": {
     "_doc": "Workflows that keep running on every push, each with the reason. These scan the whole fleet's sources, so a filter would be a second copy of 'every app, every lib' and save almost nothing. leak-scan.yml is not listed because it has no source here (it is fleet-emitted straight into .github/workflows); it runs on every push.",
     "probe-phoneapps.yml": "temporary stress probe that runs only on the scratch branch claude/probe-phoneapps-v1 (never on main); it reads the whole app tree and its branch is its filter",
+    "reconcile-ships.yml": "#2317 the wave dispatcher: any push can start more app ships than the fan-out budget, which the ships then hold for it, so it has to see every push",
     "runtime-data-guard.yml": "#1547: scans every module for baked JSON (assets, res/raw), gradle asset injection and BuildConfig base64 fields; the commit it must catch can add one anywhere",
     "sign-in-owner-guard.yml": "#1693 scans every app and lib tree for a sign-in started outside Cloud Account; the commit it must catch can be any source file anywhere",
     "apk-intent-guard.yml": "#1675 scans every store and launcher source (libs:appstore, libs:updater, Cloud Store, SuperApp): any of their commits can bring an APK intent back",

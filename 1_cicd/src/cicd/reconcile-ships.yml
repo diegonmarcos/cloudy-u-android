@@ -1,11 +1,14 @@
-name: "Ship reconcile (#2304: only the apps whose published APK misses a change; #2307: one re-run of a stale red verify)"
+name: "Ship reconcile (#2304/#2317: stale apps in waves of 5, halt on the first failure; #2307: one re-run of a stale red verify)"
 
-# A shared-lib push starts many ships; a cancelled or lost one used to go unnoticed. After the lib ship finishes, and every
-# three hours for stragglers, this compares each app's published build commit with the commits touching its inputs and
-# dispatches only the stale apps (at most 6 a pass). Logic and tests: cloud-android-ship-reconcile.py, ship-reconcile.test.sh.
+# A push that would start more app ships than the fan-out budget (5) starts none of them (the `wave` job of every ship). This
+# queues every app whose published build commit misses a change to its watched and hashed inputs, dispatches at most 5, waits
+# for them to be green, then the next 5. The first failure halts the queue and raises one error. It runs on every push, after
+# the lib ship and every three hours. Logic and tests: cloud-android-ship-reconcile.py, ship-reconcile.test.sh.
 # Same repository only, so GITHUB_TOKEN is enough (repository_dispatch and workflow_dispatch are its two allowed triggers).
 
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["Ship → Cloud Libs APKs (one APK per library module + push to GHCR via ORAS + attach to GH Release)"]
     types: [completed]
@@ -23,6 +26,7 @@ on:
 permissions:
   contents: write   # POST /repos/{repo}/dispatches
   actions: write    # read runs, workflow_dispatch of verify
+  statuses: write   # marks a failed run as already raised
 
 concurrency:
   group: reconcile-ships
@@ -31,7 +35,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
     steps:
       - name: Checkout main (full history, the published builds are old commits)
         uses: actions/checkout@v4
@@ -44,7 +48,7 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: The staleness and re-run rules still fail on each way they break
         run: bash 1_cicd/src/scripts/test/ship-reconcile.test.sh
-      - name: Ship the stale apps
+      - name: Ship the stale apps, wave by wave
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 1_cicd/src/scripts/cloud-android-ship-reconcile.py apps ${{ inputs.dry_run && '--dry-run' || '' }}
