@@ -25,7 +25,7 @@
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
-   "LicenseRef-NoLicenseGranted": 54,
+   "LicenseRef-NoLicenseGranted": 55,
    "GPL-3.0-only": 6,
    "MIT": 3,
    "Apache-2.0": 2,
@@ -36,7 +36,7 @@
    "PolyForm-Noncommercial-1.0.0": 3
   },
   "maven": {
-   "Apache-2.0": 263,
+   "Apache-2.0": 264,
    "MIT": 29,
    "LicenseRef-Google-MLKit-Terms": 14,
    "NOASSERTION": 7,
@@ -278,6 +278,7 @@
     "ab_cloud-libs-shared/libs/updater",
     "ab_cloud-libs-shared/libs/usb-drive",
     "ab_cloud-libs-shared/libs/web-core",
+    "ab_cloud-libs-shared/libs/webengine",
     "ab_cloud-libs-shared/libs/webserver",
     "ab_cloud-libs-shared/libs/wifi"
    ]
@@ -296,7 +297,9 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -318,7 +321,9 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -341,11 +346,14 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars"
+    "ab_cloud-libs-shared/libs/ui-nav-bars",
+    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-browser": {
@@ -380,6 +388,7 @@
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
     "ab_cloud-libs-shared/libs/web-core",
+    "ab_cloud-libs-shared/libs/webengine",
     "ac_cloud-search/core"
    ]
   },
@@ -6867,6 +6876,14 @@
    "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
+  "dir:docs": {
+   "kind": "dir",
+   "declared_in": [
+    "(tree)"
+   ],
+   "licence": "LicenseRef-NoLicenseGranted",
+   "licence_source": "licenses/curated.json"
+  },
   "dir:licenses": {
    "kind": "dir",
    "declared_in": [
@@ -10465,6 +10482,8 @@
   "maven:com.ionspin.kotlin:bignum": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/platform/build.gradle",
+    "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-calc/num/build.gradle",
     "ac_cloud-calc/tools/build.gradle",
@@ -11846,6 +11865,17 @@
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
+  "maven:org.jetbrains.kotlin:kotlin-test-junit": {
+   "kind": "maven",
+   "declared_in": [
+    "ab_cloud-libs-shared/libs/platform/build.gradle"
+   ],
+   "version": "2.3.20",
+   "scope": "test",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[org.jetbrains.kotlin]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:org.jetbrains.kotlinx:kotlinx-collections-immutable": {
    "kind": "maven",
    "declared_in": [
@@ -11954,6 +11984,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/health/build.gradle",
+    "ab_cloud-libs-shared/libs/platform/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-mail/gradle/libs.versions.toml",
@@ -11969,6 +12000,8 @@
   "maven:org.jetbrains.kotlinx:kotlinx-datetime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/platform/build.gradle",
+    "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-calc/sheet/build.gradle",
     "ac_cloud-calc/tools/build.gradle",
@@ -12315,11 +12348,13 @@
     "ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle",
     "ab_cloud-libs-shared/libs/local-serve/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-image-mlkit/build.gradle",
+    "ab_cloud-libs-shared/libs/platform/build.gradle",
     "ab_cloud-libs-shared/libs/shell-client/build.gradle",
     "ab_cloud-libs-shared/libs/shell-rish/build.gradle",
     "ab_cloud-libs-shared/libs/theme-background/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
+    "ab_cloud-libs-shared/libs/webengine/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_c3-morpheus/app/build.gradle",
     "ac_c3-watchdog/app/build.gradle",
