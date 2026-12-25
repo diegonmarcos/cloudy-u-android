@@ -58,6 +58,9 @@ class ConfigsActivity : AppCompatActivity() {
     /** The fallback sshd instructions: null until a probe says there is something to fall back from. */
     private var setupSteps by mutableStateOf<String?>(null)
 
+    /** #2363 engine token + engine state: fingerprint and sentences only. */
+    private var engineSub by mutableStateOf("")
+
     /** The backend whose connection override is being edited (null = dialog closed). */
     private var editingConn by mutableStateOf<String?>(null)
 
@@ -90,6 +93,9 @@ class ConfigsActivity : AppCompatActivity() {
                 if (!p.native) setupSteps = getString(R.string.cfg_terminal_setup_steps, terminalSetupBlocks())
             }
         }.also { it.isDaemon = true }.start()
+
+        engineSub = EngineDelivery.state
+        engine { EngineDelivery.deliver(it) + "\n" + EngineDelivery.check(it) }
 
         setContent { Page(currentBackend) }
     }
@@ -157,6 +163,14 @@ class ConfigsActivity : AppCompatActivity() {
                 getString(if (wakeWanted) R.string.cfg_wake_lock_on else R.string.cfg_wake_lock_off),
             ) { toggleWakeLock(wakeWanted) }
 
+            // ── #2363 Terminal engine: token delivery, and the engine's own update path ──
+            Ui.AppCard("⚿", "Terminal engine token", engineSub) {
+                engine { EngineDelivery.deliver(it) + "\n" + EngineDelivery.check(it) }
+            }
+            Ui.AppCard("⤓", "Update terminal engine", "Termux: termux/install.sh, then restart it with the token") {
+                engine { EngineDelivery.update(it) }
+            }
+
             // ── Terminal SSH key — copy to authorized_keys ────────────────
             Ui.AppCard(
                 "🔑",
@@ -180,6 +194,14 @@ class ConfigsActivity : AppCompatActivity() {
             ) { startActivity(android.content.Intent(this@ConfigsActivity, AboutActivity::class.java)) }
         }
         editingConn?.let { ConnDialog(it) { editingConn = null } }
+    }
+
+    private fun engine(work: (Context) -> String) {
+        engineSub = "working…"
+        Thread {
+            val line = work(applicationContext)
+            runOnUiThread { if (!isFinishing && !isDestroyed) engineSub = line }
+        }.also { it.isDaemon = true }.start()
     }
 
     /** #787 flip the wake-lock choice and re-sync the lock. */

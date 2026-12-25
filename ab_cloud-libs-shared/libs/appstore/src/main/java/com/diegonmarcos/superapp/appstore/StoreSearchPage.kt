@@ -161,7 +161,7 @@ object StoreSearchPage {
     // All three are assets or BuildConfig baked into the APK: they cannot change while it runs, and
     // a result row or a card must not re-parse them on the main thread each time it is drawn.
 
-    private val fleetApps: List<Fleet.App> by lazy { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }
+    private val fleetApps: List<Fleet.App> by lazy { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }
     private val fleetByPkg: Map<String, Fleet.App> by lazy { PhoneAppActions.fleetByPackage(fleetApps) }
     /** Every constellation-fleet package (and its alternate id): the Phone page never recommends or lists these. */
     internal val fleetPackages: Set<String> by lazy { fleetApps.flatMap { listOfNotNull(it.pkg, it.altId) }.toSet() }

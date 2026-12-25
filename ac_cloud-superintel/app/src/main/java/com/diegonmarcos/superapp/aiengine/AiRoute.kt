@@ -16,6 +16,8 @@ import java.net.URL
  * blocked_pii or on any other 4xx about the request, which every road would refuse the same way. Every answer names
  * [Answer.routeTaken] (gateway:local, gateway:openrouter, device:si), shown wherever the app shows its engine.
  * Chat has no step 3 (no local chat model): this is for the /v1/route tasks only.
+ *
+ * #2367 lives in Cloud SI, the on-device router (#2336) and its only caller: every other app reaches it through IAiEngine.route().
  */
 class AiRoute(
     /** The gateway's mesh base URL from the app's fleet declaration ("" = none). */

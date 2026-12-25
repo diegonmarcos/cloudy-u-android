@@ -110,7 +110,7 @@ class ConstellationWorker(appCtx: Context, params: WorkerParameters) :
             return@withContext Result.success()
         }
         try {
-            val fleet = Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64)
+            val fleet = Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64)
             // Auto-update ON ⇒ fully unattended: install everything the fleet
             // needs, APPS AND LIBS, drawing nothing on screen. Fleet.autoPass
             // owns the mode (Mode.AUTO — updates for apps, updates AND missing

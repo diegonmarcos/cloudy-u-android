@@ -21,7 +21,11 @@ struct EvalOpts {
     int approx = 1;          // 0 exact (CAS: keeps ln(3)/ln(5)), 1 exact where possible, 2 always decimal
     bool mixed_units = true; // "1 kg to lb" as "2 lb + 3.27 oz" (true) or "2.204622622 lb" (false)
     bool unicode = false;    // × − √ in the printed result; off keeps output re-parseable by any client
+#ifdef __EMSCRIPTEN__
+    int timeout_ms = 0;      // #2350 a browser page has no threads without cross-origin isolation: libqalculate computes inline
+#else
     int timeout_ms = 5000;
+#endif
 };
 
 // Creates the Calculator and loads the compiled-in definitions, then the user

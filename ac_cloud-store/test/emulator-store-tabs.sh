@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# #1441 Cloud Store on an emulator: the Cloud page's Libs and Lite-ML tabs, each scrolled to its
-# end so the build-time lib table (Shared libs on Libs, Machine-learning libs on Lite-ML) is in shot.
+# #1441 Cloud Store on an emulator: the Cloud page's Libs tab, scrolled to its
+# end so the build-time lib table (Shared libs on Libs; the ML libs moved to Cloud SuperIntel, #2336) is in shot.
 # Usage: emulator-store-tabs.sh STORE_APK OUT_DIR
 set -u
 APK="$1"; OUT="$2"; PKG=com.diegonmarcos.cloudstore
@@ -20,7 +20,7 @@ shoot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 # (an ANR prompt can stack on it while the first fleet pass runs: Wait, then Cancel; BACK when the dump fails)
 for i in 1 2 3 4 5 6; do
   if tap_text Wait || tap_text Cancel; then sleep 3
-  elif ! grep -q 'text="Lite-ML"' "$OUT/ui.xml" 2>/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 3
+  elif ! grep -q 'text="Libs"' "$OUT/ui.xml" 2>/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 3
   else break; fi
 done
 read -r W H < <(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
@@ -36,7 +36,7 @@ sleep 2; shoot apps-end
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/apps-end.xml" >/dev/null 2>&1
 if grep -qE 'text="Others?"' "$OUT/apps-end.xml"; then echo "::error::the Cloud tab shows an Other(s) group"; rc=1; fi
 for i in $(seq 1 25); do adb shell input swipe $X $Y2 $X $Y1 100; done
-for tab in Libs Lite-ML; do
+for tab in Libs; do
   if tap_text "$tab"; then
     sleep 4; shoot "$tab-top"
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/$tab-top.xml" >/dev/null 2>&1

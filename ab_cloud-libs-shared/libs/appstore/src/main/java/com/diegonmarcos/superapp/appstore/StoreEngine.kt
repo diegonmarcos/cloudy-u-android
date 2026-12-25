@@ -78,7 +78,7 @@ object StoreEngine {
     /** What the engine is doing about [id] right now, or null. Cheap; safe from any thread (it never starts the engine). */
     fun peek(id: String): DlJob? = engine?.job(id)
 
-    private val fleet by lazy { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }
+    private val fleet by lazy { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }
 
     /** The app each ask named: the engine fetches what it was ASKED for; the baked fleet only serves jobs restored after a restart. */
     private val asked = java.util.concurrent.ConcurrentHashMap<String, Fleet.App>()

@@ -743,7 +743,7 @@ object StoreAuto {
     /** #1551 The time of the last persisted transition: what the Activity panel observes to repaint the queue state. */
     val saves = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
-    private val baked by lazy { runCatching { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }.getOrDefault(emptyList()) }
+    private val baked by lazy { runCatching { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }.getOrDefault(emptyList()) }
 
     /** #1551 The persisted queue as the Activity panel's per-item state (queued, downloading, waiting for confirmation,
      *  installing, retry n/N with the next time, done, failed with the reason). [clock] formats the next-try time. */

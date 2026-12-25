@@ -1,6 +1,6 @@
 {
  "_doc": "#1405 Cloud Store > Cloud > Ventoy: the catalogue. Every row names its OFFICIAL page (link) and, where an official feed publishes a checksum, the source the app resolves version, URL, size and sha256 from (sums | json | github). A link-only row has no Install. Placement (after_group) is the store's build.json `ventoy` block; test-store-ventoy.sh holds the two equal.",
- "after_group": "libs-t-ml",
+ "after_group": "libs",
  "label": "Ventoy",
  "ventoy": {
   "link": "https://www.ventoy.net/",

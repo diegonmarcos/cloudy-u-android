@@ -206,14 +206,17 @@ def taxonomy(path, root, repo):
     valid = {"%s/%s" % (g, c) for g, cs in t["groups"].items() for c in cs}
     decl = t["workflows"].get(repo, {})
     have = sorted(os.path.basename(f) for f in glob.glob(os.path.join(root, ".github/workflows/*.yml")))
+    # every mirrored ci-taxonomy.json is generated: the one file to edit is cloudy-u-android's, then sync
+    fix = lambda section: ' -- edit section %s of cloudy-u-android 1_cicd/src/data/ci-taxonomy.json, then run 1_cicd/src/scripts/cloud-android-lint-mirror.py sync there' % section
+    wfix, dfix = fix('"workflows" > "%s"' % repo), fix('"dagu"')
     for f in have:
         if f not in decl:
-            bad.append("%s: workflow %s has no Group > Category in ci-taxonomy.json" % (repo, f))
+            bad.append("%s: workflow %s has no Group > Category in ci-taxonomy.json" % (repo, f) + wfix)
     for f, c in sorted(decl.items()):
         if f not in have:
-            bad.append("%s: ci-taxonomy.json declares %s, which is not a workflow here any more: remove it" % (repo, f))
+            bad.append("%s: ci-taxonomy.json declares %s, which is not a workflow here any more: remove it" % (repo, f) + wfix)
         if c not in valid:
-            bad.append("%s: %s has unknown category %r (valid: GROUP/Category from ci-taxonomy.json::groups)" % (repo, f, c))
+            bad.append("%s: %s has unknown category %r (valid: GROUP/Category from ci-taxonomy.json::groups)" % (repo, f, c) + wfix)
     for f, a in sorted(t.get("apps", {}).get(repo, {}).items()):
         if f not in decl:
             bad.append("%s: ci-taxonomy.json::apps names %s, which is not a declared workflow" % (repo, f))
@@ -226,12 +229,12 @@ def taxonomy(path, root, repo):
         for f in names:
             e = dd.get(f)
             if not e:
-                bad.append("%s: Dagu DAG %s has no entry in ci-taxonomy.json::dagu" % (repo, f))
+                bad.append("%s: Dagu DAG %s has no entry in ci-taxonomy.json::dagu" % (repo, f) + dfix)
             elif e.get("category") not in valid or not e.get("group"):
-                bad.append("%s: Dagu DAG %s needs a valid category and its Dagu group" % (repo, f))
+                bad.append("%s: Dagu DAG %s needs a valid category and its Dagu group" % (repo, f) + dfix)
         for f in dd:
             if f not in names:
-                bad.append("%s: ci-taxonomy.json::dagu declares %s, which is not a DAG here any more: remove it" % (repo, f))
+                bad.append("%s: ci-taxonomy.json::dagu declares %s, which is not a DAG here any more: remove it" % (repo, f) + dfix)
     return bad
 
 

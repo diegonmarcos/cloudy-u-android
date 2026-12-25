@@ -109,9 +109,9 @@ for literal in $(jq -r '.groups[] | .id, .label' "$FLEET"); do
     || ok "no \"$literal\" literal"
 done
 # The strip's order is ONE pure declaration (StoreStrip): the only group it names is Fleet Data's anchor, and that group is a declared one.
-strip_groups="$(grep -oE '"libs-[a-z-]+"|"apps"' "$STRIP" | tr -d '"' | sort -u)"
-[ "$strip_groups" = "libs-t-ml" ] && jq -e '.groups[] | select(.id == "libs-t-ml")' "$FLEET" >/dev/null \
-  && ok "StoreStrip names exactly one group (Fleet Data's Tiny-ML anchor) and the fleet declares it" \
+strip_groups="$(grep -oE '"libs(-[a-z-]+)?"|"apps"' "$STRIP" | tr -d '"' | sort -u)"
+[ "$strip_groups" = "libs" ] && jq -e '.groups[] | select(.id == "libs")' "$FLEET" >/dev/null \
+  && ok "StoreStrip names exactly one group (Fleet Data's Libs anchor) and the fleet declares it" \
   || bad "StoreStrip names group literals beyond its declared anchor, or the anchor is not a declared group: $strip_groups"
 grep -nF 'listOf("Apps"' "$PAGE" && bad "hardcoded tab list is back" || ok "no hardcoded tab list"
 grep -nF 'filter { it.kind' "$PAGE" && bad "a kind partition is back" || ok "no kind partition"
@@ -466,19 +466,18 @@ printf '%s' "$BARBODY" | command grep -qF 'if (line.isEmpty()) continue' \
   || bad "an empty tab line would draw a strip (or its divider)"
 
 
-echo "== T11: #1441 the Machine-learning libs table is on Lite-ML only, the shared libs table on Libs only =="
+echo "== T11: #1441 the shared libs table is on Libs only; the ML groups moved to Cloud SuperIntel (#2336) =="
 # Declared beside the group (build.json::constellation.groups[].build_time_libs), carried into the
 # fleet by regen.sh, read by the page; exactly one group per table, so no page draws a duplicate.
-for pair in "shared:libs" "ml:libs-l-ml"; do
-  kind="${pair%%:*}"; want="${pair#*:}"
-  got="$(jq -r --arg k "$kind" '[.groups[] | select(.build_time_libs == $k) | .id] | join(",")' "$FLEET")"
-  [ "$got" = "$want" ] \
-    && ok "build-time $kind libs table is declared on $want alone" \
-    || bad "build-time $kind libs table is on [$got], want [$want] (rerun data/regen.sh after build.json)"
-done
-jq -e '[.constellation.groups[] | .build_time_libs // empty] == ["shared","ml"]' "$BUILD" >/dev/null \
-  && ok "build.json declares the two tables, in page order" \
-  || bad "build.json::constellation.groups does not declare build_time_libs shared (Libs) and ml (Lite-ML)"
+got="$(jq -r '[.groups[] | select(.build_time_libs) | "\(.build_time_libs):\(.id)"] | join(",")' "$FLEET")"
+[ "$got" = "shared:libs" ] \
+  && ok "the only build-time table left in Store is the shared libs one, on Libs" \
+  || bad "build-time tables are [$got], want [shared:libs] (rerun data/regen.sh after build.json)"
+# #2336 the ML groups are Cloud SuperIntel's: declared (the ML catalogue reads them), moved, and no Store tab.
+jq -e '[.groups[] | select(.moved_to == "com.diegonmarcos.cloudsuperintel") | .id] == ["libs-l-ml","libs-t-ml"]' "$FLEET" >/dev/null \
+  && command grep -qF 'filter { it.optString("moved_to").isEmpty() }' "$PAGE" \
+  && ok "the two ML groups moved to Cloud SuperIntel and the page draws no tab for them" \
+  || bad "an ML group is a Store tab again"
 command grep -qF 'group.optString("build_time_libs")' "$PAGE" \
   && command grep -qF 'if (buildTimeLibs.isNotEmpty()) BuildTimeLibs(buildTimeLibs == "ml")' "$PAGE" \
   && ! command grep -qF 'if (hasLibSections) BuildTimeLibs(' "$PAGE" \
@@ -486,5 +485,5 @@ command grep -qF 'group.optString("build_time_libs")' "$PAGE" \
   || bad "the page no longer reads build_time_libs off the tab (the ML table would be back on Libs)"
 
 echo
-echo "== RESULT(#405 groups+ml-naming, #642 lib tables, #660/#671 tab lines, #1441 ML libs on Lite-ML): $PASS passed, $FAIL failed =="
+echo "== RESULT(#405 groups+ml-naming, #642 lib tables, #660/#671 tab lines, #2336 ML libs out of Store): $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]

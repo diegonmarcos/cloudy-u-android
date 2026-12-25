@@ -38,17 +38,25 @@ if (typeof window !== "undefined") {
     const subs = new Map(); // id -> { out, exit }
     const pending = new Map(); // rid -> { resolve, reject } for fs_* request/response
     let open = false, queue = [], rid = 0, connErr = null;
+    // #2363 the engine wants its token as the first frame; on the phone the app holds it (AndroidTerm.engineToken).
+    const token = window.MYK_ENGINE_TOKEN || window.AndroidTerm?.engineToken?.() || "";
+    if (!token && window.AndroidTerm) connErr = "\r\n\x1b[31m⚠ my-konsole engine token not delivered: Configs ▸ Terminal engine token\x1b[0m\r\n";
     const ws = new WebSocket(url);
     const send = (op) => { const f = _encode(op); if (open) ws.send(f); else queue.push(f); };
 
     ws.addEventListener("open", () => {
       open = true;
-      if (window.MYK_ENGINE_TOKEN) ws.send(_encode({ op: "auth", token: window.MYK_ENGINE_TOKEN }));
+      if (token) ws.send(_encode({ op: "auth", token }));
       queue.forEach((f) => ws.send(f));
       queue = [];
     });
     ws.addEventListener("message", (e) => {
       const m = _decode(e.data);
+      if (m.ev === "error") {
+        connErr = connErr || `\r\n\x1b[31m⚠ my-konsole engine refused the connection: ${m.error}\x1b[0m\r\n`;
+        subs.forEach((s) => s.out && s.out(connErr));
+        return;
+      }
       if (m.ev === "fs_result") {
         const p = pending.get(m.rid);
         if (!p) return;
