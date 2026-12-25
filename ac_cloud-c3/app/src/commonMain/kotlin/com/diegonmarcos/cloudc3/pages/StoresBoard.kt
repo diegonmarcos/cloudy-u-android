@@ -49,7 +49,11 @@ object StoresBoard {
     )
 
     /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
-    data class Read(val body: String?, val at: Long, val error: String? = null)
+    data class Read(
+        val body: String?, val at: Long, val error: String? = null,
+        /** #2327 ticket reads: the source that gave [body], its ETag, and the sources that did not answer on the last try. */
+        val source: String = "", val etag: String = "", val tried: List<String> = emptyList(),
+    )
 
     data class Stamp(val asOf: Long, val errors: List<String>, val pending: Boolean)
 
@@ -68,6 +72,10 @@ object StoresBoard {
         val flags: List<Pair<String, String>> = emptyList(),
         /** #2274 rows a detail link may open that the page does not list. */
         val linked: List<Row> = emptyList(),
+        /** #2327 lines under the stamp: which source answered, and one line per source that failed. */
+        val sources: List<String> = emptyList(),
+        /** #2327 what the empty list says instead of "Nothing to list yet." (the reason it is empty). */
+        val empty: String = "",
     ) {
         fun flagCount(flag: String) = rows.count { flag in it.meta["flags"].orEmpty().split(' ') }
         fun count(state: String) = rows.count { it.state == state }
@@ -75,10 +83,10 @@ object StoresBoard {
     }
 
     /** The answer to keep after a refresh: a fresh body replaces the copy; a failed refresh keeps the previous copy (and its time) with the real error, never a blank. */
-    fun keep(prev: Read?, body: String?, error: String?, now: Long): Read = when {
-        body != null && error == null -> Read(body, now)
+    fun keep(prev: Read?, body: String?, error: String?, now: Long, source: String = "", etag: String = "", tried: List<String> = emptyList()): Read = when {
+        body != null && error == null -> Read(body, now, source = source, etag = etag, tried = tried)
         body != null -> Read(body, prev?.at ?: 0L, error)
-        else -> Read(prev?.body, prev?.at ?: 0L, error ?: "not read")
+        else -> Read(prev?.body, prev?.at ?: 0L, error ?: "not read").copy(source = prev?.source.orEmpty(), etag = prev?.etag.orEmpty(), tried = tried)
     }
 
     fun stamp(labels: List<Pair<String, String>>, reads: Map<String, Read>): Stamp {

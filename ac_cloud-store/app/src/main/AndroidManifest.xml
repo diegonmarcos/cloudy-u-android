@@ -145,5 +145,11 @@
             android:authorities="cloud.store.data"
             android:exported="true"
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
+        <!-- #2327 GH_TOKEN_REPO for Cloud C3 > Stores > Tickets: signature permission, and the provider answers only com.diegonmarcos.cloudc3. -->
+        <provider
+            android:name=".FleetTokenProvider"
+            android:authorities="cloud.store.fleettoken"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
     </application>
 </manifest>

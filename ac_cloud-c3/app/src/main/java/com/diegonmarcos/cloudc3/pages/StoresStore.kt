@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3.pages
 
 import android.content.Context
 import com.diegonmarcos.cloudc3.Declarations
+import com.diegonmarcos.cloudc3.cloud.C3Http
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,8 +24,8 @@ import kotlinx.serialization.json.contentOrNull
 /**
  * #2168 What every Stores page shares: each source's last answer ([reads], by key, [StoresBoard] names the keys), kept across page switches AND across launches.
  * CACHE FIRST: [prime] shows the kept copy with the time it was taken ("as of HH:MM"), [refresh] then asks again; a failed refresh keeps the copy and records the
- * real error beside it ([StoresBoard.keep]); it never blanks a page and never passes an old answer off as new. Nothing here holds a credential: the c3 API is read
- * on the mesh or with the Authelia bearer the Dagu sign-in stored, GitHub and GHCR anonymously.
+ * real error beside it ([StoresBoard.keep]); it never blanks a page and never passes an old answer off as new. Nothing here keeps a credential: the c3 API is read
+ * on the mesh or with the Authelia bearer the Dagu sign-in stored, GitHub and GHCR anonymously; the tickets (#2327) through [TicketSources].
  */
 object StoresStore {
     var reads by mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap())
@@ -43,17 +44,19 @@ object StoresStore {
     /** The kept copy of every source of [keys] that has no read yet. */
     fun prime(ctx: Context, keys: List<String>) {
         val p = prefs(ctx)
-        val kept = keys.filter { it !in reads }.mapNotNull { k -> p.getString("b:$k", null)?.let { k to StoresBoard.Read(it, p.getLong("t:$k", 0L)) } }
+        val kept = keys.filter { it !in reads }.mapNotNull { k ->
+            p.getString("b:$k", null)?.let { k to StoresBoard.Read(it, p.getLong("t:$k", 0L), source = p.getString("s:$k", "").orEmpty(), etag = p.getString("e:$k", "").orEmpty()) }
+        }
         if (kept.isNotEmpty()) reads = reads + kept
     }
 
-    private fun put(ctx: Context, key: String, body: String?, error: String?) {
+    private fun put(ctx: Context, key: String, body: String?, error: String?, source: String = "", etag: String = "", tried: List<String> = emptyList()) {
         val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
-        val next = StoresBoard.keep(reads[key], body, error, now)
+        val next = StoresBoard.keep(reads[key], body, error, now, source, etag, tried)
         reads = reads + (key to next)
         answered[key] = now
         // #2274 the search text and the asset files are megabytes: kept in memory only
-        if (body != null && error == null && body.length < MAX_KEPT && "tickets-text" !in key && StoresTickets.ASSETS !in key) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).apply() }
+        if (body != null && error == null && body.length < MAX_KEPT && "tickets-text" !in key && StoresTickets.ASSETS !in key) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).putString("s:$key", source).putString("e:$key", etag).apply() }
     }
 
     /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
@@ -68,7 +71,16 @@ object StoresStore {
             coroutineScope {
                 // GitHub reads one after the other (the anonymous quota); every other source in parallel
                 val gh = async { due.filter { it.startsWith("gh:") || it.startsWith("ghall:") }.forEach { k -> val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
-                val rest = due.filter { !it.startsWith("gh:") && !it.startsWith("ghall:") }.map { k -> async { val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
+                val tickets = ticketEnv(app)
+                val rest = due.filter { !it.startsWith("gh:") && !it.startsWith("ghall:") }.map { k ->
+                    async {
+                        if (StoresTickets.isTicketKey(k)) {
+                            val kept = reads[k]
+                            val got = TicketSources.read(tickets, k.removePrefix("gp:"), kept?.body, kept?.source.orEmpty(), kept?.etag.orEmpty())
+                            put(app, k, got.body, if (got.body == null) got.tried.joinToString("; ") else null, got.source, got.etag, got.tried)
+                        } else { val (b, e) = fetch(app, k, force); put(app, k, b, e) }
+                    }
+                }
                 rest.awaitAll()
                 gh.await()
             }
@@ -76,6 +88,19 @@ object StoresStore {
             running -= 1
             busy = running > 0
         }
+    }
+
+    /** #2327 the ticket chain of one refresh: the bearer and the token are asked at most once, and only when the mesh did not answer. */
+    private fun ticketEnv(ctx: Context): TicketSources.Env {
+        val bearer = lazy { com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx) }
+        val gh = lazy { StoreToken.read(ctx) }
+        return TicketSources.Env(
+            meshBase = GitProxy.meshBase(Declarations.fleetEndpoints),
+            publicBase = TicketSources.publicBase(Declarations.routes),
+            bearer = { withContext(Dispatchers.IO) { bearer.value } },
+            ghToken = { withContext(Dispatchers.IO) { gh.value } },
+            get = { url, token, accept, etag -> C3Http.get(url, token, accept, etag) },
+        )
     }
 
     private suspend fun fetch(ctx: Context, key: String, force: Boolean): Pair<String?, String?> = when {

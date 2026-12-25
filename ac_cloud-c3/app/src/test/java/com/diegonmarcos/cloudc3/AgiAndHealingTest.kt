@@ -65,7 +65,7 @@ class AgiAndHealingTest {
     private fun section(id: String) = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == id }
     private fun str(o: JsonObject, k: String) = o[k]!!.jsonPrimitive.content
 
-    @Test fun `AGI sits between Home and Stores with the three declared rows`() {
+    @Test fun `AGI sits between Home and Stores with the four declared rows`() {
         val bar = ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content }
         assertEquals(listOf("home", "agi", "stores"), bar.subList(bar.indexOf("home"), bar.indexOf("home") + 3))
         val rows = section("agi")["groups"]!!.jsonArray.map { it.jsonObject }.map { g -> str(g, "label") to g["pages"]!!.jsonArray.map { str(index.getValue(it.jsonPrimitive.content), "label") } }
@@ -74,6 +74,7 @@ class AgiAndHealingTest {
                 "Models" to listOf("C3 ML Router", "Claude", "Gemini", "Lite", "Tiny"),
                 "Apps" to listOf("C3 ML Router", "Self Healing System", "Agents"),
                 "Context" to listOf("Plugins and Skills", "MCPs"),
+                "Agents" to listOf("Active", "Idle", "History"),
             ), rows,
         )
     }
@@ -84,7 +85,7 @@ class AgiAndHealingTest {
         assertTrue((data["models"] as JsonArray).map { str(it.jsonObject, "tier") }.containsAll(listOf("lite", "tiny")))
         var id by mutableStateOf("agi_lite")
         compose.setContent { CloudKitTheme(palette) { AgiScreen(id, index.getValue(id), AgiSources(entries, emptyList(), emptyList(), emptyList(), data)) {} } }
-        section("agi")["pages"]!!.jsonArray.map { str(it.jsonObject, "id") }.filter { it != "agi_self_healing" }.forEach {
+        section("agi")["pages"]!!.jsonArray.map { it.jsonObject }.filter { "kind" in it }.map { str(it, "id") }.filter { it != "agi_self_healing" }.forEach {
             id = it
             compose.waitForIdle()
             compose.onNodeWithTag(AgiTags.page(it)).assertExists()
@@ -92,6 +93,28 @@ class AgiAndHealingTest {
         id = "agi_gemini"
         compose.waitForIdle()
         compose.onNodeWithTag(AgiTags.NO_DATA).assertExists()
+    }
+
+    /** #2328 Stores keeps its Agents row, AGI has the same one: same labels, same datasets, the same board dispatched, every deep link resolving. */
+    @Test fun `AGI Agents is the Stores Agents row on the same board and c3 agi agents links resolve`() {
+        fun agents(section: String) = section(section)["groups"]!!.jsonArray.map { it.jsonObject }.single { str(it, "id") == "agents" }["pages"]!!.jsonArray
+            .map { id -> section(section)["pages"]!!.jsonArray.map { it.jsonObject }.first { str(it, "id") == id.jsonPrimitive.content } }
+        fun shape(section: String) = agents(section).map { str(it, "label") to it["datasets"].toString() }
+        assertEquals(listOf("Active", "Idle", "History"), shape("stores").map { it.first })
+        assertEquals(shape("stores"), shape("agi"))
+        val dir = File(FleetFixtures.moduleDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
+        val agi = File(dir, "AgiPages.kt").src().readText()
+        val stores = File(dir, "TabFragments.kt").src().readText()
+        fun board(src: String, page: String) = Regex("\"$page\" -> (StoresBoardFragment\.newInstance\(\"\w+\"\))").find(src)!!.groupValues[1]
+        listOf("active", "idle", "history").forEach { assertEquals(board(stores, "stores_agents_$it"), board(agi, "agi_agents_$it")) }
+        val nav = com.diegonmarcos.superapp.bottomnav.NavDecl.parse(ui["sections"]!!.toString(), ui["bottom_nav"]!!.jsonArray.joinToString(",") { it.jsonPrimitive.content }, str(ui, "default_section"))
+        val aliases = Declarations.parseAliases(ui["aliases"]!!.toString())
+        mapOf("agi/agents" to "active", "agi/agents/active" to "active", "agi/agents/idle" to "idle", "agi/agents/history" to "history").forEach { (path, page) ->
+            assertEquals(path, C3Nav.Target("agi", "agi_agents_$page"), C3Nav.resolvePath(nav, aliases, path))
+        }
+        val entry = section("agi")["pages"]!!.jsonArray.map { it.jsonObject }.first { str(it, "id") == "agi_agents" }
+        assertTrue(entry["links"]!!.jsonArray.map { str(it.jsonObject, "target") }.contains("page:agi/agi_agents_active"))
+        assertTrue(File(FleetFixtures.moduleDir(), "app/src/main/AndroidManifest.xml").readText().contains("android:scheme=\"c3\""))
     }
 
     @Test fun `the Self Healing System draws every part of the design and never invents a live state`() {

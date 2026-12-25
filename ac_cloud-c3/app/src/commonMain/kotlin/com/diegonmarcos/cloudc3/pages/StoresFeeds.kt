@@ -19,8 +19,8 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * #2219 #2274 Stores > Tickets: the fleet's ticket system (the Product Backlog of cloud-me-pvt-tasks) as a Stores board. Source: the generated ticket index
- * (1___BACKLOG___/1.1.Product-Backlog/dist/tickets-index.json, a manifest of shards, every ticket open and done, nothing dropped), read through git-proxy `contents`
- * (mesh first, no token). Pages: Open, All, Owner-pending, Awaiting phone check, Completed. State chips are the status, then project and flag chips; the views are
+ * (1___BACKLOG___/1.1.Product-Backlog/dist/tickets-index.json, a manifest of shards, every ticket open and done, nothing dropped), read as `contents`
+ * through [TicketSources] (mesh, public route, GitHub). Pages: Open, All, Owner-pending, Awaiting phone check, Completed. State chips are the status, then project and flag chips; the views are
  * the backlog site's cuts (project, repo, status, scope, priority, batch, effort, model). Opening a ticket reads its own file (description, progress, every other
  * field) and its asset directory; a search also reads the text shards (description and progress of every listed ticket). Pure (no Android): StoresFeedsTest runs it.
  */
@@ -43,6 +43,16 @@ object StoresTickets {
     fun fileKey(file: String) = "gp:" + repoPath("$ROOT/$file")
     fun assetsKey(id: String) = "gp:" + repoPath("$ASSETS/$id")
     fun assetKey(path: String) = "gp:" + repoPath(path)
+    /** #2327 a key read through the ticket address chain. */
+    fun isTicketKey(key: String) = key.startsWith("gp:/git/repos/$REPO/")
+
+    /** The source that gave the listed tickets (a kept copy says so), then each source that failed with its reason. */
+    fun sourceLines(reads: List<Read>): List<String> {
+        val answered = reads.filter { it.body != null && it.source.isNotBlank() }
+        val kept = answered.any { it.error != null }
+        return listOfNotNull(answered.map { it.source }.distinct().takeIf { it.isNotEmpty() }?.let { "source: " + (if (kept) "kept copy, read from " else "") + it.joinToString(" + ") }) +
+            reads.flatMap { it.tried }.distinctBy { it.substringBefore(':') }
+    }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
@@ -274,11 +284,21 @@ object StoresTickets {
         val asked = textRefs.map { reads[shardKey(it.file)] }.count { it != null }
         val readText = textRefs.count { reads[shardKey(it.file)]?.body != null }
         val word = PAGES.firstOrNull { it.first == page }?.second ?: page
+        val sources = sourceLines(listOfNotNull(manifest) + shardReads.filterNotNull())
+        val failed = sources.filterNot { it.startsWith("source: ") }
         return Board(
             page = "tickets_$page",
-            headline = "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
+            headline = if (manifest?.body == null) "$word (not read)" else "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
             states = STATES.filter { s -> shown.any { it.state == s.first } },
-            rows = shown.map { rows.getValue(it.id) }, linked = rows.values.toList(), stamp = stamp, foldable = true, chips = projects,
+            rows = shown.map { rows.getValue(it.id) }, linked = rows.values.toList(),
+            // the chain's own lines say what failed, one per source: not the same reason once per file
+            stamp = if (sources.isEmpty()) stamp else stamp.copy(errors = emptyList()), sources = sources,
+            empty = when {
+                tickets.isNotEmpty() -> "No ticket on this page."
+                failed.isNotEmpty() -> "No ticket can be shown. " + failed.joinToString("; ")
+                manifest?.body == null -> "Reading the ticket index..."
+                else -> ""
+            }, foldable = true, chips = projects,
             flags = FLAGS.filter { f -> shown.any { f.first in flags(it) } },
             views = VIEWS, searchable = true,
             note = when {

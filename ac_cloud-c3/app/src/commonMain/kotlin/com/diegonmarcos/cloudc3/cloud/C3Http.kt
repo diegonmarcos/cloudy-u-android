@@ -9,10 +9,10 @@ package com.diegonmarcos.cloudc3.cloud
 data class C3Reply(val code: Int, val body: String, val headers: Map<String, String>)
 
 interface C3HttpEngine {
-    suspend fun get(url: String, bearer: String?, accept: String?): C3Reply
+    suspend fun get(url: String, bearer: String?, accept: String?, ifNoneMatch: String?): C3Reply
 }
 
 object C3Http {
     private val engine: C3HttpEngine by lazy { platformHttp() }
-    suspend fun get(url: String, bearer: String? = null, accept: String? = null): C3Reply = engine.get(url, bearer, accept)
+    suspend fun get(url: String, bearer: String? = null, accept: String? = null, ifNoneMatch: String? = null): C3Reply = engine.get(url, bearer, accept, ifNoneMatch)
 }

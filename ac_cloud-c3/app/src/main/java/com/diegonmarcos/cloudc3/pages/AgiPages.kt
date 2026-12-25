@@ -149,12 +149,16 @@ class AgiPageFragment : KitComposeFragment() {
 internal fun agiData(): JsonObject? = (Declarations.uiSectionsJson as? JsonArray)?.mapNotNull { it as? JsonObject }
     ?.firstOrNull { it.str("id") == "agi" }?.get("agi_data") as? JsonObject
 
-/** AGI - three declared rows (Models | Apps | Context) drawn by libs:ui-nav-bars, the way Network and Stores draw theirs. */
+/** AGI - four declared rows (Models | Apps | Context | Agents) drawn by libs:ui-nav-bars, the way Network and Stores draw theirs. */
 class AgiFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.nav.section("agi")?.pages.orEmpty()
     override fun section() = Declarations.nav.section("agi")
     override fun pageFragment(pageId: String): androidx.fragment.app.Fragment? = when (pageId) {
         "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_agents", "agi_skills", "agi_mcps" -> AgiPageFragment.newInstance(pageId)
+        // #2328 the Agents row: the board Stores > Agents draws, on the same data
+        "agi_agents_active" -> StoresBoardFragment.newInstance("agents_active")
+        "agi_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")
+        "agi_agents_history" -> StoresBoardFragment.newInstance("agents_history")
         "agi_self_healing" -> SelfHealingFragment.newInstance()
         else -> null
     }

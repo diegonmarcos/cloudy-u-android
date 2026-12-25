@@ -21,6 +21,8 @@
         <package android:name="com.diegonmarcos.morpheus" />
         <package android:name="com.diegonmarcos.watchtower" />
         <package android:name="com.diegonmarcos.cloudwebserver" />
+        <!-- #2327 Cloud Store: its door for GH_TOKEN_REPO, the last source of Stores > Tickets. -->
+        <package android:name="com.diegonmarcos.cloudstore" />
     </queries>
 
     <!-- #648 MOVED with the pages that need it: the Gitea Repos card reads the mirror at
@@ -47,6 +49,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- #2328 c3://<section>/<page path> opens that page, e.g. c3://agi/agents/idle. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="c3" />
             </intent-filter>
         </activity>
 

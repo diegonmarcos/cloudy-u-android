@@ -3422,6 +3422,30 @@
        "mcp": []
       }
      ]
+    },
+    {
+     "id": "agents",
+     "label": "Agents",
+     "children": [
+      {
+       "id": "agi_agents_active",
+       "label": "Active",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_agents_idle",
+       "label": "Idle",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_agents_history",
+       "label": "History",
+       "api": [],
+       "mcp": []
+      }
+     ]
     }
    ]
   },

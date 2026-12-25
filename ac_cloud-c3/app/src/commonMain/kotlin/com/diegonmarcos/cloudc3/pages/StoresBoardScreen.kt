@@ -49,6 +49,7 @@ object StoresBoardTags {
     const val ROOT = "stores_board"
     const val HEADLINE = "stores_headline"
     const val STAMP = "stores_stamp"
+    const val SOURCES = "stores_sources"
     const val ERRORS = "stores_errors"
     const val NOTE = "stores_note"
     const val ACTION_NOTE = "stores_action_note"
@@ -131,6 +132,9 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
                     .padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.REFRESH))
         }
         Caption(StoresBoard.stampText(b.stamp, ui.now), tag = StoresBoardTags.STAMP)
+        if (b.sources.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.SOURCES)) {
+            b.sources.forEach { Caption(it, if (it.startsWith("source: ")) p.textSecondary else p.warn) }
+        }
         if (b.note.isNotBlank()) Caption(b.note, p.warn, StoresBoardTags.NOTE)
         if (b.stamp.errors.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.ERRORS)) {
             b.stamp.errors.take(MAX_ERRORS).forEach { Caption("refresh failed, $it", p.warn) }
@@ -295,7 +299,7 @@ fun StoresBoardScreen(
                 }
             }
             if (shown.isEmpty()) item {
-                Text(if (b.rows.isEmpty()) "Nothing to list yet." else "No row is in this state.", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.body,
+                Text(if (b.rows.isEmpty()) b.empty.ifBlank { "Nothing to list yet." } else "No row is in this state.", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.body,
                     modifier = Modifier.padding(KitStoreRow.padH).testTag(StoresBoardTags.EMPTY))
             }
             if (b.more) item {

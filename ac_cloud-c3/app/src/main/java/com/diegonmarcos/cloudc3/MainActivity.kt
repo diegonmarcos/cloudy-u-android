@@ -158,8 +158,11 @@ class MainActivity : AppCompatActivity(),
      * a stack tile uses, so an id this app does not ship is stated, not ignored.
      */
     private fun handleDeepLink(intent: Intent?) {
-        val target = intent?.getStringExtra(EXTRA_TARGET)?.takeIf { it.startsWith("page:") } ?: return
-        intent.removeExtra(EXTRA_TARGET)
+        // #2328 `c3://<section>/<page path>` is the same id as `page:<section>/<page path>`
+        val uri = intent?.data?.takeIf { it.scheme == "c3" }
+        val target = uri?.let { "page:${it.host.orEmpty()}${it.path.orEmpty()}" } ?: intent?.getStringExtra(EXTRA_TARGET)?.takeIf { it.startsWith("page:") } ?: return
+        intent?.data = null
+        intent?.removeExtra(EXTRA_TARGET)
         onTargetClicked(target)
     }
 
