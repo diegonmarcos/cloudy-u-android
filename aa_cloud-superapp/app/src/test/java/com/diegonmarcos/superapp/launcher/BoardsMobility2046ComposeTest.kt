@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -143,8 +144,7 @@ class BoardsMobility2046ComposeTest : KitPageHarness() {
             v.draw(android.graphics.Canvas(drawn!!))
         }
         val bmp = drawn!!
-        File("build/board-shots").apply { mkdirs() }.let { File(it, "board-2046-mobility.png") }.outputStream()
-            .use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File("build/board-shots", "board-2046-mobility.png"))
         val seen = HashSet<Int>()
         for (x in 0 until bmp.width step 9) for (y in 0 until bmp.height step 9) seen += bmp.getPixel(x, y)
         assertTrue("board-2046-mobility.png is blank (${seen.size} colours)", seen.size > 8)

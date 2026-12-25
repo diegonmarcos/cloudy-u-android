@@ -269,6 +269,8 @@ def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"
 // The About page shows the language and framework tallies above instead.
 
 android {
+    // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+    sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
     // #2216 step 6: the wasm-pure files live in src/commonMain/kotlin; the APK and the wasm compile the same directory (the lib pattern)
     sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     namespace 'com.diegonmarcos.cloudc3'

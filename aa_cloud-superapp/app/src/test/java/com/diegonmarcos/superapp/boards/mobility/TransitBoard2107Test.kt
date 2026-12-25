@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards.mobility
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -275,7 +276,7 @@ class TransitBoard2107Test : KitPageHarness() {
         }
         assertEquals(420, ctx.resources.displayMetrics.densityDpi)
         val bmp = drawn!!
-        File("build/board-shots").apply { mkdirs() }.let { File(it, name) }.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File("build/board-shots/$name"))
         val seen = HashSet<Int>()
         for (x in 0 until bmp.width step 7) for (y in 0 until bmp.height step 7) seen += bmp.getPixel(x, y)
         assertTrue("$name is blank (${seen.size} colours)", seen.size > 12)

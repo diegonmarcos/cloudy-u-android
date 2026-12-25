@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.network.mesh
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -93,7 +94,7 @@ class MeshStatus1797ShotTest : KitPageHarness() {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/configs-screens").apply { mkdirs() }
-        File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, name))
         val seen = HashSet<Int>()
         for (x in 0 until bmp.width step 9) for (y in 0 until bmp.height step 9) seen += bmp.getPixel(x, y)
         assertTrue("$name is blank (${seen.size} colours)", seen.size > 8)

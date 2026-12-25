@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.configs
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -65,7 +66,7 @@ class OpsConsoleScreensTest : KitPageHarness() {
                 .also { b -> Canvas(b).also { it.drawColor(bg); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/configs-screens").apply { mkdirs() }
-        File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, name))
         assertTrue(File(out, name).length() > 1000)
     }
 

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -242,7 +243,7 @@ class ShellTopInsetGuardTest(private val key: String) : KitPageHarness() {
                 }
             }
         }
-        File(OUT, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(OUT, "$name.png"))
     }
 
     @Test

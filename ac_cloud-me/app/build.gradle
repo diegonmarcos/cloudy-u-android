@@ -332,6 +332,8 @@ if (calEngineMinContract < 1) {
 }
 
 android {
+    // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+    sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
     namespace 'com.diegonmarcos.cloudme'
     compileSdk 36
 

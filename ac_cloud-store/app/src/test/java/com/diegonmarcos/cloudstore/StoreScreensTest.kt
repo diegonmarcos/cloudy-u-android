@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudstore
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -186,7 +187,7 @@ class StoreScreensTest(private val section: String, private val shot: String) {
                 Canvas(b).also { c -> c.drawColor(android.graphics.Color.BLACK); root.draw(c) }
             }
         }
-        File(OUT, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(OUT, "$name.png"))
     }
 
     /**

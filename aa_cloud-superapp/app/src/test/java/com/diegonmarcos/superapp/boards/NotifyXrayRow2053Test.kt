@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -122,7 +123,6 @@ class NotifyXrayRow2053Test : KitPageHarness() {
             drawn = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
             v.draw(android.graphics.Canvas(drawn!!))
         }
-        File(File("build/board-shots").apply { mkdirs() }, "board-2053-notify-rows.png").outputStream()
-            .use { drawn!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(drawn!!, File("build/board-shots", "board-2053-notify-rows.png"))
     }
 }

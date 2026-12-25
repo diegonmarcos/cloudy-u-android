@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -51,7 +52,7 @@ class ConfigsIconSizeTest : KitPageHarness() {
         compose.runOnUiThread {
             val b = Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) }
-            File(out, "configs@$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Shots.save(b, File(out, "configs@$name.png"))
         }
         val first = tiles.first { !it.id.startsWith(TileGridFragment.SEPARATOR_PREFIX) }
         val cell = compose.onNodeWithTag(GroupedTilesFragment.tileTag(first.id), useUnmergedTree = true).getBoundsInRoot()

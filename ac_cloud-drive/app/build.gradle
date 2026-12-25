@@ -532,6 +532,8 @@ def buildLastSecs   = buildHistorySecs.isEmpty() ? -1L : (buildHistorySecs[0] as
 def buildSampleSize = buildHistorySecs.size()
 
 android {
+    // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+    sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
     namespace 'com.diegonmarcos.clouddrive'
     compileSdk 36
 

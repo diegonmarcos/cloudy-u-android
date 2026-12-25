@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -133,7 +134,7 @@ class NotifyScreenTest : KitPageHarness() {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/configs-screens").apply { mkdirs() }
-        File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, name))
     }
 
     /** #1068: the page in three A37 frames - the live cards at the top, the app containers, the folded Settings opened. */
@@ -168,6 +169,6 @@ class NotifyScreenTest : KitPageHarness() {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/configs-screens").apply { mkdirs() }
-        File(out, "notify-after.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, "notify-after.png"))
     }
 }

@@ -1,5 +1,6 @@
 package com.diegonmarcos.clouddrive.manage
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -68,7 +69,7 @@ class StorageMapScreen2062Test {
             Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/drive-screens").apply { mkdirs() }
-        File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, name))
     }
 
     private fun model(): StorageMapModel {

@@ -1,5 +1,6 @@
 package com.diegonmarcos.clouddrive.ui
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -111,7 +112,7 @@ class DriveScreenshotTest {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/drive-screens").apply { mkdirs() }
-        File(out, "configs-webserver@a37.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, "configs-webserver@a37.png"))
         val density = compose.density.density
         assertEquals("A37 density: 450 dpi", 2.8125f, density, 0.01f)
         val bar = compose.onNodeWithTag(TopBarTags.BAR).fetchSemanticsNode().boundsInRoot
@@ -170,6 +171,6 @@ class DriveScreenshotTest {
                 .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
         }
         val out = File(System.getProperty("user.dir"), "build/drive-screens").apply { mkdirs() }
-        File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(out, name))
     }
 }

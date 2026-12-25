@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -70,19 +71,9 @@ class Projects2436Test {
     private fun rect(tag: String) = node(tag).fetchSemanticsNode().let { Rect(it.positionInWindow, it.size.toSize()) }
     /** A banner that draws its image says so; the placeholder panel does not. */
     private fun drawn(tag: String) = node(tag).fetchSemanticsNode().config.toString().contains("banner:")
-    /** The window drawn into a bitmap (software draw of the real view tree); captureToImage can time out under Robolectric. */
-    private fun window(): android.graphics.Bitmap {
-        lateinit var shot: android.graphics.Bitmap
-        compose.runOnUiThread {
-            val view = compose.activity.window.decorView
-            shot = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-            view.draw(android.graphics.Canvas(shot))
-        }
-        return shot
-    }
+    private fun window(): android.graphics.Bitmap = compose.runOnUiThread { Shots.window(compose.activity.window.decorView) }
     private fun save() {
-        val out = File(FleetFixtures.moduleDir(), "app/build/c3-1983").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, "c3-2436-projects-home.png")).use { window().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(window(), File(FleetFixtures.moduleDir(), "app/build/c3-1983/c3-2436-projects-home.png"))
     }
 
     private fun page(palette: (android.content.Context) -> KitPalette) = compose.setContent {

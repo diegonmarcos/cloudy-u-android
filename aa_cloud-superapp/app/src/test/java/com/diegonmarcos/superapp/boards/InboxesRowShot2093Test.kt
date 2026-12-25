@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -70,7 +71,7 @@ class InboxesRowShot2093Test : KitPageHarness() {
         }
         val b = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
         val crop = Bitmap.createBitmap(full!!, b.left.roundToInt(), b.top.roundToInt(), b.width.roundToInt(), b.height.roundToInt())
-        File("build/board-shots").apply { mkdirs() }.let { dir -> File(dir, "$name.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        Shots.save(crop, File("build/board-shots", "$name.png"))
         return crop
     }
 

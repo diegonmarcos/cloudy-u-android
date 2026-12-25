@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards.weather
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.background
@@ -238,7 +239,7 @@ class WeatherBoard2106Test : KitPageHarness() {
         }
         val bmp = drawn!!
         val dir = File("build/board-shots").apply { mkdirs() }
-        File(dir, name).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(dir, name))
         val seen = HashSet<Int>()
         for (x in 0 until bmp.width step 7) for (y in 0 until bmp.height step 7) seen += bmp.getPixel(x, y)
         assertTrue("$name is blank (${seen.size} colours)", seen.size > 12)

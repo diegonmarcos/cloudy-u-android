@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -80,13 +81,7 @@ class StoresShots2435Test {
         compose.setContent { CloudKitTheme(palette) { Box(Modifier.fillMaxSize().background(palette.surface)) { StoresBoardScreen(StoresUi(board, now), onRefresh = {}) } } }
         compose.waitForIdle()
         val out = File(dir, "app/build/c3-2435").apply { mkdirs() }
-        // the window drawn into a bitmap, as NetViewerComposeTest does: captureToImage hangs under Robolectric
-        compose.runOnUiThread {
-            val view = compose.activity.window.decorView
-            val img = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-            view.draw(android.graphics.Canvas(img))
-            java.io.FileOutputStream(File(out, name)).use { img.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        }
+        compose.runOnUiThread { Shots.save(Shots.window(compose.activity.window.decorView), File(out, name)) }
         assertTrue(name, File(out, name).length() > 10_000)
     }
 

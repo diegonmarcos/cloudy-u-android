@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -244,7 +245,7 @@ class MeBoard2094Test : KitPageHarness() {
             v.draw(android.graphics.Canvas(bmp!!))
         }
         val shot = bmp!!
-        File("build/board-shots").apply { mkdirs() }.let { dir -> File(dir, "me-board-2094.png").outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        Shots.save(shot, File("build/board-shots", "me-board-2094.png"))
         val seen = HashSet<Int>()
         for (x in 0 until shot.width step 9) for (y in 0 until shot.height step 9) seen += shot.getPixel(x, y)
         assertTrue("the board picture is blank (${seen.size} colours)", seen.size > 12)

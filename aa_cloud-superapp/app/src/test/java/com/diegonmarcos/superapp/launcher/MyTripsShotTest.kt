@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -79,7 +80,7 @@ class MyTripsShotTest : KitPageHarness() {
         }
         val bmp = drawn!!
         val dir = File("build/board-shots").apply { mkdirs() }
-        File(dir, "mytrips.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp, File(dir, "mytrips.png"))
         val seen = HashSet<Int>()
         for (x in 0 until bmp.width step 7) for (y in 0 until bmp.height step 7) seen += bmp.getPixel(x, y)
         assertTrue("mytrips.png is blank (${seen.size} colours)", seen.size > 8)

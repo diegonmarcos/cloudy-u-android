@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
@@ -98,7 +99,7 @@ class MeBottomNav2050Test {
         val top = (b.top - 72f).roundToInt().coerceAtLeast(0)
         val shot = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
         val dir = File("build/reports/bottomnav-2050").apply { mkdirs() }
-        return File(dir, name).also { f -> f.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        return Shots.save(shot, File(dir, name))
     }
 
     @Test fun `the bar is six named pages that wrap`() {

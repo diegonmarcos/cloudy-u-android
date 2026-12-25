@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
@@ -101,7 +102,7 @@ class MeBottomNavPages2043Test {
         val top = (bar.top - bar.height).roundToInt().coerceAtLeast(0)
         val shot = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
         val dir = File("build/reports/bottomnav-pages-2043").apply { mkdirs() }
-        return File(dir, name).also { f -> f.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        return Shots.save(shot, File(dir, name))
     }
 
     @Test fun `Cloud Me declares Prof Lnktree Pers Proj then Inventory Buro LLC, every bar section exactly once`() {

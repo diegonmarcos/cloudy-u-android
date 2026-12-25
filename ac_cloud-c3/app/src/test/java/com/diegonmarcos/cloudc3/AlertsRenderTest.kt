@@ -1,17 +1,15 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.cloudc3.pages.Alerts
 import com.diegonmarcos.cloudc3.pages.AlertsFeed
@@ -89,10 +87,10 @@ class AlertsRenderTest {
     private fun texts(): List<String> = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
         .fetchSemanticsNodes().flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }
 
-    /** Best effort, as AnalyticsConsoleRenderTest.save: the PNG is an artifact, never an assertion (a capture that cannot reach idle must not hide the field asserts). */
-    private fun shot(name: String) = runCatching {
-        val out = File(dir, "app/build/c3-1983").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    /** #2445 the PNG is an artifact and must exist: a failed capture fails the test. */
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread { Shots.save(Shots.window(compose.activity.window.decorView), File(dir, "app/build/c3-1983/$name")) }
     }
 
     // one test per sub-page: a compose rule takes setContent once per test

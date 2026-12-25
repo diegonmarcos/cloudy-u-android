@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.app.Notification
 import android.app.PendingIntent
@@ -106,7 +107,7 @@ class NotifyCardReplica2088Test : KitPageHarness() {
             v.draw(android.graphics.Canvas(bmp!!))
         }
         val dir = File("build/board-shots").apply { mkdirs() }
-        File(dir, "notify-card-replica-${stage.name.lowercase()}.png").outputStream().use { bmp!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(bmp!!, File(dir, "notify-card-replica-${stage.name.lowercase()}.png"))
         val seen = HashSet<Int>()
         for (x in 0 until bmp!!.width step 7) for (y in 0 until bmp!!.height step 7) seen += bmp!!.getPixel(x, y)
         assertTrue("notify-card-replica-${stage.name} is blank (${seen.size} colours)", seen.size > 8)

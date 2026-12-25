@@ -1,17 +1,15 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.cloudc3.pages.Analytics
 import com.diegonmarcos.cloudc3.pages.AnalyticsConsole
@@ -139,9 +137,9 @@ class AnalyticsConsoleRenderTest {
         assertTrue(missing("umami", t, x).contains("breakdown cities"))
     }
 
-    private fun save(name: String) = runCatching {
-        val out = File(FleetFixtures.moduleDir(), "app/build/c3-1983").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread { Shots.save(Shots.window(compose.activity.window.decorView), File(FleetFixtures.moduleDir(), "app/build/c3-1983/$name")) }
     }
 
     @Test fun `A37 screenshot - Overview, both sources merged`() {

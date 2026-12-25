@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
@@ -67,7 +68,7 @@ class DataPage2058Test {
         val page = DataDecl.parse(block)
         DataPageWait.untilRead(compose, "$sec/$id")   // #2085 the same wait, and on a timeout the reason (threads, finished sources)
         val full = compose.runOnUiThread { Bitmap.createBitmap(hostView.width, hostView.height, Bitmap.Config.ARGB_8888).also { hostView.draw(Canvas(it)) } }
-        File("build/reports/data-2058").apply { mkdirs() }.resolve("$id.png").outputStream().use { full.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(full, File("build/reports/data-2058", "$id.png"))
         return page
     }
 

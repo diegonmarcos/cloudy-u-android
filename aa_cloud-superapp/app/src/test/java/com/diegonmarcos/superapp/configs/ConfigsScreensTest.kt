@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.configs
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -202,7 +203,7 @@ class ConfigsScreensTest(private val screen: String, private val fontScale: Floa
                 Bitmap.createBitmap(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                     .also { b -> Canvas(b).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) } }
             }
-            File(OUT, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Shots.save(bmp, File(OUT, "$name.png"))
             composeHits() + compose.runOnUiThread { viewHits(root) }
         } catch (t: Throwable) {
             tsv.writeText("screen\t$name\nERROR\t${t.javaClass.simpleName}: ${t.message?.replace('\n', ' ')?.take(300)}\n")

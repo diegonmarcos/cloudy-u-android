@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.boards.weather
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.background
@@ -218,6 +219,6 @@ class WeatherBoard2061Test : KitPageHarness() {
             v.draw(android.graphics.Canvas(drawn!!))
         }
         val dir = File("build/board-shots").apply { mkdirs() }
-        File(dir, "board-2061-weather.png").outputStream().use { drawn!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        Shots.save(drawn!!, File(dir, "board-2061-weather.png"))
     }
 }

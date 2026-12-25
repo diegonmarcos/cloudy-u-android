@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.testshots.Shots
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -12,14 +13,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudc3.pages.Analytics
@@ -50,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
  * #2047 evidence renders (written to app/build/c3-1983/c3-2047-*.png, which the ship uploads): the new nav as the app declares it
  * (the island, Projects down to Mail-Topo, Network > VPN > Topo, Obsv: Health | Logs | Analytics) and the Analytics page drawn by the real
  * AnalyticsBody over the repository's own declaration. The Analytics render uses a fixture report (the JVM has no mesh); every value it shows
- * says so in its route line. The asserts are the proof; the pictures are best effort.
+ * says so in its route line. #2445 a picture that did not happen fails the test.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w420dp-h1400dp-mdpi")
@@ -71,9 +69,9 @@ class Render2047Test {
 
     private val palette = KitPalette(Color(0xFF0B0F14), Color(0xFF1B2430), Color.White, Color(0xFFB0BEC5), Color(0xFF4FC3F7), Color(0xFF37474F), Color.Black)
 
-    private fun save(name: String) = runCatching {
-        val out = File(FleetFixtures.moduleDir(), "app/build/c3-1983").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, name)).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread { Shots.save(Shots.window(compose.activity.window.decorView), File(FleetFixtures.moduleDir(), "app/build/c3-1983/$name")) }
     }
 
     private val nav get() = Declarations.nav

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.launcher
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -132,7 +133,7 @@ class HomeOverflowMatrixTest(private val dpi: Int, private val fontScale: Float)
             Canvas(bmp).also { it.drawColor(android.graphics.Color.BLACK); root.draw(it) }
             // The camera, drawn where the A37 has it, so the PNG shows what it is clear of.
             Canvas(bmp).drawRect(CAMERA, android.graphics.Paint().apply { color = android.graphics.Color.RED; style = android.graphics.Paint.Style.STROKE })
-            File(OUT, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            Shots.save(bmp, File(OUT, "$name.png"))
         }
         File(OUT, "$name.tsv").writeText(buildString {
             append("screen\t$name\tscreenW=$screenW\tdensity=$d\tfontScale=${compose.activity.resources.configuration.fontScale}\tcutoutTopPx=${model.cutoutTopPx}\treservePx=${model.clockReservePx()}\n")
