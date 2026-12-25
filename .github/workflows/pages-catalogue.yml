@@ -1,0 +1,55 @@
+name: "Data -> GitHub Pages catalogue (Cloud Browser GH Pages)"
+
+# #2402 Regenerates ac_cloud-browser/data/pages-catalogue.json, the list of published GitHub Pages sites Cloud Browser reads at
+# runtime and bakes as its fallback. PUBLIC repositories only (no private token). Fails when a public Pages repository is missing
+# or a non-public repository would be named.
+
+on:
+  schedule:
+    - cron: "20 5 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/scripts/cloud-android-pages-catalogue.py"
+      - "1_cicd/src/cicd/pages-catalogue.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-catalogue
+  cancel-in-progress: false
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Self-test
+        run: python3 1_cicd/src/scripts/cloud-android-pages-catalogue.py --selftest
+
+      - name: Generate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 1_cicd/src/scripts/cloud-android-pages-catalogue.py . ac_cloud-browser/data/pages-catalogue.json
+
+      - name: Commit and push (the generated-files bot pattern)
+        run: |
+          set -euo pipefail
+          f=ac_cloud-browser/data/pages-catalogue.json
+          git add -- "$f"
+          if git diff --cached --quiet -- "$f"; then echo "no change"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" \
+            commit -q -m "ci(generated): GitHub Pages catalogue via run ${GITHUB_RUN_ID} [skip ci]"
+          for try in 1 2 3 4 5; do
+            git push origin HEAD:main && exit 0
+            sleep $((try * 5))
+            git fetch -q origin main
+            git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" merge -q --no-edit origin/main
+          done
+          echo "::error::could not push after 5 tries"; exit 1
