@@ -299,12 +299,12 @@ for field in ("UI_BOTTOM_NAV", "UI_SECTIONS_B64", "UI_DEFAULT_SECTION", "UI_STYL
 ui, vs = bj.get("ui") or {}, bj["search"]["verticals"]
 secs = {x.get("id"): x for x in ui.get("sections") or []}
 # #1472 the island is exactly the six tabs; chat and media stay declared as parked sections, off the island
-if ui.get("bottom_nav") != ["scrapers", "research", "cgc", "image", "video", "models3d"]:
-    bad.append("S10 ui.bottom_nav is not scrapers, research, cgc, image, video, models3d")
-if [x.get("id") for x in ui.get("sections") or []][:6] != ui.get("bottom_nav"):
+if ui.get("bottom_nav") != ["scrapers", "research", "cgc", "websearch", "image", "video", "models3d"]:
+    bad.append("S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d")
+if [x.get("id") for x in ui.get("sections") or []][:7] != ui.get("bottom_nav"):
     bad.append("S10 ui.sections do not start with the island's items, in order")
-if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Scrappers", "Research", "CGC Search", "Image", "Videos", "3D Models"]:
-    bad.append("S10 the island's labels are not Scrappers, Research, CGC Search, Image, Videos, 3D Models")
+if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Scrappers", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"]:
+    bad.append("S10 the island's labels are not Scrappers, Research, CGC Search, Search, Image, Videos, 3D Models")
 samples = bj.get("sample_pages", {}).get("pages") or {}
 for sid, ids in (("scrapers", ["sitefiles", "apify", "cloudflare", "selfhosted"]), ("models3d", ["models3d"])):
     if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or []] != ids:
@@ -364,6 +364,20 @@ if [z.get("id") for q in rpages if q.get("id") == "agenthub" for z in q.get("pag
     bad.append("S10 ui.sections[research] agenthub pages are not agents, runs, templates, settings")
 if ui.get("default_section") != "scrapers":
     bad.append("S10 ui.default_section is not scrapers, the first tab")
+
+# S17 (#2400) the Search tab: declared raised at the centre, its page and profile declared and baked, no host in any source
+ws = bj.get("web_search") or {}
+if [i for i, x in secs.items() if x.get("center_emphasis")] != ["websearch"]:
+    bad.append("S17 the websearch section is not the one with center_emphasis")
+if not str(ws.get("url", "")).startswith("https://") or ws.get("profile") != "search":
+    bad.append("S17 build.json::web_search does not declare an https url and the search profile")
+for field in ("WEB_SEARCH_URL", "WEB_SEARCH_PROFILE"):
+    if field not in gradle:
+        bad.append("S17 app/build.gradle does not bake %s" % field)
+host = str(ws.get("url", "")).split("//")[-1].split("/")[0]
+for p in kts:
+    if host and host in code(p):
+        bad.append("S17 %s spells the search host: it comes from build.json::web_search" % os.path.basename(p))
 
 # S14 (#1184, #1197) the code indexes: data, declared services, honest, no host in the sources
 acct = json.load(open(os.environ["ACCT_JSON"], encoding="utf-8"))["fleet_endpoints"]["services"]
@@ -602,7 +616,7 @@ mutate agents-page-dropped build.json 's.replace("\"id\": \"runs\",", "\"id\": \
 mutate cloud-pages-reordered build.json 's.replace("\"id\": \"apps\",\n            \"label\": \"Apps\"", "\"id\": \"appz\",\n            \"label\": \"Apps\"")' "S10 ui.sections[chat] pages after AI Chat"
 mutate agents-debug-op-dropped "$J/debugapi/SearchDebugApi.kt" 's.replace("\"runs\" -> runs(", "\"runz\" -> runs(")' "S7 /api/<group>/runs"
 mutate nav-not-baked app/build.gradle 's.replace("\"UI_SECTIONS_B64\"", "\"UI_SECTIONS\"")' "S10 app/build.gradle does not bake UI_SECTIONS_B64"
-mutate section-reordered build.json 's.replace("\"bottom_nav\": [\n      \"scrapers\",\n      \"research\",", "\"bottom_nav\": [\n      \"research\",\n      \"scrapers\",")' "S10 ui.bottom_nav is not scrapers, research, cgc, image, video, models3d"
+mutate section-reordered build.json 's.replace("\"bottom_nav\": [\n      \"scrapers\",\n      \"research\",", "\"bottom_nav\": [\n      \"research\",\n      \"scrapers\",")' "S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d"
 mutate parser-missing "$C/Listing.kt" 's.replace("\"tvmaze\" -> tvmaze(body, source)", "")' "S4 a source uses parser tvmaze"
 mutate dead-parser "$C/Listing.kt" 's.replace("\"tvmaze\" -> tvmaze(body, source)", "\"tvmaze\" -> tvmaze(body, source)\n        \"immo\" -> tvmaze(body, source)")' "S4 Parsers.parse has parser immo"
 mutate app-online "$J/ui/VerticalPages.kt" 's + "\nprivate val u = java.net.URL(\"https://example.org\")\n"' "S5 VerticalPages.kt uses the network"
@@ -657,6 +671,9 @@ mutate nsc-not-wired app/src/main/AndroidManifest.xml 's.replace("android:networ
 mutate host-spelled "$J/data/FleetCalls.kt" 's + "\nval h = \"http://cloud-cgc-pvt-mcp.mesh.diegonmarcos.com:3107\"\n"' "spells a fleet host"
 mutate nested-scroller "$J/ui/CgcPages.kt" 's + "\nval n = Modifier.verticalScroll(rememberScrollState())\n"' "S14 app/ui/CgcPages.kt nests a verticalScroll"
 mutate engines-page-dropped "$J/ui/SearchShell.kt" 's.replace("state.chatPage == \"engines\") EnginesPage(state)", "state.chatPage == \"engines\") Unit")' "S15 SearchShell does not open the Engines page"
+mutate search-host-spelled "$J/ui/WebSearchPage.kt" 's + "\nval h = \"https://search.diegonmarcos.com\"\n"' "S17 WebSearchPage.kt spells the search host"
+mutate search-emphasis-dropped build.json 's.replace("\"center_emphasis\": true", "\"center_emphasis\": false")' "S17 the websearch section is not the one with center_emphasis"
+mutate search-url-not-baked app/build.gradle 's.replace("\"WEB_SEARCH_URL\"", "\"WEB_URL\"")' "S17 app/build.gradle does not bake WEB_SEARCH_URL"
 mutate engine-without-query build.json 's.replace("https://kagi.com/search?q={q}", "https://kagi.com/search")' "S15 major engine kagi has no https url with {q}"
 mutate media-source-paid build.json 's.replace("\"query_required\": true,\n        \"url\": \"https://api.openverse.org", "\"query_required\": false,\n        \"url\": \"https://api.openverse.org")' "S15 media source openverse-images"
 

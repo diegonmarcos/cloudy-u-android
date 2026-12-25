@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
+// #2400 build.json::web_search.url travels with them: the Search tab's iframe shows the same declared page as the app's WebView.
 // build.json::ui (bottom_nav, sections, default_section) is what the Android shell bakes into
 // BuildConfig; the island and the tab strips here read the same three fields, copied (never forked)
 // into the compose resources at build time.
@@ -22,11 +23,13 @@ val genNav by tasks.registering {
     inputs.file(source)
     outputs.file(navJson)
     doLast {
-        val ui = (JsonSlurper().parse(source) as Map<*, *>)["ui"] as Map<*, *>
+        val decl = JsonSlurper().parse(source) as Map<*, *>
+        val ui = decl["ui"] as Map<*, *>
         val out = linkedMapOf(
             "sections" to ui["sections"],
             "bottom_nav" to ui["bottom_nav"],
             "default_section" to ui["default_section"],
+            "web_search_url" to (decl["web_search"] as Map<*, *>)["url"],
         )
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }

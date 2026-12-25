@@ -1,0 +1,225 @@
+{
+ "_doc": "#2400 ui.bottom_nav and ui.sections of build.json as they were before the Search tab: WebSearchTest holds every one of them to still be declared, unchanged (parity).",
+ "bottom_nav": [
+  "scrapers",
+  "research",
+  "cgc",
+  "image",
+  "video",
+  "models3d"
+ ],
+ "sections": [
+  {
+   "id": "scrapers",
+   "label": "Scrappers",
+   "icon": "dns",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "sitefiles",
+     "label": "Site Files",
+     "icon": "storage"
+    },
+    {
+     "id": "apify",
+     "label": "Apify",
+     "icon": "hub"
+    },
+    {
+     "id": "cloudflare",
+     "label": "Cloudflare",
+     "icon": "public"
+    },
+    {
+     "id": "selfhosted",
+     "label": "SelfHosted",
+     "icon": "dns"
+    }
+   ]
+  },
+  {
+   "id": "research",
+   "label": "Research",
+   "icon": "reports",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "reports",
+     "label": "Reports",
+     "icon": "assessment"
+    },
+    {
+     "id": "models",
+     "label": "Models",
+     "icon": "memory"
+    },
+    {
+     "id": "agenthub",
+     "label": "Agents",
+     "icon": "smart_toy",
+     "pages": [
+      {
+       "id": "agents",
+       "label": "Agents",
+       "icon": "smart_toy"
+      },
+      {
+       "id": "runs",
+       "label": "Runs",
+       "icon": "schedule"
+      },
+      {
+       "id": "templates",
+       "label": "Templates",
+       "icon": "description"
+      },
+      {
+       "id": "settings",
+       "label": "Settings",
+       "icon": "settings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cgc",
+   "label": "CGC Search",
+   "icon": "code",
+   "background": "theme",
+   "nav_mode": "horizontal_two_rows",
+   "groups": [
+    {
+     "id": "cloud_cgc",
+     "label": "Cloud CGC",
+     "icon": "code",
+     "pages": [
+      "cloud_semantic",
+      "cloud_graph"
+     ]
+    },
+    {
+     "id": "me_cgc",
+     "label": "Me CGC",
+     "icon": "lock",
+     "pages": [
+      "me_semantic",
+      "me_graph"
+     ]
+    }
+   ],
+   "pages": [
+    {
+     "id": "cloud_semantic",
+     "label": "Semantic",
+     "icon": "auto_awesome"
+    },
+    {
+     "id": "cloud_graph",
+     "label": "Graph RAG",
+     "icon": "hub"
+    },
+    {
+     "id": "me_semantic",
+     "label": "Semantic",
+     "icon": "auto_awesome"
+    },
+    {
+     "id": "me_graph",
+     "label": "Graph RAG",
+     "icon": "hub"
+    }
+   ]
+  },
+  {
+   "id": "image",
+   "label": "Image",
+   "icon": "palette",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "image",
+     "label": "Image",
+     "icon": "palette"
+    }
+   ]
+  },
+  {
+   "id": "video",
+   "label": "Videos",
+   "icon": "video",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "video",
+     "label": "Videos",
+     "icon": "video"
+    }
+   ]
+  },
+  {
+   "id": "models3d",
+   "label": "3D Models",
+   "icon": "inventory_2",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "models3d",
+     "label": "3D Models",
+     "icon": "inventory_2"
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "label": "Search",
+   "icon": "assistant",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "search",
+     "label": "AI Chat",
+     "icon": "assistant"
+    },
+    {
+     "id": "engines",
+     "label": "Engines",
+     "icon": "language"
+    },
+    {
+     "id": "apps",
+     "label": "Apps",
+     "icon": "apps"
+    },
+    {
+     "id": "messages",
+     "label": "Messages",
+     "icon": "forum"
+    },
+    {
+     "id": "code",
+     "label": "Code",
+     "icon": "code"
+    }
+   ]
+  },
+  {
+   "id": "media",
+   "label": "Media",
+   "icon": "video",
+   "background": "theme",
+   "pages": [
+    {
+     "id": "movies",
+     "label": "Movies",
+     "icon": "play_circle"
+    },
+    {
+     "id": "books",
+     "label": "Books",
+     "icon": "menu_book"
+    }
+   ]
+  }
+ ]
+}

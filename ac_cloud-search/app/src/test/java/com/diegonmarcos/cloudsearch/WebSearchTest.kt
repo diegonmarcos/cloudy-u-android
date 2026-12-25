@@ -1,0 +1,129 @@
+package com.diegonmarcos.cloudsearch
+
+import android.content.ComponentName
+import android.net.Uri
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import com.diegonmarcos.cloudlib.web.CloudWeb
+import com.diegonmarcos.cloudsearch.ui.NAV
+import com.diegonmarcos.cloudsearch.ui.WEB_SEARCH
+import com.diegonmarcos.cloudsearch.ui.WebSearchDecl
+import com.diegonmarcos.cloudsearch.ui.WebSearchModel
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** #2400 the Search tab: its place on the island, its declared host, where links go, the offline fallback, and nothing lost. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class WebSearchTest {
+    private val declared = JSONObject(File("../build.json").readText())
+
+    private fun activity(): ComponentActivity {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        return Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    }
+
+    private fun request(target: String, mainFrame: Boolean = true) = object : WebResourceRequest {
+        override fun getUrl(): Uri = Uri.parse(target)
+        override fun isForMainFrame() = mainFrame
+        override fun isRedirect() = false
+        override fun hasGesture() = true
+        override fun getMethod() = "GET"
+        override fun getRequestHeaders() = emptyMap<String, String>()
+    }
+
+    @Test fun theSearchTabIsTheRaisedCentreOfTheIsland() {
+        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV.bottomNav)
+        assertEquals(WEB_SEARCH, NAV.bottomNav[NAV.bottomNav.size / 2])
+        assertEquals("Search", NAV.section(WEB_SEARCH)!!.label)
+        assertEquals(listOf(WEB_SEARCH), NAV.sections.filter { it.centerEmphasis }.map { it.id })
+        assertEquals(emptyList<String>(), NAV.problems())
+        assertEquals("scrapers", NAV.default()!!.id)
+    }
+
+    @Test fun thePageAndHostComeFromTheDeclaration() {
+        val web = declared.getJSONObject("web_search")
+        assertEquals(web.getString("url"), WebSearchDecl.url)
+        assertEquals(web.getString("profile"), WebSearchDecl.profile)
+        assertEquals(Uri.parse(web.getString("url")).host, WebSearchDecl.host)
+        val w = WebSearchModel().view(activity(), null)
+        assertEquals(web.getString("url"), shadowOf(w).lastLoadedUrl)
+        assertTrue(w.settings.javaScriptEnabled)
+        assertTrue(w.settings.domStorageEnabled)
+    }
+
+    @Test fun theSameWebViewIsKeptForTheNextVisit() {
+        val model = WebSearchModel()
+        val ctx = activity()
+        val first = model.view(ctx, null)
+        assertTrue(first === model.view(ctx, null))
+        model.destroy()
+        assertNull(model.web)
+    }
+
+    @Test fun linksLeavingTheSearchHostGoToCloudBrowser() {
+        val ctx = activity()
+        val model = WebSearchModel()
+        val w = model.view(ctx, null)
+        val client = model.client()
+        assertFalse(client.shouldOverrideUrlLoading(w, request(WebSearchDecl.url + "/?q=cat")))
+        assertFalse(client.shouldOverrideUrlLoading(w, request("https://example.org/frame", mainFrame = false)))
+        assertTrue(client.shouldOverrideUrlLoading(w, request("https://example.org/result")))
+        val sent = shadowOf(ctx.application).nextStartedActivity
+        assertEquals("https://example.org/result", sent.dataString)
+        assertEquals(CloudWeb.CLOUD_BROWSER_PACKAGE, sent.`package`)
+        // a sub-domain is another host; a non-web scheme is never loaded in the tab
+        assertTrue(WebSearchDecl.leaves("https://a." + WebSearchDecl.host + "/"))
+        assertTrue(client.shouldOverrideUrlLoading(w, request("intent://scan/#Intent;end")))
+    }
+
+    @Test fun aNetworkFailureRetriesThenServesTheCacheThenShowsTheErrorPage() {
+        val model = WebSearchModel()
+        val w = model.view(activity(), null)
+        val url = WebSearchDecl.url
+        repeat(3) { model.failed(w, url, WebViewClient.ERROR_HOST_LOOKUP, "lookup"); assertFalse(model.offline) }
+        model.failed(w, url, WebViewClient.ERROR_HOST_LOOKUP, "lookup")
+        assertTrue(model.offline)
+        assertEquals(WebSettings.LOAD_CACHE_ELSE_NETWORK, w.settings.cacheMode)
+        model.failed(w, url, WebViewClient.ERROR_HOST_LOOKUP, "lookup")
+        assertEquals(WebSettings.LOAD_DEFAULT, w.settings.cacheMode)
+        assertTrue(shadowOf(w).lastLoadedDataWithBaseURL.data.contains("Could not load " + WebSearchDecl.host))
+        model.reload()
+        assertEquals(url, shadowOf(w).lastLoadedUrl)
+    }
+
+    @Test fun everySectionAndPageDeclaredBeforeIsStillThere() {
+        val before = JSONObject(javaClass.getResource("/ui-before-2400.json")!!.readText())
+        val ui = declared.getJSONObject("ui")
+        fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+        fun sections(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
+        assertEquals("the old island, in its order", strings(before.getJSONArray("bottom_nav")), strings(ui.getJSONArray("bottom_nav")) - WEB_SEARCH)
+        val now = sections(ui.getJSONArray("sections")).filter { it.getString("id") != WEB_SEARCH }
+        val old = sections(before.getJSONArray("sections"))
+        assertEquals(old.map { it.getString("id") }, now.map { it.getString("id") })
+        old.zip(now).forEach { (a, b) -> assertEquals(a.getString("id"), canonical(a), canonical(b)) }
+    }
+
+    /** A JSON value with its keys sorted, so two declarations compare by content. */
+    private fun canonical(v: Any?): String = when (v) {
+        is JSONObject -> v.keys().asSequence().sorted().joinToString(",", "{", "}") { "$it:${canonical(v.get(it))}" }
+        is JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { canonical(v.get(it)) }
+        else -> v.toString()
+    }
+}

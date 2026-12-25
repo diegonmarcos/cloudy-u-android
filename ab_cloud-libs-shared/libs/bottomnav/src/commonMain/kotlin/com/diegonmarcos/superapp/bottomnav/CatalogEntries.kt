@@ -20,4 +20,4 @@ public fun navEntry(id: String, label: String, icon: String): BottomNavEntry =
  */
 @Composable
 public fun NavDecl.islandEntries(): List<BottomNavEntry> =
-    bottomSections().map { navEntry(it.id, it.label, it.icon) }
+    bottomSections().map { s -> navEntry(s.id, s.label, s.icon).let { if (s.centerEmphasis) it.copy(emphasized = true) else it } }

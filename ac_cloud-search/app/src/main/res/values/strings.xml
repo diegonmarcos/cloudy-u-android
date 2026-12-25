@@ -184,4 +184,10 @@
     <string name="cgc_related_none">No relations recorded for this node.</string>
     <string name="cgc_line">%1$s:%2$d</string>
     <string name="cgc_account_hint">Sign in to Cloud Account first; the private index is reached over the mesh only.</string>
+    <string name="web_back">Back</string>
+    <string name="web_reload">Reload</string>
+    <string name="web_open">Open in Cloud Browser</string>
+    <string name="web_no_browser">Cloud Browser is not installed</string>
+    <string name="web_live">live</string>
+    <string name="web_offline">offline</string>
 </resources>

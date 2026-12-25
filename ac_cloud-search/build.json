@@ -109,6 +109,7 @@
         "libs:core",
         "libs:decisions-link",
         "libs:bottomnav",
+        "libs:webengine",
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
@@ -159,6 +160,8 @@
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",
       "type": "library"
     },
+    "libs:webengine": {"_doc": "#2400 the fleet's embedded-browser host (named profiles, service workers, offline fallback, error pages, the Cloud Browser hand-off): the Search tab.", "dir": "../ab_cloud-libs-shared/libs/webengine", "type": "library", "depends_on": ["libs:web-core"]},
+    "libs:web-core": {"dir": "../ab_cloud-libs-shared/libs/web-core", "type": "library"},
     "libs:ui-icons": {
       "dir": "../ab_cloud-libs-shared/libs/ui-icons",
       "type": "library",
@@ -3052,6 +3055,11 @@
       }
     ]
   },
+  "web_search": {
+    "_doc": "#2400 the Search tab (ui.sections websearch): the page it shows in an embedded WebView (libs:webengine) and that view's own WebView profile. The host is the fleet's public GitHub Pages search front end, declared in cloudy-u-containers _shared/fleet-addressing.json public.html_hosts (#2371). app/build.gradle bakes both and the wasm page reads the same url; no source file spells the host (test-search-shell.sh S17).",
+    "url": "https://search.diegonmarcos.com",
+    "profile": "search"
+  },
   "ui": {
     "_doc": "The shell: build.json::search drives every list; ui holds only the chrome's own settings.",
     "debug_api": {
@@ -3059,11 +3067,12 @@
     },
     "_doc_debug_api": "Routes on the fleet debug API (libs:devtools AppDebugServer), for checks with the screen locked: /api/search/verticals (every vertical, subpage, source with its kind/enabled/why), /api/search/query?v=&q=&city= (the real query through the same engine and cache the screens use: listings + per-source status), #913: /api/search/agents (the agents, their last run, the budget), /api/search/runs (the run log with its audit lines), /api/search/reports and /api/search/report?id= (what agents published), /api/search/cloud?kind=apps|messages&q= (the Cloud Search section).",
     "dark_default": true,
-    "_doc_nav": "#1472 THE nav declaration (libs:bottomnav NavDecl): ui.bottom_nav is the island, exactly Scrappers, Research, CGC Search, Image, Videos, 3D Models, in that order; ui.default_section where the app opens. ui.sections[] lists the six tabs first, then the PARKED sections (chat = AI Chat, Engines, Apps, Messages, Code, reached from the top bar's AI button and from a query handed in from outside; media = movies, books), which keep their declared pages and data but are not on the island. News, Shopping and Brokers are gone from this app (#1472: no section, page, menu, route or deep link; their verticals stay declared only for Cloud KG Store's Web pages, ui.not_shown); test-search-shell.sh S16 keeps them out. Scrappers (id scrapers: Site Files, Apify, Cloudflare, SelfHosted) and 3D Models are SAMPLE pages: their rows are build.json::sample_pages (page id = ui page id), dense rows of title, meta and badge, replaced by real data when the scrapers and the 3D index exist. Research: Reports, Models (the model catalogue) and Agents (Agents, Runs, Templates, Settings one strip lower). CGC Search (id cgc): horizontal_two_rows, one row per index, Cloud CGC then Me CGC, each with Semantic and Graph RAG (search.cgc.indexes[].semantic_page / graph_page name the page ids). Image and Videos (ids image, video): one section each, whose page is the search vertical of the same id. Every vertical not in ui.not_shown sits in exactly one section; test-search-shell.sh S10 holds the declaration, search.verticals and search.subpages together.",
+    "_doc_nav": "#1472 THE nav declaration (libs:bottomnav NavDecl): ui.bottom_nav is the island, exactly Scrappers, Research, CGC Search, Search, Image, Videos, 3D Models, in that order (#2400: Search is the centre item, id websearch, drawn raised by its center_emphasis; its page is web_search.url live in an embedded browser); ui.default_section where the app opens. ui.sections[] lists the seven tabs first, then the PARKED sections (chat = AI Chat, Engines, Apps, Messages, Code, reached from the top bar's AI button and from a query handed in from outside; media = movies, books), which keep their declared pages and data but are not on the island. News, Shopping and Brokers are gone from this app (#1472: no section, page, menu, route or deep link; their verticals stay declared only for Cloud KG Store's Web pages, ui.not_shown); test-search-shell.sh S16 keeps them out. Scrappers (id scrapers: Site Files, Apify, Cloudflare, SelfHosted) and 3D Models are SAMPLE pages: their rows are build.json::sample_pages (page id = ui page id), dense rows of title, meta and badge, replaced by real data when the scrapers and the 3D index exist. Research: Reports, Models (the model catalogue) and Agents (Agents, Runs, Templates, Settings one strip lower). CGC Search (id cgc): horizontal_two_rows, one row per index, Cloud CGC then Me CGC, each with Semantic and Graph RAG (search.cgc.indexes[].semantic_page / graph_page name the page ids). Image and Videos (ids image, video): one section each, whose page is the search vertical of the same id. Every vertical not in ui.not_shown sits in exactly one section; test-search-shell.sh S10 holds the declaration, search.verticals and search.subpages together.",
     "bottom_nav": [
       "scrapers",
       "research",
       "cgc",
+      "websearch",
       "image",
       "video",
       "models3d"
@@ -3190,6 +3199,13 @@
             "icon": "hub"
           }
         ]
+      },
+      {
+        "id": "websearch",
+        "label": "Search",
+        "icon": "search",
+        "background": "theme",
+        "center_emphasis": true
       },
       {
         "id": "image",

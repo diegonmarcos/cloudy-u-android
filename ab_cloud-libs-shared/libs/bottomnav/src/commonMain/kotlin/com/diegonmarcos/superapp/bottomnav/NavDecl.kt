@@ -7,8 +7,12 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * THE navigation declaration of the fleet (#868): `build.json::ui` as an app reads it at runtime.
  *
  *   ui.bottom_nav      [<section id>, ...]   [MIN_BOTTOM]..[MAX_BOTTOM] ids, in display order. The island.
- *   ui.sections        [{id,label,icon,background?,pages:[{id,label,icon,action?,background?,pages?:[...]}]}]
+ *   ui.sections        [{id,label,icon,background?,center_emphasis?,pages:[{id,label,icon,action?,background?,pages?:[...]}]}]
  *   ui.default_section <section id>          one of ui.bottom_nav
+ *                                            #2400 a section's `center_emphasis: true` draws its bar item RAISED (a gradient
+ *                                            bubble, libs:ui-nav-bars NavBarBottom); only the centre item of an odd bar may declare it
+ *                                            #2400 a section's `center_emphasis: true` draws its bar item RAISED (a gradient
+ *                                            bubble, libs:ui-nav-bars NavBarBottom); only the centre item of an odd bar may declare it
  *   ui.style           "fleet" (default) | "search-html"   see [NavStyle]; only the apps nav-shape.json::variants
  *                                            names may declare anything but the default (rule N8)
  *   ui.bottom_nav_paging {icons_per_page:N} | {pages:[[ids],...]}   #2043 the bar in pages of icons, a swipe turns the
@@ -153,6 +157,8 @@ public data class NavSection(
     val rows: SecondRowMode = SecondRowMode.OneRow,
     /** `groups`: the page groups of [SecondRowMode.ManyRows]; they only reference [pages], which stays the one flat list. */
     val groups: List<NavGroup> = emptyList(),
+    /** #2400 `center_emphasis`: this section's bar item is drawn raised. Valid only on the centre item of an odd bar. */
+    val centerEmphasis: Boolean = false,
 ) {
     /**
      * The rows of the many-rows second row: the declared [groups]; pages no group names (the guard rejects that) go in a
@@ -247,6 +253,9 @@ public class NavDecl(
         bottomNav.filter { it !in index }.forEach { add("ui.bottom_nav id '$it' is not a ui.sections id") }
         if (defaultSection.isNotBlank() && defaultSection !in bottomNav) add("ui.default_section '$defaultSection' is not one of ui.bottom_nav")
         addAll(pagingProblems())
+        sections.filter { it.centerEmphasis }.forEach {
+            if (bottomNav.size % 2 == 0 || bottomNav.getOrNull(bottomNav.size / 2) != it.id) add("ui.sections '${it.id}' declares center_emphasis but is not the centre of an odd ui.bottom_nav")
+        }
     }
 
     /** Every section and page, at any depth, whose declaration carries no icon (#1157; empty = valid). */
@@ -332,7 +341,7 @@ public class NavDecl(
             }.orEmpty()
             val mode = SecondRowMode.of(o.text("nav_mode")) ?: SecondRowMode.OneRow
             return NavSection(id, o.text("label", id), o.text("icon"), if (mode == SecondRowMode.OneRow) groupedStrip(flat, groups) else flat,
-                PageBackground.of(o.text("background")) ?: PageBackground.Dark, mode, groups)
+                PageBackground.of(o.text("background")) ?: PageBackground.Dark, mode, groups, o["center_emphasis"] == true)
         }
 
         /**
@@ -372,7 +381,7 @@ private fun flatten(pages: List<NavPage>): List<NavPage> = pages.flatMap { listO
 @androidx.compose.runtime.Composable
 public fun NavDecl.islandEntries(
     icon: @androidx.compose.runtime.Composable (String) -> androidx.compose.ui.graphics.painter.Painter,
-): List<BottomNavEntry> = bottomSections().map { BottomNavEntry(it.id, it.label, icon(it.icon)) }
+): List<BottomNavEntry> = bottomSections().map { BottomNavEntry(it.id, it.label, icon(it.icon), emphasized = it.centerEmphasis) }
 
 /** One item as a View-based host declares it: a stable id, its label, and a drawable resource id. */
 public data class BottomNavViewItem(val id: String, val label: String, val icon: Int)

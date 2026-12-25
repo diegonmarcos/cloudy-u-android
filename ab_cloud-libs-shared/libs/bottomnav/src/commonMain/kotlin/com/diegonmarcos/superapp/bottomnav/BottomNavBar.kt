@@ -129,6 +129,8 @@ public data class BottomNavEntry(
     val icon: Painter,
     /** False = a brand icon (#1160, libs:ui-icons UiIcon.tinted): drawn in its own colours, not the bar's ink. */
     val tinted: Boolean = true,
+    /** #2400 true = the declared centre-emphasis item: libs:ui-nav-bars NavBarBottom draws it raised. */
+    val emphasized: Boolean = false,
 )
 
 /**

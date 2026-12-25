@@ -4,6 +4,9 @@
      into the Glass palette; no Kotlin file names a colour. dark_default (build.json::ui) = .dark. -->
 <resources>
     <!-- .dark -->
+    <!-- #2400 the Search tab's address strip badge: live, or showing an offline copy / an error. -->
+    <color name="web_live">#FF51CF66</color>
+    <color name="web_offline">#FFFFA94D</color>
     <color name="dark_glass_bg">#99141419</color>
     <color name="dark_glass_border">#1AFFFFFF</color>
     <color name="dark_accent">#FF0A84FF</color>

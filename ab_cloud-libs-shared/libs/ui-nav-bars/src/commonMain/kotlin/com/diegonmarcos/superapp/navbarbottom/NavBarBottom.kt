@@ -107,6 +107,9 @@ import com.diegonmarcos.superapp.bottomnav.chromeScroll
 import com.diegonmarcos.superapp.bottomnav.navHiddenByIme
 import com.diegonmarcos.superapp.bottomnav.rememberBottomNavCollapse
 import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.superapp.themebg.ThemeBackground
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.requiredSize
 import com.diegonmarcos.superapp.uinavbars.R
 
 /**
@@ -129,6 +132,14 @@ public object BottomSpec {
     public val INNER_PAD: Dp = SearchHtmlTokens.innerPad
     public val LIFT: Dp = 6.dp
     public val LABEL_BOTTOM: Dp = 4.dp
+    /** #2400 the raised centre item (nav decl `center_emphasis`): how far its bubble stands above the bar, its size, ring, glyph and gradient. */
+    public val EMPHASIS_RAISE: Dp = 22.dp
+    public val EMPHASIS_BUBBLE: Dp = 56.dp
+    public val EMPHASIS_BUBBLE_COLLAPSED: Dp = 44.dp
+    public val EMPHASIS_RING: Dp = 3.dp
+    public val EMPHASIS_ICON: Dp = 28.dp
+    public val EMPHASIS_FROM: Color = Color(0xFF339AF0)
+    public val EMPHASIS_TO: Color = Color(0xFF845EF7)
     /** #1698 the smallest a label may shrink to so that it fits its cell whole (never an ellipsis: "Mediab…" was unreadable). */
     public val LABEL_MIN: TextUnit = 9.sp
     /** Average glyph advance of the Medium label face, in ems (a deliberately generous estimate so a fitted label is whole). */
@@ -188,6 +199,8 @@ public object BottomTags {
     public fun label(id: String): String = BottomNavTags.label(id)
     /** #2043 the page dots of a paged bar (absent on a one-page bar). */
     public const val PAGER: String = "bottomnav_pager"
+    /** #2400 the raised bubble of the emphasised item (absent on a bar without one). */
+    public fun bubble(id: String): String = "bottomnav_bubble_$id"
     /** #2043 page [index]'s row of a paged bar. */
     public fun page(index: Int): String = "bottomnav_page_$index"
     /** #2043 page [index]'s dot. */
@@ -274,13 +287,16 @@ public fun NavBarBottom(
     // Clean mode (NavUiMode): compact and icons only, a smaller bar, so the reading area gets the room (sizes: NavTokens.clean*).
     val clean = !NavUiDecl.plan(currentNavUi().mode).bottomLabels
     val tokens = LocalNavTokens.current ?: NavTokens()
+    // #2400 a one-row bar with an emphasised item keeps room above itself for the bubble; every other bar measures as before.
+    val raised = !clean && entries.any { it.emphasized } && NavBarPages.group(entries.map { it.id }, pages) == null
     ChromeBarVisibility(hidden = hidden) {
     Box(
         // the bar exposes its tags as resource ids wherever it is hosted (the runtime nav walk, cloud-android-nav-walk.py, reads them)
         modifier.platformTestTagsAsResourceId().fillMaxWidth()
             .onGloballyPositioned { profile?.barTop = it.positionInWindow().y }
             .windowInsetsPadding(bottomNavInsets().only(WindowInsetsSides.Bottom))
-            .padding(bottom = if (clean) tokens.cleanBottomMargin else BottomSpec.BOTTOM_MARGIN, start = BottomSpec.SIDE_GUTTER, end = BottomSpec.SIDE_GUTTER),
+            .padding(bottom = if (clean) tokens.cleanBottomMargin else BottomSpec.BOTTOM_MARGIN, start = BottomSpec.SIDE_GUTTER, end = BottomSpec.SIDE_GUTTER)
+            .padding(top = if (raised) BottomSpec.EMPHASIS_RAISE else 0.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         val shape = RoundedCornerShape(BottomSpec.RADIUS)
@@ -300,7 +316,9 @@ public fun NavBarBottom(
             val cellHeight = if (clean) tokens.cleanCellHeight else if (collapsed) BottomSpec.COLLAPSED_CELL else BottomSpec.CELL
             Row(
                 Modifier.fillMaxWidth().height(barHeight).testTag(BottomTags.BAR)
-                    .clip(shape).background(BottomSpec.fill(dark)).border(1.dp, BottomSpec.border(dark), shape)
+                    // #2400 a raised bar paints its pill without clipping, so the bubble may stand above it
+                    .then(if (raised) Modifier.background(BottomSpec.fill(dark), shape) else Modifier.clip(shape).background(BottomSpec.fill(dark)))
+                    .border(1.dp, BottomSpec.border(dark), shape)
                     .padding(horizontal = BottomSpec.INNER_PAD)
                     .selectableGroup()
                     .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = entries.size) },
@@ -342,7 +360,18 @@ private fun BarCell(
             .semantics { collectionItemInfo = CollectionItemInfo(0, 1, index, 1); if (clean) contentDescription = e.label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.offset(y = lift)) {
+        if (e.emphasized && !clean) {
+            // #2400 the raised bubble: gradient disc ringed in the page colour, its top EMPHASIS_RAISE above the bar
+            val bubble = if (collapsed) BottomSpec.EMPHASIS_BUBBLE_COLLAPSED else BottomSpec.EMPHASIS_BUBBLE
+            Box(
+                Modifier.align(Alignment.TopCenter).offset(y = -BottomSpec.EMPHASIS_RAISE).requiredSize(bubble).testTag(BottomTags.bubble(e.id))
+                    .clip(CircleShape).background(Brush.linearGradient(listOf(BottomSpec.EMPHASIS_FROM, BottomSpec.EMPHASIS_TO)))
+                    .border(BottomSpec.EMPHASIS_RING, ThemeBackground.colors(dark).island, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(e.icon, contentDescription = null, tint = if (e.tinted) Color.White else Color.Unspecified, modifier = Modifier.size(BottomSpec.EMPHASIS_ICON).testTag(BottomTags.icon(e.id)))
+            }
+        } else Box(Modifier.offset(y = lift)) {
             Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(if (clean) tokens.cleanIconSize else BottomSpec.ICON).testTag(BottomTags.icon(e.id)))
         }
         // The label fades with the state and leaves the tree once faded out (a hidden label is not a node).

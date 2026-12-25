@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         scope.cancel()
+        state.webSearch.destroy()
         super.onDestroy()
     }
 }

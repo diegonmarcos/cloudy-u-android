@@ -302,7 +302,7 @@ class SearchShellTest {
         for (tag in listOf(Tags.ISLAND, Tags.PROFILE, Tags.CONFIGS)) compose.onNodeWithTag(tag).assertExists()
         compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.TopBarTags.MENU).assertDoesNotExist()
         val ids = com.diegonmarcos.cloudsearch.ui.NAV.bottomNav
-        assertEquals(listOf("scrapers", "research", "cgc", "image", "video", "models3d"), ids)
+        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), ids)
         compose.onNodeWithTag(com.diegonmarcos.superapp.navbarbottom.BottomTags.BAR).assertExists()
         for (id in ids) compose.onNodeWithTag(Tags.nav(id)).assertExists()
         for (id in listOf("news", "shopping", "brokers")) compose.onNodeWithTag(Tags.nav(id)).assertDoesNotExist()
@@ -457,10 +457,27 @@ class SearchShellTest {
     }
 
     // ── #913 the island, Agents and Reports; #1472 Scrappers, Research, CGC Search, Image, Videos, 3D Models ──────
-    @Test fun theIslandHoldsTheSixTabsAndEachOpens() {
+    /** #2400 the Search tab draws its own bar over the page; its Back returns to the tab it came from and the WebView is kept. */
+    @Test fun theSearchTabShowsTheLivePageAndKeepsItAcrossTabs() {
         launch()
-        assertEquals(listOf("scrapers", "research", "cgc", "image", "video", "models3d"), NAV_IDS)
-        assertEquals(listOf("Scrappers", "Research", "CGC Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
+        compose.goTo(state, "research")
+        compose.goTo(state, "websearch")
+        waitFor(com.diegonmarcos.cloudsearch.ui.WebSearchTags.PAGE)
+        for (tag in listOf(com.diegonmarcos.cloudsearch.ui.WebSearchTags.BACK, com.diegonmarcos.cloudsearch.ui.WebSearchTags.RELOAD, com.diegonmarcos.cloudsearch.ui.WebSearchTags.OPEN, com.diegonmarcos.cloudsearch.ui.WebSearchTags.BADGE)) compose.onNodeWithTag(tag).assertExists()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.navbarbottom.BottomTags.bubble("websearch"), useUnmergedTree = true).assertExists()
+        val web = state.webSearch.web
+        compose.goTo(state, "scrapers")
+        compose.goTo(state, "websearch")
+        waitFor(com.diegonmarcos.cloudsearch.ui.WebSearchTags.PAGE)
+        compose.runOnIdle { org.junit.Assert.assertSame(web, state.webSearch.web) }
+        click(com.diegonmarcos.cloudsearch.ui.WebSearchTags.BACK)
+        compose.runOnIdle { assertEquals("scrapers", state.section) }
+    }
+
+    @Test fun theIslandHoldsTheSevenTabsAndEachOpens() {
+        launch()
+        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV_IDS)
+        assertEquals(listOf("Scrappers", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
         for (id in NAV_IDS) {
             compose.goTo(state, id)
             compose.waitForIdle()

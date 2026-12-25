@@ -70,6 +70,10 @@ def uiSectionsB64    = b64(buildJson.ui?.sections ?: [])
 def uiDefaultSection = (buildJson.ui?.default_section ?: '').toString()
 // The one declared exception to the fleet island (nav-shape.json::variants): the owner's HTML mockup bar.
 def uiStyle          = (buildJson.ui?.style ?: '').toString()
+// #2400 the Search tab's page and WebView profile: build.json::web_search, the one declaration (no host is spelled in the sources).
+def webSearchUrl = (buildJson.web_search?.url ?: '').toString()
+def webSearchProfile = (buildJson.web_search?.profile ?: '').toString()
+if (!webSearchUrl.startsWith('https://') || !webSearchProfile) throw new GradleException("build.json::web_search needs an https url and a profile — the Search tab would show nothing")
 def debugGroup = (buildJson.ui?.debug_api?.group ?: '').toString()
 if (!debugGroup) throw new GradleException("build.json::ui.debug_api.group missing — /api/<group>/* would register under no name")
 def darkDefault = (buildJson.ui?.dark_default ?: false) as boolean
@@ -144,6 +148,8 @@ android {
         buildConfigField "String",  "SEARCH_CONFIG_B64", "\"${searchConfigB64}\""
         buildConfigField "String",  "AGENTS_B64",        "\"${agentsB64}\""
         buildConfigField "String",  "SAMPLE_PAGES_B64",    "\"${samplePagesB64}\""
+        buildConfigField "String",  "WEB_SEARCH_URL",     "\"${webSearchUrl}\""
+        buildConfigField "String",  "WEB_SEARCH_PROFILE", "\"${webSearchProfile}\""
         buildConfigField "String",  "DEBUG_API_GROUP",   "\"${debugGroup}\""
         buildConfigField "boolean", "DARK_DEFAULT",      "${darkDefault}"
         buildConfigField "String",  "BROWSER_PACKAGE",   "\"${browserPackage}\""
@@ -216,6 +222,8 @@ dependencies {
     // are the fleet's: libs:bottomnav (BottomNavIsland, PageTabs), declared by build.json::ui.
     implementation project(':libs:bottomnav')
     implementation project(':libs:ui-nav-bars')
+    // #2400 the Search tab's embedded browser (libs:webengine over libs:web-core).
+    implementation project(':libs:webengine')
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.
     implementation project(':libs:fleetconfigs-agents')
     implementation project(':libs:fleetconfigs-logcat')

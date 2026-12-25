@@ -83,6 +83,33 @@ class NavBarBottomTest {
         assertEquals((328.dp - BottomSpec.INNER_PAD * 2) / 8, eight)
     }
 
+    @Test fun `the emphasised centre item is raised above the bar, and no other bar changes`() {
+        var picked: String? = null
+        var emphasis by mutableStateOf(false)
+        compose.setContent {
+            val entries = listOf(
+                BottomNavEntry("home", "Home", rememberVectorPainter(Icons.Filled.Home)),
+                BottomNavEntry("mail", "Mail", rememberVectorPainter(Icons.Filled.Mail), emphasized = emphasis),
+                BottomNavEntry("set", "Settings", rememberVectorPainter(Icons.Filled.Settings)),
+            )
+            NavBarBottom(entries, "home", { picked = it.id }, dark = true)
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag(BottomTags.bubble("mail"), useUnmergedTree = true).assertDoesNotExist()
+        val flat = bounds(BottomTags.BAR)
+        compose.runOnIdle { emphasis = true }
+        compose.waitForIdle()
+        val bar = bounds(BottomTags.BAR)
+        val bubble = bounds(BottomTags.bubble("mail"))
+        assertEquals("the bar itself keeps its height", flat.height, bar.height, 0.5f)
+        assertTrue("the bubble stands above the bar: $bubble vs $bar", bubble.top < bar.top - 10f)
+        assertEquals(BottomSpec.EMPHASIS_BUBBLE.value, bubble.height, 0.5f)
+        assertEquals("the bubble is centred on the bar", bar.center.x, bubble.center.x, 1f)
+        compose.onNodeWithTag(BottomTags.bubble("home"), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(BottomTags.item("mail")).performClick()
+        compose.runOnIdle { assertEquals("mail", picked) }
+    }
+
     @Test fun `the bar is as declared and every cell is a tab`() {
         var picked: String? = null
         compose.setContent {

@@ -91,6 +91,9 @@ class SearchState(val services: Services) {
     val chatVertical: String = cfg.verticals.first { v -> v.subpages.any { cfg.subpage(it)?.kind == "assistant" } }.id
     /** #1197 the island's selection: a ui.sections id (the six tabs, or the parked chat and media). */
     var section by mutableStateOf(NAV.default()?.id ?: "chat")
+    /** #2400 the Search tab's browser (one WebView, kept so a tab switch keeps its scroll and history) and the section it was opened from. */
+    val webSearch = WebSearchModel()
+    var beforeWebSearch = NAV.default()?.id ?: "chat"
     var agentsPage by mutableStateOf(NAV.section("research")?.page("agenthub")?.pages?.firstOrNull()?.id ?: "agents")
     /** #1197 Research's second row (Reports, Models, Agents). */
     var researchPage by mutableStateOf(NAV.section("research")?.pages?.firstOrNull()?.id ?: "reports")
@@ -157,6 +160,7 @@ class SearchState(val services: Services) {
     /** A tap on an island item (ui.bottom_nav). Image, Videos and Media keep the vertical they were on; Search keeps its page. */
     fun openSection(id: String) {
         saved = false; menu = null
+        if (id == WEB_SEARCH && section != WEB_SEARCH) beforeWebSearch = section
         when (id) {
             "chat" -> { section = id; vertical = chatVertical }
             in verticalSections -> {
@@ -269,6 +273,8 @@ fun SearchShell(state: SearchState) {
 /** The first row over the page; the title dropdown lists, after the path, the categories (every vertical) and Saved Items. */
 @Composable
 private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
+    // #2400 the Search tab draws its own top bar (Back, Reload, Open in Cloud Browser) over the live page.
+    if (state.section == WEB_SEARCH && !state.saved) { WebSearchPage(state); return }
     val g = LocalGlass.current
     val section = NAV.section(state.section)
     val text = when {
