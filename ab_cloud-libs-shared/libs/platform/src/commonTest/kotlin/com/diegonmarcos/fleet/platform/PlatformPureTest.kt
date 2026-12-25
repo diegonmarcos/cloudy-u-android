@@ -86,4 +86,12 @@ class PlatformPureTest {
         val f = FleetRoute(listOf("http://mesh.internal:1"), null).get(p.http, "/x") as FleetRoute.Result.Failed
         assertTrue(f.why.startsWith("mesh.internal:1: no fixture"))
     }
+
+    @Test fun onlyDeclaredOriginsPersistSecrets() {
+        assertTrue(SecretOrigins.mayPersist("https://cloud-vault.diegonmarcos.com"))
+        for (o in listOf("https://diegonmarcos.github.io", "http://cloud-vault.diegonmarcos.com", "https://cloud-vault.diegonmarcos.com.evil.example",
+            "https://diegonmarcos.com", "https://api.diegonmarcos.com", "http://localhost:9876", "null", "")) {
+            assertTrue(!SecretOrigins.mayPersist(o), o)
+        }
+    }
 }

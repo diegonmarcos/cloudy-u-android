@@ -10,8 +10,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * #2361 the browser's [SecureStore]: values are AES-GCM encrypted by WebCrypto under a non-extractable key and kept in IndexedDB, per web app
  * (/apps/<slug>/). [SecureStore] is synchronous, so the host calls [load] once before AppRoot; writes go to memory at once and are persisted in order.
- * Where IndexedDB or WebCrypto is missing (or [load] was not called) a secret lives for the session only, as before. A value left in sessionStorage is
- * still read. All web apps of one origin can reach the same database and key: this protects a secret at rest, not from a script of that origin.
+ * Only a [SecretOrigins] origin persists (#2387); anywhere else, where IndexedDB or WebCrypto is missing, or before [load], a secret lives for the session
+ * only. A value left in sessionStorage is still read. Every script of an origin can reach its database and key: this protects a secret at rest, not from a
+ * script of that origin, which is why the shared GitHub Pages origin never persists and has what it stored before deleted on load.
  */
 @JsFun("""(scope) => (async () => {
   try {
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
     const open = indexedDB.open('fleet-secrets', 1);
     open.onupgradeneeded = () => { open.result.createObjectStore('keys'); open.result.createObjectStore('values'); };
     const db = await req(open);
+    db.onversionchange = () => db.close();
     const tx = (name, mode) => db.transaction(name, mode).objectStore(name);
     let key = await req(tx('keys', 'readonly').get('aes'));
     if (!key) {
@@ -38,6 +40,15 @@ import kotlinx.serialization.json.jsonPrimitive
   } catch (e) { return JSON.stringify({ err: String(e && e.name ? e.name : e) }); }
 })()""")
 private external fun jsSecretsLoad(scope: String): Promise<JsString>
+
+@JsFun("""() => new Promise(done => {
+  delete globalThis.__fleetSecrets;
+  try { const r = indexedDB.deleteDatabase('fleet-secrets'); r.onsuccess = r.onerror = r.onblocked = () => done(''); } catch (e) { done(''); }
+})""")
+private external fun jsSecretsWipe(): Promise<JsString>
+
+@JsFun("() => location.origin")
+private external fun jsOrigin(): String
 
 @JsFun("""(name, value) => { const s = globalThis.__fleetSecrets; s.queue = s.queue.then(async () => {
   const store = () => s.db.transaction('values', 'readwrite').objectStore('values');
@@ -61,10 +72,11 @@ object WebSecrets {
     private val memory = LinkedHashMap<String, String>()
     private var persistent = false
 
-    /** Reads this app's secrets; false (and session-only secrets) when the browser cannot persist them. */
-    suspend fun load(): Boolean {
+    /** Reads this app's secrets; false (and session-only secrets) when [origin] may not persist them or the browser cannot. */
+    suspend fun load(origin: String = jsOrigin()): Boolean {
         memory.clear()
         persistent = false
+        if (!SecretOrigins.mayPersist(origin)) { jsSecretsWipe().await<JsString>(); return false }
         val answer = Json.parseToJsonElement(jsSecretsLoad(scope()).await<JsString>().toString()).jsonObject
         val items = answer["items"]?.jsonObject ?: return false
         items.forEach { (k, v) -> memory[k] = v.jsonPrimitive.content }
