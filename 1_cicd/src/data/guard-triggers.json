@@ -13,7 +13,8 @@
     "launcher-icons-guard.yml": "reads every fleet app's build.json and launcher res dir, the shared keyboard lib res and the SuperApp Cloud page; a hand edit to any app's icon must turn it red",
     "launcher-labels-guard.yml": "reads every app's build.json display_name, gradle resValues, strings.xml and manifests across all app trees and the fleet roster",
     "app-names-guard.yml": "reads every application's identity files across all ~30 app trees and the fleet roster",
-    "compose-bom-guard.yml": "reads every build.gradle across all app and lib trees",
+    "ci-fetch-guard.yml": "#2443 scans every CI-run script in the repo; a new direct fetch can be added anywhere",
+  "compose-bom-guard.yml": "reads every build.gradle across all app and lib trees",
     "fanout-budget-guard.yml": "#1783: the push it judges can change any path (that is the point: a commit that starts more than 5 app ships); its testers drive the workflow files and the publish identity",
     "compose-ratchet-guard.yml": "#773: counts View UI in every app and lib tree and discovers new ones; a filter would be a second list of app trees",
     "dns-resolver-guard.yml": "scans the sources of every app and lib for resolver bypasses (30k files traced)",
@@ -285,6 +286,7 @@
     "wireguard-profiles-guard.yml": {
       "_doc": "The SuperApp's export block in its build.json against the vault-published profiles.",
       "paths": [
+        "1_cicd/src/scripts/cloud_ci_fetch.py",
         "1_cicd/src/scripts/cloud-android-wireguard-profiles-guard.py",
         "1_cicd/src/scripts/test/wireguard-profiles-guard.test.sh",
         "aa_cloud-superapp/build.json"
@@ -330,6 +332,7 @@
     "drive-repos-sot-pin-guard.yml": {
       "_doc": "Compares the sha256 of Drive's repos.sot.json copies with the pin in its build.json and re-runs the generator over the copy.",
       "paths": [
+        "1_cicd/src/scripts/cloud_ci_fetch.py",
         "ab_cloud-libs-shared/libs/repos/**",
         "ac_cloud-drive/build.json",
         "ac_cloud-drive/data/**",

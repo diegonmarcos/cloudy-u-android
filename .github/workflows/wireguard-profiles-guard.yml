@@ -46,6 +46,7 @@ on:
     paths:
       - "1_cicd/src/cicd/wireguard-profiles-guard.yml"
       - "1_cicd/src/scripts/cloud-android-wireguard-profiles-guard.py"
+      - "1_cicd/src/scripts/cloud_ci_fetch.py"
       - "1_cicd/src/scripts/test/wireguard-profiles-guard.test.sh"
       - "aa_cloud-superapp/build.json"
     # ── end MANAGED-GUARD-TRIGGERS ──

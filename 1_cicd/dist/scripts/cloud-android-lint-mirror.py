@@ -42,6 +42,7 @@ def main(a):
         if not os.path.isdir(os.path.join(clones, repo)):
             print("skip %s: no clone at %s" % (repo, clones)); continue
         want = {"cloud-android-lint-coverage-guard.py": open(SRC, "rb").read(),
+                "cloud_ci_fetch.py": open(os.path.join(HERE, "cloud_ci_fetch.py"), "rb").read(),
                 "lint-fleet.json": (json.dumps(slice_for(cfg, repo), indent=1, sort_keys=True) + "\n").encode()}
         tmpl = open(os.path.join(HERE, "..", "templates", "meta-lint-mirror.yml.in")).read()
         tax = json.load(open(os.path.join(HERE, "..", "data", "ci-taxonomy.json")))
@@ -63,6 +64,17 @@ def main(a):
                 print("DIFF %s/%s" % (repo, name)); bad = 1
             else:
                 os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); print("wrote %s/%s" % (repo, name))
+    # #2443 repos without the mirrored lint carry the fetch helper alone
+    for repo, dest in sorted(cfg.get("fetch_mirror", {}).items()):
+        if not os.path.isdir(os.path.join(clones, repo)):
+            print("skip %s: no clone at %s" % (repo, clones)); continue
+        p, data = os.path.join(clones, repo, dest, "cloud_ci_fetch.py"), open(os.path.join(HERE, "cloud_ci_fetch.py"), "rb").read()
+        if os.path.exists(p) and open(p, "rb").read() == data:
+            continue
+        if a[0] == "check":
+            print("DIFF %s/%s/cloud_ci_fetch.py" % (repo, dest)); bad = 1
+        else:
+            os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); print("wrote %s/%s/cloud_ci_fetch.py" % (repo, dest))
     return bad
 
 

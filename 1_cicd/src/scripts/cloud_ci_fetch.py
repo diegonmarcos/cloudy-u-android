@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""cloud_ci_fetch -- #2443: the one way a CI step reads a file over HTTPS from GitHub or jsDelivr.
+
+  cloud_ci_fetch.py URL [-o OUT] [-H 'Name: value']...   print (or write) the body; exit 44 on HTTP 404, 1 on any other failure
+  cloud_ci_fetch.py guard [--root DIR] [--repo NAME]     exit 1 when a CI file fetches such a URL itself
+  cloud_ci_fetch.py --selftest                           mutants of both (no network)
+
+A 5xx, a 429, a dropped connection, a short or empty body, or unparsable JSON from a *.json address is tried TRIES times with a
+doubling pause (about a minute in all), then fails naming the URL. Any other status fails at once. api.github.com gets the token
+of GH_TOKEN / GITHUB_TOKEN / `gh auth token`; no other host ever sees it.
+Source: cloudy-u-android 1_cicd/src/scripts; the other repos carry a copy (cloud-android-lint-mirror.py sync).
+"""
+import http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+
+TRIES, PAUSE = 5, 4   # 4 + 8 + 16 + 32 = 60 s
+
+
+class FetchError(SystemExit):
+    def __init__(self, url, why, code=None):
+        super().__init__("cloud_ci_fetch: could not fetch %s: %s" % (url, why))
+        self.url, self.code = url, code
+
+
+def _token():
+    t = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if t:
+        return t
+    try:
+        return subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def ci_fetch(url, headers=None, timeout=60, tries=TRIES, opener=urllib.request.urlopen, sleep=time.sleep):
+    """The body of `url` as bytes; raises FetchError (a SystemExit, so an uncaught one fails the step with its message)."""
+    req = urllib.request.Request(url, headers=dict({"User-Agent": "cloud-ci-fetch"}, **(headers or {})))
+    if url.startswith("https://api.github.com/") and not req.has_header("Authorization"):
+        tok = _token()
+        if tok:
+            req.add_unredirected_header("Authorization", "Bearer " + tok)
+    why = code = None
+    for i in range(tries):
+        if i:
+            print("cloud_ci_fetch: %s: %s, retry %d/%d" % (url, why, i, tries - 1), file=sys.stderr)
+            sleep(PAUSE * 2 ** (i - 1))
+        try:
+            with opener(req, timeout=timeout) as r:
+                body = r.read()
+                want = getattr(r, "headers", {}).get("Content-Length")
+            if not body:
+                why = "empty body"
+            elif want and int(want) != len(body):
+                why = "short body (%d of %s bytes)" % (len(body), want)
+            else:
+                if url.split("?")[0].endswith(".json"):
+                    json.loads(body)
+                return body
+        except urllib.error.HTTPError as e:
+            why, code = "HTTP %s %s" % (e.code, e.reason), e.code
+            if e.code != 429 and e.code < 500:
+                raise FetchError(url, why, code)
+        except ValueError as e:
+            why = "not JSON (%s)" % e
+        except (OSError, http.client.HTTPException) as e:
+            why = str(e) or type(e).__name__
+    raise FetchError(url, "%s after %d tries" % (why, tries), code)
+
+
+# ── guard ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+HOST = re.compile(r"raw\.githubusercontent\.com|cdn\.jsdelivr\.net")
+CONTENTS = re.compile(r"""\bgh\b.{0,120}repos/[^ '"`]+/contents/""")
+SHELL_GET = re.compile(r"\b(curl|wget)\b")
+CODE_GET = re.compile(r"\burlopen\b|\burlretrieve\b|(?<![\w.])fetch\(\s*[`'\"h$uU]|\bawait fetch\(|\bhttps?\.get\(|\bfetchurl\b")
+ASSIGN = re.compile(r"^\s*(export\s+|local\s+)?\w+=")
+EXT = (".sh", ".py", ".mjs", ".js", ".yml", ".yaml", ".test.ts")
+CI_DIRS = {".github", "test", "tests", "scripts", "tools", "data", "rootfs", "fetchers", "derive", "ops", "_shared"}
+SKIP_DIRS = {"z_archive", "dist", "vendor", "node_modules", ".yarn", "blocksuite", "web"}
+# Hand-run tools whose fetch path no workflow runs: path -> why. A tool that joins CI leaves this list.
+ALLOW = {p: "hand-run generator or check; no workflow runs its fetch" for p in (
+    "ab_cloud-libs-shared/libs/cad-core/test/render/render-verify.mjs",
+    "ab_cloud-libs-shared/libs/ui-icons/tools/filled-wasm.py",
+    "ac_cloud-canvas/tools/vendor-board.py",
+    "ac_cloud-matrix/tools/check/check_code_quality.sh",
+    "ac_cloud-me/data/regen-proj-readme-trio.py",
+    "ac_cloud-media-center/data/regen.py",
+    "ac_cloud-nav/tools/geo/gen.mjs",
+)}
+
+
+def scanned(rel):
+    parts = rel.split("/")
+    name, dirs = parts[-1], set(parts[:-1])
+    if not name.endswith(EXT) or name == "cloud_ci_fetch.py" or (dirs & SKIP_DIRS and parts[0] != ".github"):
+        return False
+    return bool(dirs & CI_DIRS or name.startswith(("test-", "test_", "gen-", "gen_")) or rel.startswith("1_cicd/src/"))
+
+
+def findings(text):
+    text = re.sub(r"\\\n\s*", " ", text)   # a continued shell command is one line
+    code = [l for l in text.splitlines() if not l.lstrip().startswith(("#", "//", "*", "/*"))]
+    hosts = [l for l in code if HOST.search(l) and "cloud_ci_fetch" not in l]
+    for h in hosts:
+        if (SHELL_GET.search(h) or any(CODE_GET.search(l) for l in code)
+                or (ASSIGN.search(h) and any(SHELL_GET.search(l) and "$" in l for l in code))):
+            return h.strip()
+    return next((l.strip() for l in code if CONTENTS.search(l)), None)
+
+
+def guard(root):
+    files = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
+    bad = []
+    for rel in files:
+        path = os.path.join(root, rel)
+        if rel in ALLOW or not scanned(rel) or not os.path.isfile(path):
+            continue
+        hit = findings(open(path, encoding="utf-8", errors="replace").read())
+        if hit:
+            bad.append("%s: %s" % (rel, hit[:160]))
+    for b in bad:
+        print("FAIL direct fetch (use cloud_ci_fetch.py): " + b)
+    print("cloud_ci_fetch guard: %d file(s) fetch directly" % len(bad))
+    return 1 if bad else 0
+
+
+# ── mutants ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+def selftest():
+    import io
+
+    class R(io.BytesIO):
+        def __init__(self, b, n=None):
+            super().__init__(b)
+            self.headers = {} if n is None else {"Content-Length": str(n)}
+
+    def run(answers, url="https://x/a.json", **kw):
+        seen = []
+
+        def opener(req, timeout):
+            seen.append(req)
+            a = answers[min(len(seen), len(answers)) - 1]
+            if isinstance(a, int):
+                raise urllib.error.HTTPError(url, a, "Backend.max_conn reached", {}, None)
+            return a
+        try:
+            return ci_fetch(url, opener=opener, sleep=lambda s: None, **kw), len(seen), None, seen
+        except FetchError as e:
+            return None, len(seen), e, seen
+    red = []
+
+    def check(name, ok):
+        print("  %s %s" % ("PASS" if ok else "FAIL", name))
+        ok or red.append(name)
+    b, n, _, _ = run([503, 429, R(b"{}")])
+    check("503 and 429 are retried, then the body is returned", b == b"{}" and n == 3)
+    _, n, e, _ = run([503])
+    check("a permanent 503 fails after the last try, naming the URL", n == TRIES and e is not None and "https://x/a.json" in str(e) and "503" in str(e))
+    _, n, e, _ = run([404])
+    check("a 404 fails at once", n == 1 and e.code == 404)
+    for name, bad in (("an empty body", R(b"")), ("a short body", R(b"{}", 9)), ("a non-JSON body", R(b"<html>"))):
+        _, n, e, _ = run([bad], tries=1)
+        check(name + " is refused", e is not None)
+    os.environ["GH_TOKEN"] = "t"
+    _, _, _, seen = run([R(b"{}")], url="https://raw.githubusercontent.com/a.json")
+    check("the token is not sent to the raw host", not seen[0].has_header("Authorization"))
+    for name, text in (("curl of the raw host", "curl -fsSL https://raw.githubusercontent.com/o/r/main/f\n"),
+                       ("urlopen of a URL variable", 'U = "https://raw.githubusercontent.com/o/r/main/f"\nurllib.request.urlopen(U)\n'),
+                       ("node fetch of jsDelivr", "const r = await fetch(`https://cdn.jsdelivr.net/npm/x`);\n"),
+                       ("gh api contents", "gh api repos/o/r/contents/f\n"),
+                       ("curl of a URL variable", 'url="https://raw.githubusercontent.com/o/r/main/f"\ncurl -fsSL "$url"\n'),
+                       ("curl continued over two lines", "curl -fsSL \\\n  https://raw.githubusercontent.com/o/r/main/f\n")):
+        check("mutant '%s' is red" % name, findings(text) is not None)
+    check("the helper call is green", findings('python3 cloud_ci_fetch.py "https://raw.githubusercontent.com/o/r/main/f" -o f\n') is None)
+    check("the helper beside an unrelated curl is green", findings('curl -fsSL "$x"\npython3 cloud_ci_fetch.py \\\n  https://raw.githubusercontent.com/o/r/main/f -o f\n') is None)
+    check("an asserted URL without a fetch is green", findings('assert u.startswith("https://raw.githubusercontent.com/")\n') is None)
+    check("CI files are scanned", all(map(scanned, (".github/workflows/a.yml", "app/test/test-a.sh", "scripts/a.mjs", "app/data/gen_a.py"))))
+    return 1 if red else 0
+
+
+def main(a):
+    if not a:
+        print(__doc__)
+        return 2
+    if a[0] == "--selftest":
+        return selftest()
+    if a[0] == "guard":
+        return guard(a[a.index("--root") + 1] if "--root" in a else ".")
+    out, headers, url, it = None, {}, None, iter(a)
+    for x in it:
+        if x == "-o":
+            out = next(it)
+        elif x == "-H":
+            k, v = next(it).split(":", 1)
+            headers[k.strip()] = v.strip()
+        else:
+            url = x
+    try:
+        body = ci_fetch(url, headers)
+    except FetchError as e:
+        print(e, file=sys.stderr)
+        return 44 if e.code == 404 else 1
+    if out:
+        with open(out, "wb") as f:
+            f.write(body)
+    else:
+        sys.stdout.buffer.write(body)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

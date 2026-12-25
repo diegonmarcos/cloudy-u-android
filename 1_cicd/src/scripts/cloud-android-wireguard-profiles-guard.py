@@ -90,8 +90,6 @@ import ipaddress
 import json
 import os
 import sys
-import urllib.error
-import urllib.request
 
 DIST_URL = (
     "https://raw.githubusercontent.com/diegonmarcos/cloudy-t-infra/main/"
@@ -125,16 +123,12 @@ def fetch_dist():
         with open(fixture, "r", encoding="utf-8") as handle:
             body = handle.read()
     else:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from cloud_ci_fetch import ci_fetch
         try:
-            with urllib.request.urlopen(DIST_URL, timeout=60) as response:
-                status = getattr(response, "status", 200)
-                if status != 200:
-                    raise DistError("fetching %s answered HTTP %s" % (DIST_URL, status))
-                body = response.read().decode("utf-8")
-        except urllib.error.HTTPError as error:
-            raise DistError("fetching %s answered HTTP %s" % (DIST_URL, error.code))
-        except urllib.error.URLError as error:
-            raise DistError("could not fetch the published dist from %s: %s" % (DIST_URL, error.reason))
+            body = ci_fetch(DIST_URL).decode("utf-8")
+        except SystemExit as error:  # cloud_ci_fetch.FetchError
+            raise DistError("could not fetch the published dist from %s: %s" % (DIST_URL, error))
         except OSError as error:
             raise DistError("could not fetch the published dist from %s: %s" % (DIST_URL, error))
     if not body.strip():

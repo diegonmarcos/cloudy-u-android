@@ -17,7 +17,7 @@ github_url is built from it. group = the repo's top-level registry family, excep
 declares `repo_group` in container_projects.json (Cloudy keeps its own macro groups) where every repo sits in that group and the
 family is its category. default_branch is read from the Pages source when the repo has one; the registry carries no other branch.
 """
-import argparse, json, os, sys, urllib.request
+import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = "https://raw.githubusercontent.com/diegonmarcos/_git-repos-master/main/0_registry/projects-repos.json"
@@ -27,8 +27,14 @@ OWNER = "diegonmarcos"
 SKIP_AREAS = {"Archived"}
 
 
+def _ci_get(url):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    return ci_fetch(url)
+
+
 def load(src, url):
-    return json.load(open(src)) if src else json.load(urllib.request.urlopen(url))
+    return json.load(open(src)) if src else json.loads(_ci_get(url))
 
 
 def project_of(code, projects, default):

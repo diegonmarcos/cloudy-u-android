@@ -22,7 +22,6 @@ import json
 import os
 import shlex
 import sys
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.dirname(HERE)
@@ -40,6 +39,12 @@ def load_toolset():
     return json.load(open(store))["toolset"]["binaries"]
 
 
+def _ci_get(url):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    return ci_fetch(url)
+
+
 def load():
     decl = json.load(open(os.environ.get("ROOTFS_JSON", os.path.join(HERE, "rootfs.json"))))
     src = decl["shared_toolbelt"]
@@ -50,8 +55,7 @@ def load():
         shared = json.load(open(local))
     else:
         url = f"https://raw.githubusercontent.com/{src['repo']}/{src['ref']}/{src['path']}"
-        with urllib.request.urlopen(url, timeout=60) as r:
-            shared = json.load(r)
+        shared = json.loads(_ci_get(url))
     return decl, shared
 
 

@@ -42,7 +42,7 @@ echo "── 1: the merged declaration holds together ──"
 repo="$(json "$R/rootfs.json" 'd["shared_toolbelt"]["repo"]')"
 ref="$(json "$R/rootfs.json" 'd["shared_toolbelt"]["ref"]')"
 path="$(json "$R/rootfs.json" 'd["shared_toolbelt"]["path"]')"
-curl -fsSL --retry 3 "https://raw.githubusercontent.com/$repo/$ref/$path" -o "$T/shared.json" \
+python3 "$ROOT/1_cicd/src/scripts/cloud_ci_fetch.py" "https://raw.githubusercontent.com/$repo/$ref/$path" -o "$T/shared.json" \
     || { bad "cannot fetch the fleet tool belt $repo@$ref:$path"; exit 1; }
 export SHARED_TOOLBELT_FILE="$T/shared.json"
 if summary="$(python3 "$R/resolve.py" check 2>&1)"; then ok "$summary"; else bad "$summary"; fi

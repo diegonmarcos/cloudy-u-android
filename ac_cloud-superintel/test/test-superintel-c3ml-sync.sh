@@ -12,7 +12,7 @@
 #   C5 GraphemeData.kt names the unicode-segmentation version the gateway's Cargo.lock pins (HF tokenizers walks its clusters)
 #   C6 E5CanaryData.kt (the canary the phone checks at every e5-small load) holds the fixture canary's sha256 and cases
 #   C7 SpecialistsE5TokenizerTest downloads the tokenizer.json the gateway declares for e5-small (data/models.json url and sha256)
-# Sources: $C3ML_SRC (a cloudy-u-containers checkout) when set, else the public repository's main over HTTPS (3 tries;
+# Sources: $C3ML_SRC (a cloudy-u-containers checkout) when set, else the public repository's main over HTTPS (cloud_ci_fetch;
 # an unreachable source is RED, never a silent pass).
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,16 +20,7 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAIL=0
 fetch() {   # fetch REL OUT
   if [ -n "${C3ML_SRC:-}" ]; then cp "$C3ML_SRC/$1" "$2"; return; fi
-  python3 - "$1" "$2" <<'PY'
-import sys, time, urllib.request
-url = "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-containers/main/" + sys.argv[1]
-for i in range(3):
-    try:
-        open(sys.argv[2], "wb").write(urllib.request.urlopen(url, timeout=30).read()); sys.exit(0)
-    except Exception as e:
-        err = e; time.sleep(3 * (i + 1))
-print("unreachable: %s (%s)" % (url, err), file=sys.stderr); sys.exit(1)
-PY
+  python3 "$APP/../1_cicd/src/scripts/cloud_ci_fetch.py" "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-containers/main/$1" -o "$2"
 }
 mkdir -p "$T/src"
 for rel in infra-ai_c3-ml-routing-api/src/crate/data/route-cases.json infra-ai_c3-ml-routing-api/src/crate/data/prompt-guard.json \

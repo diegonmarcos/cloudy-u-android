@@ -257,6 +257,9 @@
    "workflow": "1_cicd/src/cicd/meta-lint.yml"
   }
  },
+ "fetch_mirror": {
+  "cloudy-h-webapps-desk": "scripts/ci"
+ },
  "vault_schema": [
   "ship-cloud-superapp.yml"
  ]

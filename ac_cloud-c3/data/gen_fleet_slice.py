@@ -16,7 +16,7 @@ Sources, all in cloud-infra:
 
 Secrets: none is carried - no key, token, instance id or tfvars value; DKIM public keys are tfvars and stay out.
 """
-import argparse, json, os, re, sys, urllib.request
+import argparse, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = "https://raw.githubusercontent.com/diegonmarcos/cloudy-t-infra/main/"
@@ -29,10 +29,16 @@ PATHS = {
 }
 
 
+def _ci_get(url):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    return ci_fetch(url)
+
+
 def load(arg, key):
     if arg:
         return json.load(open(arg, encoding="utf-8"))
-    return json.load(urllib.request.urlopen(BASE + PATHS[key]))
+    return json.loads(_ci_get(BASE + PATHS[key]))
 
 
 # The self-hosted provider (owner request 2026-10-25): our own fleet on the WireGuard mesh, listed beside OCI/GCP/AWS/Hetzner/

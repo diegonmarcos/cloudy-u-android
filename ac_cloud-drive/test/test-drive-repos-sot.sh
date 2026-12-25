@@ -21,8 +21,8 @@ bad() { echo "  FAIL  $1"; fails=$((fails + 1)); }
 # raw.githubusercontent.com is CDN-cached for minutes after a push, so try the contents API (always fresh) first.
 fetch_registry() {  # $1 = raw url, $2 = out file
   local api; api="$(printf '%s' "$1" | sed -E 's#^https://raw.githubusercontent.com/([^/]+)/([^/]+)/(.+)/([^/]+)$#https://api.github.com/repos/\1/\2/contents/\4?ref=\3#')"
-  curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.raw' ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" -o "$2" 2>/dev/null \
-    || curl -fsSL --max-time 20 "$1" -o "$2" 2>/dev/null
+  local get; get="$(dirname "${BASH_SOURCE[0]}")/../../1_cicd/src/scripts/cloud_ci_fetch.py"
+  python3 "$get" "$api" -H 'Accept: application/vnd.github.raw' -o "$2" || python3 "$get" "$1" -o "$2"
 }
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 

@@ -8,7 +8,7 @@ export PYTHONDONTWRITEBYTECODE=1
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 pin() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["_meta"]["upstream"][sys.argv[2]])' "$HERE/data/infra_slice.json" "$1"; }
 I="$(pin cloudy-t-infra)" && C="$(pin cloudy-u-containers)" || { echo "  FAIL data/infra_slice.json pins no upstream commits"; exit 1; }
-get() { curl -fsSL --retry 3 --max-time 120 "https://raw.githubusercontent.com/diegonmarcos/$1" -o "$W/$2"; }
+get() { python3 "$HERE/../1_cicd/src/scripts/cloud_ci_fetch.py" "https://raw.githubusercontent.com/diegonmarcos/$1" -o "$W/$2"; }
 get "cloudy-t-infra/$I/1_cloud-configs/dist/_cloud-data-consolidated.json" consolidated.json && get "cloudy-u-containers/$C/infra-sec_caddy/build.json" caddy.json \
     || { echo "ERROR the pinned upstream files could not be fetched - unrun, not passing"; exit 1; }
 cp -r "$HERE/data" "$W/data"; cp "$HERE/build.json" "$W/build.json"

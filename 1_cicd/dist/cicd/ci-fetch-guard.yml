@@ -1,0 +1,28 @@
+# CI fetch guard (#2443). A CI step that reads another repo's file over HTTPS goes red whenever GitHub's raw host is
+# overloaded (HTTP 503 'Backend.max_conn reached'). Every such read goes through 1_cicd/src/scripts/cloud_ci_fetch.py
+# (retries 5xx/429, checks the body, names the URL when it gives up), or through actions/checkout. This fails on a CI file
+# that fetches raw.githubusercontent.com, the contents API or jsDelivr by itself; the selftest plants the mutants.
+name: "ci fetch guard — CI reads GitHub files through cloud_ci_fetch"
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+# ── MANAGED-GUARD-CONCURRENCY: injected by cloud-android-guard-triggers.py ──
+concurrency:
+  group: ci-fetch-guard-${{ github.ref }}
+  cancel-in-progress: true
+# ── end MANAGED-GUARD-CONCURRENCY ──
+
+jobs:
+  ci-fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: The fetch helper retries and fails loudly, and the guard goes red on each direct fetch
+        run: python3 1_cicd/src/scripts/cloud_ci_fetch.py --selftest
+      - name: No CI file fetches GitHub raw, contents or jsDelivr by itself
+        run: python3 1_cicd/src/scripts/cloud_ci_fetch.py guard --root .

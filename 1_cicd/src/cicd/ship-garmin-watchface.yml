@@ -178,8 +178,9 @@ jobs:
       - name: Install connect-iq-sdk-manager CLI
         run: |
           set -euo pipefail   # without it a failed curl feeds sh an empty script, which exits 0
-          curl -fsSL https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/master/install.sh \
-            | sh -s -- -b "$HOME/.local/bin" v0.8.4
+          python3 "$GITHUB_WORKSPACE/1_cicd/src/scripts/cloud_ci_fetch.py" \
+            https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/master/install.sh -o "$RUNNER_TEMP/ciq-install.sh"
+          sh "$RUNNER_TEMP/ciq-install.sh" -b "$HOME/.local/bin" v0.8.4
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/connect-iq-sdk-manager" version
 

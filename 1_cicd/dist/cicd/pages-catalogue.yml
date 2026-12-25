@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "1_cicd/src/scripts/cloud-android-pages-catalogue.py"
+      - "1_cicd/src/scripts/cloud_ci_fetch.py"
       - "1_cicd/src/cicd/pages-catalogue.yml"
 
 permissions:

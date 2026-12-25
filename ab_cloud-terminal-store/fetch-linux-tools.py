@@ -22,8 +22,6 @@ import json
 import os
 import re
 import sys
-import time
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE_JSON = os.environ.get("STORE_JSON", os.path.join(HERE, "store.json"))
@@ -90,15 +88,9 @@ def plan(decl=None):
 
 
 def _get(url):
-    last = None
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(url, timeout=60) as response:
-                return response.read()
-        except Exception as error:  # noqa: BLE001 -- any transport failure is retried, then named
-            last = error
-            time.sleep(2 * (attempt + 1))
-    raise SystemExit("fetch-linux-tools.py: could not fetch %s: %s" % (url, last))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    return ci_fetch(url)
 
 
 def fetch(decl=None):

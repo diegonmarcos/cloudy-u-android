@@ -128,7 +128,8 @@ tax2 '"gone.yml":"ac_cloud-x"'; txg && fail "X8 an app for an undeclared workflo
 
 # mirrored copies: byte-equal script and shared keys, against a file:// stand-in for cloudy-u-android main
 mkdir -p "$T/up/scripts" "$T/up/data" "$T/cp"
-cp "$G" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$T/cp/"
+H="$(dirname "$G")/cloud_ci_fetch.py"
+cp "$G" "$H" "$T/up/scripts/"; cp "$DATA" "$T/up/data/lint-fleet.json"; cp "$G" "$H" "$T/cp/"
 cp "$DATA" "$T/cp/lint-fleet.json"
 python3 "$T/cp/cloud-android-lint-coverage-guard.py" drift --base "file://$T/up/" --data "$T/cp/lint-fleet.json" >/dev/null 2>&1 && ok "a byte-equal mirrored copy is green" || fail "D0 a faithful mirror went red"
 echo "# drift" >> "$T/cp/cloud-android-lint-coverage-guard.py"

@@ -33,6 +33,11 @@ jobs:
       - name: The guard script is the one in cloudy-u-android (byte-equal), the shared declaration keys match
         run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py drift --data @@DEST@@/lint-fleet.json
 
+      - name: No CI file fetches GitHub raw, contents or jsDelivr by itself (#2443, with its mutants)
+        run: |
+          python3 @@DEST@@/cloud_ci_fetch.py --selftest
+          python3 @@DEST@@/cloud_ci_fetch.py guard --root .
+
       - name: Every build job is gated by a lint job or is on the shrink-only lint-pending list
         run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py coverage --root . --repo @@REPO@@ --data @@DEST@@/lint-fleet.json
 

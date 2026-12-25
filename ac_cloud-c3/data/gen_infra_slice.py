@@ -13,7 +13,7 @@ data/routes.json + data/declarations.json (the Containers > Table rows and their
 services_private.json, the consolidated export (service facts, VM addresses) and the edge auth tiers of
 cloud-u-containers infra-sec_caddy/build.json caddy_config.edge_auth.
 """
-import json, os, re, sys, urllib.request
+import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import c3_routes
@@ -23,9 +23,15 @@ decl = bj["ui"]["apps_page"]
 src = sys.argv[1] if len(sys.argv) > 1 else None
 CADDY_URL = "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-containers/main/infra-sec_caddy/build.json"
 caddy_src = sys.argv[2] if len(sys.argv) > 2 else None
-d = json.load(open(src)) if src else json.load(urllib.request.urlopen(URL))
+def _ci_get(url):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    return ci_fetch(url)
+
+
+d = json.load(open(src)) if src else json.loads(_ci_get(URL))
 S = d["services"]
-edge_auth = (json.load(open(caddy_src)) if caddy_src else json.load(urllib.request.urlopen(CADDY_URL)))["caddy_config"]["edge_auth"]
+edge_auth = (json.load(open(caddy_src)) if caddy_src else json.loads(_ci_get(CADDY_URL)))["caddy_config"]["edge_auth"]
 short = lambda s, n=180: (s or "")[:n]
 
 def proxy_of(sv):

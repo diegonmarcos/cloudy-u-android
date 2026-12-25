@@ -20,7 +20,7 @@ Without --url the binary is started on the declared port over a temp root and st
 --bin it is built first from the lib's own source with cargo (CI only; a missing cargo FAILS).
 """
 import argparse, hashlib, json, os, shutil, signal, subprocess, sys, tempfile, time
-import urllib.parse, urllib.request
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -51,8 +51,12 @@ def ok(msg):
 
 
 def get(url, timeout=60):
-    with urllib.request.urlopen(url, timeout=timeout) as r:
-        return r.status, r.read()
+    sys.path.insert(0, os.path.join(REPO, "1_cicd", "src", "scripts"))
+    from cloud_ci_fetch import ci_fetch
+    try:  # the local server is polled by the caller; only the GitHub fetches retry here
+        return 200, ci_fetch(url, timeout=timeout, tries=1 if url.startswith("http://127.") else 5)
+    except SystemExit as error:  # cloud_ci_fetch.FetchError
+        raise OSError(str(error))
 
 
 def main():

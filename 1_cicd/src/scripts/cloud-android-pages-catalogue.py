@@ -11,7 +11,10 @@ titles and categories. The run fails when the catalogue does not hold every publ
 Usage: cloud-android-pages-catalogue.py ROOT OUT.json    (GH_TOKEN optional: only raises the API rate limit)
        cloud-android-pages-catalogue.py --selftest       (no network)
 """
-import json, os, sys, urllib.error, urllib.request
+import json, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cloud_ci_fetch import ci_fetch
 
 OWNER = "diegonmarcos"
 RAW = "https://raw.githubusercontent.com/" + OWNER + "/"
@@ -98,8 +101,7 @@ def get(url, token=None):
     headers = {"User-Agent": "pages-catalogue"}
     if token:
         headers.update({"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
-        return json.load(r)
+    return json.loads(ci_fetch(url, headers))
 
 
 def default_url(name):
@@ -123,7 +125,7 @@ def api_public(token):
             continue
         try:
             url = get("https://api.github.com/repos/%s/%s/pages" % (OWNER, name), token)["html_url"]
-        except urllib.error.HTTPError:
+        except SystemExit:  # cloud_ci_fetch.FetchError
             url = default_url(name)   # another repository's Pages settings are not readable with this token
         pages.append({"repo": name, "url": url})
     return set(public), pages

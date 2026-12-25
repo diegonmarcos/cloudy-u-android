@@ -163,11 +163,15 @@ UPSTREAM = "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main
 def drift(cfg, data_path, base):
     """#2208 option 1: this repo's copy of the guard script is byte-equal to cloudy-u-android's (the single source), and its
     lint-fleet.json shares the declaration keys. Fetches both from `base` (default: cloudy-u-android main on GitHub)."""
-    import urllib.request
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from cloud_ci_fetch import ci_fetch
     bad = []
-    get = lambda rel: urllib.request.urlopen(base + rel, timeout=30).read()
+    get = lambda rel: ci_fetch(base + rel, timeout=30)
     if get("scripts/cloud-android-lint-coverage-guard.py") != open(os.path.abspath(__file__), "rb").read():
         bad.append("scripts/cloud-android-lint-coverage-guard.py differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cloud_ci_fetch.py")
+    if get("scripts/cloud_ci_fetch.py") != open(helper, "rb").read():
+        bad.append("scripts/cloud_ci_fetch.py differs from cloudy-u-android main (regenerate with cloud-android-lint-mirror.py sync there)")
     up = json.loads(get("data/lint-fleet.json"))
     for k in SHARED_KEYS:
         if up.get(k) != cfg.get(k):

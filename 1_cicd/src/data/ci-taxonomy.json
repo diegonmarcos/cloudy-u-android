@@ -144,6 +144,7 @@
    "cg-omniverse-voxel-screens.yml": "TESTS/Emulator & walk",
    "code-backlog-emulator.yml": "TESTS/Emulator & walk",
    "commit-msg-guard.yml": "GUARDS/Repo rules",
+   "ci-fetch-guard.yml": "GUARDS/Repo rules",
    "compose-bom-guard.yml": "GUARDS/Repo rules",
    "compose-ratchet-guard.yml": "GUARDS/Repo rules",
    "configs-screens.yml": "TESTS/Emulator & walk",

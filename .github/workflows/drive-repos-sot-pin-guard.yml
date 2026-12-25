@@ -11,6 +11,7 @@ on:
     # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
     paths:
       - "1_cicd/src/cicd/drive-repos-sot-pin-guard.yml"
+      - "1_cicd/src/scripts/cloud_ci_fetch.py"
       - "ab_cloud-libs-shared/libs/repos/**"
       - "ac_cloud-drive/build.json"
       - "ac_cloud-drive/data/**"
