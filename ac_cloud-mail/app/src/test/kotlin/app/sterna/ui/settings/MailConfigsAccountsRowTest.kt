@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 /** #2406 the Accounts row: every account is a chip, RSS among them, then Manage and the four kinds of Add. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w480dp-h640dp-mdpi")
+@Config(sdk = [34], qualifiers = "w480dp-h640dp-mdpi", application = android.app.Application::class)
 class MailConfigsAccountsRowTest {
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
