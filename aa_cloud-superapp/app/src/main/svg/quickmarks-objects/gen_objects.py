@@ -156,6 +156,15 @@ def xml(layers, name):
     o.append('</vector>')
     return "\n".join(o) + "\n"
 
+# #2431 the fallback folder "Others": a woven basket of odds and ends
+OBJ["basket"] = [SH(48, 90, 36, 4),
+    ("M26,44Q26,14 48,14Q70,14 70,44H62Q62,22 48,22Q34,22 34,44Z", G("#B07A3E", "#7A4E22")),
+    (E(34, 40, 12), G("#F0554A", "#C42B22")), (R(46, 26, 16, 24, 3), G("#4C98DB", "#2A66A8")), (E(68, 42, 10), G("#8EE07A", "#2E9B3F")),
+    (R(10, 44, 76, 10, 5), G("#D9A35B", "#A8712F")),
+    (P((14, 54), (82, 54), (72, 86), (24, 86)), G("#C98F46", "#8C5A20")),
+    (R(20, 62, 56, 4, 2), D), (R(23, 73, 50, 4, 2), D), (R(32, 56, 4, 28, 2), "#33FFFFFF"), (R(60, 56, 4, 28, 2), "#33FFFFFF"),
+    (R(16, 46, 30, 3, 1.5), W)]
+
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import folder_objects

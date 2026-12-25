@@ -188,6 +188,12 @@ object AppLongPressMenu {
                 }
             }
         }
+        // #2431 a Phone-page Quickmark can be moved to another folder (a Cloud app is never on that page)
+        if (isQuick && !com.diegonmarcos.superapp.apps.Quickmarks.isFleet(ctx, pkg)) configs += Row("Move to folder") {
+            val act = ComposeAsk.activityOf(ctx)
+            close()
+            if (act != null) KitDialog.show(act) { done -> com.diegonmarcos.superapp.apps.Quickmarks.MovePicker(ctx, pkg, done) }
+        }
         out += Section("Configs", configs)
 
         // URLs — every row derived by AppUrls from build.json declarations.

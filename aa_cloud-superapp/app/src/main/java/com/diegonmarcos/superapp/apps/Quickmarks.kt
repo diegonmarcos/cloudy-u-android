@@ -10,6 +10,14 @@ import com.diegonmarcos.superapp.uikit.KitTextButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -37,6 +45,8 @@ import java.io.File
  * #2329 Phone ▸ Apps: every installed third-party app is a Quickmark until the user takes its star off ([State.removed] is the list
  * that decides; [State.added] only remembers the group the user chose). [fill] files the uncurated ones on the page. A Cloud
  * fleet app (never listed on Phone ▸ Apps, #1936) keeps the #1889 rule, so Cloud ▸ Apps draws as it did.
+ *
+ * #2431 A filed app sits INSIDE a predefined folder, never loose in a group row ([folderFor]); [State.moved] remembers Move to folder.
  */
 object Quickmarks {
     const val FALLBACK_GROUP = "Others"
@@ -44,7 +54,8 @@ object Quickmarks {
     const val REMOVE = "Quickmark Remove"
 
     data class Add(val group: String, val label: String)
-    data class State(val added: Map<String, Add> = emptyMap(), val removed: Set<String> = emptySet())
+    /** [moved]: pkg to "Group/Folder", the user's Move to folder (#2431). */
+    data class State(val added: Map<String, Add> = emptyMap(), val removed: Set<String> = emptySet(), val moved: Map<String, String> = emptyMap())
 
     /** A bumped counter the page and the tiles read, so a toggle shows at once. */
     val changes = mutableIntStateOf(0)
@@ -64,37 +75,94 @@ object Quickmarks {
 
     fun restore(st: State, pkg: String): State = st.copy(removed = st.removed - pkg)
 
-    /** An installed app with the label of the Phone folder it is filed in (null = none). */
-    internal data class Installed(val pkg: String, val label: String, val folder: String?)
+    /** An installed app with the label of the Phone folder it is filed in (null = none) and its ApplicationInfo.category name (null = undeclared). */
+    internal data class Installed(val pkg: String, val label: String, val folder: String?, val category: String? = null)
+
+    /** data/quickmark-filing.json: where an app goes that no folder label claims. Every target is a "Group/Folder" key. */
+    internal data class Filing(
+        val fallback: String, val fallbackIcon: String,
+        val apps: Map<String, String>, val phoneFolders: Map<String, String>, val categories: Map<String, String>,
+    )
+
+    internal fun parseFiling(json: String): Filing {
+        val o = JSONObject(json)
+        fun map(key: String) = o.optJSONObject(key)?.let { m -> m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
+        val f = o.getJSONObject("fallback")
+        return Filing(f.getString("folder"), f.optString("icon_obj"), map("apps"), map("phone_folders"), map("categories"))
+    }
+
+    internal val filing: Filing by lazy { parseFiling(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_SUITE_PHONE_FILING_B64, android.util.Base64.DEFAULT))) }
+
+    internal fun folderKey(group: String, folder: String) = "$group/$folder"
+
+    /** Every folder an app can be filed into, by group in page order: the declared ones, plus the fallback folder. */
+    internal fun targets(declared: List<SuitePhoneAppsFragment.Group>, filing: Filing): Map<String, List<SuitePhoneAppsFragment.Folder>> {
+        val out = LinkedHashMap<String, List<SuitePhoneAppsFragment.Folder>>()
+        for (g in declared) out[g.title] = g.folders
+        val group = filing.fallback.substringBefore('/')
+        val folder = filing.fallback.substringAfter('/')
+        if (out[group].orEmpty().none { it.label == folder })
+            out[group] = out[group].orEmpty() + SuitePhoneAppsFragment.Folder(folder, emptyList(), iconObj = filing.fallbackIcon)
+        return out
+    }
 
     /**
-     * #2329 The page's groups ([groups]: [apply]ed and fleet-filtered) with every installed Quickmark on them: the curated entries
-     * stay where they are declared; every other app (the user's adds included) joins [SuitePhoneAppsFragment.Group.rest] of the
-     * group the user chose for it, else [groupFor] its Phone folder, alphabetically. [FALLBACK_GROUP] is last.
+     * #2431 The folder of [pkg], first hit wins: the user's move; the data's per-app entry; the folder labelled as its Phone folder;
+     * the data's Phone folder mapping; the data's category mapping; the fallback folder. A target no longer declared is skipped.
      */
-    internal fun fill(groups: List<SuitePhoneAppsFragment.Group>, declared: List<SuitePhoneAppsFragment.Group>, st: State, installed: List<Installed>): List<SuitePhoneAppsFragment.Group> {
+    internal fun folderFor(pkg: String, phoneFolder: String?, category: String?, moved: Map<String, String>,
+                           targets: Map<String, List<SuitePhoneAppsFragment.Folder>>, filing: Filing): String {
+        val keys = targets.flatMap { (g, fs) -> fs.map { folderKey(g, it.label) } }.toSet()
+        val n = norm(phoneFolder.orEmpty())
+        // the fallback never wins by label: an app of the Phone page's own "Others" still gets its category's folder
+        val labelled = if (n.isEmpty()) null else targets.entries.firstNotNullOfOrNull { (g, fs) ->
+            fs.firstOrNull { norm(it.label) == n }?.let { folderKey(g, it.label) }
+        }?.takeIf { it != filing.fallback }
+        val mapped = filing.phoneFolders.entries.firstOrNull { norm(it.key) == n }?.value
+        return listOfNotNull(moved[pkg], filing.apps[pkg], labelled, mapped, filing.categories[category]).firstOrNull { it in keys } ?: filing.fallback
+    }
+
+    /**
+     * #2329/#2431 The page's groups ([groups]: [apply]ed and fleet-filtered) with every installed Quickmark on them: the curated
+     * entries stay where they are declared (unless moved); every other app (the user's adds included) is filed inside a folder
+     * ([folderFor]), alphabetically, in [SuitePhoneAppsFragment.Folder.filed]. [FALLBACK_GROUP] is last.
+     */
+    internal fun fill(groups: List<SuitePhoneAppsFragment.Group>, declared: List<SuitePhoneAppsFragment.Group>, st: State, installed: List<Installed>,
+                      filing: Filing = this.filing): List<SuitePhoneAppsFragment.Group> {
         val curated = curatedPkgs(declared)
         val shown = curatedPkgs(groups)
-        val labels = installed.associate { it.pkg to it.label }
-        val fresh = installed.filter { it.pkg !in curated && it.pkg !in shown && isQuickmark(st, it.pkg) }.distinctBy { it.pkg }
-            .groupBy({ st.added[it.pkg]?.group ?: groupFor(it.folder, declared) }, { SuitePhoneAppsFragment.Entry(it.pkg, it.label) })
-        fun sorted(e: List<SuitePhoneAppsFragment.Entry>) = e.sortedBy { it.label.lowercase() }
-        val out = groups.map { g ->
-            val (own, mine) = g.entries.partition { it.pkg in curated }
-            g.copy(entries = own, rest = sorted(mine.map { it.copy(label = labels[it.pkg] ?: it.label) } + fresh[g.title].orEmpty()))
+        val apps = installed.associateBy { it.pkg }
+        val targets = targets(declared, filing)
+        val fresh = installed.filter { it.pkg !in curated && it.pkg !in shown && isQuickmark(st, it.pkg) }.map { SuitePhoneAppsFragment.Entry(it.pkg, it.label) }
+        val mine = groups.flatMap { g -> g.entries.filter { it.pkg !in curated } }.map { it.copy(label = apps[it.pkg]?.label ?: it.label) }
+        val keys = targets.flatMap { (g, fs) -> fs.map { folderKey(g, it.label) } }.toSet()
+        val moved = st.moved.filter { (pkg, to) -> pkg in curated && pkg in shown && to in keys }.keys
+        val taken = groups.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.filter { it.pkg in moved }
+        val filed = (mine + taken + fresh).distinctBy { it.pkg }
+            .groupBy { folderFor(it.pkg, apps[it.pkg]?.folder, apps[it.pkg]?.category, st.moved, targets, filing) }
+        fun folders(title: String, g: SuitePhoneAppsFragment.Group?) = targets[title].orEmpty().mapNotNull { d ->
+            val cur = g?.folders?.firstOrNull { it.label == d.label }
+            val add = filed[folderKey(title, d.label)].orEmpty().sortedBy { it.label.lowercase() }
+            cur?.copy(entries = cur.entries.filter { it.pkg !in moved }, filed = add)
+                ?: if (add.isEmpty()) null else d.copy(entries = emptyList(), filed = add)
         }
-        val added = fresh.filterKeys { t -> groups.none { it.title == t } }.map { (t, e) -> SuitePhoneAppsFragment.Group(t, emptyList(), emptyList(), rest = sorted(e)) }
+        val out = groups.map { g -> g.copy(entries = g.entries.filter { it.pkg in curated && it.pkg !in moved }, folders = folders(g.title, g)) }
+        val added = targets.keys.filter { t -> groups.none { it.title == t } }
+            .map { SuitePhoneAppsFragment.Group(it, emptyList(), folders(it, null)) }.filter { it.folders.isNotEmpty() }
         return (out + added).sortedBy { it.title == FALLBACK_GROUP }
     }
+
+    /** ApplicationInfo.category by the names data/quickmark-filing.json uses. */
+    private val CATEGORY = mapOf(0 to "game", 1 to "audio", 2 to "video", 3 to "image", 4 to "social", 5 to "news", 6 to "maps", 7 to "productivity")
 
     /** The menu entry's label, decided at runtime. */
     fun label(isQuickmark: Boolean): String = if (isQuickmark) REMOVE else ADD
 
     /** Flip [pkg]: a Quickmark is removed (a curated one becomes an override), anything else is added under [group] (a curated one that was removed simply returns to its declared place). */
     fun toggle(curated: Set<String>, st: State, pkg: String, group: String, label: String): State =
-        if (isQuickmark(curated, st, pkg)) State(st.added - pkg, if (pkg in curated) st.removed + pkg else st.removed)
-        else if (pkg in curated) State(st.added - pkg, st.removed - pkg)
-        else State(st.added + (pkg to Add(group.ifBlank { FALLBACK_GROUP }, label)), st.removed - pkg)
+        if (isQuickmark(curated, st, pkg)) st.copy(added = st.added - pkg, removed = if (pkg in curated) st.removed + pkg else st.removed)
+        else if (pkg in curated) st.copy(added = st.added - pkg, removed = st.removed - pkg)
+        else st.copy(added = st.added + (pkg to Add(group.ifBlank { FALLBACK_GROUP }, label)), removed = st.removed - pkg)
 
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
@@ -108,10 +176,12 @@ object Quickmarks {
     }
 
     /** #2329 the apps of All Apps (installed, fleet left out, the Folders page's assignments honoured) with their folder's shown label. */
-    internal fun installed(all: AllApps): List<Installed> {
+    internal fun installed(all: AllApps, ctx: Context? = null): List<Installed> {
+        val categories = if (ctx == null || android.os.Build.VERSION.SDK_INT < 26) emptyMap()
+            else ctx.packageManager.getInstalledApplications(0).associate { it.packageName to CATEGORY[it.category] }
         val prefixes = PhoneSections.loadFromBuildConfig().map { it.prefix }
         val labels = all.sections.flatMap { it.folders }.associate { it.id to PhoneTaxonomyLayout.displayLabel(it.label, prefixes) }
-        return all.grouped.flatMap { (id, apps) -> apps.filterNot { PinnedKey.isPin(it.packageName) }.map { Installed(it.packageName, it.label, labels[id]) } }
+        return all.grouped.flatMap { (id, apps) -> apps.filterNot { PinnedKey.isPin(it.packageName) }.map { Installed(it.packageName, it.label, labels[id], categories[it.packageName]) } }
     }
 
     /** The declared [groups] with the user's state laid over them: removed curated apps drop out (of the tiles and the folders), added apps join their group (a missing group is appended). Nothing declared is edited. */
@@ -136,7 +206,8 @@ object Quickmarks {
 
     fun serialize(st: State): String = JSONObject()
         .put("added", JSONArray(st.added.map { (pkg, a) -> JSONObject().put("pkg", pkg).put("group", a.group).put("label", a.label) }))
-        .put("removed", JSONArray(st.removed.toList())).toString()
+        .put("removed", JSONArray(st.removed.toList()))
+        .put("moved", JSONObject().also { m -> st.moved.forEach { (pkg, to) -> m.put(pkg, to) } }).toString()
 
     fun parse(json: String?): State {
         val o = runCatching { JSONObject(json ?: "{}") }.getOrDefault(JSONObject())
@@ -150,7 +221,9 @@ object Quickmarks {
         }
         val removed = LinkedHashSet<String>()
         o.optJSONArray("removed")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotBlank() }?.let { removed += it } }
-        return State(added, removed)
+        val moved = LinkedHashMap<String, String>()
+        o.optJSONObject("moved")?.let { m -> for (k in m.keys()) m.optString(k).takeIf { it.isNotBlank() }?.let { moved[k] = it } }
+        return State(added, removed, moved)
     }
 
     // ── files ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -182,6 +255,28 @@ object Quickmarks {
 
     /** A third-party app the user took out: it carries the outline star everywhere it is drawn. */
     fun isRemoved(ctx: Context, pkg: String): Boolean = !isFleet(ctx, pkg) && !isQuickmark(load(ctx), pkg)
+
+    /** #2431 Move to folder: remembered, and a removed app comes back with it. */
+    fun move(ctx: Context, pkg: String, key: String): Boolean =
+        load(ctx).let { save(ctx, it.copy(removed = it.removed - pkg, moved = it.moved + (pkg to key))) }
+
+    /** #2431 The long-press Move to folder list: every declared folder, grouped by row. */
+    @Composable
+    internal fun MovePicker(ctx: Context, pkg: String, close: () -> Unit) {
+        val targets = remember { targets(SuitePhoneAppsFragment.parseGroups(), filing) }
+        Column(Modifier.width(280.dp).heightIn(max = 560.dp)
+            .background(androidx.compose.ui.graphics.Color(0xEE111111), RoundedCornerShape(16.dp))
+            .verticalScroll(rememberScrollState()).padding(16.dp)) {
+            for ((group, folders) in targets) {
+                if (folders.isEmpty()) continue
+                Text(group.uppercase(), color = androidx.compose.ui.graphics.Color(0x99E9D8FD), fontSize = 11.sp,
+                    modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp))
+                for (f in folders) Text(f.label, color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { move(ctx.applicationContext, pkg, folderKey(group, f.label)); close() }
+                        .padding(12.dp).testTag("quickmark:move:${folderKey(group, f.label)}"))
+            }
+        }
+    }
 
     /** The star tap: take [pkg] out of Quickmarks, or put it back. */
     fun setRemoved(ctx: Context, pkg: String, removed: Boolean): Boolean =

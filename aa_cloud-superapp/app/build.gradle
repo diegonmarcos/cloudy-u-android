@@ -375,6 +375,8 @@ def uiPhoneSmartFoldersB64  = uiPhoneSmartFoldersJson.bytes.encodeBase64().toStr
 def uiSuitePhoneGroupsList = buildJson.ui.sections.find { it.id == "phone" }?.phone_app_groups ?: []
 def uiSuitePhoneGroupsJson = groovy.json.JsonOutput.toJson(uiSuitePhoneGroupsList)
 def uiSuitePhoneGroupsB64  = uiSuitePhoneGroupsJson.bytes.encodeBase64().toString()
+// #2431 which Quickmarks folder an uncurated app is filed into (data/quickmark-filing.json, read by Quickmarks.filing)
+def uiSuitePhoneFilingB64  = leanJson(file("../data/quickmark-filing.json"), "{}").bytes.encodeBase64().toString()
 // ntfy USER vs INFRA scopes + the vendored channel fallback. The live
 // registry (cloud-data/ntfy-api/src/topics.json) 404s since it moved to that
 // repo's y_old/, so without the fallback the page lists nothing at all.
@@ -955,6 +957,7 @@ android {
         buildConfigField "String", "UI_CAMERA_APPS_B64",     "\"${uiCameraAppsB64}\""
         buildConfigField "String", "UI_PHONE_SMART_FOLDERS_B64", "\"${uiPhoneSmartFoldersB64}\""
         buildConfigField "String", "UI_SUITE_PHONE_GROUPS_B64", "\"${uiSuitePhoneGroupsB64}\""
+        buildConfigField "String", "UI_SUITE_PHONE_FILING_B64", "\"${uiSuitePhoneFilingB64}\""
         buildConfigField "String", "UI_NTFY_B64", "\"${uiNtfyB64}\""
         buildConfigField "boolean","UI_SUITE_ACTIVE_APPS_ENABLED", "${activeAppsEnabled}"
         buildConfigField "String", "UI_SUITE_ACTIVE_APPS_TITLE",   "\"${activeAppsTitle}\""

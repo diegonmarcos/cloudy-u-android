@@ -77,5 +77,5 @@ internal object PhonePageFleet {
 
     /** Every package a section of the page renders, for the guard test: the curated groups' tiles and folder members. */
     fun renderedPackages(groups: List<SuitePhoneAppsFragment.Group>): List<String> =
-        groups.flatMap { g -> g.entries.map { it.pkg } + g.folders.flatMap { f -> f.entries.map { it.pkg } } }
+        groups.flatMap { g -> g.entries.map { it.pkg } + g.folders.flatMap { f -> (f.entries + f.filed).map { it.pkg } } }
 }
