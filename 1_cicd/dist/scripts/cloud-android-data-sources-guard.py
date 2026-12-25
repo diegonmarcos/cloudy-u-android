@@ -10,6 +10,7 @@ DS3 every declared repository exists in libs/repos/repos-github.sot.json (the ge
     visibility declared there; VERIFIED holds the ones the registry lacks, each read from the GitHub API.
 DS4 every source has a role, a transport and a data description.
 DS5 data/fleet/data-sources.json is served to every app as a runtime dataset, holds its schema only, no credential and no content.
+DS6 an empty list carries none_reason, the reviewed reason the app reads no repository (one line, 200 characters); a list with rows carries none.
 usage: cloud-android-data-sources-guard.py [ROOT]"""
 import json, os, re, sys
 
@@ -107,7 +108,12 @@ if not isinstance(served.get("schemaVersion"), int) or set(served) - {"schemaVer
     fail("DS5", f"{SERVED}: needs an integer schemaVersion and no key beyond _doc, owner, apps")
 for pkg, entry in apps.items():
     rows = entry.get("data_sources", [])
-    if set(entry) != {"app", "data_sources"} or any(set(r) != {"repo", "role", "data", "transport", "visibility"} for r in rows):
+    why = entry.get("none_reason")
+    if not rows and not (isinstance(why, str) and why.strip() and "\n" not in why and len(why) <= 200):
+        fail("DS6", f"{pkg}: no data_sources and no none_reason (one line, 200 characters at most)")
+    if rows and "none_reason" in entry:
+        fail("DS6", f"{pkg}: declares sources and a none_reason")
+    if set(entry) - {"none_reason"} != {"app", "data_sources"} or any(set(r) != {"repo", "role", "data", "transport", "visibility"} for r in rows):
         fail("DS5", f"{pkg}: a key outside the schema (no repository content belongs in this file)")
     if any(not isinstance(v, str) or len(v) > 100 or "\n" in v for r in rows for v in r.values()):
         fail("DS5", f"{pkg}: a field is not one short line")
