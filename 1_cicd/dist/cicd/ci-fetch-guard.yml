@@ -22,6 +22,10 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Every tracked (public) file and no fleet-private dataset: a sparse declaration, so exempt from the private-data step (#1566).
+          sparse-checkout: /*
+          sparse-checkout-cone-mode: false
       - name: The fetch helper retries and fails loudly, and the guard goes red on each direct fetch
         run: python3 1_cicd/src/scripts/cloud_ci_fetch.py --selftest
       - name: No CI file fetches GitHub raw, contents or jsDelivr by itself
