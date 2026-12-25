@@ -1,0 +1,46 @@
+name: "Test → Cloud-Lib-Calc's engine on WebAssembly (libqalculate, golden corpus), never published"
+
+# #2350 stage 2: the web build of Cloud Calc evaluates with the same libqalculate as the APK. This builds it with Emscripten from the
+# pinned tarballs (libs/calc/data/qalc-native.json, toolchain in qalc-wasm.json) and runs native/golden.tsv on it under node, the
+# corpus ship-lib-calc-native.yml runs on the native core. A red row is a calculation the web would answer differently.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/cicd/calc-lib-wasm.yml"
+      - "ab_cloud-libs-shared/libs/calc/wasm/**"
+      - "ab_cloud-libs-shared/libs/calc/native/**"
+      - "ab_cloud-libs-shared/libs/calc/data/qalc-native.json"
+      - "ab_cloud-libs-shared/libs/calc/data/qalc-wasm.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calc-lib-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Emscripten SDK at the declared version
+        run: |
+          set -euo pipefail
+          v="$(jq -er .emsdk ab_cloud-libs-shared/libs/calc/data/qalc-wasm.json)"
+          git clone --depth 1 --branch "$v" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$v"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$v"
+      - name: Build the engine for wasm and run the golden corpus on it
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          bash ab_cloud-libs-shared/libs/calc/wasm/build-qalc-wasm.sh

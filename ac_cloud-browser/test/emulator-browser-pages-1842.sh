@@ -76,11 +76,8 @@ has 'cloudy:local\|weby:grid' page-cloudy-local && ok "P1 Cloudy > Local draws i
 has 'File Explorers' page-cloudy-local && ok "C2 Local shows File Explorers" || bad "C2 Local has no File Explorers group"
 has 'cloudy:ws:open' page-cloudy-local && ok "C2 Local keeps the Open Cloud-Webserver row" || bad "C2 Local lost the Open Cloud-Webserver row"
 tap '^C3$' text && sleep 4 && shot page-cloudy-c3
-has 'cloudy:c3' page-cloudy-c3 && ok "P1 Cloudy > C3 is one icon grid" || bad "P1 C3 grid missing"
-tap 'cloudy:c3:tile:' && sleep 2 && shot c3-chooser
-# the chooser is a dialog window (no resource ids): its words
-has 'Private (mesh)' c3-chooser && has 'Public' c3-chooser && ok "C1 the chooser offers the private and the public URL" || bad "C1 no chooser"
-adb shell input keyevent KEYCODE_BACK; sleep 1
+has 'cloudy:c3' page-cloudy-c3 && ok "P1 Cloudy > C3 is an icon grid" || bad "P1 C3 grid missing"
+has 'Private (mesh)' page-cloudy-c3 && has 'Public' page-cloudy-c3 && ok "C1 C3 offers the Public and the Private subpage" || bad "C1 no Public | Private"
 tap 'bottomnav_item_weby' && shot page-weby-quickmarks
 has 'weby:views\|Quickmarks' page-weby-quickmarks && ok "P1 Weby > Quickmarks" || bad "P1 Weby has no Quickmarks view"
 tap 'Bookmarks \(all\)' text && sleep 3 && shot page-weby-bookmarks && ok "P1 Weby > Bookmarks (all)" || bad "P1 Weby has no Bookmarks (all) view"

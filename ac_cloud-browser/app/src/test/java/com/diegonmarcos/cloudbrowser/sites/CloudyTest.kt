@@ -48,12 +48,12 @@ class CloudyTest {
     private val routes = org.json.JSONArray(java.io.File(root, "ac_cloud-c3/data/routes.json").readText())
 
     @Test
-    fun `the Cloudy subpages are WebApps, GH Pages, Local and C3, in that order`() {
+    fun `the Cloudy subpages are Lnktree, WebApps, GH Pages, C3 and Local, in that order`() {
         val sections = browser.getJSONObject("ui").getJSONArray("sections")
         val cloudy = (0 until sections.length()).map { sections.getJSONObject(it) }.first { it.getString("id") == "cloudy" }.getJSONArray("pages")
         val pages = (0 until cloudy.length()).map { cloudy.getJSONObject(it) }
-        assertEquals(listOf("webapps", "gh_pages", "local", "c3_urls"), pages.map { it.getString("id") })
-        assertEquals(listOf("WebApps", "GH Pages", "Local", "C3"), pages.map { it.getString("label") })
+        assertEquals(listOf("lnktree", "webapps", "gh_pages", "c3_urls", "local"), pages.map { it.getString("id") })
+        assertEquals(listOf("Lnktree", "WebApps", "GH Pages", "C3", "Local"), pages.map { it.getString("label") })
     }
 
     @Test

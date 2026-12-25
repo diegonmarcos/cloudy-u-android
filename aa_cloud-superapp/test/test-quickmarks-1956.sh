@@ -36,6 +36,7 @@ def checks(d):
     for g in ph:
         cg = [c for c in cl if c['title'] == g['title']]
         if g['title'] == 'Me': cg = [ME2058]   # #2058 the phone Me folders keep the faces of the pre-#2058 Cloud Me row (the Cloud row became the five bar-page tiles)
+        if g['title'] == 'Data': cg = [{'tiles': cg[0]['tiles'] + [t for c in cl if c['title'] == 'Primary' for t in c['tiles'] if t.get('id') == 'browser']}]   # #2369 the Cloud tile moved to Primary
         for f in g.get('folders', []):
             if not cg: continue
             t = [t for t in cg[0]['tiles'] if t.get('label') == ren.get(f['label'], f['label'])]

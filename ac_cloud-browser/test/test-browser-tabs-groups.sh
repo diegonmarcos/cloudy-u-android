@@ -55,7 +55,7 @@ def check(root, ok):
     ok('browserSettings.bool("tab_strip") != false' in frag and "BrowserTabStrip(" in frag, "T4 the strip is drawn unless the setting is explicitly false")
     st = [s for s in build_json(root)["ui"]["browser"]["settings"] if s["key"] == "tab_strip"]
     ok(st and st[0].get("default") is True, "T4 tab_strip is declared on by default")
-    ok("fun visible(" in strip and "current.group.isBlank()" in strip, "T4 the strip shows the current tab's group, or the tab alone")
+    ok("fun visible(" in strip and "it.pinned || it.group == current.group" in strip, "T4 the strip shows the pinned tabs and the current tab's group (#2372)")
     ok("onNew = { promptForUrl(private_ = currentTab()?.isPrivate == true, joinTabKey = currentTab()?.key) }" in frag, "T4 + opens a new tab joined to the current tab's group")
     ok("prefs.startOrJoinGroup(joinTabKey, tab.key)" in frag and "prefs.addNew(" in frag, "T4 the new tab is a new tab, placed in the group (or starting one)")
     ok("onSelect = { t -> if (t.key != currentTab()?.key)" in frag and "showDetail(prefs.byId(t.key) ?: t)" in frag, "T4 tapping an icon switches tab")

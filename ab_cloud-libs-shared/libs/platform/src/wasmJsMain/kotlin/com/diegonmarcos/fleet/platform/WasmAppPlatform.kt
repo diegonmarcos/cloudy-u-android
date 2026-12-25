@@ -22,7 +22,7 @@ import kotlin.js.Promise
 
 /** #2359 the web app's own slug (/…/apps/<slug>/…), empty elsewhere: every web app shares one origin, so its stores carry this prefix. */
 @JsFun("() => { const m = location.pathname.match(/\\/apps\\/([a-z0-9-]+)\\//); return m ? m[1] : ''; }")
-private external fun jsAppSlug(): String
+internal external fun jsAppSlug(): String
 
 @JsFun("""(req) => { const r = JSON.parse(req); const h = Object.assign({}, r.headers || {}); if (r.bearer) h['Authorization'] = 'Bearer ' + r.bearer; if (r.accept) h['Accept'] = r.accept; if (r.contentType) h['Content-Type'] = r.contentType;
   return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: r.anonymous ? 'omit' : 'include' })
@@ -114,7 +114,7 @@ private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.ta
 
 /**
  * #2216 S4 the browser implementation of every seam of [AppPlatform], built by the generated web host: `WasmAppPlatform(docs)`. Same contracts as
- * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: sessionStorage only), files are
+ * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: [WebSecrets]), files are
  * the origin private file system, actions are a tab, the Web Share API and the clipboard, another fleet app opens at its WebApps URL ([webAppsBase]).
  */
 class WasmAppPlatform(
@@ -153,7 +153,7 @@ class WasmAppPlatform(
     override fun kv(name: String): KvStore = Storage(name, session = false)
 
     /** Secrets live for the browser session only: a public page never persists a credential. */
-    override fun secure(name: String): SecureStore = Storage("$name.secure", session = true)
+    override fun secure(name: String): SecureStore = WebSecrets.store("$name.secure")
 
     override fun db(name: String): FleetDb = WasmFleetDb(name)
 

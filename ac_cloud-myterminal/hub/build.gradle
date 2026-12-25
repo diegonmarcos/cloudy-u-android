@@ -271,6 +271,8 @@ dependencies {
     // #743 fleet mesh membership: core defines + requests CONSTELLATION_DATA and
     // carries libs:devtools (fleet provider, MESH_MEMBER receiver and query).
     implementation project(':libs:core')
+    // #2363 AccountClient: this phone's engine token comes from Cloud Account.
+    implementation project(':libs:fleet-endpoints-android')
     implementation project(':libs:ui-kit')   // CloudKitTheme + KitPalette: Ui.kt's theme
     // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars; brings libs:perms for every settings screen)
     implementation project(':libs:ui-nav-bars')

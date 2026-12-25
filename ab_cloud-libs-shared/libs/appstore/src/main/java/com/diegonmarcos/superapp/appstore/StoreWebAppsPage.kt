@@ -63,7 +63,7 @@ internal object StoreWebAppsPage {
                 val r = withContext(Dispatchers.IO) { call(ctx, method, app) }
                 r.onSuccess { status = it; failure = null }.onFailure { failure = it.message ?: it.javaClass.simpleName }
                 if (r.getOrNull()?.busy.isNullOrEmpty()) break
-                method = "status"; app = null
+                method = "report"; app = null
                 delay(2_000)
             }
         }

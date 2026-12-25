@@ -4,6 +4,14 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
 
+/** #2361 the separators of a printed amount. */
+class FleetLocale(val group: Char, val decimal: Char, val symbolFirst: Boolean) {
+    companion object {
+        val US = FleetLocale(',', '.', true)
+        val DE = FleetLocale('.', ',', false)
+    }
+}
+
 /**
  * #2216 S4 the number texts the pages print without String.format / java.util.Locale, promoted from Cloud C3 C3Fmt (#2207 stage B): java's `%.Nf`
  * rounding (HALF_UP on the printed digits) and `%,d` grouping, in the US locale. [format] is `String.format(Locale.ROOT, ...)` for the conversions the
@@ -32,6 +40,27 @@ object FleetFmt {
         s.forEachIndexed { i, c -> if (i > 0 && (s.length - i) % 3 == 0) out.append(','); out.append(c) }
         return (if (v < 0) "-" else "") + out
     }
+
+    /** A grouped number with [decimals] places in [locale] (what NumberFormat.getNumberInstance printed with fixed fraction digits). */
+    fun number(v: Double, decimals: Int, locale: FleetLocale = FleetLocale.US): String {
+        if (v.isNaN() || v.isInfinite()) return fixed(v, decimals)
+        val t = fixed(v, decimals)
+        val whole = grouped(t.removePrefix("-").substringBefore('.').toLong()).replace(',', locale.group)
+        val frac = t.substringAfter('.', "")
+        val zero = t.all { it == '-' || it == '0' || it == '.' }
+        return (if (t.startsWith("-") && !zero) "-" else "") + whole + (if (frac.isEmpty()) "" else "${locale.decimal}$frac")
+    }
+
+    /** An amount with its currency [symbol], before the number (US, GB) or after it (DE). */
+    fun currency(v: Double, symbol: String, decimals: Int = 2, locale: FleetLocale = FleetLocale.US): String {
+        val n = number(v, decimals, locale)
+        val sign = if (n.startsWith("-")) "-" else ""
+        val body = n.removePrefix("-")
+        return if (locale.symbolFirst) "$sign$symbol$body" else "$sign$body $symbol"
+    }
+
+    /** A fraction as a percentage: 0.1234 with one decimal is "12.3%". */
+    fun percent(fraction: Double, decimals: Int = 0, locale: FleetLocale = FleetLocale.US): String = number(fraction * 100, decimals, locale) + "%"
 
     private val SPEC = Regex("""%(\d+\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])""")
 

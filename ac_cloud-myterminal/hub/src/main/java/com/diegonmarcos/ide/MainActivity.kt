@@ -99,6 +99,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContent { Shell() }
+
+        // #2363 file this phone's engine token in Termux; the outcome is shown in Configs, never the value.
+        Thread { EngineDelivery.deliver(applicationContext) }.also { it.isDaemon = true }.start()
     }
 
     @Composable

@@ -129,6 +129,7 @@ class MainActivity : AppCompatActivity() {
     private var configsPage by mutableStateOf<String?>(null)
     /** #1493 the top tab showing under Cloudy or Domains (a ui.sections[<id>].pages id); sites/SitesUi.kt draws it. */
     private var sitesPage by mutableStateOf<String?>(null)
+    private var cloudyC3Tab by mutableStateOf<String?>(null)
     /** #1493 the declaration behind Weby, Cloudy and Domains (build.json::ui, baked with its sibling declarations). */
     private val sites: SitesDecl by lazy { SitesDecl.parseBase64(BuildConfig.SITES_DECL_B64) }
     /** #1164 the live host fragment (Compose state: the first row reads its address). */
@@ -215,7 +216,9 @@ class MainActivity : AppCompatActivity() {
         // browser back on its own tabs. A content:// archive is copied to the cache first, so the shell waits for it.
         // A magnet: link or a .torrent handed to the app is queued (and the Downloads page opens), never loaded as a page.
         val torrent = savedInstanceState == null && com.diegonmarcos.cloudbrowser.torrent.TorrentIntents.consume(this, intent)
-        if (savedInstanceState != null || torrent) show(null)
+        // #2368 cloud-browser://cloudy/<tab> lands on that Cloudy tab, never loaded as a page
+        val cloudy = savedInstanceState == null && openCloudyLink(intent)
+        if (savedInstanceState != null || torrent || cloudy) show(null)
         else {
             convertPdfPending = intent?.getBooleanExtra(EXTRA_CONVERT_PDF, false) == true
             // #1741 a picture shows on the image page, #1642 a text file as text; anything else goes to the saved-page / link opener.
@@ -317,7 +320,7 @@ class MainActivity : AppCompatActivity() {
                         Box(Modifier.fillMaxSize().background(c.top).testTag("browser:sites:${selectedId}")) {
                             when (selectedId) {
                                 "weby" -> WebyPage(sites) { url -> openUrl(url) }
-                                "cloudy" -> CloudyPage(sitesPage, sites) { url -> openUrl(url) }
+                                "cloudy" -> CloudyPage(sitesPage, sites, cloudyC3Tab) { url -> openUrl(url) }
                                 else -> DomainsPage(sitesPage, sites) { url -> openUrl(url) }
                             }
                         }
@@ -378,6 +381,15 @@ class MainActivity : AppCompatActivity() {
         sitesPage = page
     }
 
+    /** #2368 a cloud-browser://cloudy/... link: select its tab. False when [intent] is not one. */
+    private fun openCloudyLink(intent: Intent?): Boolean {
+        val target = com.diegonmarcos.cloudbrowser.sites.CloudyLink.parse(intent?.dataString) ?: return false
+        sitesPage = target.page ?: decl.section("cloudy")?.pages?.firstOrNull()?.id
+        cloudyC3Tab = target.c3Tab
+        selectedId = "cloudy"
+        return true
+    }
+
     /** #1493 a Weby or Cloudy tile: the host opens the site in a tab and the island goes back to Browser. */
     private fun openUrl(url: String) {
         val host = supportFragmentManager.findFragmentById(R.id.fragment_container) as? BrowserHostFragment ?: return
@@ -399,6 +411,7 @@ class MainActivity : AppCompatActivity() {
         // VIEW intent from another app: replace fragment with the new URL.
         // BrowserHostFragment takes its URL via newInstance args only.
         if (com.diegonmarcos.cloudbrowser.torrent.TorrentIntents.consume(this, intent)) { setIntent(intent); return }
+        if (openCloudyLink(intent)) { (supportFragmentManager.findFragmentById(R.id.fragment_container) as? BrowserHostFragment)?.dismissOverlays(); selectedId = "cloudy"; return }
         // A saved page (.mhtml / .mht) is copied to the cache first when it arrives as a content:// stream.
         val load: (String?) -> Unit = { target ->
             val url = target?.takeIf { it.isNotBlank() }

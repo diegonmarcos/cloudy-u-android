@@ -112,7 +112,8 @@ echo "== T1: Camera sits at the owner's declared place in Cloud ▸ Apps ▸ Pri
 # #1627 renamed the group to 'Primary' and set the order Drive, Browser | Calc, Navigation, Camera, Keyboard,
 # Writer || Wallet ('|' single separator, '||' double separator); Drive moved in from Data, Vault out to Data.
 # #1916 MOVED: Drive, Browser and Wallet went to Data with their dividers; Primary reads Navigation, Camera, Canvas, Keyboard, Calc.
-WANT_ROW="Navigation,Camera,Canvas,Keyboard,Calc"
+# #2369 MOVED: Browser came back to Primary as its first tile.
+WANT_ROW="Browser,Navigation,Camera,Canvas,Keyboard,Calc"
 GOT_ROW="$(jq -r '
   .ui.sections[] | select(.id == "cloud")
   | .tile_groups[] | select(.title == "Primary")

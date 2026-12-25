@@ -671,6 +671,10 @@ import com.diegonmarcos.fleet.shim.ShimHost
 object GeneratedResources : ResourceTable {
 """ % app)
         f.write("    private val strings: Map<Int, String> = mapOf(%s)\n" % ", ".join("0x%08x to %s" % (i, kotlin_str(v)) for i, _, _, v in table["string"]))
+        # #2361 libs:platform FleetRes reads by name; on a name two modules declare the app's wins, as Android's resource merge does
+        by_name = lambda t: sorted(table[t], key=lambda e: e[1] == app_ns)
+        f.write("    val stringsByName: Map<String, String> = mapOf(%s)\n" % ", ".join("%s to %s" % (kotlin_str(n), kotlin_str(v)) for _, _, n, v in by_name("string")))
+        f.write("    val colorsByName: Map<String, Long> = mapOf(%s)\n" % ", ".join("%s to 0x%08XL" % (kotlin_str(n), v) for _, _, n, v in by_name("color")))
         f.write("    private val plurals: Map<Int, Map<String, String>> = mapOf(%s)\n" % ", ".join(
             "0x%08x to mapOf(%s)" % (i, ", ".join("%s to %s" % (kotlin_str(q), kotlin_str(t)) for q, t in v.items())) for i, _, _, v in table["plurals"]))
         f.write("    private val arrays: Map<Int, List<String>> = mapOf(%s)\n" % ", ".join("0x%08x to listOf(%s)" % (i, ", ".join(kotlin_str(x) for x in v)) for i, _, _, v in table["array"]))

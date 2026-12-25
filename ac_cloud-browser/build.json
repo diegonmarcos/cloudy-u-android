@@ -208,6 +208,15 @@
   },
   "ui": {
     "browser": {
+      "_doc_default_tab_url": "#2372 what a new tab, and the first tab of a fresh install, opens (the user's `homepage` setting, when set, comes first). libs:browser BrowserConfig.defaultTabUrl.",
+      "default_tab_url": "https://search.diegonmarcos.com",
+      "_doc_favourites_bar": "#2372 the icon bar directly below the URL bar, as shipped: round favicon chips. `icon` = where the favicon is when the site's own /apple-touch-icon.png or /favicon.ico is not it. The favicon is fetched once and cached; the user's Remove / Move / Add are kept on the phone and then replace this list.",
+      "favourites_bar": [
+        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com"},
+        {"title": "DuckDuckGo", "url": "https://duckduckgo.com", "icon": "https://duckduckgo.com/favicon.ico"},
+        {"title": "Qwant", "url": "https://www.qwant.com"},
+        {"title": "Google", "url": "https://www.google.com", "icon": "https://www.google.com/favicon.ico"}
+      ],
       "_doc": "PER-APP browser content. libs:browser is shared BY REFERENCE (ac_cloud-vault/build.json names the same directory), so anything hardcoded in that module reaches every app that ever links it. The MECHANISM for pinning, grouping, history, suggestion and searching lives there; the CONTENT lives here. BrowserConfig.DEFAULT in the library pins NOTHING, so an app that supplies no block gets a browser with no pinned tabs rather than somebody else's homepage set. That boundary is the rule from #209: shared code is fine, one app's configuration turning up in another is not. Baked by app/build.gradle into BuildConfig.UI_BROWSER_CONFIG_B64 and handed to BrowserHostFragment.newInstance by MainActivity.",
       "_doc_default_pinned_tabs": "Pinned on FIRST RUN ONLY, in this order. BrowserTabPrefs.seedOnce sets a flag that is never cleared, so closing or unpinning one of these keeps it gone — a default that reappears every launch is an irritation, not a feature. The owner wrote the old fourth as 'localhost:800!'; the '!' is emphasis, not a digit, and :8000 is the port that actually answers on his phone.",
       "default_pinned_tabs": [
@@ -262,7 +271,7 @@
           "label": "Homepage",
           "section": "browsing",
           "class": "config",
-          "doc": "What an empty New tab opens. Empty = nothing (the dialog just closes).",
+          "doc": "What an empty New tab opens. Empty = the app's default tab (default_tab_url).",
           "group": "general"
         },
         {
@@ -908,6 +917,14 @@
               "page"
             ],
             "_doc": "#1141 clears the HTTP cache and this site's Service Workers, keeps cookies and storage, reloads past the cache."
+          },
+          {
+            "id": "favbar_add",
+            "section": "actions",
+            "label": "Add to favourites bar",
+            "requires": [
+              "page"
+            ]
           },
           {
             "id": "bookmark",
@@ -2272,12 +2289,13 @@
         "label": "Cloudy",
         "icon": "cloud",
         "pages": [
+          {"id": "lnktree", "label": "Lnktree", "icon": "account_tree"},
           {"id": "webapps", "label": "WebApps", "icon": "apps"},
           {"id": "gh_pages", "label": "GH Pages", "icon": "public"},
-          {"id": "local", "label": "Local", "icon": "folder_open"},
-          {"id": "c3_urls", "label": "C3", "icon": "link"}
+          {"id": "c3_urls", "label": "C3", "icon": "link"},
+          {"id": "local", "label": "Local", "icon": "folder_open"}
         ],
-        "_doc": "#1493/#1531/#1856 the owner's sites, four subpages: WebApps (Weby's page over the Cloud SuperApp > Cloud rows: one section per Cloud Store category, same titles, order and members as the SuperApp's Cloud tile groups), GH Pages (the repos' Pages and the front-html list, then every page of the repo diegonmarcos.github.io read at runtime from that repo's own front-topology.json), Local (the Cloud-Webserver: File Explorers, then Pages, with the link that opens its APK) and C3 (the former C3 Urls: one icon grid of the fleet's containers by c3-infra category, ac_cloud-c3 data/routes.json, a private / public chooser per container). The former WebApps sections GitHub Pages and Local Webserver moved to GH Pages and Local (none dropped). Derived at build time or read at runtime (ui.cloudy)."
+        "_doc": "#2368 five subpages: Lnktree (every Cloud Me Lnktree, Prof and Pers page as icons by category) | WebApps | GH Pages (every published site by project) | C3 (Public and Private) | Local. #1493/#1531/#1856 history: WebApps (Weby's page over the Cloud SuperApp > Cloud rows: one section per Cloud Store category, same titles, order and members as the SuperApp's Cloud tile groups), GH Pages (the repos' Pages and the front-html list, then every page of the repo diegonmarcos.github.io read at runtime from that repo's own front-topology.json), Local (the Cloud-Webserver: File Explorers, then Pages, with the link that opens its APK) and C3 (the former C3 Urls: one icon grid of the fleet's containers by c3-infra category, ac_cloud-c3 data/routes.json, a private / public chooser per container). The former WebApps sections GitHub Pages and Local Webserver moved to GH Pages and Local (none dropped). Derived at build time or read at runtime (ui.cloudy)."
       },
       {
         "id": "domains",
@@ -2335,13 +2353,15 @@
       }
     ],
     "weby": {
+      "_doc_icon_per_path_hosts": "#2368 hosts whose sites differ by path (GitHub Pages): the icon is cached per site, not per host.",
+      "icon_per_path_hosts": ["diegonmarcos.github.io"],
       "_doc": "#1493 Weby's words. Its folders and tiles are NOT here: app/build.gradle derives them from aa_cloud-superapp (ui.sections[phone].phone_app_groups + data/phone-webapps.json); the user's edits are the weby_bookmarks prefs.",
       "texts": {
         "add_bookmark": "Add bookmark", "add_folder": "New folder", "add_short": "+", "remove_short": "×", "path_sep": " › ",
         "remove_bookmark": "Remove this bookmark?", "remove_folder": "Remove this folder and everything in it?",
         "field_title": "Title", "field_url": "Address", "field_folder": "Folder", "ok": "OK", "cancel": "Cancel", "empty": "No bookmarks.",
         "view_quickmarks": "Quickmarks", "view_bookmarks": "Bookmarks (all)",
-        "menu_open": "Open",
+        "menu_open": "Open", "menu_copy": "Copy URL",
     "menu_launch": "Open app", "menu_refresh_icon": "Refresh icon", "menu_remove": "Remove"
       },
       "_doc_icons": "#1531 each tile's icon is its website's own picture (manifest icons, then apple-touch-icon, then favicon; sites/WebyIcons.kt), fetched on demand and kept in the app's files (weby_icons/); a tile with no website or no picture is grey with its initial. website_meta_keys is NOT here: app/build.gradle bakes the SuperApp's ui.app_urls.website_meta_keys (the declared website lookup for an app whose phone-webapps entry has no address). icon_overrides: tile id (package) or host -> icon URL, used instead of the lookup.",
@@ -2354,10 +2374,29 @@
       "gh_site": {
         "repo": "diegonmarcos.github.io",
         "base": "https://diegonmarcos.github.io/",
-        "topology_url": "https://raw.githubusercontent.com/diegonmarcos/diegonmarcos.github.io/main/front-topology.json"
+        "_doc_2368": "#2368 GH Pages = every published site: the topology's projects, front-html's repos-pages.json (every repo's overlay folders and own Pages), pages.json, the declared repos' Pages and `extra` (published folders none of those list). Category = the owning repo's project and family (libs/repos/repos-github.sot.json, baked); `folder_repo` names the owner where the scan cannot; a site with no owning repo takes `topology_labels` of its topology category.",
+        "repos_pages_url": "https://raw.githubusercontent.com/diegonmarcos/_front-html___/main/repos-pages.json",
+        "extra": [
+          {"folder": "", "name": "diegonmarcos.github.io"},
+          {"folder": "cloud-webapps", "name": "Cloud WebApps"},
+          {"folder": "cloudy-c3", "name": "Cloudy C3"},
+          {"folder": "cloud-desktop", "name": "Cloud Desktop"}
+        ],
+        "folder_repo": {
+          "": "diegonmarcos.github.io", "lib-chronos": "lib-chronos", "cloud-webapps": "cloudy-h-webapps-mob", "cloudy-c3": "cloudy-h-webapps-mob", "cloud-desktop": "cloudy-h-webapps-desk",
+          "leafy": "cloud-me-pub-profiles-leaf.y", "nexus": "cloud-me-pub-profiles-nexus.z", "stark": "cloud-me-pub-profiles-stark.x"
+        },
+        "topology_labels": {"Lnktree": "Cloud-Me Profiles", "a_Companies": "Cloud-Me Companies", "a_Portals": "Cloudy Portals", "b_MyData": "Cloud-Me Data", "b_Profiles": "Cloud-Me Profiles", "b_Projects": "Projects", "c_Circus": "Zirkus", "c_Suite": "Cloudy Suite", "Music-Production": "Zirkus Music", "-": "Pages Deployer"},
+        "topology_url": "https://raw.githubusercontent.com/diegonmarcos/diegonmarcos.github.io/main/1_front-configs/dist/front-topology.json"
       },
       "_doc_webapps": "#1842/#1856 Cloudy > WebApps is Weby's page over the Cloud SuperApp > Cloud rows (the Cloud web apps by Cloud Store category, one section each; GitHub Pages and Local Webserver are the GH Pages and Local subpages). The categories and members come from the Store's declaration (aa_cloud-superapp/data/constellation-fleet.json app_categories), each member's icon is the SuperApp's own tile drawable converted to path data and its link id the repo directory; both are baked by app/build.gradle into ui.cloudy.webapps (categories, icons), never typed here. links_url = the cloudy-h-webapps-mob repo's generated app-links.json (the declared web address of each Cloud app), fetched and kept in the cloudy_cache prefs; a member without an address yet is drawn greyed.",
       "webapps": {"links_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-h-webapps-mob/main/packages/cloudy-ui/nav/app-links.json"},
+      "lnktree": {
+        "_doc": "#2368 Cloudy > Lnktree: the Cloud Me sections shown, in this order. Rows, icons and links are read at build time from ac_cloud-me (build.json ui.sections, data/ui page files, data/web/me-links.json), never typed here. A page with no web address opens in Cloud Me at that page.",
+        "sections": ["lnktree", "prof", "pers"],
+        "cloud_me_activity": ".MainActivity",
+        "cloud_me_extra": "shortcut_action"
+      },
       "webserver_base_role": "drive",
       "timeout_ms": 1500,
       "private_scheme": "http://",
@@ -2367,7 +2406,9 @@
         "gh_empty": "No public GitHub Pages found yet.", "ws_empty": "The Cloud-Webserver declares no pages.", "up": "up", "down": "down",
         "ws_open": "Open Cloud-Webserver", "ws_not_installed": "Cloud-Webserver is not installed on this phone. Install it from the constellation store first.",
         "urls_empty": "The fleet declares no routes.",
-        "c3_private": "Private (mesh)", "c3_public": "Public", "c3_copied": "URL copied", "cancel": "Cancel",
+        "c3_private": "Private (mesh)", "c3_public": "Public", "c3_copied": "URL copied",
+        "sites_total": "sites",
+        "me_missing": "Cloud Me is not installed on this phone. Install it from the constellation store first.", "cancel": "Cancel",
         "c3_hint": "Tap a URL to open it, long-press to copy it."
       }
     },

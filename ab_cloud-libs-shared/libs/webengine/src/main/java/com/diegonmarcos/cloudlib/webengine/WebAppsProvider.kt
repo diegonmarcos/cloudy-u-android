@@ -21,7 +21,7 @@ class WebAppsProvider : ContentProvider() {
             throw SecurityException("web apps: the caller does not hold $PERMISSION")
         val app = arg?.takeIf { it == "*" || it.matches(Regex("[a-z0-9][a-z0-9-]*")) } ?: "*"
         when (method) {
-            "status" -> Unit
+            "report" -> Unit
             "measure", "update", "clear_cache", "clear_data" -> {
                 require(method == "measure" || method == "update" || app != "*") { "$method needs one app" }
                 WebAppsRuntime.run(ctx, method, app)

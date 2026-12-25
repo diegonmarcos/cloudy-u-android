@@ -55,6 +55,28 @@ class DeliveryImportTest {
         assertEquals(Outcome.REFUSED, o[id]); assertFalse(o.toString().contains(k1))
     }
 
+    // #2363 one engine token per phone: only this phone's lands, under the id Cloud My Terminal reads; a rotated value replaces it.
+    @Test fun `only this phone's engine token is filed and a rotated one replaces it`() {
+        val a = "a".repeat(64); val s = "b".repeat(64); val a2 = "c".repeat(64)
+        val both = delivery("myk.engine_token.samsung_a37" to a, "myk.engine_token.galaxy_s21" to s)
+        val f = Fake()
+        fun go(d: JSONObject, phone: String) = DeliveryImport.import(d, { f.held[it].orEmpty() }, f::file, phone)
+        assertEquals(mapOf("myk.engine_token.samsung_a37" to Outcome.FILED, "myk.engine_token.galaxy_s21" to Outcome.OTHER_DEVICE), go(both, "samsung_a37"))
+        assertEquals(mapOf("myk.engine_token" to a), f.held)
+        assertEquals(Outcome.KEPT_MANUAL, go(both, "samsung_a37")["myk.engine_token.samsung_a37"])
+        assertEquals(Outcome.FILED, go(delivery("myk.engine_token.samsung_a37" to a2), "samsung_a37")["myk.engine_token.samsung_a37"])
+        assertEquals(a2, f.held["myk.engine_token"])
+        val none = Fake()
+        DeliveryImport.import(both, { none.held[it].orEmpty() }, none::file, "")
+        assertTrue("an unknown phone files no engine token", none.held.isEmpty())
+    }
+
+    @Test fun `a device id and its declared alias name the same phone`() {
+        assertEquals("galaxy_s21", DeliveryImport.phone("galaxy", mapOf("galaxy" to "galaxy-s21")))
+        assertEquals("samsung_a37", DeliveryImport.phone("samsung-a37", emptyMap()))
+        assertEquals("", DeliveryImport.phone("", emptyMap()))
+    }
+
     private lateinit var ctx: Context
     @Before fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()

@@ -198,6 +198,13 @@ class BrowserHostFragment : Fragment() {
     /** Tab-switcher snapshots (build.json::ui.browser.tab_thumbnails): one cache per process. */
     private val thumbs: TabThumbnails by lazy { TabThumbnails.shared(requireContext(), config.tabThumbs) }
     private var mode: Mode = Mode.GRID
+    // #2372 the favourites bar, and what "Move it" lifted (a tab key / a favourite's url)
+    private lateinit var favStore: FavBarStore
+    private var favBar by mutableStateOf<List<FavBarItem>>(emptyList())
+    private var favIconTick by mutableIntStateOf(0)
+    private val favFetched = HashSet<String>()
+    private var movingTab by mutableStateOf<String?>(null)
+    private var movingFav by mutableStateOf<String?>(null)
     /** The ARG_OPEN_URL is consumed once: a rotation must not reopen it over where the user went. */
     private var openUrlHandled = false
 
@@ -343,6 +350,10 @@ class BrowserHostFragment : Fragment() {
         bookmarks.applySeed(favSeed)   // #893 Fav ships with the app's declared links, once per entry
         FavFeed.start(ctx, favSeed, bookmarks)   // #1458 GH Pages: the hub's pages.json, cached copy now, fresh copy when it arrives
 
+        favStore = FavBarStore(ctx)
+        favBar = favStore.items(config.favouritesBar)
+        val firstStart = !prefs.seeded()   // #2372 read before seedOnce sets the flag
+
         // FIRST RUN ONLY, and only with what the app configured. A library
         // default of zero tabs means an app that supplies nothing gets
         // nothing — never another app's homepage set.
@@ -371,7 +382,8 @@ class BrowserHostFragment : Fragment() {
             "open_url" -> { openUrlHandled = true; openUrlInTab(openUrl.orEmpty()) }
             "kept" -> showDetail(kept!!)
             "restore" -> showDetail(lastTab!!)
-            else -> showGrid()
+            // #2372 a fresh install starts on the default tab
+            else -> if (DefaultTab.openOnStart(firstStart, lastTab != null, config.defaultTabUrl)) openEntry("") else showGrid()
         }
         return root
     }
@@ -448,6 +460,8 @@ class BrowserHostFragment : Fragment() {
 
     private fun showGrid() {
         mode = Mode.GRID
+        movingTab = null
+        movingFav = null
         teardownWebView()
         overlays.clear()
         onOverlaysClosed?.invoke()
@@ -460,7 +474,7 @@ class BrowserHostFragment : Fragment() {
      * this only reports the refusal, so the constraint cannot drift apart
      * from the button.
      */
-    private fun closeTab(tab: BrowserTab) {
+    private fun closeTab(tab: BrowserTab, redraw: () -> Unit = ::showGrid) {
         commitSwipe()   // a swipe still waiting for Undo must not make this look like the last private tab
         if (!prefs.removeById(tab.key)) {
             toast("“${tab.displayTitle}” is pinned — unpin it first")
@@ -471,10 +485,84 @@ class BrowserHostFragment : Fragment() {
         if (tab.previewPath.isNotBlank()) runCatching { File(tab.previewPath).delete() }
         val left = prefs.all()
         val plan = privateSession.close(tab, left)
-        showGrid()   // tears the page's WebView down first: a profile in use cannot be deleted
+        redraw()   // the grid tears the page's WebView down first: a profile in use cannot be deleted
         plan?.let {
             if (it.deleteProfile) dropPrivateProfile()
             else BrowserClearData.endPrivateSession(it.clearOrigins, normalTabsOpen = !it.clearSessionCookies)
+        }
+    }
+
+    /** #2372 close from the strip: the page stays unless its own tab went, then its neighbour shows. A pinned tab asks first. */
+    private fun closeFromStrip(tab: BrowserTab) {
+        if (tab.pinned) {
+            overlay { close ->
+                AlertDialog(
+                    onDismissRequest = close,
+                    title = { Text("Close pinned tab?") },
+                    text = { Text("“${tab.displayTitle}” is pinned. Unpin it and close it?") },
+                    dismissButton = { TextButton(onClick = close) { Text("Keep") } },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            close()
+                            prefs.setPinnedById(tab.key, false)
+                            closeFromStrip(tab.copy(pinned = false))
+                        }) { Text("Unpin and close") }
+                    },
+                )
+            }
+            return
+        }
+        if (tab.key != currentTab()?.key) return closeTab(tab) { refreshStrip() }
+        val next = BrowserStripRules.neighbour(strip.value.tabs, tab.key)
+        closeTab(tab)
+        next?.let { prefs.byId(it.key) }?.let { prefs.setActiveId(it.key); showDetail(it) }
+    }
+
+    private fun moveTabs(stripKeys: List<String>) {
+        movingTab = null
+        prefs.reorder(BrowserStripRules.reordered(prefs.all().map { it.key }, stripKeys))
+        refreshStrip()
+    }
+
+    // ── #2372 the favourites bar ─────────────────────────────────────
+
+    private fun saveFavBar(items: List<FavBarItem>) {
+        favBar = items
+        favStore.save(items)
+    }
+
+    /** The cached favicon of [item]; a missing one is fetched once per run and the bar redrawn when it lands. */
+    private fun favIcon(item: FavBarItem): String? {
+        favIconTick.let { }   // read: the bar redraws when a fetch lands
+        faviconFile(item.url)?.let { return it.absolutePath }
+        val host = BrowserSitePolicy.hostOf(item.url).ifEmpty { return null }
+        if (favFetched.add(host)) {
+            val file = File(File(requireContext().cacheDir, "favicons"), sha256(host) + ".png")
+            Thread { if (fetchFavicon(item, file)) ui.post { favIconTick++ } }.apply { isDaemon = true; name = "favbar-icon" }.start()
+        }
+        return null
+    }
+
+    private fun openFavourite(item: FavBarItem) {
+        dismissSuggestions()
+        webView?.loadResolved(item.url)   // the current tab: it keeps its pin, group and back stack
+    }
+
+    private fun showFavMenu(item: FavBarItem) {
+        overlay { close ->
+            BrowserSheet(emptyList(), listOf(item.title to listOf(SheetRow("open_new", "Open in new tab"), SheetRow("remove", "Remove"), SheetRow("move", "Move"))),
+                onPick = { id ->
+                    close()
+                    when (id) {
+                        "open_new" -> {
+                            val tab = prefs.addNew(item.url, item.title, isPrivate = currentTab()?.isPrivate == true)
+                            prefs.setActiveId(tab.key)
+                            showDetail(tab)
+                        }
+                        "remove" -> saveFavBar(FavBarRules.remove(favBar, item.url))
+                        "move" -> movingFav = item.url
+                    }
+                }, onDismiss = close)
         }
     }
 
@@ -558,7 +646,7 @@ class BrowserHostFragment : Fragment() {
         }
     }
 
-    private fun promptForGroup(tab: BrowserTab) {
+    private fun promptForGroup(tab: BrowserTab, redraw: () -> Unit) {
         overlay { close ->
             var name by remember { mutableStateOf(tab.group) }
             AlertDialog(
@@ -572,7 +660,7 @@ class BrowserHostFragment : Fragment() {
                 confirmButton = {
                     TextButton(onClick = {
                         close()
-                        prefs.setGroupById(tab.key, name); showGrid()
+                        prefs.setGroupById(tab.key, name); redraw()
                     }) { Text("Save") }
                 },
             )
@@ -619,6 +707,8 @@ class BrowserHostFragment : Fragment() {
      * the new tab joins (or starts) that tab's group.
      */
     private fun promptForUrl(private_: Boolean = browserSettings.bool("private_by_default") == true, joinTabKey: String? = null) {
+        // #2372 an app that declares a default tab opens it at once; the URL bar is where an address is typed
+        if (config.defaultTabUrl.isNotBlank()) return openEntry("", private_, joinTabKey)
         val st = SuggestState().also { it.engineLabel = engine().label; it.visible = true }
         overlay { close ->
             BrowserOpenScreen(
@@ -636,13 +726,13 @@ class BrowserHostFragment : Fragment() {
     /** Resolve what was typed to a destination, open it as a new tab.
      *  Nothing typed opens the `homepage` setting, when he has set one. */
     private fun openEntry(raw: String, private_: Boolean = false, joinTabKey: String? = null) {
-        val typed = raw.ifBlank { browserSettings.string("homepage").orEmpty() }
+        val typed = raw.ifBlank { DefaultTab.url(browserSettings.string("homepage"), config.defaultTabUrl) }
         val url = BrowserSearch.resolve(typed, engine())
         if (url.isBlank()) return
-        if (joinTabKey == null) return openUrlInTab(url, private_)
+        if (joinTabKey == null && raw.isNotBlank()) return openUrlInTab(url, private_)
         // #886 the strip's +: always a NEW tab, placed in the group of the tab it was pressed on.
         val tab = prefs.addNew(url, url, isPrivate = private_)
-        prefs.startOrJoinGroup(joinTabKey, tab.key)
+        if (joinTabKey != null) prefs.startOrJoinGroup(joinTabKey, tab.key)
         prefs.setActiveId(tab.key)
         showDetail(prefs.byId(tab.key) ?: tab)
     }
@@ -1028,6 +1118,8 @@ class BrowserHostFragment : Fragment() {
         teardownWebView()   // saves the tab being left (its back stack) and frees its WebView
         translator.abandon()
         mode = Mode.DETAIL(tab.key)
+        movingTab = null
+        movingFav = null
         val tabKey = tab.key
         val url = tab.url
         val ctx = requireContext()
@@ -2240,13 +2332,21 @@ class BrowserHostFragment : Fragment() {
                 )
             }
 
-            // #886 the strip of tab icons for this tab's group, under the bar; on by default.
+            // #2372 the favourites bar, directly below the URL bar
+            if (favBar.isNotEmpty()) BrowserFavBar(favBar, ::favIcon, onOpen = ::openFavourite, onLongPress = ::showFavMenu,
+                movingUrl = movingFav, onMoved = { urls -> movingFav = null; saveFavBar(FavBarRules.reorder(favBar, urls)) })
+
+            // #886 the strip of tabs for this tab's group, under the bar; on by default.
             if (browserSettings.bool("tab_strip") != false) {
                 val m = strip.value
                 BrowserTabStrip(m.tabs, m.activeKey, m.group, m.color,
                     onSelect = { t -> if (t.key != currentTab()?.key) { prefs.setActiveId(t.key); showDetail(prefs.byId(t.key) ?: t) } },
                     onNew = { promptForUrl(private_ = currentTab()?.isPrivate == true, joinTabKey = currentTab()?.key) },
-                    onTools = { showMenuSheet() })
+                    onTools = { showMenuSheet() },
+                    onLongPress = { t -> showTabMenu(t, fromStrip = true) },
+                    onClose = { t -> closeFromStrip(t) },
+                    movingKey = movingTab,
+                    onMoved = ::moveTabs)
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { BrowserTabRowToolsIcon { showMenuSheet() } }
 
             // The page area: the WebView, and over it the suggestions panel, which is a CHILD of this frame
@@ -2327,21 +2427,26 @@ class BrowserHostFragment : Fragment() {
     }
 
     /** Per-tab actions. Long-press is spoken for by the drag, so: ⋮. */
-    private fun showTabMenu(tab: BrowserTab) {
+    private fun showTabMenu(tab: BrowserTab, fromStrip: Boolean = false) {
+        // #2372 the strip's long-press menu stays on the page: Pin it, Close, Move it, and the group rows
+        val redraw = { if (fromStrip) refreshStrip() else showGrid() }
         val rows = listOfNotNull(
-            SheetRow("pin", if (tab.pinned) "Unpin tab" else "Pin tab"),
+            SheetRow("pin", if (fromStrip && !tab.pinned) "Pin it" else if (tab.pinned) "Unpin tab" else "Pin tab"),
+            if (fromStrip) SheetRow("close", "Close") else null,
+            if (fromStrip) SheetRow("move", "Move it") else null,
             SheetRow("group", if (tab.group.isBlank()) "Add to group…" else "Move to group…"),
             if (tab.group.isNotBlank()) SheetRow("ungroup", "Remove from “${tab.group}”") else null,
-            if (tab.pinned) null else SheetRow("close", "Close tab"),
+            if (tab.pinned || fromStrip) null else SheetRow("close", "Close tab"),
         )
         overlay { close ->
             BrowserSheet(emptyList(), listOf(tab.displayTitle to rows), onPick = { id ->
                 close()
                 when (id) {
-                    "pin" -> { prefs.setPinnedById(tab.key, !tab.pinned); showGrid() }
-                    "group" -> promptForGroup(tab)
-                    "ungroup" -> { prefs.setGroupById(tab.key, ""); showGrid() }
-                    "close" -> closeTab(tab)
+                    "pin" -> { prefs.setPinnedById(tab.key, !tab.pinned); redraw() }
+                    "move" -> movingTab = tab.key
+                    "group" -> promptForGroup(tab, redraw)
+                    "ungroup" -> { prefs.setGroupById(tab.key, ""); redraw() }
+                    "close" -> if (fromStrip) closeFromStrip(tab) else closeTab(tab)
                 }
             }, onDismiss = close)
         }
@@ -2617,6 +2722,13 @@ class BrowserHostFragment : Fragment() {
             "forward" -> if (wv?.canGoForward() == true) { wv.goForward(); done(ok()) } else done(ok().put("ok", false).put("why", "no later page"))
             "reload" -> { wv?.reload() ?: return needPage(); done(ok()) }
             "new_tab" -> { promptForUrl(); done(ok()) }
+            "favbar_add" -> {
+                wv ?: return needPage()
+                val next = FavBarRules.add(favBar, wv.title.orEmpty(), url)
+                val added = next != favBar
+                if (added) saveFavBar(next)
+                done(ok().put("toast", if (added) "Added to the favourites bar" else "Already on the favourites bar"))
+            }
             "new_private_tab" -> { tabFilter = BrowserTabsBar.Filter.INCOGNITO; promptForUrl(private_ = true); done(ok().put("toast", "Private tabs keep no history; cookies are shared with normal tabs")) }
             "site_settings" -> { showSiteSettings(BrowserSitePolicy.hostOf(url).ifEmpty { return needPage() }); done(ok()) }
             "clear_data" -> { showClearData(); done(ok()) }
@@ -2874,6 +2986,7 @@ class BrowserHostFragment : Fragment() {
                     overlays.removeAt(overlays.lastIndex)
                     if (overlays.isEmpty()) onOverlaysClosed?.invoke()
                 }
+                movingTab != null || movingFav != null -> { movingTab = null; movingFav = null }   // #2372 Back cancels the move
                 mode is Mode.DETAIL && wv?.canGoBack() == true -> wv.goBack()
                 mode !is Mode.GRID -> showGrid()
                 else -> { isEnabled = false; requireActivity().onBackPressedDispatcher.onBackPressed(); isEnabled = true }

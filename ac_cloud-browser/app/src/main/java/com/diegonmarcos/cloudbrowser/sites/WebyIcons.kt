@@ -128,6 +128,7 @@ class WebyIconCache(context: Context, private val decl: JSONObject) {
     private val dir = File(ctx.filesDir, "weby_icons").apply { mkdirs() }
     private val mem = object : LruCache<String, Bitmap>(256) {}
     private val overrides = decl.optJSONObject("icon_overrides") ?: JSONObject()
+    private val perPath = (0 until (decl.optJSONArray("icon_per_path_hosts")?.length() ?: 0)).map { decl.optJSONArray("icon_per_path_hosts")!!.optString(it) }.toSet()
     private val keys = (0 until (decl.optJSONArray("website_meta_keys")?.length() ?: 0)).map { decl.optJSONArray("website_meta_keys")!!.optString(it) }
 
     /** In memory only (safe on the main thread). */
@@ -154,7 +155,9 @@ class WebyIconCache(context: Context, private val decl: JSONObject) {
         val o = WebyIcons.overrideOf(overrides, t.id, t.url)
         val basis = o ?: siteOf(t) ?: return null
         val host = WebyIcons.hostOf(basis).ifBlank { return null }
-        return if (o != null) host + "_" + sha(o).take(8) else host
+        // #2368 hosts that serve many sites by path (ui.weby.icon_per_path_hosts): each path keeps its own icon
+        val site = o ?: basis.takeIf { host in perPath && it.substringAfter("://").substringAfter('/', "").isNotBlank() }
+        return if (site != null) host + "_" + sha(site).take(8) else host
     }
 
     private fun sha(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }

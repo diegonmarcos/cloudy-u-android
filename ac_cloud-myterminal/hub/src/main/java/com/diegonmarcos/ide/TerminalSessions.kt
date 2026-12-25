@@ -262,11 +262,11 @@ object TerminalSessions {
     }
 
     /** Runs a POSIX sh [script] in [t]'s env; stdout, or throws naming why not. */
-    fun exec(ctx: Context, t: TerminalTargets.Target, script: String): String {
+    fun exec(ctx: Context, t: TerminalTargets.Target, script: String, timeoutMs: Int = EXEC_TIMEOUT_MS): String {
         val (svc, verdict) = connect(ctx, t)
         if (svc == null) throw Unreachable(
             TerminalRoute.explain(verdict.first, TerminalRoute.Reason.OK, t.label, t.host, t.port, verdict.second))
-        val b = svc.exec(script, EXEC_TIMEOUT_MS)
+        val b = svc.exec(script, timeoutMs)
         b.getString("error")?.let { throw Unreachable(it) }
         if (b.getInt("exit", -1) != 0)
             throw Unreachable(b.getString("stderr")?.trim().takeUnless { it.isNullOrEmpty() }

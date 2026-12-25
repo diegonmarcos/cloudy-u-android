@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #1916 MOVED: Primary now reads Navigation, Camera, Canvas, Keyboard, Calc (no dividers); Drive, Browser and Wallet moved to Data.
+# #2369 MOVED: Browser leads Primary again. #1916 MOVED: Primary then read Navigation, Camera, Canvas, Keyboard, Calc (no dividers); Drive, Browser and Wallet moved to Data.
 # Tester (#1155, relabelled #1627): Cloud > Apps > Primary (renamed from 'Tools Primary') read, in this order
 # with dividers, Drive, Browser | Calc, Navigation, Camera, Keyboard, Writer || Wallet - declared in build.json
 # (array position is render position; '|' = single separator tile, '||' = double separator tile). #1627 moved
@@ -21,14 +21,15 @@ eq "no Cloud group is still titled 'Tools Primary'" "$(jq -r '[.ui.sections[] | 
 
 echo "== T1: the full row (tiles + dividers), in the owner's order =="
 GOT="$(jq -r "$GROUP | [.tiles[].label] | join(\",\")" "$BJ")"
-eq "full tile row incl. dividers" "$GOT" "Navigation,Camera,Canvas,Keyboard,Calc"
+eq "full tile row incl. dividers" "$GOT" "Browser,Navigation,Camera,Canvas,Keyboard,Calc"
 APPS="$(jq -r "$GROUP | [.tiles[] | select(.separator != true) | .label] | join(\",\")" "$BJ")"
-eq "the five tools, no dividers (#1916)" "$APPS" "Navigation,Camera,Canvas,Keyboard,Calc"
+eq "the six tools, no dividers (#2369: Browser first)" "$APPS" "Browser,Navigation,Camera,Canvas,Keyboard,Calc"
 eq "Primary has no divider tile left (#1916: they moved with Drive, Browser, Wallet)" "$(jq -r "$GROUP | [.tiles[] | select(.separator == true)] | length" "$BJ")" "0"
 DATA='.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Data")'
 eq "Wallet moved to Data, still an app hand-off (#1916)" "$(jq -r "$DATA | [.tiles[] | select(.label == \"Wallet\") | .target] | join(\",\")" "$BJ")" "extapp:cloud-wallet"
 eq "Data leads with Drive, launching the Drive APK (#1916, moved from Primary)" "$(jq -r "$DATA | \"\(.tiles[0].label)>\(.tiles[0].target)\"" "$BJ")" "Drive>extapp:cloud-drive"
-eq "Browser moved to Data (#1916)" "$(jq -r "$DATA | [.tiles[] | select(.label == \"Browser\") | .target] | join(\",\")" "$BJ")" "extapp:cloud-browser"
+eq "Browser leads Primary, same hand-off (#2369)" "$(jq -r "$GROUP | \"\(.tiles[0].label)>\(.tiles[0].target)\"" "$BJ")" "Browser>extapp:cloud-browser"
+eq "Browser is nowhere in Data (#2369)" "$(jq -r "$DATA | [.tiles[] | select(.label == \"Browser\" or .id == \"browser\")] | length" "$BJ")" "0"
 eq "Vault is not in this row (it is in Data)" "$(jq -r "$GROUP | [.tiles[] | select(.label == \"Vault\")] | length" "$BJ")" "0"
 [ -f "$ROOT/ac_cloud-wallet/build.json" ] && ok "the Wallet app exists in the fleet (ac_cloud-wallet)" || bad "ac_cloud-wallet is gone: Wallet needs a documented unavailable state"
 

@@ -28,7 +28,7 @@ object StoreWebApps {
             val a = apps!!.getJSONObject(i)
             val p = a.optJSONObject("published")
             Row(a.getString("id"), p?.optString("version").orEmpty(), p?.optString("commit").orEmpty(), p?.optString("published_at").orEmpty(),
-                a.optBoolean("cached"), a.optString("cached_commit"), a.optLong("updated_at"),
+                a.optBoolean("cached"), a.optString("cached_commit"), a.optLong("cached_at"),
                 a.optLong("wasm_bytes") + a.optLong("asset_bytes"), a.optLong("data_bytes"), a.optLong("total_bytes"), a.optString("state"))
         }
         return Status(o.optLong("at"), o.optString("busy"), o.optString("error"), rows)
