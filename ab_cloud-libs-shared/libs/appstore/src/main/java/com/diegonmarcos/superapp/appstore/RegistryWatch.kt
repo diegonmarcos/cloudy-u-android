@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.appstore
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.work.CoroutineWorker
@@ -28,12 +29,13 @@ object RegistryWatch {
     private const val KEY = "registry-dns"
     private const val WORK = "registry-outage-check"
 
+    @SuppressLint("MissingPermission") // the hosting app holds ACCESS_NETWORK_STATE; the call below survives a host without it
     @Synchronized
     fun observe(ctx: Context, host: String, ok: Boolean, trail: String) {
         if (host != RegistryOutage.HOST || !StoreNotifyGate.mayPost(ctx)) return
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val before = RegistryOutage.State(prefs.getLong(SINCE, 0L), prefs.getBoolean(ALERTED, false))
-        // the hosting app holds ACCESS_NETWORK_STATE, the lib does not declare it: a host without it counts as online
+        // a host without the permission counts as online
         val online = try { ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null } catch (e: SecurityException) { true }
         val now = System.currentTimeMillis()
         val step = RegistryOutage.observe(before, ok, online, now)
