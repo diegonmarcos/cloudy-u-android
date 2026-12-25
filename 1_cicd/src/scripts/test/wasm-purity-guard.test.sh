@@ -47,6 +47,7 @@ import json, sys
 p = sys.argv[1]; d = json.load(open(p))
 d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
+d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k == "ac_cloud-c3"}   # the only app the fleet holds; the real tree holds the rest
 json.dump(d, open(p, "w"), indent=2)
 PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
