@@ -87,7 +87,7 @@ class Quickmarks2431Test : KitPageHarness() {
     }
 
     @Test fun `the set of quickmarked packages is unchanged, only the place differs`() {
-        val st = Quickmarks.State(added = mapOf("x.mine" to Quickmarks.Add("Others", "Mine")), removed = setOf("x.game", "com.slack.none", "com.spotify.music"),
+        val st = Quickmarks.State(added = mapOf("x.mine" to Quickmarks.Add("Gone group", "Mine")), removed = setOf("x.game", "com.slack.none", "com.spotify.music"),
             moved = mapOf("com.Slack" to "Primary/Nav", "x.plan" to "Gone/Folder"))
         val before = (PhonePageFleet.renderedPackages(Quickmarks.apply(declared, st)) +
             apps.filter { Quickmarks.isQuickmark(st, it.pkg) }.map { it.pkg }).toSet()
