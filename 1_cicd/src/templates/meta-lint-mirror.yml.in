@@ -30,8 +30,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # #2443 the source files come from a checkout (retried by the action), not from the raw host, which answers 503 for minutes under load
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-android
+          ref: main
+          path: .upstream
+          sparse-checkout: 1_cicd/src
+
       - name: The guard script is the one in cloudy-u-android (byte-equal), the shared declaration keys match
-        run: python3 @@DEST@@/cloud-android-lint-coverage-guard.py drift --data @@DEST@@/lint-fleet.json
+        run: |
+          mv .upstream "$RUNNER_TEMP/upstream"
+          python3 @@DEST@@/cloud-android-lint-coverage-guard.py drift --base "file://$RUNNER_TEMP/upstream/1_cicd/src/" --data @@DEST@@/lint-fleet.json
 
       - name: No CI file fetches GitHub raw, contents or jsDelivr by itself (#2443, with its mutants)
         run: |
