@@ -88,7 +88,7 @@
    "label": "Web & Network",
    "members": [
     "torrent",
-    "web-core",
+    "web-core", "webengine",
     "local-serve",
     "browser",
     "headless-browser",

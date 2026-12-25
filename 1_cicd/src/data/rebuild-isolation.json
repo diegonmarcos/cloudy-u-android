@@ -162,6 +162,24 @@
       "1_cicd/src/data/version-floor.json",
       "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
+    "ac_c3-morpheus": [
+      "ab_cloud-libs-shared/web/**",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
+    "ac_c3-watchdog": [
+      "ab_cloud-libs-shared/web/**",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
+    "ac_c3-watchtower": [
+      "ab_cloud-libs-shared/web/**",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
     "ac_cloud-keyboard/web": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",

@@ -108,6 +108,8 @@ applyServicesOrder(taxonomyUi)
 // Tiny-ML); a host that declares none bakes an empty group and draws no Ventoy tab.
 def ventoyDeclFile = file("${rootDir}/build.json")
 def ventoyDecl = ventoyDeclFile.exists() ? new groovy.json.JsonSlurper().parse(ventoyDeclFile).ventoy : null
+// #2359 Cloud > Releases > WebApps: declared like Ventoy by the CONSUMING app's `webapps_tab` block (Cloud Store: right after Libs).
+def webAppsDecl = ventoyDeclFile.exists() ? new groovy.json.JsonSlurper().parse(ventoyDeclFile).webapps_tab : null
 // #1517 the download engine's declared limits: the CONSUMING app's build.json `downloads` block; a host that declares none gets
 // the defaults below (2 at once, 3 tries per mirror, a 2 GB / 30 day cache, update checks cached for 1 minute (#1551), 3 install retries).
 def dlDecl = ventoyDeclFile.exists() ? new groovy.json.JsonSlurper().parse(ventoyDeclFile).downloads : null
@@ -144,6 +146,8 @@ android {
         buildConfigField "int", "INSTALL_MAX_RETRIES", "${dlDecl?.install_max_retries ?: 3}"
         buildConfigField "String", "VENTOY_AFTER_GROUP", "\"${ventoyDecl?.after_group ?: ''}\""
         buildConfigField "String", "VENTOY_LABEL", "\"${ventoyDecl?.label ?: 'Ventoy'}\""
+        buildConfigField "String", "WEBAPPS_AFTER_GROUP", "\"${webAppsDecl?.after_group ?: ''}\""
+        buildConfigField "String", "WEBAPPS_LABEL", "\"${webAppsDecl?.label ?: 'WebApps'}\""
     }
 
     buildFeatures {

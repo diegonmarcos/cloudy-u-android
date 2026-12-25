@@ -20,8 +20,12 @@ import kotlin.js.Promise
 
 // ── the browser APIs, one JS function each; every one answers a JSON string so no JS object crosses into Kotlin ──
 
+/** #2359 the web app's own slug (/…/apps/<slug>/…), empty elsewhere: every web app shares one origin, so its stores carry this prefix. */
+@JsFun("() => { const m = location.pathname.match(/\\/apps\\/([a-z0-9-]+)\\//); return m ? m[1] : ''; }")
+private external fun jsAppSlug(): String
+
 @JsFun("""(req) => { const r = JSON.parse(req); const h = Object.assign({}, r.headers || {}); if (r.bearer) h['Authorization'] = 'Bearer ' + r.bearer; if (r.accept) h['Accept'] = r.accept; if (r.contentType) h['Content-Type'] = r.contentType;
-  return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: 'include' })
+  return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: r.anonymous ? 'omit' : 'include' })
     .then(x => x.text().then(t => { const hs = {}; x.headers.forEach((v, k) => { hs[k] = v; }); return JSON.stringify({ code: x.status, body: t, headers: hs }); }))
     .catch(e => JSON.stringify({ code: -1, body: String(e && e.name ? e.name : e), headers: {} })); }""")
 private external fun jsFetch(req: String): Promise<JsString>
@@ -126,6 +130,7 @@ class WasmAppPlatform(
                 request.bearer?.let { put("bearer", JsonPrimitive(it)) }; request.accept?.let { put("accept", JsonPrimitive(it)) }
                 request.body?.let { put("body", JsonPrimitive(it)) }; request.contentType?.let { put("contentType", JsonPrimitive(it)) }
                 put("headers", JsonObject(request.headers.mapValues { JsonPrimitive(it.value) }))
+                if (request.anonymous) put("anonymous", JsonPrimitive(true))
             })
             val j = call(jsFetch(req.toString()))
             val hs = (j["headers"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content }
@@ -134,12 +139,15 @@ class WasmAppPlatform(
     }
 
     private class Storage(private val name: String, private val session: Boolean) : SecureStore {
-        private fun k(key: String) = "$name/$key"
-        override fun getString(key: String): String? = jsStoreGet(session, k(key))
+        // #2359 keys live under '<app>/'; a value saved before the prefix is still read, and removed with it
+        private val prefix = jsAppSlug().let { if (it.isEmpty()) "" else "$it/" }
+        private fun k(key: String) = "$prefix$name/$key"
+        private fun old(key: String) = "$name/$key"
+        override fun getString(key: String): String? = jsStoreGet(session, k(key)) ?: jsStoreGet(session, old(key))
         override fun putString(key: String, value: String) = jsStorePut(session, k(key), value)
-        override fun remove(key: String) = jsStoreRemove(session, k(key))
+        override fun remove(key: String) { jsStoreRemove(session, k(key)); jsStoreRemove(session, old(key)) }
         override fun keys(): Set<String> = Json.parseToJsonElement(jsStoreKeys(session)).jsonArray.map { it.jsonPrimitive.content }
-            .filter { it.startsWith("$name/") }.map { it.removePrefix("$name/") }.toSet()
+            .mapNotNull { stored -> stored.removePrefix(prefix).takeIf { it.startsWith("$name/") }?.removePrefix("$name/") }.toSet()
     }
 
     override fun kv(name: String): KvStore = Storage(name, session = false)
@@ -147,24 +155,42 @@ class WasmAppPlatform(
     /** Secrets live for the browser session only: a public page never persists a credential. */
     override fun secure(name: String): SecureStore = Storage("$name.secure", session = true)
 
+    override fun db(name: String): FleetDb = WasmFleetDb(name)
+
     override val files: FleetFiles = object : FleetFiles {
-        override suspend fun read(path: String): ByteArray? {
-            val j = call(jsOpfs("read", FleetPaths.safe(path), ""))
+        // #2359 files live under '<app>/' in the origin's private file system; ones written before the prefix stay readable
+        private val prefix = jsAppSlug().let { if (it.isEmpty()) "" else "$it/" }
+
+        private suspend fun readAt(path: String): ByteArray? {
+            val j = call(jsOpfs("read", path, ""))
             j.str("err")?.let { error(it) }
             return j.str("b64")?.let { Base64.decode(it) }
         }
+        override suspend fun read(path: String): ByteArray? =
+            readAt(prefix + FleetPaths.safe(path)) ?: if (prefix.isEmpty()) null else readAt(FleetPaths.safe(path))
         override suspend fun write(path: String, bytes: ByteArray) {
-            call(jsOpfs("write", FleetPaths.safe(path), Base64.encode(bytes))).str("err")?.let { error(it) }
+            call(jsOpfs("write", prefix + FleetPaths.safe(path), Base64.encode(bytes))).str("err")?.let { error(it) }
         }
-        override suspend fun delete(path: String): Boolean = (call(jsOpfs("delete", FleetPaths.safe(path), ""))["ok"] as? JsonPrimitive)?.booleanOrNull == true
+        private suspend fun deleteAt(path: String): Boolean = (call(jsOpfs("delete", path, ""))["ok"] as? JsonPrimitive)?.booleanOrNull == true
+        override suspend fun delete(path: String): Boolean {
+            val own = deleteAt(prefix + FleetPaths.safe(path))
+            val legacy = prefix.isNotEmpty() && deleteAt(FleetPaths.safe(path))
+            return own || legacy
+        }
         override suspend fun list(dir: String): List<FleetFile> {
             val base = FleetPaths.safe(dir)
-            val j = call(jsOpfs("list", base, ""))
+            val own = listAt(prefix + base, base)
+            // the legacy root is shared by every app: only names inside an asked-for folder are listed from it
+            val legacy = if (prefix.isEmpty() || base.isEmpty()) emptyList() else listAt(base, base)
+            return (own + legacy.filter { l -> own.none { it.path == l.path } }).sortedBy { it.path }
+        }
+        private suspend fun listAt(at: String, base: String): List<FleetFile> {
+            val j = call(jsOpfs("list", at.trimEnd('/'), ""))
             j.str("err")?.let { error(it) }
             return (j["items"] as? JsonArray).orEmpty().map { it.jsonObject }.map { o ->
                 val n = o.getValue("name").jsonPrimitive.content
                 FleetFile(if (base.isEmpty()) n else "$base/$n", o["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0, o["dir"]?.jsonPrimitive?.booleanOrNull == true)
-            }.sortedBy { it.path }
+            }
         }
         override suspend fun pick(mimes: List<String>): PickedFile? {
             val j = call(jsPick(mimes.joinToString(",")))

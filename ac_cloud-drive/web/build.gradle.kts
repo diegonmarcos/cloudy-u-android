@@ -52,6 +52,8 @@ kotlin {
     }
 
     sourceSets {
+        // #2355 (#2351) the app's own wasm-pure Kotlin, the same files the APK compiles; the purity guard holds the directory
+        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)

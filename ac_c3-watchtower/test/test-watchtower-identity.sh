@@ -139,8 +139,9 @@ echo "== T4: the app READS that declaration, rather than carrying its own copy =
 # and the repo list in prose, and a grep over the raw file would match its own
 # explanation.
 CODE="$(mktemp)"; trap 'rm -f "$CODE"' EXIT
-sed -e 's://[^"]*$::' "$KT" | grep -vE '^[[:space:]]*(//|/\*|\*)' > "$CODE"
-codehas() { grep -qF "$1" "$CODE" && ok "$2" || bad "$2 (not in MainActivity.kt, comments stripped)"; }
+# #2294 the screen lives in src/commonMain (AppRoot, compiled by the APK and the web build); MainActivity only hosts it.
+cat "$KT" "$APP"/app/src/commonMain/kotlin/com/diegonmarcos/watchtower/*.kt | sed -e 's://[^"]*$::' | grep -vE '^[[:space:]]*(//|/\*|\*)' > "$CODE"
+codehas() { grep -qF "$1" "$CODE" && ok "$2" || bad "$2 (not in the app sources, comments stripped)"; }
 codehas 'BuildConfig.ANALYTICS_JSON_B64' "the repo list comes from build.json via BuildConfig"
 codehas '/actions/runs?per_page=' "it calls the Actions runs endpoint"
 # The denominator. Counting in-progress runs as 'not green' makes the rate sag

@@ -185,3 +185,6 @@ internal suspend fun platformHttpGet(url: String): String {
     if (!r.ok) error("HTTP ${r.code}")
     return r.body
 }
+
+/** FleetConfigsMenu: a page has no Configs activity; false = the menu draws the same Configs screen in place. */
+internal fun platformOpenFleetConfigsPage(ctx: Context, page: FleetConfigsPage): Boolean = false

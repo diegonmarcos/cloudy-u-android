@@ -28,7 +28,7 @@ plugins {
 tasks.register('superappUnitTests') {
     group = 'verification'
     description = 'Unit suites the SuperApp ship runs (see build.json::tests.unit).'
-    dependsOn ':libs:shell-client:testDebugUnitTest', ':libs:adb-readiness:testDebugUnitTest', ':libs:adb-grants:testDebugUnitTest', ':app:testDebugUnitTest'
+    dependsOn ':libs:shell-client:testDebugUnitTest', ':libs:adb-readiness:testDebugUnitTest', ':libs:adb-grants:testDebugUnitTest', ':libs:webengine:testDebugUnitTest', ':app:testDebugUnitTest'
     // #1682 P3 step 5: the owner libs' suites exist only while this app is the ADB owner (settings.gradle includes the projects then)
     if (gradle.ext.adbOwnerSide) {
         dependsOn ':libs:shell-broker:testDebugUnitTest', ':libs:shizuku-adb-debug-tools:testDebugUnitTest', ':libs:adb-shell-core:testDebugUnitTest'

@@ -27,9 +27,6 @@ class BrowserRenderGuard(private val max: Int = 3, private val windowMs: Long = 
 
     companion object {
         /** The page shown when a tab keeps killing its renderer: never a blank or black view. */
-        fun errorPage(host: String): String =
-            "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:sans-serif;background:#1A0033;color:#fff;padding:24px'>" +
-                "<h2>This page keeps stopping</h2><p>The page on <b>" + host.replace("<", "").replace("&", "") +
-                "</b> made the browser's renderer stop several times in a minute, so it was not loaded again.</p><p>Pull down or use Reload to try once more.</p>"
+        fun errorPage(host: String): String = com.diegonmarcos.cloudlib.webengine.ErrorPages.rendererStopped(host)
     }
 }

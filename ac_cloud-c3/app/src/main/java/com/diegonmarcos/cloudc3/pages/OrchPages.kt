@@ -131,15 +131,6 @@ private fun orchColor(h: TopologyModel.Health): Color {
     }
 }
 
-/** A glyph beside the colour, so colour is never the only signal. */
-fun orchGlyph(h: TopologyModel.Health): String = when (h) {
-    TopologyModel.Health.OK -> "o"
-    TopologyModel.Health.WARN -> "!"
-    TopologyModel.Health.BAD -> "x"
-    TopologyModel.Health.UNKNOWN -> "?"
-    TopologyModel.Health.NONE -> "-"
-}
-
 private fun orchClock(ms: Long): String = if (ms <= 0) "" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(ms))
 
 /**

@@ -84,7 +84,9 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-agents/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**"
+      - "ab_cloud-libs-shared/libs/location-client/**"
       - "ab_cloud-libs-shared/libs/perms/**"
+      - "ab_cloud-libs-shared/libs/platform/**"
       - "ab_cloud-libs-shared/libs/theme-background/**"
       - "ab_cloud-libs-shared/libs/ui-icons/**"
       - "ab_cloud-libs-shared/libs/ui-kit/**"
@@ -92,6 +94,10 @@ on:
       - "ab_cloud-libs-shared/libs/watchdog/**"
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_c3-watchdog/**"
+      - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
+      - "1_cicd/src/data/version-floor.json"  # wasm-managed
+      - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
+      - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/bottomnav/**/assets/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**/res/**"
@@ -115,8 +121,12 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**/res/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/assets/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/res/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/assets/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/res/**"
       - "ab_cloud-libs-shared/libs/perms/**/assets/**"
       - "ab_cloud-libs-shared/libs/perms/**/res/**"
+      - "ab_cloud-libs-shared/libs/platform/**/assets/**"
+      - "ab_cloud-libs-shared/libs/platform/**/res/**"
       - "ab_cloud-libs-shared/libs/theme-background/**/assets/**"
       - "ab_cloud-libs-shared/libs/theme-background/**/res/**"
       - "ab_cloud-libs-shared/libs/ui-icons/**/assets/**"
@@ -484,3 +494,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from ac_c3-watchdog/build.json::web (#2216); edit that, never this block ──
+  # The Kotlin/Wasm of the same commit, compiled from the app's own source; it publishes only when its parity job is green and never holds the APK back.
+  wasm:
+    name: "Kotlin/Wasm of the same commit (c3-watchdog)"
+    uses: ./.github/workflows/_ship-wasm.yml
+    with:
+      app_dir: ac_c3-watchdog
+      app_name: c3-watchdog
+      asset: C3-Watchdog.wasm.zip
+      portal_slug: c3-watchdog
+      size_budget_mb: 20
+    secrets: inherit
+  # ── end WASM-MANAGED ──
