@@ -116,6 +116,13 @@ class TorrentPagesTest {
         compose.onNodeWithTag(TorrentConfigTags.PATH, useUnmergedTree = true).assertTextContains("Cloudy-store/Torrent", substring = true)
     }
 
+    @Test fun `Configs General shows Fleet access and Shell broker above the shared General page`() {
+        compose.setContent { KitDenseMaterial(darkColorScheme()) { Surface(Modifier.fillMaxSize()) { ConfigsPage(ConfigsPages.GENERAL) } } }
+        compose.waitForIdle()
+        for (tag in listOf(FleetRows.ACCESS_TAG, FleetRows.BEARER_TAG, FleetRows.GH_TOKEN_TAG, FleetRows.SHELL_TAG, ShellBrokerPage.ARM_TAG))
+            tagged(tag).assertExists()
+    }
+
     private fun showConfigs() {
         compose.setContent { KitDenseMaterial(darkColorScheme()) { Surface(Modifier.fillMaxSize()) { ConfigsPage(ConfigsPages.TORRENT) } } }
         compose.waitForIdle()

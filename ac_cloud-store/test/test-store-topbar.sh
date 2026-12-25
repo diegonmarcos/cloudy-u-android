@@ -49,7 +49,7 @@ secs = [s['id'] for s in ui['sections']]
 sys.exit(0 if ui['bottom_nav'] == ['cloud', 'phone', 'search', 'torrent', 'access'] and ui['default_section'] == 'cloud' and 'settings' in secs else 1)
 PY
   local ma; ma="$(strip "$MA")"
-  printf '%s' "$ma" | grep -q 'if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }' \
+  printf '%s' "$ma" | grep -q 'if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it), onAppConfigs = { choose(TAB_SETTINGS, ConfigsPages.PHONE) }) }' \
     && ok "T2 the settings section still draws the Configs page (ConfigsPage, with its declared pages)" || bad "T2 MainActivity no longer draws ConfigsPage for the settings section"
   printf '%s' "$ma" | grep -q 'StorePages.select(TAB_PHONE, StorePhoneFragment.PAGE_SEARCH)' && printf '%s' "$ma" | grep -q 'selected == TAB_PHONE || selected == TAB_SEARCH' && python3 -c 'import json,sys; s={x["id"]:x for x in json.load(open(sys.argv[1]))["ui"]["sections"]}; sys.exit(0 if s["search"]["icon"]=="search" and "\"search\" to" in open(sys.argv[2]).read() else 1)' "$BJ" "$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt" \
     && ok "T2 Search is its own island item hosted by the Phone fragment's search page (no second copy), with its own icon (the catalog's search glyph)" || bad "T2 MainActivity does not host the Search section on StorePhoneFragment's search page"
@@ -125,7 +125,7 @@ $APP/MainActivity.kt|s.replace('onAccount = rememberAccountLauncher()', 'onAccou
 $APP/MainActivity.kt|s.replace('onConfigs = { selected = TAB_SETTINGS }', 'onConfigs = { }')
 $APP/MainActivity.kt|s.replace('aiPanel = { AiFleetChatPanel(BuildConfig.AI_GATEWAY_URL) }', 'aiPanel = { }')
 $APP/MainActivity.kt|s.replace('TopBarDrawer {', 'TopBarDrawerx {')
-$APP/MainActivity.kt|s.replace('if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }', '')
+$APP/MainActivity.kt|s.replace('if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it), onAppConfigs = { choose(TAB_SETTINGS, ConfigsPages.PHONE) }) }', '')
 $APP/MainActivity.kt|s.replace('import com.diegonmarcos.superapp.ai.AiFleetChatPanel', 'import com.diegonmarcos.superapp.ai.AiFleetChatPanel\nimport androidx.compose.material3.DropdownMenu') + '\nfun x() { DropdownMenu(expanded = false, onDismissRequest = {}) {} }\n'
 $APP/StoreDrawer.kt|s.replace('nav.bottomSections().forEach', 'listOf<NavSection>().forEach')
 $APP/StoreDrawer.kt|s.replace('Eyebrow("Store")', 'Eyebrow("Cloud")')

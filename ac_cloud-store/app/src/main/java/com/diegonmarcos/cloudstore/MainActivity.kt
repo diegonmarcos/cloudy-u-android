@@ -67,7 +67,9 @@ class MainActivity : AppCompatActivity() {
         // then spend the authenticated quota and read the job logs. Read per request over the app-credentials provider, cached a few minutes in memory; blank = anonymous.
         val app = applicationContext
         var cached = "" to 0L
-        com.diegonmarcos.superapp.appstore.GhActions.githubToken = {
+        val ghTokenRepo = GhTokenRepo(app)   // #2318 the token typed in Configs > General > Fleet access wins
+        com.diegonmarcos.superapp.appstore.GhActions.githubToken = githubToken@{
+            ghTokenRepo.token.ifBlank { null }?.let { return@githubToken it }
             val now = System.currentTimeMillis()
             if (now - cached.second > 300_000L) cached = com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.credential(
                 app, com.diegonmarcos.superapp.fleetendpoints.AppProfileContract.GITHUB_STORE_ID, "GitHub read token").value to now
@@ -156,7 +158,7 @@ class MainActivity : AppCompatActivity() {
                 // (The feeds are panels on the Cloud page now: libs:appstore StoreFeedPanels.)
                 if (selected == TAB_TORRENT) TorrentPage()
                 if (selected == TAB_ACCESS) section?.let { AccessPage(pageOf(it)) }
-                if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }
+                if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it), onAppConfigs = { choose(TAB_SETTINGS, ConfigsPages.PHONE) }) }
             }
             }
             }

@@ -37,6 +37,7 @@ import com.diegonmarcos.superapp.fleetdata.ui.FleetDataActivity
  * [page] is the open one. All sizes read [StoreDensity]; the app is wrapped in KitDenseMaterial.
  */
 object ConfigsPages {
+    const val GENERAL = "general"
     const val NOTIFICATIONS = "notifications"
     const val PHONE = "phone"
     const val DATA = "data"
@@ -62,7 +63,18 @@ fun registerStoreNotifications() {
 }
 
 @Composable
-fun ConfigsPage(page: String) {
+fun ConfigsPage(page: String, onAppConfigs: () -> Unit = {}) {
+    // #2318 General is the fleet's shared page, under the Store's two rows (it scrolls itself).
+    if (page == ConfigsPages.GENERAL) {
+        val pad = StoreDensity.dpValue(StoreDensity.S12).dp
+        Column(Modifier.fillMaxSize().testTag(ConfigsPages.body(page))) {
+            Column(Modifier.padding(horizontal = pad)) { FleetAccessRow(); ShellBrokerRow() }
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(page, onAppConfigs = onAppConfigs)
+            }
+        }
+        return
+    }
     // #1630 the fleet-default tail pages (Agents, Perms, Logcat, X-Ray App) are libs:ui-nav-bars' and scroll themselves; About stays the Store's own.
     if (page == "perms" || com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.isOptInTail(page)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().testTag(ConfigsPages.body(page))) {

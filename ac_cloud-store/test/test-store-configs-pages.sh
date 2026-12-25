@@ -54,11 +54,11 @@ ok("settings" not in ui["bottom_nav"] and "configs" in ui["top_bar"]["settings"]
 cp = rd(K + "ConfigsPage.kt")
 ma = rd(K + "MainActivity.kt")
 consts = dict(re.findall(r'const val (\w+) = "(\w+)"', cp))
-ok(sorted(consts.values()) == sorted(PAGES + ["notifications"]), f"ConfigsPages names exactly the declared ids ({sorted(consts.values())})", f"ConfigsPages constants {sorted(consts.values())} differ from the declared pages")
+ok(sorted(consts.values()) == sorted(PAGES + ["general", "notifications"]), f"ConfigsPages names exactly the declared ids ({sorted(consts.values())})", f"ConfigsPages constants {sorted(consts.values())} differ from the declared pages")
 when = re.search(r'when \(page\) \{(.*?)\n        \}', cp, re.S)
 arms = re.findall(r'ConfigsPages\.(\w+) ->', when.group(1)) if when else []
-ok(sorted(arms + ["NOTIFICATIONS"]) == sorted(consts) and "else -> DataPage()" in cp, "ConfigsPage opens one body per declared page (Cloud is the default)", f"ConfigsPage's when() opens {arms}, not every declared page")
-ok("if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it)) }" in ma and "NavSectionLayout(section, pageOf(section)" in ma and "SettingsPage" not in ma,
+ok(sorted(arms + ["GENERAL", "NOTIFICATIONS"]) == sorted(consts) and "else -> DataPage()" in cp, "ConfigsPage opens one body per declared page (Cloud is the default)", f"ConfigsPage's when() opens {arms}, not every declared page")
+ok("if (selected == TAB_SETTINGS) section?.let { ConfigsPage(pageOf(it), onAppConfigs" in ma and "NavSectionLayout(section, pageOf(section)" in ma and "SettingsPage" not in ma,
    "MainActivity hosts ConfigsPage for the open page under the declared PageTabs strip", "MainActivity does not host ConfigsPage under the declared strip (or still draws the old SettingsPage)")
 
 # C3
@@ -147,7 +147,7 @@ mutate "Settings back on the island" $S/build.json '"access"
 mutate "Configs loses the About body" $K/ConfigsPage.kt 'ConfigsPages.ABOUT -> AboutPage()' '' || M=$((M+1))
 mutate "an undeclared page body" $K/ConfigsPage.kt 'const val ABOUT = "about"' 'const val ABOUT = "about"
     const val EXTRA = "extra"' || M=$((M+1))
-mutate "MainActivity back to the single screen" $K/MainActivity.kt 'section?.let { ConfigsPage(pageOf(it)) }' 'SettingsPage()' || M=$((M+1))
+mutate "MainActivity back to the single screen" $K/MainActivity.kt 'section?.let { ConfigsPage(pageOf(it), onAppConfigs = { choose(TAB_SETTINGS, ConfigsPages.PHONE) }) }' 'SettingsPage()' || M=$((M+1))
 mutate "the page is nested in a second scroll" $K/ConfigsPage.kt 'Modifier.fillMaxSize().testTag(ConfigsPages.body(page)).verticalScroll(rememberScrollState()).padding(pad)' 'Modifier.fillMaxSize().testTag(ConfigsPages.body(page))' || M=$((M+1))
 mutate "MainActivity hosts the ADB page again" $K/MainActivity.kt 'class MainActivity : AppCompatActivity() {' 'class MainActivity : AppCompatActivity(), AdbShellHost {' || M=$((M+1))
 mutate "Notifications keeps one channel" $K/ConfigsPage.kt 'StoreNotifyPrefs.Channel.values().forEach' 'listOf(StoreNotifyPrefs.Channel.PUSH).forEach' || M=$((M+1))
