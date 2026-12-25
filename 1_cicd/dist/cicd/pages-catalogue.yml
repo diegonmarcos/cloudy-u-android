@@ -29,6 +29,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          # Public inputs only (no fleet-private dataset is read): sparse, so this checkout is exempt from the private-data step (#1566).
+          sparse-checkout: |
+            1_cicd/src/scripts
+            ab_cloud-libs-shared/libs/repos
+            ac_cloud-browser
+            ac_cloud-c3/data
 
       - name: Self-test
         run: python3 1_cicd/src/scripts/cloud-android-pages-catalogue.py --selftest

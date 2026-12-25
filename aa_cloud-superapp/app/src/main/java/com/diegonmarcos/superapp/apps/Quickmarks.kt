@@ -6,7 +6,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.TextButton
+import com.diegonmarcos.superapp.uikit.KitTextButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
@@ -271,7 +271,7 @@ object Quickmarks {
     /** "Removed <app> from Quickmarks · Undo"; the caller holds [label] and clears it after [UNDO_MILLIS]. */
     @Composable
     fun UndoBar(label: String, modifier: Modifier = Modifier, onUndo: () -> Unit) {
-        Snackbar(modifier.padding(8.dp), action = { TextButton(onClick = onUndo) { Text("Undo") } }) { Text("Removed $label from Quickmarks") }
+        Snackbar(modifier.padding(8.dp), action = { KitTextButton(onClick = onUndo) { Text("Undo") } }) { Text("Removed $label from Quickmarks") }
     }
 
     const val UNDO_MILLIS = 5_000L
