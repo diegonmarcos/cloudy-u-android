@@ -20,3 +20,6 @@ compose-resources = { module = "org.jetbrains.compose.components:components-reso
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.10.0" }
 # #2216 the wasm tests of libs:platform and the android-shim (runTest over the suspend seams), run in headless Chrome by the foundation root (web/foundation).
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version = "1.10.2" }
+# #2361 what libs:platform's commonMain uses (FleetCalendar, FleetBig); js-joda-timezone is the npm zone database of the browser.
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.7.1" }
+bignum = { module = "com.ionspin.kotlin:bignum", version = "0.3.10" }

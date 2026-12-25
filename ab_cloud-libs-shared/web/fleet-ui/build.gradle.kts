@@ -65,6 +65,10 @@ kotlin {
                 api(libs.compose.ui)
                 api(libs.compose.resources)
                 api(libs.kotlinx.serialization.json)   // #2207 the updater report model (PhoneStoreReport) reads JSON
+                // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
+                api(libs.kotlinx.datetime)
+                api(libs.bignum)
+                implementation(npm("@js-joda/timezone", "2.22.0"))
             }
         }
     }

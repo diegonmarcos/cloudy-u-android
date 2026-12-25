@@ -22,6 +22,8 @@ android {
 
     // #2216 the seam interfaces and the pure code live in src/commonMain/kotlin so the wasm web root compiles the very same files
     sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+    // #2361 the one test file set of both targets (the wasm build is ab_cloud-libs-shared/web/platform)
+    sourceSets.test.kotlin.srcDirs += 'src/commonTest/kotlin'
 
     buildFeatures {
         compose = true
@@ -53,4 +55,10 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.15.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    // #2361 FleetCalendar (zones) and FleetBig (java.math is JVM only); the wasm builds declare the same two from gradle/libs.versions.toml
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+    api 'com.ionspin.kotlin:bignum:0.3.10'
+
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
 }

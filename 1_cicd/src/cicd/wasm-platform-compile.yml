@@ -164,7 +164,7 @@ jobs:
           }
           EOF
           printf 'android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n' > "$root/gradle.properties"
-          gradle -p "$root" :libs:platform:compileDebugKotlin --no-daemon --console=plain
+          gradle -p "$root" :libs:platform:testDebugUnitTest --no-daemon --console=plain
       - name: Cloud Shopping compiles with the nav libs, and the nav libs' unit tests pass (the consumer view of a lib move)
         run: |
           set -euo pipefail

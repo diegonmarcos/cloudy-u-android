@@ -110,7 +110,7 @@ private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.ta
 
 /**
  * #2216 S4 the browser implementation of every seam of [AppPlatform], built by the generated web host: `WasmAppPlatform(docs)`. Same contracts as
- * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: sessionStorage only), files are
+ * AndroidAppPlatform: requests go through fetch with the session (credentials: include), stores are localStorage (secrets: [WebSecrets]), files are
  * the origin private file system, actions are a tab, the Web Share API and the clipboard, another fleet app opens at its WebApps URL ([webAppsBase]).
  */
 class WasmAppPlatform(
@@ -145,7 +145,7 @@ class WasmAppPlatform(
     override fun kv(name: String): KvStore = Storage(name, session = false)
 
     /** Secrets live for the browser session only: a public page never persists a credential. */
-    override fun secure(name: String): SecureStore = Storage("$name.secure", session = true)
+    override fun secure(name: String): SecureStore = WebSecrets.store("$name.secure")
 
     override val files: FleetFiles = object : FleetFiles {
         override suspend fun read(path: String): ByteArray? {
