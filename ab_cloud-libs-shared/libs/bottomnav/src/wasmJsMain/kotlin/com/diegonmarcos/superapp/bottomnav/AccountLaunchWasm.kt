@@ -19,22 +19,34 @@ import androidx.compose.ui.window.DialogProperties
 /**
  * #2216 the browser side of the Profile twin: the credential Profile is what Cloud Account shares with the INSTALLED app over its provider on the
  * phone, and a browser page holds no such credential. The page shows the Profile in the state the APK shows when Cloud Account cannot be read
- * (Not connected, with the reason), with the same Cloud Account and Close actions and the same test tags.
+ * (Not connected, with the reason), with the same Cloud Account action and test tags; #2326 a page of the app, the dialog form keeping Close.
  */
 @Composable
 internal fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Surface(Modifier.fillMaxSize().testTag(AppProfileTags.ROOT), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Profile", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Not connected: Cloud Account shares credentials with the app installed on the phone; a browser page holds none.",
-                    Modifier.testTag(AppProfileTags.STATE), color = MaterialTheme.colorScheme.error,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
-                    OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
-                }
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) { NotConnected(onClose, onOpenAccount) }
+}
+
+@Composable
+internal fun platformAppProfilePage(onClose: () -> Unit, onOpenAccount: () -> Unit) {
+    NotConnected(null, onOpenAccount)
+}
+
+/** A browser page has no launcher icon. */
+@Composable
+public fun ProfileAppIcon(modifier: Modifier = Modifier) {}
+
+@Composable
+private fun NotConnected(onClose: (() -> Unit)?, onOpenAccount: () -> Unit) {
+    Surface(Modifier.fillMaxSize().testTag(AppProfileTags.ROOT), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Profile", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Not connected: Cloud Account shares credentials with the app installed on the phone; a browser page holds none.",
+                Modifier.testTag(AppProfileTags.STATE), color = MaterialTheme.colorScheme.error,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onOpenAccount, Modifier.testTag(AppProfileTags.OPEN_ACCOUNT)) { Text("Cloud Account") }
+                if (onClose != null) OutlinedButton(onClose, Modifier.testTag(AppProfileTags.CLOSE)) { Text("Close") }
             }
         }
     }

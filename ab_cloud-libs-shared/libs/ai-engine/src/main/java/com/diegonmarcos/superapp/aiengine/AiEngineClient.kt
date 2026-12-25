@@ -162,6 +162,16 @@ class AiEngineClient(context: Context) {
         return runCatching { e.uninstall(id) }.getOrElse { "Cloud SuperIntel did not take the request: ${it.message}" }.orEmpty()
     }
 
+    // ---- v3 (#2336): the ML catalogue ----
+
+    private fun v3(): IAiEngine? = bound()?.takeIf { e -> runCatching { e.version() }.getOrDefault(0) >= AiEngine.VERSION_CATALOG }
+
+    /** Every catalogue row with its state on this phone, tab-separated (see the AIDL); empty when Cloud SI is absent or older. */
+    fun list(): List<List<String>> = v3()?.let { e -> runCatching { e.list().map { it.split('\t') } }.getOrNull() }.orEmpty()
+
+    /** The row of [id]; null when unknown, or Cloud SI is absent or older than v3. */
+    fun status(id: String): List<String>? = v3()?.let { e -> runCatching { e.status(id) }.getOrNull() }?.takeIf { it.isNotEmpty() }?.split('\t')
+
     companion object {
         private const val TAG = "AiEngineClient"
         private const val REBIND_MS = 5_000L

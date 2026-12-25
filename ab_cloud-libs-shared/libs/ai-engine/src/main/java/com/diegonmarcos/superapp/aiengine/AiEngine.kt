@@ -16,10 +16,12 @@ object AiEngine {
     const val PERMISSION = "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
 
     /** 2 = #2217 A3: specialists(), route(), routeFd(), install(), uninstall() appended. */
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** The first contract version that has the specialist methods; a client asks version() before calling them. */
     const val VERSION_SPECIALISTS = 2
+    /** #2336 list() and status(): the ML catalogue. */
+    const val VERSION_CATALOG = 3
 
     const val NOT_INSTALLED = "The AI engines are held by the Cloud SuperIntel app: install Cloud SuperIntel"
 

@@ -2090,7 +2090,9 @@
      "kind": "provider",
      "name": "FleetTokenOwnerProvider",
      "authority": "<pkg>.fleettoken",
-     "callers": []
+     "callers": [
+      "c3"
+     ]
     },
     {
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
@@ -2175,7 +2177,27 @@
     "fleetconfig-model",
     "perms"
    ],
-   "endpoints": []
+   "endpoints": [
+    {
+     "permission": null,
+     "level": "none",
+     "source": "ac_cloud-c3/app/src/main/AndroidManifest.xml",
+     "component": ".MainActivity",
+     "id": "deep_link:.MainActivity",
+     "kind": "deep_link",
+     "name": "MainActivity",
+     "actions": [],
+     "uris": [
+      "c3://"
+     ],
+     "callers": [
+      "aa_cloud-superapp",
+      "browser",
+      "c3-webserver",
+      "me"
+     ]
+    }
+   ]
   },
   {
    "id": "calc",
@@ -3583,6 +3605,19 @@
       "watchdog",
       "watchtower",
       "wiki"
+     ]
+    },
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-store/app/src/main/AndroidManifest.xml",
+     "component": ".FleetTokenProvider",
+     "id": "provider:cloud.store.fleettoken",
+     "kind": "provider",
+     "name": "FleetTokenProvider",
+     "authority": "cloud.store.fleettoken",
+     "callers": [
+      "c3"
      ]
     },
     {

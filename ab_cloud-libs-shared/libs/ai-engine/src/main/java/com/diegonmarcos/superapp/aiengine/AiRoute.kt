@@ -111,7 +111,9 @@ class AiRoute(
         val sp = local?.let { l -> runCatching { l.specialists() }.getOrDefault(emptyList()).firstOrNull { it.task == task } }
         val si = local
         if (si != null && sp != null && sp.usable) {
-            val body = runCatching { si.route(req) }.getOrElse { return Answer.Refused(NO_ROUTE, "Cloud SI did not answer: ${it.javaClass.simpleName}") }
+            // #2336 Cloud SI's route() is gateway first too: the roads above were just tried, so this step stays on the phone.
+            val onPhone = envelope(task, payload, JSONObject(options.toString()).put("policy", "local"))
+            val body = runCatching { si.route(onPhone) }.getOrElse { return Answer.Refused(NO_ROUTE, "Cloud SI did not answer: ${it.javaClass.simpleName}") }
             val code = if (runCatching { JSONObject(body).has("result") }.getOrDefault(false)) 200 else 400
             return when (val s = read(code, body, "device:si", false)) {
                 is Step.Done -> s.a
