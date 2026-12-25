@@ -103,6 +103,7 @@ object BatchInstall {
         // ── PHASE 1: download every one of them, install nothing ────────────
         // Up to 3 at once (JobRunner's gate); each row is its own keyed job, so no row reads another's progress.
         StoreJobs.install()
+        StoreQueueControl.watch(ctx)
         StoreQueueControl.ask(ctx, targets.map { it.pkg })
         val stagedAt = arrayOfNulls<VerifiedApk>(targets.size)
         val pool = java.util.concurrent.Executors.newFixedThreadPool(targets.size.coerceIn(1, 3))

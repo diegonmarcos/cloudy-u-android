@@ -267,13 +267,14 @@
     "shortcut_action": "page:config/dns"
   },
   "downloads": {
-    "_doc": "#1517 the Store download engine (libs:appstore dl): at most max_concurrent transfers at once, max_retries tries per mirror before the next one (backoff floor 30 s, #1502), the APK cache pruned least-recently-used to cache_max_mb and cache_max_age_days (never a .part, never what still awaits install), update checks cached check_ttl_sec (#1551: 60 s, the minimum age before a page open checks again; no timer, the periodic worker covers the background). #1551 install_max_retries: how many times the queue re-installs an app from its cached APK after a session that did not finish (abandoned, timed out), with the 30 s backoff floor, before it reports the final failure with the real reason.",
+    "_doc": "#1517 the Store download engine (libs:appstore dl): at most max_concurrent transfers at once, max_retries tries per mirror before the next one (backoff floor 30 s, #1502), the APK cache pruned least-recently-used to cache_max_mb and cache_max_age_days (never a .part, never what still awaits install), update checks cached check_ttl_sec (#1551: 60 s, the minimum age before a page open checks again; no timer, the periodic worker covers the background). #1551 install_max_retries: how many times the queue re-installs an app from its cached APK after a session that did not finish (abandoned, timed out), with the 30 s backoff floor, before it reports the final failure with the real reason. #2407 history_max: how many finished entries Cloud > Queue > History keeps, the oldest dropped first.",
     "max_concurrent": 2,
     "max_retries": 3,
     "cache_max_mb": 2048,
     "cache_max_age_days": 30,
     "check_ttl_sec": 60,
-    "install_max_retries": 3
+    "install_max_retries": 3,
+    "history_max": 500
   },
   "webapps_tab": {
     "_doc": "#2359 Cloud > Releases > WebApps: the tab right after the Libs group, the fleet's web builds as held in the SuperApp's embedded browser (read over its signature-guarded provider, libs:webengine). Baked into libs:appstore's BuildConfig (WEBAPPS_AFTER_GROUP, WEBAPPS_LABEL); a host that declares none has no such tab.",

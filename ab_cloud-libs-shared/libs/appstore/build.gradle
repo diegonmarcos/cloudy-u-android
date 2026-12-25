@@ -144,6 +144,8 @@ android {
         buildConfigField "long", "DL_CHECK_TTL_MS", "${(dlDecl?.check_ttl_sec ?: 60) * 1000L}L"
         // #1551 re-installs from the cache after a session that did not finish, before the final failure.
         buildConfigField "int", "INSTALL_MAX_RETRIES", "${dlDecl?.install_max_retries ?: 3}"
+        // #2407 the queue History keeps this many finished entries, oldest dropped first (downloads.history_max)
+        buildConfigField "int", "QUEUE_HISTORY_MAX", "${dlDecl?.history_max ?: 500}"
         buildConfigField "String", "VENTOY_AFTER_GROUP", "\"${ventoyDecl?.after_group ?: ''}\""
         buildConfigField "String", "VENTOY_LABEL", "\"${ventoyDecl?.label ?: 'Ventoy'}\""
         buildConfigField "String", "WEBAPPS_AFTER_GROUP", "\"${webAppsDecl?.after_group ?: ''}\""

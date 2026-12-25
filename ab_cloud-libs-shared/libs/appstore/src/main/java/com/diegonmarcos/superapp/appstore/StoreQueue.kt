@@ -306,8 +306,10 @@ object StoreQueue {
         return Bar(resume, resume || moving, stoppable(list).isNotEmpty(), restartable(list).isNotEmpty(), clearable(list).isNotEmpty())
     }
 
-    /** The tab's count: what is still to be done or needs the user. */
-    fun count(list: List<Entry>) = list.count { it.group != Group.DONE }
+    /** #2407 What a queue tab lists: running, queued and paused. Finished entries are History's ([StoreHistory]). */
+    fun active(list: List<Entry>) = list.filter { it.pending }
+    /** The tab's count: what is still to be done. */
+    fun count(list: List<Entry>) = active(list).size
 
     // ── the row's icons ──────────────────────────────────────────────────────
     fun canPause(e: Entry) = e.group == Group.QUEUED || e.group == Group.RUNNING && e.queue == Q.DOWNLOAD

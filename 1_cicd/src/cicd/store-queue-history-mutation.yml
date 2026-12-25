@@ -1,0 +1,105 @@
+# #2407 Cloud > Queue > History mutation proof: libs:appstore's StoreQueueTest (active-only tabs, the history's records, order,
+# filters, persistence, cap) and Cloud Store's StoreQueuePageTest (the three tabs, Retry from History, Releases showing the active
+# queues only). The real tree must be GREEN, then each planted mutant (one break each) RED. A mutant counts as caught only when the
+# build compiled and the targeted class reports a failed test. Manual only.
+name: store-queue-history-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: ac_cloud-store
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.10.2"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: Real tree GREEN, every mutant RED
+        env:
+          BYPASS_NIX: "1"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          set -u
+          cp "$WORK_DIR/build.json" /tmp/build.json.orig
+          D=ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore
+          # suite <lib|app>: the class under proof, its JUnit XML left for the verdict
+          suite() {
+            if [ "$1" = lib ]; then task=:libs:appstore:testDebugUnitTest; cls=com.diegonmarcos.superapp.appstore.StoreQueueTest
+            else task=:app:testDebugUnitTest; cls=com.diegonmarcos.cloudstore.StoreQueuePageTest; fi
+            jq --arg t "$task" '.tests.unit.task = $t' /tmp/build.json.orig > "$WORK_DIR/build.json"
+            find . -name "TEST-$cls.xml" -path '*build/test-results*' -delete
+            sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" > /tmp/suite.log 2>&1; rc=$?
+            xml=$(find . -name "TEST-$cls.xml" -path '*build/test-results*' | head -1)
+            return $rc
+          }
+          sub() { python3 -I -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert s.count(a) >= 1, "anchor missing: " + a; open(p, "w").write(s.replace(a, b, 1))' "$D/$1" "$2" "$3"; }
+          for s in lib app; do
+            suite $s || { tail -120 /tmp/suite.log; echo "::error::the real tree is RED ($s)"; exit 1; }
+            [ -n "$xml" ] || { echo "::error::the $s class did not run"; exit 1; }
+            echo "real tree GREEN: $s"
+          done
+          stayed=0
+          while IFS='@' read -r name s file a b; do
+            [ -z "$name" ] && continue
+            git checkout -q -- "$D"
+            sub "$file" "$a" "$b" || { echo "::error::$name: mutation anchor missing"; stayed=$((stayed + 1)); continue; }
+            if suite "$s"; then echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1))
+            elif [ -n "$xml" ] && grep -q '<failure' "$xml"; then echo "RED (caught): $name"
+            else tail -40 /tmp/suite.log; echo "::error::$name: no failed test (compile or run error), not a kill"; stayed=$((stayed + 1)); fi
+          done <<'MUTANTS'
+          count-all@lib@StoreQueue.kt@fun count(list: List<Entry>) = active(list).size@fun count(list: List<Entry>) = list.size
+          tabs-keep-finished@lib@StoreQueue.kt@fun active(list: List<Entry>) = list.filter { it.pending }@fun active(list: List<Entry>) = list
+          oldest-first@lib@StoreHistory.kt@.sortedByDescending { it.finishedAt }@.sortedBy { it.finishedAt }
+          result-filter-ignored@lib@StoreHistory.kt@(result == null || it.result == result)@(result == null || true)
+          queue-filter-ignored@lib@StoreHistory.kt@(queue == null || it.queue == queue)@(queue == null || true)
+          cap-ignored@lib@StoreHistory.kt@return Book(records.take(cap), marks, since)@return Book(records, marks, since)
+          fields-dropped@lib@StoreHistory.kt@StoreQueue.fields(e) + extra(e))) + records@extra(e))) + records
+          fields-not-persisted@lib@StoreHistory.kt@it.getString(0) to it.getString(1) }@it.getString(0) to "" }
+          recorded-every-look@lib@StoreHistory.kt@if (m != null && m.result == result@if (false && m != null && m.result == result
+          releases-keeps-done@app@StoreActivityPanel.kt@if (onOpenHistory != null) emptyList() else@if (onOpenHistory == null) emptyList() else
+          warning-not-on-failed@app@StoreActivityPanel.kt@mutableStateOf(if (openFailed) StoreHistory.Result.FAILED.name else "")@mutableStateOf("")
+          retry-unwired@app@StoreActivityPanel.kt@{ actions.retry(r) }@{ }
+          retry-keeps-stopped@app@StoreQueueControl.kt@ask(ctx, listOf(e.key))@Unit
+          not-persisted@app@StoreQueueControl.kt@if (after != before) saveHistory(app, after)@if (after == before) saveHistory(app, after)
+          MUTANTS
+          git checkout -q -- "$D"
+          [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) not caught"; exit 1; }

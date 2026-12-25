@@ -55,15 +55,18 @@ object StoreEngine {
                     // The same two steps Fleet.download took for every source: record what was cached, clear the failure note.
                     ApkCache.keep(app, file)
                     ApkCache.clearNote(app, job.pkg)
+                    StoreQueueControl.noteHistory(app)
                 },
                 onFailed = { job ->
                     ApkCache.note(app, job.pkg, ApkCache.STAGE_DOWNLOAD, "could not download ${job.id}: ${job.error}")
+                    StoreQueueControl.noteHistory(app)
                 },
                 onBusy = { BatchForeground.begin(app) },
-                onIdle = { BatchForeground.end(app); pruneAsync(app) },
+                onIdle = { BatchForeground.end(app); pruneAsync(app); StoreQueueControl.noteHistory(app) },
                 held = { pkg -> StoreQueueControl.downloadHeld(app, pkg) },
             )
             engine = e
+            StoreQueueControl.watch(app)
             e.start { j -> j.userStarted || (StorePriority.autoOn(app) && StorePriority.unmetered(app)) }
             return e
         }
