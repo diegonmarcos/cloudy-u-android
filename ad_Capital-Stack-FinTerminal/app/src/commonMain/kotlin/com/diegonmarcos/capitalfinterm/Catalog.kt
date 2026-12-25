@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** The FinTerm tab and entry titles one source feeds (data/sources.json `feeds`); an entry of "*" is every entry of the tab. */
 data class Feed(val tab: String, val entries: List<String>)
@@ -53,26 +53,25 @@ object Catalog {
 
     /** The sources in declared order; an unparsable catalog is empty (the page then says so). */
     fun parse(json: String): List<Source> {
-        val arr = runCatching { JSONObject(json).optJSONArray("sources") }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { o ->
-            val auth = o.optJSONObject("auth") ?: JSONObject()
-            val keyIn = auth.optJSONObject("key_in")?.let { KeyIn(str(it, "where"), str(it, "name")) }
+        val arr = runCatching { Js.obj(json).optArr("sources") }.getOrNull() ?: return emptyList()
+        return arr.filterIsInstance<JsonObject>().map { o ->
+            val auth = o.optObj("auth") ?: JsonObject(emptyMap())
+            val keyIn = auth.optObj("key_in")?.let { KeyIn(str(it, "where"), str(it, "name")) }
             Source(
                 id = str(o, "id"), name = str(o, "name"), category = str(o, "category"), coverage = str(o, "coverage"),
                 endpoint = str(o, "endpoint"), docs = str(o, "docs"), userEndpoint = o.optBoolean("user_endpoint", false),
                 authType = str(auth, "type"), authNote = str(auth, "note"), signup = str(auth, "signup"), keyIn = keyIn,
-                connector = str(o, "connector"), feeds = feedsOf(o.optJSONArray("feeds")),
+                connector = str(o, "connector"), feeds = feedsOf(o.optArr("feeds")),
                 priority = o.optInt("priority", 20), primary = o.optBoolean("primary", false), fleetEndpoint = str(o, "fleet_endpoint"),
-                paths = pathsOf(o.optJSONObject("paths")), attribution = str(o, "attribution"),
-                cors = o.optBoolean("cors", true), ttlS = maxOf(60, o.optJSONObject("schedule")?.optInt("ttl_s", 60) ?: 60),
+                paths = pathsOf(o.optObj("paths")), attribution = str(o, "attribution"),
+                cors = o.optBoolean("cors", true), ttlS = maxOf(60, o.optObj("schedule")?.optInt("ttl_s", 60) ?: 60),
             )
         }
     }
 
     /** The categories in the order the catalog declares them, then any other a source uses. */
     fun categories(json: String, sources: List<Source>): List<String> {
-        val declared = runCatching { JSONObject(json).optJSONArray("categories") }.getOrNull()
-        val first = if (declared == null) emptyList() else (0 until declared.length()).map { declared.optString(it) }
+        val first = runCatching { Js.obj(json).optArr("categories") }.getOrNull()?.strings.orEmpty()
         return (first + sources.map { it.category }).distinct().filter { c -> sources.any { it.category == c } }
     }
 
@@ -88,20 +87,12 @@ object Catalog {
     fun unmapped(sources: List<Source>, entries: List<Pair<String, String>>): List<Pair<String, String>> =
         entries.filter { (tab, title) -> sourcesFor(sources, tab, title).isEmpty() }
 
-    /** A JSON string field, "" when absent or null (org.json answers the text "null" for a JSON null on Android). */
-    fun str(o: JSONObject, key: String): String = if (o.isNull(key)) "" else o.optString(key, "")
+    /** A JSON string field, "" when absent or null. */
+    fun str(o: JsonObject, key: String): String = if (o.isNull(key)) "" else o.optString(key, "")
 
-    private fun pathsOf(o: JSONObject?): Map<String, String> {
-        val m = LinkedHashMap<String, String>()
-        if (o != null) o.keys().forEach { m[it] = o.optString(it) }
-        return m
-    }
+    private fun pathsOf(o: JsonObject?): Map<String, String> = o?.keys?.associateWith { o.optString(it) }.orEmpty()
 
-    private fun feedsOf(arr: JSONArray?): List<Feed> {
-        if (arr == null) return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { f ->
-            val es = f.optJSONArray("entries")
-            Feed(str(f, "tab"), if (es == null) emptyList() else (0 until es.length()).map { es.optString(it) })
-        }
+    private fun feedsOf(arr: JsonArray?): List<Feed> = arr.orEmpty().filterIsInstance<JsonObject>().map { f ->
+        Feed(str(f, "tab"), f.optArr("entries")?.strings.orEmpty())
     }
 }

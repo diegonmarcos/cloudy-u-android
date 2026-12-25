@@ -1,7 +1,13 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * One country's cell of a CB Homepage box: the value, the day it is for (the last observation a reference rests on, or the
+ * day of a live print), who published it, whether its curve is stale and whether it came from a live source (data/cb-indicators.json `live`).
+ */
+data class CbCell(val value: Double?, val asOf: String, val source: String = "", val stale: Boolean = false, val live: Boolean = false)
 
 /** #1786 one point of a sovereign curve: the yield (null = the route has no figure), the day it is for and who published it. */
 data class SovPoint(val value: Double?, val date: String, val source: String)
@@ -28,7 +34,7 @@ object SovCurvesApi {
     /** "2Y", "2y", " 2 " -> "2". */
     fun tenorKey(t: String): String = t.trim().trimEnd('y', 'Y')
 
-    private fun strs(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
+    private fun strs(a: JsonArray?): List<String> = a?.strings.orEmpty().filter { it.isNotEmpty() }
 
     /** The live rules of [indicators] (their source is declared `live`), in declaration order. */
     fun liveRules(decl: CbDecl, indicators: List<String>): List<CbRule> =
@@ -44,28 +50,24 @@ object SovCurvesApi {
 
     /** Parse a route body; null when it is not the route's shape (no `curves` and no `unavailable`). A malformed point is skipped, never invented. */
     fun parse(json: String): SovCurves? = runCatching {
-        val o = JSONObject(json)
-        if (!o.has("curves") && !o.has("unavailable")) return null
-        val cv = o.optJSONObject("curves") ?: JSONObject()
+        val o = Js.obj(json)
+        if ("curves" !in o && "unavailable" !in o) return null
         val curves = LinkedHashMap<String, Map<String, SovPoint>>()
-        for (c in cv.keys()) {
-            val t = cv.optJSONObject(c) ?: continue
+        for ((c, e) in o.optObj("curves") ?: emptyMap()) {
+            val t = e as? JsonObject ?: continue
             val pts = LinkedHashMap<String, SovPoint>()
-            for (k in t.keys()) {
-                val p = t.optJSONObject(k) ?: continue
-                val v = if (p.isNull("value")) null else p.optDouble("value").takeIf { it.isFinite() }
+            for ((k, pe) in t) {
+                val p = pe as? JsonObject ?: continue
+                val v = if (p.isNull("value")) null else p.optDouble("value", Double.NaN).takeIf { it.isFinite() }
                 pts[tenorKey(k)] = SovPoint(v, if (p.isNull("date")) "" else p.optString("date"), if (p.isNull("source")) "" else p.optString("source"))
             }
             curves[c] = pts
         }
-        val un = o.optJSONObject("unavailable") ?: JSONObject()
-        val unavailable = un.keys().asSequence().associateWith { un.optString(it) }
-        val mo = o.optJSONObject("meta") ?: JSONObject()
-        val meta = mo.keys().asSequence().mapNotNull { k -> mo.optJSONObject(k)?.let { m ->
-            k to SovMeta(m.optString("source"), m.optString("name"), m.optString("licence"), m.optString("fetched_at"), m.optBoolean("stale", false), strs(m.optJSONArray("missing_tenors")).map(::tenorKey))
+        val unavailable = o.optObj("unavailable")?.let { un -> un.keys.associateWith { un.optString(it) } }.orEmpty()
+        val meta = o.optObj("meta")?.entries.orEmpty().mapNotNull { (k, e) -> (e as? JsonObject)?.let { m ->
+            k to SovMeta(m.optString("source"), m.optString("name"), m.optString("licence"), m.optString("fetched_at"), m.optBoolean("stale", false), strs(m.optArr("missing_tenors")).map(::tenorKey))
         } }.toMap()
-        val tn = o.opt("tenors")
-        val tenors = if (tn is JSONArray) strs(tn).map(::tenorKey) else emptyList()
+        val tenors = strs(o.optArr("tenors")).map(::tenorKey)
         SovCurves(o.optString("as_of"), o.optString("generated_at"), tenors, curves, unavailable, meta)
     }.getOrNull()
 

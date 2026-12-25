@@ -16,12 +16,6 @@ data class CbBoxCol(val indicator: String, val label: String, val mode: String)
 /** #1786 one CB overview box: its id, title, function mnemonic, the sub-page a tap opens, its columns and unit. */
 data class CbBox(val id: String, val title: String, val fn: String, val opens: String, val columns: List<CbBoxCol>, val unit: String)
 
-/**
- * #1786 one value of a CB box: the figure (null = n/a) and what it is (the year, or the month the year to date runs through; "2026f" a forecast; the
- * day of a live print), who published it, whether its curve is stale and whether it came from a live source (data/cb-indicators.json `live`).
- */
-data class CbCell(val value: Double?, val asOf: String, val source: String = "", val stale: Boolean = false, val live: Boolean = false)
-
 /** #1786 data/home-boxes.json. */
 data class HomeBoxesDecl(val top: Int, val quoteBoxes: Map<String, QuoteBox>, val cbBoxes: List<CbBox>, val cbTop: List<String>, val ui: Map<String, String>) {
     fun word(k: String): String = ui[k].orEmpty()
