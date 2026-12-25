@@ -319,7 +319,7 @@
     },
     "ac_cloud-myterminal": {
       "first_test": "Three-app constellation: assert each of the three declares a distinct applicationId and gh_asset, so one fork cannot overwrite another's release asset.",
-      "shell_testers": 10,
+      "shell_testers": 11,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,

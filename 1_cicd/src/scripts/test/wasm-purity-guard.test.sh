@@ -159,7 +159,7 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
 else fail "a deleted app commonMain stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
 
-# #2360 the package an app may import is its OWN namespace, and build.json::web.shared stands for a web project
+# #2361 the package an app may import is its OWN namespace, and build.json::web.shared stands for a web project
 FIX=ac_cloud-fix2
 FKT=$FIX/app/src/commonMain/kotlin/Fix.kt
 stage_fix() {

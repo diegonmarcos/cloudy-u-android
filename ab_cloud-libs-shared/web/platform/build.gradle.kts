@@ -35,7 +35,13 @@ kotlin {
             api(compose.material3)
             api(libs.compose.ui)
             api(libs.kotlinx.serialization.json)
+            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
+            api(libs.kotlinx.datetime)
+            api(libs.bignum)
+            implementation(npm("@js-joda/timezone", "2.22.0"))
         }
+        // #2361 the tests both targets run live beside the lib (libs/platform/src/commonTest, also testDebugUnitTest); the browser-only ones here
+        wasmJsTest { kotlin.srcDir("../../libs/platform/src/commonTest/kotlin") }
         wasmJsTest.dependencies { implementation(kotlin("test")); implementation(libs.kotlinx.coroutines.test) }
     }
 }
