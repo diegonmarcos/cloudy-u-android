@@ -62,6 +62,8 @@ object StoresBoard {
     /** A built page. [states] are the header counts in order (id to word); [more] = a "Load more" is offered; [note] is a line under the header (a degraded source named). */
     data class Board(
         val page: String, val headline: String, val states: List<Pair<String, String>>, val rows: List<Row>, val stamp: Stamp, val more: Boolean = false, val note: String = "",
+        /** #2435 the one button of a page that needs the user ("" = none); a tap is the line "button". */
+        val button: String = "",
         /** #2210 a second chip row under the state chips: (id, word); a row is in a chip when its meta["chip"] is the id. */
         val chips: List<Pair<String, String>> = emptyList(),
         /** #2210 the group headers fold and each group shows its first [FOLD_LIMIT] rows, then "+ N more". */

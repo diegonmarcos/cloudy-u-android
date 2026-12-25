@@ -87,6 +87,46 @@ class TicketSourcesTest {
         assertEquals(listOf(null, null, "W/\"a\""), asked.map { it[2] })
     }
 
+    // ── #2435 Cloud Drive's clone ──
+
+    private fun driven(drive: C3Reply, net: (String) -> C3Reply = { ok() }) = TicketSources.Env("http://mesh:8123", "https://api.example", { "BEARER-SECRET" }, { "GH-SECRET" to "" },
+        { url, b, _, etag -> asked += listOf(url, b, etag); net(url) }, { rel -> asked += listOf("drive", rel, null); drive })
+
+    @Test
+    fun `Cloud Drive's clone answers first and no network is asked`() {
+        val got = read(driven(C3Reply(200, answer, emptyMap())))
+        assertEquals("Cloud Drive", got.source); assertEquals(emptyList<String>(), got.tried)
+        assertEquals(listOf<List<String?>>(listOf("drive", "1___BACKLOG___/1.1.Product-Backlog/dist/tickets-index.json", null)), asked)
+        assertEquals("4___ASSETS___/7/a #1 100%.png", StoresTickets.relOf(StoresTickets.assetKey("4___ASSETS___/7/a #1 100%.png")))
+    }
+
+    @Test
+    fun `a file the clone does not hold is not looked for on the network`() {
+        val got = read(driven(C3Reply(404, "HTTP 404: not in the clone", emptyMap())))
+        assertNull(got.body); assertEquals(listOf("Cloud Drive: HTTP 404"), got.tried); assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun `without a clone the network routes are the fallback and Drive's reason is said first`() {
+        val got = read(driven(C3Reply(-1, "no clone of cloud-me-pvt-tasks", emptyMap())))
+        assertEquals("mesh", got.source)
+        assertEquals(listOf("Cloud Drive: no clone of cloud-me-pvt-tasks"), got.tried)
+    }
+
+    @Test
+    fun `the page shows the clone's commit and age, a button only without a sign-in, and never a count of nothing`() {
+        fun page(state: String, shards: Boolean = true) = StoresTickets.board("open", (if (shards) reads() else reads().filterKeys { it == StoresTickets.MANIFEST }) +
+            (TicketSources.DRIVE_STATE to StoresBoard.Read(state, 1_000L)), 7_200_000L)
+        val cloned = page("""{"ok":true,"cloned":true,"commit":"0123456789abcdef","synced_ms":3600000}""")
+        assertTrue(cloned.sources.toString(), cloned.sources.any { it.startsWith("source: clone commit 01234567, last pull 1h ago") })
+        assertEquals("", cloned.button)
+        assertTrue(page("""{"cloned":true,"pull_error":"conflict"}""").sources.contains("Cloud Drive pull failed: conflict"))
+        assertEquals("Sign in to GitHub in Cloud Drive", page("""{"cloned":false,"signed_in":false}""").button)
+        assertEquals("", page("""{"cloned":false,"cloning":true}""").button)
+        assertEquals("", page("""{"cloned":false,"error":"not installed"}""").button)
+        assertEquals("Open tickets (not read)", page("""{"cloned":false}""", shards = false).headline)
+    }
+
     // ── the real pages ──
 
     private val dir get() = File(FleetFixtures.moduleDir(), "test/fixtures/tickets-index-real")

@@ -7,13 +7,23 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 
 /**
+ * #2435 The first source of every ticket read is the clone of cloud-me-pvt-tasks Cloud Drive holds on this phone (its fleet IPC `repo` route): no network, no token. A clone
+ * that answers is the truth, a missing file included. The network chain below is only for a phone where Drive is absent or holds no clone.
+ *
  * #2327 The address chain of every ticket read: git-proxy-api on the mesh (no token), then its public route with the fleet bearer, then the GitHub contents API with the
  * GH_TOKEN_REPO Cloud Store keeps. Each attempt that fails is kept with its real reason; a token is only handed to the request of its own source and is never part of
  * a reason. An ETag is sent back only to the source that gave it. Pure: [Env.get] is the platform's HTTP, TicketSourcesTest runs the chain.
  */
 object TicketSources {
+    const val DRIVE = "Cloud Drive"
+    const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
+    const val DRIVE_REPO = "cloud-me-pvt-tasks"
+    /** The kept read that says what Drive's clone is (commit, last pull, sign-in). */
+    const val DRIVE_STATE = "drive:tickets"
     const val MESH = "mesh"
     const val PUBLIC = "public"
     const val GITHUB = "GitHub"
@@ -31,7 +41,22 @@ object TicketSources {
         /** GH_TOKEN_REPO from Cloud Store: (token, why there is none). */
         val ghToken: suspend () -> Pair<String, String>,
         val get: suspend (url: String, bearer: String?, accept: String, ifNoneMatch: String?) -> C3Reply,
+        /** #2435 one repository path read from Drive's clone: 200 = a contents answer, 404 = not in the clone, anything else = [C3Reply.body] says why Drive cannot answer. */
+        val drive: (suspend (rel: String) -> C3Reply)? = null,
     )
+
+    /** What Drive says about its clone (the `repo/state` answer, or why there is none). */
+    data class Clone(
+        val cloned: Boolean = false, val cloning: Boolean = false, val commit: String = "", val syncedMs: Long = 0L,
+        /** false = Drive holds no GitHub sign-in to clone with: the one thing the user can fix. */
+        val signedIn: Boolean = true, val error: String = "", val pullError: String = "",
+    )
+
+    fun clone(body: String?): Clone? {
+        val o = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
+        fun s(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        return Clone(s("cloned") == "true", s("cloning") == "true", s("commit"), (o["synced_ms"] as? JsonPrimitive)?.longOrNull ?: 0L, s("signed_in") != "false", s("error"), s("pull_error"))
+    }
 
     /** One read: the body (the kept one after a 304), the source that answered and its ETag; [tried] is one "source: reason" line per source that did not. */
     data class Got(val body: String?, val source: String, val etag: String, val tried: List<String>)
@@ -69,6 +94,13 @@ object TicketSources {
             if (body != null) return Got(body, source, r.headers["etag"].orEmpty(), tried)
             tried += "$source: ${why(source, r)}"
             return null
+        }
+        env.drive?.let { drive ->
+            val r = drive(StoresTickets.relOf(path))
+            val body = if (r.code == 200) contentsAnswer(r.body) else null
+            if (body != null) return Got(body, DRIVE, "", tried)
+            if (r.code == 404) return Got(null, "", "", listOf("$DRIVE: HTTP 404"))
+            tried += "$DRIVE: " + if (r.code == 200) "unreadable answer" else r.body
         }
         if (env.meshBase == null) tried += "$MESH: git-proxy-api is not declared in the fleet endpoints"
         else ask(MESH, env.meshBase + GitProxy.direct(path), null, "application/json")?.let { return it }

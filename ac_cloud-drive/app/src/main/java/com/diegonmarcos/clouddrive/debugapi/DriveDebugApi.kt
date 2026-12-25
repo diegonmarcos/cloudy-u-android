@@ -122,6 +122,8 @@ object DriveDebugApi {
 
         // #813 /api/disk/<op> — the Disk Management engine the Home ▸ Disk page renders.
         com.diegonmarcos.clouddrive.disk.DiskDebugApi.register(app)
+        // #2435 /api/repo/<op> — the read-only clone door Cloud C3's Tickets page reads.
+        com.diegonmarcos.clouddrive.workspace.RepoIpc.register(app) { coordinator(app) }
     }
 
     // ── /api/health ─────────────────────────────────────────────────────────

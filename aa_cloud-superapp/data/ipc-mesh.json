@@ -2825,6 +2825,46 @@
      "callers": []
     },
     {
+     "id": "op:repo/clone",
+     "kind": "op",
+     "name": "repo/clone",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoIpc.kt",
+     "callers": []
+    },
+    {
+     "id": "op:repo/pull",
+     "kind": "op",
+     "name": "repo/pull",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoIpc.kt",
+     "callers": []
+    },
+    {
+     "id": "op:repo/read",
+     "kind": "op",
+     "name": "repo/read",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoIpc.kt",
+     "callers": []
+    },
+    {
+     "id": "op:repo/state",
+     "kind": "op",
+     "name": "repo/state",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/workspace/RepoIpc.kt",
+     "callers": []
+    },
+    {
      "id": "op:session",
      "kind": "op",
      "name": "session",
@@ -2888,6 +2928,7 @@
      ],
      "uris": [],
      "callers": [
+      "c3",
       "code",
       "me",
       "tasks"
