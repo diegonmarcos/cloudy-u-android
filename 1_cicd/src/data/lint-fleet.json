@@ -258,7 +258,8 @@
   }
  },
  "fetch_mirror": {
-  "cloudy-h-webapps-desk": "scripts/ci"
+  "cloudy-h-webapps-desk": ".github/scripts",
+  "cloudy-u-linux": ".github/scripts"
  },
  "vault_schema": [
   "ship-cloud-superapp.yml"

@@ -84,7 +84,10 @@ ALLOW = {p: "hand-run generator or check; no workflow runs its fetch" for p in (
     "ac_cloud-me/data/regen-proj-readme-trio.py",
     "ac_cloud-media-center/data/regen.py",
     "ac_cloud-nav/tools/geo/gen.mjs",
+    "a_Portals/cloud-superapp/scripts/gen-nav.mjs",
+    "a_Portals/cloud-web/scripts/fetch-wasm.sh",
 )}
+ALLOW["db_my-browser-qute/src/browser/scripts/dev/update_3rdparty.py"] = "vendored upstream qutebrowser; its release build passes ace=False, fancy_dmg=False"
 
 
 def scanned(rel):
@@ -99,8 +102,9 @@ def findings(text):
     text = re.sub(r"\\\n\s*", " ", text)   # a continued shell command is one line
     code = [l for l in text.splitlines() if not l.lstrip().startswith(("#", "//", "*", "/*"))]
     hosts = [l for l in code if HOST.search(l) and "cloud_ci_fetch" not in l]
+    wrapper = any(SHELL_GET.search(l) and re.search(r"\$\{?[1@]", l) for l in code)   # a function that curls its argument
     for h in hosts:
-        if (SHELL_GET.search(h) or any(CODE_GET.search(l) for l in code)
+        if (wrapper or SHELL_GET.search(h) or any(CODE_GET.search(l) for l in code)
                 or (ASSIGN.search(h) and any(SHELL_GET.search(l) and "$" in l for l in code))):
             return h.strip()
     return next((l.strip() for l in code if CONTENTS.search(l)), None)
@@ -166,6 +170,7 @@ def selftest():
                        ("node fetch of jsDelivr", "const r = await fetch(`https://cdn.jsdelivr.net/npm/x`);\n"),
                        ("gh api contents", "gh api repos/o/r/contents/f\n"),
                        ("curl of a URL variable", 'url="https://raw.githubusercontent.com/o/r/main/f"\ncurl -fsSL "$url"\n'),
+                       ("a curl wrapper function", 'get() { curl -fsSL "$1" -o "$2"; }\nget https://raw.githubusercontent.com/o/r/main/f f\n'),
                        ("curl continued over two lines", "curl -fsSL \\\n  https://raw.githubusercontent.com/o/r/main/f\n")):
         check("mutant '%s' is red" % name, findings(text) is not None)
     check("the helper call is green", findings('python3 cloud_ci_fetch.py "https://raw.githubusercontent.com/o/r/main/f" -o f\n') is None)
