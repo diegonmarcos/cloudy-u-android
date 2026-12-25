@@ -136,6 +136,17 @@ class FleetHostGuardTest {
         assertTrue(FleetHostScan.analyse("val p = \"com.example.app\"").hosts.isEmpty())
     }
 
+    @Test fun `a literal host in commonMain is caught - the shared screens are main source too`() {
+        val root = java.nio.file.Files.createTempDirectory("fleet-scan").toFile()
+        try {
+            val rel = "ac_x/app/src/commonMain/kotlin/Screen.kt"
+            File(root, rel).apply { parentFile.mkdirs(); writeText("val u = \"https://paca.diegonmarcos.com\"") }
+            assertEquals(listOf(rel), FleetHostScan.scan(root).filter { !it.usesTransport }.map { it.path })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun `a file that uses the transport passes even when it names a host`() {
         assertTrue(FleetHostScan.analyse("import com.diegonmarcos.superapp.fleetendpoints.FleetHttp\nval u = \"https://git.diegonmarcos.com\"").usesTransport)
         assertTrue(FleetHostScan.analyse("AuthHttp.transport = null; val u = \"https://auth.diegonmarcos.com\"").usesTransport)
@@ -175,14 +186,14 @@ object FleetHostScan {
         return Analysis(host.findAll(code).map { it.value }.distinct().sorted().toList(), uses.containsMatchIn(code))
     }
 
-    /** Main-source files of the apps (`ac_*`, `aa_*`) and the shared libs, except the transport's own tree. */
+    /** Main-source files (`src/main`, and the `src/commonMain` the APK and the wasm both compile) of the apps (`ac_*`, `aa_*`) and the shared libs, except the transport's own tree. */
     fun scan(root: File): List<Hit> {
         val tops = listOf(File(root, "ab_cloud-libs-shared/libs")) + (root.listFiles().orEmpty().filter { it.isDirectory && (it.name.startsWith("ac_") || it.name.startsWith("aa_")) })
         val out = mutableListOf<Hit>()
         for (top in tops) top.walkTopDown().onEnter { it.name != "build" && it.name != ".git" && it.name != "node_modules" }.forEach { f ->
             if (!f.isFile || !(f.name.endsWith(".kt") || f.name.endsWith(".java"))) return@forEach
             val rel = f.relativeTo(root).invariantSeparatorsPath
-            if ("/src/main/" !in rel || rel.startsWith("ab_cloud-libs-shared/libs/fleet-endpoints/")) return@forEach
+            if (("/src/main/" !in rel && "/src/commonMain/" !in rel) || rel.startsWith("ab_cloud-libs-shared/libs/fleet-endpoints/")) return@forEach
             val a = analyse(f.readText())
             if (a.hosts.isNotEmpty()) out += Hit(rel, a.hosts, a.usesTransport)
         }

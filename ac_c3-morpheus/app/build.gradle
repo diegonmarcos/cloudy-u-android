@@ -5,6 +5,8 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
 def a = buildJson.android
 def s = buildJson.surfaces
+// #2374 the sign-in host the screen names comes from the fleet's one endpoint declaration, never spelled here or in Kotlin
+def authHost = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services.find { it.id == 'authelia' }.public_domain
 
 // versionCode MUST move on every build, or nothing lands.
 //
@@ -79,6 +81,8 @@ android {
         // diverges from the one the rest of the fleet uses.
         buildConfigField "String", "DAGU_URL", "\"${s.dagu_url}\""
         buildConfigField "String", "PACA_URL", "\"${s.paca_url}\""
+        buildConfigField "String", "PACA_DIRECT", "\"${s.paca_direct}\""
+        buildConfigField "String", "AUTH_HOST", "\"${authHost}\""
         buildConfigField "String", "SUPERAPP_PACKAGE", "\"${s.superapp_package}\""
     }
 

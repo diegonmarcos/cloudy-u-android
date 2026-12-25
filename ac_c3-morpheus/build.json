@@ -15,6 +15,7 @@
     "dagu_url": "https://workflows.diegonmarcos.com",
     "paca_url": "https://paca.diegonmarcos.com",
     "_doc_paca": "MESH-ONLY. There is no public edge certificate for this name — it measures 000 from the public edge while the service is healthy on 10.0.0.6:8095. The app says so when the load fails instead of implying an outage.",
+    "paca_direct": "10.0.0.6:8095",
     "superapp_package": "com.diegonmarcos.superapp",
     "_doc_superapp": "The fleet control panel is the SuperApp's Constellation page, managing ~57 fleet apps. Morpheus hands off to it with a launch intent and says so when it is not installed. It deliberately ships NO second fleet updater: two updaters keyed on the same package ids would fight each other."
   },

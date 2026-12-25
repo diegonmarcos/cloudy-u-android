@@ -71,14 +71,14 @@ internal class MorpheusState(initial: Tab) {
         val where = when (current) {
             Tab.BOARDS ->
                 "Paca is MESH-ONLY. There is no public edge certificate for " +
-                    "paca.diegonmarcos.com — it measures 000 from the public edge " +
-                    "while the service is perfectly healthy on 10.0.0.6:8095.\n\n" +
+                    "${BuildConfig.PACA_URL.substringAfter("://").substringBefore('/')} — it measures 000 from the public edge " +
+                    "while the service is perfectly healthy on ${BuildConfig.PACA_DIRECT}.\n\n" +
                     "So this is almost certainly THIS PHONE being off the WireGuard " +
                     "mesh, and is NOT evidence that Paca is down. Connect the mesh " +
                     "and reopen the tab."
             Tab.WORKFLOWS ->
                 "Dagu sits behind Authelia forward_auth. An unauthenticated " +
-                    "request is answered with a redirect to auth.diegonmarcos.com, " +
+                    "request is answered with a redirect to ${BuildConfig.AUTH_HOST}, " +
                     "which is the edge working. A hard failure like this one is " +
                     "usually no route rather than Dagu being down."
             else -> "The page did not load."
