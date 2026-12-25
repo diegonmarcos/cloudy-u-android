@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2319 the camera option row: one icon per category of camera-settings-reference.md, in its order, and the zoom
+     presets. action = a real control (ui/CameraOptions.kt), builtin = always on, reason = why it is unavailable. -->
+<camera-options>
+    <zoom preset="0.5" />
+    <zoom preset="1" />
+    <zoom preset="2" />
+    <zoom preset="4" />
+    <zoom preset="6" />
+    <category
+        id="exposure"
+        title="Exposure &amp; Light (The Exposure Triangle + Tools)"
+        short="Exposure"
+        icon="@drawable/ic_opt_exposure">
+        <option name="Aperture (f-stop)" reason="The lens aperture is fixed or set by the camera; not adjustable through CameraX" />
+        <option name="Shutter Speed" reason="Automatic only: the camera picks the shutter speed" />
+        <option name="ISO" reason="Automatic only: the camera picks the ISO" />
+        <option name="Auto ISO Minimum Shutter Speed" reason="Automatic only: no ISO control in this app" />
+        <option name="Exposure Compensation (+/-)" action="exposure_comp" />
+        <option name="Exposure Lock (AE-L)" reason="No exposure lock in this app" />
+        <option name="Metering Modes" reason="Automatic metering only; tap the preview to meter a spot" />
+        <option name="HDR (High Dynamic Range)" action="hdr" />
+        <option name="Active D-Lighting / DRO / Highlight Tone Priority" reason="No in-camera dynamic range control" />
+        <option name="Flicker Reduction" reason="No flicker control in this app" />
+    </category>
+    <category
+        id="flash"
+        title="Flash &amp; Lighting Settings"
+        short="Flash"
+        icon="@drawable/ic_opt_flash">
+        <option name="Flash Off" action="flash_off" />
+        <option name="Flash On (Fill Flash)" action="flash_on" />
+        <option name="Flash Auto" action="flash_auto" />
+        <option name="Red-Eye Reduction" reason="No red-eye pre-flash control" />
+        <option name="Slow Sync (Night Portrait)" reason="No slow-sync control" />
+        <option name="Front-Curtain vs. Rear-Curtain Sync" reason="No curtain sync control" />
+        <option name="High-Speed Sync (HSS)" reason="Not supported by a phone LED" />
+        <option name="Flash Exposure Compensation (FEC)" reason="No flash power control" />
+        <option name="TTL vs. Manual Flash Power" reason="No manual flash power" />
+        <option name="Wireless / Optical / Radio Trigger" reason="No external flash support" />
+        <option name="Torch" action="torch" />
+        <option name="Self Illumination (front camera)" action="self_illum" />
+    </category>
+    <category
+        id="modes"
+        title="Shooting Modes (Exposure Control)"
+        short="Modes"
+        icon="@drawable/ic_opt_modes">
+        <option name="Auto / Intelligent Auto" action="mode_auto" />
+        <option name="Scene Modes" action="mode_scene" />
+        <option name="Program (P)" reason="No program mode: exposure is fully automatic" />
+        <option name="Aperture Priority (A / Av)" reason="The aperture cannot be set" />
+        <option name="Shutter Priority (S / Tv)" reason="The shutter speed cannot be set" />
+        <option name="Manual (M)" reason="No manual exposure" />
+        <option name="Bulb (B) / Time (T)" reason="No bulb or time exposure" />
+        <option name="Panorama / Sweep" reason="No panorama capture" />
+        <option name="Custom User Modes (C1, C2, C3 / U1, U2)" reason="No saved user modes" />
+    </category>
+    <category
+        id="focus"
+        title="Focus &amp; Sharpness"
+        short="Focus"
+        icon="@drawable/ic_opt_focus">
+        <option name="Autofocus Modes" builtin="Continuous autofocus is always on" />
+        <option name="Manual Focus (MF)" reason="No manual focus" />
+        <option name="AF Area Modes" reason="The autofocus area is chosen by the camera; tap to focus" />
+        <option name="Subject Recognition" reason="No subject recognition for autofocus" />
+        <option name="Back-Button Focus (AF-ON)" reason="No separate focus button" />
+        <option name="Focus Lock (AF-L)" action="focus_timeout" />
+        <option name="Focus Peaking" reason="No focus peaking" />
+        <option name="Focus Magnifier / Punch-in" reason="No focus magnifier; use zoom" />
+        <option name="AF Microadjustment (DSLRs)" reason="Not applicable to a phone" />
+        <option name="Wait for Focus Lock" action="wait_focus" />
+    </category>
+    <category
+        id="color"
+        title="Color, Tone &amp; Aesthetics"
+        short="Color"
+        icon="@drawable/ic_opt_color">
+        <option name="White Balance (WB)" reason="Automatic only: white balance is not adjustable" />
+        <option name="WB Shift / Tint (Amber/Blue &amp; Green/Magenta)" reason="No white balance shift" />
+        <option name="Picture Profiles / Film Simulations" reason="No picture profiles" />
+        <option name="Fine-Tune Sliders" reason="No tone sliders" />
+        <option name="Color Space" reason="Fixed to the camera's color space" />
+        <option name="Creative Filters / Digital Effects" reason="No creative color filters; the VR page has face and object filters" />
+    </category>
+    <category
+        id="drive"
+        title="Drive, Shutter &amp; Computational Modes"
+        short="Drive"
+        icon="@drawable/ic_opt_drive">
+        <option name="Single Shot" builtin="One photo per shutter press" />
+        <option name="Continuous / Burst" reason="No burst capture" />
+        <option name="Self-Timer" action="timer" />
+        <option name="Intervalometer / Time-Lapse" reason="No intervalometer" />
+        <option name="Bracketing" reason="No bracketing" />
+        <option name="Shutter Type" reason="The shutter type is chosen by the camera" />
+        <option name="Long Exposure Noise Reduction" reason="No long exposure noise reduction control" />
+        <option name="Pixel Shift / High-Res Multi-Shot" reason="No pixel shift" />
+        <option name="Zero Shutter Lag" action="zsl" />
+    </category>
+    <category
+        id="quality"
+        title="Image Quality, Lens &amp; File Settings"
+        short="Quality"
+        icon="@drawable/ic_opt_quality">
+        <option name="File Format" reason="Photos are saved as JPEG only" />
+        <option name="RAW Compression" reason="No RAW capture" />
+        <option name="Resolution / Image Size" action="highest_res" />
+        <option name="JPEG Quality" action="photo_quality" />
+        <option name="Aspect Ratio" action="aspect" />
+        <option name="Crop Mode (APS-C / DX / Digital Teleconverter)" action="zoom" />
+        <option name="Lens Corrections" reason="No lens correction controls" />
+        <option name="Lens Filters / Macro Mode" reason="No macro or filter control" />
+    </category>
+    <category
+        id="video"
+        title="Video &amp; Audio Settings"
+        short="Video"
+        icon="@drawable/ic_opt_video">
+        <option name="Resolution" action="video_quality" />
+        <option name="Frame Rate (fps)" reason="The frame rate is chosen by the camera" />
+        <option name="Shutter Angle / 180° Rule" reason="No shutter angle control" />
+        <option name="Color Profile &amp; Bit Depth" reason="No log or HDR video profile control" />
+        <option name="Codec &amp; Bitrate" reason="The codec and bitrate are chosen by the camera" />
+        <option name="Audio Controls" action="audio" />
+        <option name="Video Assist" reason="No waveform, false color, proxy or timecode" />
+    </category>
+    <category
+        id="display"
+        title="Display, Stabilization &amp; System Utilities"
+        short="Display"
+        icon="@drawable/ic_opt_display">
+        <option name="Image Stabilization" action="eis" />
+        <option name="Composition Overlays" action="grid" />
+        <option name="Electronic Level / Virtual Horizon" action="level" />
+        <option name="Exposure Aids" reason="No histogram or zebras" />
+        <option name="Viewfinder (EVF) &amp; LCD" reason="No viewfinder or panel settings" />
+        <option name="Custom Buttons &amp; Touch Controls" reason="Buttons cannot be remapped; volume keys take the shot" />
+        <option name="Connectivity" action="geotag" />
+        <option name="File Management &amp; Storage" action="storage" />
+        <option name="Maintenance &amp; Power" reason="Handled by Android system settings" />
+    </category>
+    <category
+        id="lens"
+        title="Lens &amp; Optical Controls"
+        short="Lens"
+        icon="@drawable/ic_opt_lens">
+        <option name="Optical Zoom vs. Digital Zoom" action="zoom" />
+        <option name="Macro / Close-Focus Mode" reason="No macro focus mode" />
+        <option name="Built-in ND Filter" reason="No built-in ND filter" />
+        <option name="Aperture Ring De-Click" reason="Not applicable to a phone" />
+        <option name="Focus Distance Limiter" reason="No focus limiter" />
+        <option name="Focus Breathing Compensation" reason="No focus breathing compensation" />
+        <option name="Control Ring Customization" reason="No lens control ring" />
+        <option name="Front / Rear Camera" action="flip" />
+    </category>
+    <category
+        id="ai"
+        title="Computational &amp; AI Photography (Smartphones &amp; Modern Bodies)"
+        short="AI"
+        icon="@drawable/ic_opt_ai">
+        <option name="Night Mode / Multi-Frame Stacking" action="mode_night" />
+        <option name="Portrait Mode / Synthetic Bokeh" action="mode_portrait" />
+        <option name="Smart HDR / Fusion Processing" action="hdr" />
+        <option name="Live Photo / Motion Photo" reason="No motion photo capture" />
+        <option name="ProRAW / Computational RAW" reason="No RAW capture" />
+        <option name="Action / Pan Mode" reason="No action or pan mode" />
+        <option name="AI Scene Optimizer" action="mode_auto" />
+        <option name="De-Flicker / Object Eraser (In-Camera)" reason="No object eraser or de-flicker" />
+    </category>
+    <category
+        id="playback"
+        title="Playback, Review &amp; In-Camera Editing"
+        short="Playback"
+        icon="@drawable/ic_opt_playback">
+        <option name="Auto Image Review" reason="No automatic review after capture" />
+        <option name="Playback Zoom / Face Jump" action="gallery" />
+        <option name="Star Ratings &amp; Protect / Lock" reason="No ratings or file lock" />
+        <option name="In-Camera RAW Conversion" reason="No RAW conversion" />
+        <option name="Trim, Resize &amp; Crop" action="gallery" />
+        <option name="Slideshow &amp; Auto-Rotate" reason="No slideshow" />
+        <option name="RGB Histogram &amp; Info Overlays" reason="No histogram overlay" />
+    </category>
+    <category
+        id="tethered"
+        title="Tethered, Studio &amp; Multi-Camera Workflow"
+        short="Tethered"
+        icon="@drawable/ic_opt_tethered">
+        <option name="Tethered Shooting (USB-C / Wi-Fi)" reason="No tethered shooting" />
+        <option name="Studio / Strobe Live View Simulation" reason="No studio live view mode" />
+        <option name="Timecode Sync &amp; Genlock" reason="No timecode sync" />
+        <option name="Camera Control / Remote App" reason="No remote control app" />
+        <option name="LUT Upload &amp; Preview" reason="No LUT support" />
+        <option name="Voice Memos / Audio Tags" reason="No voice memos" />
+    </category>
+    <category
+        id="ergonomics"
+        title="Ergonomics, Haptics &amp; Accessibility"
+        short="Comfort"
+        icon="@drawable/ic_opt_ergonomics">
+        <option name="Beep / Audio Confirmation" action="sounds" />
+        <option name="Silent Mode / Shutter Sound" action="sounds" />
+        <option name="AF-Assist Illuminator" reason="No autofocus assist light control" />
+        <option name="Touchscreen Sensitivity &amp; Drag AF" builtin="Tap the preview to focus" />
+        <option name="Left/Right Orientation Lock" reason="Orientation follows the system auto-rotate setting" />
+        <option name="Screen Reader / High-Contrast Menu" reason="Use the Android accessibility settings" />
+        <option name="Dial Direction &amp; Lock Switch" reason="Not applicable to a phone" />
+    </category>
+    <category
+        id="security"
+        title="Security, Privacy &amp; Calibration"
+        short="Privacy"
+        icon="@drawable/ic_opt_security">
+        <option name="Digital Signature / Content Credentials (C2PA)" reason="No content credentials signing" />
+        <option name="Device Passcode / Wi-Fi Lock" reason="Use the Android screen lock" />
+        <option name="Location / EXIF Scrubbing" action="strip_exif" />
+        <option name="Thermal Limit / Auto Shutdown Temp" reason="Managed by Android" />
+        <option name="Anti-Dust Curtain Close" reason="Not applicable to a phone" />
+        <option name="Shutter Count &amp; Service Diagnostics" reason="No shutter count or diagnostics" />
+    </category>
+</camera-options>

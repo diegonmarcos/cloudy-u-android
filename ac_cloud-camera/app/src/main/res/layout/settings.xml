@@ -431,6 +431,15 @@
                         </FrameLayout>
                     </LinearLayout>
 
+                    <com.google.android.material.divider.MaterialDivider
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp" />
+
+                    <include
+                        android:id="@+id/more_settings_content"
+                        layout="@layout/more_settings" />
+
                     <!-- Extra padding for the bottom of the list -->
                     <View
                         android:layout_width="match_parent"
@@ -441,21 +450,6 @@
             </ScrollView>
 
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/more_settings"
-            android:visibility="invisible"
-            android:layout_height="wrap_content"
-            android:layout_width="wrap_content"
-            android:layout_below="@id/settings_dialog"
-            android:layout_alignParentEnd="true"
-            android:background="@drawable/settings_bg"
-            android:foreground="@drawable/more_settings_bg"
-            android:layout_marginEnd="@dimen/settings_dialog_horizontal_margin"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp"
-            android:text="@string/more_settings"/>
 
         <!-- #798 Identify: the live viewfinder that names what it sees and hears (IdentifyActivity). -->
         <TextView

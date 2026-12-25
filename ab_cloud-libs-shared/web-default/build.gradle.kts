@@ -30,6 +30,7 @@ kotlin {
             implementation(compose.material3)
             implementation(libs.compose.ui)
             implementation(libs.kotlinx.serialization.json)
+            // @PROBE_DEPS@
         }
     }
 }

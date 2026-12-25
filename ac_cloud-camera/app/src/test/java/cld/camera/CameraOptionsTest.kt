@@ -1,0 +1,99 @@
+package cld.camera
+
+import android.app.Application
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.LinearLayout
+import cld.camera.ui.CameraOptions
+import cld.camera.ui.CameraOptionsCatalog
+import cld.camera.ui.ZoomPresetRow
+import cld.camera.ui.ZoomPresets
+import cld.camera.ui.buildCameraOptionsRow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** #2319 the option row is the declared categories, the zoom presets follow the camera, and the one menu holds both. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class CameraOptionsTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val context = ContextThemeWrapper(ContextThemeWrapper(app, R.style.Theme_App), R.style.Theme_SettingsDialog)
+    private val catalog = CameraOptionsCatalog.load(app.resources)
+    private val reference = File("../camera-settings-reference.md").readLines()
+
+    @Test fun everyReferenceCategoryAndOptionIsDeclared() {
+        val titles = reference.mapNotNull { Regex("""^## \d+\. (.*)""").find(it)?.groupValues?.get(1)?.trim() }
+        assertEquals(15, titles.size)
+        assertEquals(titles, catalog.categories.map { it.title })
+        val bullets = reference.mapNotNull { Regex("""^\* \*\*(.+?)\*\*""").find(it)?.groupValues?.get(1) }
+            .map { it.replace("`", "").trimEnd(':').trim() }
+        val declared = catalog.categories.flatMap { c -> c.options.map { it.name } }.toSet()
+        assertEquals(emptyList<String>(), bullets.filterNot { it in declared })
+    }
+
+    @Test fun everyOptionHasExactlyOneOfControlBuiltinOrReason() {
+        catalog.categories.flatMap { it.options }.forEach {
+            assertEquals(it.name, 1, listOfNotNull(it.action, it.builtin, it.reason).size)
+        }
+        assertEquals(CameraOptions.ACTIONS, catalog.categories.flatMap { c -> c.options.mapNotNull { it.action } }.toSet())
+    }
+
+    @Test fun rowIsGeneratedFromTheDeclaredCategories() {
+        val row = LinearLayout(context)
+        val picked = mutableListOf<String>()
+        buildCameraOptionsRow(row, catalog) { picked.add(it.id) }
+        assertEquals(catalog.categories.size, row.childCount)
+        for (i in 0 until row.childCount) {
+            val category = catalog.categories[i]
+            assertEquals(category.id, row.getChildAt(i).tag)
+            assertEquals(category.title, row.getChildAt(i).contentDescription)
+            assertTrue(category.id, category.icon != 0)
+            row.getChildAt(i).performClick()
+        }
+        assertEquals(catalog.categories.map { it.id }, picked)
+    }
+
+    @Test fun zoomPresetsMapAndClamp() {
+        assertEquals(listOf("0.5x", "1x", "2x", "4x", "6x"), catalog.zoomPresets.map(ZoomPresets::label))
+        assertTrue(!ZoomPresets.supported(0.5f, 1f, 8f))
+        assertTrue(!ZoomPresets.supported(6f, 0.5f, 4f))
+        assertTrue(ZoomPresets.supported(1f, 1f, 8f))
+        assertEquals(4f, ZoomPresets.clamp(6f, 1f, 4f))
+        assertEquals(1f, ZoomPresets.clamp(0.5f, 1f, 4f))
+        assertEquals(2f, ZoomPresets.active(1.98f, catalog.zoomPresets))
+        assertNull(ZoomPresets.active(3f, catalog.zoomPresets))
+    }
+
+    @Test fun zoomRowDisablesUnsupportedAndHighlightsTheActivePreset() {
+        val picked = mutableListOf<Float>()
+        val row = ZoomPresetRow(LinearLayout(context), catalog.zoomPresets) { picked.add(it) }
+        row.update(2f, 1f, 5.98f)
+        assertEquals(listOf(false, true, true, true, true), row.buttons.map { it.isEnabled })
+        assertEquals(listOf(false, false, true, false, false), row.buttons.map { it.isSelected })
+        row.buttons.last().performClick()
+        assertEquals(listOf(5.98f), picked)
+    }
+
+    /** Every control of the two former menus is in the one menu that is left. */
+    @Test fun oneMenuHoldsEveryControlOfBothFormerMenus() {
+        val menu = LayoutInflater.from(context).inflate(R.layout.settings, null)
+        listOf(
+            R.id.location_toggle, R.id.aspect_ratio_toggle, R.id.torch_toggle_option, R.id.flash_toggle_option,
+            R.id.grid_toggle_option, R.id.self_illumination_switch, R.id.video_quality_spinner, R.id.include_audio_switch,
+            R.id.enable_eis_switch, R.id.wait_for_focus_lock_switch, R.id.voice_shutter_switch, R.id.focus_timeout_spinner,
+            R.id.timer_spinner, R.id.identify_live, R.id.more_settings_title, R.id.gyroscope_setting_switch,
+            R.id.camera_sounds_switch, R.id.zsl_setting_toggle, R.id.save_image_as_preview_toggle, R.id.photo_quality,
+            R.id.image_route_setting, R.id.sound_route_setting, R.id.highest_res_setting_toggle, R.id.remove_exif_toggle,
+            R.id.save_video_as_preview_toggle, R.id.storage_location_field, R.id.refresh_storage_location,
+        ).forEach { assertNotNull(app.resources.getResourceEntryName(it), menu.findViewById<View>(it)) }
+    }
+}

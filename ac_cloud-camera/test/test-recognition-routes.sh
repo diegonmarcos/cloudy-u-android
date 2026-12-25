@@ -89,7 +89,7 @@ def checks(s):
     need("W2 Calc's photos are routed", "RecognitionRoutes.image(ctx, request(ctx, route, context)) { engine(ctx).recognize(photo, it) }" in code(s["calc_vision"]))
     # W3
     st = code(s["cam_settings"])
-    need("W3 Camera has a sound switch", "binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }" in st and "SoundPrefs.set(this, routes[i].key)" in st)
+    need("W3 Camera has a sound switch", "binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }" in st and "SoundPrefs.set(activity, routes[i].key)" in st)
     need("W3 Camera's sound switch lists the declared routes", "val routes = SoundConfig.routes().entries.toList()" in st)
     need("W3 Camera's layout has both items", 'android:id="@+id/sound_route_setting"' in s["cam_layout"] and 'android:id="@+id/image_route_setting"' in s["cam_layout"])
     sc = code(s["calc_screen"])

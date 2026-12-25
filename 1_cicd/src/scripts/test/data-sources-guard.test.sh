@@ -2,7 +2,8 @@
 # data-sources-guard.test -- #2264: cloud-android-data-sources-guard.py is GREEN on the real tree and RED, naming the rule, on each planted
 # defect (the mutants): the sheet drops the section (DS0), an app loses its entry or is keyed by another package (DS1), an app that reads
 # repo-backed data declares none (DS2), a repository that does not exist or a false visibility (DS3), a source without a role (DS4),
-# content or a credential in the served file, or the dataset no longer served (DS5).
+# content or a credential in the served file, or the dataset no longer served (DS5), an empty list with no reviewed reason or a reason beside
+# a non-empty list (DS6).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 GUARD="$ROOT/1_cicd/src/scripts/cloud-android-data-sources-guard.py"
@@ -48,5 +49,8 @@ fresh; edit "t['data_sources'][0]['content']='file body'"; expect_red "repositor
 fresh; edit "t['data_sources'][0]['data']='token=abc'"; expect_red "a credential shape in the served file" DS5
 fresh; edit "d.pop('schemaVersion')"; expect_red "the served file without a schemaVersion" DS5
 fresh; sed -i '/"data-sources":/d' "$T/data/fleet/manifest.json"; expect_red "the dataset is no longer served" DS5
+fresh; edit "v=a['com.diegonmarcos.cloudvault']; v.pop('none_reason')"; expect_red "an empty list without a reason" DS6
+fresh; edit "a['com.diegonmarcos.cloudvault']['none_reason']='  '"; expect_red "an empty list with a blank reason" DS6
+fresh; edit "t['none_reason']='reads nothing'"; expect_red "a reason beside declared sources" DS6
 
 if [ "$FAILURES" -eq 0 ]; then echo "data-sources guard test: all green, every mutation proven red"; else echo "$FAILURES failure(s)"; exit 1; fi

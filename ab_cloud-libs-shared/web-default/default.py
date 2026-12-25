@@ -10,6 +10,9 @@ import json, os, re, shutil, subprocess, sys, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+# Apps' imports that already have a Kotlin/Wasm artifact: declared in the probe so they do not read as gaps.
+PROBE_DEPS = ("org.jetbrains.compose.material:material-icons-extended:1.7.3",
+              "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.9.6")
 SKIP = {"build", ".gradle", ".kotlin", "node_modules", "web", "test", "tests", "androidTest", "testDebug", "testRelease", "detox", "target"}
 IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)")
 
@@ -103,7 +106,8 @@ def probe(app, out):
     gradle = os.path.join(out, "build.gradle.kts")
     text = open(gradle, encoding="utf-8").read()
     add = "".join('            kotlin.srcDir("%s")\n' % os.path.join(ROOT, d) for d in sorted(dirs) if "/ui-kit/" not in d)
-    open(gradle, "w", encoding="utf-8").write(text.replace("            // @PROBE_SOURCES@\n", add))
+    text = text.replace("            // @PROBE_SOURCES@\n", add)
+    open(gradle, "w", encoding="utf-8").write(text.replace("            // @PROBE_DEPS@\n", "".join('            implementation("%s")\n' % d for d in PROBE_DEPS)))
     settings = os.path.join(out, "settings.gradle.kts")
     text = open(settings, encoding="utf-8").read()
     open(settings, "w", encoding="utf-8").write(text.replace('"../web/gradle/libs.versions.toml"', '"%s/ab_cloud-libs-shared/web/gradle/libs.versions.toml"' % ROOT))

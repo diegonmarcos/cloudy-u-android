@@ -1,15 +1,11 @@
 package cld.camera
 
 import android.Manifest
-import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import cld.camera.ui.activities.MainActivity
-import cld.camera.ui.activities.MoreSettings
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,11 +18,9 @@ class PhotoQualityRegressionTest {
         Manifest.permission.CAMERA,
     )
 
-    /** More Settings is started from a resumed camera, which a dozing device cannot provide. */
+    /** The menu belongs to a resumed camera, which a dozing device cannot provide. */
     @get:Rule
     val screenAwake = ScreenAwakeRule()
-
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     /**
      * NumInputFilter cannot veto a deletion: the empty replacement it returns to reject an edit is
@@ -39,22 +33,12 @@ class PhotoQualityRegressionTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             waitUntil(scenario, "camera is bound") { it.camConfig.camera != null }
 
-            // The same instance More Settings edits, so it can be read while that screen is up
             val camConfig = camConfigOf(scenario)
             val stored = camConfig.photoQuality
 
-            val settings = openMoreSettings(scenario)
-            val field = settings.findViewById<EditText>(R.id.photo_quality)
-
-            instrumentation.runOnMainSync {
-                field.setText("10")
-                field.text.delete(0, 1)
-                assertEquals("0", field.text.toString())
-
-                instrumentation.callActivityOnPause(settings)
-
+            scenario.onActivity {
+                it.settingsDialog.moreSettings.commitPhotoQuality("0")
                 assertEquals(stored, camConfig.photoQuality)
-                assertEquals(stored.toString(), field.text.toString())
             }
         }
     }
@@ -68,18 +52,13 @@ class PhotoQualityRegressionTest {
             val camConfig = camConfigOf(scenario)
             val stored = camConfig.photoQuality
 
-            val settings = openMoreSettings(scenario)
-            val field = settings.findViewById<EditText>(R.id.photo_quality)
-
             try {
-                instrumentation.runOnMainSync {
-                    field.setText("77")
-                    instrumentation.callActivityOnPause(settings)
-
+                scenario.onActivity {
+                    it.settingsDialog.moreSettings.commitPhotoQuality("77")
                     assertEquals(77, camConfig.photoQuality)
                 }
             } finally {
-                camConfig.photoQuality = stored
+                scenario.onActivity { camConfig.photoQuality = stored }
             }
         }
     }
@@ -88,13 +67,5 @@ class PhotoQualityRegressionTest {
         lateinit var camConfig: CamConfig
         scenario.onActivity { camConfig = it.camConfig }
         return camConfig
-    }
-
-    private fun openMoreSettings(scenario: ActivityScenario<MainActivity>): MoreSettings {
-        val monitor = instrumentation.addMonitor(MoreSettings::class.java.name, null, false)
-        scenario.onActivity { MoreSettings.start(it) }
-        val settings = instrumentation.waitForMonitorWithTimeout(monitor, 10_000)
-        assertNotNull("More Settings did not open", settings)
-        return settings as MoreSettings
     }
 }
