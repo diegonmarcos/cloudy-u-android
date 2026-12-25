@@ -149,6 +149,16 @@ internal fun Bars(values: List<Double>, labels: List<String>, color: Color, peak
     }
 }
 
+/** Shares by group, the five largest and the rest. */
+@Composable
+internal fun Exposure(title: String, shares: List<Pair<String, Double>>, modifier: Modifier = Modifier) {
+    Panel(modifier, title) {
+        if (shares.isEmpty()) Text("${M.DASH} no positions", color = M.mute, fontSize = 11.sp)
+        shares.take(5).forEach { Line(it.first, M.pct(it.second, 0)) }
+        if (shares.size > 5) Line("+ ${shares.size - 5} more", M.pct(shares.drop(5).sumOf { it.second }, 0), M.mute)
+    }
+}
+
 /** One drawn series: values left to right over the whole width of [span] points, on a shared scale. */
 internal data class Trace(val values: List<Double>, val color: Color, val width: Float = 2f, val fill: Boolean = false, val dashed: Boolean = false, val from: Int = 0)
 
