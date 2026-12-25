@@ -63,7 +63,10 @@ class CloudyCache(context: Context) {
 
     fun refreshTopology(url: String, timeoutMs: Int): String? = fetch(url, timeoutMs, TOPOLOGY)
 
-    private fun fetch(url: String, timeoutMs: Int, key: String): String? = runCatching {
+    /** #2368 one kept answer per [key]: the last text, and a refresh that keeps it. */
+    fun text(key: String): String? = sp.getString(key, null)
+
+    fun fetch(url: String, timeoutMs: Int, key: String): String? = runCatching {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
         c.inputStream.bufferedReader().use { it.readText() }.also { sp.edit().putString(key, it).apply() }
@@ -105,5 +108,22 @@ object WebyInstalledApps {
     fun launch(ctx: android.content.Context, pkg: String): Boolean = runCatching {
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
         ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    }.getOrDefault(false)
+}
+
+/** #2368 the real reachability check of a tile's address, direct (never through a proxy). BLOCKING: off the main thread. */
+object Reach {
+    fun check(url: String, private_: Boolean, timeoutMs: Int): Boolean = runCatching {
+        val u = URL(url)
+        if (private_) {
+            // a mesh address is a host and a port, often not HTTP at all: something must accept the connection
+            java.net.Socket(java.net.Proxy.NO_PROXY).use { it.connect(java.net.InetSocketAddress(u.host, if (u.port > 0) u.port else u.defaultPort), timeoutMs) }
+            true
+        } else {
+            val c = u.openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs; c.requestMethod = "HEAD"
+            // an auth wall (401/403) or a missing root path is still an answer; a gateway error or no answer is not
+            c.responseCode < 500
+        }
     }.getOrDefault(false)
 }

@@ -13,7 +13,7 @@
 #   F4 Nav has Zoom; Scrapper has all of Save & Export plus the headless-browser and scrapper-api tools, each a declared fleet tool with a
 #      body that carries the page URL ({url}), mesh names first and no public TLD host for a WG-only service; Reading has no View source;
 #      Dev Tools has it; Site Data has Open Local Folder wired to the app; Perms holds the permission list and the three blockers as toggles;
-#   F5 Cloudy's subpages are WebApps | GH Pages | Local | C3, GH Pages is fed at runtime by diegonmarcos.github.io's own front-topology.json
+#   F5 Cloudy's subpages are Lnktree | WebApps | GH Pages | C3 | Local (#2368), GH Pages is fed at runtime by diegonmarcos.github.io's own front-topology.json
 #      (no baked list), Local is File Explorers then Pages, WebApps rows come from the Cloud SuperApp > Cloud categories.
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -93,13 +93,13 @@ def check(root, ok):
     ok(not any(i["section"] == "page_tools" and i["id"] == "view_source" for i in m["items"]), "F4 Reading has no View source")
     # F5 Cloudy
     secs = {s["id"]: s for s in bj["ui"]["sections"]}
-    ok([(p["id"], p["label"]) for p in secs["cloudy"]["pages"]] == [("webapps", "WebApps"), ("gh_pages", "GH Pages"), ("local", "Local"), ("c3_urls", "C3")], "F5 Cloudy is WebApps | GH Pages | Local | C3")
+    ok([(p["id"], p["label"]) for p in secs["cloudy"]["pages"]] == [("lnktree", "Lnktree"), ("webapps", "WebApps"), ("gh_pages", "GH Pages"), ("c3_urls", "C3"), ("local", "Local")], "F5 Cloudy is Lnktree | WebApps | GH Pages | C3 | Local")
     gs = bj["ui"]["cloudy"].get("gh_site", {})
     ok(gs.get("repo") == "diegonmarcos.github.io" and gs.get("topology_url", "").startswith("https://raw.githubusercontent.com/diegonmarcos/diegonmarcos.github.io/") and gs["topology_url"].endswith("/front-topology.json"),
        "F5 GH Pages' full list is that repo's own front-topology.json, read at runtime")
     ok(not os.path.exists(os.path.join(root, "ac_cloud-browser/app/src/main/assets/front-topology.json")), "F5 no baked copy of the list (runtime-data guard)")
     sites = src.get(APP + "/sites/SitesUi.kt", ""); weby = src.get(APP + "/sites/Weby.kt", ""); cl = src.get(APP + "/sites/Cloudy.kt", "")
-    ok('"gh_pages" -> CloudyGhPagesPage(' in sites and '"local" -> CloudyLocalPage(' in sites and '"c3_urls" -> C3UrlsPage(' in sites, "F5 each subpage has its page")
+    ok('"gh_pages" -> CloudyGhPagesPage(' in sites and '"local" -> CloudyLocalPage(' in sites and '"c3_urls" -> C3UrlsPage(' in sites and '"lnktree", null -> CloudyLnktreePage(' in sites, "F5 each subpage has its page")
     ok("cache.refreshTopology(" in sites and "fun sitePages(" in cl, "F5 GH Pages reads the topology with a cached fallback")
     ok(re.search(r'fun local\([^)]*\)[^\n]*\n\s*listOf\(WebyFolder\(FILE_EXPLORERS[^\n]*WebyFolder\(LOCAL_PAGES', weby) is not None, "F5 Local is File Explorers, then Pages")
     ok('const val FILE_EXPLORERS = "File Explorers"' in weby and 'const val LOCAL_PAGES = "Pages"' in weby, "F5 the two Local groups are named")
@@ -128,9 +128,9 @@ main("tools sheet regroup parity", check, [
     ("a fleet tool has no row", BJ, '"id": "fleet_ocr",\n            "section": "scrapper",', '"id": "fleet_ocr_gone",\n            "section": "scrapper",', "`fleet_ocr` is a Scrapper row"),
     ("the headless service goes public first", BJ, '"http://cloudy-browser-headless.mesh.diegonmarcos.com:3118"', '"https://mcp.diegonmarcos.com/cloudy-browser-headless"', "mesh first"),
     ("the tools stop running", FRAG, "in fleet.tools.keys ->", "in emptySet<String>() ->", "one runAction branch"),
-    ("Cloudy loses GH Pages", BJ, '{"id": "gh_pages", "label": "GH Pages", "icon": "public"},', '', "F5 Cloudy is WebApps"),
-    ("Cloudy loses Local", BJ, '{"id": "local", "label": "Local", "icon": "folder_open"},', '', "F5 Cloudy is WebApps"),
-    ("GH Pages goes back to a baked list", BJ, '"topology_url": "https://raw.githubusercontent.com/diegonmarcos/diegonmarcos.github.io/main/front-topology.json"', '"topology_url": ""', "front-topology.json, read at runtime"),
+    ("Cloudy loses GH Pages", BJ, '{"id": "gh_pages", "label": "GH Pages", "icon": "public"},', '', "F5 Cloudy is Lnktree"),
+    ("Cloudy loses Local", BJ, '{"id": "local", "label": "Local", "icon": "folder_open"}', '{"id": "x", "label": "X", "icon": "folder_open"}', "F5 Cloudy is Lnktree"),
+    ("GH Pages goes back to a baked list", BJ, '"topology_url": "https://raw.githubusercontent.com/diegonmarcos/diegonmarcos.github.io/main/1_front-configs/dist/front-topology.json"', '"topology_url": ""', "front-topology.json, read at runtime"),
     ("Local swaps its groups", SITES + "/Weby.kt", "listOf(WebyFolder(FILE_EXPLORERS, tiles(explorers)), WebyFolder(LOCAL_PAGES, tiles(pages)))", "listOf(WebyFolder(LOCAL_PAGES, tiles(pages)), WebyFolder(FILE_EXPLORERS, tiles(explorers)))", "Local is File Explorers, then Pages"),
     ("the GH page is not routed", SITES + "/SitesUi.kt", '"gh_pages" -> CloudyGhPagesPage(', '"gh_pages" -> CloudyWebAppsPage(', "each subpage has its page"),
     ("the topology is not read", SITES + "/SitesUi.kt", "cache.refreshTopology(", "cache.refreshTopologyX(", "GH Pages reads the topology"),
