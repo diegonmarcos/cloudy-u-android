@@ -2,6 +2,34 @@
  "_doc": "#2159 THE FLEET ENDPOINT DECLARATION (moved here from ac_cloud-account/build.json::fleet_endpoints when Cloud Account was retired): every fleet service the apps talk to or show, with its mesh endpoint (mesh_dns / mesh_port / mesh_scheme = containers.app.dns / .port / .protocol) and its public endpoint (public_domain = proxy.domain) taken from the service's own fleet declaration (`source`). Read by every app's build (libs/fleet-urls.gradle, libs/ui-nav-bars/fleet-configs.gradle, the per-app fleet service bakes), the C3 generator (ac_cloud-c3/data/gen_fleet_endpoints.py), the NSC generator (1_cicd/src/scripts/cloud-android-fleet-nsc.py) and the SuperApp's account door (BuildConfig.FLEET_ENDPOINTS_B64, answered over the accountdata provider). Same shape as the old file: a top-level `fleet_endpoints` object.",
  "fleet_endpoints": {
   "_doc": "#1093 THE fleet endpoint declaration, declared once (#1090 declared the mail part of it as mail_endpoints). Every fleet service Cloud Account talks to or shows has up to two endpoints, taken from the service's own fleet declaration in cloud-u-containers (`source`): mesh_dns / mesh_port / mesh_scheme = containers.app.dns / .port / .protocol, public_domain = proxy.domain. libs:account reads this for four things: (1) Account's own transport (libs:fleet-endpoints: mesh first with a short probe, then the public URL with the fleet bearer, cached, re-probed on a network change), (2) Connect > Status > Endpoints, (3) the `fleet_endpoints` accountdata method that publishes the pairs to the other apps, and (4) the `mail_endpoints` method, which takes the kind=mail services (Cloud Mail). A service that lives under a PATH of a shared host says public_path (and mesh_path when the mesh side differs) and route_paths (the part of it that may be routed). The vault is declared with `auth: mtls`: its public URL (vault.diegonmarcos.com) is reached from a mesh source or with the per-device mTLS client certificate, it is never rewritten onto a mesh name by the router and never receives the bearer. `auth` is bearer (default) | mtls | sso (Authelia: auth.diegonmarcos.com with its sso./account. `aliases`); `ssh_hosts` lists the git ssh host entries. A service with no public_domain is mesh-only (no public route is declared, or the public name is WG-only) and must say policy mesh_only; the bearer is never declared here: it is the vault's fleet.bearer, granted per package in Secrets and sent on the exact public origin only. policy is the default: mesh_first (try the mesh, fall back to public + bearer), mesh_only, public_only. health is the path Status asks for. Every mesh endpoint is plain http (`<container>.mesh.diegonmarcos.com` is WireGuard-only, WG encrypts) and every public URL https; each app's network_security_config.xml gets its cleartext mesh entries GENERATED from this list (1_cicd/src/scripts/cloud-android-fleet-nsc.py, data 1_cicd/src/data/fleet-nsc.json, held by FleetHostGuardTest), never hand-listed.",
+  "web_secret_origins": {
+   "_doc": "#2387 the browser origins that may persist web secrets: the edge vhosts serving exactly one fleet web app each (cloudy-u-containers infra-sec_caddy, proxying GitHub Pages /cloud-web/apps/<app>). Written into every generated web host (cloud-android-web-root.py); any other origin, above all the shared diegonmarcos.github.io, keeps secrets for the session only. Exact scheme://host matches.",
+   "origins": [
+    "https://cloud-browser.diegonmarcos.com",
+    "https://cloud-camera.diegonmarcos.com",
+    "https://cloud-canvas.diegonmarcos.com",
+    "https://cloud-code.diegonmarcos.com",
+    "https://cloud-dialer.diegonmarcos.com",
+    "https://cloud-drive.diegonmarcos.com",
+    "https://cloud-keyboard.diegonmarcos.com",
+    "https://cloud-kg-store.diegonmarcos.com",
+    "https://cloud-me.diegonmarcos.com",
+    "https://cloud-myterminal.diegonmarcos.com",
+    "https://cloud-nav.diegonmarcos.com",
+    "https://cloud-news.diegonmarcos.com",
+    "https://cloud-notes.diegonmarcos.com",
+    "https://cloud-office.diegonmarcos.com",
+    "https://cloud-search.diegonmarcos.com",
+    "https://cloud-shopping.diegonmarcos.com",
+    "https://cloud-store.diegonmarcos.com",
+    "https://cloud-superapp.diegonmarcos.com",
+    "https://cloud-superintel.diegonmarcos.com",
+    "https://cloud-tools-small-llms.diegonmarcos.com",
+    "https://cloud-vault.diegonmarcos.com",
+    "https://cloud-wallet.diegonmarcos.com",
+    "https://cloud-wiki.diegonmarcos.com"
+   ]
+  },
   "services": [
    {
     "id": "ai-gateway",

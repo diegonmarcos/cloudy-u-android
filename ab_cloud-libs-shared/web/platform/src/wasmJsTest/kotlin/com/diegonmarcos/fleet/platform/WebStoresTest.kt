@@ -10,7 +10,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private const val OWN = "https://cloud-vault.diegonmarcos.com"
+private const val OWN = "https://own.example.test"
+private val DECLARED = setOf(OWN)
 
 @JsFun("() => indexedDB.databases().then(all => all.map(d => d.name).join(','))")
 private external fun jsSecretsDbs(): Promise<JsString>
@@ -18,26 +19,26 @@ private external fun jsSecretsDbs(): Promise<JsString>
 /** #2361 the real browser implementations in headless Chrome: IndexedDB + WebCrypto secrets, the private file system, localStorage. */
 class WebStoresTest {
     @Test fun secretsSurviveAReload() = runTest {
-        assertTrue(WebSecrets.load(OWN))
+        assertTrue(WebSecrets.load(OWN, DECLARED))
         val store = WebSecrets.store("t.secure")
         store.putString("k", "first")
         store.putString("k", "kept")
         WebSecrets.flush()
-        assertTrue(WebSecrets.load(OWN))
+        assertTrue(WebSecrets.load(OWN, DECLARED))
         assertEquals("kept", WebSecrets.store("t.secure").getString("k"))
         assertEquals(setOf("k"), WebSecrets.store("t.secure").keys())
         WebSecrets.store("t.secure").remove("k")
         WebSecrets.flush()
-        assertTrue(WebSecrets.load(OWN))
+        assertTrue(WebSecrets.load(OWN, DECLARED))
         assertNull(WebSecrets.store("t.secure").getString("k"))
     }
 
     @Test fun theSharedOriginNeverWritesTheDatabaseAndWipesIt() = runTest {
-        assertTrue(WebSecrets.load(OWN))
+        assertTrue(WebSecrets.load(OWN, DECLARED))
         WebSecrets.store("t.secure").putString("old", "persisted before")
         WebSecrets.flush()
         assertTrue(hasSecretsDb())
-        assertFalse(WebSecrets.load("https://diegonmarcos.github.io"))
+        assertFalse(WebSecrets.load("https://shared.example.test", DECLARED))
         assertFalse(hasSecretsDb())
         val store = WebSecrets.store("t.secure")
         assertNull(store.getString("old"))
@@ -46,8 +47,10 @@ class WebStoresTest {
         assertEquals("session only", store.getString("k"))
         assertFalse(hasSecretsDb())
         store.remove("k")
-        // the test runner's own origin is not declared either: the default argument reads it
-        assertFalse(WebSecrets.load())
+        // the test runner's own origin is not declared: the default argument reads it
+        assertFalse(WebSecrets.load(declared = DECLARED))
+        // and with no declaration passed, not even a would-be own origin persists
+        assertFalse(WebSecrets.load(OWN))
     }
 
     private suspend fun hasSecretsDb(): Boolean = jsSecretsDbs().await<JsString>().toString().split(",").contains("fleet-secrets")

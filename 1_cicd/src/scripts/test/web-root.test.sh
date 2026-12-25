@@ -16,6 +16,7 @@ stage() {
     cp -r "$ROOT/ab_cloud-libs-shared/web/web-root" "$ROOT/ab_cloud-libs-shared/web/android-shim" "$ROOT/ab_cloud-libs-shared/web/gradle" "$T/t/ab_cloud-libs-shared/web/"
     cp "$ROOT/ab_cloud-libs-shared/web/gradlew" "$ROOT/ab_cloud-libs-shared/web/gradlew.bat" "$T/t/ab_cloud-libs-shared/web/"
     cp -r "$ROOT/ab_cloud-libs-shared/libs/platform" "$ROOT/ab_cloud-libs-shared/libs/ui-kit" "$T/t/ab_cloud-libs-shared/libs/"
+    mkdir -p "$T/t/aa_cloud-superapp/data"; cp "$ROOT/aa_cloud-superapp/data/fleet-endpoints.json" "$T/t/aa_cloud-superapp/data/"
     echo '{"secret": "x"}' > "$T/t/fleet-private-data/ai.json"
     # the base-64 document field the fleet's apps declare (the fixture itself carries none: the runtime-data guard counts such sites per tree)
     sed -i 's|buildConfigField "String", "UI_BOTTOM_NAV"|buildConfigField "String", "UI_SECTIONS_B64",    "x"\n        &|' "$T/t/$FIX/app/build.gradle"
@@ -41,6 +42,11 @@ grep -q "It's a" "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "esca
 grep -q 'Brush.linearGradient' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "gradient fill converted" || no "gradient"
 grep -q 'clipPathData' "$T/out/src/generated/kotlin/GeneratedResources.kt" && ok "clip-path converted" || no "clip-path"
 grep -q 'com.diegonmarcos.webrootfixture.AppRoot(platform, startRoute())' "$T/out/src/generated/kotlin/Main.kt" && ok "the host calls web.entry" || no "entry call"
+python3 - "$T/t/aa_cloud-superapp/data/fleet-endpoints.json" "$T/out/src/generated/kotlin/Main.kt" <<'PY' && ok "the host passes the declared secret origins (#2387)" || no "secret origins"
+import json, sys
+o = json.load(open(sys.argv[1]))["fleet_endpoints"]["web_secret_origins"]["origins"]
+assert o and "WebSecrets.load(declared = setOf(%s))" % ", ".join('"%s"' % x for x in o) in open(sys.argv[2]).read()
+PY
 grep -q 'const val UI_BOTTOM_NAV: String = "main"' "$T/out/src/generated/kotlin/BuildConfig.kt" && ok "BuildConfig derived from build.json" || no "BuildConfig"
 python3 -c "import json,sys; b=json.load(open(sys.argv[1])); assert 'data/rows.csv' in b['assets'] and 'ui' in b['docs']" "$T/out/src/generated/composeResources/files/app-bundle.json" \
     && ok "assets and docs bundled" || no "bundle"
@@ -48,6 +54,8 @@ b64="$(sed -n 's/.*UI_SECTIONS_B64: String = "\(.*\)"/\1/p' "$T/out/src/generate
 [ "$(printf '%s' "$b64" | base64 -d 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')" = main ] && ok "UI_SECTIONS_B64 is the base-64 of build.json::ui.sections" || no "json_b64 encoding"
 (cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py inputs "$FIX" | grep -qx "$FIX/app/src/commonMain") && ok "inputs name the app's commonMain" || no "inputs"
 
+stage; sed -i 's|"web_secret_origins"|"web_secret_origins_gone"|' "$T/t/aa_cloud-superapp/data/fleet-endpoints.json"
+refused "a fleet declaration with no secret origins (#2387)" "web_secret_origins"
 stage; ln -s "$T/t/fleet-private-data/ai.json" "$T/t/$FIX/app/src/main/assets/data/leak.json"
 refused "G6 an asset that is a symlink into fleet-private-data" "G6 asset"
 (cd "$T/t" && python3 -I 1_cicd/src/scripts/cloud-android-web-root.py audit "$FIX" >/dev/null 2>&1) && no "G6 audit passed a private asset" || ok "G6 audit fails on it"

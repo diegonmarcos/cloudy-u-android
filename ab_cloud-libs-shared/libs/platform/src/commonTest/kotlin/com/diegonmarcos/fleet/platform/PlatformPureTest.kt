@@ -88,10 +88,12 @@ class PlatformPureTest {
     }
 
     @Test fun onlyDeclaredOriginsPersistSecrets() {
-        assertTrue(SecretOrigins.mayPersist("https://cloud-vault.diegonmarcos.com"))
-        for (o in listOf("https://diegonmarcos.github.io", "http://cloud-vault.diegonmarcos.com", "https://cloud-vault.diegonmarcos.com.evil.example",
-            "https://diegonmarcos.com", "https://api.diegonmarcos.com", "http://localhost:9876", "null", "")) {
-            assertTrue(!SecretOrigins.mayPersist(o), o)
+        val declared = setOf("https://own.example.test")
+        assertTrue(SecretOrigins.mayPersist("https://own.example.test", declared))
+        for (o in listOf("https://shared.example.test", "http://own.example.test", "https://own.example.test.evil.example", "https://example.test",
+            "http://localhost:9876", "null", "")) {
+            assertTrue(!SecretOrigins.mayPersist(o, declared), o)
         }
+        assertTrue(!SecretOrigins.mayPersist("https://own.example.test", emptySet()))
     }
 }
