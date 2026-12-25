@@ -418,9 +418,14 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // #2329 every installed third-party app is a Quickmark unless removed: the uncurated ones join the groups, the removed ones the list below
     val declared = remember { SuitePhoneAppsFragment.parseGroups() }
     val marks = remember(epoch, quickVersion) { Quickmarks.load(ctx) }
-    val installed = remember(all, web) { if (web) emptyList() else all?.let { Quickmarks.installed(it, ctx) }.orEmpty() }
     val filing = remember(epoch) { Quickmarks.filing(ctx) }
-    val groups = remember(listed, installed, marks, filing) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed, filing) }
+    // #2422 derived from [all] and read by the list itself, as All Apps reads [all]: the folders fill when the apps load even if
+    // this body has not run again (seen under test: All Apps drawn, Quickmarks still without its filed apps)
+    val groups by remember(listed, marks, filing, web) {
+        androidx.compose.runtime.derivedStateOf {
+            if (web) listed else Quickmarks.fill(listed, declared, marks, all?.let { Quickmarks.installed(it, ctx) }.orEmpty(), filing)
+        }
+    }
     val removedApps = remember(marks, web, epoch) {
         val labels = declared.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.associate { it.pkg to it.label }
         if (web) emptyList() else PhonePageFleet.apps(marks.removed.toList(), ourApps)
