@@ -35,6 +35,10 @@ kotlin {
             api(compose.material3)
             api(libs.compose.ui)
             api(libs.kotlinx.serialization.json)
+            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
+            api(libs.kotlinx.datetime)
+            api(libs.bignum)
+            implementation(npm("@js-joda/timezone", "2.22.0"))
         }
         // the tests sit with the lib (the purity guard reads every file of a web root, and a test names org.json as the phone does)
         wasmJsTest { kotlin.srcDir("../../libs/ai/src/wasmJsTest/kotlin") }

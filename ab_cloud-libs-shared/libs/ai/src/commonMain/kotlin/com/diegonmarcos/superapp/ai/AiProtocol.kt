@@ -118,7 +118,7 @@ object AiProtocol {
                 val nl = buf.indexOf("\n")
                 if (nl < 0) break
                 val line = buf.substring(0, nl).trimEnd('\r')
-                buf.delete(0, nl + 1)
+                buf.deleteRange(0, nl + 1)
                 if (!line.startsWith("data:")) continue
                 val data = line.substring(5).trim()
                 if (data == "[DONE]") { done = true; continue }
