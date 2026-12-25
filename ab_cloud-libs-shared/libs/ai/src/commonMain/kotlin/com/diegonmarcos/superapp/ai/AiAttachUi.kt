@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +51,7 @@ internal class AiAttachActions(val files: () -> Unit, val images: () -> Unit, va
     fun run(kind: String) = when (kind) { "files" -> files(); "images" -> images(); "camera" -> camera(); else -> Unit }
 }
 
+// #2367 the pickers, the picture decode and the share sheet behind these are per platform: AiAttachUiAndroid.kt and AiAttachUiWasm.kt.
 /** The composer's attachment chips: one per attached file with its remove button; they leave with the message. */
 @Composable
 internal fun AttachChips(chat: AiChatState, theme: AiTheme, design: AiDesign) {
