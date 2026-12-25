@@ -83,7 +83,7 @@ class MoneyPage2409Test {
 
     private fun shows(text: String) = assertTrue("'$text' is not on the page", compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     private fun inside(tag: String, text: String) =
-        assertTrue("'$text' is not under $tag", compose.onAllNodes(hasText(text, substring = true) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("'$text' is not under $tag", compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag))), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 
     /** The #2403 page as it was: its generated block files, still in the tree. */
     private fun old(id: String): List<org.json.JSONObject> {
