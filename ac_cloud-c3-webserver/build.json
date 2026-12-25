@@ -1291,6 +1291,24 @@
         "survives_update": true
       },
       {
+        "id": "store-mirror",
+        "label": "Store queue mirror",
+        "path": "files/store-mirror.json",
+        "what": "The queue state each Store host last reported (StoreMirrorDoor), served on the mesh.",
+        "refetch_cost": "None: each Store host reports again on its next queue change.",
+        "invalidation": "Replaced at each report.",
+        "survives_update": true
+      },
+      {
+        "id": "store-mirror-tmp",
+        "label": "Store queue mirror (being written)",
+        "path": "files/store-mirror.tmp",
+        "what": "The mirror while it is written, then renamed.",
+        "refetch_cost": "None: each Store host reports again on its next queue change.",
+        "invalidation": "Replaced at each report.",
+        "survives_update": true
+      },
+      {
         "id": "home-export",
         "label": "Home page exports",
         "path": "cache/cloud-c3-webserver-home-*",

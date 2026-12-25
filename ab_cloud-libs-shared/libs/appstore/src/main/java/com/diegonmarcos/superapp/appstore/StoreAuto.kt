@@ -789,6 +789,7 @@ object StoreAuto {
         }
         s.updatedAt = System.currentTimeMillis()
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, toJson(s).toString()).commit()
+        StoreMirror.publish(ctx, toJson(s).toString())
         saves.value = s.updatedAt
         UpdateProgress.republish()
     }

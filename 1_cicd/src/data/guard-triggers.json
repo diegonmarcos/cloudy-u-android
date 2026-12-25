@@ -56,6 +56,14 @@
         "ab_cloud-libs-shared/libs/analytics/**"
       ]
     },
+    "debug-gateway-keeper-guard.yml": {
+      "_doc": "#2383 Compiles the SuperApp's ListenerKeeper and ProbeTimeout against their tester, with mutants.",
+      "paths": [
+        "1_cicd/src/scripts/test/debug-gateway-keeper.test.*",
+        "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/devcontrol/ListenerKeeper.kt",
+        "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/network/ProbeTimeout.kt"
+      ]
+    },
     "store-dns-ladder-guard.yml": {
       "_doc": "Compiles libs:appstore's DnsLadder against its tester: a dead DNS bridge must not fail the Store's downloads.",
       "paths": [

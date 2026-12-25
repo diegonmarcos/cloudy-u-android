@@ -1831,6 +1831,22 @@
    "declared": {},
    "ipc": [
     {
+     "route": "store/state",
+     "path": "/ipc/c3-webserver/store/state",
+     "method": "GET",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudwebserver.storemirror",
+     "methods": [
+      "state"
+     ],
+     "acl": "diag.read",
+     "status": "active",
+     "mcp_tool": null,
+     "legacy_route": null,
+     "class": "package:com.diegonmarcos.cloudwebserver",
+     "what": "the Cloud Store's installed version and each Store host's last reported queue state"
+    },
+    {
      "route": "logs",
      "path": "/ipc/c3-webserver/logs",
      "method": "GET",

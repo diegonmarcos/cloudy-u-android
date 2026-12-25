@@ -71,21 +71,20 @@ import java.util.concurrent.atomic.AtomicReference
 object DevControlServer {
 
     private const val TAG = "DevControl"
-    private val running = AtomicBoolean(false)
-    private var server: ServerSocket? = null
-    private var thread: Thread? = null
+    @Volatile private var keeper: ListenerKeeper? = null
 
     fun start(ctx: Context) {
         val app = ctx.applicationContext
         val prefs = DevControlPrefs(app)
         if (!prefs.enabled) return
-        if (!running.compareAndSet(false, true)) return
+        if (keeper != null) return
         val port = prefs.port
         val token = prefs.token
-        thread = Thread({ runServer(app, port, token) }, "DevControl-$port").apply {
-            isDaemon = true
-            start()
-        }
+        keeper = ListenerKeeper(
+            open = { ServerSocket(port, 4, InetAddress.getByName("127.0.0.1")) },
+            serve = { s -> com.diegonmarcos.superapp.xray.EngineProfiler.time("xray", "http") { handle(app, s, token) } },
+            log = { Log.i(TAG, it) },
+        ).also { it.start() }
         // Best-effort: auto-reconnect the embedded adb channel via mDNS on
         // app start, so a paired device with Wireless Debugging ON comes back
         // online after every update/relaunch with NO manual connect port.
@@ -94,15 +93,12 @@ object DevControlServer {
     }
 
     fun stop() {
-        running.set(false)
-        runCatching { server?.close() }
-        server = null
-        thread?.interrupt()
-        thread = null
+        keeper?.stop()
+        keeper = null
     }
 
-    /** True if the accept loop is currently listening. */
-    fun isRunning(): Boolean = running.get()
+    /** True while the listener is bound or being bound for the first time. */
+    fun isRunning(): Boolean = keeper?.up == true
 
     /**
      * Returns the socket's actual bind address (e.g. "127.0.0.1") so
@@ -110,7 +106,7 @@ object DevControlServer {
      * Returns null if not running.
      */
     fun boundHost(): String? {
-        val addr = server?.inetAddress ?: return null
+        val addr = keeper?.server?.inetAddress ?: return null
         return addr.hostAddress
     }
 
@@ -118,24 +114,8 @@ object DevControlServer {
      *  or ::1). False positives are impossible — boundHost is read from
      *  the actual ServerSocket. */
     fun isLoopbackOnly(): Boolean {
-        val addr = server?.inetAddress ?: return false
+        val addr = keeper?.server?.inetAddress ?: return false
         return addr.isLoopbackAddress
-    }
-
-    private fun runServer(ctx: Context, port: Int, token: String) {
-        try {
-            server = ServerSocket(port, 4, InetAddress.getByName("127.0.0.1"))
-            Log.i(TAG, "listening on 127.0.0.1:$port")
-            while (running.get()) {
-                val s = server?.accept() ?: break
-                runCatching { com.diegonmarcos.superapp.xray.EngineProfiler.time("xray", "http") { handle(ctx, s, token) } }.onFailure { Log.w(TAG, "handle: $it") }
-            }
-        } catch (t: Throwable) {
-            Log.w(TAG, "server died: $t")
-        } finally {
-            runCatching { server?.close() }
-            running.set(false)
-        }
     }
 
     private fun handle(ctx: Context, socket: Socket, startToken: String) {
@@ -214,7 +194,7 @@ object DevControlServer {
                 // #2310 the MCP phone tools probe this first: no answer means the gateway is down, not the app's route
                 "health" -> {
                     val up = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
-                    reply(writer, "200 OK", """{"ok":true,"app":"${BuildConfig.APPLICATION_ID}","version":"${BuildConfig.VERSION_NAME}","vc":${BuildConfig.VERSION_CODE},"uptime_s":${up / 1000}}""", "application/json")
+                    reply(writer, "200 OK", """{"ok":true,"app":"${BuildConfig.APPLICATION_ID}","version":"${BuildConfig.VERSION_NAME}","vc":${BuildConfig.VERSION_CODE},"uptime_s":${up / 1000},"listener_restarts":${keeper?.restarts ?: 0},"listener_last_error":"${jsonEscape(keeper?.lastError ?: "")}"}""", "application/json")
                     return
                 }
                 "docs" -> {

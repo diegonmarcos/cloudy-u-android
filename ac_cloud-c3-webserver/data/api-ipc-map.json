@@ -15,6 +15,7 @@
   }
  },
  "ipc_endpoints": [
+  { "id": "storemirror", "kind": "provider", "authority": "{package}.storemirror", "methods": "put | state | meta", "guard": "signature permission CONSTELLATION_DATA, caller re-checked", "what": "the Cloud Store's version and last reported queue state, read without waking the Store" },
   {
    "id": "logexport",
    "kind": "provider",
@@ -490,6 +491,7 @@
    "adb-owner": "c3-webserver"
   },
   "entries": [
+   { "route": "store/state", "app_class": "package:com.diegonmarcos.cloudwebserver", "mcp_tool": null, "legacy_route": null, "acl": "diag.read", "status": "active", "what": "the Cloud Store's installed version and each Store host's last reported queue state", "ipc": { "endpoint": "storemirror", "kind": "provider", "authority": "{package}.storemirror", "method": "state", "post": false } },
    {
     "route": "logs",
     "app_class": "fleet",
