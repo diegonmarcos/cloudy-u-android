@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-sweep-guard.py ───
 #!/usr/bin/env python3
 """Anti-sweep guard: a commit must not delete or revert another ticket's work.
 
