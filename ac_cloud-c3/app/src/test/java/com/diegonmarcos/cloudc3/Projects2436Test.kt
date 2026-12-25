@@ -16,6 +16,7 @@ import com.diegonmarcos.cloudc3.pages.ProjectsHome
 import com.diegonmarcos.cloudc3.pages.ProjectsHomeScreen
 import com.diegonmarcos.cloudc3.pages.ProjectsNav
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
+import com.diegonmarcos.cloudc3.pages.cachedBannerFetch
 import com.diegonmarcos.cloudlib.projhome.LocalBannerFetch
 import com.diegonmarcos.cloudlib.projhome.LocalBannerLoadContext
 import com.diegonmarcos.cloudlib.projhome.ProjBannerImage
@@ -42,7 +43,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * #2436 Projects > Home: every area's animated banner is drawn from the APK with no network, the cards hold no divider line, and Notify sits under Cloudy-C3 > Obsv.
+ * #2436 Projects > Home: every area's animated banner is fetched from its declared url, kept on the phone and drawn (a panel until then), the cards hold no divider line, and Notify sits under Cloudy-C3 > Obsv.
  * Each rule is also run on a broken copy and must fail there. The screenshot is written to app/build/c3-1983/, which the ship uploads.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -65,6 +66,9 @@ class Projects2436Test {
     private val sections by lazy { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
     private val groups by lazy { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages) { ProjectsNav.str(ProjectsNav.attrs(it), "short_label") }, ProjectsHome.banners(sections)) }
 
+    /** The network of the test: the very files the declared urls serve (Cloud Me's banner folder), by file name. */
+    private val served: (String) -> ByteArray? = { url -> File(FleetFixtures.moduleDir(), "../ac_cloud-me/data/web/banners/" + url.substringAfterLast('/')).takeIf { it.isFile }?.readBytes() }
+
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
     private fun rect(tag: String) = node(tag).fetchSemanticsNode().let { Rect(it.positionInRoot, it.size.toSize()) }
     /** A banner that draws its image says so; the placeholder panel does not. */
@@ -75,7 +79,7 @@ class Projects2436Test {
     }
 
     private fun page(palette: (android.content.Context) -> KitPalette) = compose.setContent {
-        androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext, LocalBannerFetch provides { _: String -> null }) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext, LocalBannerFetch provides served) {
             CloudKitTheme(palette(LocalContext.current)) { ProjectsHomeScreen {} }
         }
     }
@@ -87,30 +91,34 @@ class Projects2436Test {
     }
 
     @Test
-    fun `every banner is a file in the APK, the gifs animated`() {
+    fun `every banner url serves an image the loader animates`() {
         val banners = ProjectsHome.banners(sections)
         assertEquals(8, banners.size)
-        val assets = RuntimeEnvironment.getApplication().assets
         for ((id, e) in banners) {
-            val bytes = ProjBanners.bytes(e, { assets.open(it) }) { null }
-            assertTrue("$id has no bundled image: ${e.asset}", bytes != null && ProjBanners.decode(bytes) != null)
+            assertEquals("$id: nothing is bundled", "", e.asset)
+            assertTrue(id, e.url.startsWith("https://linktree.diegonmarcos.com/public/images/banners/"))
+            val bytes = ProjBanners.bytes(e, { null }, served)
+            assertTrue("$id has no image at ${e.url}", bytes != null && ProjBanners.decode(bytes) != null)
             // an animated GIF declares a delay per frame (graphic control extension 21 F9 04): more than one is more than one frame
-            if (e.asset.endsWith(".gif")) assertTrue("$id is a still image", (0 until bytes!!.size - 2).count { bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 4.toByte() } > 1)
+            if (e.url.endsWith(".gif")) assertTrue("$id is a still image", (0 until bytes!!.size - 2).count { bytes[it] == 0x21.toByte() && bytes[it + 1] == 0xF9.toByte() && bytes[it + 2] == 4.toByte() } > 1)
         }
-        // broken copy: an asset that is not there and no network gives nothing
-        assertEquals(null, ProjBanners.bytes(ProjBanners.Entry("https://x.invalid/a.gif", "banners/nothing.gif"), { assets.open(it) }) { null })
     }
 
     @Test
-    fun `every area draws its banner at full height with no network`() {
-        page { c3KitPalette(it) }
-        compose.waitForIdle()
-        for (g in groups) {
-            val tag = ProjHomeTags.banner(g.id)
-            assertTrue("${g.id} banner is not drawn", drawn(tag))
-            assertEquals(g.id, ProjBanners.HEIGHT_DP.toFloat(), rect(tag).height, 0f)
-        }
-        save()
+    fun `a fetched banner is kept on the phone and served when the network is gone`() {
+        val dir = File(RuntimeEnvironment.getApplication().cacheDir, "banners-2436").apply { deleteRecursively() }
+        val url = "https://linktree.diegonmarcos.com/public/images/banners/cloud.gif"
+        val gif = served(url)!!
+        var asked = 0
+        assertTrue(gif.contentEquals(cachedBannerFetch(dir) { asked++; gif }(url)))
+        assertTrue(gif.contentEquals(cachedBannerFetch(dir) { asked++; null }(url)))
+        assertEquals("a copy of today is not asked for again", 1, asked)
+        File(dir, "cloud.gif").setLastModified(0)
+        assertTrue("an old copy is served when the network does not answer", gif.contentEquals(cachedBannerFetch(dir) { asked++; null }(url)))
+        assertEquals(2, asked)
+        // broken copy: an error page is neither kept nor shown
+        assertEquals(null, cachedBannerFetch(dir) { "<html>not an image</html>".toByteArray() }("https://x.invalid/other.gif"))
+        assertFalse(File(dir, "other.gif").exists())
     }
 
     @Test
