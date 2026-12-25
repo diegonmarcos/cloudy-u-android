@@ -37,6 +37,7 @@ TEMPLATE = "ab_cloud-libs-shared/web/web-root"
 SHIM = "ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin"
 ALWAYS = ["ab_cloud-libs-shared/libs/platform", "ab_cloud-libs-shared/libs/ui-kit"]
 PRIVATE = "1_cicd/src/data/fleet-private-paths.json"
+ENDPOINTS = "aa_cloud-superapp/data/fleet-endpoints.json"  # #2374 the fleet's one endpoint declaration
 RES_TYPES = ["string", "plurals", "array", "color", "dimen", "integer", "bool", "drawable", "mipmap", "raw"]
 
 
@@ -506,6 +507,11 @@ def buildconfig(root, app, cfg, module_dir=None):
             v = vname
         elif src == "version_code" and is_app:
             v = code
+        elif src == "fleet_endpoint":
+            services = load(os.path.join(root, ENDPOINTS))["fleet_endpoints"]["services"]
+            v = next((s.get(spec["field"]) for s in services if s["id"] == spec["service"]), None)
+            if v is None:
+                raise Refused("BuildConfig.%s: %s declares no %s for the service %s" % (name, ENDPOINTS, spec["field"], spec["service"]))
         elif src == "fleet_configs":
             # the CONSUMING app's Configs declaration (libs/ui-nav-bars/fleet-configs.gradle), public inputs only (G6); '' with no app, as the gradle
             app_file = os.path.join(root, app, "build.json") if app else None
@@ -823,6 +829,9 @@ def inputs(root, app):
             for g in ("build.gradle", "build.gradle.kts"):
                 if os.path.isfile(os.path.join(root, d, g)):
                     out.add(os.path.join(d, g))
+                    text = open(os.path.join(root, d, g), encoding="utf-8").read()
+                    if os.path.basename(ENDPOINTS) in text and 'buildConfigField "String", "AUTH_HOST"' in text:
+                        out.add(ENDPOINTS)
     for n, (src, _) in docs_of(root, app, cfg).items():
         out.add(src)
     tests = ((cfg.get("tests") or {}).get("shell") or {}).get("dir")

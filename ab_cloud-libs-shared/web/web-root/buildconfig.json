@@ -1,5 +1,5 @@
 {
-  "_doc": "#2216 S3 how the generated web root derives each BuildConfig field an app's gradle declares (buildConfigField \"<type>\", \"<NAME>\", ...), from the SAME inputs the Android build reads. cloud-android-web-root.py refuses a field that is not listed here (a new field is declared once here, for the whole fleet, never per app) and a field whose source is under a fleet-private path (1_cicd/src/data/fleet-private-paths.json, guard G6): the wasm is served from public Pages. from: build_json (a path into <app>/build.json; encode json_b64 = base-64 of the compact JSON, csv = comma-joined list, string = the value as text), git_short_sha, build_timestamp, version_name, version_code (app module only), fleet_configs (libs:ui-nav-bars: the consuming app's Configs declaration as libs/ui-nav-bars/fleet-configs.gradle derives it, public inputs only: 1_cicd/src/scripts/cloud_android_fleet_configs.py). A lib's own BuildConfig is generated the same way when its shared sources name it (DEBUG, LIBRARY_PACKAGE_NAME, BUILD_TYPE and its declared fields). The standard fields (DEBUG, APPLICATION_ID, BUILD_TYPE, VERSION_CODE, VERSION_NAME) are always generated.",
+  "_doc": "#2216 S3 how the generated web root derives each BuildConfig field an app's gradle declares (buildConfigField \"<type>\", \"<NAME>\", ...), from the SAME inputs the Android build reads. cloud-android-web-root.py refuses a field that is not listed here (a new field is declared once here, for the whole fleet, never per app) and a field whose source is under a fleet-private path (1_cicd/src/data/fleet-private-paths.json, guard G6): the wasm is served from public Pages. from: build_json (a path into <app>/build.json; encode json_b64 = base-64 of the compact JSON, csv = comma-joined list, string = the value as text), git_short_sha, build_timestamp, fleet_endpoint (one field of one service of aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints), version_name, version_code (app module only), fleet_configs (libs:ui-nav-bars: the consuming app's Configs declaration as libs/ui-nav-bars/fleet-configs.gradle derives it, public inputs only: 1_cicd/src/scripts/cloud_android_fleet_configs.py). A lib's own BuildConfig is generated the same way when its shared sources name it (DEBUG, LIBRARY_PACKAGE_NAME, BUILD_TYPE and its declared fields). The standard fields (DEBUG, APPLICATION_ID, BUILD_TYPE, VERSION_CODE, VERSION_NAME) are always generated.",
   "fields": {
     "GIT_SHORT_SHA": {"from": "git_short_sha"},
     "BUILD_TIMESTAMP": {"from": "build_timestamp"},
@@ -12,6 +12,8 @@
     "ANALYTICS_JSON_B64": {"from": "build_json", "path": "analytics", "encode": "json_b64"},
     "DAGU_URL": {"from": "build_json", "path": "surfaces.dagu_url", "encode": "string"},
     "PACA_URL": {"from": "build_json", "path": "surfaces.paca_url", "encode": "string"},
+    "PACA_DIRECT": {"from": "build_json", "path": "surfaces.paca_direct", "encode": "string"},
+    "AUTH_HOST": {"from": "fleet_endpoint", "service": "authelia", "field": "public_domain"},
     "SUPERAPP_PACKAGE": {"from": "build_json", "path": "surfaces.superapp_package", "encode": "string"}
   }
 }
