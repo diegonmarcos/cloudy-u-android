@@ -1,0 +1,64 @@
+name: "agi-context (catalog of AGI > Context)"
+
+# #2332 data/fleet/agi-context.json is rendered from the c3-infra plugin (_git-repos-master 0_claude-sot: profiles.json, skills,
+# rules, hook wiring, agents, MCP policy) and the user-ai_* declarations of cloudy-u-containers. Both are public, so this job
+# needs no secret: it pulls them, regenerates, and when the content or the mirror sync counts changed it commits the file.
+# The file is the served dataset agi-context (data/fleet/manifest.json): apps read it at run time, no Ship. Never edit it by hand.
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [agi-context]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agi-context
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/_git-repos-master
+          path: .sources/master
+          fetch-depth: 0   # last_deploy is the date of the last commit of each source file
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-containers
+          path: .sources/containers
+
+      - name: Check every mirror repo against the source of truth
+        run: bash .sources/master/0_claude-sot/mirror-sync.sh "$RUNNER_TEMP/mirror-sync.json"
+
+      - name: Regenerate and commit when it changed
+        run: |
+          set -euo pipefail
+          OUT=data/fleet/agi-context.json
+          gen() { python3 .sources/master/0_claude-sot/gen-agi-context.py --containers .sources/containers --out "$OUT" "$@"; }
+          counts() { jq -c '.mirror_sync | del(.checked_at)' "$1"; }
+          if gen --check && [ "$(counts "$OUT")" = "$(jq -c 'del(.checked_at)' "$RUNNER_TEMP/mirror-sync.json")" ]; then
+            echo "catalog and sync counts unchanged"; exit 0
+          fi
+          gen --mirror-sync "$RUNNER_TEMP/mirror-sync.json"
+          git add -- "$OUT"
+          git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -q -m "ci(agi-context): refresh the catalog via run ${GITHUB_RUN_ID} [skip ci]" -- "$OUT"
+          cp "$OUT" "$RUNNER_TEMP/agi-context.json"
+          for try in 1 2 3 4 5; do
+            git push origin HEAD:main && exit 0
+            sleep $((try * 5))
+            git fetch --depth=1 origin main
+            git reset -q --hard origin/main   # this checkout holds only the one generated file, which is laid back on top
+            cp "$RUNNER_TEMP/agi-context.json" "$OUT"
+            git add -- "$OUT"
+            git diff --cached --quiet && exit 0
+            git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -q -m "ci(agi-context): refresh the catalog via run ${GITHUB_RUN_ID} [skip ci]" -- "$OUT"
+          done
+          echo "::error::could not push the catalog after 5 tries"; exit 1

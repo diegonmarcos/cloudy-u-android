@@ -392,6 +392,7 @@ dependencies {
     implementation project(':libs:analytics')
     implementation project(':libs:fleet-endpoints-android')   // #1693 AccountClient: App credentials read from Cloud Account
     implementation project(':libs:core')
+    implementation project(':libs:fleet-data-client')   // #2333 AGI > Context: the agi-context dataset, read at run time
     implementation project(':libs:updater')
     // #648 the fleet's bottom-nav island: the five tabs are the same Compose pill
     // superapp, mail, wallet, me and drive draw. This app supplies its OWN entries

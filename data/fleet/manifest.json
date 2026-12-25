@@ -78,6 +78,12 @@
       ],
       "source": "data/fleet/packs/wifi-oui.json"
     },
+    "agi-context": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.cloudc3"
+      ]
+    },
     "company-ids": {
       "tier": 4,
       "consumers": [

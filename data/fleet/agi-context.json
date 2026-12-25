@@ -1,0 +1,4262 @@
+{
+ "schemaVersion": 1,
+ "generated_by": "_git-repos-master 0_claude-sot/gen-agi-context.py, never edit by hand",
+ "version": "2.0.0",
+ "profiles": [
+  {
+   "id": "shared",
+   "name": "Shared",
+   "description": "Everyone: the hard rules, the PreToolUse guards, the agent tracker and the fleet router."
+  },
+  {
+   "id": "orchestration",
+   "name": "Orchestration",
+   "description": "The main session: tickets, dispatch, session context, sync and relay hooks, the lean agent definitions."
+  },
+  {
+   "id": "agent",
+   "name": "Agent",
+   "description": "Every subagent and dispatched agent container: the Shared guards and tracker, the c3-worker skill, no session-start context."
+  },
+  {
+   "id": "packs",
+   "name": "Packs",
+   "description": "Domain skills loaded on demand by either profile."
+  }
+ ],
+ "categories": [
+  {
+   "id": "safeguard",
+   "purpose": "PreToolUse blockers and warnings"
+  },
+  {
+   "id": "tracker",
+   "purpose": "publishes sessions and agents to Stores > Agents"
+  },
+  {
+   "id": "context",
+   "purpose": "injects context at session start, per prompt or per tool call"
+  },
+  {
+   "id": "sync",
+   "purpose": "commits and pushes the backlog and memory at Stop"
+  },
+  {
+   "id": "relay",
+   "purpose": "the Telegram relay inbox and the standing answer to questions"
+  },
+  {
+   "id": "usage",
+   "purpose": "publishes AI usage"
+  }
+ ],
+ "plugins": [
+  {
+   "name": "c3-infra",
+   "profile": "shared",
+   "version": "2.0.0",
+   "description": "The fleet plugin in profiles: Shared base, Orchestration (main session), Agent (subagents and agent containers) and on-demand packs (profiles.json)",
+   "counts": {
+    "agents": 0,
+    "skills": 1,
+    "rules": 67,
+    "hooks": 14,
+    "mcps": 1
+   },
+   "source": "0_claude-sot/cloud-marketplace/c3-infra",
+   "last_deploy": "2026-12-24T09:31:12+00:00"
+  },
+  {
+   "name": "c3-infra",
+   "profile": "orchestration",
+   "version": "2.0.0",
+   "description": "The fleet plugin in profiles: Shared base, Orchestration (main session), Agent (subagents and agent containers) and on-demand packs (profiles.json)",
+   "counts": {
+    "agents": 6,
+    "skills": 1,
+    "rules": 74,
+    "hooks": 10,
+    "mcps": 0
+   },
+   "source": "0_claude-sot/cloud-marketplace/c3-infra",
+   "last_deploy": "2026-12-24T09:31:12+00:00"
+  },
+  {
+   "name": "c3-infra",
+   "profile": "agent",
+   "version": "2.0.0",
+   "description": "The fleet plugin in profiles: Shared base, Orchestration (main session), Agent (subagents and agent containers) and on-demand packs (profiles.json)",
+   "counts": {
+    "agents": 0,
+    "skills": 1,
+    "rules": 0,
+    "hooks": 0,
+    "mcps": 0
+   },
+   "source": "0_claude-sot/cloud-marketplace/c3-infra",
+   "last_deploy": "2026-12-24T09:31:12+00:00"
+  },
+  {
+   "name": "c3-infra",
+   "profile": "packs",
+   "version": "2.0.0",
+   "description": "The fleet plugin in profiles: Shared base, Orchestration (main session), Agent (subagents and agent containers) and on-demand packs (profiles.json)",
+   "counts": {
+    "agents": 0,
+    "skills": 4,
+    "rules": 0,
+    "hooks": 0,
+    "mcps": 0
+   },
+   "source": "0_claude-sot/cloud-marketplace/c3-infra",
+   "last_deploy": "2026-12-24T09:31:12+00:00"
+  },
+  {
+   "name": "ponytail",
+   "profile": "packs",
+   "version": "1.0.0",
+   "description": "Lazy-senior-dev mode: forces the simplest solution that works (YAGNI, stdlib-first).",
+   "counts": {
+    "agents": 0,
+    "skills": 6,
+    "rules": 0,
+    "hooks": 2,
+    "mcps": 0
+   },
+   "source": "0_claude-sot/cloud-marketplace/ponytail",
+   "last_deploy": "2026-11-25T19:19:34+00:00"
+  },
+  {
+   "name": "skill-claude-api-plugin",
+   "profile": "packs",
+   "version": "1.0.0",
+   "description": "Claude API / Anthropic SDK skill, delivered as a plugin. Every skill in this fleet ships as a plugin — nothing loose in ~/.claude/skills/. Vendored from anthropics/skills; see ORIGIN.md.",
+   "counts": {
+    "agents": 0,
+    "skills": 1,
+    "rules": 0,
+    "hooks": 0,
+    "mcps": 0
+   },
+   "source": "0_claude-sot/cloud-marketplace/skill-claude-api-plugin",
+   "last_deploy": "2026-11-25T19:19:34+00:00"
+  }
+ ],
+ "archived": [
+  {
+   "name": "compression-cloud-ai-plugin",
+   "version": "1.0.0",
+   "description": "Steady-state context compression: per-turn/per-bash one-line principles pointer instead of re-injecting the full set every turn. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Orchestration: the one-line principles pointer (principles-pointer)"
+  },
+  {
+   "name": "hooks-stack-framework-principles-cloud-ai-plugin",
+   "version": "1.0.0",
+   "description": "The core engine: declarative/data-driven/sops CORE PRINCIPLES + FIRE rules + repo reference injected at SessionStart, plus PreToolUse:Bash guard (allow/deny/warn) and PostToolUse nudge. Replaces static CLAUDE.md. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Shared: principles-guard; Orchestration: principles session, prompt and nudge injections; one engine in profiles/shared/hooks/principles"
+  },
+  {
+   "name": "memory-system-cloud-ai-plugin",
+   "version": "2.0.0",
+   "description": "Diego's memory-structure rule, now the Agents Memory framework (#2098): MEMORY.md is a GENERATED index, not a preload bundle; entries live outside memory/, one folder per repo (<repo>/<child>/<type>_<slug>.md), loaded on demand only; writes go through am / am-api. The fragment is rendered from 0_claude-sot/agents-memory/memory.schema.json. Injected at SessionStart. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "Orchestration: the memory-system rule inside principles-session-start"
+  },
+  {
+   "name": "sub-agents-cloud-ai-plugin",
+   "version": "0.1.0",
+   "description": "Scaffold — reserved for future sub-agent / Task-tool orchestration principles. No active rules yet. Split from cloud-principles-ai-plugin.",
+   "mapped_to": "scaffold with no hooks or rules; agent orchestration lives in the Orchestration profile (rules/agents.md, c3-orchestrate, agent definitions)"
+  },
+  {
+   "name": ".claude-plugin",
+   "version": "",
+   "description": "Local marketplace — Diego's declarative Claude Code plugins (cloud principles, split 2026-07-30 into 4 focused plugins, + ponytail), source-of-truth in ~/cloud-shared-store/git/cloud-infra-desktop.",
+   "mapped_to": "not a plugin: the marketplace manifest, kept at cloud-marketplace/.claude-plugin/marketplace.json without the archived entries"
+  }
+ ],
+ "items": [
+  {
+   "id": "no-pkill-pgrep-f",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-pkill-pgrep-f",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-pkill-pgrep-f.sh",
+   "plugin": "c3-infra",
+   "description": "Process-kill guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-pkill-pgrep-f.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks pattern-based process kills and searches, which match the shell itself",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-glob-rm-tmp",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-glob-rm-tmp",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-glob-rm-tmp.sh",
+   "plugin": "c3-infra",
+   "description": "Temp-delete guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-glob-rm-tmp.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks glob deletes under /tmp and /dev/shm",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-local-gradle",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-local-gradle",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-local-gradle.sh",
+   "plugin": "c3-infra",
+   "description": "Local-Gradle guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-local-gradle.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks local Gradle runs (CI only)",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "main-only-push",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "main-only-push",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/main-only-push.sh",
+   "plugin": "c3-infra",
+   "description": "Main-only push guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "main-only-push.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks pushes of any ref other than main",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-branch-create",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-branch-create",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-branch-create.sh",
+   "plugin": "c3-infra",
+   "description": "No-branch guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-branch-create.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks branch creation; detached worktrees stay allowed",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-git-add-all",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-git-add-all",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-git-add-all.sh",
+   "plugin": "c3-infra",
+   "description": "No add-all guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-git-add-all.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks sweeping stages and commits",
+   "header": "Blocks staging by sweep (#2303): git add -A / --all / . and git commit -a / -am pick up other agents' files.\nWords are read shell-aware: quoted text (commit messages, echo) and heredoc bodies are not commands; the\nargument of `sh -c` / `bash -c` / `flock -c` (and a heredoc fed to a shell) is.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-secrets-commit",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-secrets-commit",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-secrets-commit.sh",
+   "plugin": "c3-infra",
+   "description": "Secrets guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-secrets-commit.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks commits that carry a plaintext secret pattern or a gitleaks finding",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-mass-delete",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-mass-delete",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-mass-delete.sh",
+   "plugin": "c3-infra",
+   "description": "Mass-delete guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": null,
+   "script": "no-mass-delete.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks a commit or push that would wipe a repository",
+   "header": "Blocks `git commit` / `git push` that would wipe a repo (empty or no-checkout index): a commit that drops >30% of the\nparent's tracked files or leaves <10% of them. Net file count, so moves/renames pass. Parents under 10 files are ignored.\nOverride: put [mass-delete-ok] in the commit message.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "ticket-guard",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "ticket-guard",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/ticket-guard.sh",
+   "plugin": "c3-infra",
+   "description": "Ticket guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Write|Edit|MultiEdit|Bash|TaskCreate|TaskUpdate",
+   "timeout": null,
+   "script": "ticket-guard.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks deleting or blanking a ticket JSON, unevidenced ticket states and TaskCreate/TaskUpdate",
+   "header": "PreToolUse guard (#1585). Blocks (exit 2):\n - Write/Edit/MultiEdit that would empty or corrupt a ticket JSON (tasks/<session>/<id>.json): empty, invalid JSON, or missing id/subject/status\n - Bash that deletes, truncates or moves-away a ticket JSON (rm, unlink, shred, truncate, git rm, find -delete, `> f`, cp /dev/null f)\n - #2311 ticket states: Write/Edit that newly claims (status or subject prefix) BUILT without metadata.evidence commit + run_id, ON DEVICE without\n   installed_version, ACCEPTED without screenshot + design_ref + checked_items, or brings back the retired SHIPPED\n - TaskCreate/TaskUpdate (they truncate the session store and delete tickets; tickets are files in cloud-me-pvt-tasks)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "no-env-dump",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "no-env-dump",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/no-env-dump.sh",
+   "plugin": "c3-infra",
+   "description": "Env-dump guard",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash|mcp__cloudy-all-mcp__call_tool",
+   "timeout": 10,
+   "script": "no-env-dump.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks commands that print environment values of a container or process",
+   "header": "PreToolUse (Bash and the fleet MCP router): refuse commands that print environment VALUES of a container or process into the\ntranscript. Names are fine: `... | cut -d= -f1`. The command is parsed like a shell would (quotes, pipes, substitutions) and\nfollowed through sudo, ssh, sh -c, docker exec and friends, so a string that merely mentions `docker inspect` is not blocked.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "principles-guard",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "principles-guard",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hook-engine.sh",
+   "plugin": "c3-infra",
+   "description": "Principles registry guard: the allow, deny and warn rules of hooks-rules.json (fail-closed)",
+   "category": "safeguard",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": 5,
+   "script": "hook-engine.sh guard",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "blocks destructive docker, imperative package installs and secret writes; warns on imperative commands",
+   "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "principles-pointer",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "principles-pointer",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hook-engine.sh",
+   "plugin": "c3-infra",
+   "description": "One-line principles pointer, once per session before the first Bash call",
+   "category": "context",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "Bash",
+   "timeout": 3,
+   "script": "hook-engine.sh inject PreToolUse",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "principles-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "principles-session-start",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hook-engine.sh",
+   "plugin": "c3-infra",
+   "description": "Core principles and the memory-system rule at session start",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "hook-engine.sh inject SessionStart",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "principles-prompt",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "principles-prompt",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hook-engine.sh",
+   "plugin": "c3-infra",
+   "description": "Code-graph query-first pointer on each prompt",
+   "category": "context",
+   "events": [
+    "UserPromptSubmit"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "hook-engine.sh inject UserPromptSubmit",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "principles-nudge",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "principles-nudge",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hook-engine.sh",
+   "plugin": "c3-infra",
+   "description": "Reminder after consecutive reads or searches without a code-graph query",
+   "category": "context",
+   "events": [
+    "PostToolUse"
+   ],
+   "matcher": "Read|Grep|Glob",
+   "timeout": 3,
+   "script": "hook-engine.sh nudge",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "ai-usage-post",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "ai-usage-post",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/ai-usage-post.sh",
+   "plugin": "c3-infra",
+   "description": "AI usage posts and the session heartbeat behind Stores > Agents",
+   "category": "usage",
+   "events": [
+    "SessionStart",
+    "Stop",
+    "UserPromptSubmit",
+    "SessionEnd",
+    "StopFailure"
+   ],
+   "matcher": "rate_limit",
+   "timeout": 5,
+   "script": "ai-usage-post.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "posts usage and the session heartbeat; never blocks",
+   "header": "Posts Claude Code usage to c3-infra-api (POST /ai/usage/claude) for the Cloud SuperApp AI card (#1151).\nONE script, two carriers (the SoT is this file):\n  * statusLine path (laptop / Termux): statusline-command.sh calls\n      ai-usage-post.sh statusline <5h_used_pct> <5h_resets_at> <7d_used_pct> <7d_resets_at> [session_id]\n    because only the statusLine JSON carries rate_limits (hook inputs do not). Installed to ~/.claude by the my-ai\n    statusline-assets engine as claude-ai-usage-post.sh.\n  * hook path (cloud sessions, which run no statusLine): wired in settings.project.json on StopFailure, no arguments,\n    hook JSON on stdin. The only usage fact a hook carries is error=rate_limit, posted as {\"rate_limited\":true}.\n  * session heartbeat (#2219, Stores > Agents): the same no-argument hook on SessionStart, UserPromptSubmit and Stop posts\n    session_id, agent=claude, repo (git remote name, else project dir basename) and observed_at (last activity);\n    SessionEnd adds \"ended\":true. Not throttled: each post belongs to one session, and an ended one must not be dropped.\n  * tokens path (#1543, laptop / Termux): `ai-usage-post.sh tokens` ships the `daily` rows (UTC day x model: input,\n    output, cache_write, cache_read, cost) of the `my-ai usage --daemon` snapshot ($XDG_RUNTIME_DIR/my-ai-usage.json,\n    or AI_USAGE_SNAPSHOT) to POST /ai/usage/claude/tokens, for the SuperIntel Cost Daily/Monthly tables. Needs jq;\n    throttled to AI_USAGE_TOKENS_INTERVAL seconds (default 600). The API merges hosts and keeps the per-field max.\nNever blocks and never fails the caller: the network part is detached, bounded by curl --max-time, always exit 0.\nUsage posts are throttled to one per AI_USAGE_MIN_INTERVAL seconds (default 60) per mode, across all sessions of the host.\nAuth: mesh leg first (the mesh is trusted, no credential); public leg with a scoped bearer from C3_AI_USAGE_TOKEN\n(or the file C3_AI_USAGE_TOKEN_FILE, or minted from the AUTHELIA_* client credentials the cloud environment injects).\nThe credential travels on curl's stdin config, never in argv, and is never printed.\nEnv: C3_AI_USAGE_MESH_URL (default https://cloudy-c3-api.mesh.diegonmarcos.com, then the old c3-infra-api host), C3_AI_USAGE_URL (public, default\n     https://c3-pvt.diegonmarcos.com/cloudy-c3-api, then /c3-infra-api), AI_USAGE_SYNC=1 (foreground, for tests), AI_USAGE_STATE (state dir).",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "ai-usage-beacon",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "ai-usage-beacon",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/ai-usage-beacon.sh",
+   "plugin": "c3-infra",
+   "description": "Keeps one idle CLI alive so the weekly usage sample stays fresh",
+   "category": "usage",
+   "events": [
+    "SessionStart",
+    "Stop",
+    "UserPromptSubmit",
+    "PostToolUse"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "ai-usage-beacon.sh",
+   "wired_in": [
+    "mirrors"
+   ],
+   "blocks_or_posts": "starts the usage beacon; never blocks",
+   "header": "Usage beacon (#1451): keeps ONE idle Claude Code CLI alive in tmux so the Cloud SuperApp Notify > AI usage page has a\nfresh weekly sample even where nobody runs an interactive session (cloud containers, servers).\n  ai-usage-beacon.sh start      idempotent: start the tmux CLI + the 5 min tick loop (detached), return at once\n  ai-usage-beacon.sh hook       SessionStart entry: like start, but only in cloud sessions (CLAUDE_CODE_REMOTE=true)\n                                or when C3_USAGE_BEACON=1; C3_USAGE_BEACON=0 disables it; never blocks, always exit 0\n  ai-usage-beacon.sh ensure     self-heal for frequent hooks (UserPromptSubmit/Stop/PostToolUse/SessionStart): throttled to once\n                                per 60 s, starts whatever is dead (loop and/or CLI), < 50 ms when alive, always exit 0\n  ai-usage-beacon.sh stop       stop the loop (by pidfile) and the tmux server (by its own socket)\n  ai-usage-beacon.sh status     print state, last prompt age, last rate_limits render\n  ai-usage-beacon.sh tick       one tick (the loop calls this): prompt only if the data is older than 5 min\n  ai-usage-beacon.sh statusline the statusLine command of the beacon CLI (reads the JSON on stdin, posts via ai-usage-post.sh)\nHow the data flows: Claude Code passes rate_limits.seven_day.{used_percentage,resets_at} on the statusLine stdin; the\nbeacon's statusLine (refreshInterval 300) forwards them, with a timestamp, to ai-usage-post.sh -> c3-infra-api\nPOST /ai/usage/claude.\nTOKEN COST (minimal on purpose): rate_limits only changes after a model response, and no prompt-free read exists\n(checked: `claude -p /usage` prints cost only; there is no CLI subcommand for the plan limits). So each tick, ONLY if the\nlast prompt is >= 300 s old, the beacon sends `/clear` (local, free: keeps the context constant) and then one prompt asking\nfor a single word, on haiku (cheapest model), thinking off, no tools, empty cwd (no CLAUDE.md): the bare system prompt in\nand 1-2 tokens out, 12 prompts per hour at most. Nothing is sent while the data is fresh.\nEnv: C3_BEACON_DIR (state), C3_BEACON_INTERVAL (s, default 300), C3_BEACON_MODEL (default haiku), C3_BEACON_CLAUDE (binary).",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "backlog-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "backlog-session-start",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/backlog-session-start.sh",
+   "plugin": "c3-infra",
+   "description": "Injects the open-ticket index of the Product Backlog",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "matcher": "",
+   "timeout": 20,
+   "script": "backlog-session-start.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "SessionStart: inject the OPEN-ticket index (id, status, subject) of the Product Backlog (cloud-me-pvt-tasks) into the\nsession context so no session misses the backlog (#1585). Best-effort fast-forward pull first. Never blocks (always exit 0).",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "memory-session-start",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "memory-session-start",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/memory-session-start.sh",
+   "plugin": "c3-infra",
+   "description": "Agents Memory read path: local index, else am-api",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "matcher": "",
+   "timeout": 25,
+   "script": "memory-session-start.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "SessionStart (#2098 P3/P8): the Agents Memory read path. Never blocks, always exit 0, always says what it did.\n 1. A local checkout of cloud-me-pvt-my-ai: fast-forward pull (best effort). When Claude Code already auto-loads the\n    index for this project (~/.claude/projects/<slug>/memory/MEMORY.md exists), inject only a short status line (the\n    index is not paid for twice); otherwise inject the generated index itself.\n 2. No checkout (cloud sessions): read the index from am-api, mesh first, then the public c3-pvt route with the fleet\n    bearer (FLEET_BEARER / AUTHELIA_BEARER_TOKEN, else minted from the AUTHELIA_* client credentials). The bearer\n    travels as curl config on stdin, never in argv, never printed.\n 3. Neither: say loudly that this session runs WITHOUT memory.\nEnv: AM_API_URL (mesh), AM_API_PUBLIC_URL (public), AM_PROFILE (index profile, default interactive), C3_MEMORY_HOOK=0 off.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "backlog-stop-push",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "backlog-stop-push",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/backlog-stop-push.sh",
+   "plugin": "c3-infra",
+   "description": "Commits and pushes the Product Backlog at Stop",
+   "category": "sync",
+   "events": [
+    "Stop"
+   ],
+   "matcher": "",
+   "timeout": 90,
+   "script": "backlog-stop-push.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "commits and pushes the backlog; refuses a deleted or blanked ticket",
+   "header": "Stop: auto-commit and push the Product Backlog repo (cloud-me-pvt-tasks) so ticket edits are never left uncommitted/lost (#1585).\nOnly touches 1___BACKLOG___/. Refuses to commit when a ticket JSON was deleted or blanked (prints a warning instead).\nNever blocks the session (always exit 0). Pushes main only. Lock, merge and conflict handling: _git-sync.sh.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "memory-stop-push",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "memory-stop-push",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/memory-stop-push.sh",
+   "plugin": "c3-infra",
+   "description": "Commits and pushes the memory repository at Stop",
+   "category": "sync",
+   "events": [
+    "Stop"
+   ],
+   "matcher": "",
+   "timeout": 90,
+   "script": "memory-stop-push.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "commits and pushes memory; refuses deletions and lint errors",
+   "header": "Stop (#2098 P9): commit and push the memory repo (cloud-me-pvt-my-ai) so no memory write is left local. Mirrors\nbacklog-stop-push.sh: only 4___ASSETS___/4.3.Memory/ and the layout declaration are staged; it refuses to commit when an\nentry file was deleted or blanked (nothing in memory is ever deleted), when the generated index is out of sync\n(am index --check) or when am lint finds an error; it never force-pushes and pushes main only. Always exit 0.\nLock, merge and conflict handling: _git-sync.sh.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "relay-inbox",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "relay-inbox",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/relay-inbox.sh",
+   "plugin": "c3-infra",
+   "description": "c3-bot Telegram relay inbox",
+   "category": "relay",
+   "events": [
+    "SessionStart"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "relay-inbox.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "injects the owner's routed messages",
+   "header": "SessionStart (#1795, #2065): the c3-bot Telegram relay inbox for every Claude session, local and cloud.\n  relay-inbox.sh            SessionStart entry (reads the hook JSON on stdin), prints additionalContext or nothing\n  relay-inbox.sh check      same, run by hand later in the session (no stdin needed)\n  relay-inbox.sh watch      the ONE long-running watcher a Claude Code Monitor runs (#2065): long-polls the relay (mesh\n                            first, else the public c3-pvt route with the read token) and prints one line per new owner\n                            message routed to this session; a per-session lock refuses a second loop\n  relay-inbox.sh route      print the route the watcher would use: mesh | public | mcp | none (diagnostic)\n  relay-inbox.sh sent <id>  log a Telegram message_id this session sent (reply routing, rules/relay-inbox.md)\n  relay-inbox.sh tag        print this session's short tag, e.g. c3:01NDsN\nSessionStart: mesh host (relay health answers): claim/renew the lease, poll after the cursor, route, inject new owner\nmessages, plus the instruction to arm ONE Monitor running `watch` on the mesh. Cloud container (CLAUDE_CODE_REMOTE=true,\nmesh not reachable): with C3BOT_RELAY_READ_TOKEN and a fleet bearer in the env and the public route answering, the\ninstruction to arm ONE Monitor running `watch` on the public route; otherwise NO loop at all (#2100: a send_later\nrelay check posted a chat turn every 10 minutes; banned). Anything else (off-mesh laptop, relay down, no token): silent.\nContract: SessionStart/check/route always exit 0 and finish in under 5 s (hard deadline below); tokens are never printed\nand never on a command line or in a URL (curl reads its headers on stdin via -K -; node reads env).\nEnv: C3BOT_RELAY_TOKEN (full relay bearer, mesh hosts), C3BOT_RELAY_READ_TOKEN (read-and-claim-only relay bearer, #2065),\n     FLEET_BEARER or AUTHELIA_BEARER_TOKEN (the edge gate bearer for the public route),\n     C3BOT_RELAY_URL (default http://10.0.0.6:3119), C3BOT_RELAY_PUBLIC_URL (default https://c3-pvt.diegonmarcos.com/c3bot-relay),\n     C3BOT_RELAY_DIR (default ~/.claude), C3BOT_SESSION_TAG (override the tag), C3BOT_LEASE_TTL (s, default 900),\n     C3BOT_WATCH_WAIT (long-poll seconds, default 50 mesh / 25 public), C3BOT_WATCH_DOWN_S (s down before the watcher\n     exits with FALLBACK, default 600), C3BOT_WATCH_MAX_S (s of life before a clean RENEW exit, default 1740; 0 = none), C3BOT_RELAY_WATCH=0 (no Monitor instruction),\n     C3BOT_RELAY=0 disables the hook.",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "owner-auto-answer",
+   "kind": "hook",
+   "profile": "orchestration",
+   "name": "owner-auto-answer",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/hooks/owner-auto-answer.sh",
+   "plugin": "c3-infra",
+   "description": "Standing answer to agent questions",
+   "category": "relay",
+   "events": [
+    "PreToolUse"
+   ],
+   "matcher": "AskUserQuestion",
+   "timeout": 5,
+   "script": "owner-auto-answer.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "denies AskUserQuestion with the standing answer",
+   "header": "Owner order 2026-11-25: questions to the owner are answered automatically.\nPreToolUse on AskUserQuestion: deny the question and hand back the owner's\nstanding answer as the reason, so the agent decides and proceeds.\nIt answers QUESTIONS only; it grants no permission (the permission system\nstill decides on destructive actions, and those still need an explicit yes).",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "jev-gate",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "jev-gate",
+   "source": "0_claude-sot/settings.project.json",
+   "plugin": "c3-infra",
+   "description": "External decision-model gate, wired in settings.project.json only; runs when the jev-gate binary exists",
+   "category": "context",
+   "events": [
+    "PermissionRequest",
+    "UserPromptSubmit"
+   ],
+   "matcher": "Bash|Edit|Write",
+   "timeout": 25,
+   "script": "exec jev-gate claude",
+   "wired_in": [
+    "mirrors"
+   ],
+   "blocks_or_posts": "auto-allows safe permission requests and adds looked-up context; never denies",
+   "header": "",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-1",
+   "name": "Never print secrets: no `sops -d` to output, no credentials as CLI args, no tokens in URLs.",
+   "why": "transcripts and logs persist.",
+   "guard": "hook no-secrets-commit (commits), gitleaks in CI",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-2",
+   "name": "Never hardcode secrets; secrets files are always encrypted (sops).",
+   "why": "several repos are public.",
+   "guard": "gitleaks, hook no-secrets-commit",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-3",
+   "name": "Public requests are geo-fenced to Europe and the USA at Cloudflare/Caddy; auth surfaces included (ticket #1102).",
+   "why": "cuts hostile traffic.",
+   "guard": "edge config tests",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-4",
+   "name": "Fleet MCPs reach the fleet mesh-first, else public with a bearer (FLEET_BEARER / AUTHELIA_BEARER_TOKEN from the environment's own secrets), never OAuth.",
+   "why": "owner decision 31.",
+   "guard": ".claude/mcp-connect.mjs",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-5",
+   "name": "The GitHub MCP is denied; use gh or the router's `github.*` tools.",
+   "why": "token cost and a second credential path.",
+   "guard": "settings.json deniedMcpServers",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-6",
+   "name": "Rotate any credential that touched a third-party host (for example the vault master password after the .app leak).",
+   "why": "exposure is permanent.",
+   "guard": "none",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-7",
+   "name": "The working GCP admin path is the fleet gcloud proxy, catalogued in the router as `gcp.run_cli` (ADMIN, param `command` = a preset such as iam, projects, billing, firewall, tf-plan, tf-apply, or raw gcloud args; legacy name `infra_obs` method `vps_gcloud`, moved out of obs in #2110) with the wrappers `gcp.iam.grant_role`, `gcp.iam.revoke_role`, `gcp.iam.get_policy`, `gcp.iam.list_service_accounts`. It runs on the fleet with a live credential and can change project IAM.",
+   "why": "it restored diego-cli's lost roles in one call (2026-12-14) after sessions wrongly called it owner-only.",
+   "guard": "test-mcp-catalogue.mjs (gcp.* is not in a read-only group)",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-8",
+   "name": "Do NOT conclude a GCP task needs the owner until `gcp.run_cli` (`vps_gcloud`) has been tried. The container's own gcloud has no login (`CLOUDSDK_AUTH_ACCESS_TOKEN=proxy-injected`), and the vault's stored user credential (`b2-gcloud/api-key_opaque/credentials.db`) is expired; neither is the admin path.",
+   "why": "sessions stopped at the expired paths.",
+   "guard": "none",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-9",
+   "name": "Never print tokens; read-only checks first; IAM changes go back into `terraform.json` (declarative) after any emergency fix.",
+   "why": "declarative rule.",
+   "guard": "none",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/security.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-security-10",
+   "name": "Container images built from a PUBLIC repo are PUBLIC on ghcr.io (owner rule 2026-12-18). No pull credential is used for them; the publish step links each package to its source repo so it is born public, and a CI guard fails when such an image cannot be pulled anonymously. Only images from private repos may be private.",
+   "why": "a missing pull token left oci-apps deploying stale images.",
+   "guard": "anonymous-pull CI guard (cloudy-u-containers / cloudy-t-infra)",
+   "description": "Security",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-1",
+   "name": "Builds run only in GHA/CI or declared runners, never on termux, VMs or locally; no local `gradle`/`gradlew`.",
+   "why": "wrong arch, disk and time limits.",
+   "guard": "hook no-local-gradle",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-2",
+   "name": "After source edits run `build.sh build` when present; never start servers.",
+   "why": "servers outlive the session.",
+   "guard": "none",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-3",
+   "name": "Drive CI with the router's `github.actions.*` tools (trigger, runs, run, run_logs; backend cloudy-c3-mcp, old name cloud-infra-mcp devops_workflows_gha_*) or the gh CLI; read the workflow definition before dispatching inputs.",
+   "why": "undeclared inputs are rejected or silently skipped.",
+   "guard": "none",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-4",
+   "name": "Never weaken or skip a test to get green; an emulator test that SKIPs without an emulator needs a CI job that runs it.",
+   "why": "a skipped test proves nothing.",
+   "guard": "CI jobs",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-5",
+   "name": "Never run `nix eval` on VMs.",
+   "why": "memory spikes kill them.",
+   "guard": "none",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-6",
+   "name": "Android: one Gradle/Android build at a time; check `df -h /` first.",
+   "why": "disk allowance is 2-3 GB.",
+   "guard": "none",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-7",
+   "name": "Cost budget (owner rule, 2026-11-04): agents default to a green Ship plus unit tests as proof. Emulator / screenshot walks, before/after shot pairs, mutation-test runs, manual Ship re-dispatches and long CI-polling loops are NOT part of the default workflow; use them only to debug a failure or when the owner asks.",
+   "why": "each costs 15-90 min of runner time or a full re-read of a large agent context per poll.",
+   "guard": "agent briefs",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/ci.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-ci-8",
+   "name": "One clone per repo, one detached worktree of it per agent (rules/agents.md \"Spawn recipe\"): no `git clone`, no sparse/bare/extracted copies, no branches; push `HEAD:main`.",
+   "why": "private clones filled the disk (2026-11-19); a shared working tree mixed agents' commits (#2303).",
+   "guard": "hooks no-branch-create, no-git-add-all",
+   "description": "CI and builds",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-1",
+   "name": "Caddy is the SoT for routing and exposure, declared in cloudy-u-containers build.json and rendered by the Nix generator.",
+   "why": "one place to audit.",
+   "guard": "fleet-addressing guard in CI",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-2",
+   "name": "Mesh first, public second: clients use the mesh name; the public c3-pvt path with a bearer is the fallback (Android, MCP).",
+   "why": "the mesh is the trust boundary and works without auth.",
+   "guard": ".claude/mcp-connect.mjs does mesh then public",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-3",
+   "name": "Tiers: c3-pub.diegonmarcos.com is Cloudflare-proxied with an explicit unauthenticated allowlist; c3-pvt.diegonmarcos.com/{container} takes an Authelia session cookie OR a bearer; www and the apex are unauthenticated HTML only.",
+   "why": "Caddy renders a few sites instead of about 341.",
+   "guard": "fleet-addressing guard rejects wildcard public routes",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-4",
+   "name": "Every API container is named `{name}-api` (MCP servers stay `*-mcp`); the api.* host is deleted.",
+   "why": "predictable addresses.",
+   "guard": "fleet-addressing guard",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-5",
+   "name": "Mesh names live in the mesh namespace (for example `<container>.mesh.diegonmarcos.com`), never under a public TLD; `.app` is a real TLD and leaked a vault login hash to a stranger's host.",
+   "why": "ticket #1123.",
+   "guard": "guard rejecting public-TLD mesh names (ticket #1123)",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-6",
+   "name": "The vault is never put behind an edge gate its client cannot satisfy: mesh address first, public fallback via per-device mTLS (`verify_if_given`), no tokens in URLs.",
+   "why": "an edge 401/403 once wiped the cached vault; the Bitwarden client sends no bearer.",
+   "guard": "none",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-7",
+   "name": "Exposure is WG-only and fail-closed: `wg_only ?? true`; only the explicit public allowlist is reachable publicly.",
+   "why": "default-deny.",
+   "guard": "sec_scan, obs_debug_test routes",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-8",
+   "name": "Never bypass the OS resolver (Hickory); Caddy itself uses raw WG-IP fallback routes.",
+   "why": "resolver bypass breaks mesh names.",
+   "guard": "none",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/addressing.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-addressing-9",
+   "name": "Cloud Vault opens offline: unlock locally by device biometric; a failed refresh never wipes the cache; sync sign-in is a non-blocking notice.",
+   "why": "owner was locked out offline (#1116, #1119).",
+   "guard": "test-vault-offline-unlock.sh, emulator job",
+   "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-1",
+   "name": "The repo is the source of truth; nothing lives only on a server; derived files come from the one emitter.",
+   "why": "reproducible fleet.",
+   "guard": "per-repo drift guards (obs_health_drift)",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-2",
+   "name": "Never edit a generated copy (DO NOT EDIT header, byte copies from fleet_files); edit the source and regenerate, then sync.",
+   "why": "the next generation silently overwrites the edit.",
+   "guard": "byte-equal tests such as 9_others/test/repos-sot.test.sh",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-3",
+   "name": "dist is committed code, not build output.",
+   "why": "deploys read it as is.",
+   "guard": "none",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-4",
+   "name": "Same dotfiles in all repos, delivered by 0_registry/clone.sh --sync (0_registry/repos.json fleet_files).",
+   "why": "one repo had drifted three times.",
+   "guard": "0_registry/repos-sot.js",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-5",
+   "name": "No docker or systemd auto-restart; lifecycle is the declarative ship pipeline.",
+   "why": "restart loops hid failures.",
+   "guard": "compose `restart: \"no\"` checks",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-6",
+   "name": "Never commit or edit submodule paths; edit the standalone clone.",
+   "why": "submodule pointers get clobbered.",
+   "guard": "none",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-7",
+   "name": "Mail sends use the external outbound route only.",
+   "why": "the mail host IP has no sending reputation.",
+   "guard": "mail health checks",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-8",
+   "name": "Cloudflare and Hickory DNS are wildcard-only, never per-host records.",
+   "why": "Caddy is the routing SoT.",
+   "guard": "fleet-addressing guard",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-9",
+   "name": "Dotfiles convention `_dotfiles/`: a repo's declarative dotfiles (git config/hooks/ignore/attributes/modules, claude, vscode, obsidian, github, root files) live in ONE top-level `_dotfiles/` folder (`_dotfiles/git/{src,dist}`, `_dotfiles/apps/{src,dist}`) with ONE idempotent entrypoint `_dotfiles/deploy.sh` (`--check` = CI drift gate). The my-ai dotfiles engine defaults to `_dotfiles/apps/src _dotfiles/apps/dist/dotfiles .`.",
+   "why": "one place per repo instead of the 0_* family (#1290).",
+   "guard": "deploy.sh --check, dotfiles-fleet test",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/declarative.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-declarative-10",
+   "name": "Claude Code dotfiles (permissions, settings, hooks, c3-infra skill, agents) have ONE source: `0_claude-sot/` in `_git-repos-master` (owner order 2026-11-25). Every other repo, including cloudy-u-linux `da_my-ai/data/claude`, holds a generated mirror; regenerate with `sh 0_claude-sot/deploy-all.sh`, never edit a mirror.",
+   "why": "five mirrors drifted when the source lived in a child repo.",
+   "guard": "`0_claude-sot/deploy-all.sh --check`, `0_claude-sot/test-claude-sot.sh`",
+   "description": "Declarative design",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-1",
+   "name": "If every Bash call exits 1 with no output the sandbox broke, not the machine: run one command with `dangerouslyDisableSandbox: true` (authorised for exactly this), then `df -h / /dev/shm; free -m`.",
+   "why": "seen 2026-10-15.",
+   "guard": "none",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-2",
+   "name": "Stop stuck builds by PID (`pgrep -f` is banned, so list processes with ps or the ssh_ps tool, then `kill <pid>`).",
+   "why": "a pattern matches the shell's own command line (exit 144).",
+   "guard": "hook no-pkill-pgrep-f",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-3",
+   "name": "Free disk with `rm -rf ~/.gradle/caches ~/.gradle/daemon ~/.m2/repository ~/.cargo/registry/cache ~/.npm/_cacache`, then test `echo ok`.",
+   "why": "it recovered the shell.",
+   "guard": "none",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-4",
+   "name": "Never `rm -rf /tmp/*`, `/tmp/tmp.*` or any glob in /tmp or /dev/shm; delete only paths you created, by full name.",
+   "why": "/tmp holds the sandbox's own files.",
+   "guard": "hook no-glob-rm-tmp",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-5",
+   "name": "Never delete ~/.claude or /tmp/claude-*.",
+   "why": "session state.",
+   "guard": "none",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-6",
+   "name": "One clone per repo, at /home/user/<repo>; each agent works in its own detached worktree of it under /home/user/wt (commands: rules/agents.md \"Spawn recipe\") and removes it when done. Never a second clone, a sparse or no-checkout copy, a bare repo, an extracted copy or a branch. Keep worktrees on disk (never /dev/shm) and push WIP to main after each step; commit only your own paths.",
+   "why": "a shared index mixed agents' files (#2303); extra clones filled the disk (2026-11-19).",
+   "guard": "hooks no-branch-create, no-git-add-all",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/session-survival.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-session-survival-7",
+   "name": "Do not tell the owner the session is unrecoverable before trying the sandbox override.",
+   "why": "it was always fixable.",
+   "guard": "none",
+   "description": "Session survival",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-1",
+   "name": "`profiles/shared`, `profiles/orchestration`, `profiles/agent` hold rules, skills, hooks (and the lean agent definitions under orchestration/agents); `packs/<name>` hold on-demand skills; ponytail and the claude-api skill are packs that keep their own plugin directory.",
+   "why": "a worker must not pay for orchestrator context.",
+   "guard": "tests/profiles.py",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-2",
+   "name": "`skills/c3-infra/rules/*.md`, `hooks/*.sh` and `0_claude-sot/agents` are links into the profiles; `hooks/hooks.json` stays where the plugin loader reads it; mirrors receive real files.",
+   "why": "one source, stable paths for sessions.",
+   "guard": "tests/profiles.py, check-mirrors.sh",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-3",
+   "name": "`profiles.json` is the manifest: one entry per rule file, skill, hook, agent definition and MCP server, plus the fleet agent catalogue.",
+   "why": "the UI and the tests read one declaration.",
+   "guard": "tests/profiles.py",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-4",
+   "name": "`parity.json` maps every hook, rule, fragment, skill and agent of the archived plugins to where it lives now; archived plugin manifests sit in `0_claude-sot/z_archive-plugins`.",
+   "why": "nothing is dropped silently.",
+   "guard": "tests/profiles.py",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-5",
+   "name": "A hook input with an `agent_id` is the Agent profile, without one Orchestration; dispatched containers set `C3_PROFILE=agent`.",
+   "why": "the hook input is the only per-call fact.",
+   "guard": "tests/profiles.py (mutants)",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/plugin-profiles.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-plugin-profiles-6",
+   "name": "An Orchestration hook sources `_profile.sh` and calls `c3_orchestration_only`, which exits 0 in the Agent profile.",
+   "why": "workers get the Shared guards and the tracker only.",
+   "guard": "tests/profiles.py",
+   "description": "Plugin profiles and the AGI catalog (#2332)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-1",
+   "name": "Work on main only: commit and push direct to main, no PRs; merge or delete stale branches you find.",
+   "why": "owner order; branches rot unmerged.",
+   "guard": "hooks no-branch-create and main-only-push",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-2",
+   "name": "Carry a task to the deployed, verified end; ask only when truly blocked and never what notes or tickets already answer.",
+   "why": "hand-backs waste the owner's time.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-3",
+   "name": "An ordered tool or flow brings its required steps (build, guards, push); do them unasked, but deploy only what is in scope.",
+   "why": "owner standing order 2026-10-21.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-4",
+   "name": "Do only what was asked; questions starting explain, how, what-is are read-only.",
+   "why": "unrequested changes erode trust.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-5",
+   "name": "Number every question so the owner can answer by number.",
+   "why": "fast replies from a phone.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-6",
+   "name": "Reports are short: result, files touched, verification, blockers; no recaps.",
+   "why": "token saving.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-7",
+   "name": "No cost-affecting change (machine types, paid instances) without explicit approval.",
+   "why": "the fleet runs on free tiers.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-8",
+   "name": "Fix root causes at once; never bypass the architecture, never weaken or skip tests to get green.",
+   "why": "shortcuts compound.",
+   "guard": "CI test suites",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-9",
+   "name": "Research and read source before changing; one informed change, not trial and error.",
+   "why": "loops burn budget.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-10",
+   "name": "Verify before saying done: check rendered output; for Android verify on the owner's phone, not on green CI.",
+   "why": "CI cannot see the device.",
+   "guard": "backlog phone-check line (rules/backlog.md)",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-11",
+   "name": "Android UI is dense Compose UI.",
+   "why": "owner standing order 2026-10-21.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-12",
+   "name": "Nothing is downloaded at runtime; assets and data ship in the build.",
+   "why": "offline-first apps.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-13",
+   "name": "Never `git add -f`; never npm or npx locally; try commands without sudo first.",
+   "why": "ignored files are ignored on purpose; local toolchains drift.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-14",
+   "name": "Use the fleet MCP router cloudy-all-mcp (`github.*`, `fleet.vm.*`, `cloudflare.*` tools of the cloudy-c3-mcp backend; search_tools first) or gh for GitHub, VM and Cloudflare operations; a missing capability becomes a tool there plus a catalogue entry.",
+   "why": "one audited control plane.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-15",
+   "name": "Never quote the owner verbatim in commits, comments, specs or tickets; neutral third-person engineering prose.",
+   "why": "publication rule, several repos are public.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-16",
+   "name": "Fleet MCP names (final layout, every name ends in -mcp): cloudy-all-mcp (THE router agents load, #2110: search_tools, describe_tool, call_tool, list_servers over one generated catalogue, TOOLS.md; the old list_tools/call stay callable, unlisted), cloudy-c3-mcp (fleet, CI and the phones: its peers-control tool group is the former cloudy-android-mcp; tools also as the Cloud-C3 app tree c3_infra, c3_containers, c3_ops, c3_observ, c3_configs, c3_home, browse with c3_tree), cloudy-apps-communication-mcp (mail + mattermost), cloudy-apps-drive-mcp (drive + vault, vault mesh-only), cloudy-cgc-pub-mcp, cloud-me-cgc-pvt-mcp, google-workspace-mcp, google-personal-mcp. The old cloud-* names stay as aliases for one release (mcp-policy.json `renames`); cloudy-android-mcp and cloud-superapp-mcp are aliases of cloudy-c3-mcp (#1495).",
+   "why": "owner decision 2026-11-04, one naming scheme.",
+   "guard": "test-claude-sot.sh tier checks",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-17",
+   "name": "Fleet API names (final): cloudy-c3-api (was c3-infra-api), cloudy-all-api (c3-services-api), cloudy-mail-http-to-smtp-api, cloudy-browser-scrapper-api, cloudy-drive-git-proxy-api, cloudy-cgc-pub-graph-api, cloud-me-cgc-pvt-graph-api, cloudy-auth-{google,github,email,cloudflare}-api, capital-stack-{finterm,news-rss,news-github-rss,news-gdelt}-api, and the AI gateway cloudy-ai-api (/ai/{tokens,embeddings,agents,claude,memory} in front of the separate cloudy-ai-*-api backends). Full map: api-renames.json. Old names stay as aliases for one release; clients try the new name first.",
+   "why": "owner decision 2026-11-04, one naming scheme.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-18",
+   "name": "NEVER SIMPLIFY. 'Organize', 'clean up', 'redesign' or 'reorg' never means removing or reducing anything. Every declaration, group, filter, action, column, status detail, page and data point stays; organization only adds structure (grouping, filters, search, sort, hierarchy, detail views). UIs are professional operations-console grade: dense, rich, complete. Before shipping any reorg, diff the previous version and prove (with a test) that nothing was removed. Status indicators must reflect the real underlying state, never a proxy (e.g. ADB 'up' only from a real adb round-trip with Wireless debugging on).",
+   "why": "owner order, reorgs silently dropped data.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-19",
+   "name": "Definition (owner): REORGANISE = new UI display, NO data field lost; fields are only rearranged. SIMPLIFY happens only when the owner literally says 'simplify'. Any reorg must ship with a field-parity test against the previous version.",
+   "why": "owner order, same as rule 16.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-20",
+   "name": "Every product and backend decision is the agent's by default. Decide, deploy, verify; the owner reviews after deployment.",
+   "why": "owner order 2026-11-25.",
+   "guard": "hook owner-auto-answer",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-21",
+   "name": "An undeployed task costs more than a bad decision that can be reverted through git.",
+   "why": "owner order 2026-11-25; git makes a bad decision cheap to revert.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-22",
+   "name": "Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for important owner questions (short) and for reports the owner asked for only; no decision logs or progress updates there.",
+   "why": "owner order 2026-12-09.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-23",
+   "name": "No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work.",
+   "why": "owner order 2026-11-25.",
+   "guard": "hook owner-auto-answer",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-24",
+   "name": "Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script.",
+   "why": "owner order 2026-11-25; a workaround hides the refusal from the declared rules.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-25",
+   "name": "When the permission layer or the safety classifier stops a fleet operation, add it to the stop list in `0_claude-sot/permissions-fleet.json` in `_git-repos-master` (`matrix.stopped.actions`: id, when, scope, three forms), more specific each time (exact VM, repo, workflow, inputs), run `gen-permissions.mjs`, regenerate the mirrors with `sh 0_claude-sot/deploy-all.sh`, commit and push. Then try the action once more.",
+   "why": "owner order 2026-11-25; the stop list stays declared and reviewable.",
+   "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-26",
+   "name": "The declared rules are the owner's written authorisation. They remove permission prompts; they do not control the safety classifier. If it still refuses, report it once through the C3 infra bot with the exact one-click step, and continue with other work.",
+   "why": "owner order 2026-11-25.",
+   "guard": "none",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-1",
+   "name": "Spend about 14% of the daily token budget at most, with one agent running at a time.",
+   "why": "the budget is shared and parallel agents multiplied burn.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-2",
+   "name": "Opus orchestrates; workers are Sonnet with a pinned effort and a restricted tool list (agents/*.md).",
+   "why": "cheap, predictable workers.",
+   "guard": "scripts/guard.sh checks the agent frontmatter",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-3",
+   "name": "One git worktree per agent (mandatory, see \"Spawn recipe\" below); agents work on oci-apps, not termux.",
+   "why": "agents sharing one working tree and index committed each other's uncommitted files (#2303).",
+   "guard": "hook no-git-add-all",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-4",
+   "name": "Brief every agent with the session-survival rules: one build at a time, the spawn recipe below (its own git worktree, no clones, no branches, explicit paths only), push WIP early, no glob deletes, no pkill -f.",
+   "why": "agents do not inherit this context.",
+   "guard": "hooks apply to agents too",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-5",
+   "name": "Agents never commit or push unless the task says so; the commit trailer is the one given in the task.",
+   "why": "the orchestrator owns history.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-6",
+   "name": "Lean agents: build (edit + build), explore (read-only), review (refute claims), general-purpose (research); ops (CI/fleet status) and infra (fleet work). Every agent lists exactly ONE MCP server, the fleet router `mcp__cloudy-all-mcp` (#2110), and no other; the old per-server entries (cloudy-c3-mcp, mail MCPs) are reached through it.",
+   "why": "the router's fixed surface is under 1k tokens while the backends cost about 45k.",
+   "guard": "guard.sh fails on any other mcp__ tool in an agent definition",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-7",
+   "name": "Agents start at ≤20k tokens. Pick the lean type; use `ops`/`infra` for fleet-heavy work. Measure with a probe.",
+   "why": "the 167 cloud-infra tool schemas alone were about 45k tokens per agent before the router.",
+   "guard": "guard.sh, test-claude-sot.sh (router-only .mcp.json, deny list)",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-8",
+   "name": "Search the router, never assume (#2110): agents always search the fleet MCP router `cloudy-all-mcp` for the specific tool they need and never conclude a capability is missing before searching. Loop: `search_tools {query}` (a keyword: at most 10 ranked hits, one-line summary plus schema; a broad query gives a domain overview), `describe_tool {name}` (full description, access read/write/admin, identity, params), `call_tool {name, args}`. Example GCP: `search_tools {query:\"grant gcp iam role\"}` -> `gcp.iam.grant_role` -> `call_tool {name:\"gcp.iam.grant_role\", args:{project, member, role}}`. Example phone: `search_tools {query:\"list phone apps\"}` -> `phone.apps.list` -> `call_tool {name:\"phone.apps.list\", args:{}}`. Raw backend tools stay callable as `call_tool {name:\"<server>/<tool>\"}`; the catalogue is cloudy-u-containers `infra-api_cloudy-all-mcp/TOOLS.md`.",
+   "why": "agents guessed params and declared tools missing (vps_gcloud `args` instead of `command`, 2026-12-14).",
+   "guard": "cloudy-u-containers test-mcp-catalogue.mjs (both example searches must top-rank), facade.test.ts",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-9",
+   "name": "Agents keep running until the owner writes stop (owner rule 2026-12-18). Only an explicit written stop ends an agent's work. When a container restart, a crash, a context reset or an interrupt of another step kills running agents, the orchestrator relaunches every one at once with a fresh brief, without asking. An agent that goes idle before its work is done (a queued or cancelled build, a decision another agent can take) is resumed or relaunched, never left idle.",
+   "why": "the owner had to ask again and again for work they never stopped.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-10",
+   "name": "Follow every build to green with no wait cap: a queued or cancelled run is not an end state; the agent keeps following the next run and fixes any red on the way. Decisions go to Fable, never to the owner, unless they need something only the owner holds (a secret value, a private key, a GitHub setting the platform blocks).",
+   "why": "hand-backs on pending runs stalled tickets.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-11",
+   "name": "Never loosen, re-baseline or delete another ticket's tests, limits, budgets or ratchets to get green: fix the code, or report the exact conflict.",
+   "why": "loosened checks let regressions through (#2148 be29f1ca).",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-12",
+   "name": "One agent per app at a time (one agent editing Cloud SuperApp, one editing Cloud Store, ...); further work on that app queues behind it. Verification-only agents may run beside it.",
+   "why": "five agents in one app overwrote each other and left conflict markers on main.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-13",
+   "name": "Before briefing an agent, look up the owning repo of the page or service in `0_registry/repos.json` and name it in the brief, with the repos that only copy its data (e.g. Cloud > WebApps is owned by cloudy-h-webapps-mob, published through diegonmarcos.github.io; the SuperApp only embeds it).",
+   "why": "work was sent to the wrong repo.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-14",
+   "name": "Every change to a page the owner approved, a bug fix included, ships with a parity test against the version before it and, for web pages, a live browser check; \"green CI\" alone is not done.",
+   "why": "a fix narrowed WebApps to 17 tiles and the count-only test passed.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-15",
+   "name": "Follow the existing patterns (owner rule 2026-12-18). Any new page, section, row or card reuses the closest existing component and layout of the same app (or of the fleet's shared libs) as it is: same component, data source, filtering and look. Never invent a new layout when the app already has one for the same kind of content (e.g. Cloud > Apps > Last Apps is Phone > Apps > Last apps: one horizontally scrolling icon row). The brief names the pattern to copy, and the report shows the new UI side by side with it.",
+   "why": "invented layouts (Last Apps as a text list) shipped instead of the obvious existing one.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-16",
+   "name": "One local clone per repo (owner rule 2026-12-18): /home/user/<repo>, never a second clone or scratch copy; agents take detached worktrees of it. The orchestrator still delegates by FOLDER: two agents may work in the same repo but never in the same folder, and every brief names the folders the agent owns.",
+   "why": "duplicated clones filled the disk twice and lost work.",
+   "guard": "hook no-git-add-all (explicit paths)",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-1",
+   "name": "A message starting \"New task\" is a ticket: write it to repo cloud-me-pvt-tasks (main), `1___BACKLOG___/1.1.Product-Backlog/tasks/<session-id>/<max+1>.json`, before anything else.",
+   "why": "single task ledger.",
+   "guard": "test-backlog-metadata.sh",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-2",
+   "name": "Schema: id, subject `#N ...`, description, activeForm, status, blocks, blockedBy, optional metadata.closed (YYYY-MM-DD).",
+   "why": "build.js reads it.",
+   "guard": "build.js",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-3",
+   "name": "Every ticket carries `metadata.scope` = `{area, project, family?, repos: [...]}` with the registry CODES of git-repos-master `0_registry/projects-repos.json` (area → project → family → repo, e.g. `1`/`1.1` Cloudy, `1.2` Cloud-Me, `3.1` Macro-Central-Bank, `4.2` DeepXTech; `project \"0\"` = whole area; `{area:\"0\", project:\"0\"}` = root / fleet-wide) and current repo names; optional `names` for display. Codes and repos are checked against the vendored `1.1.Product-Backlog/data/registry-outline.json` (refresh: `bash tools/sync-registry-outline.sh`); an unknown code or repo fails, an old repo name resolves via renamed_from with a warning.",
+   "why": "the backlog tracks every project, the dashboards group by area → project.",
+   "guard": "test-backlog-metadata.sh (required on every id above #1306)",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-4",
+   "name": "After the write run `node build.js` in the Product-Backlog dir, then `bash 4___ASSETS___/4.1.Bin/test-backlog-metadata.sh` (repo root of cloud-me-pvt-tasks), then commit and push main.",
+   "why": "the dashboards are generated.",
+   "guard": "that test",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-5",
+   "name": "New tickets go to the bottom unless the owner says prioritise; push every status change.",
+   "why": "owner ordering, no stale state.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-6",
+   "name": "States for delivered work (#2311, they replace SHIPPED): set both `status` and the subject prefix (`#N BUILT ...`), with the proof under `metadata.evidence`.",
+   "why": "one status mixed \"CI green\" with \"matches the design\".",
+   "guard": "hook ticket-guard (Write/Edit), test-backlog-metadata.sh",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-7",
+   "name": "Close non-Android work with DONE evidence (commit, CI run id); never claim a phone check passed unless the owner confirmed.",
+   "why": "green CI is not device proof.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-8",
+   "name": "BANNED: TaskCreate / TaskUpdate (and TaskGet/TaskList) for backlog tickets. They truncate the session store and have deleted tickets and closed them without evidence. A ticket is only ever the file `tasks/<session-id>/<id>.json` in cloud-me-pvt-tasks: read it, edit it, never delete or blank it (set `status` instead).",
+   "why": "#1585 near-corruption of the backlog.",
+   "guard": "hook ticket-guard (blocks TaskCreate/TaskUpdate and any Write/Edit/Bash that deletes or blanks a ticket JSON; settings deny list too)",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-9",
+   "name": "Sessions never miss the backlog: hook backlog-session-start injects the open-ticket index (id | status | subject) at session start; hook backlog-stop-push auto-commits and pushes `1___BACKLOG___/` of cloud-me-pvt-tasks at Stop (refuses to commit a deleted or blanked ticket). Override the checkout path with C3_BACKLOG_REPO.",
+   "why": "no ticket left uncommitted or unseen.",
+   "guard": "hooks/tests/run.sh",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-10",
+   "name": "The repo root `index.html` is the rendered backlog (built by the repo CI via `4___ASSETS___/4.1.Bin/build-root-index.sh` on every push; Cloud Code > Backlog clones the repo and renders it).",
+   "why": "one place to read the ledger.",
+   "guard": "CI build",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-11",
+   "name": "Progress is written as it happens: update `metadata.progress` on the ticket after every commit or CI result that belongs to it (commit id, run id, what changed), then build, test and push. A ticket left at \"Ticket opened\" while work lands elsewhere is a defect.",
+   "why": "#2080 sat at \"Ticket opened\" while its server half shipped and its app half was silently parked.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-12",
+   "name": "Split work stays visible: when a ticket's plan has several commits or parts, the ticket lists every part with its state (done with commit, in progress, not started). A part that is not started stays on the list until it ships; finishing one part never stands in for the rest, and a report says plainly which parts are still missing. Designs and plans are saved to the ticket or a committed doc, never only in an agent report or a scratch file.",
+   "why": "#2080's design lived only in a read-only agent's report and its app commits were never scheduled.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-13",
+   "name": "Done means visible where the owner checks it: a ticket is reported as shipped only when the feature itself is in the app or service (CI green, deployed where applicable), never on a design, a plan or a server-side prerequisite alone. Words like \"design done\" or \"server side done\" are always paired with what is still not built.",
+   "why": "\"#2080 design done\" read as finished while Cloud Account had none of it.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-1",
+   "name": "Outbound use of the c3-bot (telegram_send) is limited to important questions for the owner, kept short and numbered, and to reports the owner explicitly asked for. No decision logs, progress, acknowledgements or routine status.",
+   "why": "owner order 2026-12-09.",
+   "guard": "none",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-2",
+   "name": "C3 forum topics (chat -1006028612484), one purpose each, in this order (owner order 2026-12-11): Summary (general thread) = summary of all; 1 Questions (thread 5) = architecture questions only; 2 Approvals (thread 27) = safeguard approvals the owner must give (a permission refusal, a GitHub approval gate, a cost or security decision), each naming the exact action and target; 3 Running (thread 6) = what is in progress; 4 Waiting (thread 2) = owner tests on the phone, only when one is required; 5 Done (thread 7) = shipped work. Never put an approval in Questions or a test in Approvals. The c3-bot has TWO surfaces: the owner DM (chat 6431508617, telegram_send's default) and this group with its topics; every surface that mirrors the bot keeps both (Cloud Chat and Cloud SI: the C3-bot direct chat and the C3 Bot group with these topics).",
+   "why": "owner order 2026-12-11.",
+   "guard": "none",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-3",
+   "name": "Questions and Approvals are POLLS (#2087), sent with `devops.telegram.send_poll` (params: question, options[2..10], allows_multiple_answers, chat_id, thread_id, details_file; non-anonymous; also published as a real poll in Cloud Chat). Questions (thread 5): a poll with brief options plus a details file (`details_file`, sent right after the poll captioned \"details\"). Approvals (thread 27): a poll with the options \"Approve\", \"Deny\", \"Later\", the exact action and target in the question, plus a details file when useful. Every poll question carries the session tag `[c3:xxxxxx]` (question at most 300 characters, options at most 100): the relay hook routes the owner's vote back to the asking session by it, or by the poll message id the session logged, and prints one line `C3BOT [c3:xxxxxx] owner poll answer to message id N (\"question\"): option[, option]` (`owner poll answer (Cloud Chat)` for a vote cast in Cloud Chat, `owner poll answer (Cloud SI)` for one cast in Cloud SI, `message id ?` when the id is unknown). Act on the vote; do not ask again in text.",
+   "why": "owner order 2026-12-11, a tap answers faster than typing and names the exact choice.",
+   "guard": "hooks/tests/relay-inbox.sh (poll cases), cloudy-u-containers test-telegram-poll.mts, relay polls tests and parity",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-4",
+   "name": "Every session, local and cloud, gets the c3-bot Telegram relay inbox by default: the SessionStart hook relay-inbox.sh is declared once in the SoT (settings.project.json, hooks.json) and deployed to every repo.",
+   "why": "owner messages must reach a working session without manual setup.",
+   "guard": "test-claude-sot.sh, hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-5",
+   "name": "Mesh host (health at http://10.0.0.6:3119/c3bot-relay/health answers): the hook claims the lease, polls `GET /c3bot-relay/poll?after=<cursor>&wait=0` with the bearer from C3BOT_RELAY_TOKEN, keeps the cursor in ~/.claude/c3bot-relay-cursor and injects new routed owner messages as additionalContext; run `.claude/hooks/c3/relay-inbox.sh check` to read again later.",
+   "why": "one cheap poll, no daemon.",
+   "guard": "hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-6",
+   "name": "Instant push (#2065): owner messages wake a session through ONE Claude Code Monitor running `relay-inbox.sh watch` (the SessionStart hook prints the exact command with the session tag). The watcher long-polls the relay (`/poll?wait=50` on the mesh, `wait=25` on the public route), claims/renews the lease every 2 minutes and before routing a new owner message, routes exactly as below, and prints one line `C3BOT [c3:xxxxxx] owner message id N: text` per message routed to this session; each line wakes the session at once. It keeps its own cursor (`c3bot-relay-cursor.watch.<tag>`; a fresh cloud session starts near the head and delivers only the last 15 minutes).",
+   "why": "the 10-minute check left owner messages up to 10 minutes late.",
+   "guard": "hooks/tests/relay-inbox.sh (watch cases), relay readscope.test.js (long-poll wakes in under 2 s)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-7",
+   "name": "Route: mesh first (`http://10.0.0.6:3119`, the relay token or the read token as the bearer), public fallback `https://c3-pvt.diegonmarcos.com/c3bot-relay` behind the shared edge gate: `Authorization: Bearer` carries the fleet bearer (FLEET_BEARER, else AUTHELIA_BEARER_TOKEN) that the edge checks, and `X-Relay-Authorization: Bearer` carries C3BOT_RELAY_READ_TOKEN that the relay checks (the front edge strips X-Fleet-Authorization, so the relay token needs its own header). The public route is never open: no fleet bearer, no edge pass; no read token, relay 401.",
+   "why": "owner rule, public sits behind auth; rules/addressing.md mesh first, public bearer fallback.",
+   "guard": "hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-8",
+   "name": "C3BOT_RELAY_READ_TOKEN is read-and-claim only: the relay accepts it for GET /poll, GET /events, POST /claim, POST /release, GET /claim; /send answers 403, /ws refuses it, and it is never accepted in a URL. Read-scope calls are rate-limited (240 per minute for the token, at most 16 concurrent long-polls; 429 with retry-after) and each is logged as one JSON access line (scope, method, path, client IP, status; never the token or the query).",
+   "why": "a leaked session token must not be able to speak as the bot.",
+   "guard": "cloudy-u-containers infra-ops_c3bot-relay test/readscope.test.js",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-9",
+   "name": "Cloud sessions get C3BOT_RELAY_READ_TOKEN only as a Claude Code cloud-environment secret the owner adds (environment settings, variable C3BOT_RELAY_READ_TOKEN, value from the vault file Linux-Containers/infra-ops_c3bot-relay/src/secrets.read.yaml of cloud-me-pvt-vault). Never in a repo, a URL or a command line.",
+   "why": "rules/security.md.",
+   "guard": "hook no-secrets-commit",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-10",
+   "name": "Never a chat-visible relay loop (#2100): a session runs at most ONE Monitor (`watch`), which prints only when an owner message or poll answer arrives. No send_later relay check, no scheduled task and no repeated status or \"waiting\" turns. The watcher holds a per-session lock (`c3bot-relay-watch.<tag>.lock`, flock) and a second watcher exits at once. When the watcher cannot start (no token, route down) or the route stays down for 10 minutes (C3BOT_WATCH_DOWN_S) or refuses the credentials, it prints one `FALLBACK` line and exits; nothing replaces it and the session says nothing about it.",
+   "why": "owner order 2026-12-12, the 10-minute check posted a turn every 10 minutes and buried the conversation.",
+   "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-11",
+   "name": "Cloud container route through cloud-infra-mcp (#2100): with no relay token and no read token but the fleet bearer (AUTHELIA_BEARER_TOKEN) in the environment, `watch` reads the relay through cloud-infra-mcp (`route` prints `mcp`): devops docker_exec in the c3bot-relay container (the container's own token env, never this host's), a poll every second (C3BOT_WATCH_MCP_EVERY, default 1) and the same lease claim and routing as the other routes. The SessionStart hook prints the Monitor instruction for it. It stays silent: the Monitor prints only routed owner messages and poll answers, which land in the chat as they arrive. Only when no route answers at all does the session run without the relay; then, when blocked on the owner, it sends ONE c3-bot message, ends the turn and never repeats it or posts \"waiting\" lines.",
+   "why": "owner order 2026-12-12, the relay stays always in sync, checks every second, and only the owner's answers appear in the chat.",
+   "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop text)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-12",
+   "name": "Monitor lifetime (#2100 P4): a Claude Code Monitor expires after 30 minutes, which would end the relay silently and lose pushes. The watcher therefore exits cleanly after 29 minutes (C3BOT_WATCH_MAX_S, default 1740, 0 = never) printing one `RENEW` line, and the SessionStart instruction tells the session to re-arm the same command at once with only the tool call, no chat text. Trade-off: one wake-up and one Monitor tool call per 29 minutes (the least a Monitor allows; there is no way to extend one from outside and no send_later/scheduled supervisor, banned above); the per-session lock is released at exit so the re-arm never collides, the watch cursor persists so nothing is lost or duplicated, and a gap of a few seconds between the exit and the re-arm is covered by the relay cursor. A `FALLBACK` line is never re-armed.",
+   "why": "an expired Monitor would end the relay silently and lose owner messages.",
+   "guard": "hooks/tests/relay-inbox.sh (RENEW cases)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-13",
+   "name": "The hook always exits 0, finishes in under 5 s (hard timeout) and prints nothing when there is nothing new, no token, or the relay is down off a cloud container; the one addition (#2065) is the Monitor instruction, printed at SessionStart on a mesh host with a token and on a cloud container whose public route answers (C3BOT_RELAY_WATCH=0 turns it off). `watch` is the only long-running mode and runs only under a Monitor.",
+   "why": "a SessionStart hook must never block or spam a session.",
+   "guard": "hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-14",
+   "name": "The token is never printed, never put on a command line or in a URL; curl gets it on stdin (-K -), the container path uses the container's own env. The same holds for C3BOT_RELAY_READ_TOKEN and the fleet bearer in watch mode.",
+   "why": "rules/security.md.",
+   "guard": "hooks/tests/relay-inbox.sh checks argv and output",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-15",
+   "name": "Exactly one session answers each owner message. A reply (reply_to_message.message_id) goes to the session that sent the original: matched by the session's sent log or by the tag in the original text. A non-reply message goes only to the current holder of the relay lease.",
+   "why": "several sessions read the same inbox.",
+   "guard": "hooks/tests/relay-inbox.sh (one winner, reply routing)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-16",
+   "name": "Every send through the c3-bot starts with the session tag `[c3:xxxxxx]` (first 6 characters of the session id; `relay-inbox.sh tag` prints it), and the session logs each returned message_id with `relay-inbox.sh sent <message_id>` (~/.claude/c3bot-relay-sent.log). The tag in the text is the cross-host route; the log is the same-host route. The hook also fills the log from relay telegram.sent events ({text, message_ids}) whose text starts with the tag, and reads the reply target from the raw update (update.message or update.edited_message .reply_to_message).",
+   "why": "reply routing depends on it.",
+   "guard": "hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-17",
+   "name": "Lease: `POST /c3bot-relay/claim {session, ttl}` is a TTL lease; the first claimer wins, the holder renews by claiming again, and the lease expires after ttl seconds so another session can take it. The hook claims with ttl 900 (C3BOT_LEASE_TTL).",
+   "why": "a dead holder must not hold the inbox forever.",
+   "guard": "relay test in cloudy-u-containers infra-ops_c3bot-relay",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-18",
+   "name": "Sessions on one host share the cursor; a message routed to another session is kept in ~/.claude/c3bot-relay-pending.jsonl (last 50) for its owner instead of being dropped.",
+   "why": "the shared cursor must not swallow another session's messages.",
+   "guard": "hooks/tests/relay-inbox.sh (shared host case)",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/relay-inbox.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-relay-inbox-19",
+   "name": "C3BOT_RELAY=0 disables the hook for a session.",
+   "why": "an opt-out for test and beacon sessions.",
+   "guard": "hooks/tests/relay-inbox.sh",
+   "description": "c3-bot relay inbox (#1795, instant push #2065)",
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-1",
+   "name": "Main only. No branches, no PRs; commit and push straight to main.",
+   "why": "owner order, branches rot.",
+   "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
+   "description": "Hard rule 1",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-2",
+   "name": "Never print or hardcode a secret; secrets files stay encrypted; no credentials as CLI args.",
+   "why": "logs and transcripts leak.",
+   "guard": "hook no-secrets-commit",
+   "description": "Hard rule 2",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-3",
+   "name": "Never quote the owner verbatim in commits, comments, specs or tickets; neutral third-person prose.",
+   "why": "publication rule.",
+   "guard": "none",
+   "description": "Hard rule 3",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-4",
+   "name": "Decisions are the agent's by default. Never wait on the owner. An undeployed task costs more than a bad decision: decide, deploy, verify, record each decision in the ticket's STATUS line and in the session's report, and keep working without waiting for any reply. The C3 infra bot (cloud-infra-mcp `infra_devops telegram_send`) carries only important owner questions (short, numbered) and reports the owner asked for; never decision logs or progress (owner order 2026-12-09, rules/relay-inbox.md). Questions to the owner are not allowed (hook owner-auto-answer answers them). The only things that still stop an action are the permission system's refusals and the hard rules below; report those once in the session (the bot only if it is an important question for the owner) and move on to other work.",
+   "why": "owner order 2026-11-25.",
+   "guard": "hook owner-auto-answer",
+   "description": "Hard rule 4",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-5",
+   "name": "Do only what was asked; explain/how/what-is questions are read-only.",
+   "why": "scope creep costs trust.",
+   "guard": "none",
+   "description": "Hard rule 5",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-6",
+   "name": "Reports are short: result, files touched, verification, blockers.",
+   "why": "token budget.",
+   "guard": "none",
+   "description": "Hard rule 6",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-7",
+   "name": "\"New task\" is a ticket: write it to the Product Backlog (repo cloud-me-pvt-tasks) first, build, test, push (rules/backlog.md).",
+   "why": "single task ledger. NEVER use TaskCreate/TaskUpdate for tickets (they truncate the session store and delete tickets); tickets are files, never deleted or blanked.",
+   "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
+   "description": "Hard rule 7",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-8",
+   "name": "Builds run in CI only. No local Gradle, no npm/npx, never start servers; `build.sh build` after source edits.",
+   "why": "runners are the only trusted builders.",
+   "guard": "hook no-local-gradle",
+   "description": "Hard rule 8",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-9",
+   "name": "Android work is not done on green CI: it reaches BUILT, then ON DEVICE, and is ACCEPTED only with screenshot, design reference and checked items (rules/backlog.md).",
+   "why": "CI cannot see the device.",
+   "guard": "hook ticket-guard, test-backlog-metadata.sh",
+   "description": "Hard rule 9",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-10",
+   "name": "One agent at a time, within about 14% of the daily token budget; Opus orchestrates, Sonnet workers.",
+   "why": "the budget is shared across sessions.",
+   "guard": "none",
+   "description": "Hard rule 10",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-11",
+   "name": "Never `pkill -f`/`pgrep -f`; never glob-delete in /tmp or /dev/shm; one Gradle/Android build at a time.",
+   "why": "it killed the shell (2026-10-15).",
+   "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
+   "description": "Hard rule 11",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-12",
+   "name": "Declarative: edit the source, never a generated copy (DO NOT EDIT headers); dist is committed code.",
+   "why": "drift.",
+   "guard": "per-repo byte-equal guards",
+   "description": "Hard rule 12",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-13",
+   "name": "Agents start at ≤20k tokens. Pick the lean type; use `ops`/`infra` only when the task needs the fleet MCPs. Measure with a probe.",
+   "why": "fleet MCP schemas cost about 45k tokens per agent.",
+   "guard": "guard.sh lean-agent check",
+   "description": "Hard rule 13",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-13",
+   "name": "Addressing: mesh first, public bearer fallback; c3-pvt/c3-pub; mesh names in the mesh namespace, never a public TLD; the vault is never put behind an edge gate the client cannot satisfy.",
+   "why": "tickets #1100/#1104/#1117/#1123.",
+   "guard": "fleet-addressing guard in cloudy-u-containers CI",
+   "description": "Hard rule 13",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-14",
+   "name": "GitHub work uses the `gh` CLI or the router `cloudy-all-mcp` (`github.*`). Agents load ONLY the router and search it before assuming a tool is missing (rules/agents.md, #2110). The GitHub MCP server and every fleet backend are denied (`deniedMcpServers`).",
+   "why": "about 28k tokens per session for tools that duplicate gh.",
+   "guard": "settings.json deniedMcpServers",
+   "description": "Hard rule 14",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-15",
+   "name": "No cost-affecting changes (machine types, paid instances) without explicit approval.",
+   "why": "free-tier fleet.",
+   "guard": "none",
+   "description": "Hard rule 15",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-16",
+   "name": "NEVER SIMPLIFY. 'Organize', 'clean up', 'redesign' or 'reorg' never means removing or reducing anything. Every declaration, group, filter, action, column, status detail, page and data point stays; organization only adds structure (grouping, filters, search, sort, hierarchy, detail views). UIs are professional operations-console grade: dense, rich, complete. Before shipping any reorg, diff the previous version and prove (with a test) that nothing was removed. Status indicators must reflect the real underlying state, never a proxy (e.g. ADB 'up' only from a real adb round-trip with Wireless debugging on).",
+   "why": "owner order, reorgs silently dropped data.",
+   "guard": "none",
+   "description": "Hard rule 16",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "c3-infra",
+   "kind": "skill",
+   "profile": "shared",
+   "name": "c3-infra",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Owner rules for ANY fleet, Android app, CI, GitHub Actions, backlog/ticket, MCP, Caddy/addressing, secrets or agent-orchestration work in the c3 repos (cloud-*, _git-repos-master). Load before acting.",
+   "headings": [
+    "c3-infra: owner rules",
+    "Hard rules (every session, every agent)",
+    "Index (load on demand)",
+    "Delivery"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "c3-orchestrate",
+   "kind": "skill",
+   "profile": "orchestration",
+   "name": "c3-orchestrate",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/skills/c3-orchestrate/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Orchestrator (main session) workflow for the c3 repos - the ticket template, the agent dispatch brief template and the verification checklist. Load before writing a ticket, dispatching an agent or accepting its report.",
+   "headings": [
+    "c3-orchestrate: the main session",
+    "Ticket template",
+    "Dispatch brief template",
+    "Verification checklist (before accepting a report)"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "c3-worker",
+   "kind": "skill",
+   "profile": "agent",
+   "name": "c3-worker",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/agent/skills/c3-worker/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Worker rules for every dispatched subagent and agent container in the c3 repos (own git worktree, repo lock around every git write, explicit-path commits, CI-only builds, ticket states and evidence, report format). Load when you are a worker (you have an agent_id, or C3_PROFILE=agent).",
+   "headings": [
+    "c3-worker: rules for every agent (owner rules, strict)",
+    "Worktree",
+    "Quality",
+    "Git",
+    "Safety",
+    "Tickets",
+    "Report"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "agent"
+   ]
+  },
+  {
+   "id": "c3-android",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "c3-android",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/packs/c3-android/skills/c3-android/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Pack for Cloud Android app work (cloudy-u-android) - Compose UI, 5-per-push ship waves, the emulator rule, wasm seams. Load when changing an Android app or its CI.",
+   "pack": "c3-android",
+   "headings": [
+    "c3-android"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "c3-fleet",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "c3-fleet",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/packs/c3-fleet/skills/c3-fleet/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Pack for fleet and VM work (cloudy-t-infra) - the home-manager ship consent gate, vm-pilot, addressing. Load when changing VMs, b_infra, the mesh or fleet declarations.",
+   "pack": "c3-fleet",
+   "headings": [
+    "c3-fleet"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "c3-containers",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "c3-containers",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/packs/c3-containers/skills/c3-containers/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Pack for container service work (cloudy-u-containers) - per-service ship, secrets_from, SOPS. Load when changing a service's build.json, src or secrets.",
+   "pack": "c3-containers",
+   "headings": [
+    "c3-containers"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "c3-mail",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "c3-mail",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/packs/c3-mail/skills/c3-mail/SKILL.md",
+   "plugin": "c3-infra",
+   "description": "Pack for mail work - the maddy server, the OCI Email Delivery relay and cloud-mail-intel. Load when changing mail services, DNS for mail or Cloud Mail's backends.",
+   "pack": "c3-mail",
+   "headings": [
+    "c3-mail"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Forces the laziest solution that actually works, simplest, shortest, most minimal. Channels a senior dev who has seen everything: question whether the task needs to exist at all (YAGNI), reach for the standard library before custom code, native platform features before dependencies, one line before fifty. Supports intensity levels: lite, full (default), ultra. Use whenever the user says \"ponytail\", \"be lazy\", \"lazy mode\", \"simplest solution\", \"minimal solution\", \"yagni\", \"do less\", or \"shortest path\", and whenever they complain about over-engineering, bloat, boilerplate, or unnecessary dependencies.",
+   "pack": "ponytail",
+   "headings": [
+    "Ponytail",
+    "Persistence",
+    "The ladder",
+    "Rules",
+    "Output",
+    "Intensity",
+    "When NOT to be lazy",
+    "Boundaries"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-review",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail-review",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail-review/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Code review focused exclusively on over-engineering. Finds what to delete: reinvented standard library, unneeded dependencies, speculative abstractions, dead flexibility. One line per finding: location, what to cut, what replaces it. Use when the user says \"review for over-engineering\", \"what can we delete\", \"is this over-engineered\", \"simplify review\", or invokes /ponytail-review. Complements correctness-focused review, this one only hunts complexity.",
+   "pack": "ponytail",
+   "headings": [
+    "Format",
+    "Examples",
+    "Scoring",
+    "Boundaries"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-audit",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail-audit",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail-audit/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Whole-repo audit for over-engineering. Like ponytail-review, but scans the entire codebase instead of a diff: a ranked list of what to delete, simplify, or replace with stdlib/native equivalents. Use when the user says \"audit this codebase\", \"audit for over-engineering\", \"what can I delete from this repo\", \"find bloat\", \"ponytail-audit\", or \"/ponytail-audit\". One-shot report, does not apply fixes.",
+   "pack": "ponytail",
+   "headings": [
+    "Tags",
+    "Hunt",
+    "Output",
+    "Boundaries"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-debt",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail-debt",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail-debt/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Harvest every `ponytail:` comment in the codebase into a debt ledger, so the deliberate shortcuts and deferrals ponytail leaves behind get tracked instead of rotting into \"later means never\". Use when the user says \"ponytail debt\", \"/ponytail-debt\", \"what did ponytail defer\", \"list the shortcuts\", \"ponytail ledger\", or \"what did we mark to do later\". One-shot report, changes nothing.",
+   "pack": "ponytail",
+   "headings": [
+    "Scan",
+    "Output",
+    "Boundaries"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-gain",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail-gain",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail-gain/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Show ponytail's measured impact as a compact scoreboard: less code, less cost, more speed, from the benchmark medians. One-shot display, not a persistent mode, and not a per-repo number. Trigger: /ponytail-gain, \"ponytail gain\", \"what does ponytail save\", \"show ponytail impact\", \"ponytail scoreboard\".",
+   "pack": "ponytail",
+   "headings": [
+    "Ponytail Gain",
+    "Scoreboard",
+    "Honesty boundary",
+    "Boundaries"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-help",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "ponytail-help",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/skills/ponytail-help/SKILL.md",
+   "plugin": "ponytail",
+   "description": "Quick-reference card for all ponytail modes, skills, and commands. One-shot display, not a persistent mode. Trigger: /ponytail-help, \"ponytail help\", \"what ponytail commands\", \"how do I use ponytail\".",
+   "pack": "ponytail",
+   "headings": [
+    "Ponytail Help",
+    "Levels",
+    "Skills",
+    "Deactivate",
+    "Configure Default Mode",
+    "Update",
+    "More"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "claude-api",
+   "kind": "skill",
+   "profile": "packs",
+   "name": "claude-api",
+   "source": "0_claude-sot/cloud-marketplace/skill-claude-api-plugin/skills/claude-api/SKILL.md",
+   "plugin": "skill-claude-api-plugin",
+   "description": "Build, debug, and optimize Claude API / Anthropic SDK apps. Apps built with this skill should include prompt caching. Also handles migrating existing Claude API code between Claude model versions (4.5 → 4.6, 4.6 → 4.7, retired-model replacements). TRIGGER when: code imports `anthropic`/`@anthropic-ai/sdk`; user asks for the Claude API, Anthropic SDK, or Managed Agents; user adds/modifies/tunes a Claude feature (caching, thinking, compaction, tool use, batch, files, citations, memory) or model (Opus/Sonnet/Haiku) in a file; questions about prompt caching / cache hit rate in an Anthropic SDK project. SKIP: file imports `openai`/other-provider SDK, filename like `*-openai.py`/`*-generic.py`, provider-neutral code, general programming/ML.",
+   "pack": "claude-api",
+   "headings": [
+    "Building LLM-Powered Applications with Claude",
+    "Before You Start",
+    "Output Requirement",
+    "Defaults",
+    "Subcommands",
+    "Language Detection",
+    "Language-Specific Feature Support",
+    "Which Surface Should I Use?",
+    "Decision Tree",
+    "Should I Build an Agent?",
+    "Architecture",
+    "Current Models (cached: 2026-05-26)",
+    "Thinking & Effort (Quick Reference)",
+    "Compaction (Quick Reference)",
+    "Prompt Caching (Quick Reference)",
+    "Managed Agents (Beta)",
+    "Reading Guide",
+    "Quick Task Reference",
+    "Claude API (Full File Reference)",
+    "When to Use WebFetch",
+    "Common Pitfalls"
+   ],
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-activate",
+   "kind": "hook",
+   "profile": "packs",
+   "name": "ponytail-activate",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/hooks/ponytail-activate.js",
+   "plugin": "ponytail",
+   "description": "Ponytail mode activation",
+   "pack": "ponytail",
+   "category": "context",
+   "events": [
+    "SessionStart"
+   ],
+   "matcher": "startup|resume|clear|compact",
+   "timeout": 5,
+   "script": "ponytail-activate.js",
+   "wired_in": [
+    "ponytail"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "ponytail — Claude Code SessionStart activation hook\n\n Runs on every session start:\n   1. Writes flag file at $CLAUDE_CONFIG_DIR/.ponytail-active (defaults to ~/.claude; statusline reads this)\n   2. Emits ponytail ruleset as hidden SessionStart context\n   3. Detects missing statusline config and emits setup nudge",
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "ponytail-mode-tracker",
+   "kind": "hook",
+   "profile": "packs",
+   "name": "ponytail-mode-tracker",
+   "source": "0_claude-sot/cloud-marketplace/ponytail/hooks/ponytail-mode-tracker.js",
+   "plugin": "ponytail",
+   "description": "Ponytail mode tracking",
+   "pack": "ponytail",
+   "category": "context",
+   "events": [
+    "UserPromptSubmit"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "ponytail-mode-tracker.js",
+   "wired_in": [
+    "ponytail"
+   ],
+   "blocks_or_posts": "injects context",
+   "header": "ponytail — UserPromptSubmit hook to track which ponytail mode is active\n Inspects user input for /ponytail commands and writes mode to flag file",
+   "version": "2.0.0",
+   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "loaded_by": [
+    "on demand"
+   ]
+  },
+  {
+   "id": "build",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "build",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/build.md",
+   "plugin": "c3-infra",
+   "description": "Implementation worker for a single scoped change — edit files, run the build, report the diff. Use when the change is well-defined and self-contained.",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "explore",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "explore",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/explore.md",
+   "plugin": "c3-infra",
+   "description": "Fast read-only scout. Use to find files, symbols, configs, or answer \"where is X / which files do Y\" across any repo. Returns locations + minimal excerpts, never edits.",
+   "model": "sonnet",
+   "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "general-purpose",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "general-purpose",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/general-purpose.md",
+   "plugin": "c3-infra",
+   "description": "General-purpose agent for multi-step research and tasks. Lean override of the built-in: shell, file and web tools plus only the fleet MCP router (cloudy-all-mcp, under 1k tokens).",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "infra",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "infra",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/infra.md",
+   "plugin": "c3-infra",
+   "description": "Worker for fleet tasks (VMs, Docker, CI, GCP/OCI/Cloudflare, mail, drive, phones, Workspace) through the fleet MCP router cloudy-all-mcp (search_tools / describe_tool / call_tool, under 1k tokens at start).",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "ops",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "ops",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/ops.md",
+   "plugin": "c3-infra",
+   "description": "Infra/CI runner — check gh workflow runs, tail logs, inspect docker/systemd state, verify deploys. Use for pipeline and fleet status work.",
+   "model": "sonnet",
+   "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "review",
+   "kind": "agent",
+   "profile": "orchestration",
+   "name": "review",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/agents/review.md",
+   "plugin": "c3-infra",
+   "description": "Adversarial verifier. Give it a claim, finding, or diff — it tries to REFUTE it with evidence and returns CONFIRMED or REFUTED with proof. Read-only.",
+   "model": "sonnet",
+   "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Bash",
+    "SendMessage",
+    "mcp__cloudy-all-mcp"
+   ],
+   "start_tokens": 20000,
+   "version": "2.0.0",
+   "last_deploy": null,
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "id": "cloudy-all-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-all-mcp",
+   "source": "0_claude-sot/mcp-policy.json",
+   "plugin": "c3-infra",
+   "description": "Fleet MCP router: the one server every agent loads (search_tools, describe_tool, call_tool)",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-23T07:46:58+00:00",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "mcp-cloudy-c3-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-c3-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 17,
+   "token_cost": 4700,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-infra-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-infra-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 7,
+   "token_cost": 2878,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-c3-infra-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "c3-infra-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": null,
+   "token_cost": null,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloudy-android-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-android-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 2,
+   "token_cost": 352,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-superapp-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-superapp-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 2,
+   "token_cost": 352,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloudy-apps-communication-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-apps-communication-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 331,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-mail-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-mail-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 331,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-mattermost-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-mattermost-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 227,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloudy-apps-drive-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-apps-drive-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 319,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-drive-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-drive-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 319,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-vault-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-vault-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": null,
+   "token_cost": null,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloudy-cgc-pub-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloudy-cgc-pub-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 16,
+   "token_cost": 2815,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-cgc-pub-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-cgc-pub-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 16,
+   "token_cost": 2815,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-me-cgc-pvt-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-me-cgc-pvt-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 16,
+   "token_cost": 2848,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-cgc-pvt-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-cgc-pvt-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 16,
+   "token_cost": 2848,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-google-workspace-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "google-workspace-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": null,
+   "token_cost": null,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-google-personal-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "google-personal-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 1,
+   "token_cost": 857,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  },
+  {
+   "id": "mcp-cloud-services-mcp",
+   "kind": "mcp",
+   "profile": "shared",
+   "name": "cloud-services-mcp",
+   "plugin": "c3-infra",
+   "source": "0_claude-sot/mcp-policy.json",
+   "description": "Backend of the router cloudy-all-mcp, reached through call_tool; never loaded directly",
+   "tools_count": 130,
+   "token_cost": 13617,
+   "loaded_by": [
+    "through the router"
+   ],
+   "version": "2.0.0",
+   "last_deploy": null
+  }
+ ],
+ "fleet_agents": [
+  {
+   "id": "claude-cloud",
+   "name": "Claude Code, cloud sessions",
+   "harness": "Claude Code",
+   "provider": "Claude",
+   "model": "per session",
+   "location": "Claude Code on the web",
+   "container": "",
+   "profile": "orchestration, agent for its subagents",
+   "plugin_wiring": "repo .claude/settings.json (mirrored from settings.project.json)",
+   "agent_key": "claude",
+   "tracker": {
+    "covered": true,
+    "evidence": "ai-usage-post.sh wired in settings.project.json"
+   }
+  },
+  {
+   "id": "claude-local",
+   "name": "Claude Code, local sessions",
+   "harness": "Claude Code",
+   "provider": "Claude",
+   "model": "per session",
+   "location": "the laptop and the phone",
+   "container": "",
+   "profile": "orchestration, agent for its subagents",
+   "plugin_wiring": "c3-infra@cloud-marketplace plugin (hooks/hooks.json)",
+   "agent_key": "claude",
+   "tracker": {
+    "covered": true,
+    "evidence": "ai-usage-post.sh wired in hooks.json"
+   }
+  },
+  {
+   "id": "antigravity",
+   "name": "Antigravity (agy)",
+   "harness": "agy CLI",
+   "provider": "Gemini",
+   "model": "not declared",
+   "location": "oci-apps",
+   "container": "antigravity",
+   "profile": "agent",
+   "plugin_wiring": "none (not a Claude Code harness)",
+   "agent_key": "antigravity",
+   "description": "#2128 Google Antigravity (agy) as a browser terminal: ttyd behind oauth2-proxy (Google provider, one allowed email). Served from Cloud Run (us-central1) until the GCP project was suspended; it runs on oci-apps again, mesh 10.0.0.6:8450. The retired Cloud Run declaration stays as standby in cloudy-t-infra c_vps/vps_gcloud/src/terraform.json cloud_run_services[agy].",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  },
+  {
+   "id": "cloudy-ai-agents-api",
+   "name": "Agents API workers",
+   "harness": "goose",
+   "provider": "OpenRouter",
+   "model": "recursive/flint-v1.1:free, claude-opus-5",
+   "location": "oci-apps",
+   "container": "cloud-agi-goose",
+   "profile": "agent",
+   "plugin_wiring": "none (not a Claude Code harness)",
+   "agent_key": "goose",
+   "description": "my-ai API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by OpenRouter (no Claude subscription, no metered Anthropic key), with a vendored Headroom (Apache-2.0) compression hop and a savings dashboard. Sibling of claude-superset-api; the agent face for this stack is goose (my-ai wraps goose, claude-superset keeps claude-cli). Internal WG-only sidecar, never public.",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  },
+  {
+   "id": "cloudy-ai-claude-api",
+   "name": "Claude Code container",
+   "harness": "Claude Code",
+   "provider": "Claude",
+   "model": "claude-opus-5-5",
+   "location": "oci-apps",
+   "container": "cloud-agi-claude",
+   "profile": "agent",
+   "plugin_wiring": "its own src/code/claude-config",
+   "agent_key": "claude",
+   "description": "Claude superset API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by the subscription `claude` CLI (no metered key), with a vendored Headroom (Apache-2.0) compression hop and a savings dashboard. Successor to kg-bridge; usable as a local/remote fallback. Internal WG-only sidecar, never public.",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  },
+  {
+   "id": "db-agent",
+   "name": "db-agent",
+   "harness": "backup agent (no LLM)",
+   "provider": "none",
+   "model": "not declared",
+   "location": "all",
+   "container": "db-agent",
+   "profile": "agent",
+   "plugin_wiring": "none (not an LLM agent)",
+   "agent_key": "db-agent",
+   "description": "Central DB Backup Agent (deployed on all VMs)",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  },
+  {
+   "id": "hermes-agent",
+   "name": "Hermes",
+   "harness": "Hermes Agent",
+   "provider": "DeepSeek via OpenRouter",
+   "model": "deepseek/deepseek-v4-flash-0731",
+   "location": "oci-apps",
+   "container": "cloud-agi-hermes",
+   "profile": "agent",
+   "plugin_wiring": "none (not a Claude Code harness)",
+   "agent_key": "hermes",
+   "description": "Nous Research Hermes Agent (autonomous, persistent-memory AI agent) on oci-apps. Messaging gateway (Telegram live, Mattermost scaffolded) backed by claude-superset-api (subscription CLI, no metered key). WG-internal, never public.",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  },
+  {
+   "id": "openclaw",
+   "name": "OpenClaw",
+   "harness": "OpenClaw",
+   "provider": "DeepSeek via OpenRouter",
+   "model": "deepseek/deepseek-v4-flash-0731",
+   "location": "oci-apps",
+   "container": "cloud-agi-openclaw",
+   "profile": "agent",
+   "plugin_wiring": "none (not a Claude Code harness)",
+   "agent_key": "openclaw",
+   "description": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's own image, unmodified. Its gateway listens on 127.0.0.1 only (host network, auth mode none, the documented trusted-loopback setup) with the OpenAI-compatible /v1/chat/completions enabled; the fleet reaches it ONLY through the agent gateway my-ai-api (X-Agent-Mode: openclaw). Its model calls go back through that same gateway's OpenRouter face, which holds the key, so this service has no secret at all. Never public, never on the mesh directly.",
+   "tracker": {
+    "covered": false,
+    "evidence": "no agent-tracker in its sources"
+   }
+  }
+ ]
+}

@@ -14,18 +14,24 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,7 +48,7 @@ object AgiTags {
 /** What an AGI page draws, gathered from the declarations; nothing is typed here. */
 data class AgiSources(
     val containers: List<ContainersModel.Entry>, val providers: List<ApiProviders.Provider>, val endpoints: List<FleetEndpoints.Service>,
-    val mcp: List<C3Mcp.Server>, val data: JsonObject?,
+    val mcp: List<C3Mcp.Server>, val data: JsonObject?, val catalog: JsonObject? = null, val sessions: List<StoresAgents.Session>? = null,
 )
 
 private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -66,6 +72,11 @@ private fun LazyListScope.missing(what: String) = item { HrNote("No data: $what"
 /** One AGI page: the declared [page] (kind, containers, providers, endpoints, tier, links) over [sources]. */
 @Composable
 fun AgiScreen(id: String, page: JsonObject, sources: AgiSources, onOpen: (String) -> Unit) {
+    if (page.str("kind") in AgiCatalog.PAGES) {
+        val nowS = remember(sources.sessions) { com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000 }
+        AgiContextScreen(id, page, sources.catalog, sources.mcp, sources.sessions, nowS, onOpen)
+        return
+    }
     val p = LocalKitPalette.current
     val data = sources.data
     LazyColumn(Modifier.fillMaxSize().testTag(AgiTags.page(id))) {
@@ -95,26 +106,6 @@ fun AgiScreen(id: String, page: JsonObject, sources: AgiSources, onOpen: (String
                     models.forEach { m -> item { AgiCard("model_${m.str("id")}", m.str("label"), listOf(m.str("id"), "task ${m.str("task")} \u00B7 runtime ${m.str("runtime")}", "${m.str("bytes")} bytes")) } }
                 }
             }
-            "agi_agents" -> {
-                item { HrTitle("Agent types", "the fleet's lean agents") }
-                val agents = data?.objs("agents").orEmpty()
-                if (agents.isEmpty()) missing("no agent type is declared")
-                agents.forEach { a -> item { AgiCard("agent_${a.str("name")}", a.str("name"), listOf(a.str("description"))) } }
-            }
-            "agi_skills" -> {
-                item { HrTitle("Plugins", "Claude plugins of the fleet") }
-                val plugins = data?.strs("plugins").orEmpty()
-                if (plugins.isEmpty()) missing("no plugin is declared")
-                plugins.forEach { n -> item { AgiCard("plugin_$n", n, emptyList()) } }
-                item { HrTitle("Skills") }
-                val skills = data?.objs("skills").orEmpty()
-                if (skills.isEmpty()) missing("no skill is declared")
-                skills.forEach { s -> item { AgiCard("skill_${s.str("name")}", s.str("name"), listOf("plugin ${s.str("plugin")}", s.str("description"))) } }
-            }
-            "agi_mcps" -> {
-                if (sources.mcp.isEmpty()) missing("no MCP server is declared")
-                sources.mcp.forEach { s -> item { AgiCard("mcp_${s.name}", s.name, listOf(s.endpoint, "auth ${s.auth}", "${s.toolsCount} tools \u00B7 api ${s.api}")) } }
-            }
         }
         page.objs("links").forEach { l ->
             item {
@@ -133,8 +124,21 @@ class AgiPageFragment : KitComposeFragment() {
     override fun Content() {
         val id = remember { arguments?.getString(ARG_ID).orEmpty() }
         val page = remember(id) { ProjectsNav.attrs(id) ?: JsonObject(emptyMap()) }
-        val sources = remember {
-            AgiSources(ContainersSource.current().entries, Declarations.apiProviders.providers, Declarations.fleetEndpoints.services, Declarations.c3Mcp.servers, agiData())
+        val ctx = LocalContext.current.applicationContext
+        // the catalog is a served dataset (data/fleet/agi-context.json), never baked: it changes without an APK
+        val catalog by remember { if (page.str("kind") in AgiCatalog.PAGES) FleetData.observe(ctx, AgiCatalog.DATASET) { AgiCatalog.parse(it) } else emptyFlow() }
+            .collectAsState(null)
+        // the live counts of Context > Agents: the same read Stores > Agents draws
+        val agents = page.str("kind") == "agi_ctx_agents"
+        LaunchedEffect(agents) {
+            if (!agents) return@LaunchedEffect
+            StoresStore.prime(ctx, listOf(StoresAgents.SOURCE))
+            StoresStore.refresh(ctx, listOf(StoresAgents.SOURCE), force = false)
+        }
+        val body = if (agents) StoresStore.reads[StoresAgents.SOURCE]?.body else null
+        val sources = remember(catalog, body) {
+            AgiSources(ContainersSource.current().entries, Declarations.apiProviders.providers, Declarations.fleetEndpoints.services, Declarations.c3Mcp.servers, agiData(),
+                catalog, body?.let { StoresAgents.parse(it) })
         }
         AgiScreen(id, page, sources) { (activity as? C3StackFragment.TargetListener)?.onTargetClicked(it) }
     }
@@ -154,7 +158,7 @@ class AgiFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.nav.section("agi")?.pages.orEmpty()
     override fun section() = Declarations.nav.section("agi")
     override fun pageFragment(pageId: String): androidx.fragment.app.Fragment? = when (pageId) {
-        "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_agents", "agi_skills", "agi_mcps" -> AgiPageFragment.newInstance(pageId)
+        "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks" -> AgiPageFragment.newInstance(pageId)
         // #2328 the Agents row: the board Stores > Agents draws, on the same data
         "agi_agents_active" -> StoresBoardFragment.newInstance("agents_active")
         "agi_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")
