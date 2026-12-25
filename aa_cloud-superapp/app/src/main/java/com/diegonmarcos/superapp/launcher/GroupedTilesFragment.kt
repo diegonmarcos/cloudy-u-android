@@ -163,7 +163,7 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     val menu = sectionId == "cloud"
     // #1736 a retired app (appstore-retired-apps.json) never appears in the Cloud list, whatever a declaration says.
     val retired = remember(ctx) { if (menu) runCatching { CloudAppMenu.retiredPackages(ctx) }.getOrDefault(emptySet()) else emptySet() }
-    val declared = remember(section, retired) {
+    val groups = remember(section, retired) {
         val ext = runCatching { Sections.externalApps() }.getOrDefault(emptyList())
         section?.tileGroups.orEmpty().map { it.copy(tiles = CloudAppMenu.dropRetired(it.tiles, ext, retired)) }
     }
@@ -173,8 +173,8 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     // #2329 every app tile of the block is a Quickmark unless removed (CloudQuickmarks); only Cloud has stars.
     val starVersion = CloudQuickmarks.changes.intValue
     val removed = remember(sectionId, starVersion) { if (menu) CloudQuickmarks.load(ctx) else emptySet() }
-    val groups = remember(declared, removed) { CloudQuickmarks.layout(declared, removed) }
-    val removedTiles = remember(declared, removed) { CloudQuickmarks.removedTiles(declared, removed) }
+    val shownGroups = remember(groups, removed) { CloudQuickmarks.layout(groups, removed) }
+    val removedTiles = remember(groups, removed) { CloudQuickmarks.removedTiles(groups, removed) }
     var showRemoved by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -205,7 +205,7 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
         if (sectionId == "cloud") item(key = "h:quick") { GroupTitle("Quickmarks") }
-        groups.forEachIndexed { gi, g ->
+        shownGroups.forEachIndexed { gi, g ->
             item(key = "g:${g.title.ifEmpty { "$gi" }}") {
                 Column {
                     GroupTitle(g.title, g.glyph)
