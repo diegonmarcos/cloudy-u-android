@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         name: [baseline, curated-only, removal-ignored, others-first, no-undo, no-outline-star, sheet-keeps-app, fleet-marked, cloud-tile-dropped,
-               loose-app, label-ignored, move-forgotten, filed-lost, no-move-row, launch-dialog, launch-no-kick, manual-stale-only]
+               loose-app, label-ignored, move-forgotten, filed-lost, no-move-row, launch-dialog, rows-ignore-load, launch-no-kick, manual-stale-only]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -53,6 +53,7 @@ jobs:
               'move-forgotten':  (Q, '?.let { moved[k] = it }', '?.let { }'),
               'filed-lost':      (Q, 'return (out + added).sortedBy', 'return out.sortedBy'),
               'no-move-row':     (L, 'if (isQuick && !', 'if (false && !'),
+              'rows-ignore-load': (S, 'now?.installed.orEmpty()', 'emptyList()'),
               'launch-dialog':   (V, 'run(activity, report = false)', 'run(activity, report = true)'),
               'launch-no-kick':  (V, 'runCatching { kick(app) }', 'runCatching { }'),
               'manual-stale-only': (V, 'rows?.joinToString', 'rows?.take(1)?.joinToString'),
@@ -125,6 +126,7 @@ jobs:
               'move-forgotten':     (F, 'a Move to folder is remembered, for a filed and for a curated app'),
               'filed-lost':         (F, 'the set of quickmarked packages is unchanged, only the place differs'),
               'no-move-row':        (F, 'long-press offers Move to folder and the picker remembers the choice'),
+              'rows-ignore-load':   (F, 'apps that load after the page is drawn still get their folder'),
               'launch-dialog':      (D, 'a stale check on launch shows no dialog'),
               'launch-no-kick':     (D, 'the launch asks Cloud Store when something is stale, once per six hours'),
               'manual-stale-only':  (D, 'the manual check lists every row and opens Cloud Store'),

@@ -1,6 +1,11 @@
 package com.diegonmarcos.superapp.apps
 
 import android.app.Application
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -9,6 +14,7 @@ import com.diegonmarcos.superapp.apps.Quickmarks.Installed
 import com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.Group
 import com.diegonmarcos.superapp.launcher.AppLongPressMenu
 import com.diegonmarcos.superapp.ui.KitPageHarness
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * #2431 Phone ▸ Apps ▸ Quickmarks: every filed app sits inside a predefined folder, over the REAL declarations and the served
@@ -32,7 +39,31 @@ class Quickmarks2431Test : KitPageHarness() {
     private val none = Quickmarks.State()
     private val filing = Quickmarks.parseFiling(File(System.getProperty("user.dir"), "../../data/fleet/quickmark-filing.json").readText())
 
-    @After fun clean() { Quickmarks.save(ctx, none) }
+    private val loadContext = SuitePhoneAppsFragment.loadContext
+    private val beforeLoad = SuitePhoneAppsFragment.beforeLoad
+
+    @After fun clean() {
+        Quickmarks.save(ctx, none)
+        SuitePhoneAppsFragment.loadContext = loadContext
+        SuitePhoneAppsFragment.beforeLoad = beforeLoad
+        PhoneAppsFragment.seeded = null
+        PhoneAppsFragment.invalidateCache()
+    }
+
+    @Test fun `apps that load after the page is drawn still get their folder`() {
+        val pkg = "org.third.late"
+        PhoneAppsFragment.seeded = listOf(PhoneApp(pkg, null, "Late", ColorDrawable(0), android.os.Process.myUserHandle()))
+        val gate = CompletableDeferred<Unit>()
+        SuitePhoneAppsFragment.loadContext = EmptyCoroutineContext
+        SuitePhoneAppsFragment.beforeLoad = { gate.await() }
+        show(SuitePhoneAppsFragment.newInstance())
+        val others = SuitePhoneAppsFragment.strip("Others")
+        compose.onAllNodesWithTag(others).assertCountEquals(0)
+        compose.runOnUiThread { gate.complete(Unit) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(hasTestTag(others))
+        compose.onAllNodesWithTag(others).assertCountEquals(1)
+    }
 
     /** package to (All Apps folder, category) as the owner's phone has them */
     private val phone = listOf(

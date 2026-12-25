@@ -184,6 +184,9 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
 
     companion object {
         private const val ARG_WEB = "web"
+        // seams: a test holds the apps back and delivers them after the page is drawn
+        internal var loadContext: kotlin.coroutines.CoroutineContext = Dispatchers.Default
+        internal var beforeLoad: suspend () -> Unit = {}
         /** [web] = Phone ▸ WebApps (#2148, NATIVE by owner order 2026-12-17): THIS page (Quickmarks + All, the same components) over the web versions of the phone apps. */
         fun newInstance(web: Boolean = false) = SuitePhoneAppsFragment().apply { if (web) arguments = android.os.Bundle().apply { putBoolean(ARG_WEB, true) } }
 
@@ -408,24 +411,20 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // is about a thousand blocking package-manager IPCs (#261), so it gets a background thread.
     val pinVersion = com.diegonmarcos.superapp.launcher.pins.PinnedShortcutStore.changes.intValue
     // #2148 web mode: the SAME allApps() over the web apps (every app of the page's groups, installed or not), not over what is installed.
-    val all by produceState<AllApps?>(null, epoch, pinVersion, web) {
-        value = withContext(Dispatchers.Default) {
+    // #2422 ONE value: All Apps and the Quickmarks rows are two views of it, so neither can be a load behind the other
+    val loaded by produceState<Loaded?>(null, epoch, pinVersion, web) {
+        SuitePhoneAppsFragment.beforeLoad()
+        value = withContext(SuitePhoneAppsFragment.loadContext) {
             val webSource = if (web) listed.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.distinctBy { it.pkg }
                 .map { e -> val i = webInfo(e.pkg, e.label); PhoneApp(e.pkg, null, i.label, i.icon, android.os.Process.myUserHandle()) } else null
-            if (webSource != null) allAppsOf(ctx, webSource) else allApps(ctx, exclude = PhonePageFleet.exclude(ourApps))
+            if (webSource != null) Loaded(allAppsOf(ctx, webSource), emptyList())
+            else allApps(ctx, exclude = PhonePageFleet.exclude(ourApps)).let { Loaded(it, Quickmarks.installed(it, ctx)) }
         }
     }
     // #2329 every installed third-party app is a Quickmark unless removed: the uncurated ones join the groups, the removed ones the list below
     val declared = remember { SuitePhoneAppsFragment.parseGroups() }
     val marks = remember(epoch, quickVersion) { Quickmarks.load(ctx) }
     val filing = remember(epoch) { Quickmarks.filing(ctx) }
-    // #2422 derived from [all] and read by the list itself, as All Apps reads [all]: the folders fill when the apps load even if
-    // this body has not run again (seen under test: All Apps drawn, Quickmarks still without its filed apps)
-    val groups by remember(listed, marks, filing, web) {
-        androidx.compose.runtime.derivedStateOf {
-            if (web) listed else Quickmarks.fill(listed, declared, marks, all?.let { Quickmarks.installed(it, ctx) }.orEmpty(), filing)
-        }
-    }
     val removedApps = remember(marks, web, epoch) {
         val labels = declared.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.associate { it.pkg to it.label }
         if (web) emptyList() else PhonePageFleet.apps(marks.removed.toList(), ourApps)
@@ -440,7 +439,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     val dimmedPkgs = remember(web, webUrls) { webUrls.filterValues { it == null }.keys }
     // The same sheet a tap on an All Apps folder opens; a quickmark folder declaring `opens_folder` (Phone quickmark Social) calls it.
     fun openAllAppsFolder(id: String, filed: List<Entry>) {
-        val data = all ?: return
+        val data = loaded?.all ?: return
         val prefixes = PhoneSections.loadFromBuildConfig().map { it.prefix }
         data.sections.asSequence().flatMap { it.folders.asSequence() }.firstOrNull { it.id == id }?.let { f ->
             // #2431 an app filed (or moved) into this tile is listed with the All Apps folder's own
@@ -475,6 +474,9 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 96.dp)) {
         item(key = "h:quick") { PhoneSubhead("Quickmarks") }
         var anyRendered = false
+        // #2422 built here, from the same read of [loaded] that draws All Apps below
+        val now = loaded
+        val groups = if (web) listed else Quickmarks.fill(listed, declared, marks, now?.installed.orEmpty(), filing)
         for (group in groups) {
             val packageTiles = group.entries.map(::curated)
             // A folder is skipped only when it DECLARES nothing.
@@ -536,7 +538,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         }
         // ── All Apps — every installed app grouped by purpose, the rendering PhoneAppsFragment uses standalone.
         item(key = "div:1") { PhoneSectionDivider() }
-        all?.let { data ->
+        now?.all?.let { data ->
             item(key = "h:allapps") { PhoneSubhead("All Apps") }
             allAppsItems(ctx, data) { phoneOpen = if (web) OpenFolder(it.label, it.apps, it.note, openWeb, dimmedPkgs) else it }
         }
@@ -580,6 +582,8 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     open?.let { SuiteFolderSheet(it, web, undo, take, undoLast) { open = null } }
     phoneOpen?.let { PhoneFolderSheet(it) { phoneOpen = null } }
 }
+
+private class Loaded(val all: AllApps, val installed: List<Quickmarks.Installed>)
 
 private class SuiteOpen(val label: String, val contents: List<AppInfo>, val links: List<SuitePhoneAppsFragment.Link> = emptyList())
 
