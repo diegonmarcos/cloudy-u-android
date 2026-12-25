@@ -30,8 +30,8 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
       the Android build silently stops compiling the file)
 
 #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
-<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2360 the package of the app's own namespace and libs:platform
-pass), W2 its own only-goes-up line count, W3 its web build compiles the directory or (#2360) build.json::web.shared has the generated root do it, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
+<app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2361 the package of the app's own namespace and libs:platform
+pass), W2 its own only-goes-up line count, W3 its web build compiles the directory or (#2361) build.json::web.shared has the generated root do it, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
 
 #2350: an app's plain-JVM MODULE that holds shared logic (wasm-migration.json::baseline.modules, "<app>/<module>") is held the same way over its
 src/commonMain: W1 (the forbidden patterns, java.* and Math. too; only a shim_allowed import passes), W2 its own only-goes-up line count, W3 the
@@ -75,7 +75,7 @@ def lines_of(path):
 
 # #2216 step 6: what the deleted web-shared-guard forbade in a file the wasm shares (its H2), still forbidden in an app's commonMain, pattern for pattern
 def app_forbidden(namespace):
-    """#2360 the pattern of one app: its OWN package (the app gradle's namespace) and the shared commonMain libs pass; its R, every other app's
+    """#2361 the pattern of one app: its OWN package (the app gradle's namespace) and the shared commonMain libs pass; its R, every other app's
     package and every other fleet lib do not. No namespace found = no package of its own passes."""
     own = re.escape(namespace.removeprefix("com.diegonmarcos.")) + r"\." if namespace else r"(?!)"
     own_r = re.escape(namespace) + r"\.R$|" if namespace else ""
@@ -86,7 +86,7 @@ def app_forbidden(namespace):
 
 
 def web_shared(root, app):
-    """#2360 build.json::web.shared: the generated web root compiles <app>/app/src/commonMain itself, there is no <app>/web to name it."""
+    """#2361 build.json::web.shared: the generated web root compiles <app>/app/src/commonMain itself, there is no <app>/web to name it."""
     p = os.path.join(root, app, "build.json")
     web = json.load(open(p)).get("web") if os.path.isfile(p) else None
     return isinstance(web, dict) and web.get("kind") == "wasm" and web.get("shared") is True

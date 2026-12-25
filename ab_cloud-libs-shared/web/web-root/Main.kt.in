@@ -29,6 +29,8 @@ import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.WasmAppPlatform
+import com.diegonmarcos.fleet.platform.WasmFleetResources
+import com.diegonmarcos.fleet.platform.WebSecrets
 import com.diegonmarcos.fleet.shim.ShimHost
 import com.diegonmarcos.fleet.shim.ShimResources
 import com.diegonmarcos.fleet.webroot.generated.Res
@@ -54,6 +56,9 @@ fun main() {
         val bundle = Json.parseToJsonElement(Res.readBytes("files/app-bundle.json").decodeToString()).jsonObject
         val docs = bundle["docs"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }
         bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }
+        WasmFleetResources.strings = GeneratedResources.stringsByName
+        WasmFleetResources.colors = GeneratedResources.colorsByName
+        WebSecrets.load()
         val platform = WasmAppPlatform(MapDocs(docs))
         FleetPlatform.install(platform)
         ComposeViewport(document.body!!) {

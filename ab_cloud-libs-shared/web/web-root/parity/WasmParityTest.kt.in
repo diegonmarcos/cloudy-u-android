@@ -56,6 +56,8 @@ private suspend fun post(path: String, body: String) { parityPost("$RECEIVER/$pa
 /** The same document and asset bundle the page itself installs (Main.kt), served by the receiver from the generated root. */
 private suspend fun installHost() {
     ShimResources.install(GeneratedResources, "@APP_PACKAGE@")
+        com.diegonmarcos.fleet.platform.WasmFleetResources.strings = GeneratedResources.stringsByName
+        com.diegonmarcos.fleet.platform.WasmFleetResources.colors = GeneratedResources.colorsByName
     installBuildConfig()
     val bundle = Json.parseToJsonElement(get("app-bundle.json")).jsonObject
     bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }

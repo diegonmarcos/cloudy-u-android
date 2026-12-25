@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * #2216 the pure code of libs:platform, on Kotlin/Wasm. Every expected text below is what the JVM prints for the same call (String.format(Locale.ROOT, ...),
+ * #2216 the pure code of libs:platform; this one file runs on the JVM (testDebugUnitTest) and on Kotlin/Wasm (wasmJsBrowserTest). Every expected text below is what the JVM prints for the same call (String.format(Locale.ROOT, ...),
  * java.time.LocalDate, URLEncoder), so the two targets print the same.
  */
 class PlatformPureTest {

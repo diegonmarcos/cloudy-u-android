@@ -1725,6 +1725,21 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "aa_cloud-superapp/app/src/main/AndroidManifest.xml",
+     "component": "com.diegonmarcos.cloudlib.webengine.WebAppsProvider",
+     "id": "provider:<pkg>.webapps",
+     "kind": "provider",
+     "name": "WebAppsProvider",
+     "authority": "<pkg>.webapps",
+     "callers": [
+      "me",
+      "store",
+      "superintel"
+     ]
+    },
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "aa_cloud-superapp/app/src/main/AndroidManifest.xml",
      "component": ".launcher.pins.AddHomeShortcutReceiver",
      "id": "receiver:.launcher.pins.AddHomeShortcutReceiver",
      "kind": "receiver",
@@ -3689,11 +3704,13 @@
         "cancel",
         "chat",
         "install",
+        "list",
         "models",
         "providers",
         "route",
         "routeFd",
         "specialists",
+        "status",
         "uninstall",
         "usage",
         "version"

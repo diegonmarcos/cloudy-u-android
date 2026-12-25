@@ -20,6 +20,9 @@ object AiEngine {
 
     /** The first contract version that has the specialist methods; a client asks version() before calling them. */
     const val VERSION_SPECIALISTS = 2
+    /** #2217 A3 the gateway's PUBLIC address header (the fleet bearer the edge checks), built in this lib so no app spells it. */
+    fun publicHeaders(bearer: String): Map<String, String> = mapOf("Authorization" to "Bearer " + bearer.trim())
+
     /** #2336 list() and status(): the ML catalogue. */
     const val VERSION_CATALOG = 3
 

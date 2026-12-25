@@ -167,8 +167,15 @@ private fun Item(i: StoreActivity.Item, e: DownloadEngine?) {
         KitStoreCaption(i.phaseText(), color = ink, modifier = Modifier.weight(1.2f).testTag("$TAG:${i.key}:text"))
         val id = i.engineId
         if (e != null && id != null) {
-            if (i.canPause) Verb("⏸", KitStoreRow.AMBER_FILL, "$TAG:${i.key}:pause") { e.pause(id, UserAction.tap("activity:pause")) }
-            if (i.canResume) Verb("▶", KitStoreRow.UP, "$TAG:${i.key}:resume") { e.resume(id) }
+            // #2337 the row's pause is the queue's per-entry pause: persisted, so no background pass resumes it
+            if (i.canPause) Verb("⏸", KitStoreRow.AMBER_FILL, "$TAG:${i.key}:pause") {
+                StoreQueueControl.update(ctx) { it.pause(StoreQueue.Q.DOWNLOAD, i.key) }
+                e.pause(id, UserAction.tap("activity:pause"))
+            }
+            if (i.canResume) Verb("▶", KitStoreRow.UP, "$TAG:${i.key}:resume") {
+                StoreQueueControl.update(ctx) { it.resume(StoreQueue.Q.DOWNLOAD, i.key) }
+                e.resume(id)
+            }
             if (i.canRetry) Verb("↻", KitStoreRow.UP, "$TAG:${i.key}:retry") { e.resume(id) }
             if (i.canCancel) Verb("✕", KitStoreRow.RULE, "$TAG:${i.key}:cancel") { e.cancel(id, UserAction.tap("activity:cancel")) }
         }

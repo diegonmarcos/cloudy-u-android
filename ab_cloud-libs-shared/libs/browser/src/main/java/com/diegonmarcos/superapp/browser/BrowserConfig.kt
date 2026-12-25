@@ -4,6 +4,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
 
+/** #2372 the default tab, pure. */
+object DefaultTab {
+    /** What an empty new tab opens: the user's `homepage` setting, else the app's declared default; "" = ask (the New tab screen). */
+    fun url(homepage: String?, declared: String): String = homepage.orEmpty().ifBlank { declared }
+
+    /** A fresh install opens the default tab; every later start restores what was there. */
+    fun openOnStart(firstStart: Boolean, hasLastTab: Boolean, declared: String): Boolean = firstStart && !hasLastTab && declared.isNotBlank()
+}
+
 /**
  * THE BOUNDARY BETWEEN SHARED MECHANISM AND PER-APP CONTENT.
  *
@@ -62,6 +71,10 @@ data class BrowserConfig(
     val trackerHosts: List<String> = emptyList(),
     /** The app's private names (exact hosts that stand for loopback servers, answered by the app's own DNS); NONE = no such names. */
     val privateNames: PrivateNames = PrivateNames.NONE,
+    /** #2372 what a new tab (and the first tab of a fresh install) opens; "" = the app declares none. */
+    val defaultTabUrl: String = "",
+    /** #2372 the favourites icon bar under the URL bar, as shipped; the user's edits are kept by [FavBarStore]. */
+    val favouritesBar: List<FavBarItem> = emptyList(),
     /** Tab-switcher snapshots: capture scale, cache bounds, incognito policy (build.json::ui.browser.tab_thumbnails). */
     val tabThumbs: TabThumbConfig = TabThumbConfig(),
 ) {
@@ -166,6 +179,8 @@ data class BrowserConfig(
                 settingsSections = sections,
                 configs = BrowserConfigPages.parse(o.optJSONObject("configs"), sections, addons),
                 privateNames = PrivateNames.parse(o.optJSONObject("private_names")),
+                defaultTabUrl = o.optString("default_tab_url").trim(),
+                favouritesBar = FavBarRules.parse(o.optJSONArray("favourites_bar")),
                 tabThumbs = TabThumbConfig.parse(o.optJSONObject("tab_thumbnails")),
                 trackerHosts = o.optJSONArray("tracker_hosts").let { a ->
                     if (a == null) emptyList() else (0 until a.length()).map { i -> a.optString(i).trim().lowercase() }.filter { it.isNotEmpty() }

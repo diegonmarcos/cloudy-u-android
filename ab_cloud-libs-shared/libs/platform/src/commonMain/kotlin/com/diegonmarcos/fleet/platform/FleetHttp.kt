@@ -27,7 +27,10 @@ data class FleetRequest(
     val anonymous: Boolean = false,
     /** Android: connect and read timeout; null = the engine's own. A browser keeps its own. */
     val timeoutMs: Int? = null,
-)
+) {
+    /** A request that is logged never shows its credential, headers or body. */
+    override fun toString(): String = "FleetRequest($method $url bearer=${if (bearer == null) "none" else "<redacted>"})"
+}
 
 interface FleetHttpEngine {
     suspend fun send(request: FleetRequest): FleetReply
@@ -38,7 +41,7 @@ suspend fun FleetHttpEngine.get(url: String, bearer: String? = null, accept: Str
 
 /**
  * The declared legs of one fleet service, mesh first (no credential: a device on the mesh reaches the WireGuard names), then the public route with the
- * session (Authelia forward_auth); the pattern of WasmFleetLive (#2207). Every leg that failed says why; none is hidden behind an empty answer.
+ * bearer or the session (Authelia forward_auth); the bearer is sent to the public leg only; the pattern of WasmFleetLive (#2207). Every leg that failed says why; none is hidden behind an empty answer.
  */
 class FleetRoute(val mesh: List<String>, val public: String?) {
     sealed class Result {
@@ -51,7 +54,7 @@ class FleetRoute(val mesh: List<String>, val public: String?) {
     suspend fun get(http: FleetHttpEngine, path: String, bearer: String? = null): Result {
         val why = mutableListOf<String>()
         for (base in legs()) {
-            val r = http.send(FleetRequest(base + path, bearer = bearer))
+            val r = http.send(FleetRequest(base + path, bearer = bearer.takeIf { base == public?.trim()?.trimEnd('/') }))
             if (r.ok) return Result.Body(r.body, base)
             why += base.substringAfter("://").substringBefore('/') + ": " + (if (r.code < 0) r.body.ifEmpty { "unreachable" } else "HTTP ${r.code}")
         }
