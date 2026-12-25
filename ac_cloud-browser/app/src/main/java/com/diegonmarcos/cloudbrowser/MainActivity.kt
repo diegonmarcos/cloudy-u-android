@@ -155,6 +155,10 @@ class MainActivity : AppCompatActivity() {
         // #2030 Configs > Cache & Data: the site mirrors and the offline copies as sections of their own (nothing is read until the page measures)
         com.diegonmarcos.cloudbrowser.offline.BrowserCacheDetails.register(this)
         com.diegonmarcos.superapp.browser.BrowserHostHooks.gpuPage = { GpuPageBlock() }
+        // #2402 one favicon service for the favourites bar and every tile: Weby's icon cache
+        val favicons = com.diegonmarcos.cloudbrowser.sites.WebyIconCache(applicationContext, sites.weby)
+        com.diegonmarcos.superapp.browser.BrowserHostHooks.favicon = { url, done -> favicons.request(com.diegonmarcos.cloudbrowser.sites.WebyTile(url, url, url), done) }
+        com.diegonmarcos.superapp.browser.BrowserHostHooks.favMenu = { menu -> favMenu(menu) }
         com.diegonmarcos.cloudlib.web.CloudChromeClient.fullscreenListener =
             com.diegonmarcos.cloudlib.web.CloudChromeClient.FullscreenListener { on -> runOnUiThread { refreshRate.fullscreen(on) } }
         supportFragmentManager.addFragmentOnAttachListener { _, f ->
@@ -229,6 +233,16 @@ class MainActivity : AppCompatActivity() {
         UpdateProgress.setListener { state ->
             runOnUiThread { handleUpdateState(state) }
         }
+    }
+
+    /** #2402 the favourites bar's two app dropdowns: the Weby page's Quickmarks by group, and the Cloudy tabs. */
+    private fun favMenu(menu: String): List<com.diegonmarcos.superapp.browser.FavMenuEntry> = when (menu) {
+        "weby" -> com.diegonmarcos.cloudbrowser.sites.FavMenus.weby(
+            com.diegonmarcos.cloudbrowser.sites.WebyStore(this, com.diegonmarcos.cloudbrowser.sites.WebySeed.derive(sites.weby)).load())
+        "cloudy" -> decl.section("cloudy")?.pages.orEmpty().map { page ->
+            com.diegonmarcos.superapp.browser.FavMenuEntry(page.label, run = { openSection("cloudy"); sitesPage = page.id })
+        }
+        else -> emptyList()
     }
 
     /**

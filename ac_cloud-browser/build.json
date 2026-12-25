@@ -210,12 +210,18 @@
     "browser": {
       "_doc_default_tab_url": "#2372 what a new tab, and the first tab of a fresh install, opens (the user's `homepage` setting, when set, comes first). libs:browser BrowserConfig.defaultTabUrl.",
       "default_tab_url": "https://search.diegonmarcos.com",
-      "_doc_favourites_bar": "#2372 the icon bar directly below the URL bar, as shipped: round favicon chips. `icon` = where the favicon is when the site's own /apple-touch-icon.png or /favicon.ico is not it; `page` = the app makes no request of its own, the favicon is the one a visit caches (the fleet's own route, classified `link` in libs:fleet-endpoints fleet-url-baseline.txt). The favicon is fetched once and cached; the user's Remove / Move / Add are kept on the phone and then replace this list.",
+      "_doc_favourites_bar": "#2372/#2402 the icon bar directly below the URL bar, as shipped: round chips. An entry with a `url` wears that page's favicon (the app's one favicon service, cached; a letter only as fallback). An entry with `items` or `menu` is a dropdown: `items` are declared here, `menu` \"weby\" (the Weby page's Quickmarks) and \"cloudy\" (the Cloudy tabs) are filled by the app; `glyph` (search, grid, cloud) is the chip's icon. The user's Remove / Move / Add are kept on the phone; an entry declared later is added to their list.",
       "favourites_bar": [
-        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com", "icon": "page"},
-        {"title": "DuckDuckGo", "url": "https://duckduckgo.com", "icon": "https://duckduckgo.com/favicon.ico"},
-        {"title": "Qwant", "url": "https://www.qwant.com"},
-        {"title": "Google", "url": "https://www.google.com", "icon": "https://www.google.com/favicon.ico"}
+        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com"},
+        {"title": "Cloud WebApps", "url": "https://diegonmarcos.github.io/cloud-webapps/"},
+        {"title": "Linktree", "url": "https://linktree.diegonmarcos.com"},
+        {"title": "Search", "glyph": "search", "items": [
+          {"title": "DuckDuckGo", "url": "https://duckduckgo.com", "icon": "https://duckduckgo.com/favicon.ico"},
+          {"title": "Qwant", "url": "https://www.qwant.com"},
+          {"title": "Google", "url": "https://www.google.com", "icon": "https://www.google.com/favicon.ico"}
+        ]},
+        {"title": "Weby", "glyph": "grid", "menu": "weby"},
+        {"title": "Cloudy", "glyph": "cloud", "menu": "cloudy"}
       ],
       "_doc": "PER-APP browser content. libs:browser is shared BY REFERENCE (ac_cloud-vault/build.json names the same directory), so anything hardcoded in that module reaches every app that ever links it. The MECHANISM for pinning, grouping, history, suggestion and searching lives there; the CONTENT lives here. BrowserConfig.DEFAULT in the library pins NOTHING, so an app that supplies no block gets a browser with no pinned tabs rather than somebody else's homepage set. That boundary is the rule from #209: shared code is fine, one app's configuration turning up in another is not. Baked by app/build.gradle into BuildConfig.UI_BROWSER_CONFIG_B64 and handed to BrowserHostFragment.newInstance by MainActivity.",
       "_doc_default_pinned_tabs": "Pinned on FIRST RUN ONLY, in this order. BrowserTabPrefs.seedOnce sets a flag that is never cleared, so closing or unpinning one of these keeps it gone — a default that reappears every launch is an irritation, not a feature. The owner wrote the old fourth as 'localhost:800!'; the '!' is emphasis, not a digit, and :8000 is the port that actually answers on his phone.",
@@ -277,7 +283,7 @@
         {
           "key": "restore_tabs_on_start",
           "type": "bool",
-          "default": false,
+          "default": true,
           "label": "Reopen last tab on launch",
           "section": "browsing",
           "class": "config",

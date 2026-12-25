@@ -377,3 +377,11 @@ object CloudyWebApps {
         return listOf(WebyFolder(WEBAPPS, emptyList(), apps), WebyFolder(GH_PAGES, tiles(gh), emptyList()), WebyFolder(LOCAL, tiles(local), emptyList()))
     }
 }
+
+/** #2402 the favourites bar's Weby dropdown: every Quickmarks tile with an address, under its group's path. */
+object FavMenus {
+    fun weby(folders: List<WebyFolder>): List<com.diegonmarcos.superapp.browser.FavMenuEntry> = WebyOps.flatten(folders).flatMap { (path, f) ->
+        val rows = f.tiles.mapNotNull { t -> t.url?.let { com.diegonmarcos.superapp.browser.FavMenuEntry(t.label, it) } }
+        if (rows.isEmpty()) rows else listOf(com.diegonmarcos.superapp.browser.FavMenuEntry(path, header = true)) + rows
+    }
+}

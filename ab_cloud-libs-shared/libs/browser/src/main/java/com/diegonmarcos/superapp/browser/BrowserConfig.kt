@@ -9,8 +9,11 @@ object DefaultTab {
     /** What an empty new tab opens: the user's `homepage` setting, else the app's declared default; "" = ask (the New tab screen). */
     fun url(homepage: String?, declared: String): String = homepage.orEmpty().ifBlank { declared }
 
-    /** A fresh install opens the default tab; every later start restores what was there. */
-    fun openOnStart(firstStart: Boolean, hasLastTab: Boolean, declared: String): Boolean = firstStart && !hasLastTab && declared.isNotBlank()
+    /**
+     * #2402 the start never lands on the tab grid for want of a page: a fresh install, a start with no last tab, and a start
+     * after an unclean end (the last page is not reopened by itself) show the default tab.
+     */
+    fun openOnStart(unclean: Boolean, hasLastTab: Boolean, declared: String): Boolean = declared.isNotBlank() && (unclean || !hasLastTab)
 }
 
 /**

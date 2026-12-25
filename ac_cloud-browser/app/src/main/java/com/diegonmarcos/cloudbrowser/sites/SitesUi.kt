@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudbrowser.offline.SiteOffline
 import com.diegonmarcos.cloudlib.web.CachedSite
 import com.diegonmarcos.cloudlib.web.CachedSites
@@ -108,7 +109,17 @@ private sealed interface WebyDialog {
 
 /** A tile's icon: the site's own picture once fetched (cached on the phone), else a GREY square with the initial. */
 @Composable
-private fun WebyIcon(tile: WebyTile, sz: androidx.compose.ui.unit.Dp, icons: WebyIconCache, rev: Int, glyphs: Map<String, WebyGlyph> = emptyMap()) {
+private fun WebyIcon(tile: WebyTile, sz: androidx.compose.ui.unit.Dp, icons: WebyIconCache, rev: Int, glyphs: Map<String, WebyGlyph> = emptyMap(), preferSite: Boolean = false) {
+    // #2402 on the Cloudy tabs a tile with a web address wears that page's favicon; its declared glyph only until (or unless) one arrives
+    if (preferSite && tile.url?.startsWith("http") == true) {
+        val site = remember(tile.id, tile.url, rev) { mutableStateOf(icons.peek(tile)).also { s -> if (s.value == null) icons.request(tile) { s.value = it } } }
+        site.value?.let { bmp ->
+            Box(Modifier.size(sz).clip(RoundedCornerShape(sz / 4)).background(Color.White).testTag("weby:favicon:${tile.id}"), contentAlignment = Alignment.Center) {
+                Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize().padding(sz / 12), contentScale = ContentScale.Fit)
+            }
+            return
+        }
+    }
     // #1842 a Cloud web app wears the SuperApp's own icon (its vector drawable's paths, derived at build time), on a white rounded square
     val glyph = tile.icon?.let { glyphs[it] }
     if (glyph != null) { WebyGlyphIcon(glyph, sz, tile.id); return }
@@ -146,14 +157,14 @@ private fun WebyGlyphIcon(g: WebyGlyph, sz: androidx.compose.ui.unit.Dp, id: Str
 private fun WebyCell(
     cell: WebyLayout.Cell, path: String, modifier: Modifier, icons: WebyIconCache, rev: Int, launchable: Set<String?>, glyphs: Map<String, WebyGlyph>,
     onTile: (WebyTile) -> Unit, onTileLong: (WebyTile) -> Unit, onFolder: (String) -> Unit, onFolderLong: (String) -> Unit,
-    dots: Map<String, Boolean>? = null,
+    dots: Map<String, Boolean>? = null, preferSite: Boolean = false,
 ) {
     when (cell) {
         is WebyLayout.Cell.App -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             KitLauncherTile(cell.tile.label, Modifier.fillMaxWidth().testTag("weby:tile:${cell.tile.id}"), enabled = cell.tile.url != null || cell.tile.pkg in launchable,
                 onClick = { onTile(cell.tile) }, onLongClick = { onTileLong(cell.tile) }) { sz ->
                 Box {
-                    WebyIcon(cell.tile, sz, icons, rev, glyphs)
+                    WebyIcon(cell.tile, sz, icons, rev, glyphs, preferSite)
                     // #2368 the reachability dot: green = answered, red = no answer, grey = still asking
                     if (dots != null) Box(Modifier.align(Alignment.TopEnd).size(sz / 5).clip(RoundedCornerShape(sz / 10))
                         .background(when (dots[cell.tile.id]) { true -> KitStoreRow.UP; false -> KitStoreRow.BAD; null -> Color.Gray })
@@ -164,7 +175,7 @@ private fun WebyCell(
         }
         is WebyLayout.Cell.Folder -> {
             val sub = "$path/${cell.folder.title}"
-            KitLauncherFolderTile(cell.folder.title, WebyLayout.previewTiles(cell.folder).map { tl -> @Composable { sz: androidx.compose.ui.unit.Dp -> WebyIcon(tl, sz, icons, rev, glyphs) } },
+            KitLauncherFolderTile(cell.folder.title, WebyLayout.previewTiles(cell.folder).map { tl -> @Composable { sz: androidx.compose.ui.unit.Dp -> WebyIcon(tl, sz, icons, rev, glyphs, preferSite) } },
                 modifier.testTag("weby:foldertile:$sub"), onOpen = { onFolder(sub) }, onLongClick = { onFolderLong(sub) })
         }
     }
@@ -178,7 +189,9 @@ private fun WebyCell(
 @Composable
 fun WebyPage(
     decl: SitesDecl, fixed: List<WebyFolder>? = null, down: Set<String> = emptySet(), columns: Int = WebyLayout.COLUMNS,
-    dots: Map<String, Boolean>? = null, header: (@Composable () -> Unit)? = null, onOpen: (String) -> Unit,
+    dots: Map<String, Boolean>? = null, header: (@Composable () -> Unit)? = null,
+    /** #2402 the Cloudy tabs: titled levels, one horizontally scrolling row per group with [ROW_ICONS] in view, favicons first. */
+    rows: Boolean = false, onOpen: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
@@ -208,8 +221,10 @@ fun WebyPage(
     fun editable(path: String) = fixed == null && view == WEBY_QUICK && !WebyCatalogue.isCatalogue(path)
     val sections = WebyOps.flatten(pageFolders)
 
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val cellWidth = ((width - 8) / ROW_ICONS).dp
     LazyVerticalGrid(
-        GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("weby:grid"),
+        GridCells.Fixed(if (rows) 1 else columns), Modifier.fillMaxSize().testTag("weby:grid"),
         contentPadding = PaddingValues(bottom = KitDensity.large),
     ) {
         if (header != null) item(span = { GridItemSpan(maxLineSpan) }) { header() }
@@ -224,9 +239,33 @@ fun WebyPage(
             }
         }
         if (pageFolders.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { KitStoreRowLine { KitStoreCaption(t("empty"), color = p.textSecondary) } }
+        var above = emptyList<String>()
         for (f in pageFolders) {
             val path = f.title
             val derived = !editable(path)
+            if (rows) {
+                val levels = path.split(LEVEL)
+                // the titles above this group that the group before did not already show
+                val shared = levels.zip(above).takeWhile { it.first == it.second }.size.coerceAtMost(levels.size - 1)
+                for (d in shared until levels.size - 1) item(key = "t:$path:$d", span = { GridItemSpan(maxLineSpan) }) { LevelTitle(levels[d], d) }
+                above = levels
+                item(key = "h:$path", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag("weby:folder:$path"), verticalAlignment = Alignment.CenterVertically) {
+                        LevelTitle(levels.last(), levels.size - 1, Modifier.weight(1f))
+                        KitStoreCaption(WebyLayout.cells(f).size.toString(), color = p.textSecondary)
+                    }
+                }
+                item(key = "r:$path", span = { GridItemSpan(maxLineSpan) }) {
+                    androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth().testTag("weby:row:$path"), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        items(WebyLayout.cells(f), key = { c -> if (c is WebyLayout.Cell.App) "$path|${c.tile.id}" else "$path|f:${(c as WebyLayout.Cell.Folder).folder.title}" }) { c ->
+                            WebyCell(c, path, Modifier.width(cellWidth).alpha(if (c is WebyLayout.Cell.App && c.tile.id in down) 0.45f else 1f), icons, rev, launchable, glyphs,
+                                onTile = { tile -> launch(tile) }, onTileLong = { tile -> dialog = WebyDialog.TileMenu(path, tile) },
+                                onFolder = { openPath = it }, onFolderLong = {}, dots = dots, preferSite = true)
+                        }
+                    }
+                }
+                continue
+            }
             item(key = "h:$path", span = { GridItemSpan(maxLineSpan) }) {
                 KitStoreRowLine(Modifier.testTag("weby:folder:$path")) {
                     KitStoreName(path, Modifier.weight(1f), p.textPrimary)
@@ -256,7 +295,7 @@ fun WebyPage(
                 KitLauncherRows(WebyLayout.cells(f), WebyLayout.POPUP_COLUMNS) { c, m ->
                     WebyCell(c, path, m, icons, rev, launchable, glyphs,
                         onTile = { tile -> if (launch(tile)) openPath = null }, onTileLong = { tile -> dialog = WebyDialog.TileMenu(path, tile) },
-                        onFolder = { openPath = it }, onFolderLong = { if (editable(it)) dialog = WebyDialog.RemoveFolder(it) })
+                        onFolder = { openPath = it }, onFolderLong = { if (editable(it)) dialog = WebyDialog.RemoveFolder(it) }, preferSite = rows)
                 }
             }
         }
@@ -299,6 +338,22 @@ fun WebyPage(
     }
 }
 
+/** #2402 a row of a Cloudy tab shows this many icons; the rest scroll into view. */
+const val ROW_ICONS = 7
+/** The separator of a folder title's levels (section, project, group). */
+private const val LEVEL = " › "
+
+/** A level's title: the section largest, then the project, then the group. */
+@Composable
+private fun LevelTitle(text: String, depth: Int, modifier: Modifier = Modifier) {
+    val p = LocalKitPalette.current
+    val type = androidx.compose.material3.MaterialTheme.typography
+    val style = when (depth) { 0 -> type.headlineSmall; 1 -> type.titleMedium; else -> type.labelMedium }
+    Text(text, modifier.padding(horizontal = if (depth == 0) KitStoreRow.padH else 0.dp, vertical = 2.dp).testTag("weby:level:$depth:$text"),
+        color = if (depth < 2) p.textPrimary else p.textSecondary, style = style, fontWeight = if (depth == 0) FontWeight.Bold else FontWeight.SemiBold,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
 /** #1842 Weby's two views. */
 private const val WEBY_QUICK = "quickmarks"
 private const val WEBY_ALL = "bookmarks"
@@ -331,7 +386,7 @@ private fun CloudyLnktreePage(decl: SitesDecl, c: org.json.JSONObject, t: (Strin
     val lnktree = remember { c.optJSONObject("lnktree") ?: org.json.JSONObject() }
     val folders = remember { CloudyLnktree.derive(lnktree) }
     Box(Modifier.fillMaxSize().testTag("cloudy:lnktree")) {
-        WebyPage(decl, fixed = folders, columns = 6) { url ->
+        WebyPage(decl, fixed = folders, rows = true) { url ->
             if (url.startsWith(CloudyLnktree.CLOUD_ME)) openCloudMe(ctx, lnktree, url.removePrefix(CloudyLnktree.CLOUD_ME), t("me_missing")) else onOpen(url)
         }
     }
@@ -348,7 +403,7 @@ private fun CloudyWebAppsPage(decl: SitesDecl, c: org.json.JSONObject, onOpen: (
     // #2368 the published WebApps page itself (what SuperApp > Cloud > WebApps shows), kept on the phone once read
     val site by loaded(cache.text("webapps_site"), "site") { cache.fetch(webapps.optString("site_data_url"), timeout * 4, "webapps_site") ?: cache.text("webapps_site") }
     val folders = remember(links, site) { CloudyWebSite.folders(site, webapps, CloudyWebApps.webApps(webapps, links)) }
-    Box(Modifier.fillMaxSize().testTag("cloudy:webapps")) { WebyPage(decl, fixed = folders, down = emptySet(), onOpen = onOpen) }
+    Box(Modifier.fillMaxSize().testTag("cloudy:webapps")) { WebyPage(decl, fixed = folders, down = emptySet(), rows = true, onOpen = onOpen) }
 }
 
 @Composable
@@ -366,7 +421,7 @@ private fun CloudyGhPagesPage(decl: SitesDecl, c: org.json.JSONObject, t: (Strin
     val tiles = remember(folders) { folders.flatMap { it.tiles } }
     val dots = reachability(tiles, private_ = false, timeout = timeout * 4)
     Box(Modifier.fillMaxSize().testTag("cloudy:gh_pages")) {
-        WebyPage(decl, fixed = folders, columns = 4, dots = dots, header = {
+        WebyPage(decl, fixed = folders, dots = dots, rows = true, header = {
             KitStoreRowLine(Modifier.testTag("cloudy:gh:total")) { KitStoreCaption("${tiles.size} ${t("sites_total")} · ${folders.size}", color = LocalKitPalette.current.textSecondary) }
         }, onOpen = onOpen)
     }
@@ -403,7 +458,7 @@ private fun CloudyLocalPage(decl: SitesDecl, c: org.json.JSONObject, t: (String)
             KitStoreName(t("ws_open"), Modifier.weight(1f), LocalKitPalette.current.accent)
             KitStoreDot("›", LocalKitPalette.current.textSecondary, endPad = KitStoreRow.tight)
         }
-        Box(Modifier.weight(1f)) { WebyPage(decl, fixed = folders, down = down, onOpen = onOpen) }
+        Box(Modifier.weight(1f)) { WebyPage(decl, fixed = folders, down = down, rows = true, onOpen = onOpen) }
     }
 }
 
@@ -419,7 +474,7 @@ private fun C3UrlsPage(decl: SitesDecl, c: org.json.JSONObject, t: (String) -> S
         KitSegmented(listOf(CloudyC3.PUBLIC to t("c3_public"), CloudyC3.PRIVATE to t("c3_private")), tab, { tab = it }, Modifier.padding(KitStoreRow.padH).testTag("cloudy:c3:tabs"), tag = "cloudy_c3")
         Box(Modifier.weight(1f).testTag("cloudy:c3:$tab")) {
             if (folders.isEmpty()) KitStoreRowLine { KitStoreCaption(t("urls_empty"), color = LocalKitPalette.current.textSecondary) }
-            else WebyPage(decl, fixed = folders, columns = 4, dots = dots, onOpen = onOpen)
+            else WebyPage(decl, fixed = folders, dots = dots, rows = true, onOpen = onOpen)
         }
     }
 }

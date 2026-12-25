@@ -7,7 +7,7 @@ catalogue, never this file. test-browser-settings-catalogue.sh fails when it is 
 |---|---|---|---|---|---|---|
 | `search_engine_id` | enum | duckduckgo | qwant, duckduckgo, google | browsing | config | Where a typed query that is not a URL goes. |
 | `homepage` | string | "" |  | browsing | config | What an empty New tab opens. Empty = the app's default tab (default_tab_url). |
-| `restore_tabs_on_start` | bool | false |  | browsing | config | Launch into the last active tab instead of the tab grid. |
+| `restore_tabs_on_start` | bool | true |  | browsing | config | Launch into the last active tab instead of the tab grid. |
 | `desktop_mode` | bool | false |  | browsing | config | Desktop user agent + wide viewport for every page. |
 | `text_zoom` | int | 100 | 50..200 | browsing | config | WebSettings.textZoom, in percent. |
 | `javascript` | bool | true |  | browsing | config | Run page scripts. Off breaks most sites; per-site shields come later. |
