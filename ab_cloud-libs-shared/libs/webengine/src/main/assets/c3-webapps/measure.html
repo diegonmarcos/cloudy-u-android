@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>web apps measurement</title>
+<script>
+// #2359 served by libs:webengine at the web apps' own origin, so it reads THEIR Cache Storage, localStorage, IndexedDB and private files.
+// The published side is apps/<slug>/webapp-manifest.json; the cached side is the cache '<slug>@<commit>' and its completion marker, the
+// same names apps/<slug>/c3-sw.js writes. Data is everything under the '<slug>/' prefix the shared web root declares.
+const APPS = new URL('/cloud-web/apps/', location.origin).href;
+const MARK = '__c3_complete__';
+const base = id => APPS + id + '/';
+
+async function manifest(id) {
+  try {
+    const r = await fetch(base(id) + 'webapp-manifest.json', { cache: 'no-store' });
+    return { manifest: r.ok ? await r.json() : null, offline: !r.ok && r.status >= 500 };
+  } catch (e) { return { manifest: null, offline: true }; }
+}
+
+async function slugs() {
+  const out = new Set((await caches.keys()).filter(n => n.includes('@')).map(n => n.split('@')[0]));
+  try { for (const s of await (await fetch(APPS + 'available.json', { cache: 'no-store' })).json()) out.add(s); }
+  catch (e) { for (const s of JSON.parse(localStorage.getItem('c3/slugs') || '[]')) out.add(s); }
+  localStorage.setItem('c3/slugs', JSON.stringify([...out]));
+  return [...out].sort();
+}
+
+async function cachesOf(id) {
+  const out = [];
+  for (const name of (await caches.keys()).filter(n => n.startsWith(id + '@'))) {
+    const c = await caches.open(name);
+    let wasm = 0, assets = 0, complete = null;
+    for (const req of await c.keys()) {
+      const res = await c.match(req);
+      if (req.url.endsWith(MARK)) { complete = await res.json(); continue; }
+      if (req.url === base(id)) continue;   // the directory copy of index.html
+      const n = (await res.blob()).size;
+      if (req.url.split('?')[0].endsWith('.wasm')) wasm += n; else assets += n;
+    }
+    out.push({ name, complete, wasm, assets });
+  }
+  return out;
+}
+
+async function dirBytes(dir) {
+  let n = 0;
+  for await (const [, h] of dir.entries()) n += h.kind === 'file' ? (await h.getFile()).size : await dirBytes(h);
+  return n;
+}
+
+const dbNames = async id => indexedDB.databases ? (await indexedDB.databases()).map(d => d.name).filter(n => n && n.startsWith(id + '/')) : [];
+
+async function dbBytes(name) {
+  const db = await new Promise((ok, no) => { const q = indexedDB.open(name); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  let n = 0;
+  for (const store of db.objectStoreNames) {
+    await new Promise((ok, no) => {
+      const q = db.transaction(store).objectStore(store).openCursor();
+      q.onerror = () => no(q.error);
+      q.onsuccess = () => {
+        const cur = q.result;
+        if (!cur) return ok();
+        const v = cur.value;
+        n += v instanceof Blob ? v.size : ArrayBuffer.isView(v) || v instanceof ArrayBuffer ? v.byteLength : JSON.stringify(v ?? null).length;
+        cur.continue();
+      };
+    });
+  }
+  db.close();
+  return n;
+}
+
+async function dataBytes(id) {
+  let n = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith(id + '/')) n += 2 * (k.length + localStorage.getItem(k).length);
+  }
+  try { n += await dirBytes(await (await navigator.storage.getDirectory()).getDirectoryHandle(id)); } catch (e) { /* no files */ }
+  for (const d of await dbNames(id)) n += await dbBytes(d);
+  return n;
+}
+
+async function fill(id, m) {
+  const name = id + '@' + m.commit;
+  const c = await caches.open(name);
+  if (!(await c.match(base(id) + MARK))) {
+    for (const f of m.files) {
+      const url = new URL(f.path, base(id)).href;
+      const r = await fetch(url, { cache: 'reload' });
+      if (!r.ok) throw new Error(id + ': ' + f.path + ' answered ' + r.status);
+      if (f.path === 'index.html') await c.put(base(id), r.clone());
+      await c.put(url, r);
+    }
+  }
+  await c.put(base(id) + MARK, new Response(JSON.stringify({ commit: m.commit, updated_at: Date.now() })));
+  for (const other of await caches.keys()) if (other.startsWith(id + '@') && other !== name) await caches.delete(other);
+}
+
+async function clearCache(id) {
+  for (const n of await caches.keys()) if (n.startsWith(id + '@')) await caches.delete(n);
+}
+
+async function clearData(id) {
+  for (const k of Object.keys(localStorage)) if (k.startsWith(id + '/')) localStorage.removeItem(k);
+  try { await (await navigator.storage.getDirectory()).removeEntry(id, { recursive: true }); } catch (e) { /* no files */ }
+  for (const d of await dbNames(id)) indexedDB.deleteDatabase(d);
+}
+
+// one-time move of the web apps' saved data from the default profile into `webapps` (WebAppsRuntime.migrate); existing keys win
+async function c3export() {
+  const ls = {}, files = [];
+  for (let i = 0; i < localStorage.length; i++) ls[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));
+  const walk = async (dir, path) => {
+    for await (const [n, h] of dir.entries()) {
+      if (h.kind !== 'file') { await walk(h, path.concat(n)); continue; }
+      const u = new Uint8Array(await (await h.getFile()).arrayBuffer());
+      let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+      files.push({ path: path.concat(n), b64: btoa(s) });
+    }
+  };
+  try { await walk(await navigator.storage.getDirectory(), []); } catch (e) { /* no private files */ }
+  c3host.postMessage(JSON.stringify({ ls, files }));
+}
+
+async function c3import(dump) {
+  try {
+    for (const [k, v] of Object.entries(dump.ls)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
+    for (const f of dump.files) {
+      let dir = await navigator.storage.getDirectory();
+      for (const p of f.path.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+      const w = await (await dir.getFileHandle(f.path[f.path.length - 1], { create: true })).createWritable();
+      const s = atob(f.b64), u = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      await w.write(u); await w.close();
+    }
+    c3host.postMessage('ok');
+  } catch (e) { c3host.postMessage(String(e)); }
+}
+
+async function c3run(cmd) {
+  let error = '';
+  const ids = await slugs();
+  const targets = cmd.app === '*' ? ids : [cmd.app];
+  for (const id of cmd.op === 'measure' ? [] : targets) {
+    try {
+      if (cmd.op === 'clear_cache') await clearCache(id);
+      else if (cmd.op === 'clear_data') await clearData(id);
+      else {
+        const m = (await manifest(id)).manifest;
+        // "update everything" touches the outdated ones only; a named app is fetched whether or not it was cached
+        const have = (await cachesOf(id)).map(c => c.complete && c.complete.commit).filter(Boolean);
+        if (!m) { if (cmd.app !== '*') throw new Error(id + ': not published'); }
+        else if (cmd.app !== '*' || (have.length && !have.includes(m.commit))) await fill(id, m);
+      }
+    } catch (e) { error = String(e.message || e); }
+  }
+  try {
+    const apps = await Promise.all(ids.map(async id => ({ id, ...(await manifest(id)), caches: await cachesOf(id), data: await dataBytes(id) })));
+    const usage = navigator.storage.estimate ? (await navigator.storage.estimate()).usage : 0;
+    c3host.postMessage(JSON.stringify({ error, raw: { apps, usage } }));
+  } catch (e) { c3host.postMessage(JSON.stringify({ error: String(e.message || e) })); }
+}
+</script>

@@ -1139,6 +1139,7 @@ android {
 
 dependencies {
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    implementation project(':libs:webengine')   // #2359 the fleet's one embedded-browser host (profiles, web apps, offline)
     implementation project(':libs:analytics')
     implementation project(':libs:decisions-link')   // #883 alert_interrupt: the SuperApp asks the decisions engine, holding no key
     implementation project(':libs:core')

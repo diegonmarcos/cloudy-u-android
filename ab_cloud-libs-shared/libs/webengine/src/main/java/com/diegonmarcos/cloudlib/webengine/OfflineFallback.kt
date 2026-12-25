@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.launcher
+package com.diegonmarcos.cloudlib.webengine
 
 import android.webkit.WebViewClient
 
@@ -8,7 +8,7 @@ import android.webkit.WebViewClient
  * a timeout) must show the LAST GOOD COPY from the WebView HTTP cache, with a small "offline copy" banner, and keep retrying the
  * network in the background. The error page is only for a page that was never cached. Pure functions, so the JVM can test them.
  */
-internal object OfflineFallback {
+object OfflineFallback {
     const val RETRY_MS = 30_000L
     const val BANNER_ID = "c3-offline-copy"
 
