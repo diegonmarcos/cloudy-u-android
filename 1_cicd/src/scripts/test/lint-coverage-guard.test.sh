@@ -116,6 +116,8 @@ tax '"a.yml":"PIPELINE/Other"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group"
 tax '"a.yml":"PIPELINE/Build","a.yml":"OPS/Dagu jobs"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X3 a duplicate declaration stayed green" || ok "X3 a workflow declared twice goes red"
 tax '"a.yml":"PIPELINE/Build","gone.yml":"PIPELINE/Build"' '"ops_x.yaml":{"category":"OPS/Dagu jobs","group":"ops"}'; txg && fail "X4 an entry for a deleted workflow stayed green" || ok "X4 a stale entry goes red"
 tax '"a.yml":"PIPELINE/Build"' ''; txg && fail "X5 a Dagu DAG with no entry stayed green" || ok "X5 a Dagu DAG with no category goes red"
+out="$(python3 "$G" taxonomy --root "$T/tx" --repo cloudy-u-containers --taxonomy "$T/tx.json" 2>&1)"
+case "$out" in *'section "dagu" of cloudy-u-android 1_cicd/src/data/ci-taxonomy.json'*cloud-android-lint-mirror.py\ sync*) ok "X5b the failure names the file and section to edit" ;; *) fail "X5b no file/section in: $out" ;; esac
 
 # taxonomy apps map: the app id must be an existing folder, the workflow a declared one
 mkdir -p "$T/tx/ac_cloud-x"
