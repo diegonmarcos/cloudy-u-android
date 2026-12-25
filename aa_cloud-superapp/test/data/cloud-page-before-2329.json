@@ -1,0 +1,139 @@
+{
+ "_source": "build.json ui.sections[cloud].tile_groups at 879c610da8^ (the page before #2329 touched it)",
+ "groups": [
+  {
+   "title": "Primary",
+   "tiles": [
+    "maps",
+    "camera",
+    "canvas",
+    "keyboard",
+    "calc"
+   ]
+  },
+  {
+   "title": "Communication",
+   "tiles": [
+    "mail",
+    "mattermost",
+    "element",
+    "dialer",
+    "c3-bot",
+    "contacts"
+   ]
+  },
+  {
+   "title": "Data",
+   "tiles": [
+    "drive-conn",
+    "browser",
+    "gallery",
+    "notes",
+    "data-sep-1",
+    "data-me",
+    "calendar",
+    "vault",
+    "wallet",
+    "data-sep-2",
+    "sheets"
+   ]
+  },
+  {
+   "title": "Me",
+   "tiles": [
+    "me",
+    "myburo",
+    "myvault",
+    "mydata",
+    "myconfigs",
+    "myprofile"
+   ]
+  },
+  {
+   "title": "Services · City",
+   "tiles": [
+    "money",
+    "weby-sep-1",
+    "shopping",
+    "svc-health",
+    "real-estate",
+    "jobs",
+    "weby-sep-2",
+    "city-mobility",
+    "mobility",
+    "hotels"
+   ]
+  },
+  {
+   "title": "Services · Leisure",
+   "tiles": [
+    "news",
+    "weby-sep-3",
+    "events",
+    "mediacenter",
+    "social",
+    "games"
+   ]
+  },
+  {
+   "title": "AGI",
+   "tiles": [
+    "si",
+    "ai-chat",
+    "agi-sep-1",
+    "code",
+    "tools-small-llms",
+    "agi-sep-2",
+    "drive",
+    "ai-tmx",
+    "agi-sep-3",
+    "search",
+    "kg-store"
+   ]
+  },
+  {
+   "title": "Setup Device",
+   "tiles": [
+    "configs-store",
+    "configs-account",
+    "configs-sep-3",
+    "configs-launcher",
+    "configs-ng-firewall",
+    "configs-dev",
+    "configs-sep-2",
+    "configs-kde",
+    "configs-buds",
+    "configs-watch",
+    "configs-ring"
+   ]
+  },
+  {
+   "title": "Setup C3",
+   "tiles": [
+    "c3",
+    "setup-c3-sep-1",
+    "setup-c3-infra",
+    "setup-c3-network",
+    "setup-c3-projects",
+    "setup-c3-agi",
+    "setup-c3-stores",
+    "setup-c3-obsv"
+   ]
+  },
+  {
+   "title": "Projects",
+   "tiles": [
+    "wiki",
+    "lnktree-sep-0",
+    "cloud-superapp",
+    "omniverse",
+    "lnktree-sep-1",
+    "finterm",
+    "biomed",
+    "cad",
+    "lnktree-sep-2",
+    "circusverse"
+   ]
+  }
+ ]
+}

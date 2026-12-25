@@ -73,7 +73,7 @@ class AgiAndHealingTest {
         assertEquals(
             listOf(
                 "Models" to listOf("C3 ML Router", "Claude", "Gemini", "Lite", "Tiny"),
-                "Apps" to listOf("C3 ML Router", "Self Healing System"),
+                "Apps" to listOf("C3 ML Router App", "Self Healing System"),
                 "Context" to listOf("Plugins", "Agents", "Skills", "Rules", "MCPs", "Hooks"),
                 "Agents" to listOf("Active", "Idle", "History"),
             ), rows,

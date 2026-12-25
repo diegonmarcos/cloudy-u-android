@@ -291,7 +291,7 @@ if a4 "$copy" >/dev/null 2>&1; then fail "MUT a fresh phone discarding the vault
 copy="$MUT/shared.json"; cp "$SHARED_BJ" "$copy"
 python3 -c "
 import json,sys;p=sys.argv[1];d=json.load(open(p,encoding='utf-8'))
-d['auth']['sign_in']['providers'].append({'id':'github','label':'GitHub','kind':'device_flow','device_code_url':'https://github.com/login/device/code','token_url':'https://github.com/login/oauth/access_token','client_id':'Ov23liOg9JhezyYUCHmS','client_secret':'','scope':'repo','grants':['identity','repo_artifact']})
+d['auth']['sign_in']['providers'].append({'id':'github','label':'GitHub','kind':'device_flow','device_code_url':'https://github.com/login/device/code','token_url':'https://github.com/login/oauth/access_token','client_id':'Ov23li1WLY8SoctMF2hp','client_secret':'','scope':'repo','grants':['identity','repo_artifact']})
 d['auth']['grant_remedies'].insert(0,{'match':'device_flow_disabled','remedy':'Enable it at github.com/settings/apps.','url':'https://github.com/settings/apps'})
 json.dump(d,open(p,'w',encoding='utf-8'))" "$copy"
 if r1 "$copy" >/dev/null 2>&1; then fail "MUT the re-declared github provider passed — R1 does not hold"; else pass "MUT the github device grant and its remedy row re-declared go RED"; fi

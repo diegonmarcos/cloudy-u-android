@@ -8,6 +8,7 @@ wired() { # <settings or hooks.json> <label>
   local ev; for ev in $EVENTS; do
     jq -e --arg ev "$ev" 'any(.hooks[$ev][]?; (.matcher // "") == "" and any(.hooks[]; .command | test("agent-tracker.sh")))' "$1" >/dev/null 2>&1 || { echo "UNWIRED $2: $ev"; fail=1; }
   done
+  jq -e 'any(.hooks.PreToolUse[]?; .matcher == "Agent" and any(.hooks[]; .command | test("agent-tracker.sh")))' "$1" >/dev/null 2>&1 || { echo "UNWIRED $2: PreToolUse(Agent)"; fail=1; }
 }
 wired "$SOT/cloud-marketplace/c3-infra/hooks/hooks.json" plugin
 wired "$SOT/settings.project.json" settings.project.json

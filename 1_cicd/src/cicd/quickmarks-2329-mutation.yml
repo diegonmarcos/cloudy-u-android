@@ -1,0 +1,131 @@
+# #2329 Phone Quickmarks mutation runs: `baseline` must find Quickmarks2329Test, QuickmarksTest and CloudPageParity2329Test all GREEN in the
+# SuperApp JVM suite; every other leg applies ONE deliberate break and the JOB is green only when the named test FAILED (KILLED).
+# A survivor, or a test that never ran, fails the job. Manual only.
+name: quickmarks-2329-mutation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WORK_DIR: aa_cloud-superapp
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [baseline, curated-only, removal-ignored, others-first, no-undo, no-outline-star, sheet-keeps-app, fleet-marked, cloud-tile-dropped]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the mutation
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import json, sys
+          m = sys.argv[1]
+          J = 'aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/apps/'
+          Q, S = J + 'Quickmarks.kt', J + 'SuitePhoneAppsFragment.kt'
+          if m == 'baseline': sys.exit(0)
+          if m == 'cloud-tile-dropped':
+              P = 'aa_cloud-superapp/build.json'
+              s = open(P).read()
+              assert '"setup-c3-agi"' in s
+              open(P, 'w').write(s.replace('"setup-c3-agi"', '"setup-c3-renamed"')); sys.exit(0)
+          path, a, b = {
+              'curated-only':    (Q, 'it.pkg !in curated && it.pkg !in shown && isQuickmark(st, it.pkg)', 'it.pkg in st.added && it.pkg !in shown'),
+              'removal-ignored': (Q, 'fun isQuickmark(st: State, pkg: String): Boolean = pkg !in st.removed', 'fun isQuickmark(st: State, pkg: String): Boolean = true'),
+              'others-first':    (Q, '.sortedBy { it.title == FALLBACK_GROUP }', '.sortedByDescending { it.title == FALLBACK_GROUP }'),
+              'no-undo':         (S, 'undo?.let { Quickmarks.setRemoved(ctx, it.pkg, false) }; undo = null', 'undo = null'),
+              'no-outline-star': (Q, 'if (removed) Star(', 'if (false) Star('),
+              'sheet-keeps-app': (S, 'open.contents.filter { !Quickmarks.isRemoved(ctx, it.pkg) }', 'open.contents'),
+              'fleet-marked':    (Q, 'if (isFleet(ctx, pkg)) isQuickmark(declared, load(ctx), pkg) else', 'if (false) isQuickmark(declared, load(ctx), pkg) else'),
+          }[m]
+          s = open(path).read()
+          assert a in s, 'mutation target missing: ' + a
+          open(path, 'w').write(s.replace(a, b))
+          PY
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 platforms;android-35 platforms;android-34 platforms;android-26 build-tools;36.0.0 build-tools;35.0.0 build-tools;34.0.0 platform-tools cmake;3.22.1 ndk;28.0.13004108 ndk;26.1.10909125"
+      - name: Set up Gradle 8.10.2 (cached)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14"
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: Checkout vault (shared Android signing key, read by app/build.gradle at configuration)
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloud-me-pvt-vault
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+          path: .vault
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install jq
+        run: sudo apt-get update -y && sudo apt-get install -y jq
+      - name: Install ORAS + sops (pinned)
+        uses: ./.github/actions/install-pinned-tools
+        with:
+          tools: oras sops
+      - name: JVM unit tests (a mutation leg is RED by design; the verdict step reads the XML)
+        env:
+          BYPASS_NIX: "1"
+          # keep going past an unrelated failing lib suite so the app suite (Quickmarks2329Test) always writes its XML
+          GRADLE_OPTS: "-Dorg.gradle.continue=true"
+          VAULT_DIR: ${{ github.workspace }}/.vault
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || true
+      - name: Verdict (the XML, not the exit code)
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          leg = sys.argv[1]
+          P, C = 'Quickmarks2329Test', 'CloudPageParity2329Test'
+          kill = {
+              'curated-only':       (P, 'an uncurated installed app is a Quickmark by default'),
+              'removal-ignored':    (P, 'removing and undoing round-trips'),
+              'others-first':       (P, 'apps are filed by folder, curated first, the rest alphabetically, Others last'),
+              'no-undo':            (P, 'the star removes without launching, Undo restores, the Removed list restores'),
+              'no-outline-star':    (P, 'the outline star on the Phone page adds a removed app back'),
+              'sheet-keeps-app':    (P, 'a star in a folder sheet removes the app from the folder and Undo brings it back'),
+              'fleet-marked':       (P, 'a fleet app keeps the old rule, a third-party app is marked until removed'),
+              'cloud-tile-dropped': (C, 'every group and tile from before is still declared in the same order'),
+          }
+          def why(c):
+              f = c.find('failure')
+              f = c.find('error') if f is None else f
+              return None if f is None else (f.get('message') or '')[:400].replace('\n', ' ')
+          every = []
+          for p in glob.glob('aa_cloud-superapp/app/build/**/TEST-*.xml', recursive=True):
+              every += [(c.get('classname').rsplit('.', 1)[-1], c.get('name'), why(c)) for c in ET.parse(p).getroot().iter('testcase')]
+          if leg == 'baseline':
+              mine = (P, C, 'QuickmarksTest')
+              failed = ['%s: %s :: %s' % x for x in every if x[0] in mine and x[2] is not None]
+              failed += ['%s did not run' % k for k in mine if not any(x[0] == k for x in every)]
+              print('%d tests, %d of this ticket failed' % (len(every), len(failed)))
+              for f in failed: print('::error::' + f)
+              sys.exit(1 if failed else 0)
+          cls, want = kill[leg]
+          got = [x for x in every if x[0] == cls and x[1] == want]
+          if not got: print('::error::LEG ERROR %s: the named test did not run: %s' % (leg, want)); sys.exit(1)
+          if got[0][2] is None: print('::error::LEG SURVIVED %s: the named test stayed green: %s' % (leg, want)); sys.exit(1)
+          print('KILLED %s by: %s (%s)' % (leg, want, got[0][2]))
+          PY

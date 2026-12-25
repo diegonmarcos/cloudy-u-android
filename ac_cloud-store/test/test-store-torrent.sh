@@ -84,9 +84,9 @@ ok(0 <= bar < pan < tally and "StoreFeedPanels.Page(" in cf and "FeedViewer" not
    "F1 the feed buttons are not between the action buttons and the status row, or open no page")
 feeds_s = rd("fleet-private-data/appstore-feeds.json")
 fids = [f["id"] for f in json.loads(feeds_s)["feeds"]] if feeds_s else []
-ok(fids[:2] == ["commits", "cicd"] and "FeedViewer.feeds(" in fp and "FeedViewer.load(" in fp and "FeedViewer.explain(" in fp and "StoreSourcePrefs.enabled(" in fp,
-   "F1 the panels are the declared feeds (Commits, CI-CD), read with FeedViewer, switchable in Sources, a failure explained",
-   "F1 StoreFeedPanels is not built from the declared commits + cicd feeds / lost the Sources switch or the failure sentence")
+ok(fids == ["commits", "prs", "cicd"] and "FeedViewer.feeds(" in fp and "FeedViewer.load(" in fp and "FeedViewer.explain(" in fp and "StoreSourcePrefs.enabled(" in fp,
+   "F1 the panels are the declared feeds (Commits, PRs, CI-CD), read with FeedViewer, switchable in Sources, a failure explained",
+   "F1 StoreFeedPanels is not built from the declared commits + prs + cicd feeds / lost the Sources switch or the failure sentence")
 ok(all(x in fp for x in ("e.ref", "e.title", "e.subtitle", "e.link", "e.state", "feed.ok", "feed.bad")) and "summary(" in fp,
    "F1 no per-row data of the old Feed page is dropped (ref, title, subtitle, link, state colour) and each panel adds a tally line",
    "F1 a panel row lost a field of the old Feed page")
@@ -147,7 +147,7 @@ ok(all(n in names for n in ("TorrentEngineTest.kt", "FakeBackend.kt", "TorrentSe
 sp = strip(rd(AS + "/StoreSearchPage.kt") or ""); ts = strip(rd(AS + "/StoreTorrentSearch.kt") or ""); th = strip(rd(CS + "/TorrentHost.kt") or "")
 ok(pg("search") == ["search-cloudy", "search-android", "search-games", "search-torrent"] and all(x in sp for x in ('PAGE_CLOUDY = "search-cloudy"', 'PAGE_ANDROID = "search-android"', 'PAGE_GAMES = "search-games"', 'PAGE_TORRENT = "search-torrent"')),
    "S1 Search has the Cloudy | Phone | Games | Torrent source subpages (build.json pages and StoreSearchPage)", "S1 Search lost a source subpage")
-ok("pageOf(s.id) != sub" in sp and "StoreTorrentSearch.Content(" in sp and 'if (page == PAGE_TORRENT) "torrent-download" else "install"' in sp,
+ok("if (!runsOnPage(s.id, sub, phoneSources)) continue" in sp and sp.count("pageOf(source) == page") == 2 and "StoreTorrentSearch.Content(" in sp and 'if (page == PAGE_TORRENT) "torrent-download" else "install"' in sp,
    "S1 Cloudy and Android results take the install path, Torrent results the torrent handler", "S1 results are not routed by source subpage")
 ok("host.download(" in ts and "engine.addMagnet(magnet)" in th and "addTorrentBytes(" in th and "TorrentIndexers.all" in th,
    "S1 a torrent result goes to the engine (magnet or fetched .torrent) from the declared indexer list", "S1 torrent results do not reach the engine")
@@ -239,6 +239,8 @@ mutate "lib bakes a BuildConfig field" "$TL/build.gradle" "namespace 'com.diegon
 mutate "engine loses seed control" "$TLK/TorrentEngine.kt" 'fun setSeeding(' 'fun setSeedingX('
 mutate "Search loses the Torrent subpage" "$AS/StoreSearchPage.kt" 'PAGE_TORRENT = "search-torrent"' 'PAGE_TORRENT = "search-torrentx"'
 mutate "torrent results install as APKs" "$AS/StoreSearchPage.kt" 'if (page == PAGE_TORRENT) "torrent-download" else "install"' '"install"'
+mutate "every source runs on every subpage" "$AS/StoreSearchPage.kt" 'if (!runsOnPage(s.id, sub, phoneSources)) continue' 'if (false) continue'
+mutate "the PRs feed is dropped" "fleet-private-data/appstore-feeds.json" '"id": "prs"' '"id": "prz"'
 mutate "Configs > Torrent leaves the Kit" "$CS/TorrentConfigPage.kt" 'StoreKit.Themed {' 'run {'
 mutate "Configs > Torrent loses the sources manager" "$CS/TorrentConfigPage.kt" 'KitSectionHeader("Torrent sources"' 'KitSectionHeader("Torrent sourcez"'
 mutate "Configs > Torrent drops the ratio limit" "$CS/TorrentConfigPage.kt" 'settings.seedRatioLimit = ratio' 'Unit'

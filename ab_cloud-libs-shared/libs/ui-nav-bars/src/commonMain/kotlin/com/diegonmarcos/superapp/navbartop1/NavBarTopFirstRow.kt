@@ -604,8 +604,8 @@ public fun NavBarTopFirstRowScaffold(
                     appName = appName, sections = sections, leaf = if (profileOpen) null else leaf ?: leafState.text,
                     urlUri = UrlUriMenu(urlUriPages, urlUriDecl, urlUriHome, urlUriAi, onAccount, configs, toolAction),
                     extra = if (slot != null && !profileOpen) ({ close -> slot(close) }) else null,
-                    onConfigsUi = openGeneral, onConfigsAbout = openAbout,
                     leading = if (profileOpen) ({ ProfileLeading(ThemeBackground.colors(dark)) }) else null,
+                    onConfigsUi = openGeneral, onConfigsAbout = openAbout,
                 )
                 }
             },

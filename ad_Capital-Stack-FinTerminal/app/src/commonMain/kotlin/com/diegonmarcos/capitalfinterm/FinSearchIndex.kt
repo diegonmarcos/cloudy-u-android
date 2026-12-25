@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The local search catalogue (UI spec 2.10): every symbol the dashboards' panels answered with, the watchlist, every dashboard
@@ -26,7 +26,7 @@ object FinSearchIndex {
 
     /** The group of a symbol seen on [dashboardId] / [panelId] of tab [tab]. */
     fun groupOf(tab: String, dashboardId: String, panelId: String): Pair<String, String> {
-        val k = "$dashboardId/$panelId".lowercase(Locale.ROOT)
+        val k = "$dashboardId/$panelId".lowercase()
         return when {
             "crypto" in k || panelId == "crypto" -> "Crypto" to "CR"
             "fx" in k || "frankfurter" in k || dashboardId == "fx" -> "FX" to "FX"
@@ -39,26 +39,26 @@ object FinSearchIndex {
 
     /** The US-listed tickers of the SEC company_tickers.json answer ({"0":{"cik_str":..,"ticker":"AAPL","title":"Apple Inc."},..}): ticker to company name. */
     fun parseTickers(json: String): List<Pair<String, String>> {
-        val o = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return emptyList()
-        return o.keys().asSequence().mapNotNull { k -> o.optJSONObject(k)?.let { it.optString("ticker").trim() to it.optString("title").trim() } }
-            .filter { it.first.isNotEmpty() }.toList()
+        val o = runCatching { Js.obj(json) }.getOrNull() ?: return emptyList()
+        return o.values.filterIsInstance<JsonObject>().map { it.optString("ticker").trim() to it.optString("title").trim() }
+            .filter { it.first.isNotEmpty() }
     }
 
     /** Remote symbol search (#1370): the tickers whose symbol starts with the query, then those whose company name contains it, as equity Items. */
     fun remote(tickers: List<Pair<String, String>>, query: String, max: Int = 8): List<Item> {
-        val q = query.trim().lowercase(Locale.ROOT)
+        val q = query.trim().lowercase()
         if (q.length < 2) return emptyList()
-        val (pre, rest) = tickers.filter { (t, n) -> t.lowercase(Locale.ROOT).startsWith(q) || n.lowercase(Locale.ROOT).contains(q) }
-            .partition { it.first.lowercase(Locale.ROOT).startsWith(q) }
+        val (pre, rest) = tickers.filter { (t, n) -> t.lowercase().startsWith(q) || n.lowercase().contains(q) }
+            .partition { it.first.lowercase().startsWith(q) }
         return (pre.sortedBy { it.first.length } + rest).take(max).map { (t, n) -> Item("Equities & indices", "EQ", t, n, KIND_SYMBOL, "remote:sec") }
     }
 
     fun search(all: List<Item>, query: String, max: Int = 30): List<Item> {
-        val q = query.trim().lowercase(Locale.ROOT)
+        val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-        val hits = all.filter { it.symbol.lowercase(Locale.ROOT).startsWith(q) || it.name.lowercase(Locale.ROOT).contains(q) || (it.kind == KIND_DASHBOARD && it.symbol.lowercase(Locale.ROOT).contains(q)) }
+        val hits = all.filter { it.symbol.lowercase().startsWith(q) || it.name.lowercase().contains(q) || (it.kind == KIND_DASHBOARD && it.symbol.lowercase().contains(q)) }
             .distinctBy { it.group + "|" + it.symbol }
-        val ranked = hits.sortedWith(compareBy({ GROUPS.indexOf(it.group).let { g -> if (g < 0) GROUPS.size else g } }, { if (it.symbol.lowercase(Locale.ROOT).startsWith(q)) 0 else 1 }, { it.symbol.length }))
+        val ranked = hits.sortedWith(compareBy({ GROUPS.indexOf(it.group).let { g -> if (g < 0) GROUPS.size else g } }, { if (it.symbol.lowercase().startsWith(q)) 0 else 1 }, { it.symbol.length }))
         return ranked.take(max)
     }
 }

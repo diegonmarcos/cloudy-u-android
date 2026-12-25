@@ -396,6 +396,19 @@ class PhoneAppsFragment : KitComposeFragment() {
         internal fun listsPackage(pkg: String, allowed: Set<String>?): Boolean =
             allowed == null || pkg in allowed
 
+        /** #2329 the warm list no longer matches what is installed (cheap: package names only). An empty enumeration says nothing. */
+        internal fun stale(ctx: Context): Boolean = runCatching {
+            val cached = sCachedApps ?: return false
+            val launcher = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val allowed = LauncherProfiles.allowedPackagesFor(ctx, LauncherProfilePrefs(ctx).profile)
+            val now = launcher.getActivityList(null, Process.myUserHandle()).map { it.applicationInfo.packageName }.filter { listsPackage(it, allowed) }.toSet()
+            now.isNotEmpty() && now != cached.map { it.packageName }.toSet()
+        }.getOrDefault(false)
+
+        /** Test seam: the installed apps of a page under test. */
+        @androidx.annotation.VisibleForTesting
+        internal fun seed(apps: List<PhoneApp>) { invalidateCache(); sCachedApps = apps }
+
         private fun collectLaunchableAppsStatic(ctx: Context): List<PhoneApp> {
             val me = Process.myUserHandle()
             val launcher = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps

@@ -85,7 +85,7 @@ class QuickmarksTest {
     @Test fun `the star predicate reads the stored state`() {
         Quickmarks.save(ctx, Quickmarks.State(mapOf("x.app" to Quickmarks.Add("Others", "X"))))
         assertTrue(Quickmarks.isQuickmark(ctx, "x.app"))
-        assertFalse(Quickmarks.isQuickmark(ctx, "never.marked"))
+        assertTrue("#2329 a third-party app is a Quickmark by default", Quickmarks.isQuickmark(ctx, "never.marked"))
         Quickmarks.save(ctx, none)
     }
 

@@ -35,17 +35,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
 /**
@@ -120,7 +113,6 @@ class GroupedTilesFragment : KitComposeFragment(), BackHandler {
         fun groupTag(title: String) = "groupedtiles:group:$title"
         fun tileTag(target: String) = "groupedtiles:tile:$target"
         const val TAG_RECENT_EMPTY = "groupedtiles:recent-empty"
-        const val TAG_REMOVED = "groupedtiles:removed"
 
         /** Where an empty search sends its query: the Cloud Search app (ac_cloud-search). */
         const val CLOUD_SEARCH_TARGET = "extapp:cloud-search"
@@ -163,32 +155,13 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     val menu = sectionId == "cloud"
     // #1736 a retired app (appstore-retired-apps.json) never appears in the Cloud list, whatever a declaration says.
     val retired = remember(ctx) { if (menu) runCatching { CloudAppMenu.retiredPackages(ctx) }.getOrDefault(emptySet()) else emptySet() }
-    val declared = remember(section, retired) {
+    val groups = remember(section, retired) {
         val ext = runCatching { Sections.externalApps() }.getOrDefault(emptyList())
         section?.tileGroups.orEmpty().map { it.copy(tiles = CloudAppMenu.dropRetired(it.tiles, ext, retired)) }
     }
     var folder by remember { mutableStateOf<Sections.AggTile?>(null) }
     var apps by remember { mutableStateOf<OpenFolder?>(null) }
     var epoch by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    // #2329 every app tile of the block is a Quickmark unless removed (CloudQuickmarks); only Cloud has stars.
-    val starVersion = CloudQuickmarks.changes.intValue
-    val removed = remember(sectionId, starVersion) { if (menu) CloudQuickmarks.load(ctx) else emptySet() }
-    val groups = remember(declared, removed) { CloudQuickmarks.layout(declared, removed) }
-    val removedTiles = remember(declared, removed) { CloudQuickmarks.removedTiles(declared, removed) }
-    var showRemoved by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    fun restore(tile: Sections.AggTile) = CloudQuickmarks.save(ctx, CloudQuickmarks.restore(CloudQuickmarks.load(ctx), listOf(CloudQuickmarks.key(tile))))
-    fun remove(tile: Sections.AggTile) {
-        CloudQuickmarks.save(ctx, CloudQuickmarks.remove(CloudQuickmarks.load(ctx), CloudQuickmarks.key(tile)))
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = withTimeoutOrNull(UNDO_MILLIS) {
-                snackbar.showSnackbar("Removed ${tile.label} from Quickmarks", "Undo", duration = SnackbarDuration.Indefinite)
-            }
-            if (result == SnackbarResult.ActionPerformed) restore(tile)
-        }
-    }
     // ── Below the fold: built AFTER the first frame ──────────────────────────
     // Quickmarks + Actions are what the user opens this page for and it is ~30 tiles; All Apps and Smart
     // Folders follow. Computing them off the main thread keeps the tab from freezing on the previous page.
@@ -200,17 +173,15 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
     val lastApps by produceState<List<com.diegonmarcos.superapp.apps.SuitePhoneAppsFragment.AppInfo>>(emptyList(), sectionId, epoch) {
         if (sectionId == "cloud") value = withContext(Dispatchers.IO) { runCatching { CloudLastApps.tiles(ctx) }.getOrDefault(emptyList()) }
     }
-    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().testTag(GroupedTilesFragment.TAG_LIST), contentPadding = PaddingValues(TILE_PAGE_PADDING)) {
         // Suite is the only section merging in the generic "All Apps" grid + a "Recently Used" smart folder
         // below its Quickmarks — other users (Home, Labs, Configs, …) keep their plain grouped tiles.
         if (sectionId == "cloud") item(key = "h:quick") { GroupTitle("Quickmarks") }
         groups.forEachIndexed { gi, g ->
-            item(key = "g:${g.title.ifEmpty { "$gi" }}") {
+            item(key = "g:$gi") {
                 Column {
                     GroupTitle(g.title, g.glyph)
-                    TileStrip(g.tiles, click, { folder = it }, menu = menu,
-                        star = if (menu) ({ if (CloudQuickmarks.isApp(it)) true else null }) else null, onStar = ::remove)
+                    TileStrip(g.tiles, click, { folder = it }, menu = menu)
                 }
             }
         }
@@ -223,16 +194,6 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             val actions = GroupedTilesFragment.starActions()
             if (actions.isNotEmpty()) item(key = "g:actions") {
                 Column { GroupTitle("Actions"); TileStrip(actions, click, { folder = it }) }
-            }
-        }
-        // ── #2329 the end of the Quickmarks block: what the user removed, collapsed, each with an outline star ──
-        if (removedTiles.isNotEmpty()) item(key = "g:removed") {
-            Column {
-                Text("Removed (${removedTiles.size})  ${if (showRemoved) "▾" else "▸"}", color = LocalKitPalette.current.textPrimary,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.fillMaxWidth().clickable { showRemoved = !showRemoved }
-                        .padding(start = 4.dp, top = 12.dp, bottom = 4.dp).testTag(GroupedTilesFragment.TAG_REMOVED))
-                if (showRemoved) TileStrip(removedTiles, click, { folder = it }, menu = menu, star = { false }, onStar = ::restore)
             }
         }
         val b = below
@@ -248,13 +209,7 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             item(key = "div:2") { PhoneSectionDivider() }
             item(key = "h:smart") { GroupTitle("Smart Folders") }
             item(key = "h:recent") { GroupTitle("Recently Used") }
-            if (b.recent.isNotEmpty()) item(key = "recent") {
-                // #2329 a removed app shows its outline star here too; the strip keeps its plain cells while none is removed
-                val anyRemoved = b.recent.any { !CloudQuickmarks.isQuickmark(removed, CloudQuickmarks.key(it)) }
-                TileStrip(b.recent, click, { folder = it }, menu = menu,
-                    star = if (anyRemoved) ({ if (CloudQuickmarks.isApp(it) && !CloudQuickmarks.isQuickmark(removed, CloudQuickmarks.key(it))) false else null }) else null,
-                    onStar = ::restore)
-            }
+            if (b.recent.isNotEmpty()) item(key = "recent") { TileStrip(b.recent, click, { folder = it }, menu = menu) }
             else item(key = "recent-empty") {
                 Text("Open a few Cloud tiles and they'll show up here", color = LocalKitPalette.current.textSecondary,
                     style = MaterialTheme.typography.bodySmall,
@@ -263,11 +218,9 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             item(key = "refresh") { PhoneRefreshBar { com.diegonmarcos.superapp.apps.PhoneAppsFragment.invalidateCache(); epoch++ } }
         }
     }
-    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
-    }
     // #2273 a folder inside a folder (Cloud - AGI > Models) opens in turn: it holds destinations, it has no target.
     folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> if (child.children.isEmpty()) click(child.target) else folder = child }) }
-    apps?.let { PhoneFolderSheet(it, cloudStars = declared) { apps = null } }
+    apps?.let { PhoneFolderSheet(it) { apps = null } }
 }
 
 @Composable
@@ -276,9 +229,6 @@ internal fun GroupTitle(text: String, glyph: String = "") {
     Text(if (glyph.isEmpty()) text else "$glyph $text", color = LocalKitPalette.current.textPrimary, style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp, bottom = 4.dp).testTag(GroupedTilesFragment.groupTag(text)))
 }
-
-/** #2329 how long the Undo of a removed Quickmark stays. */
-private const val UNDO_MILLIS = 5_000L
 
 /** The page padding of every tile page (Cloud ▸ Apps and Configs). */
 internal val TILE_PAGE_PADDING = 12.dp
@@ -291,25 +241,19 @@ internal val TILE_CELL_WIDTH = 60.dp
  *  cells onto further lines (Configs, which has no sideways scrolling). One component, so the two cannot drift apart. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-internal fun TileStrip(tiles: List<Sections.AggTile>, click: (String) -> Unit, openFolder: (Sections.AggTile) -> Unit, wrap: Boolean = false, menu: Boolean = false,
-    /** #2329 non-null = star cells: for each tile true = filled, false = outline, null = no star. */
-    star: ((Sections.AggTile) -> Boolean?)? = null, onStar: (Sections.AggTile) -> Unit = {}) {
+internal fun TileStrip(tiles: List<Sections.AggTile>, click: (String) -> Unit, openFolder: (Sections.AggTile) -> Unit, wrap: Boolean = false, menu: Boolean = false) {
     // A separator is no item: it rides on the right edge of the tile before it (zero width, so every tile keeps its slot).
     val shown = tiles.withIndex().filter { !it.value.separator }
     val cell: @Composable (Int, Sections.AggTile) -> Unit = { i, tile ->
-        Box(Modifier.width(if (star == null) TILE_CELL_WIDTH else CloudQuickmarks.CELL_WIDTH)) {
-            if (star == null) TileCell(tile, click, openFolder, menu)
-            else CloudQuickmarks.StarCell(tile, star(tile), { onStar(tile) }) { TileCell(tile, click, openFolder, menu) }
+        Box(Modifier.width(TILE_CELL_WIDTH)) {
+            TileCell(tile, click, openFolder, menu)
             tiles.getOrNull(i + 1)?.takeIf { it.separator }?.let {
-                TileDivider(tileSepTag(it.id), if (star == null) TILE_CELL_ICON_CENTRE else TILE_CELL_ICON_CENTRE + CloudQuickmarks.HEADROOM,
-                    0.5.dp, Modifier.align(Alignment.TopEnd), double = it.double)
+                TileDivider(tileSepTag(it.id), TILE_CELL_ICON_CENTRE, 0.5.dp, Modifier.align(Alignment.TopEnd), double = it.double)
             }
         }
     }
     if (wrap) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) { for ((i, t) in shown) cell(i, t) }
-    else if (star == null) LazyRow(Modifier.fillMaxWidth()) { items(shown) { (i, tile) -> cell(i, tile) } }
-    // #2329 keyed, so a removed tile fades out and the rest slide into its place
-    else LazyRow(Modifier.fillMaxWidth()) { items(shown, key = { CloudQuickmarks.key(it.value) }) { (i, tile) -> Box(Modifier.animateItem()) { cell(i, tile) } } }
+    else LazyRow(Modifier.fillMaxWidth()) { items(shown) { (i, tile) -> cell(i, tile) } }
 }
 
 /** Distance from a strip tile's top to its icon's centre: 6 dp padding + half the 32 dp glyph. */

@@ -157,6 +157,8 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         val entries: List<Entry>,
         val folders: List<Folder>,
         val links: List<Link> = emptyList(),
+        /** #2329 never declared: the other installed Quickmarks filed here, drawn after the folders ([Quickmarks.fill]). */
+        val rest: List<Entry> = emptyList(),
     )
     /** Resolved app payload — populated after LauncherApps lookup so
      *  both the plain-grid tile and the folder-dialog tile can launch
@@ -197,6 +199,7 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         const val BROWSER_PACKAGE = "com.diegonmarcos.cloudbrowser"
         fun folderTileTag(label: String) = "suitephone:foldertile:$label"
         const val TAG_NONE_DECLARED = "suitephone:none-declared"
+        const val TAG_REMOVED = "suitephone:removed"
 
         internal fun parseGroups(): List<Group> = runCatching {
             val json = String(Base64.decode(BuildConfig.UI_SUITE_PHONE_GROUPS_B64, Base64.DEFAULT))
@@ -319,6 +322,10 @@ internal fun SuitePhoneAppsBody(web: Boolean = false) {
         ContextCompat.registerReceiver(ctx, packageChanged, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { runCatching { ctx.unregisterReceiver(packageChanged) } }
     }
+    // #2329 a re-scan when the page opens: an app installed while nobody was looking is a Quickmark at once
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (withContext(Dispatchers.IO) { PhoneAppsFragment.stale(ctx) }) { PhoneAppsFragment.invalidateCache(); epoch++ }
+    }
     SuitePhonePage(epoch, web) { epoch++ }
 }
 
@@ -394,7 +401,7 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // #1889 the user's Quickmark adds and removes laid over the declared groups (the declarations are never edited)
     val quickVersion = Quickmarks.changes.intValue
     val fleetGroups = remember(epoch, quickVersion) { PhonePageFleet.groups(Quickmarks.apply(SuitePhoneAppsFragment.parseGroups(), Quickmarks.load(ctx)), ourApps) }   // #1936 the one predicate, both pages
-    val groups = remember(fleetGroups, web) { if (web) PhonePageFleet.webOnly(fleetGroups, webUrls.keys) else fleetGroups }   // #2148 web mode lists web apps only, never the user's APK adds
+    val listed = remember(fleetGroups, web) { if (web) PhonePageFleet.webOnly(fleetGroups, webUrls.keys) else fleetGroups }   // #2148 web mode lists web apps only, never the user's APK adds
     var open by remember { mutableStateOf<SuiteOpen?>(null) }
     var phoneOpen by remember { mutableStateOf<OpenFolder?>(null) }
     // Below the fold: produced AFTER the first frame — All Apps is a lot of view construction, and Smart Folders
@@ -403,11 +410,26 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     // #2148 web mode: the SAME allApps() over the web apps (every app of the page's groups, installed or not), not over what is installed.
     val all by produceState<AllApps?>(null, epoch, pinVersion, web) {
         value = withContext(Dispatchers.Default) {
-            val webSource = if (web) groups.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.distinctBy { it.pkg }
+            val webSource = if (web) listed.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.distinctBy { it.pkg }
                 .map { e -> val i = webInfo(e.pkg, e.label); PhoneApp(e.pkg, null, i.label, i.icon, android.os.Process.myUserHandle()) } else null
             if (webSource != null) allAppsOf(ctx, webSource) else allApps(ctx, exclude = PhonePageFleet.exclude(ourApps))
         }
     }
+    // #2329 every installed third-party app is a Quickmark unless removed: the uncurated ones join the groups, the removed ones the list below
+    val declared = remember { SuitePhoneAppsFragment.parseGroups() }
+    val marks = remember(epoch, quickVersion) { Quickmarks.load(ctx) }
+    val installed = remember(all, web) { if (web) emptyList() else all?.let { Quickmarks.installed(it) }.orEmpty() }
+    val groups = remember(listed, installed, marks) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed) }
+    val removedApps = remember(marks, web, epoch) {
+        val labels = declared.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.associate { it.pkg to it.label }
+        if (web) emptyList() else PhonePageFleet.apps(marks.removed.toList(), ourApps)
+            .mapNotNull { pkg -> resolve(pkg) ?: labels[pkg]?.let { AppInfo(pkg, it, icon = null, installed = false) } }.sortedBy { it.label.lowercase() }
+    }
+    var showRemoved by remember { mutableStateOf(false) }
+    var undo by remember { mutableStateOf<AppInfo?>(null) }
+    androidx.compose.runtime.LaunchedEffect(undo) { if (undo != null) { kotlinx.coroutines.delay(Quickmarks.UNDO_MILLIS); undo = null } }
+    val take: (AppInfo) -> Unit = { Quickmarks.setRemoved(ctx, it.pkg, true); undo = it }
+    val undoLast = { undo?.let { Quickmarks.setRemoved(ctx, it.pkg, false) }; undo = null }
     val openWeb: (PhoneApp) -> Unit = { a -> webUrls[a.packageName]?.let { WebAppIcons.launch(ctx, it) } ?: view.snack("${a.label}: no web version") }
     val dimmedPkgs = remember(web, webUrls) { webUrls.filterValues { it == null }.keys }
     // The same sheet a tap on an All Apps folder opens; a quickmark folder declaring `opens_folder` (Phone quickmark Social) calls it.
@@ -438,17 +460,19 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         else -> ""
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().testTag(SuitePhoneAppsFragment.TAG_LIST),
         contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 96.dp)) {
         item(key = "h:quick") { PhoneSubhead("Quickmarks") }
         var anyRendered = false
         for (group in groups) {
+            val restTiles = group.rest.map(::curated)
             val packageTiles = group.entries.map(::curated)
             // A folder is skipped only when it DECLARES nothing.
             val folderTiles = group.folders.map { folder ->
                 folder to folder.entries.map(::curated)
             }.filter { (folder, contents) -> contents.isNotEmpty() || folder.opensFolder.isNotEmpty() || folder.links.isNotEmpty() }
-            if (packageTiles.isEmpty() && folderTiles.isEmpty() && group.links.isEmpty()) continue
+            if (packageTiles.isEmpty() && folderTiles.isEmpty() && restTiles.isEmpty() && group.links.isEmpty()) continue
             anyRendered = true
             item(key = "g:${group.title}") {
                 Column {
@@ -456,17 +480,27 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
                     // Packages first, then folder tiles, on ONE line — so the folder cards flow naturally as the
                     // next cell after the last app.
                     TileStrip(SuitePhoneAppsFragment.strip(group.title)) {
-                        for (l in group.links) item(key = "l:${l.label}") { LinkTile(l) }
-                        for (a in packageTiles) item(key = "t:${a.pkg}") { AppTile(a) }
+                        // #2329 in web mode nothing has a star; else every cell starts HEADROOM lower so the line stays level
+                        val level = if (web) Modifier else Modifier.padding(top = Quickmarks.HEADROOM)
+                        for (l in group.links) item(key = "l:${l.label}") { Box(level) { LinkTile(l) } }
+                        // keyed and animated, so a removed tile fades out and the rest slide into its place
+                        fun tile(a: AppInfo) = item(key = "t:${a.pkg}") {
+                            if (web) AppTile(a)
+                            else Quickmarks.StarCell(a.pkg, a.label, filled = true, Modifier.animateItem(), { take(a) }) { AppTile(a) }
+                        }
+                        for (a in packageTiles) tile(a)
                         for ((folder, contents) in folderTiles) item(key = "f:${folder.label}") {
                             // #1956 the face is the drawable of the Cloud page tile the folder mirrors (icon_res, the declared Cloud icon); only a folder without one shows the 2x2 preview of its members
                             // #2146 EVERY folder tile shows its OWN declared real-object icon (folder.iconObj, read by FolderTile from LocalFolderObject), alone: no frame behind it
                             CompositionLocalProvider(LocalFolderObject provides folder.iconObj) {
-                                FolderTile(folder.label, contents, null, folder.iconRes) {
-                                    if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
+                                Box(level) {
+                                    FolderTile(folder.label, contents, null, folder.iconRes) {
+                                        if (folder.opensFolder.isNotEmpty()) openAllAppsFolder(folder.opensFolder) else open = SuiteOpen(folder.label, contents, folder.links)
+                                    }
                                 }
                             }
                         }
+                        for (a in restTiles) tile(a)
                     }
                 }
             }
@@ -476,6 +510,20 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
             Text("No curated apps declared — add a group to build.json::sections[id=phone].phone_app_groups.",
                 color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(vertical = 8.dp).testTag(SuitePhoneAppsFragment.TAG_NONE_DECLARED))
+        }
+        // ── #2329 the end of the Quickmarks block: what the user removed, collapsed, each with an outline star ──
+        if (removedApps.isNotEmpty()) item(key = "g:removed") {
+            Column {
+                Text("Removed (${removedApps.size})  ${if (showRemoved) "▾" else "▸"}", color = LocalKitPalette.current.textPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth().clickable { showRemoved = !showRemoved }
+                        .padding(start = 4.dp, top = 12.dp, bottom = 4.dp).testTag(SuitePhoneAppsFragment.TAG_REMOVED))
+                if (showRemoved) TileStrip(SuitePhoneAppsFragment.strip("Removed")) {
+                    for (a in removedApps) item(key = "t:${a.pkg}") {
+                        Quickmarks.StarCell(a.pkg, a.label, filled = false, Modifier.animateItem(), { Quickmarks.setRemoved(ctx, a.pkg, false) }) { AppTile(a) }
+                    }
+                }
+            }
         }
         // ── Active Apps — apps that are STILL RUNNING (a foreground service, or in the foreground), not "recently
         //    used". AppUsageProvider.activeNow via libs:datamanager; hidden when the grant is missing or nothing
@@ -532,7 +580,9 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
         // Refresh belongs at the VERY BOTTOM.
         item(key = "refresh") { PhoneRefreshBar { PhoneAppsFragment.invalidateCache(); refresh() } }
     }
-    open?.let { SuiteFolderSheet(it) { open = null } }
+    undo?.let { Quickmarks.UndoBar(it.label, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp), undoLast) }
+    }
+    open?.let { SuiteFolderSheet(it, web, undo, take, undoLast) { open = null } }
     phoneOpen?.let { PhoneFolderSheet(it) { phoneOpen = null } }
 }
 
@@ -548,7 +598,7 @@ internal fun LazyListScope.usageSection(title: String, apps: List<SuitePhoneApps
             PhoneSubhead(title)
             if (note != null) Text(note, color = LocalKitPalette.current.textSecondary, style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(start = 4.dp).testTag("suitephone:source:$title"))
-            TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = "t:${a.pkg}") { AppTile(a) } }
+            TileStrip(SuitePhoneAppsFragment.strip(title)) { for (a in apps) item(key = "t:${a.pkg}") { if (a.web) AppTile(a) else Quickmarks.Restorable(a.pkg, a.label) { AppTile(a) } } }
         }
     }
 }
@@ -706,7 +756,7 @@ private fun FolderTile(label: String, contents: List<AppInfo>, cover: AppInfo? =
 /** The modal showing every app inside a folder. A tap launches + dismisses; a not-installed member starts its install
  *  (dismissed BEFORE the snackbar is raised, because a snackbar behind a modal is a message nobody reads). */
 @Composable
-private fun SuiteFolderSheet(open: SuiteOpen, onDismiss: () -> Unit) {
+private fun SuiteFolderSheet(open: SuiteOpen, web: Boolean, undo: AppInfo?, onRemove: (AppInfo) -> Unit, onUndo: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val view = LocalView.current
     // Match the phone grid column count (default 6), not a hardcoded 5.
@@ -715,12 +765,16 @@ private fun SuiteFolderSheet(open: SuiteOpen, onDismiss: () -> Unit) {
     FolderSheetFrame(open.label, onDismiss) {
         // #1956 web links declared inside the folder (Me-Prj, Lnktree: the Linktree page)
         if (open.links.isNotEmpty()) Row(Modifier.fillMaxWidth()) { for (l in open.links) LinkTile(l) }
-        for (row in open.contents.chunked(cols)) {
+        // #2329 a removed app leaves the folder at once; its Undo shows inside the sheet, which covers the page's
+        val version = Quickmarks.changes.intValue
+        val contents = remember(open, version) { if (web) open.contents else open.contents.filter { !Quickmarks.isRemoved(ctx, it.pkg) } }
+        for (row in contents.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
-                for (app in row) {
+                for (app in row) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!web) Quickmarks.Star(app.pkg, app.label, filled = true) { onRemove(app) }
                     val desc = if (app.installed) app.label else stringResource(R.string.phone_app_not_installed_tile_hint, app.label)
                     ExpandedAppTile(SuitePhoneAppsFragment.tileTag("sheet:${app.pkg}"),
-                        if (app.installed) app.label else desc, app.icon, app.installed, cols, iconDp, desc, Modifier.weight(1f), starPkg = if (app.web) null else app.pkg,
+                        if (app.installed) app.label else desc, app.icon, app.installed, cols, iconDp, desc, Modifier.fillMaxWidth(),
                         dim = app.web && app.url == null,
                         onClick = {
                             if (app.web) { onDismiss(); WebAppIcons.open(ctx, view, app) }
@@ -740,6 +794,7 @@ private fun SuiteFolderSheet(open: SuiteOpen, onDismiss: () -> Unit) {
                 for (k in row.size until cols) Spacer(Modifier.weight(1f))
             }
         }
+        if (!web && undo != null) Quickmarks.UndoBar(undo.label, onUndo = onUndo)
     }
 }
 

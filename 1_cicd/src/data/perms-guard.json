@@ -177,11 +177,9 @@
     ],
     "exceptions": [
       {
-        "path": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/bgpolicy/",
+        "path": "aa_cloud-superapp/app/src/commonMain/kotlin/com/diegonmarcos/superapp/bgpolicy/BgCmd.kt",
         "tokens": [
-          "appops set",
-          "pm grant",
-          "pm revoke"
+          "appops set"
         ],
         "why": "Background policy (bgpolicy) acts on OTHER fleet apps through the shell broker (cmd appops set, standby bucket); it never changes this app's own grants"
       }

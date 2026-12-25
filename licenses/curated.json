@@ -511,6 +511,12 @@
    "what": "device configuration",
    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
+  "docs": {
+    "licence": "LicenseRef-NoLicenseGranted",
+    "kind": "own",
+    "what": "owner-written developer docs (the commonMain app template, #2361)",
+    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
+  },
   "licenses": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "repo-meta",

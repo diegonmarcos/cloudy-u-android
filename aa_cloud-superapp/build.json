@@ -715,7 +715,7 @@
         {
           "label": "C3",
           "icon": "ic_p_c3_stack",
-          "target": "extapp:cloud-c3"
+          "target": "extapp:cloud-c3#page:home"
         }
       ]
     },
@@ -3200,7 +3200,7 @@
             "id": "c3",
             "label": "C3",
             "icon": "ic_p_c3_stack",
-            "target": "extapp:cloud-c3"
+            "target": "extapp:cloud-c3#page:home"
           },
           {
             "id": "data-ml",
@@ -3841,7 +3841,7 @@
                 "target": "extapp:cloud-c3#page:projects/prj-home"
               },
               {
-                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams): a folder of AGI's groups and their pages, the same ids, labels and order as ac_cloud-c3/build.json ui.sections[agi] (test-setup-2209.sh S6 goes red when they drift).",
+                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams): a folder of AGI's groups and their pages. #2378 GENERATED: the tiles below are written from ac_cloud-c3/build.json ui.sections[agi] by 1_cicd/src/scripts/cloud-android-c3-agi-folder.py (sh build.sh workflow); never edit them by hand.",
                 "id": "setup-c3-agi",
                 "label": "Cloud - AGI",
                 "icon": "ic_qm_obj_robot",
@@ -3854,7 +3854,7 @@
                       {"id": "setup-c3-agi-tiny", "label": "Tiny", "icon": "ic_p_sol_other", "target": "extapp:cloud-c3#page:agi/agi_tiny"}
                     ]},
                     {"id": "setup-c3-agi-apps", "label": "Apps", "icon": "ic_robot", "tiles": [
-                      {"id": "setup-c3-agi-app-router", "label": "C3 ML Router", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_app_router"},
+                      {"id": "setup-c3-agi-app-router", "label": "C3 ML Router App", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_app_router"},
                       {"id": "setup-c3-agi-self-healing", "label": "Self Healing System", "icon": "ic_p_c3_health", "target": "extapp:cloud-c3#page:agi/agi_self_healing"}
                     ]},
                     {"id": "setup-c3-agi-context", "label": "Context", "icon": "ic_p_c3_stack", "tiles": [

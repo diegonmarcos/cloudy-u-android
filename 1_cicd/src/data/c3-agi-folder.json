@@ -1,0 +1,26 @@
+{
+  "_doc": "#2378 SuperApp drawables for the generated Setup C3 > Cloud - AGI folder (cloud-android-c3-agi-folder.py), by Cloud C3 AGI group and page id. A node not listed takes the default.",
+  "default": "ic_qm_obj_robot",
+  "icons": {
+    "models": "ic_ai_sparkle",
+    "agi_ml_router": "ic_qm_obj_robot",
+    "agi_claude": "ic_chat",
+    "agi_gemini": "ic_sparkles",
+    "agi_lite": "ic_p_sol_tools",
+    "agi_tiny": "ic_p_sol_other",
+    "apps": "ic_robot",
+    "agi_app_router": "ic_qm_obj_robot",
+    "agi_self_healing": "ic_p_c3_health",
+    "context": "ic_p_c3_stack",
+    "agi_plugins": "ic_code",
+    "agi_ctx_agents": "ic_robot",
+    "agi_skills": "ic_ai_sparkle",
+    "agi_rules": "ic_p_sol_personal",
+    "agi_mcps": "ic_p_sol_cloud",
+    "agi_hooks": "ic_p_sol_tools",
+    "agents": "ic_p_sol_personal",
+    "agi_agents_active": "ic_robot",
+    "agi_agents_idle": "ic_p_sol_other",
+    "agi_agents_history": "ic_p_c3_stack"
+  }
+}

@@ -16,7 +16,9 @@ Checks every .github/workflows/*.yml under ROOT:
   2. a Ship workflow (name or file starting with "ship") never has cancel-in-progress true
      (literal, string, or any expression that mentions a push event);
   3. an `exempt` entry has a reason, names a workflow that exists, is push-triggered, and does
-     not itself cancel (an exemption exists to keep a publisher or committer alive).
+     not itself cancel (an exemption exists to keep a publisher or committer alive);
+  4. (#2377) a push-triggered workflow whose dispatch takes a probe patch (input patch_path) keys its
+     group on that input under workflow_dispatch, so no push and no other probe cancels a probe.
 
 usage: cloud-android-cancel-superseded-guard.py [ROOT]      EXIT 0 ok, 1 violations, 2 usage
 """
@@ -37,6 +39,12 @@ def triggers(d):
 
 def is_ship(fname, d):
     return str(d.get("name", "")).strip().lower().startswith("ship") or os.path.basename(fname).startswith("ship")
+
+
+def takes_patch(d):
+    on = d.get(True, d.get("on")) or {}
+    wd = on.get("workflow_dispatch") if isinstance(on, dict) else None
+    return "patch_path" in ((wd or {}).get("inputs") or {})
 
 
 def cancels_on_push(cip):
@@ -69,6 +77,8 @@ def main(argv):
         if not t & {"push", "workflow_run"}:
             continue
         seen.add(base)
+        if takes_patch(d) and not ("workflow_dispatch" in group and "inputs.patch_path" in group):
+            bad.append(f"{base}: dispatched probes share the push group {group!r}: key the workflow_dispatch group on inputs.patch_path")
         if base in exempt:
             if cancels_on_push(cip):
                 bad.append(f"{base}: listed as exempt (it publishes or pushes commits) but has cancel-in-progress: {cip!r}")

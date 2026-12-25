@@ -96,6 +96,7 @@
    "vault-emit-sections.yml": "SEC/Access",
    "vault-mtls-issue.yml": "SEC/Access",
    "vault-provision.yml": "SEC/Access",
+   "vault-rotate-secret.yml": "SEC/Access",
    "vm-pilotd-test.yml": "TESTS/Unit & contract"
   },
   "cloudy-u-android": {
@@ -559,6 +560,7 @@
    "readme-check.yml": "GUARDS/Repo rules",
    "render-dist.yml": "DATA/Generated & regen",
    "repo-map-sync-guard.yml": "GUARDS/Repo rules",
+   "sec-data-scan-tests.yml": "TESTS/Unit & contract",
    "service-liveness-guard.yml": "TESTS/Live probes",
    "sso-chooser-shots.yml": "TESTS/Emulator & walk",
    "stalwart-control-ban.yml": "GUARDS/Repo rules",

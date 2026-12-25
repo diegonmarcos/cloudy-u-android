@@ -48,6 +48,25 @@ run "$W/clone" SubagentStart; [ ! -s "$W/log" ]; ok $? "SubagentStart without an
 run "$W/clone" PreToolUse '"tool_name":"Bash"'; [ ! -s "$W/log" ]; ok $? "an unwired event posted"
 C3_BEACON_CHILD=1 run "$W/clone" Stop; [ ! -s "$W/log" ]; ok $? "the beacon's own CLI posted"
 run "$W/plain-dir" Stop; is .repo plain-dir "repo falls back to the dir name"
+# #2388 the subagent's description: PreToolUse(Agent) posts nothing, the SubagentStart of that type carries it as name, and nothing else of the call
+pre() { : > "$W/log"; printf '{"session_id":"s-1","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"%s","tool_input":%s,"prompt":"SENTINEL-prompt"}' "$W/clone" "$1" "$2" | AI_USAGE_SYNC=1 bash "$P" > "$W/out" 2>&1; ok $? "PreToolUse exit code"; [ ! -s "$W/out" ] && [ ! -s "$W/log" ]; ok $? "PreToolUse printed or posted: $(cat "$W/out" "$W/log")"; }
+start() { run "$W/clone" SubagentStart "\"agent_id\":\"$1\",\"agent_type\":\"$2\""; }
+call() { printf '{"description":"%s","subagent_type":"%s","prompt":"SENTINEL-prompt","model":"SENTINEL-model","command":"SENTINEL-in"}' "$1" "$2"; }
+pre Agent "$(call 'Fix #2387 (web secrets)' Explore)"; pre Agent "$(call 'second task' Explore)"; pre Agent "$(call 'a build' build)"
+start d-1 build; is .name 'a build' "the description matches the agent type"; clean "described SubagentStart"
+start d-2 Explore; is .name 'Fix #2387 (web secrets)' "first description of the type"
+start d-3 Explore; is .name 'second task' "parallel spawns keep their order"
+start d-4 Explore; is '.name|tostring' null "a description is used once"
+pre Agent '{"description":"no type given","prompt":"SENTINEL-prompt"}'; start d-5 general-purpose; is .name 'no type given' "subagent_type defaults to general-purpose"
+pre Bash "$(call 'SENTINEL-bash-description' Explore)"; start d-6 Explore; is '.name|tostring' null "another tool's description was sent"
+long="$(printf 'word %.0s' $(seq 1 40))"; pre Agent "$(call "$long" Explore)"; start d-7 Explore; is '.name|length' 80 "the description is capped at 80"
+# fake token shapes, assembled here so no scanner reads one in this file
+g="ghp_$(printf 'a1%.0s' $(seq 1 12))"; h="$(printf '0f%.0s' $(seq 1 20))"
+pre Agent "$(call "use $g Bearer SENTINEL-bearer password=SENTINEL-pw $h" Explore)"; start d-8 Explore
+is .name 'use [redacted] Bearer [redacted] password=[redacted] [redacted]' "the description is redacted"
+pre Agent "$(call 'push https://u:sekret@example.invalid/x \"q\"' Explore)"; start d-9 Explore; is .name 'push https://[redacted]@example.invalid/x _q_' "URL credentials and quotes"
+printf '1\tExplore\tstale\n' > "$W/st/claude-agent-tracker.s-1.desc"; start d-10 Explore; is '.name|tostring' null "a stale description was used"
+pre Agent "$(call 'left over' Explore)"; run "$W/clone" SessionEnd; [ ! -e "$W/st/claude-agent-tracker.s-1.desc" ]; ok $? "SessionEnd keeps the queue"
 # external agents
 : > "$W/log"; (cd "$W/clone" && AI_USAGE_SYNC=1 bash "$P" external hermes dispatch-12-9 started); ok $? "external exit code"
 is "$row" "2 external dispatch-12-9 hermes my-repo h1 started number null" "external body"
@@ -77,6 +96,11 @@ internal agents posted~[ -n "$aid" ] && [ -n "$atype" ] || return 0~true
 stop not ended~status=completed; ended=true~status=completed
 session end not flagged~status=ended; ended=true~status=ended
 exit code follows the send~if [ "${AI_USAGE_SYNC:-0}" = "1" ]; then track "$@" >/dev/null 2>&1~if [ "${AI_USAGE_SYNC:-0}" = "1" ]; then track "$@" >/dev/null 2>&1; exit 1
+description not attached~started=$now; name="$DESC"~started=$now
+prompt sent as description~.description]~.prompt]
+other tools' descriptions~[ "$tool" != Agent ] || describe~describe
+not capped~=@&[]-' '_' | cut -c1-80~=@&[]-' '_' | cat
+not redacted~printf '%s' "$1" | LC_ALL=C sed -E \~printf '%s' "$1" | LC_ALL=C sed -E -e 'b' \
 E3
 fi
 [ $fail = 0 ] && echo "agent-tracker: ok"
