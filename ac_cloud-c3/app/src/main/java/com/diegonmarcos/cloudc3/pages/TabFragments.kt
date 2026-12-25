@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -21,7 +18,6 @@ import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.C3MeshFragment
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.ops.dagu.DaguFragment
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -47,62 +43,34 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  * never typed here), refreshed live from c3-infra-api where it can say more. The projects table is Projects > Docs > Table.
  */
 class InfraFragment : PagedFragment() {
-    private val parents = Declarations.hierarchy.parentsOf("infra")
-    private var parentSel by mutableStateOf(parents.firstOrNull()?.id.orEmpty())
-    /** The Diagrams page a deep link or a restore asked for ("" = its first). */
-    private var diagramPage = ""
-    private val current get() = parents.firstOrNull { it.id == parentSel }
+    private val parents = C3ParentRows("infra")
 
     override fun pages(): List<NavPage> = Declarations.infraPages
-    override fun sectionKey(): Any = parentSel
-    override fun section() = Declarations.nav.section("infra")?.let { s ->
-        val groups = s.groups.filter { it.id in current?.groups.orEmpty() }
-        s.copy(groups = groups, pages = groups.flatMap { it.pages })
-    }
-    override fun ownBody(): Boolean = !current?.hosts.isNullOrBlank()
-
-    override fun onSelected(id: String?) {
-        val group = Declarations.nav.section("infra")?.groups?.firstOrNull { g -> g.pages.any { it.id == id } } ?: return
-        parents.firstOrNull { group.id in it.groups }?.let { parentSel = it.id }
-    }
+    override fun sectionKey(): Any = parents.selected
+    override fun section() = parents.section()
+    override fun ownBody(): Boolean = parents.hosts.isNotBlank()
+    override fun onSelected(id: String?) = parents.follow(id)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val want = savedInstanceState?.getString(STATE_PARENT) ?: arguments?.getString(ARG_PAGE) ?: return
-        val diagrams = parents.firstOrNull { p -> p.hosts.isNotBlank() && Declarations.nav.section(p.hosts)?.allPages()?.any { it.id == want } == true }
-        val parent = parents.firstOrNull { it.id == want } ?: diagrams ?: return
-        if (diagrams != null) diagramPage = want
-        // a parent picked by itself (drawer, title dropdown) shows the first page of its own first row, never another parent's
-        if (selectedTop == null) openPage((Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == parent.groups.firstOrNull() }?.pages?.firstOrNull() ?: pages().firstOrNull())?.id.orEmpty())
-        parentSel = parent.id
+        parents.restore(want, hasSelection = selectedTop != null) { openPage(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (ownBody()) outState.putString(STATE_PARENT, diagramPage.ifBlank { parentSel })
+        if (ownBody()) outState.putString(STATE_PARENT, parents.saved)
     }
 
     /** The parents, drawn by the shared second row; a row parent opens its first page, Diagrams draws the hosted section. */
     @Composable
-    override fun AboveStrip() {
-        NavBarTopSecondRow(
-            pages = parents.map { NavPage(it.id, it.label, it.icon) },
-            selectedId = parentSel,
-            onSelect = { pick ->
-                parents.firstOrNull { it.id == pick.id }?.let { p ->
-                    Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == p.groups.firstOrNull() }?.pages?.firstOrNull()?.let { openPage(it.id) }
-                    parentSel = p.id
-                }
-            },
-            underTopChrome = false,
-        )
-    }
+    override fun AboveStrip() = parents.Strip { openPage(it) }
 
     @Composable
     override fun OwnBody(modifier: Modifier) {
-        val hosted = current?.hosts.orEmpty()
+        val hosted = parents.hosts
         C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "hosted|$hosted", modifier = modifier) {
-            TopologyFragment().apply { arguments = PagedFragment.args(hosted, diagramPage.ifBlank { null }) }
+            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }) }
         }
     }
 

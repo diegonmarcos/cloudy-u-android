@@ -20,7 +20,10 @@ val navResources = layout.buildDirectory.dir("generated/c3-res")
 val navJson = layout.buildDirectory.file("generated/c3-nav/c3-nav.json")
 val genNav by tasks.registering {
     val source = rootProject.file("../build.json")
+    // #2358 the app's own palette (values/colors.xml), so the page and the APK draw the chrome in the same colours
+    val colors = rootProject.file("../app/src/main/res/values/colors.xml")
     inputs.file(source)
+    inputs.file(colors)
     outputs.file(navJson)
     doLast {
         val ui = (JsonSlurper().parse(source) as Map<*, *>)["ui"] as Map<*, *>
@@ -29,6 +32,7 @@ val genNav by tasks.registering {
             "bottom_nav" to ui["bottom_nav"],
             "default_section" to ui["default_section"],
             "c3_ops" to ui["c3_ops"],
+            "colors" to Regex("""<color name="(c3_\w+)">#([0-9A-Fa-f]{8})</color>""").findAll(colors.readText()).associate { it.groupValues[1] to it.groupValues[2] },
         )
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }
@@ -58,6 +62,7 @@ val genDocs by tasks.registering {
             "UI_EXTERNAL_APPS" to JsonOutput.toJson(ui["external_apps"] ?: emptyList<Any>()),
             "UI_ALIASES" to JsonOutput.toJson(ui["aliases"] ?: emptyMap<String, Any>()),
             "UI_HOME" to JsonOutput.toJson(ui["home"] ?: emptyMap<String, Any>()),
+            "UI_TOP_BAR" to JsonOutput.toJson(ui["top_bar"] ?: emptyMap<String, Any>()),
             "UI_APPS_PAGE" to JsonOutput.toJson(ui["apps_page"] ?: emptyMap<String, Any>()),
             "UI_TOPOLOGY" to JsonOutput.toJson(ui["topology"] ?: emptyMap<String, Any>()),
             "UI_PRIVATE_SOURCES" to JsonOutput.toJson(ui["private_sources"] ?: emptyMap<String, Any>()),

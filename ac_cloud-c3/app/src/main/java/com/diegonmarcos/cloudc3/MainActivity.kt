@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.superapp.themebg.themeBackground
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
@@ -124,6 +125,7 @@ class MainActivity : AppCompatActivity(),
                 onOpen = { openPlace(it) },
                 onAccount = rememberAccountLauncher(),
                 onConfigs = { openPlace(C3Nav.Target(TopBarSettings.CONFIGS)) },
+                appName = stringResource(R.string.app_name),
                 aiPanel = { AiFleetChatPanel(BuildConfig.AI_GATEWAY_URL) },
             ) {
                 // The page. Every tab replaces this one container, the way the SuperApp's shell

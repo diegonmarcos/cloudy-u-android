@@ -14,6 +14,7 @@ fun platformDataSource(): C3DataSource = object : C3DataSource {
         C3Doc.UI_EXTERNAL_APPS -> Declarations.decode(BuildConfig.UI_EXTERNAL_APPS_B64)
         C3Doc.UI_ALIASES -> Declarations.decode(BuildConfig.UI_ALIASES_B64)
         C3Doc.UI_HOME -> Declarations.decode(BuildConfig.UI_HOME_B64)
+        C3Doc.UI_TOP_BAR -> Declarations.decode(BuildConfig.UI_TOP_BAR_B64)
         C3Doc.ROUTES -> Declarations.decodeChunks(BuildConfig.ROUTES_B64)
         C3Doc.DECLARATIONS -> Declarations.decodeChunks(BuildConfig.DECLARATIONS_B64)
         C3Doc.UI_APPS_PAGE -> Declarations.decode(BuildConfig.UI_APPS_PAGE_B64)
