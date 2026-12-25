@@ -196,8 +196,9 @@ class AppProfileViewTest {
         assertEquals(setOf("schemaVersion", "_doc", "owner", "apps"), root.keys().asSequence().toSet())
         val apps = root.getJSONObject("apps")
         for (pkg in apps.keys()) {
-            assertEquals(setOf("app", "data_sources"), apps.getJSONObject(pkg).keys().asSequence().toSet())
             val raw = apps.getJSONObject(pkg).getJSONArray("data_sources")
+            // #2264 an app that declares no repository says why, and only that app does
+            assertEquals(pkg, setOf("app", "data_sources") + if (raw.length() == 0) setOf("none_reason") else emptySet(), apps.getJSONObject(pkg).keys().asSequence().toSet())
             for (i in 0 until raw.length()) {
                 val o = raw.getJSONObject(i)
                 assertEquals(setOf("repo", "role", "data", "transport", "visibility"), o.keys().asSequence().toSet())
