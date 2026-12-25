@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T06:51:55Z"
+   "last_deploy": "2026-12-25T07:50:33Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T06:51:55Z"
+   "last_deploy": "2026-12-25T07:50:33Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T06:51:55Z"
+   "last_deploy": "2026-12-25T07:50:33Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T06:51:55Z"
+   "last_deploy": "2026-12-25T07:50:33Z"
   },
   {
    "name": "ponytail",
@@ -4377,8 +4377,8 @@
    "agent_key": "goose",
    "description": "my-ai API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by OpenRouter (no Claude subscription, no metered Anthropic key), with a vendored Headroom (Apache-2.0) compression hop and a savings dashboard. Sibling of claude-superset-api; the agent face for this stack is goose (my-ai wraps goose, claude-superset keeps claude-cli). Internal WG-only sidecar, never public.",
    "tracker": {
-    "covered": false,
-    "evidence": "no agent-tracker in its sources"
+    "covered": true,
+    "evidence": "dispatched runs only, through _dispatch/run.sh; its own sessions are not published"
    }
   },
   {
@@ -4428,8 +4428,8 @@
    "agent_key": "hermes",
    "description": "Nous Research Hermes Agent (autonomous, persistent-memory AI agent) on oci-apps. Messaging gateway (Telegram live, Mattermost scaffolded) backed by claude-superset-api (subscription CLI, no metered key). WG-internal, never public.",
    "tracker": {
-    "covered": false,
-    "evidence": "no agent-tracker in its sources"
+    "covered": true,
+    "evidence": "dispatched runs only, through _dispatch/run.sh; its own sessions are not published"
    }
   },
   {
@@ -4455,6 +4455,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-25T07:48:58Z"
+  "checked_at": "2026-12-25T08:08:09Z"
  }
 }
