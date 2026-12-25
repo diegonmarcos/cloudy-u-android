@@ -47,6 +47,8 @@ def ordered(body, *parts):
     return all(i >= 0 for i in at) and at == sorted(at)
 
 def auto(s): return code(s["auto"])
+# #2432 the download phase is download() plus its per-app body fetchOne()
+def phase(s): return fun(auto(s), "download") + fun(auto(s), "fetchOne")
 
 CHECKS = [
     ("the chain runs refresh → download → install → clear, in that order",
@@ -56,21 +58,23 @@ CHECKS = [
     ("a persisted mid-chain phase is RESUMED, never refreshed again",
      lambda s: ordered(fun(auto(s), "run"), "prev != null && prev.phase in PHASES ->", "else -> State(REFRESH")),
     ("Download all installs nothing — every fetch precedes every install",
-     lambda s: "StoreStages.download(ctx, app)" in fun(auto(s), "download")
-               and "StoreStages.install(" not in fun(auto(s), "download")
+     lambda s: "StoreStages.download(ctx, app)" in phase(s)
+               and "StoreStages.install(" not in phase(s)
                and "StoreStages.install(ctx, app, remoteOf(item))" in fun(auto(s), "install")),
     ("a download that will not fit is never started (storage check first)",
-     lambda s: ordered(fun(auto(s), "download"), "StoreStages.room(ctx)", "if (want > room) {", "StoreStages.download(ctx, app)")),
+     lambda s: ordered(phase(s), "StoreStages.room(ctx)", "if (want > room) {", "StoreStages.download(ctx, app)")),
     # #1551 the cancel stop names its cause (the user's Cancel, or Android stopping the job) through stopWhy().
     ("one package failing never stops the rest (the only early return is a cancel)",
-     lambda s: fun(auto(s), "download").count("return") >= 1
-               and fun(auto(s), "download").count("return") == fun(auto(s), "download").count("return stop(ctx, s, stopWhy(")),
+     # #2432 fetchOne() answers false only right after that stop; every other exit of it is true (go on)
+     lambda s: fun(auto(s), "fetchOne").count("return false") >= 1
+               and fun(auto(s), "fetchOne").count("return false")
+                   == len(re.findall(r"stop\(ctx, s, stopWhy\([^\n]*\)\); return false", fun(auto(s), "fetchOne")))),
     ("libs before apps, the host last",
      lambda s: "s.queue.sortBy { rank(it.kind) }" in fun(auto(s), "refresh")
                and re.search(r'"lib" -> 0;\s*HOST -> 2;\s*else -> 1', fun(auto(s), "rank"))),
     ("every transition is persisted with commit(), before the work it names",
      lambda s: ".commit()" in fun(auto(s), "save") and ".apply()" not in fun(auto(s), "save")
-               and ordered(fun(auto(s), "download"), "save(ctx, s)\n            checkpoint(DOWNLOAD", "StoreStages.download(")
+               and ordered(fun(auto(s), "fetchOne"), "save(ctx, s)\n        checkpoint(DOWNLOAD", "StoreStages.download(")
                and ordered(fun(auto(s), "install"), "save(ctx, s)\n            checkpoint(INSTALL", "StoreStages.install(")),
     ("the host's hand-off is persisted BEFORE it (installing this app kills the process)",
      lambda s: ordered(fun(auto(s), "clear"), "s.phase = DONE", "save(ctx, s)", "selfUpdate(ctx)")),
@@ -130,8 +134,8 @@ MUTANTS = [
      "val st = try { StoreStages.download(ctx, app) }", "val st = try { StoreStages.install(ctx, app, r) }"),
     ("the storage check is dropped", "auto", "if (want > room) {", "if (false) {"),
     ("a full disk stops the whole chain", "auto",
-     "s.lastError = \"${item.id}: ${item.error}\"\n                save(ctx, s); continue",
-     "s.lastError = \"${item.id}: ${item.error}\"\n                save(ctx, s); return"),
+     "s.lastError = \"${item.id}: ${item.error}\"\n            save(ctx, s); return true",
+     "s.lastError = \"${item.id}: ${item.error}\"\n            save(ctx, s); return false"),
     ("apps install in manifest order (no lib-first)", "auto", "s.queue.sortBy { rank(it.kind) }", ""),
     ("state written with apply() (lost if the process dies next)", "auto",
      "putString(KEY, toJson(s).toString()).commit()", "putString(KEY, toJson(s).toString()).apply()"),

@@ -146,10 +146,13 @@ installers = sorted(f for f, t in store_files.items() if re.search(r"\bFleet\.co
 if installers == ["ExternalInstall.kt", "FleetInstall.kt"]:
     ok("the installer is entered from FleetInstall.kt (fleet) and ExternalInstall.kt (#571 ladder) alone")
 else: bad("Fleet.commit is called from %s - the store has more than one install path" % installers)
-# #571 moved Phone Apps' call into installOne(app, r) -> FleetInstall.run(app, fleetApp):
-# the argument names changed, the one path did not. Match the call, not its locals.
-if re.search(r"\bFleetInstall\.run\(", phone): ok("StorePhoneFragment updates through FleetInstall.run")
-else: bad("StorePhoneFragment does not update through FleetInstall.run")
+# #2432 Phone Apps' installOne goes through the queues (StoreQueueControl.get -> StoreStages, the Cloud tab's own
+# path), never beside them.
+control = store_files.get("StoreQueueControl.kt", "")
+if re.search(r"\bStoreQueueControl\.get\(app, fleetApp\)", phone) and "StoreStages.auto(ctx, app)" in control \
+        and not re.search(r"\bFleetInstall\.run\(", phone):
+    ok("StorePhoneFragment updates through the queues, on StoreStages")
+else: bad("StorePhoneFragment does not update through the queues")
 # #774 the Cloud tab drives Download / Install / Clear as separate stages, so it
 # calls StoreStages — whose Install stage is FleetInstall.install, the same half
 # FleetInstall.run is made of. Still one path into the installer, just one stage at a time.

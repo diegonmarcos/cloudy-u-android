@@ -56,12 +56,12 @@ CHECKS = [
                and "s.count(INSTALLED) > landedBefore" in fun(code(s["auto"]), "run")
                and "deferred.forEach { fail(it, DOWNLOAD" in fun(code(s["auto"]), "run")),
     ("a no-room says the real numbers (progress line and /api/store/auto)",
-     lambda s: "ApkCache.roomText(ctx)" in fun(code(s["auto"]), "download")
+     lambda s: "ApkCache.roomText(ctx)" in fun(code(s["auto"]), "fetchOne")
                and '.put("room",' in fun(code(s["auto"]), "json")),
     ("Cancel keeps the partial and the package queued for the resume",
      # #1551 the stop reason now goes through stopWhy() (user cancel vs Android stopping the job); the invariant is unchanged:
      # a cancel mid-download sets the item back to QUEUED and stops for the next pass to resume from its .part.
-     lambda s: "item.status = QUEUED\n                return stop(ctx, s, stopWhy(" in code(s["auto"])
+     lambda s: "item.status = QUEUED\n            stop(ctx, s, stopWhy(" in code(s["auto"])
                and "cancelled by the user" in fun(code(s["auto"]), "stopWhy")
                and "UpdateProgress.beginDownload()" in fun(code(s["auto"]), "run")),
     ("no progress popup: the SuperApp never attaches the update overlay",
@@ -95,7 +95,7 @@ MUTANTS = [
      "var room: (Context) -> Long = { c -> com.diegonmarcos.superapp.updater.BuildConfig.APK_CACHE_MAX_BYTES - ApkCache.totalBytes(c) }"),
     ("no rounds: what does not fit just fails", "auto", "                    s.phase = DOWNLOAD\n", ""),
     ("the room numbers leave the API", "auto", '.put("room",', '.put("roomless",'),
-    ("Cancel marks the package failed", "auto", "item.status = QUEUED\n                return stop(", "item.status = FAILED\n                return stop("),
+    ("Cancel marks the package failed", "auto", "item.status = QUEUED\n            stop(", "item.status = FAILED\n            stop("),
     ("the overlay comes back", "shell", "supportFragmentManager.findFragmentByTag(UPDATE_OVERLAY_TAG)?.let {",
      "supportFragmentManager.beginTransaction().add(R.id.overlay_container, com.diegonmarcos.superapp.updater.UpdateOverlayFragment.newInstance(), UPDATE_OVERLAY_TAG).commitAllowingStateLoss()\n            supportFragmentManager.findFragmentByTag(UPDATE_OVERLAY_TAG)?.let {"),
     ("the batch report is a dialog again", "page", "            StoreStages.downloadAll(ctx, targets)\n", "            StoreStages.downloadAll(ctx, targets)\n            main.post { AlertDialog.Builder(requireActivity()).show() }\n"),

@@ -53,7 +53,8 @@ object StoreProgressCard {
         val open = rows.filter { !it.finished }
         val dl = rows.filter { it.phase == JobBoard.Phase.DOWNLOADING }
         val q = rows.filter { it.phase == JobBoard.Phase.QUEUED && it.waitingFor != "install" }
-        val inst = rows.filter { it.phase == JobBoard.Phase.VERIFYING || it.phase == JobBoard.Phase.INSTALLING }
+        // #2432 downloads run beside an install: a download being verified is not an app being installed
+        val inst = rows.filter { it.phase == JobBoard.Phase.INSTALLING || it.phase == JobBoard.Phase.VERIFYING && (it.fetched || it.installed) }
         val installed = rows.count { it.phase == JobBoard.Phase.DONE && it.installed }
         val downloaded = rows.sumOf { r ->
             when (r.phase) {

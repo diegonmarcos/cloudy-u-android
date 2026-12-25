@@ -379,7 +379,7 @@ object StoreStages {
      *  3. once [ApkCache.landed] proves the install, Clear.
      * Blocking — call off the main thread.
      */
-    fun install(ctx: Context, app: Fleet.App, remote: Fleet.State? = null, proceed: () -> Boolean = { true }): Stage {
+    fun install(ctx: Context, app: Fleet.App, remote: Fleet.State? = null): Stage {
         // SharedUidMigration: the old build refuses this one in place; no path retries it.
         if (SharedUidMigration.blocks(ctx, app)) return stage(ctx, app, remote)
         // #1517 A package already being downloaded or installed is owned by that job; asking again joins it.
@@ -395,7 +395,7 @@ object StoreStages {
             val e = cached
                 ?: fetch(ctx, app)?.let { ApkCache.entry(it.file) }?.takeIf { !ApkCache.landed(ctx, it, app.pkg) }
                 ?: return@named stage(ctx, app).also { if (StoreQueueControl.downloadHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg) }
-            installCached(ctx, app, e, proceed)
+            installCached(ctx, app, e)
             if (!e.file.exists()) return@named stage(ctx, app)   // the receiver already reaped it
             if (!ApkCache.landed(ctx, ApkCache.entry(e.file), app.pkg)) return@named stage(ctx, app)
             // #1121 the terminals unpack their bundled files after an update: start that explicitly.
@@ -461,13 +461,13 @@ object StoreStages {
     }
 
     /** Stage 2 alone, [e] from the cache only; the outcome lands in the note. */
-    private fun installCached(ctx: Context, app: Fleet.App, e: ApkCache.Entry, proceed: () -> Boolean) {
+    private fun installCached(ctx: Context, app: Fleet.App, e: ApkCache.Entry) {
         // #2337 a paused install queue (or entry) starts no new install; the running one finishes
         if (StoreQueueControl.installHeld(ctx, app.pkg)) { StoreJobs.board.paused(app.pkg, INSTALL); return }
         if (busy.putIfAbsent(app.pkg, INSTALL) != null) return
         try {
             // ONE install at a time (PackageInstaller / pm must not overlap); the rest show "queued".
-            StoreJobs.runner.install(app.pkg) { if (proceed()) installCachedGated(ctx, app, e) }
+            StoreJobs.runner.install(app.pkg) { installCachedGated(ctx, app, e) }
         } catch (t: Throwable) {
             ApkCache.note(ctx, app.pkg, ApkCache.STAGE_INSTALL, t.message ?: t.javaClass.simpleName)
         } finally {
@@ -475,8 +475,13 @@ object StoreStages {
         }
     }
 
+    /** Set on Update all's per-app threads: a Cancel reaches the ones waiting for the install slot. */
+    private val inUpdateAll = ThreadLocal<Boolean>()
+
     private fun installCachedGated(ctx: Context, app: Fleet.App, e: ApkCache.Entry) {
         // #2337 paused or stopped while it waited for the slot
+        // #2432 Update all cancelled while this one waited: its thread was already past the loop's own check
+        if (inUpdateAll.get() == true && UpdateProgress.cancelRequested) return
         if (StoreQueueControl.installHeld(ctx, app.pkg)) return StoreJobs.board.paused(app.pkg, INSTALL)
         run {
             UpdateProgress.stage(UpdateProgress.STAGE_VERIFYING)
@@ -699,7 +704,8 @@ object StoreStages {
             if (UpdateProgress.cancelRequested) return@inParallel Outcome(app, SKIPPED, "cancelled")
             StoreJobs.board.begin(app.pkg, app.label)
             val before = installedCode(ctx, app)
-            val s = install(ctx, app, remote) { !UpdateProgress.cancelRequested }
+            inUpdateAll.set(true)
+            val s = install(ctx, app, remote)
             val after = installedCode(ctx, app)
             when {
                 after != null && after != before -> Outcome(app, INSTALLED, s.text)
