@@ -2063,6 +2063,7 @@
      "name": "MainActivity",
      "actions": [],
      "uris": [
+      "cloud-browser://cloudy",
       "magnet://"
      ],
      "callers": [
@@ -3152,6 +3153,16 @@
     "perms"
    ],
    "endpoints": [
+    {
+     "id": "op:terminal/engine",
+     "kind": "op",
+     "name": "terminal/engine",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-myterminal/hub/src/main/java/com/diegonmarcos/ide/App.kt",
+     "callers": []
+    },
     {
      "id": "op:terminal/wakelock",
      "kind": "op",

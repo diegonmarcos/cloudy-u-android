@@ -38,11 +38,14 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 
-/** #2372 one favourite of the icon bar under the URL bar; [icon] = where its favicon is, blank = the site's /favicon.ico. */
+/** #2372 one favourite of the icon bar under the URL bar; [icon] = where its favicon is, blank = the site's own, [FavBarRules.ICON_FROM_PAGE] = never fetched. */
 data class FavBarItem(val title: String, val url: String, val icon: String = "")
 
 /** #2372 the bar's list: declared by the app (build.json::ui.browser.favourites_bar), then the user's own once edited. Pure. */
 object FavBarRules {
+    /** The declared `icon` of a favourite the app must not request by itself: its favicon is the one a visit to the page leaves in the cache. */
+    const val ICON_FROM_PAGE = "page"
+
     private fun web(url: String) = url.startsWith("https://") || url.startsWith("http://")
 
     fun parse(a: JSONArray?): List<FavBarItem> = (0 until (a?.length() ?: 0)).mapNotNull { i ->
@@ -67,6 +70,7 @@ object FavBarRules {
 
     /** Where [item]'s real favicon can be: the declared address first, then the site's own. */
     fun iconCandidates(item: FavBarItem): List<String> {
+        if (item.icon == ICON_FROM_PAGE) return emptyList()
         val origin = runCatching { URI(item.url).let { "${it.scheme}://${it.rawAuthority}" } }.getOrNull()
         return listOfNotNull(item.icon.ifEmpty { null }, origin?.let { "$it/apple-touch-icon.png" }, origin?.let { "$it/favicon.ico" })
             .filter { it.startsWith("https://") }.distinct()

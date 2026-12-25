@@ -210,9 +210,9 @@
     "browser": {
       "_doc_default_tab_url": "#2372 what a new tab, and the first tab of a fresh install, opens (the user's `homepage` setting, when set, comes first). libs:browser BrowserConfig.defaultTabUrl.",
       "default_tab_url": "https://search.diegonmarcos.com",
-      "_doc_favourites_bar": "#2372 the icon bar directly below the URL bar, as shipped: round favicon chips. `icon` = where the favicon is when the site's own /apple-touch-icon.png or /favicon.ico is not it. The favicon is fetched once and cached; the user's Remove / Move / Add are kept on the phone and then replace this list.",
+      "_doc_favourites_bar": "#2372 the icon bar directly below the URL bar, as shipped: round favicon chips. `icon` = where the favicon is when the site's own /apple-touch-icon.png or /favicon.ico is not it; `page` = the app makes no request of its own, the favicon is the one a visit caches (the fleet's own route, classified `link` in libs:fleet-endpoints fleet-url-baseline.txt). The favicon is fetched once and cached; the user's Remove / Move / Add are kept on the phone and then replace this list.",
       "favourites_bar": [
-        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com"},
+        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com", "icon": "page"},
         {"title": "DuckDuckGo", "url": "https://duckduckgo.com", "icon": "https://duckduckgo.com/favicon.ico"},
         {"title": "Qwant", "url": "https://www.qwant.com"},
         {"title": "Google", "url": "https://www.google.com", "icon": "https://www.google.com/favicon.ico"}

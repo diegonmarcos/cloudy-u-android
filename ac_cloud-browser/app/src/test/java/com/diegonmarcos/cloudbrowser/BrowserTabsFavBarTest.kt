@@ -121,6 +121,11 @@ class BrowserTabsFavBarTest {
     }
 
     @Test
+    fun `the fleet's own favourite is never requested by the app`() {
+        assertEquals(emptyList<String>(), FavBarRules.iconCandidates(cfg.favouritesBar.first()))
+    }
+
+    @Test
     fun `pin, close and move persist, pinned tabs stay first`() {
         val app = RuntimeEnvironment.getApplication()
         val prefs = BrowserTabPrefs(app)

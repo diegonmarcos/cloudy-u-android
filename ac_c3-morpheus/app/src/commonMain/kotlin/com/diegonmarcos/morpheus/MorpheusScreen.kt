@@ -147,8 +147,8 @@ internal fun MorpheusScreen(start: String?) {
                             text,
                             color = p.textPrimary,
                             fontSize = 15.sp,
-                            // one declared line pitch for both engines (the phone's own for this size): without it the browser's lines drift
-                            lineHeight = 18.sp,
+                            // one declared line pitch for both engines, a whole 47 px at the parity density (the phone's own for this size)
+                            lineHeight = 17.9.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
                         )
                     }

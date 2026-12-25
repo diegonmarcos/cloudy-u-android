@@ -1074,6 +1074,7 @@ class BrowserHostFragment : Fragment() {
             val small = Bitmap.createScaledBitmap(icon, 48, 48, true)
             f.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 90, it) }
             prefs.setIcon(tabKey, f.absolutePath)
+            favIconTick++   // #2372 the favourites bar draws this cache too
             refreshStrip()
         }
     }
