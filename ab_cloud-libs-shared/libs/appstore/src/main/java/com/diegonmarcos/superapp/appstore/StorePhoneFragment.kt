@@ -441,10 +441,14 @@ class StorePhoneFragment : KitComposeFragment() {
         val open = openRows[r.pkg] == true
         val head = headOf(ctx, r)
         // The collapsed quick verb is the row's own Install / Update, when it can run.
+        // #2432 Install is the queues' word: Get until the APK is downloaded, then the Install-queue entry's verb and state.
+        val offer = queueOffer(r.pkg)
         val quickAction = r.actions.firstOrNull { (it.kind == PhoneAppActions.Kind.INSTALL || it.kind == PhoneAppActions.Kind.UPDATE) && it.disabledReason == null }
+            ?.takeIf { offer.act != StoreQueue.Act.NONE }
         StoreRow.Item(r.label, open, { openRows[r.pkg] = !open }, tag = "store-phone-row:${r.pkg}",
-            dot = head.dot, dotColor = head.color, meta = head.meta, metaColor = head.color,
-            quick = quickAction?.let { a -> StoreQuick(if (a.kind == PhoneAppActions.Kind.UPDATE) "⬆" else "⬇",
+            dot = head.dot, dotColor = head.color,
+            meta = if (offer.state.isEmpty()) head.meta else offer.state + "  ·  " + head.meta, metaColor = head.color,
+            quick = quickAction?.let { a -> StoreQuick(if (offer.act != StoreQueue.Act.GET) offer.button else if (a.kind == PhoneAppActions.Kind.UPDATE) "⬆" else "⬇",
                 if (a.kind == PhoneAppActions.Kind.UPDATE) 0xFFED8936.toInt() else 0xFF2B6CB0.toInt()) { act(ctx, r, a) } },
             headTag = "store-phone-head:${r.pkg}", metaTag = STATE_TAG_PREFIX + r.pkg) {
             // The full state line: version / update / not installed / needs Play, tagged with the package so a
@@ -482,8 +486,10 @@ class StorePhoneFragment : KitComposeFragment() {
             }
             val verbs = ArrayList<StoreVerb>()
             r.actions.forEach { a ->
-                verbs += StoreVerb(a.label, null, { act(ctx, r, a) }, "store-phone:verb:${a.kind.name}:${r.pkg}",
-                    alpha = if (a.disabledReason == null) null else 0.4f,
+                val install = a.kind == PhoneAppActions.Kind.INSTALL
+                val queued = install && offer.act == StoreQueue.Act.NONE
+                verbs += StoreVerb(if (install) offer.button else a.label, null, { if (!queued) act(ctx, r, a) }, "store-phone:verb:${a.kind.name}:${r.pkg}",
+                    alpha = if (a.disabledReason == null && !queued) null else 0.4f,
                     description = a.disabledReason?.let { "${a.label}: $it" } ?: a.label)
             }
             // Detected at runtime: an UNKNOWN app this store installed that did not
@@ -849,14 +855,14 @@ class StorePhoneFragment : KitComposeFragment() {
         }
     }
 
-    /** The ONE path per kind. Blocking. */
+    /** The ONE path per kind. Blocking. #2432 through the queues. */
     private fun installOne(app: Context, r: AppRow): String? {
-        val resolver = cfg ?: PhoneAppActions.resolverOrEmpty(PhoneAppActions.sourcesOrNull(app))
         // Not `fleetApp?.let { } ?: external`: a fleet install that SUCCEEDS
         // returns null, and that elvis would have gone on to run the external path.
         val fleetApp = r.fleetApp
-        return if (fleetApp != null) FleetInstall.run(app, fleetApp)
-               else ExternalInstall.run(app, resolver, r.external ?: SourceResolver.resolve(resolver, r.pkg))
+        if (fleetApp != null) return StoreQueueControl.get(app, fleetApp)
+        val resolver = cfg ?: PhoneAppActions.resolverOrEmpty(PhoneAppActions.sourcesOrNull(app))
+        return StoreQueueControl.get(app, BatchInstall.Target(r.pkg, r.label, null, r.external), resolver)
     }
 
     private fun act(ctx: Context, r: AppRow, a: PhoneAppActions.Action) {

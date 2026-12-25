@@ -249,8 +249,9 @@ fun StoreQueuePage(onDetails: (String) -> Unit, modifier: Modifier = Modifier) {
     val saved by StoreAuto.saves.collectAsState()
     val changed by StoreQueueControl.changes.collectAsState()
     val control = remember(changed) { StoreQueueControl.load(app) }
-    val model = remember(jobs, boardTick, saved, control) {
-        StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control)
+    val staged by StoreQueueControl.staged.collectAsState()
+    val model = remember(jobs, boardTick, saved, control, staged) {
+        StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control, staged)
     }
     val items = remember(jobs, boardTick, saved, control) {
         StoreQueue.applyControl(StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
@@ -282,6 +283,15 @@ fun StoreQueuePage(onDetails: (String) -> Unit, modifier: Modifier = Modifier) {
     }
     StoreQueueContent(StoreActivity.overall(items), model, control, actions, modifier, openFailed,
         installFields = { StoreQueueControl.installFields(app, it) }, history = history, openHistory = openHistory)
+}
+
+/** #2432 The queues' offer for [pkg] (Get / Install / Resume / Retry …), following every queue change. */
+@Composable
+internal fun queueOffer(pkg: String): StoreQueue.Offer {
+    val app = LocalContext.current.applicationContext
+    LaunchedEffect(Unit) { StoreQueueControl.watch(app); StoreQueueControl.noteHistory(app) }
+    val m by StoreQueueControl.live.collectAsState()
+    return StoreQueue.offer(m, pkg)
 }
 
 /** The page without its sources, so a test renders exactly what a model holds. */

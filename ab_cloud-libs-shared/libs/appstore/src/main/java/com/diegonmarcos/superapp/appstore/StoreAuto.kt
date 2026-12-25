@@ -48,10 +48,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Store refresh. Gating (identity, the toggle, Wi-Fi only) stays with the
  * workers, which own it; [run] itself only does the work.
  *
- * ponytail: downloads run one at a time — "bounded concurrency" of 1. The
- * progress model ([UpdateProgress.state] / [UpdateProgress.job]) is one global
- * that Fleet.download publishes into, so parallel fetches would scramble the
- * very bar #785 made readable. Raise it when progress becomes per-job.
+ * #2432 With [overlap] on, up to [BuildConfig.DL_MAX_CONCURRENT] downloads run at once beside the one install thread (progress is
+ * per job since [StoreJobs]; the process-wide bar names the last one started).
  */
 object StoreAuto {
 
@@ -417,55 +415,85 @@ object StoreAuto {
         val t = now()
         val go = s.queue.filter { it.kind != HOST && (it.status == QUEUED || it.status == DOWNLOADING || (it.status == RETRY && t >= it.nextAt)) }
             .sortedBy { StoreQueueControl.load(ctx).rank(byId[it.id]?.pkg ?: it.id) }
-        for ((n, item) in go.withIndex()) {
-            if (UpdateProgress.cancelRequested) return stop(ctx, s, stopWhy("the rest resume"))
+        fun one(n: Int): Boolean = try { fetchOne(ctx, s, byId, go, n) } finally { passed += go[n].id }
+        passed.clear()
+        if (!overlap) {
+            for (n in go.indices) if (!one(n)) return
+        } else if (go.isNotEmpty()) {
             overlapTick(ctx, s, byId)
-            val app = byId[item.id]
-            if (app == null) { fail(item, DOWNLOAD, "no longer in the fleet"); save(ctx, s); continue }
-            val r = remoteOf(item)
-            // #2337 stopped or paused by the user: it stays as it is, and only the user brings it back (a new build ends a stop).
-            val control = StoreQueueControl.load(ctx)
-            if (control.removed.any { it.key == app.pkg && it.build.isNotEmpty() && item.version.isNotEmpty() && it.build != item.version }) StoreQueueControl.ask(ctx, listOf(app.pkg))
-            if (StoreQueueControl.downloadHeld(ctx, app.pkg)) continue   // every user pause is in the queue control
-            // Killed after the bytes landed: the cache already holds it.
-            if (StoreStages.actionableFor(ctx, app, r) != null) { item.status = DOWNLOADED; item.failedAt = null; item.error = null; save(ctx, s); continue }
-            val want = (item.bytes - StoreStages.partialBytes(ctx, app)).coerceAtLeast(0)
-            val room = StoreStages.room(ctx)
-            if (want > room) {
-                // #812 Not a failure yet: it stays queued for the next round,
-                // after what is downloaded has been installed and cleared.
-                item.error = "needs ${mb(want)}, ${mb(room)} usable (${ApkCache.roomText(ctx)}) — " +
-                    "waits for the downloaded ones to install and clear"
-                item.failedAt = DOWNLOAD
-                s.lastError = "${item.id}: ${item.error}"
-                save(ctx, s); continue
+            // #2432 up to the engine's cap at once, started in queue order; the install thread walks beside them
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(go.size.coerceAtMost(BuildConfig.DL_MAX_CONCURRENT))
+            val stopped = AtomicBoolean(false)
+            try {
+                go.indices.map { n -> pool.submit(Runnable { if (!stopped.get() && !one(n)) stopped.set(true) }) }.forEach { it.get() }
+            } catch (e: java.util.concurrent.ExecutionException) {
+                stopped.set(true)
+                throw e.cause ?: e
+            } finally {
+                pool.shutdown()
+                pool.awaitTermination(1, java.util.concurrent.TimeUnit.DAYS)
             }
-            item.status = DOWNLOADING
-            s.current = item.id
-            save(ctx, s)
-            checkpoint(DOWNLOAD, item.id)
-            StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_DOWNLOADING,
-                item.version, n + 1, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }))
-            val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null }
-            if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state?.let { it == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED || it == com.diegonmarcos.superapp.appstore.dl.DlState.CANCELLED } == true) {
-                // #2337 paused or stopped mid-transfer: not a failure
-                item.status = QUEUED; s.current = null; save(ctx, s); continue
-            }
-            if (UpdateProgress.cancelRequested && StoreStages.actionableFor(ctx, app, r) == null) {
-                // #812 Cancel mid-download: not a failure. Its .part stays for
-                // the Range resume, and it stays queued for the next trigger.
-                item.status = QUEUED
-                return stop(ctx, s, stopWhy("${item.id} resumes from its partial"))
-            }
-            if (StoreStages.actionableFor(ctx, app, r) != null) {
-                item.status = DOWNLOADED; item.failedAt = null; item.error = null
-            } else fail(item, st?.failedAt ?: DOWNLOAD, st?.text ?: "download stopped")
-            s.current = null
-            save(ctx, s)
+            if (stopped.get()) return
+            installer?.failure?.get()?.let { throw it }
         }
         UpdateProgress.endBatch()
         s.phase = INSTALL
         save(ctx, s)
+    }
+
+    /** Ids this round's download phase is done with, landed or not: an app behind one of these libs no longer waits for it. */
+    private val passed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** Bytes the running downloads were promised, so two at once cannot both take the last room. */
+    private val reserved = java.util.concurrent.atomic.AtomicLong()
+
+    /** One app's download. false = the phase stopped (the user's Cancel, or Android's stop). */
+    private fun fetchOne(ctx: Context, s: State, byId: Map<String, Fleet.App>, go: List<Item>, n: Int): Boolean {
+        val item = go[n]
+        if (UpdateProgress.cancelRequested) { stop(ctx, s, stopWhy("the rest resume")); return false }
+        val app = byId[item.id]
+        if (app == null) { fail(item, DOWNLOAD, "no longer in the fleet"); save(ctx, s); return true }
+        val r = remoteOf(item)
+        // #2337 stopped or paused by the user: it stays as it is, and only the user brings it back (a new build ends a stop).
+        val control = StoreQueueControl.load(ctx)
+        if (control.removed.any { it.key == app.pkg && it.build.isNotEmpty() && item.version.isNotEmpty() && it.build != item.version }) StoreQueueControl.ask(ctx, listOf(app.pkg))
+        if (StoreQueueControl.downloadHeld(ctx, app.pkg)) return true   // every user pause is in the queue control
+        // Killed after the bytes landed: the cache already holds it.
+        if (StoreStages.actionableFor(ctx, app, r) != null) { item.status = DOWNLOADED; item.failedAt = null; item.error = null; save(ctx, s); return true }
+        val want = (item.bytes - StoreStages.partialBytes(ctx, app)).coerceAtLeast(0)
+        val room = StoreStages.room(ctx) - reserved.get()
+        if (want > room) {
+            // #812 Not a failure yet: it stays queued for the next round,
+            // after what is downloaded has been installed and cleared.
+            item.error = "needs ${mb(want)}, ${mb(room)} usable (${ApkCache.roomText(ctx)}) — " +
+                "waits for the downloaded ones to install and clear"
+            item.failedAt = DOWNLOAD
+            s.lastError = "${item.id}: ${item.error}"
+            save(ctx, s); return true
+        }
+        item.status = DOWNLOADING
+        s.current = item.id
+        save(ctx, s)
+        checkpoint(DOWNLOAD, item.id)
+        StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_DOWNLOADING,
+            item.version, n + 1, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }))
+        reserved.addAndGet(want)
+        val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null } finally { reserved.addAndGet(-want) }
+        if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state?.let { it == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED || it == com.diegonmarcos.superapp.appstore.dl.DlState.CANCELLED } == true) {
+            // #2337 paused or stopped mid-transfer: not a failure
+            item.status = QUEUED; s.current = null; save(ctx, s); return true
+        }
+        if (UpdateProgress.cancelRequested && StoreStages.actionableFor(ctx, app, r) == null) {
+            // #812 Cancel mid-download: not a failure. Its .part stays for
+            // the Range resume, and it stays queued for the next trigger.
+            item.status = QUEUED
+            stop(ctx, s, stopWhy("${item.id} resumes from its partial")); return false
+        }
+        if (StoreStages.actionableFor(ctx, app, r) != null) {
+            item.status = DOWNLOADED; item.failedAt = null; item.error = null
+        } else fail(item, st?.failedAt ?: DOWNLOAD, st?.text ?: "download stopped")
+        s.current = null
+        save(ctx, s)
+        return true
     }
 
     /** [only] = the overlapped phase's one package (its install thread calls this per app); null = the whole pass, as before. */
@@ -562,7 +590,9 @@ object StoreAuto {
                     val moreComing = !closing.get() && s.phase == DOWNLOAD
                     if (UpdateProgress.cancelRequested) break
                     val control = StoreQueueControl.load(ctx)
+                    // libs keep their place ahead: nothing behind a lib still downloading installs before it
                     val item = s.queue.filter { it.kind != HOST && it.id !in tried && (it.status == DOWNLOADED || it.status == INSTALLING) }
+                        .filter { c -> !moreComing || s.queue.takeWhile { it !== c }.none { it.kind == "lib" && it.id !in passed && (it.status == QUEUED || it.status == DOWNLOADING) } }
                         .minByOrNull { control.rank(byId[it.id]?.pkg ?: it.id) }
                     if (item == null) {
                         if (!moreComing) break

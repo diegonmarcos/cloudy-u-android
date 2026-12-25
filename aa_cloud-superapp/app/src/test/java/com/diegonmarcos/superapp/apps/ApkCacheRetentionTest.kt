@@ -35,8 +35,8 @@ import java.util.zip.ZipOutputStream
  *    mutation that deletes it turns this red;
  * 2. a cached APK the device confirms as installed is reaped — a mutation that
  *    keeps it forever turns this red;
- * 3. [BatchInstall] finishes every download before it starts any install — a
- *    mutation that interleaves them turns this red;
+ * 3. #2432 [BatchInstall] never makes a download wait for an install, and never
+ *    runs two installs at once — a mutation back to two phases turns this red;
  * 4. the cache does NOT live under `cacheDir` — a mutation moving it back turns
  *    this red.
  *
@@ -258,25 +258,32 @@ class ApkCacheRetentionTest {
     }
 
     @Test
-    fun `every download finishes before any install starts`() {
+    fun `an install starts while other downloads still run, and installs never overlap`() {
         val calls = java.util.Collections.synchronizedList(ArrayList<String>())
         val targets = listOf("a", "b", "c").map {
             BatchInstall.Target("org.example.$it", it, null, null)
         }
         val apk = VerifiedApk.structural(cache("batch-probe.apk", "org.example.probe", 1L))!!
+        val firstInstall = java.util.concurrent.CountDownLatch(1)
+        val live = java.util.concurrent.atomic.AtomicInteger()
+        val peak = java.util.concurrent.atomic.AtomicInteger()
         val engine = object : BatchInstall.Engine {
             override fun stage(ctx: Context, t: BatchInstall.Target): VerifiedApk {
+                // c only finishes downloading once an install has started
+                if (t.label == "c") calls += "c-waited:" + firstInstall.await(10, java.util.concurrent.TimeUnit.SECONDS)
                 calls += "download:${t.label}"; return apk
             }
             override fun install(ctx: Context, t: BatchInstall.Target, a: VerifiedApk): String? {
-                calls += "install:${t.label}"; return null
+                val n = live.incrementAndGet(); peak.updateAndGet { maxOf(it, n) }
+                firstInstall.countDown()
+                Thread.sleep(50)
+                calls += "install:${t.label}"; live.decrementAndGet(); return null
             }
         }
         val outcomes = BatchInstall.run(ctx, targets, engine)
-        // Downloads run up to 3 at once, so their order among themselves is free; none may trail an install.
-        assertEquals("download-all-then-install-one-by-one, in that order",
-            listOf("download:a", "download:b", "download:c"), calls.take(3).sorted())
-        assertEquals(listOf("install:a", "install:b", "install:c"), calls.drop(3))
+        assertTrue("an install ran while c was still downloading: $calls", "c-waited:true" in calls)
+        assertEquals("one install at a time", 1, peak.get())
+        assertEquals(listOf("install:a", "install:b", "install:c"), calls.filter { it.startsWith("install:") }.sorted())
         assertEquals("every app gets its own outcome", 3, outcomes.size)
         assertTrue("and each one says it was downloaded and installed",
             outcomes.all { it.downloaded && it.installed })
@@ -300,8 +307,8 @@ class ApkCacheRetentionTest {
             }
         }
         val outcomes = BatchInstall.run(ctx, targets, engine)
-        assertEquals(listOf("download:a", "download:bad", "download:c"), calls.take(3).sorted())
-        assertEquals(listOf("install:a", "install:c"), calls.drop(3))
+        assertEquals(listOf("download:a", "download:bad", "download:c"), calls.filter { it.startsWith("download:") }.sorted())
+        assertEquals(listOf("install:a", "install:c"), calls.filter { it.startsWith("install:") }.sorted())
         val bad = outcomes.single { it.target.label == "bad" }
         assertFalse("the dead one is not reported as downloaded", bad.downloaded)
         assertTrue("and its reason survives: ${bad.message}",

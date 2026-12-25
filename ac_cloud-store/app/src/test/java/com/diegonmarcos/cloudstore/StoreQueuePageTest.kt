@@ -16,6 +16,7 @@ import androidx.fragment.app.FragmentActivity
 import com.diegonmarcos.superapp.appstore.StoreActivity
 import com.diegonmarcos.superapp.appstore.StoreActivityPanel
 import com.diegonmarcos.superapp.appstore.StoreAuto
+import com.diegonmarcos.superapp.appstore.BatchInstall
 import com.diegonmarcos.superapp.appstore.StoreHistory
 import com.diegonmarcos.superapp.updater.cache.ApkCache
 import com.diegonmarcos.superapp.appstore.StoreStages
@@ -81,8 +82,9 @@ class StoreQueuePageTest {
     private fun job(id: String, state: DlState) = DlJob(id, id, 7L, "App $id", "fleet-$id-", 0, true, 1L, state = state, bytes = 40, total = 100,
         error = if (state == DlState.FAILED) "HTTP 500" else "")
 
-    private fun show(jobs: List<DlJob>, control: StoreQueue.Control = StoreQueue.Control(intents = setOf("a")), openFailed: Boolean = false) {
-        val model = StoreQueue.build(jobs, emptyList(), emptyList(), control)
+    private fun show(jobs: List<DlJob>, control: StoreQueue.Control = StoreQueue.Control(intents = setOf("a")), openFailed: Boolean = false,
+                     staged: List<StoreQueue.Staged> = emptyList()) {
+        val model = StoreQueue.build(jobs, emptyList(), emptyList(), control, staged)
         val history = StoreHistory.observe(StoreHistory.Book(), model.download + model.install, 1_000, 500).records
         compose.setContent {
             StoreQueueContent(StoreActivity.overall(StoreActivity.items(jobs, emptyList())), model, control, actions,
@@ -94,7 +96,7 @@ class StoreQueuePageTest {
     private fun tag(t: String) = compose.onNodeWithTag("store-queue:$t", useUnmergedTree = false)
 
     @Test fun `three tabs with counts, a queue tab holds active entries only`() {
-        show(three)
+        show(three, staged = listOf(StoreQueue.Staged("s", "App s")))
         compose.onNodeWithText("Download queue (2)").assertIsDisplayed()
         compose.onNodeWithText("History (1)").assertIsDisplayed()
         tag("group:FAILED").assertDoesNotExist()
@@ -248,6 +250,65 @@ class StoreQueuePageTest {
             assertEquals("running: the cached APK reaches the installer", listOf(app.pkg), handed)
         } finally {
             StoreStages.installer = installer; ApkCache.freeBytes = free; ApkCache.clear(ctx)
+            StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+        }
+    }
+
+    /** #2432 An APK left on disk is in the Install queue from the start, and that entry is what a surface offers. */
+    @Test fun `a staged APK is adopted into the install queue`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val app = Fleet.parse(com.diegonmarcos.superapp.appstore.BuildConfig.CONSTELLATION_FLEET_B64)
+            .first { it.kind == "app" && !it.blocked && it.pkg != ctx.packageName }
+        val free = ApkCache.freeBytes
+        try {
+            StoreEngine.resetForTest()
+            StoreJobs.board.reset()
+            ApkCache.freeBytes = { 40_000_000_000L }
+            ApkCache.clear(ctx)
+            assertEquals(StoreQueue.Act.GET, StoreQueue.offer(StoreQueueControl.model(ctx), app.pkg).act)
+            val file = java.io.File(ApkCache.dir(ctx), "fleet-${app.id}-dl.apk").also { it.writeBytes(byteArrayOf(1, 2, 3)) }
+            ApkCache.writeRecord(file, ApkCache.Record(app.pkg, 99L, "0".repeat(64), null, 3L))
+            val m = StoreQueueControl.model(ctx)
+            assertEquals(listOf(app.pkg), StoreQueue.active(m.install).map { it.key })
+            assertEquals(StoreQueue.Act.INSTALL, StoreQueue.offer(m, app.pkg).act)
+            StoreQueueControl.syncHistory(ctx)
+            assertEquals("the surfaces' model holds it", listOf(app.pkg), StoreQueueControl.live.value.install.map { it.key })
+        } finally {
+            ApkCache.freeBytes = free; ApkCache.clear(ctx); StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+        }
+    }
+
+    /**
+     * #2432 The two-app timeline: A's install does not end until B's download did, and B's download does not end until A's install
+     * began. Only queues that walk in parallel get through both waits.
+     */
+    @Test fun `B downloads while A installs`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val apk = java.io.File(ctx.filesDir, "probe.apk").also { f ->
+            java.util.zip.ZipOutputStream(f.outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("AndroidManifest.xml")); z.write(1); z.closeEntry() }
+        }
+        val verified = com.diegonmarcos.superapp.updater.apk.VerifiedApk.structural(apk)!!
+        val installingA = java.util.concurrent.CountDownLatch(1)
+        val downloadedB = java.util.concurrent.CountDownLatch(1)
+        val waits = java.util.Collections.synchronizedList(ArrayList<Boolean>())
+        fun await(l: java.util.concurrent.CountDownLatch) { waits.add(l.await(10, java.util.concurrent.TimeUnit.SECONDS)) }
+        val engine = object : BatchInstall.Engine {
+            override fun stage(ctx: android.content.Context, t: BatchInstall.Target): com.diegonmarcos.superapp.updater.apk.VerifiedApk {
+                if (t.pkg == "q.b") { await(installingA); downloadedB.countDown() }
+                return verified
+            }
+            override fun install(ctx: android.content.Context, t: BatchInstall.Target, apk: com.diegonmarcos.superapp.updater.apk.VerifiedApk): String? {
+                if (t.pkg == "q.a") { installingA.countDown(); await(downloadedB) }
+                return null
+            }
+        }
+        try {
+            StoreJobs.board.reset()
+            // four apps over three download workers: B needs a worker that an install must not be holding
+            val out = BatchInstall.run(ctx, listOf("q.a", "q.x", "q.y", "q.b").map { BatchInstall.Target(it, it, null, null) }, engine)
+            assertEquals("neither side waited the other out", listOf(true, true), waits.toList())
+            assertEquals(4, out.count { it.installed })
+        } finally {
             StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
         }
     }

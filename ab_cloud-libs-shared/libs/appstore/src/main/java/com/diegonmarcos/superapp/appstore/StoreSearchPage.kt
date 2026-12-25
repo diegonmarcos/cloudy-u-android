@@ -601,6 +601,13 @@ object StoreSearchPage {
         it.kind.takeIf { k -> k == SourceResolver.KIND_FDROID || k == SourceResolver.KIND_IZZY || k == SourceResolver.KIND_PLAY_ANON }
     }
 
+    /** #2432 An install button's caption: Get (the page's Install word is the queue's) or the queue entry's verb. */
+    private fun installLabel(ctx: Context, offer: StoreQueue.Offer): String =
+        if (offer.act == StoreQueue.Act.INSTALL) ctx.getString(R.string.store_phone_install) else offer.button
+
+    private fun queueExternal(ctx: Context, c: SourceResolver.Config, pkg: String, label: String, ext: SourceResolver.External): String? =
+        StoreQueueControl.get(ctx.applicationContext, BatchInstall.Target(pkg, label, null, ext), c)
+
     private fun install(ctx: Context, lines: MutableMap<String, String>, pkg: String, work: () -> String?) {
         lines[pkg] = ctx.getString(R.string.store_search_installing)
         thread(name = "store-search-install") {
@@ -619,6 +626,7 @@ object StoreSearchPage {
         val c = remember(r.key) { runCatching { resolveCfg(ctx, cfg) }.getOrNull() }
         val installed = remember(r.pkg, tick) { isInstalled(ctx, r.pkg) }
         val fleetApp = if (FLEET in r.sources) fleetByPkg[r.pkg] else null
+        val offer = queueOffer(r.pkg)
         val verbs = ArrayList<StoreVerb>()
         val reasons = ArrayList<String>()
         fun button(label: String, onClick: (() -> Unit)?) { verbs += StoreVerb(label, null, onClick, "store-search:verb:${r.key}:${verbs.size}") }
@@ -635,24 +643,26 @@ object StoreSearchPage {
                 button(ctx.getString(R.string.store_phone_open), go)
             }
             fleetApp != null -> {
-                val go = { install(ctx, lines, r.pkg) { FleetInstall.run(ctx.applicationContext, fleetApp) } }
-                quick = ctx.getString(R.string.store_phone_install) to go
-                button(ctx.getString(R.string.store_phone_install), go)
+                val go = { install(ctx, lines, r.pkg) { StoreQueueControl.get(ctx.applicationContext, fleetApp) } }
+                val label = installLabel(ctx, offer)
+                if (offer.act != StoreQueue.Act.NONE) quick = label to go
+                button(label, go.takeIf { offer.act != StoreQueue.Act.NONE })
             }
             c != null -> {
                 val ext = ladderOf(ctx, c, r)
                 for (a in PhoneAppActions.forMissing(ctx, ext, null, sourcesOf(ctx), c)) {
                     if (a.kind == PhoneAppActions.Kind.INSTALL) {
-                        val go: (() -> Unit)? = if (a.disabledReason != null) null
-                            else { { install(ctx, lines, r.pkg) { ExternalInstall.run(ctx.applicationContext, c, ext) } } }
-                        if (go != null) quick = a.label to go
-                        button(a.label, go)
+                        val go: (() -> Unit)? = if (a.disabledReason != null || offer.act == StoreQueue.Act.NONE) null
+                            else { { install(ctx, lines, r.pkg) { queueExternal(ctx, c, r.pkg, r.title, ext) } } }
+                        val label = installLabel(ctx, offer)
+                        if (go != null) quick = label to go
+                        button(label, go)
                         a.disabledReason?.let { reasons += it }
                     } else button(a.label) { start(ctx, a.intent, a.label) }
                 }
                 if (!ext.declared && ext.direct.isNotEmpty()) button(ctx.getString(R.string.store_search_install_declare)) {
                     DeclaredEdits.declare(ctx, r.pkg, r.title, kindsOf(ext)); bump()
-                    install(ctx, lines, r.pkg) { ExternalInstall.run(ctx.applicationContext, c, ladderOf(ctx, c, r)) }
+                    install(ctx, lines, r.pkg) { queueExternal(ctx, c, r.pkg, r.title, ladderOf(ctx, c, r)) }
                 }
             }
         }
@@ -816,7 +826,8 @@ object StoreSearchPage {
                 KitStatePill(ctx.getString(R.string.store_landing_installed), KitState.OK,
                     Modifier.clickable { start(ctx, ctx.packageManager.getLaunchIntentForPackage(s.pkg), s.label) })
             } else {
-                val (label, go) = cardAction(ctx, cfg, card, lines)
+                val offer = queueOffer(card.fleet?.pkg ?: card.ext?.pkg ?: s.pkg)
+                val (label, go) = cardAction(ctx, cfg, card, lines, offer)
                 Text(label, color = p.tileInk, fontSize = KitDensity.caption, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.clip(RoundedCornerShape(KitDensity.corner)).background(p.accent)
                         .clickable(onClick = go).padding(horizontal = KitDensity.small, vertical = KitDensity.small / 4))
@@ -826,10 +837,11 @@ object StoreSearchPage {
     }
 
     /** What a not-installed card's button does: the fleet path, the declared ladder, or its store hand-off. */
-    private fun cardAction(ctx: Context, cfg: () -> SourceResolver.Config?, card: Card, lines: MutableMap<String, String>): Pair<String, () -> Unit> {
-        val installLabel = ctx.getString(R.string.store_phone_install)
+    private fun cardAction(ctx: Context, cfg: () -> SourceResolver.Config?, card: Card, lines: MutableMap<String, String>, offer: StoreQueue.Offer): Pair<String, () -> Unit> {
+        val installLabel = installLabel(ctx, offer)
+        if (offer.act == StoreQueue.Act.NONE) return installLabel to {}
         val f = card.fleet
-        if (f != null) return installLabel to { install(ctx, lines, f.pkg) { FleetInstall.run(ctx.applicationContext, f) } }
+        if (f != null) return installLabel to { install(ctx, lines, f.pkg) { StoreQueueControl.get(ctx.applicationContext, f) } }
         val ext = card.ext ?: return installLabel to { start(ctx, null, card.s.label) }
         // No rung we can serve: the store it needs, by its own page (Play, Galaxy Store, …), and why.
         val h = card.handoff
@@ -840,7 +852,7 @@ object StoreSearchPage {
         return installLabel to {
             val c = runCatching { resolveCfg(ctx, cfg) }.getOrNull()
             if (c == null) start(ctx, null, ext.label)
-            else install(ctx, lines, ext.pkg) { ExternalInstall.run(ctx.applicationContext, c, ext) }
+            else install(ctx, lines, ext.pkg) { queueExternal(ctx, c, ext.pkg, ext.label, ext) }
         }
     }
 
