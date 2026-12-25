@@ -988,6 +988,36 @@
            "label": "Open the Obsv tab",
            "api": [],
            "mcp": []
+          },
+          {
+           "id": "prj-capital-finterm_svc_infra-obs-ntfy",
+           "label": "Notify",
+           "children": [
+            {
+             "id": "docs",
+             "label": "Docs",
+             "api": [],
+             "mcp": []
+            },
+            {
+             "id": "containers",
+             "label": "Containers",
+             "children": [
+              {
+               "id": "table",
+               "label": "Table",
+               "api": [],
+               "mcp": []
+              },
+              {
+               "id": "graphic",
+               "label": "Graphic",
+               "api": [],
+               "mcp": []
+              }
+             ]
+            }
+           ]
           }
          ]
         }
@@ -1318,12 +1348,6 @@
            "label": "Services",
            "children": [
             {
-             "id": "prj-capital-finterm_svc_infra-obs-ntfy_docs",
-             "label": "ntfy",
-             "api": [],
-             "mcp": []
-            },
-            {
              "id": "prj-capital-finterm_svc_user-fin-fin-api_docs",
              "label": "fin-api",
              "api": [],
@@ -1332,30 +1356,6 @@
             {
              "id": "prj-capital-finterm_svc_user-news-news-gdelt_docs",
              "label": "news-gdelt",
-             "api": [],
-             "mcp": []
-            }
-           ]
-          }
-         ]
-        },
-        {
-         "id": "svc_infra-obs-ntfy",
-         "label": "ntfy",
-         "children": [
-          {
-           "id": "containers",
-           "label": "Containers",
-           "children": [
-            {
-             "id": "table",
-             "label": "Table",
-             "api": [],
-             "mcp": []
-            },
-            {
-             "id": "graphic",
-             "label": "Graphic",
              "api": [],
              "mcp": []
             }
@@ -3297,19 +3297,19 @@
       },
       {
        "id": "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic",
-       "label": "Unix_SuperApp cloud-superapp-mcp",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic",
-       "label": "Unix_Cloud-me cloud-me-api",
+       "label": "Unix_Cloudy-Android cloud-superapp-mcp",
        "api": [],
        "mcp": []
       },
       {
        "id": "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic",
-       "label": "Capital_FinTerm ntfy",
+       "label": "Unix_Cloudy-C3 Notify",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic",
+       "label": "Unix_Cloud Me cloud-me-api",
        "api": [],
        "mcp": []
       },
@@ -4119,8 +4119,8 @@
    "matomo-hybrid": "pj-unix-cloudy",
    "ntfy": "pj-unix-cloudy",
    "syslog-bridge": "pj-unix-cloudy",
-   "rss-gateway": "pj-capital-finterm",
-   "github-rss": "pj-capital-finterm",
+   "rss-gateway": "pj-unix-cloudy",
+   "github-rss": "pj-unix-cloudy",
    "openobserve": "pj-unix-cloudy",
    "umami": "pj-unix-cloudy",
    "umami-db": "pj-unix-cloudy",

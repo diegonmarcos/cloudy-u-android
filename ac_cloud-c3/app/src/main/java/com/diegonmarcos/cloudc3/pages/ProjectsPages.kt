@@ -209,17 +209,22 @@ object ProjectsHome {
         ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label, services(it, short)) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
     }
 
-    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn to the right of the project (#2270). */
-    fun services(project: NavPage, short: (String) -> String = { "" }): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }.map { ProjHomeLeaf(it.id, short(it.id).ifBlank { it.label }) }
+    /**
+     * #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn to the right of the project (#2270).
+     * #2436 a service declared UNDER another one (it has its own `tile_icon`: Notify under Obsv) is drawn right after it.
+     */
+    fun services(project: NavPage, short: (String) -> String = { "" }): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }
+        .flatMap { s -> listOf(s) + s.pages.filter { ProjectsNav.str(ProjectsNav.attrs(it.id), "tile_icon").isNotBlank() } }
+        .map { ProjHomeLeaf(it.id, short(it.id).ifBlank { it.label }) }
 
-    /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
+    /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id. #2436 the same files ride in the APK (`assets/banners/`, app/build.gradle), read first; the url is the fallback. */
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
         val out = LinkedHashMap<String, ProjBanners.Entry>()
         val secs = org.json.JSONArray(sectionsJson)
         // #2219 the banner of an area is declared on its ROW (the generated `groups` of the section), an area is no page any more; Repos keeps its own page banner
         for (key in listOf("groups", "pages")) {
             for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray(key)?.let { ps ->
-                for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
+                for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "banners/" + it.substringAfterLast('/')) } }
             }
         }
         return out
