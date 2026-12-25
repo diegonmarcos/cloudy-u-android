@@ -104,6 +104,7 @@ object StorePhoneReporter {
         JobBoard.Phase.INSTALLING -> PhoneStoreReport.Job.INSTALLING
         JobBoard.Phase.DONE -> PhoneStoreReport.Job.DONE
         JobBoard.Phase.FAILED -> PhoneStoreReport.Job.FAILED
+        JobBoard.Phase.PAUSED -> PhoneStoreReport.Job.QUEUED   // #2337 the report has no paused word: still waiting
     }
 
     /** One app's inputs, read from the real sources. [refresh] runs the (TTL-gated) update check when none is stored; otherwise only the last answer is read. */

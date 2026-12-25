@@ -58,7 +58,7 @@ data class TileProgress(val fraction: Float, val label: String, val phase: ExtPh
 object ExtInstallViews {
 
     fun phaseOf(row: JobBoard.Row): ExtPhase = when (row.phase) {
-        JobBoard.Phase.QUEUED -> ExtPhase.QUEUED
+        JobBoard.Phase.QUEUED, JobBoard.Phase.PAUSED -> ExtPhase.QUEUED   // #2337 a paused job still waits
         JobBoard.Phase.DOWNLOADING -> ExtPhase.DOWNLOADING
         JobBoard.Phase.VERIFYING -> ExtPhase.VERIFYING
         JobBoard.Phase.INSTALLING -> ExtPhase.INSTALLING

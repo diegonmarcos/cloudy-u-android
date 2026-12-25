@@ -200,6 +200,46 @@ object StoreAuto {
     private val running = AtomicBoolean(false)
     @Volatile private var live: State? = null
 
+    /** #2337 True on the unattended chain's own download thread: what it asks of the engine never resumes a user-paused job. */
+    private val chainThread = ThreadLocal<Boolean>()
+    fun onChain(): Boolean = chainThread.get() == true
+
+    /** #2337 The persisted queue as the Download and Install queues read it. */
+    fun queueEntries(ctx: Context): List<StoreQueue.Auto> {
+        val s = load(ctx) ?: return emptyList()
+        val byId = baked.associateBy { it.id }
+        val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        return s.queue.filter { it.kind != HOST }.map { i ->
+            val app = byId[i.id]
+            StoreQueue.Auto(app?.pkg ?: i.id, i.id, app?.label ?: i.id, i.status, i.failedAt.orEmpty(), i.bytes, i.version, i.source,
+                i.attempts, maxInstallRetries, if (i.status == RETRY && i.nextAt > 0) clock.format(java.util.Date(i.nextAt)) else "", i.error.orEmpty())
+        }
+    }
+
+    /** What still waits, for the card: not landed and not stopped by the user. */
+    fun waiting(ctx: Context, s: State?, c: StoreQueue.Control): List<Item> {
+        val byId = baked.associateBy { it.id }
+        return s?.queue?.filter { val pkg = byId[it.id]?.pkg ?: it.id
+            it.status != INSTALLED && it.status != HANDED && !c.removedIn(StoreQueue.Q.DOWNLOAD, pkg) && !c.removedIn(StoreQueue.Q.INSTALL, pkg) }.orEmpty()
+    }
+
+    /** #2337 Restart: the retry budget starts over. */
+    fun restart(ctx: Context, id: String) {
+        val all = retries(ctx)
+        if (all.remove(id) != null) saveRetries(ctx, all)
+        edit(ctx, id) { it.status = QUEUED; it.failedAt = null; it.error = null; it.attempts = 0; it.nextAt = 0L }
+    }
+
+    /** #2337 A resumed entry landed outside the chain. */
+    fun landedByQueue(ctx: Context, id: String) = edit(ctx, id) { landed(it) }
+
+    private fun edit(ctx: Context, id: String, f: (Item) -> Unit) {
+        val s = live ?: load(ctx) ?: return
+        val item = s.queue.firstOrNull { it.id == id } ?: return
+        f(item)
+        save(ctx, s)
+    }
+
     /** #857 the phase of the running chain, else of the persisted one. */
     fun phaseNow(ctx: Context): String? = (live ?: load(ctx))?.phase
 
@@ -267,7 +307,7 @@ object StoreAuto {
                 if (s.phase == DOWNLOAD) download(ctx, s, byId)
                 if (s.phase == INSTALL) install(ctx, s, byId)
                 if (s.phase != CLEAR) break
-                val deferred = s.queue.filter { it.kind != HOST && it.status == QUEUED }
+                val deferred = s.queue.filter { it.kind != HOST && it.status == QUEUED && !StoreQueueControl.downloadHeld(ctx, byId[it.id]?.pkg ?: it.id) }
                 if (deferred.isNotEmpty() && s.count(INSTALLED) > landedBefore && rounds++ < s.queue.size) {
                     reap(ctx, s, byId)
                     s.phase = DOWNLOAD
@@ -380,12 +420,17 @@ object StoreAuto {
     private fun download(ctx: Context, s: State, byId: Map<String, Fleet.App>) {
         val t = now()
         val go = s.queue.filter { it.kind != HOST && (it.status == QUEUED || it.status == DOWNLOADING || (it.status == RETRY && t >= it.nextAt)) }
+            .sortedBy { StoreQueueControl.load(ctx).rank(byId[it.id]?.pkg ?: it.id) }
         for ((n, item) in go.withIndex()) {
             if (UpdateProgress.cancelRequested) return stop(ctx, s, stopWhy("the rest resume"))
             overlapTick(ctx, s, byId)
             val app = byId[item.id]
             if (app == null) { fail(item, DOWNLOAD, "no longer in the fleet"); save(ctx, s); continue }
             val r = remoteOf(item)
+            // #2337 stopped or paused by the user: it stays as it is, and only the user brings it back (a new build ends a stop).
+            val control = StoreQueueControl.load(ctx)
+            if (control.removed.any { it.key == app.pkg && it.build.isNotEmpty() && item.version.isNotEmpty() && it.build != item.version }) StoreQueueControl.ask(ctx, listOf(app.pkg))
+            if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED) continue
             // Killed after the bytes landed: the cache already holds it.
             if (StoreStages.actionableFor(ctx, app, r) != null) { item.status = DOWNLOADED; item.failedAt = null; item.error = null; save(ctx, s); continue }
             val want = (item.bytes - StoreStages.partialBytes(ctx, app)).coerceAtLeast(0)
@@ -405,7 +450,12 @@ object StoreAuto {
             checkpoint(DOWNLOAD, item.id)
             StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_DOWNLOADING,
                 item.version, n + 1, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }))
-            val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null }
+            chainThread.set(true)
+            val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null } finally { chainThread.remove() }
+            if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state?.let { it == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED || it == com.diegonmarcos.superapp.appstore.dl.DlState.CANCELLED } == true) {
+                // #2337 paused or stopped mid-transfer: not a failure
+                item.status = QUEUED; s.current = null; save(ctx, s); continue
+            }
             if (UpdateProgress.cancelRequested && StoreStages.actionableFor(ctx, app, r) == null) {
                 // #812 Cancel mid-download: not a failure. Its .part stays for
                 // the Range resume, and it stays queued for the next trigger.
@@ -443,6 +493,7 @@ object StoreAuto {
                 item.status = HELD; item.failedAt = INSTALL; item.error = MIGRATE
                 save(ctx, s); continue
             }
+            if (StoreQueueControl.installHeld(ctx, app.pkg)) continue   // #2337 paused or stopped: the next one does not start
             val held = Fleet.heldAtInstall(ctx, app)
             if (held != null) {
                 item.status = HELD; item.failedAt = INSTALL; item.error = "install did not finish: ${held.message}"
@@ -464,6 +515,7 @@ object StoreAuto {
             val after = code(ctx, app)
             when {
                 after != null && after != item.before -> landed(item)
+                StoreQueueControl.installHeld(ctx, app.pkg) -> item.status = DOWNLOADED   // #2337 paused while it waited for the slot
                 // #1551 a session that did not finish is retried from the cache (backoff), not failed.
                 st.failedAt == StoreStages.INSTALL && com.diegonmarcos.superapp.updater.install.InstallFailure.transient(st.text) ->
                     retryLater(ctx, item, st.text, now())
@@ -514,7 +566,9 @@ object StoreAuto {
                     // read BEFORE the scan: the last download may land between the two
                     val moreComing = !closing.get() && s.phase == DOWNLOAD
                     if (UpdateProgress.cancelRequested) break
-                    val item = s.queue.firstOrNull { it.kind != HOST && it.id !in tried && (it.status == DOWNLOADED || it.status == INSTALLING) }
+                    val control = StoreQueueControl.load(ctx)
+                    val item = s.queue.filter { it.kind != HOST && it.id !in tried && (it.status == DOWNLOADED || it.status == INSTALLING) }
+                        .minByOrNull { control.rank(byId[it.id]?.pkg ?: it.id) }
                     if (item == null) {
                         if (!moreComing) break
                         Thread.sleep(POLL_MS); continue

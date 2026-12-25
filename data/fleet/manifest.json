@@ -35,6 +35,7 @@
       ]
     },
     "data-sources": {"tier": 3, "consumers": ["*"]},
+    "ml-catalog": {"tier": 3, "consumers": ["*"]},
     "app-perms": {
       "tier": 3,
       "consumers": [

@@ -81,7 +81,7 @@ class AgiContextTest {
 
     private fun show(first: String, sessions: List<StoresAgents.Session>? = null) {
         page = first
-        compose.setContent { CloudKitTheme(palette) { AgiScreen(page, index.getValue(page), AgiSources(emptyList(), emptyList(), emptyList(), mcp, null, doc, sessions)) {} } }
+        compose.setContent { CloudKitTheme(palette) { AgiScreen(page, index.getValue(page), AgiSources(emptyList(), emptyList(), emptyList(), mcp, null, context = doc, sessions = sessions)) {} } }
     }
 
     private fun seen(tag: String) {

@@ -9,7 +9,7 @@
     <string name="app_top_bar_ai">AI</string>
     <string name="app_top_bar_ai_panel">AI chat</string>
     <string name="app_top_bar_settings">Settings</string>
-    <string name="app_top_bar_account">Account</string>
+    <string name="app_top_bar_account">Profile</string>
     <string name="app_top_bar_configs">Configs</string>
     <string name="app_top_bar_account_missing">Cloud Account is not installed</string>
 </resources>

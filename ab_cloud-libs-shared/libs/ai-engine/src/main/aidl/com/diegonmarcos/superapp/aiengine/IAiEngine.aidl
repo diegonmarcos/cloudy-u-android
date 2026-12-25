@@ -66,15 +66,25 @@ interface IAiEngine {
     /** Every device specialist with its state on this phone, one row each. Never blocks on the network. */
     String[] specialists();
 
-    /** One specialist call, the gateway's /v1/route envelope in and its answer out (see above). BLOCKING, binder thread. */
+    /** One specialist call, the gateway's /v1/route envelope in and its answer out. #2336 (v3): the C3 ML Routing gateway
+     *  first (mesh, then public), this phone when no gateway road answers or options.policy is "local". BLOCKING, binder thread. */
     String route(in String requestJson);
 
     /** route() for a large payload (image, audio) read from [input]; the envelope names the task. */
     String routeFd(in String requestJson, in ParcelFileDescriptor input);
 
-    /** Install [specialistId] (download, verify, quota): "" = started, progress lines on onChunk, then onDone / onError. */
+    /** Install [specialistId] (a specialist or, from v3, a local ML lib id; download, verify, quota): "" = started, progress lines on onChunk, then onDone / onError. */
     String install(in String specialistId, IAiEngineCallback progress);
 
     /** Remove [specialistId]'s files: "" = removed, else why not. */
     String uninstall(in String specialistId);
+
+    // ---- v3 (#2336): the ML catalogue. Cloud SI is the phone's ML router: appended, never reordered ----
+
+    /** Every row of the fleet ML catalogue with its state on this phone, one row each: id, label, tier, category, kind
+     *  (gateway-expert|local-lib|build-time|reference), task, state, bytes, runs on, package. Never asks the gateway. */
+    String[] list();
+
+    /** The list() row of [id]; "" when the catalogue has none. */
+    String status(in String id);
 }

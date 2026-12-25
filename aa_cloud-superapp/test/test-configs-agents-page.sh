@@ -99,7 +99,7 @@ import json, sys
 pages = next(s for s in json.load(open(sys.argv[1]))['ui']['sections'] if s['id'] == 'config')['pages']
 by = {p['id']: p for p in pages}
 probs = []
-if by.get('c3', {}).get('action') != 'extapp:cloud-c3': probs.append('c3 = %r' % by.get('c3'))
+if by.get('c3', {}).get('action') != 'extapp:cloud-c3#page:home': probs.append('c3 = %r' % by.get('c3'))
 if by.get('kde', {}).get('label') != 'Peer Control': probs.append('kde = %r' % by.get('kde'))
 print('; '.join(probs) or 'OK')
 PY

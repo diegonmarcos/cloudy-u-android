@@ -1,5 +1,8 @@
 package com.diegonmarcos.superapp.bottomnav
 
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -106,20 +109,50 @@ public fun AppTopBarScaffold(
     drawerOverride: TopBarDrawerContent? = null,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalAppTopBar provides controller) {
+    // #2326 the Profile route: this scaffold draws it when [onAccount] is the fleet's launcher; the bars stay up while it is open.
+    val profile = ProfileRoutes.of(onAccount)
+    val profileOpen = profile?.isOpen == true
+    DisposableEffect(profile) {
+        profile?.hosted = true
+        onDispose { profile?.hosted = false }
+    }
+    val chrome = LocalNavChromeCollapse.current
+    DisposableEffect(chrome, profileOpen) {
+        chrome?.held = profileOpen
+        onDispose { chrome?.held = false }
+    }
+    CompositionLocalProvider(LocalAppTopBar provides controller, LocalProfileRoute provides profile) {
         Box(modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                AnimatedVisibility(barVisible, Modifier.testTag(TopBarTags.BAR_SLOT)) {
+                AnimatedVisibility(barVisible || profileOpen, Modifier.testTag(TopBarTags.BAR_SLOT)) {
                     if (topRow != null) {
                         Box {
                             topRow(controller)
                             if (controller.aiOpen) AiPopup(controller, labels, colors, aiPanel)
                         }
-                    } else AppTopBar(decl, title, controller, onAccount, onConfigs, labels = labels, colors = colors, onAi = onAi, aiPanel = aiPanel)
+                    } else AppTopBar(decl, if (profileOpen) "$title / Profile" else title, controller, onAccount, onConfigs, labels = labels, colors = colors, onAi = onAi, aiPanel = aiPanel)
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    content()
+                    if (profile != null && profileOpen) ProfilePageLayer(profile)
+                }
             }
             if (decl.drawer && controller.drawerOpen) DrawerOverlay(controller, labels, colors, drawerOverride)
+        }
+    }
+}
+
+/** The Profile page over the host's page, from under the top bar down to the bottom nav's top edge; Back leaves it. */
+@Composable
+private fun ProfilePageLayer(route: ProfileRoute) {
+    platformBackHandler { route.close() }
+    var top by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize().onGloballyPositioned { top = it.positionInWindow().y; height = it.size.height.toFloat() }) {
+        val room = route.barTop - top
+        Box(if (room > 0f && room < height) Modifier.fillMaxWidth().height(with(density) { room.toDp() }) else Modifier.fillMaxSize()) {
+            platformAppProfilePage(onClose = { route.close() }, onOpenAccount = route.openAccount)
         }
     }
 }

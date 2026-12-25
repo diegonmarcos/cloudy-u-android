@@ -83,6 +83,13 @@ class CloudQuickmarks2329Test : KitPageHarness() {
         assertEquals(listOf("One:page,soon"), ids(CloudQuickmarks.layout(f, setOf("extapp:a", "extapp:b", "extapp:c", "extapp:d", "extapp:e", "page:config/x", "soon"))))
     }
 
+    @Test fun `a folder carries a star only when everything in it is an app`() {
+        val apps = t("f", "").copy(children = listOf(t("a"), t("b")))
+        assertTrue(CloudQuickmarks.isApp(apps))
+        assertEquals("f", CloudQuickmarks.key(apps))
+        assertFalse(CloudQuickmarks.isApp(apps.copy(children = listOf(t("a"), t("p", "page:x/y")))))
+    }
+
     @Test fun `the state persists in its own file and leaves the Phone quickmarks alone`() {
         val phone = Quickmarks.State(removed = setOf("a.phone"))
         Quickmarks.save(ctx, phone)

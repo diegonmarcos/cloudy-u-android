@@ -348,7 +348,7 @@
     "_doc": "#2141 N15: Cloud Store's Cloud section declares its sub-pages for the shared top navigation; libs:appstore draws no tab row of its own (StoreTabs, the lib's strip builder used as the fallback for a host that draws no strips, is the only place a tab is built).",
     "build": "ac_cloud-store/build.json",
     "section": "cloud",
-    "pages": {"releases": [], "workflow": ["apps", "running", "builds", "commit", "repos"], "drive": ["overview", "processes"]},
+    "pages": {"releases": [], "queue": [], "workflow": ["apps", "running", "builds", "commit", "repos"], "drive": ["overview", "processes"]},
     "lib": "ab_cloud-libs-shared/libs/appstore/src/main",
     "forbidden": ["Role\\.Tab\\b", "\\bTabRow\\b", "\\bScrollableTabRow\\b", "\\bPrimaryTabRow\\b", "\\bTabLayout\\b", "store-cloudnav"],
     "allowed_files": ["StoreBar.kt"],

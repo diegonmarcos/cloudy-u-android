@@ -239,7 +239,7 @@ class AppTopBarTest {
     fun `Settings lists exactly the declared entries`() {
         show()
         tap(TopBarTags.SETTINGS)
-        compose.onNodeWithTag(TopBarTags.settingsItem("account")).assertIsDisplayed().assertTextEquals("Account")
+        compose.onNodeWithTag(TopBarTags.settingsItem("account")).assertIsDisplayed().assertTextEquals("Profile")
         compose.onNodeWithTag(TopBarTags.settingsItem("configs")).assertIsDisplayed().assertTextEquals("Configs")
     }
 

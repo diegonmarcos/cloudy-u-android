@@ -147,6 +147,7 @@ object StoreActivity {
         JobBoard.Phase.INSTALLING -> Phase.INSTALLING
         JobBoard.Phase.DONE -> Phase.DONE
         JobBoard.Phase.FAILED -> Phase.FAILED
+        JobBoard.Phase.PAUSED -> Phase.PAUSED
     }
 
     /** Every download of the engine and every install row, one [Item] per app. A cancelled download is not an item.

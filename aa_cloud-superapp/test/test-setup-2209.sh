@@ -9,7 +9,8 @@
 #   S4  parity: every Setup page and every Setup quickmark tile of the previous layout is still reachable (a page id, an alias, or the new tile).
 #   S6  Cloud - AGI is a folder mirroring Cloud C3's AGI declaration (groups, pages, labels, order), each page deep-linked; nested folders open;
 #       no Setup C3 entry says Topology; Cloud C3 opens on Home and every other entry keeps its target (#2273).
-#   S7  no label of Setup > Device says Account; its Profile entry opens the shared default Profile sheet first (#2324).
+#   S7  no label of Setup > Device or of the shared top bar says Account; its Profile entry opens the shared default Profile sheet first (#2324).
+#   S8  every Setup entry that opens the Cloud C3 app (no page of its own) names Home, so it never resumes the page left open (#2273).
 #   S5  Buds, Watch, Ring and Others are real pages routed to BtDevicesFragment (kind per page), reading BLUETOOTH_CONNECT (perms need bt_connect).
 # Each is then mutated and must turn red. Static, no device, no build.   bash aa_cloud-superapp/test/test-setup-2209.sh
 set -u
@@ -23,6 +24,9 @@ c3bj = json.load(open(R + '/ac_cloud-c3/build.json'))
 PAGES_KT = open(R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt').read()
 SRC = R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/'
 CODE = {n: open(SRC + p).read() for n, p in (('grid', 'launcher/GroupedTilesFragment.kt'), ('profile', 'accountpage/AccountPageFragment.kt'))}
+BAR = R + '/ab_cloud-libs-shared/libs/bottomnav/src/'
+CODE['strings'] = open(BAR + 'main/res/values/strings.xml').read()
+CODE['wasm'] = open(BAR + 'wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt').read()
 sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
 grp = lambda bj, t: [g for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == t]
 lab = lambda g: [t['label'] for t in g['tiles']]
@@ -122,6 +126,11 @@ def check(n, bj, code=CODE):
         p = pages.get('profile', {})
         if p.get('label') != 'Profile' or (p.get('tabs') or [''])[0] != 'profile-credentials': f.append('the Profile entry does not open on the Profile tab: %r %r' % (p.get('label'), p.get('tabs')))
         if 'AccountPageModel.PAGE_PROFILE -> AppProfileView(' not in code['profile']: f.append('the Profile tab does not draw the shared sheet')
+        if '<string name="app_top_bar_account">Profile</string>' not in code['strings'] or 'account = "Profile"' not in code['wasm']: f.append('the top bar entry is not labelled Profile')
+    elif n == 'S8':
+        opens = [p.get('action', '') for p in sec(bj, 'config')['pages']] + [t.get('target', '') for title in ('Setup Device', 'Setup C3') for t in walk(grp(bj, title)[0]['tiles'])]
+        opens = [o for o in opens if o.split('#')[0] == 'extapp:cloud-c3' and not o.startswith('extapp:cloud-c3#page:') or o == 'extapp:cloud-c3#page:home']
+        if len(opens) != 2 or set(opens) != {'extapp:cloud-c3#page:home'}: f.append('Setup entries opening Cloud C3: %r' % opens)
     elif n == 'S5':
         for kind in ('buds', 'watch', 'ring', 'others'):
             if kind not in pages or pages[kind].get('hidden'): f.append('page %s missing or hidden' % kind)
@@ -136,7 +145,8 @@ for n, t in (('S1', 'Setup Device and Setup C3 read in the owner order'), ('S2',
              ('S3', 'DEVICE and CLOUD parents over Apps, Launcher, Network, Dev | Fleet, C3'), ('S4', 'every entry of the previous Setup is still reachable'),
              ('S5', 'Buds, Watch, Ring and Others are routed device pages with the Bluetooth permission'),
              ('S6', 'Cloud - AGI mirrors Cloud C3 AGI, no Topology, every other entry kept'),
-             ('S7', 'no Account label in Setup > Device; Profile is the shared sheet')):
+             ('S7', 'no Account label in Setup > Device or the top bar; Profile is the shared sheet'),
+             ('S8', 'Cloud C3 and Cloudy C3 open Cloud C3 on Home')):
     r = check(n, bj0); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
 print('== mutants: each must turn its check red ==')
 def mut(name, s, fn, code=CODE):
@@ -168,6 +178,10 @@ mut('nested folders stop opening', 'S6', lambda b: None, dict(CODE, grid=CODE['g
 mut('the entry says Account', 'S7', lambda b: page(b, 'profile').__setitem__('label', 'Account'))
 mut('the tile says Account', 'S7', lambda b: tile(b, 'configs-account').__setitem__('label', 'Account'))
 mut('Profile is no longer the shared sheet', 'S7', lambda b: None, dict(CODE, profile=CODE['profile'].replace('AppProfileView(', 'Text(')))
+mut('the top bar says Account', 'S7', lambda b: None, dict(CODE, strings=CODE['strings'].replace('>Profile</string>', '>Account</string>')))
+mut('the web top bar says Account', 'S7', lambda b: None, dict(CODE, wasm=CODE['wasm'].replace('account = "Profile"', 'account = "Account"')))
+mut('Cloudy C3 resumes the page left open', 'S8', lambda b: page(b, 'c3').__setitem__('action', 'extapp:cloud-c3'))
+mut('Cloud C3 resumes the page left open', 'S8', lambda b: tile(b, 'c3').__setitem__('target', 'extapp:cloud-c3'))
 print('\n== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)
 PY
