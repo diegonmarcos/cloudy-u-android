@@ -20,7 +20,11 @@ kotlin {
     }
 }
 
+// #2350 the module is src/commonMain: the APK and the wasm compile the same files
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 dependencies {
+    implementation project(':num')
     // Android's own org.json at runtime (the sensor catalog parse); the real library for the JVM suite and PIT.
     compileOnly 'org.json:json:20240303'
     testImplementation 'org.json:json:20240303'

@@ -34,6 +34,10 @@ wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
 <app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig), W2 its own only-goes-up line count, W3 its web build
 compiles the directory, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
 
+#2350: an app's plain-JVM MODULE that holds shared logic (wasm-migration.json::baseline.modules, "<app>/<module>") is held the same way over its
+src/commonMain: W1 (the forbidden patterns, java.* and Math. too; only a shim_allowed import passes), W2 its own only-goes-up line count, W3 the
+app's build.json::modules declares it (what a generated web root compiles), W4 its build.gradle adds the directory.
+
 USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
 EXIT   0 pure and ratcheted - 1 failure(s)
 """
@@ -241,6 +245,30 @@ def main(root):
                 break
     for rel, line in exempt:
         fail("W1", "stale app_exempt entry (%s: %s) -- delete it from %s: the list only shrinks" % (rel, line, DATA))
+
+    jvm_only = re.compile(r"\bjava\.[a-z]|\bjavax\.[a-z]|\bMath\.")
+    for mod, want in sorted((plan.get("baseline", {}).get("modules") or {}).items()):
+        cm = os.path.join(root, mod, "src/commonMain")
+        files = list(kotlin_files(cm))
+        n = sum(lines_of(f) for f in files)
+        if n < want:
+            fail("W2", "%s: %d module commonMain lines, baseline %d -- code left commonMain; the ratchet only goes up" % (mod, n, want))
+        elif n > want:
+            fail("W2", "%s: %d module commonMain lines, baseline %d -- raise baseline.modules.%s to %d in %s (progress is written down in the commit that makes it)" % (mod, n, want, mod, n, DATA))
+        app, name = mod.split("/", 1)
+        bj = os.path.join(root, app, "build.json")
+        if not os.path.isfile(bj) or name not in (json.load(open(bj)).get("modules") or {}):
+            fail("W3", "%s is not in %s/build.json::modules -- the wasm build would never compile it" % (mod, app))
+        g = os.path.join(root, mod, "build.gradle")
+        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
+            fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to sourceSets.main.kotlin.srcDirs" % mod)
+        for f in files:
+            for i, line in enumerate(code(open(f, encoding="utf-8", errors="replace").read()).split("\n"), 1):
+                imp = re.match(r"^\s*import\s+([\w.]+)\s*$", line)
+                if imp and imp.group(1) in shim:
+                    continue
+                if jvm_only.search(line) or any(rx.search(line) for _, rx in forbidden):
+                    fail("W1", "%s:%d is not wasm-pure: %s" % (os.path.relpath(f, root), i, line.strip()[:50]))
 
     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
     generated = generated_root_libs(root)

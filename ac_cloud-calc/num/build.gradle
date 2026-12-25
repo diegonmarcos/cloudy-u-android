@@ -1,0 +1,23 @@
+// :num — #2350 the numbers the logic modules print and round, as java.math / String.format did, on both targets: exact decimals of a
+// double over a multiplatform BigInteger, HALF_UP rounding, and the format conversions the modules use. NumTest holds it to the JDK.
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
+dependencies {
+    implementation 'com.ionspin.kotlin:bignum:0.3.10'
+    testImplementation 'junit:junit:4.13.2'
+}
