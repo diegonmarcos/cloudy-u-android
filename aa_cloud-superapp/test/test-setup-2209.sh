@@ -7,17 +7,22 @@
 #   S3  the Setup page: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) as `parent` titles over the groups; Dev holds X-Ray Device and
 #       Watchdog (and Logcat Fleet until Cloud C3 ships Obsv > Logs); Fleet holds Peer Control, Buds, Watch, Ring, Others.
 #   S4  parity: every Setup page and every Setup quickmark tile of the previous layout is still reachable (a page id, an alias, or the new tile).
+#   S6  Cloud - AGI is a folder mirroring Cloud C3's AGI declaration (groups, pages, labels, order), each page deep-linked; nested folders open;
+#       no Setup C3 entry says Topology; Cloud C3 opens on Home and every other entry keeps its target (#2273).
+#   S7  no label of Setup > Device says Account; its Profile entry opens the shared default Profile sheet first (#2324).
 #   S5  Buds, Watch, Ring and Others are real pages routed to BtDevicesFragment (kind per page), reading BLUETOOTH_CONNECT (perms need bt_connect).
 # Each is then mutated and must turn red. Static, no device, no build.   bash aa_cloud-superapp/test/test-setup-2209.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 command -v python3 >/dev/null || { echo "FATAL: python3 missing"; exit 2; }
 exec python3 -I - "$ROOT" <<'PY'
-import json, sys, copy
+import json, re, sys, copy
 R = sys.argv[1]
 bj0 = json.load(open(R + '/aa_cloud-superapp/build.json'))
 c3bj = json.load(open(R + '/ac_cloud-c3/build.json'))
 PAGES_KT = open(R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt').read()
+SRC = R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/'
+CODE = {n: open(SRC + p).read() for n, p in (('grid', 'launcher/GroupedTilesFragment.kt'), ('profile', 'accountpage/AccountPageFragment.kt'))}
 sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
 grp = lambda bj, t: [g for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == t]
 lab = lambda g: [t['label'] for t in g['tiles']]
@@ -39,7 +44,12 @@ OLD_ACTIONS = ['update', 'kde_connect', 'animations', 'sync-clipboard', 'saving-
 OLD_TILES = {'configs-launcher': 'page:config/launcher-hub', 'configs-ng-firewall': 'page:config/ng-firewall', 'configs-store': 'extapp:cloud-store',
              'configs-account': 'page:config/profile', 'c3': 'extapp:cloud-c3#page:home'}   # configs-profile -> alias of configs-account, configs-about -> page app-about
 
-def check(n, bj):
+def walk(tiles):
+    for t in tiles:
+        yield t
+        yield from walk(t.get('tiles', []))
+
+def check(n, bj, code=CODE):
     f = []; pages = {p['id']: p for p in sec(bj, 'config')['pages']}
     if n == 'S1':
         d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
@@ -53,15 +63,17 @@ def check(n, bj):
         for t in d[0]['tiles'] + c[0]['tiles']:
             if t.get('icon') and icons.count(t['icon']) > 1: f.append('tile %s shares its icon %s with another Cloud tile' % (t['id'], t['icon']))
     elif n == 'S2':
-        for t in grp(bj, 'Setup C3')[0]['tiles']:
+        for t in walk(grp(bj, 'Setup C3')[0]['tiles']):
             tg = t.get('target', '')
-            if t.get('separator'): continue
+            if t.get('separator') or t.get('tiles'): continue
             if not tg.startswith('extapp:cloud-c3#page:'): f.append('%s is not a Cloud C3 deep link: %r' % (t['id'], tg)); continue
             pg = tg.split('#page:', 1)[1]
             if pg not in C3_PAGES and pg not in C3_SECTIONS: f.append('%s targets %s, which ac_cloud-c3 does not declare' % (t['id'], pg))
         for i in ('c3-infra', 'c3-network', 'c3-projects', 'c3-agi', 'c3-stores', 'c3-obsv'):
             p = pages.get(i, {}); st = [t for t in grp(bj, 'Setup C3')[0]['tiles'] if t.get('id') == 'setup-' + i]
-            if not st or p.get('action') != st[0].get('target'): f.append('Configs page %s action %r != its quickmark tile' % (i, p.get('action')))
+            first = st[0] if st else {}
+            while first.get('tiles'): first = first['tiles'][0]   # a folder's Configs link is its first page
+            if not st or p.get('action') != first.get('target'): f.append('Configs page %s action %r != its quickmark tile' % (i, p.get('action')))
     elif n == 'S3':
         P = lambda g: [p['label'] for p in sec(bj, 'config')['pages'] if p.get('group') == g and not p.get('hidden') and not p.get('separator')]
         if P('Dev') != ['X-Ray Device', 'Watchdog', 'Logcat Fleet', 'Obsv Logs']: f.append('Dev = %r' % P('Dev'))
@@ -90,6 +102,26 @@ def check(n, bj):
         if pages.get('app-about', {}).get('label') != 'About': f.append('About page lost')
         for t in ('configs-launcher', 'configs-ng-firewall', 'configs-store', 'configs-account', 'c3'):
             if t not in tiles: f.append('tile %s is gone' % t)
+    elif n == 'S6':
+        row = grp(bj, 'Setup C3')[0]['tiles']
+        for t in walk(row):
+            if re.search('topolog', t.get('label', '') + t.get('target', '') + t.get('id', ''), re.I): f.append('Setup C3 still says Topology: %s' % t.get('id'))
+        agi = [s for s in c3bj['ui']['sections'] if s['id'] == 'agi'][0]; names = {p['id']: p['label'] for p in agi['pages']}
+        want = [(g['label'], [(names[i], 'extapp:cloud-c3#page:agi/' + i) for i in g['pages']]) for g in agi['groups']]
+        tile_ = {t.get('id'): t for t in row}
+        got = [(g['label'], [(t['label'], t.get('target')) for t in g.get('tiles', [])]) for g in tile_.get('setup-c3-agi', {}).get('tiles', [])]
+        if got != want: f.append('Cloud - AGI %r != Cloud C3 AGI %r' % (got, want))
+        keep = {'c3': 'home', 'setup-c3-infra': 'infra/providers', 'setup-c3-network': 'network/net_health/vpn_health', 'setup-c3-projects': 'projects/prj-home',
+                'setup-c3-stores': 'stores/stores_commits', 'setup-c3-obsv': 'ops/alerts'}
+        for i, pg in keep.items():
+            if tile_.get(i, {}).get('target') != 'extapp:cloud-c3#page:' + pg: f.append('%s target %r' % (i, tile_.get(i, {}).get('target')))
+        if 'if (child.children.isEmpty()) click(child.target) else folder = child' not in code['grid']: f.append('a folder inside a folder does not open')
+    elif n == 'S7':
+        said = [t['label'] for g in grp(bj, 'Setup Device') for t in g['tiles']] + [p.get('label', '') for p in sec(bj, 'config')['pages'] if p.get('parent') == 'Device']
+        if [x for x in said if re.search(r'\bAccount\b', x)]: f.append('Setup > Device still says Account: %r' % said)
+        p = pages.get('profile', {})
+        if p.get('label') != 'Profile' or (p.get('tabs') or [''])[0] != 'profile-credentials': f.append('the Profile entry does not open on the Profile tab: %r %r' % (p.get('label'), p.get('tabs')))
+        if 'AccountPageModel.PAGE_PROFILE -> AppProfileView(' not in code['profile']: f.append('the Profile tab does not draw the shared sheet')
     elif n == 'S5':
         for kind in ('buds', 'watch', 'ring', 'others'):
             if kind not in pages or pages[kind].get('hidden'): f.append('page %s missing or hidden' % kind)
@@ -102,13 +134,15 @@ def check(n, bj):
 fails = 0
 for n, t in (('S1', 'Setup Device and Setup C3 read in the owner order'), ('S2', 'every Setup C3 target names a declared Cloud C3 page'),
              ('S3', 'DEVICE and CLOUD parents over Apps, Launcher, Network, Dev | Fleet, C3'), ('S4', 'every entry of the previous Setup is still reachable'),
-             ('S5', 'Buds, Watch, Ring and Others are routed device pages with the Bluetooth permission')):
+             ('S5', 'Buds, Watch, Ring and Others are routed device pages with the Bluetooth permission'),
+             ('S6', 'Cloud - AGI mirrors Cloud C3 AGI, no Topology, every other entry kept'),
+             ('S7', 'no Account label in Setup > Device; Profile is the shared sheet')):
     r = check(n, bj0); print('  %s: %s %s' % ('PASS' if not r else 'FAIL', n, t + ('' if not r else ' -> ' + '; '.join(r)))); fails += bool(r)
 print('== mutants: each must turn its check red ==')
-def mut(name, s, fn):
+def mut(name, s, fn, code=CODE):
     global fails
     bj = copy.deepcopy(bj0); fn(bj)
-    red = bool(check(s, bj)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, s)); fails += not red
+    red = bool(check(s, bj, code)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, s)); fails += not red
 tile = lambda bj, i: [t for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == i][0]
 page = lambda bj, i: [p for p in sec(bj, 'config')['pages'] if p['id'] == i][0]
 def swap(bj):
@@ -124,6 +158,16 @@ mut('the Profile alias is dropped', 'S4', lambda b: tile(b, 'configs-account')._
 mut('About goes hidden', 'S4', lambda b: page(b, 'app-about').__setitem__('hidden', True))
 mut('the Ring page is hidden', 'S5', lambda b: page(b, 'ring').__setitem__('hidden', True))
 mut('the Bluetooth permission need is dropped', 'S5', lambda b: b['perms']['needs'].remove('bt_connect'))
+agi_ = lambda b: tile(b, 'setup-c3-agi')['tiles']
+mut('a Topology entry returns', 'S6', lambda b: tile(b, 'setup-c3-infra').__setitem__('label', 'Cloud - Topology'))
+mut('an AGI group is dropped', 'S6', lambda b: agi_(b).pop())
+mut('an AGI page is dropped', 'S6', lambda b: agi_(b)[0]['tiles'].pop())
+mut('Cloud C3 opens where it was left', 'S6', lambda b: grp(b, 'Setup C3')[0]['tiles'][0].__setitem__('target', 'extapp:cloud-c3'))
+mut('Cloud - Obsv is dropped', 'S6', lambda b: grp(b, 'Setup C3')[0]['tiles'].pop())
+mut('nested folders stop opening', 'S6', lambda b: None, dict(CODE, grid=CODE['grid'].replace('else folder = child', '')))
+mut('the entry says Account', 'S7', lambda b: page(b, 'profile').__setitem__('label', 'Account'))
+mut('the tile says Account', 'S7', lambda b: tile(b, 'configs-account').__setitem__('label', 'Account'))
+mut('Profile is no longer the shared sheet', 'S7', lambda b: None, dict(CODE, profile=CODE['profile'].replace('AppProfileView(', 'Text(')))
 print('\n== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)
 PY

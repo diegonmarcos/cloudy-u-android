@@ -218,7 +218,8 @@ internal fun GroupedTilesPage(sectionId: String, click: (String) -> Unit) {
             item(key = "refresh") { PhoneRefreshBar { com.diegonmarcos.superapp.apps.PhoneAppsFragment.invalidateCache(); epoch++ } }
         }
     }
-    folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> click(child.target) }) }
+    // #2273 a folder inside a folder (Cloud - AGI > Models) opens in turn: it holds destinations, it has no target.
+    folder?.let { f -> TileFolderSheet(f, onDismiss = { folder = null }, onPick = { child -> if (child.children.isEmpty()) click(child.target) else folder = child }) }
     apps?.let { PhoneFolderSheet(it) { apps = null } }
 }
 

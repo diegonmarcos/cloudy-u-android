@@ -3831,11 +3831,33 @@
                 "target": "extapp:cloud-c3#page:projects/prj-home"
               },
               {
-                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams).",
+                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams): a folder of AGI's groups and their pages, the same ids, labels and order as ac_cloud-c3/build.json ui.sections[agi] (test-setup-2209.sh S6 goes red when they drift).",
                 "id": "setup-c3-agi",
                 "label": "Cloud - AGI",
                 "icon": "ic_qm_obj_robot",
-                "target": "extapp:cloud-c3#page:agi/agi_ml_router"
+                "tiles": [
+                    {"id": "setup-c3-agi-models", "label": "Models", "icon": "ic_ai_sparkle", "tiles": [
+                      {"id": "setup-c3-agi-ml-router", "label": "C3 ML Router", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_ml_router"},
+                      {"id": "setup-c3-agi-claude", "label": "Claude", "icon": "ic_chat", "target": "extapp:cloud-c3#page:agi/agi_claude"},
+                      {"id": "setup-c3-agi-gemini", "label": "Gemini", "icon": "ic_sparkles", "target": "extapp:cloud-c3#page:agi/agi_gemini"},
+                      {"id": "setup-c3-agi-lite", "label": "Lite", "icon": "ic_p_sol_tools", "target": "extapp:cloud-c3#page:agi/agi_lite"},
+                      {"id": "setup-c3-agi-tiny", "label": "Tiny", "icon": "ic_p_sol_other", "target": "extapp:cloud-c3#page:agi/agi_tiny"}
+                    ]},
+                    {"id": "setup-c3-agi-apps", "label": "Apps", "icon": "ic_robot", "tiles": [
+                      {"id": "setup-c3-agi-app-router", "label": "C3 ML Router", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_app_router"},
+                      {"id": "setup-c3-agi-self-healing", "label": "Self Healing System", "icon": "ic_p_c3_health", "target": "extapp:cloud-c3#page:agi/agi_self_healing"},
+                      {"id": "setup-c3-agi-agents", "label": "Agents", "icon": "ic_robot", "target": "extapp:cloud-c3#page:agi/agi_agents"}
+                    ]},
+                    {"id": "setup-c3-agi-context", "label": "Context", "icon": "ic_p_c3_stack", "tiles": [
+                      {"id": "setup-c3-agi-skills", "label": "Plugins and Skills", "icon": "ic_code", "target": "extapp:cloud-c3#page:agi/agi_skills"},
+                      {"id": "setup-c3-agi-mcps", "label": "MCPs", "icon": "ic_p_sol_cloud", "target": "extapp:cloud-c3#page:agi/agi_mcps"}
+                    ]},
+                    {"id": "setup-c3-agi-agents", "label": "Agents", "icon": "ic_p_sol_personal", "tiles": [
+                      {"id": "setup-c3-agi-agents-active", "label": "Active", "icon": "ic_robot", "target": "extapp:cloud-c3#page:agi/agi_agents_active"},
+                      {"id": "setup-c3-agi-agents-idle", "label": "Idle", "icon": "ic_p_sol_other", "target": "extapp:cloud-c3#page:agi/agi_agents_idle"},
+                      {"id": "setup-c3-agi-agents-history", "label": "History", "icon": "ic_p_c3_stack", "target": "extapp:cloud-c3#page:agi/agi_agents_history"}
+                    ]}
+                ]
               },
               {
                 "_doc": "#2209 Cloud C3 Stores.",
