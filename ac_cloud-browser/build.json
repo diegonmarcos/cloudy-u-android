@@ -208,6 +208,15 @@
   },
   "ui": {
     "browser": {
+      "_doc_default_tab_url": "#2372 what a new tab, and the first tab of a fresh install, opens (the user's `homepage` setting, when set, comes first). libs:browser BrowserConfig.defaultTabUrl.",
+      "default_tab_url": "https://search.diegonmarcos.com",
+      "_doc_favourites_bar": "#2372 the icon bar directly below the URL bar, as shipped: round favicon chips. `icon` = where the favicon is when the site's own /apple-touch-icon.png or /favicon.ico is not it. The favicon is fetched once and cached; the user's Remove / Move / Add are kept on the phone and then replace this list.",
+      "favourites_bar": [
+        {"title": "Cloud Search", "url": "https://search.diegonmarcos.com"},
+        {"title": "DuckDuckGo", "url": "https://duckduckgo.com", "icon": "https://duckduckgo.com/favicon.ico"},
+        {"title": "Qwant", "url": "https://www.qwant.com"},
+        {"title": "Google", "url": "https://www.google.com", "icon": "https://www.google.com/favicon.ico"}
+      ],
       "_doc": "PER-APP browser content. libs:browser is shared BY REFERENCE (ac_cloud-vault/build.json names the same directory), so anything hardcoded in that module reaches every app that ever links it. The MECHANISM for pinning, grouping, history, suggestion and searching lives there; the CONTENT lives here. BrowserConfig.DEFAULT in the library pins NOTHING, so an app that supplies no block gets a browser with no pinned tabs rather than somebody else's homepage set. That boundary is the rule from #209: shared code is fine, one app's configuration turning up in another is not. Baked by app/build.gradle into BuildConfig.UI_BROWSER_CONFIG_B64 and handed to BrowserHostFragment.newInstance by MainActivity.",
       "_doc_default_pinned_tabs": "Pinned on FIRST RUN ONLY, in this order. BrowserTabPrefs.seedOnce sets a flag that is never cleared, so closing or unpinning one of these keeps it gone — a default that reappears every launch is an irritation, not a feature. The owner wrote the old fourth as 'localhost:800!'; the '!' is emphasis, not a digit, and :8000 is the port that actually answers on his phone.",
       "default_pinned_tabs": [
@@ -262,7 +271,7 @@
           "label": "Homepage",
           "section": "browsing",
           "class": "config",
-          "doc": "What an empty New tab opens. Empty = nothing (the dialog just closes).",
+          "doc": "What an empty New tab opens. Empty = the app's default tab (default_tab_url).",
           "group": "general"
         },
         {
@@ -908,6 +917,14 @@
               "page"
             ],
             "_doc": "#1141 clears the HTTP cache and this site's Service Workers, keeps cookies and storage, reloads past the cache."
+          },
+          {
+            "id": "favbar_add",
+            "section": "actions",
+            "label": "Add to favourites bar",
+            "requires": [
+              "page"
+            ]
           },
           {
             "id": "bookmark",
