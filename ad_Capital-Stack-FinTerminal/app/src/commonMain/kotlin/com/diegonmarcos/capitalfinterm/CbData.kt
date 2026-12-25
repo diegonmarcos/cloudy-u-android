@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** #1539 one country of the CB page (data/cb-countries.json): Kotlin names none. [aggregate] false = a euro-area member already inside the Euro Area. */
 data class CbCountry(
@@ -38,49 +38,42 @@ data class CbDecl(
     fun word(key: String): String = ui[key].orEmpty()
 
     companion object {
-        private fun strs(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+        private fun strs(a: JsonArray?): List<String> = a?.strings.orEmpty()
 
         fun parse(countriesJson: String, indicatorsJson: String): CbDecl {
-            val c = JSONObject(countriesJson)
-            val i = JSONObject(indicatorsJson)
-            val cs = c.getJSONArray("countries")
-            val countries = (0 until cs.length()).map { cs.getJSONObject(it) }.map { o ->
+            val c = Js.obj(countriesJson)
+            val i = Js.obj(indicatorsJson)
+            val countries = c.getArr("countries").objects.map { o ->
                 CbCountry(
                     o.getString("id"), o.getString("name"), o.getString("group"), o.optBoolean("aggregate", true), o.optBoolean("explicit", false),
                     o.getString("iso3"), o.getString("wb"), o.getString("bis"), o.optString("oecd").takeIf { it.isNotEmpty() && !o.isNull("oecd") },
-                    strs(o.optJSONArray("weight_members")), if (o.has("inflation_target")) o.getDouble("inflation_target") else null, o.optString("note"),
+                    strs(o.optArr("weight_members")), if ("inflation_target" in o) o.getDouble("inflation_target") else null, o.optString("note"),
                 )
             }
-            val wo = c.getJSONObject("weights")
-            val wa = wo.getJSONArray("options")
-            val weights = (0 until wa.length()).map { wa.getJSONObject(it) }.map { CbWeight(it.getString("id"), it.getString("label"), it.getString("series")) }
-            val so = i.getJSONObject("sources")
-            val sources = so.keys().asSequence().associateWith { k -> so.getJSONObject(k).let { CbSource(k, it.getString("label"), it.optString("url"), it.optString("user_agent"), it.optString("fleet_source"), it.optBoolean("live", false)) } }
-            val fg = i.getJSONObject("full").getJSONArray("groups")
-            val full = (0 until fg.length()).map { fg.getJSONObject(it) }.map { g ->
-                val items = g.getJSONArray("items")
-                CbGroup(g.getString("id"), g.getString("label"), (0 until items.length()).map { items.getJSONObject(it) }.map { o ->
-                    val ra = o.getJSONArray("sources")
+            val wo = c.getObj("weights")
+            val weights = wo.getArr("options").objects.map { CbWeight(it.getString("id"), it.getString("label"), it.getString("series")) }
+            val so = i.getObj("sources")
+            val sources = so.keys.associateWith { k -> so.getObj(k).let { CbSource(k, it.getString("label"), it.optString("url"), it.optString("user_agent"), it.optString("fleet_source"), it.optBoolean("live", false)) } }
+            val full = i.getObj("full").getArr("groups").objects.map { g ->
+                CbGroup(g.getString("id"), g.getString("label"), g.getArr("items").objects.map { o ->
                     CbIndicator(o.getString("id"), g.getString("id"), o.getString("name"), o.optString("unit"), o.optString("frequency"), o.optBoolean("model_only", false),
-                        (0 until ra.length()).map { ra.getJSONObject(it) }.map { r ->
-                            CbRule(r.getString("src"), r.getString("series"), r.opt("countries").let { cc -> if (cc is JSONArray) strs(cc) else null },
+                        o.getArr("sources").objects.map { r ->
+                            CbRule(r.getString("src"), r.getString("series"), r.optArr("countries")?.strings,
                                 r.optString("transform"), r.optString("agg", "avg"), r.optDouble("scale", 1.0), r.optString("note"), r.optString("role"), r.optString("label"),
                                 r.optString("ref"), r.optString("key"), r.optString("unit"))
                         })
                 })
             }
-            val sg = i.getJSONObject("simple").getJSONArray("groups")
-            val simple = (0 until sg.length()).map { sg.getJSONObject(it) }.map { g ->
-                val items = g.getJSONArray("items")
-                CbSimpleGroup(g.getString("id"), g.getString("label"), (0 until items.length()).map { items.getJSONObject(it) }.map { CbSimpleItem(it.getString("id"), it.getString("name"), strs(it.getJSONArray("refs"))) })
+            val simple = i.getObj("simple").getArr("groups").objects.map { g ->
+                CbSimpleGroup(g.getString("id"), g.getString("label"), g.getArr("items").objects.map { CbSimpleItem(it.getString("id"), it.getString("name"), strs(it.getArr("refs"))) })
             }
-            val t = c.getJSONObject("model").getJSONObject("taylor")
-            val ui = c.getJSONObject("ui")
+            val t = c.getObj("model").getObj("taylor")
+            val ui = c.getObj("ui")
             return CbDecl(
-                countries, weights, wo.getString("default"), c.getJSONObject("years").getInt("history"), c.getJSONObject("years").getInt("forecast"), simple, full, sources,
+                countries, weights, wo.getString("default"), c.getObj("years").getInt("history"), c.getObj("years").getInt("forecast"), simple, full, sources,
                 CbModelDecl(t.getDouble("inflation_weight"), t.getDouble("gap_weight"), t.getDouble("hold_band_pp"), t.getString("neutral"), t.getString("inflation"), t.getString("gap"), t.getString("policy"),
-                    strs(c.getJSONObject("model").getJSONArray("predictions"))),
-                ui.keys().asSequence().associateWith { ui.getString(it) },
+                    strs(c.getObj("model").getArr("predictions"))),
+                ui.keys.associateWith { ui.getString(it) },
             )
         }
     }
@@ -113,24 +106,23 @@ data class CbSnapshot(
     fun weight(option: String, country: String, year: Int): Double? = weights[option]?.get(country)?.get(year)
 
     companion object {
-        private fun years(o: JSONObject?): Map<Int, Double> = if (o == null) emptyMap() else o.keys().asSequence().associate { it.toInt() to o.getDouble(it) }
+        private fun years(o: JsonObject?): Map<Int, Double> = o?.keys?.associate { it.toInt() to o.getDouble(it) } ?: emptyMap()
 
         fun parse(json: String): CbSnapshot {
-            val r = JSONObject(json)
-            val w = r.getJSONObject("weights")
-            val weights = w.keys().asSequence().filter { !it.endsWith("_members") }.associateWith { opt ->
-                val o = w.getJSONObject(opt); o.keys().asSequence().associateWith { years(o.getJSONObject(it)) }
+            val r = Js.obj(json)
+            val w = r.getObj("weights")
+            val weights = w.keys.filter { !it.endsWith("_members") }.associateWith { opt ->
+                val o = w.getObj(opt); o.keys.associateWith { years(o.getObj(it)) }
             }
-            val cs = r.getJSONObject("countries")
-            val series = cs.keys().asSequence().associateWith { c ->
-                val s = cs.getJSONObject(c).getJSONObject("series")
-                s.keys().asSequence().associateWith { k ->
-                    val o = s.getJSONObject(k)
-                    val pr = o.optJSONArray("cb_projection")
+            val cs = r.getObj("countries")
+            val series = cs.keys.associateWith { c ->
+                val s = cs.getObj(c).getObj("series")
+                s.keys.associateWith { k ->
+                    val o = s.getObj(k)
                     CbSeries(
-                        o.getString("source"), o.getString("release"), o.getString("vintage"), o.optString("unit"), o.optString("note"), years(o.optJSONObject("hist")), years(o.optJSONObject("fc")),
-                        o.optJSONObject("ytd")?.let { CbYtd(it.getInt("year"), it.getDouble("value"), it.optString("through")) },
-                        if (pr == null) emptyList() else (0 until pr.length()).map { pr.getJSONObject(it) }.map { CbProjection(it.getString("label"), it.getString("release"), it.getString("vintage"), years(it.getJSONObject("fc"))) },
+                        o.getString("source"), o.getString("release"), o.getString("vintage"), o.optString("unit"), o.optString("note"), years(o.optObj("hist")), years(o.optObj("fc")),
+                        o.optObj("ytd")?.let { CbYtd(it.getInt("year"), it.getDouble("value"), it.optString("through")) },
+                        o.optArr("cb_projection")?.objects.orEmpty().map { CbProjection(it.getString("label"), it.getString("release"), it.getString("vintage"), years(it.getObj("fc"))) },
                     )
                 }
             }

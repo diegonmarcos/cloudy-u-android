@@ -42,10 +42,10 @@ cat = json.loads(read(os.path.join(app, "data/sources.json")))
 dash = json.loads(read(os.path.join(app, "data/dashboards.json")))
 ctl = json.loads(read(os.path.join(app, "data/control.json")))
 kt = {}
-base = os.path.join(app, "app/src/main/java")
-for d, _, fs in os.walk(base):
-    for f in fs:
-        if f.endswith(".kt"): kt[os.path.relpath(os.path.join(d, f), base)] = code(read(os.path.join(d, f)))
+for base in (os.path.join(app, "app/src/main/java"), os.path.join(app, "app/src/commonMain/kotlin")):
+    for d, _, fs in os.walk(base):
+        for f in fs:
+            if f.endswith(".kt"): kt[os.path.relpath(os.path.join(d, f), base)] = code(read(os.path.join(d, f)))
 def ktf(name): return next((t for k, t in kt.items() if k.endswith("/" + name)), "")
 S = cat["sources"]; ids = [s["id"] for s in S]; byid = {s["id"]: s for s in S}
 
