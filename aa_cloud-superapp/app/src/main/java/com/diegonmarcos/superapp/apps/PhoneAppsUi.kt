@@ -301,7 +301,8 @@ internal fun ExpandedAppTile(
 
 /** The expanded folder of the Phone tab: every app in the phone column count. */
 @Composable
-internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
+internal fun PhoneFolderSheet(open: OpenFolder, /** #2329 Cloud ▸ Apps only: its tile_groups, so a removed app's tile carries the outline star. */
+    cloudStars: List<com.diegonmarcos.superapp.launcher.Sections.TileGroup> = emptyList(), onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val launcherApps = remember { ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps }
@@ -325,8 +326,18 @@ internal fun PhoneFolderSheet(open: OpenFolder, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag(TAG_FOLDER_NOTE))
         for (row in open.apps.chunked(cols)) {
             Row(Modifier.fillMaxWidth()) {
-                for (app in row) {
-                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.weight(1f), starPkg = if (open.onApp != null) null else app.packageName,
+                for (app in row) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val starVersion = com.diegonmarcos.superapp.launcher.CloudQuickmarks.changes.intValue
+                    val gone = remember(app.packageName, cloudStars, starVersion) {
+                        if (cloudStars.isEmpty()) emptyList() else com.diegonmarcos.superapp.launcher.CloudQuickmarks.let {
+                            it.removedKeysFor(app.packageName, cloudStars, it.load(ctx)) }
+                    }
+                    if (gone.isNotEmpty()) com.diegonmarcos.superapp.launcher.CloudQuickmarks.Star(false, app.label,
+                        Modifier.testTag("cloudqm:star:app:${app.packageName}")) {
+                        com.diegonmarcos.superapp.launcher.CloudQuickmarks.let { it.save(ctx, it.restore(it.load(ctx), gone)) }
+                    }
+                    ExpandedAppTile(appTag(app.packageName), app.label, app.icon, true, cols, iconDp, null, Modifier.fillMaxWidth(),
+                        starPkg = if (open.onApp != null || gone.isNotEmpty()) null else app.packageName,
                         dim = app.packageName in open.dimmed,
                         onClick = {
                             Haptics.tap(view)
