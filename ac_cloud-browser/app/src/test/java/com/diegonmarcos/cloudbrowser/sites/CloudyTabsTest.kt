@@ -86,7 +86,9 @@ class CloudyTabsTest {
     private val listed = listOf(CloudyEntry("lib-chronos", "https://diegonmarcos.github.io/lib-chronos/"), CloudyEntry("diegonmarcos.github.io", "https://diegonmarcos.github.io/"))
 
     @Test fun `GH Pages lists every published site once, under its repo's project and family`() {
-        val decl = cloudy.getJSONObject("gh_site")
+        // #2402 the build bakes the generated catalogue in; this case is the exact merge of the fixture's own sources, so without it
+        assertTrue("the catalogue is baked", cloudy.getJSONObject("gh_site").getJSONArray("catalogue").length() > 20)
+        val decl = JSONObject(cloudy.getJSONObject("gh_site").toString()).also { it.remove("catalogue") }
         val out = CloudyGhPages.folders(decl, topology, repos, listed)
         val urls = out.flatMap { it.tiles }.map { it.url!!.trimEnd('/').removePrefix("https://diegonmarcos.github.io").trim('/') }
         assertEquals(setOf("", "linktree", "landpage", "solo", "games", "lib-chronos", "cloud-webapps", "cloudy-c3", "cloud-desktop"), urls.toSet())

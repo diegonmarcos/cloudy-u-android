@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T11:42:31Z"
+   "last_deploy": "2026-12-25T12:52:29Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T11:42:31Z"
+   "last_deploy": "2026-12-25T12:52:29Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T11:42:31Z"
+   "last_deploy": "2026-12-25T12:52:29Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T11:42:31Z"
+   "last_deploy": "2026-12-25T12:52:29Z"
   },
   {
    "name": "ponytail",
@@ -4453,58 +4453,9 @@
  ],
  "mirror_sync": {
   "checked": 49,
-  "in_sync": 1,
+  "in_sync": 49,
   "total": 63,
-  "drifted": [
-   "cloudy-___",
-   "cloudy-u-android",
-   "cloudy_db_assets-cdn",
-   "cloudy_db_infra-ops-obsv_configs-sync",
-   "cloudy-u-containers_cgc",
-   "cloudy-u-desktop",
-   "cloudy-u-linux",
-   "cloudy-u-containers",
-   "cloudy-t-infra",
-   "cloudy-h-webapps-mob",
-   "cloudy-h-webapps-desk",
-   "cloud-me-___",
-   "cloud-me-pub-___",
-   "cloud-me-pub-profiles-___",
-   "cloud-me-pub-profiles-_lnktree",
-   "cloud-me-pub-profiles-leaf.y",
-   "cloud-me-pub-profiles-nexus.z",
-   "cloud-me-pub-profiles-prf-prs",
-   "cloud-me-pub-profiles-stark.x",
-   "cloud-me-pub-shared",
-   "cloud-me-pvt-___",
-   "CG-___",
-   "CG-galaxy",
-   "CG-voxel-rust",
-   "CG-circus",
-   "Capital-___",
-   "Capital-Macro-Central-Bank",
-   "Capital-Micro-Asset-Management",
-   "Capital-Stack-Fin-Terminal",
-   "HardTech-___",
-   "HardTech-DeepXTech",
-   "HardTech-Stack-CAD-Simulators",
-   "lecole-42-___",
-   "lecole-42_back-Algo",
-   "lecole-42_back-Graphic",
-   "lecole-42_back-System",
-   "lecole-42_ops-Mylibs",
-   "lecole-42_ml-Agentic",
-   "lecole-42_ml-DataScience",
-   "lecole-42_ml-MachineLearning",
-   "lecole-42_cyber-Cyberwarfare",
-   "Projects-___",
-   "Projects-endeavours",
-   "DuckPeng-___",
-   "_front-html___",
-   "lib-chronos",
-   "diegonmarcos",
-   "diegonmarcos.github.io"
-  ],
-  "checked_at": "2026-12-25T11:51:21Z"
+  "drifted": [],
+  "checked_at": "2026-12-25T14:15:47Z"
  }
 }
