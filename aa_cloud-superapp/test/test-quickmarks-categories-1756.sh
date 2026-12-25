@@ -166,6 +166,7 @@ for g in phone:
     cg = ([c for c in cloud if c['title'] == g['title']] or [c for c in cloud if c['title'] == 'Setup Device'])[0]   # #2209 MOVE: the Cloud Setup group is Setup Device
     ctiles = [CLOUD_LABEL.get(l, l) for l in labs]
     rowl = [t.get('label') for t in (ME2058 if g['title'] == 'Me' else cg['tiles'])]   # #2058 the phone Me folders follow the pre-#2058 Me row
+    if g['title'] == 'Data': rowl.insert(rowl.index('Drive') + 1, 'Browser')   # #2369 the Cloud Browser tile moved to Primary (a Cloud-only change); the phone Data folders keep their order
     pos = [rowl.index(c) if c in rowl else -1 for c in ctiles]
     # #2209 the Cloud Setup row was reordered by owner order (Setup Device: Store, Account | Launcher, NG Firewall, Dev | Peer Control ...); the Phone Setup folders keep their own order (a Cloud-only change)
     check(g['title'] == 'Setup' or (all(i >= 0 for i in pos) and pos == sorted(pos)), '%s folder order follows the Cloud %s row (%s)' % (g['title'], g['title'], pos))

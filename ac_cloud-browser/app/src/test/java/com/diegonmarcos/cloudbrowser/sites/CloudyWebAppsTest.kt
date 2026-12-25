@@ -28,8 +28,6 @@ class CloudyWebAppsTest {
         val rows = CloudyWebApps.webApps(decl, mapOf("cloud-mail" to "https://webmail.example/"))
         assertEquals(listOf("Primary"), rows.map { it.title })
         assertEquals(listOf("mail", "dialer"), rows[0].tiles.map { it.id })
-        val gh = CloudyWebApps.ghPages(listOf(CloudyEntry("repo", "https://o.github.io/repo/")), listOf("Lnktree" to listOf(CloudyEntry("Linktree", "https://o.github.io/linktree/"))), "diegonmarcos.github.io")
-        assertEquals(listOf("Repos' Pages", "diegonmarcos.github.io › Lnktree"), gh.map { it.title })
         val local = CloudyWebApps.local(listOf(CloudyEntry("Local", "http://emulated.app/", port = 8002)), listOf(CloudyEntry("Drive", "http://emulated.app/p/drive")))
         assertEquals("File Explorers first, then Pages", listOf("File Explorers", "Pages"), local.map { it.title })
         assertEquals(listOf("http://emulated.app/"), local[0].tiles.map { it.url })

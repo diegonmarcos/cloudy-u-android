@@ -152,7 +152,7 @@ class DownloadEngine(
     /** Not a stop: it only lets a paused, failed or cancelled job try again (a failed one from its first mirror, resuming its `.part`). */
     fun resume(id: String) = lk.withLock {
         val j = jobs[id] ?: return@withLock
-        if (j.state != DlState.PAUSED && j.state != DlState.FAILED && j.state != DlState.CANCELLED) return@withLock
+        if (j.state != DlState.PAUSED && j.state != DlState.FAILED && j.state != DlState.CANCELLED || held(j.pkg)) return@withLock
         val fresh = if (j.state == DlState.PAUSED) j.copy(state = DlState.QUEUED, nextTryAt = 0L)
             else j.copy(state = DlState.QUEUED, failures = 0, mirror = 0, nextTryAt = 0L, error = "", trail = "")
         jobs[id] = fresh

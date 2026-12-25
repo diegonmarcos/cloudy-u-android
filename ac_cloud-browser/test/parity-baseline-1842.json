@@ -25,10 +25,11 @@
    "public_urls": "c3_urls"
   },
   "pages_after": [
+   "lnktree",
    "webapps",
    "gh_pages",
-   "local",
-   "c3_urls"
+   "c3_urls",
+   "local"
   ],
   "api_before": [
    "seedPages",
@@ -56,10 +57,11 @@
    "GitHub Pages",
    "Local Webserver"
   ],
+  "c3_tags_moved": "#2368: the chooser dialog (cloudy:c3:chooser, cloudy:c3:choose:private|public) became the Public and Private subpages; every address it offered is a tile there",
   "c3_tags": [
    "cloudy:c3",
-   "cloudy:c3:chooser",
-   "cloudy:c3:choose:"
+   "cloudy:c3:tabs",
+   "cloudy:c3:$tab"
   ]
  },
  "weby": {

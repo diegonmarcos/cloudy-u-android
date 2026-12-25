@@ -204,13 +204,17 @@ def webappTileIcon     = [:]
     }
 }
 def webappIcons = [:]
+// #2368 the same conversion serves Cloud Me's page icons: the first directory that holds the drawable wins, its fill colours kept
+def glyphDirs = [new File(rootDir, '../ac_cloud-me'), superappDir]
 def webappGlyphOf = { String name ->
-    def f = new File(superappDir, "app/src/main/res/drawable/${name}.xml")
-    if (!f.exists()) return null
+    def f = [superappDir].plus(glyphDirs).collect { new File(it, "app/src/main/res/drawable/${name}.xml") }.find { it.exists() }
+    if (f == null) return null
     def x = new groovy.xml.XmlSlurper(false, false).parse(f)
     if (x.name() != 'vector') return null
-    def ds = x.depthFirst().findAll { it.name() == 'path' && it.attributes()['android:pathData'] && it.attributes()['android:fillColor'] }.collect { it.attributes()['android:pathData'].toString() }
-    ds ? [w: x.attributes()['android:viewportWidth'].toString().toDouble(), h: x.attributes()['android:viewportHeight'].toString().toDouble(), d: ds] : null
+    def ps = x.depthFirst().findAll { it.name() == 'path' && it.attributes()['android:pathData'] && it.attributes()['android:fillColor'] }
+    def ds = ps.collect { it.attributes()['android:pathData'].toString() }
+    def cs = ps.collect { it.attributes()['android:fillColor'].toString() }
+    ds ? [w: x.attributes()['android:viewportWidth'].toString().toDouble(), h: x.attributes()['android:viewportHeight'].toString().toDouble(), d: ds] + (cs.unique(false).size() > 1 ? [c: cs] : [:]) : null
 }
 def webappCategories = webappFleet.app_categories.collect { cat ->
     [id: cat.id, label: cat.label, members: cat.members.findAll { webappApps[it] }.collect { mid ->
@@ -219,6 +223,51 @@ def webappCategories = webappFleet.app_categories.collect { cat ->
         if (ic && !webappIcons.containsKey(ic)) { def gl = webappGlyphOf(ic); if (gl) webappIcons[ic] = gl }
         [id: mid, label: (app.display_name ?: app.label ?: mid).toString(), link_id: ((app.repo_url ?: mid).toString().tokenize('/').last()).replaceFirst(/^a[a-z]_/, '').toLowerCase(), icon: (ic && webappIcons.containsKey(ic)) ? ic : '']
     }]
+}
+// every SuperApp Cloud tile icon: the WebApps page names them
+(superappUi.sections.find { it.id == 'cloud' }?.tile_groups ?: []).collectMany { it.tiles ?: [] }.collect { it.icon?.toString() }.findAll { it }.unique().each { ic ->
+    if (!webappIcons.containsKey(ic)) { def gl = webappGlyphOf(ic); if (gl) webappIcons[ic] = gl }
+}
+// #2368 Cloudy > WebApps reads the page SuperApp > Cloud > WebApps embeds: its ONE declared address (webapps_base + webapps_path)
+def findWebapps
+findWebapps = { o -> o instanceof Map ? (o.webapps_base ? o : o.values().findResult { findWebapps(it) }) : (o instanceof List ? o.findResult { findWebapps(it) } : null) }
+def webappsPane = findWebapps(superappUi.sections.find { it.id == 'cloud' })
+if (webappsPane == null) throw new GradleException("aa_cloud-superapp/build.json declares no webapps_base: Cloudy > WebApps has no source")
+def webappsPagePath = webappsPane.webapps_path.toString().tokenize('?')[0].replaceAll(/^\/+|\/+$/, '')
+def webappsSiteData = "${webappsPane.webapps_base.toString().replaceAll(/\/+$/, '')}/${webappsPagePath}/__data.json".toString()
+// #2368 Cloudy > Lnktree: Cloud Me's own sections, page files and link table, read here and never copied
+def meDir = new File(rootDir, '../ac_cloud-me')
+def meBuild = new groovy.json.JsonSlurper().parse(new File(meDir, 'build.json'))
+def lnktreeDecl = buildJson.ui.cloudy?.lnktree ?: [:]
+def meSections = (lnktreeDecl.sections ?: []).collect { sid ->
+    def s = meBuild.ui.sections.find { it.id == sid }
+    if (s == null) throw new GradleException("ac_cloud-me/build.json has no section '${sid}' (ui.cloudy.lnktree.sections)")
+    s
+}
+def mePageFiles = [:]
+def mePages
+mePages = { sid, list, parents -> list.collect { p ->
+    def f = [(parents + p.id).join('/'), p.id].collect { new File(meDir, "data/ui/${sid}/${it}.json") }.find { it.exists() }
+    if (f != null) {
+        def parsed = new groovy.json.JsonSlurper().parse(f)
+        def first = parsed instanceof List && parsed ? parsed[0] : null
+        if (first instanceof Map) mePageFiles["${sid}/${p.id}".toString()] = [link: (first.link ?: first.url ?: '').toString(), items: (first.kind == 'qr_links' ? (first.items ?: []) : [])]
+    }
+    [p.tile_icon, p.icon].findAll { it }.each { ic -> if (!webappIcons.containsKey(ic.toString())) { def gl = webappGlyphOf(ic.toString()); if (gl) webappIcons[ic.toString()] = gl } }
+    [id: p.id, label: (p.label ?: ''), icon: (p.tile_icon ?: p.icon ?: ''), pages: mePages(sid, p.pages ?: [], parents + p.id)]
+} }
+def meOutline = new groovy.json.JsonSlurper().parse(new File(meDir, 'data/repos/repos.outline.json'))
+def meAreaLabels = meOutline.areas.collectEntries { [(it.code.toString()): (it.label ?: it.name).toString()] }
+def lnktreeBaked = lnktreeDecl + [
+    package   : meBuild.android.application_id,
+    sections  : meSections.collect { s -> [id: s.id, label: s.label, groups: (s.groups ?: []).collect { [label: it.label, pages: it.pages] }, pages: mePages(s.id, s.pages ?: [], [])] },
+    area_labels: (meBuild.ui.repo_tree?.areas ?: []).collectMany { a -> [[a.page.toString(), meAreaLabels[a.code.toString()]], ['lt-' + a.page, meAreaLabels[a.code.toString()]]] }.collectEntries { [(it[0]): it[1]] },
+    links     : new groovy.json.JsonSlurper().parse(new File(meDir, 'data/web/me-links.json')).entries.collectEntries { [(it.id): it.url] },
+    pages     : mePageFiles,
+]
+// #2368 GH Pages categories: each repo's declared project and family (the repos registry)
+def repoCategories = new groovy.json.JsonSlurper().parse(new File(rootDir, '../ab_cloud-libs-shared/libs/repos/repos-github.sot.json')).repos.collectEntries { r ->
+    [(r.name): [r.project, r.family].findAll { it && it != '—' }.unique().join(' ')]
 }
 def sitesDecl = [
     // #1634 the FULL phone-apps catalogue beside the Quickmarks groups: the SuperApp's own taxonomy (ui.phone_sections and
@@ -242,7 +291,9 @@ def sitesDecl = [
             'package' : webserverPackage,
             launcher_activity: webserverLauncher,
         ],
-        webapps: (buildJson.ui.cloudy?.webapps ?: [:]) + [categories: webappCategories, icons: webappIcons],
+        webapps: (buildJson.ui.cloudy?.webapps ?: [:]) + [categories: webappCategories, icons: webappIcons, site_data_url: webappsSiteData],
+        lnktree: lnktreeBaked,
+        gh_site: (buildJson.ui.cloudy?.gh_site ?: [:]) + [categories: repoCategories],
         routes: fleetRoutes.collect { [container: (it.container ?: ''), category: (it.category ?: ''), auth_type: (it.auth_type ?: ''), public_url: (it.public_url ?: ''), private_url: (it.private_url ?: '')] },
     ],
     domains: buildJson.ui.domains ?: [:],
@@ -475,6 +526,7 @@ dependencies {
     implementation project(':libs:ui-kit')
     // #868 the fleet's bottom island + NavDecl: MainActivity's Browser | Search | Configs bar.
     implementation project(':libs:bottomnav')
+    implementation project(':libs:ui-icons')   // #2368 Cloudy draws Cloud Me's catalog icon names
     implementation project(':libs:ui-nav-bars')
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.
     implementation project(':libs:fleetconfigs-agents')

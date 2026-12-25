@@ -88,7 +88,9 @@ class Quickmarks1956Test {
             val label = f.getString("label")
             // #2058 the Cloud Me row became the five bar-page tiles; the phone Me folders keep the faces of the pre-#2058 row
             val tiles = if (g.getString("title") == "Me") me2058.getJSONArray("tiles") else cg.getJSONArray("tiles")
+            // #2369 the Cloud Browser tile moved to Primary; the phone folder stays in Data
             val tile = objs(tiles).firstOrNull { it.optString("label") == (rename[label] ?: label) }
+                ?: cloud.first { it.getString("title") == "Primary" }.getJSONArray("tiles").let(::objs).firstOrNull { it.optString("id") == "browser" && label == "Browser" }
             if (tile == null) { diffs += "${g.getString("title")}/$label has no Cloud tile"; continue }
             n++
             if (f.optString("icon_res") != tile.optString("icon")) diffs += "${g.getString("title")}/$label ${f.optString("icon_res")} != ${tile.optString("icon")}"

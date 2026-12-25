@@ -80,7 +80,7 @@
     "portal_slug": "c3-watchdog",
     "fetch_assets": {
       "_doc": "Assets the APK build downloads rather than commits (libs:watchdog fetchWatchdogUi): the page bundles the same public release file.",
-      "watchdog-app.html": "https://github.com/diegonmarcos/cloudy-u-linux/releases/download/my-watchdog-latest/watchdog-app.html"
+      "watchdog-app.html": "https://github.com/diegonmarcos/cloudy-u-linux/releases/download/c3-watchdog-latest/c3-watchdog-app.html"
     },
     "size_budget_mb": 20
   },

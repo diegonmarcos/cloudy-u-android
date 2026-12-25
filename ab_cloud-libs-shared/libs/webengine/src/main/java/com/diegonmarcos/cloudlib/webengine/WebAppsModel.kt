@@ -49,7 +49,7 @@ object WebAppsModel {
             val data = a.optLong("data")
             val commit = cached?.optString("commit")
             out.put(JSONObject().put("id", id).put("published", published ?: JSONObject.NULL)
-                .put("cached", cached != null).put("cached_commit", commit ?: "").put("updated_at", cached?.optLong("updated_at") ?: 0L)
+                .put("cached", cached != null).put("cached_commit", commit ?: "").put("cached_at", cached?.optLong("updated_at") ?: 0L)
                 .put("wasm_bytes", wasm).put("asset_bytes", assets).put("data_bytes", data).put("total_bytes", wasm + assets + data)
                 .put("state", state(published?.optString("commit"), commit)))
         }

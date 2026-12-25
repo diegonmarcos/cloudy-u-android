@@ -94,6 +94,13 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
             </intent-filter>
+            <!-- #2368 cloud-browser://cloudy/<tab> opens a Cloudy tab (c3/public, c3/private too); sites/CloudyLink reads it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cloud-browser" android:host="cloudy" />
+            </intent-filter>
             <!-- BitTorrent: magnet links and .torrent files from other apps go into the download queue
                  (torrent/TorrentIntents). -->
             <intent-filter>

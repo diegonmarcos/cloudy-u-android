@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One site tile. [url] null = the declaration knows no web address for it: the tile is drawn greyed and does nothing. */
-data class WebyTile(val id: String, val label: String, val url: String?, val pkg: String? = null, val icon: String? = null)
+data class WebyTile(val id: String, val label: String, val url: String?, val pkg: String? = null, val icon: String? = null, val detail: String? = null)
 
 /** A launcher folder: tiles, then sub-folders. */
 data class WebyFolder(val title: String, val tiles: List<WebyTile>, val folders: List<WebyFolder> = emptyList())
@@ -282,7 +282,7 @@ object WebyCore {
 }
 
 /** #1842 one SuperApp icon as vector data: the viewport and the path strings of the drawable it was derived from (app/build.gradle bakes them, `ui.cloudy.webapps.icons`). */
-data class WebyGlyph(val w: Float, val h: Float, val paths: List<String>)
+data class WebyGlyph(val w: Float, val h: Float, val paths: List<String>, val fills: List<String> = emptyList())
 
 object WebyGlyphs {
     fun parse(icons: JSONObject?): Map<String, WebyGlyph> {
@@ -291,7 +291,8 @@ object WebyGlyphs {
             val o = icons.optJSONObject(k) ?: return@forEach
             val d = o.optJSONArray("d") ?: return@forEach
             val paths = (0 until d.length()).map { d.optString(it) }.filter { it.isNotBlank() }
-            if (paths.isNotEmpty()) out[k] = WebyGlyph(o.optDouble("w", 24.0).toFloat(), o.optDouble("h", 24.0).toFloat(), paths)
+            val fills = o.optJSONArray("c")?.let { c -> (0 until c.length()).map { c.optString(it) } }.orEmpty()
+            if (paths.isNotEmpty()) out[k] = WebyGlyph(o.optDouble("w", 24.0).toFloat(), o.optDouble("h", 24.0).toFloat(), paths, fills)
         }
         return out
     }
@@ -339,7 +340,6 @@ object CloudyWebApps {
     const val WEBAPPS = "WebApps"
     const val GH_PAGES = "GitHub Pages"
     const val LOCAL = "Local Webserver"
-    const val GH_PAGES_REPOS = "Repos' Pages"
     const val FILE_EXPLORERS = "File Explorers"
     const val LOCAL_PAGES = "Pages"
 
@@ -367,14 +367,6 @@ object CloudyWebApps {
     }
 
     private fun tiles(es: List<CloudyEntry>) = es.map { WebyTile(it.url, it.title.ifBlank { it.url.substringAfter("://").trimEnd('/') }, it.url) }
-
-    /**
-     * #1856 Cloudy > GH Pages: the GitHub Pages the owner publishes. First the front-html list and the declared repos' Pages ([gh], section [GH_PAGES_REPOS]), then every
-     * page of the repo diegonmarcos.github.io ([site], from [Cloudy.sitePages]) as one section per category of that repo; a site with nothing read yet still shows
-     * its root so the page is never empty.
-     */
-    fun ghPages(gh: List<CloudyEntry>, site: List<Pair<String, List<CloudyEntry>>>, siteTitle: String): List<WebyFolder> =
-        listOf(WebyFolder(GH_PAGES_REPOS, tiles(gh))) + site.map { (cat, es) -> WebyFolder("$siteTitle › $cat", tiles(es)) }
 
     /** #1856 Cloudy > Local: two groups, File Explorers first, then Pages. */
     fun local(explorers: List<CloudyEntry>, pages: List<CloudyEntry>): List<WebyFolder> =

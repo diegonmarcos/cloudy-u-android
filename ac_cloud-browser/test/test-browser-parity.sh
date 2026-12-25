@@ -68,12 +68,13 @@ def check(root, ok):
     ok("Cloudy.merge(seed, cache.refresh(" in ui_sites and "Cloudy.merge(seed, cache.pagesJson())" in ui_sites and "Cloudy.webserverExplorers(" in ui_sites and "Cloudy.webserverPages(" in ui_sites and "Cloudy.storeEntries(" in ui_sites and "Cloudy.seedPages(" in ui_sites,
        "C6 GH Pages lists the declared + live pages and Local the Webserver (declared + Repos store), each on its own subpage (#1856)")
     weby_kt = src.get(SITES + "/Weby.kt", "")
-    ok("CloudyWebApps.webApps(" in ui_sites and "CloudyWebApps.ghPages(" in ui_sites and "CloudyWebApps.local(" in ui_sites and "WebyPage(decl, fixed = folders" in ui_sites, "C7 WebApps, GH Pages and Local are Weby's own page over fixed sections (#1856)")
+    ok("CloudyWebApps.webApps(" in ui_sites and "CloudyGhPages.folders(" in ui_sites and "CloudyWebApps.local(" in ui_sites and "WebyPage(decl, fixed = folders" in ui_sites, "C7 WebApps, GH Pages and Local are Weby's own page over fixed sections (#1856, GH Pages by project since #2368)")
     for sec in c["sections_after"]:
         ok('"%s"' % sec in weby_kt or sec.replace(" ", "_").upper() in weby_kt, "C8 the section %s exists" % sec)
     ok("const val WEBAPPS = \"WebApps\"" in weby_kt and "const val GH_PAGES = \"GitHub Pages\"" in weby_kt and "const val LOCAL = \"Local Webserver\"" in weby_kt, "C8 the three section titles")
-    ok("Cloudy.c3Groups(" in ui_sites and 'optString("private_url")' in cloudy_kt and 'optString("public_url")' in cloudy_kt, "C9 C3 Urls merges the private and public routes by category")
-    ok("combinedClickable(" in ui_sites and "onLongClick = { copyUrl(" in ui_sites and "onOpen(url!!)" in ui_sites and "chosen = ct" in ui_sites, "C10 a tap opens the chooser, a tap on a row opens the URL, a long-press copies it")
+    ok("Cloudy.c3Groups(" in src.get(SITES + "/CloudyTabs.kt", "") and "CloudyC3.folders(" in ui_sites and 'optString("private_url")' in cloudy_kt and 'optString("public_url")' in cloudy_kt, "C9 C3 Urls merges the private and public routes by category")
+    ok("CloudyC3.PUBLIC to t(\"c3_public\"), CloudyC3.PRIVATE to t(\"c3_private\")" in ui_sites and "c.privateUrl else c.publicUrl" in src.get(SITES + "/CloudyTabs.kt", "")
+       and '"weby:menu:copy"' in ui_sites and "copyUrl(ctx, u," in ui_sites, "C10 #2368 the chooser is now the Public | Private subpages: a tap opens the URL, the long-press menu copies it")
     for t in c["c3_tags"]:
         ok(t in ui_sites, "C11 the C3 tag %s" % t)
     bg = open(os.path.join(root, "ac_cloud-browser/app/build.gradle"), encoding="utf-8").read()
@@ -166,10 +167,10 @@ main("test-browser-parity", check, [
     mut("a Cloudy function is removed", SITES + "/Cloudy.kt", "fun storeEntries(", "fun storeEntriesX(", "C3"),
     mut("the Webserver open row goes", SITES + "/SitesUi.kt", '"cloudy:ws:open"', '"cloudy:ws:openX"', "C4"),
     mut("WebApps stops using Weby's page", SITES + "/SitesUi.kt", "CloudyWebApps.webApps(", "CloudyWebApps.webAppsX(", "C7"),
-    mut("GH Pages stops listing the site's pages", SITES + "/SitesUi.kt", "CloudyWebApps.ghPages(", "CloudyWebApps.ghPagesX(", "C7"),
+    mut("GH Pages stops listing the site's pages", SITES + "/SitesUi.kt", "CloudyGhPages.folders(", "CloudyGhPages.foldersX(", "C7"),
     mut("Local loses File Explorers and Pages", SITES + "/SitesUi.kt", "CloudyWebApps.local(", "CloudyWebApps.localX(", "C7"),
-    mut("the C3 long-press stops copying", SITES + "/SitesUi.kt", "onLongClick = { copyUrl(", "onLongClick = { copyUrlX(", "C10"),
-    mut("the chooser is skipped (a tap opens at once)", SITES + "/SitesUi.kt", "chosen = ct }", "onOpen(ct.publicUrl ?: \"\") }", "C10"),
+    mut("the C3 long-press stops copying", SITES + "/SitesUi.kt", "copyUrl(ctx, u,", "copyUrlX(ctx, u,", "C10"),
+    mut("C3 loses its Private side", SITES + "/CloudyTabs.kt", "c.privateUrl else c.publicUrl", "c.publicUrl else c.publicUrl", "C10"),
     mut("C3 stops merging both addresses", SITES + "/Cloudy.kt", 'o.optString("public_url").takeIf', 'o.optString("public_urlX").takeIf', "C9"),
     mut("a Cloudy word is dropped", "ac_cloud-browser/build.json", '"ws_open": "Open Cloud-Webserver"', '"ws_openX": "Open Cloud-Webserver"', "C5"),
     mut("the categories become a hand list", "ac_cloud-browser/app/build.gradle", "categories: webappCategories", "categories: []", "C12"),
