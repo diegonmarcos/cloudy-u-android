@@ -115,8 +115,17 @@ class Quickmarks2329Test : KitPageHarness() {
 
     @Test fun `the star removes without launching, Undo restores, the Removed list restores`() {
         seedZeta()
+        // the group the page files Zeta in: its cell sits after the folders, beyond the screen edge, so the strip is scrolled to it
+        val fleet = PhonePageFleet.forContext(ctx)
+        val real = SuitePhoneAppsFragment.parseGroups()
+        val group = Quickmarks.fill(PhonePageFleet.groups(real, fleet), real, none, Quickmarks.installed(allApps(ctx, exclude = fleet)))
+            .single { g -> g.rest.any { it.pkg == zeta } }.title
+        fun seek() = runCatching {
+            compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(hasTestTag(SuitePhoneAppsFragment.strip(group)))
+            compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(tile))
+        }.isSuccess
         show(SuitePhoneAppsFragment.newInstance())
-        compose.waitUntil(10_000) { count(tile) == 1 }
+        compose.waitUntil(10_000) { seek() }
         val s = compose.onNodeWithTag(star).getUnclippedBoundsInRoot()
         val t = compose.onNodeWithTag(tile).getUnclippedBoundsInRoot()
         assertTrue("hit target", s.right - s.left >= 48.dp && s.bottom - s.top >= 48.dp)
@@ -135,7 +144,7 @@ class Quickmarks2329Test : KitPageHarness() {
         compose.onNodeWithText("Undo").performClick()
         compose.waitForIdle()
         assertEquals(none, Quickmarks.load(ctx))
-        compose.onAllNodesWithTag(tile).assertCountEquals(1)
+        assertTrue("Undo did not bring the tile back", seek())
 
         compose.onNodeWithTag(star).performClick()
         compose.waitForIdle()
@@ -148,7 +157,7 @@ class Quickmarks2329Test : KitPageHarness() {
         compose.waitForIdle()
         assertEquals(none, Quickmarks.load(ctx))
         compose.onAllNodesWithTag(SuitePhoneAppsFragment.TAG_REMOVED).assertCountEquals(0)
-        compose.onAllNodesWithTag(tile).assertCountEquals(1)
+        assertTrue("the Removed list's star did not bring the tile back", seek())
     }
 
     @Test fun `a star in a folder sheet removes the app from the folder and Undo brings it back`() {
