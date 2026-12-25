@@ -11,7 +11,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir "$W/bin"
 cat > "$W/bin/gh" <<'PY'
 #!/usr/bin/env python3
-import json, os, re, sys
+import hashlib, json, os, re, sys
 S = os.environ["MOCK_STATE"]; L = os.environ["MOCK_LOG"]
 st = json.load(open(S)); a = sys.argv[1:]
 def save(): json.dump(st, open(S, "w"))
@@ -20,7 +20,9 @@ if a[:2] == ["release", "upload"]:
     if any("--clobber" in x for x in a): sys.exit(9)
     p = a[3]; n = os.path.basename(p)
     if n in [v["name"] for v in st["assets"].values()]: sys.exit(1)
-    st["next"] += 1; st["assets"][str(st["next"])] = {"name": n, "body": open(p).read()}; save(); log("UPLOAD " + n)
+    body = open(p).read() + ("x" if os.environ.get("MOCK_CORRUPT") else "")
+    dg = {} if os.environ.get("MOCK_NO_DIGEST") else {"digest": "sha256:" + hashlib.sha256(body.encode()).hexdigest()}
+    st["next"] += 1; st["assets"][str(st["next"])] = dict({"name": n, "body": body}, **dg); save(); log("UPLOAD " + n)
 elif a[0] == "api" and a[1] == "-X" and a[2] == "PATCH":
     if os.environ.get("MOCK_FAIL_RENAME_TO") and ("name=" + os.environ["MOCK_FAIL_RENAME_TO"]) in a and not st.get("failed"):
         st["failed"] = 1; save(); log("PATCH-FAILED"); sys.exit(1)
@@ -29,6 +31,8 @@ elif a[0] == "api" and a[1] == "-X" and a[2] == "PATCH":
     st["assets"][i]["name"] = n; save(); log("RENAME %s" % n)
 elif a[0] == "api" and a[1] == "-X" and a[2] == "DELETE":
     d = st["assets"].pop(a[3].rsplit("/", 1)[1]); save(); log("DELETE " + d["name"])
+elif a[0] == "api" and a[1] == "-H":
+    sys.stdout.write(st["assets"][a[3].rsplit("/", 1)[1]]["body"])
 elif a[0] == "api" and ".digest" in " ".join(a):
     n = re.search(r'name==\\"([^"\\]+)\\"', " ".join(a)) or re.search(r'name=="([^"]+)"', " ".join(a))
     for i, v in st["assets"].items():
@@ -88,9 +92,39 @@ gh release upload tag "$1" --clobber
 SH
 sh "$W/clobber.sh" "$W/app.apk" >/dev/null 2>&1 && fail "mock accepted --clobber" || ok "mutant: a --clobber upload is rejected by the mock (the harness would catch a regression)"
 
-# repo guard: no migrated publish path uses --clobber
-BAD="$(cd "$ROOT" && git grep -n -E 'gh release upload.*--clobber|release upload.*--clobber' -- 1_cicd/src/scripts/cloud-android-publish-gate.sh 1_cicd/src/actions/publish-ghcr/publish.sh 1_cicd/src/cicd/ship-cloud-office.yml 1_cicd/src/cicd/ship-termux-boot.yml 1_cicd/src/cicd/build-nixdroid-bootstrap.yml 2>/dev/null)"
-[ -z "$BAD" ] && ok "the publish gate, publish-ghcr and the office/termux-boot/bootstrap workflows no longer clobber" || fail "clobber remains: $BAD"
+# #2343 the asset is there at EVERY step: the live name, or its .old twin during the two-rename handover; never a delete first
+present() { python3 - "$1" <<'PY'
+import re, sys
+for l in open(sys.argv[1]):
+    live = l.split("live=")[1].strip().split(",")
+    if not any(n == "app.apk" or re.fullmatch(r"app\.apk\.old-\d+", n) for n in live):
+        sys.exit(1)
+PY
+}
+fresh; sh "$SW" tag "$W/app.apk" "$W/app.apk.sha256" >/dev/null 2>&1
+present "$W/log" && ok "the asset (live name or its .old twin) is on the release after every operation" || fail "the asset was absent at a step: $(cat "$W/log")"
+sed 's|^    cp "\$f" "\$TMP/\$tmpn"$|    first="$(_id "$name")"; [ -z "$first" ] \|\| gh api -X DELETE "repos/$REPO/releases/assets/$first" >/dev/null\n&|' "$SW" > "$W/mut-delfirst.sh"
+cmp -s "$SW" "$W/mut-delfirst.sh" && fail "mutant delfirst did not change the script"
+fresh; sh "$W/mut-delfirst.sh" tag "$W/app.apk" >/dev/null 2>&1
+present "$W/log" && fail "mutant delfirst not caught" || ok "mutant: deleting the old asset before the upload is red"
+
+# #2343 the upload is verified before the live asset is touched
+fresh; MOCK_CORRUPT=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1 && fail "a corrupt upload reported success" || ok "a checksum mismatch exits non-zero"
+[ "$(body app.apk)" = old-bytes ] && ! grep -q '^RENAME' "$W/log" && ok "a corrupt upload is removed and the live asset is not touched" || fail "corrupt upload reached the live name: $(cat "$W/log")"
+fresh; MOCK_NO_DIGEST=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1; [ "$(body app.apk)" = new-bytes ] && ok "no digest on the upload: the bytes are downloaded back and compared" || fail "no-digest path failed"
+fresh; MOCK_NO_DIGEST=1 MOCK_CORRUPT=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1; [ "$(body app.apk)" = old-bytes ] && ok "no digest and damaged bytes: the live asset stays" || fail "damaged bytes published without a digest"
+sed 's|    if \[ "\$got" != "\$want" \]; then|    if false; then|' "$SW" > "$W/mut-noverify.sh"
+cmp -s "$SW" "$W/mut-noverify.sh" && fail "mutant noverify did not change the script"
+fresh; MOCK_CORRUPT=1 sh "$W/mut-noverify.sh" tag "$W/app.apk" >/dev/null 2>&1; [ "$(body app.apk)" = old-bytes ] && fail "mutant noverify not caught" || ok "mutant: without the checksum check damaged bytes go live (red)"
+
+# repo guard (#2343): the publish paths that delete an asset before uploading it are a shrink-only list; no new one can appear
+clobbers() { LC_ALL=C git -C "$1" grep -I -n -e 'release upload.*--clobber' -- '*.sh' '*.yml' '*.in' '*.py' ':!z_archive' ':!.github' ':!1_cicd/dist' ':!1_cicd/src/scripts/test' 2>/dev/null | grep -v -E '^[^:]*:[0-9]+:[[:space:]]*#' | cut -d: -f1 | LC_ALL=C sort -u; }
+drift() { diff <(clobbers "$1") <(jq -r '.files[]' "$ROOT/1_cicd/src/data/release-clobber-baseline.json" | LC_ALL=C sort); }
+D="$(drift "$ROOT")"
+[ -z "$D" ] && ok "clobbering publish paths are exactly the shrink-only baseline" || fail "clobber drift (< new clobber, > migrated: remove it from the baseline): $D"
+[ -z "$(clobbers "$ROOT" | grep -x -e ac_cloud-wallet/build.sh -e ab_cloud-libs-shared/lib-apks/build.sh)" ] && ok "the Wallet and lib-APK publishes use the swap" || fail "Wallet or lib-APKs clobber again"
+git init -q "$W/mutrepo" && printf 'gh release upload latest a.apk --clobber\n' > "$W/mutrepo/build.sh" && git -C "$W/mutrepo" add build.sh
+M="$(drift "$W/mutrepo")"; grep -qx '< build.sh' <<<"$M" && ok "mutant: one new --clobber upload in a build.sh is found" || fail "the guard does not see a new clobber upload"
 
 # #1783 P5 equal content is not a new version
 DG="sha256:$(sha256sum "$W/app.apk" | cut -d' ' -f1)"; DS="sha256:$(sha256sum "$W/app.apk.sha256" | cut -d' ' -f1)"

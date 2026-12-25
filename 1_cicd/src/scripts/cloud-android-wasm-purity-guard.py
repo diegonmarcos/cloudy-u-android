@@ -46,6 +46,7 @@ DATA = "1_cicd/src/data/wasm-migration.json"
 LIBS = "ab_cloud-libs-shared/libs"
 SHARED_BUILD = "ab_cloud-libs-shared/web/web.json"
 GRADLE_LINE = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
+KTS_LINE = re.compile(r"""^\s*sourceSets\["main"\]\.kotlin\.directories\.add\("src/commonMain/kotlin"\)""", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 
@@ -207,7 +208,11 @@ def main(root):
         elif n > want:
             fail("W2", "%s: %d app commonMain lines, baseline %d -- raise baseline.apps.%s to %d in %s (progress is written down in the commit that makes it)" % (app, n, want, app, n, DATA))
         g = os.path.join(root, app, "app/build.gradle")
-        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
+        if os.path.isfile(g + ".kts"):  # #2356 a Kotlin DSL app (AGP source directory sets)
+            g, line = g + ".kts", KTS_LINE
+        else:
+            line = GRADLE_LINE
+        if not os.path.isfile(g) or not line.search(open(g, encoding="utf-8").read()):
             fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
         w = os.path.join(root, app, "web/build.gradle.kts")
         web_gradle = open(w, encoding="utf-8").read() if os.path.isfile(w) else ""

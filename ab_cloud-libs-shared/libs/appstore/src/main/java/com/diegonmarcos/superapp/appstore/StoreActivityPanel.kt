@@ -1,6 +1,20 @@
 package com.diegonmarcos.superapp.appstore
 
 import android.content.Context
+import kotlin.concurrent.thread
+import com.diegonmarcos.superapp.uikit.KitTextButton
+import com.diegonmarcos.superapp.appstore.dl.DlText
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +64,8 @@ import kotlinx.coroutines.withContext
  * (EngineGuardTest holds that nothing else may).
  */
 @Composable
-fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier = Modifier, notChecked: String? = null) {
+fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier = Modifier, notChecked: String? = null,
+                       onOpenQueue: ((failed: Boolean) -> Unit)? = null) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext
     var engine by remember { mutableStateOf(StoreEngine.engineOrNull()) }
@@ -66,10 +81,11 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
     }
     // #1551 the persisted install queue repaints the panel on every transition it saves, and only then.
     val queueTick by StoreAuto.saves.collectAsState()
-    val items = remember(jobs, boardTick, queueTick) {
-        StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
+    val controlTick by StoreQueueControl.changes.collectAsState()
+    val items = remember(jobs, boardTick, queueTick, controlTick) {
+        StoreQueue.applyControl(StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
             java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
-        })
+        }), StoreQueueControl.load(app))
     }
     val all = StoreActivity.overall(items, updates, notChecked)
 
@@ -85,7 +101,13 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
                 modifier = Modifier.weight(1f).testTag("$TAG:text"))
             if (all.failed > 0) {
                 Spacer(Modifier.width(KitStoreRow.gap))
-                KitStoreCaption("⚠ ${all.failed}", color = KitStoreRow.BAD, modifier = Modifier.testTag("$TAG:errors"))
+                // #2337 the failures count opens the Failed group of the right queue
+                KitStoreCaption("⚠ ${all.failed}", color = KitStoreRow.BAD, modifier = Modifier.testTag("$TAG:errors")
+                    .then(if (onOpenQueue != null) Modifier.clickable { onOpenQueue(true) } else Modifier))
+            }
+            if (onOpenQueue != null) {
+                Spacer(Modifier.width(KitStoreRow.gap))
+                KitStoreQuick("Queue", KitStoreRow.RULE, Modifier.testTag("$TAG:open-queue")) { onOpenQueue(false) }
             }
             if (!all.busy && all.paused == 0 && updates > 0) {
                 Spacer(Modifier.width(KitStoreRow.gap))
@@ -159,6 +181,233 @@ private fun Verb(glyph: String, fill: Color, tag: String, onClick: () -> Unit) {
     KitStoreQuick(glyph, fill, Modifier.testTag(tag), onClick)
 }
 
+// ── #2337 the Queue page: Download queue | Install queue ────────────────────────────
+
+/** What the page can ask for. The page's taps are the only callers. */
+interface StoreQueueActions {
+    fun pause(e: StoreQueue.Entry)
+    fun resume(e: StoreQueue.Entry)
+    fun stop(e: StoreQueue.Entry)
+    fun restart(e: StoreQueue.Entry)
+    fun top(e: StoreQueue.Entry)
+    fun details(e: StoreQueue.Entry)
+    fun pauseAll(q: StoreQueue.Q)
+    fun resumeAll(q: StoreQueue.Q)
+    fun stopAll(q: StoreQueue.Q)
+    fun restartAll(q: StoreQueue.Q)
+    fun clear(q: StoreQueue.Q)
+}
+
+/** A tap on one of the background card's per-queue buttons. False = not a queue action. */
+fun storeQueueCardTap(ctx: Context, id: String): Boolean {
+    val q = when (id) {
+        StoreQueueControl.PAUSE_DOWNLOADS, StoreQueueControl.RESUME_DOWNLOADS -> StoreQueue.Q.DOWNLOAD
+        StoreQueueControl.PAUSE_INSTALLS, StoreQueueControl.RESUME_INSTALLS -> StoreQueue.Q.INSTALL
+        else -> return false
+    }
+    if (id == StoreQueueControl.PAUSE_DOWNLOADS || id == StoreQueueControl.PAUSE_INSTALLS) StoreQueueControl.pauseAll(ctx, q, UserAction.tap("card:$id"))
+    else StoreQueueControl.resumeAll(ctx, q)
+    return true
+}
+
+/** One-shot: a ⚠ tap asks the page to open on the Failed group. */
+object StoreQueueNav { @Volatile var openFailed = false }
+
+/**
+ * The Queue page: the Activity line stays on top (every number it had), then the two queues as tabs, each with its live totals, its
+ * control bar and its list grouped Running · Queued · Paused · Failed · Done. It draws what [StoreQueue] says.
+ */
+@Composable
+fun StoreQueuePage(onDetails: (String) -> Unit, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val app = ctx.applicationContext
+    var engine by remember { mutableStateOf(StoreEngine.engineOrNull()) }
+    LaunchedEffect(Unit) { if (engine == null) engine = withContext(Dispatchers.IO) { StoreEngine.get(app) } }
+    val jobs by (engine?.state ?: NONE).collectAsState()
+    var boardTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) {
+        val o: () -> Unit = { boardTick++ }
+        StoreJobs.addObserver(o)
+        onDispose { StoreJobs.removeObserver(o) }
+    }
+    val saved by StoreAuto.saves.collectAsState()
+    val changed by StoreQueueControl.changes.collectAsState()
+    val control = remember(changed) { StoreQueueControl.load(app) }
+    val model = remember(jobs, boardTick, saved, control) {
+        StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control)
+    }
+    val items = remember(jobs, boardTick, saved, control) {
+        StoreQueue.applyControl(StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
+            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
+        }), control)
+    }
+    val openFailed = remember { StoreQueueNav.openFailed.also { StoreQueueNav.openFailed = false } }
+    val actions = remember {
+        object : StoreQueueActions {
+            // off the main thread: the controls read the persisted queues and take the engine's lock
+            private fun off(f: () -> Unit) { thread(name = "store-queue-act") { f() } }
+            override fun pause(e: StoreQueue.Entry) { val by = UserAction.tap("queue:pause"); off { StoreQueueControl.pause(app, e, by) } }
+            override fun resume(e: StoreQueue.Entry) = off { StoreQueueControl.resume(app, e) }
+            override fun stop(e: StoreQueue.Entry) { val by = UserAction.tap("queue:stop"); off { StoreQueueControl.stop(app, e, by) } }
+            override fun restart(e: StoreQueue.Entry) = off { StoreQueueControl.restart(app, e) }
+            override fun top(e: StoreQueue.Entry) = off { StoreQueueControl.moveToTop(app, e) }
+            override fun details(e: StoreQueue.Entry) = onDetails(e.key)
+            override fun pauseAll(q: StoreQueue.Q) { val by = UserAction.tap("queue:pause-all"); off { StoreQueueControl.pauseAll(app, q, by) } }
+            override fun resumeAll(q: StoreQueue.Q) = off { StoreQueueControl.resumeAll(app, q) }
+            override fun stopAll(q: StoreQueue.Q) { val by = UserAction.tap("queue:stop-all"); off { StoreQueueControl.stopAll(app, q, by) } }
+            override fun restartAll(q: StoreQueue.Q) = off { StoreQueueControl.restartAll(app, q) }
+            override fun clear(q: StoreQueue.Q) = off { StoreQueueControl.clear(app, q) }
+        }
+    }
+    StoreQueueContent(StoreActivity.overall(items), model, control, actions, modifier, openFailed,
+        installFields = { StoreQueueControl.installFields(app, it) })
+}
+
+/** The page without its sources, so a test renders exactly what a model holds. */
+@Composable
+fun StoreQueueContent(
+    overall: StoreActivity.Overall, model: StoreQueue.Model, control: StoreQueue.Control, actions: StoreQueueActions,
+    modifier: Modifier = Modifier, openFailed: Boolean = false, installFields: (String) -> List<Pair<String, String>> = { emptyList() },
+) {
+    val failedTab = if (model.download.any { it.group == StoreQueue.Group.FAILED }) StoreQueue.Q.DOWNLOAD else StoreQueue.Q.INSTALL
+    var tab by rememberSaveable { mutableStateOf(if (openFailed) failedTab.name else StoreQueue.Q.DOWNLOAD.name) }
+    val q = StoreQueue.Q.valueOf(tab)
+    // collapsed groups; Done starts collapsed. A ⚠ tap leaves only Failed open.
+    var shut by rememberSaveable {
+        mutableStateOf(if (openFailed) StoreQueue.Group.values().filter { it != StoreQueue.Group.FAILED }.joinToString(",") { it.name } else StoreQueue.Group.DONE.name)
+    }
+    var open by rememberSaveable { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    val list = model.of(q)
+    val bar = StoreQueue.bar(q, list, control)
+    Column(modifier.fillMaxWidth().testTag(QTAG)) {
+        KitStoreRowLine(Modifier.testTag("$QTAG:summary")) {
+            KitStoreDot("●", toneInk(overall))
+            Text(overall.text(), color = Color.White, fontSize = KitStoreRow.meta, maxLines = 2, modifier = Modifier.weight(1f))
+            if (overall.failed > 0) KitStoreCaption("⚠ ${overall.failed}", color = KitStoreRow.BAD, modifier = Modifier.testTag("$QTAG:errors")
+                .clickable { tab = failedTab.name; shut = StoreQueue.Group.values().filter { it != StoreQueue.Group.FAILED }.joinToString(",") { it.name } })
+        }
+        if (overall.busy || overall.paused > 0)
+            LinearProgressIndicator(progress = { overall.percent / 100f }, color = toneInk(overall),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH))
+        Row(Modifier.fillMaxWidth()) {
+            StoreQueue.Q.values().forEach { t ->
+                QueueButton("${t.title} (${StoreQueue.count(model.of(t))})", true, if (t == q) KitStoreRow.UPDATE else KitStoreRow.RULE,
+                    Modifier.weight(1f).semantics { selected = t == q }.testTag("$QTAG:tab:${t.name}")) { tab = t.name; open = "" }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag("$QTAG:header")) {
+            StoreQueue.header(q, list).forEach { KitStoreCaption(it, color = DIM) }
+            if (control.paused(q)) KitStoreCaption("${q.title} paused by you", color = KitStoreRow.AMBER_FILL)
+        }
+        Row(Modifier.fillMaxWidth()) {
+            QueueButton((if (bar.resume) "▶ " else "⏸ ") + bar.toggle, bar.canToggle, KitStoreRow.AMBER_FILL, Modifier.weight(1f).testTag("$QTAG:toggle")) {
+                if (bar.resume) actions.resumeAll(q) else actions.pauseAll(q)
+            }
+            QueueButton("■ Stop all", bar.canStop, KitStoreRow.RULE, Modifier.weight(1f).testTag("$QTAG:stop-all")) { confirm = STOP_ALL }
+            QueueButton("↻ Restart all", bar.canRestart, KitStoreRow.UP, Modifier.weight(1f).testTag("$QTAG:restart-all")) { actions.restartAll(q) }
+            QueueButton("✕ Clear", bar.canClear, KitStoreRow.RULE, Modifier.weight(1f).testTag("$QTAG:clear")) { confirm = CLEAR_ALL }
+        }
+        Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            StoreQueue.Group.values().forEach { g ->
+                val rows = list.filter { it.group == g }
+                if (rows.isNotEmpty()) {
+                    val isShut = g.name in shut.split(",")
+                    KitStoreRowLine(Modifier.testTag("$QTAG:group:${g.name}"), onClick = {
+                        shut = shut.split(",").filter { it.isNotEmpty() }.let { if (isShut) it - g.name else it + g.name }.joinToString(",")
+                    }) { KitStoreCaption((if (isShut) "▸ " else "▾ ") + "${g.title} · ${rows.size}", color = Color.White) }
+                    if (!isShut) rows.forEach { e ->
+                        QueueRow(e, open == e.key, control, actions, installFields) { open = if (open == e.key) "" else e.key }
+                    }
+                }
+            }
+            if (list.isEmpty()) KitStoreRowLine { KitStoreCaption("Nothing in this queue.", color = DIM) }
+        }
+    }
+    if (confirm.isNotEmpty()) {
+        val stopping = confirm == STOP_ALL
+        val n = if (stopping) StoreQueue.stoppable(list).size else StoreQueue.clearable(list).size
+        AlertDialog(
+            onDismissRequest = { confirm = "" },
+            modifier = Modifier.testTag("$QTAG:confirm"),
+            title = { Text((if (stopping) "Stop all" else "Clear") + " — ${q.title}") },
+            text = {
+                Text(if (stopping) "Remove $n pending ${if (n == 1) "entry" else "entries"} from the ${q.title.lowercase()}? Partial downloads are deleted."
+                     else "Drop $n finished ${if (n == 1) "record" else "records"} (done, failed, removed) from the list? Running work is not touched.")
+            },
+            dismissButton = { KitTextButton(onClick = { confirm = "" }) { Text("Cancel") } },
+            confirmButton = {
+                KitTextButton(onClick = { confirm = ""; if (stopping) actions.stopAll(q) else actions.clear(q) }) {
+                    Text(if (stopping) "Stop $n" else "Clear $n", Modifier.testTag("$QTAG:confirm-ok"))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun QueueButton(label: String, enabled: Boolean, fill: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.padding(KitStoreRow.tight).background(fill.copy(alpha = if (enabled) 1f else 0.25f))
+        .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White.copy(alpha = if (enabled) 1f else 0.4f), fontSize = KitStoreRow.meta, maxLines = 2,
+            modifier = Modifier.padding(vertical = KitStoreRow.gap))
+    }
+}
+
+/** Collapsed: icon, name, version, state chip, bar, bytes, speed or ETA, the last error. Expanded: the icons on top, every field below. */
+@Composable
+private fun QueueRow(
+    e: StoreQueue.Entry, open: Boolean, c: StoreQueue.Control, actions: StoreQueueActions,
+    installFields: (String) -> List<Pair<String, String>>, onToggle: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val i = e.item
+    val tag = "$QTAG:row:${e.key}"
+    val icon = remember(e.key) { appIcon(ctx, e.key) }
+    val ink = when (e.group) {
+        StoreQueue.Group.FAILED -> KitStoreRow.BAD
+        StoreQueue.Group.DONE -> KitStoreRow.UP
+        StoreQueue.Group.PAUSED -> KitStoreRow.AMBER_FILL
+        StoreQueue.Group.QUEUED -> DIM
+        StoreQueue.Group.RUNNING -> KitStoreRow.UPDATE
+    }
+    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(tag)) {
+        if (open) Row(Modifier.fillMaxWidth().testTag("$tag:icons")) {
+            val paused = e.group == StoreQueue.Group.PAUSED
+            QueueButton(if (paused) "▶ Resume" else "⏸ Pause", if (paused) StoreQueue.canResume(e, c) else StoreQueue.canPause(e),
+                KitStoreRow.AMBER_FILL, Modifier.weight(1f).testTag("$tag:pause")) { if (paused) actions.resume(e) else actions.pause(e) }
+            QueueButton("■ Stop", StoreQueue.canStop(e), KitStoreRow.RULE, Modifier.weight(1f).testTag("$tag:stop")) { actions.stop(e) }
+            QueueButton("↻ Restart", StoreQueue.canRestart(e), KitStoreRow.UP, Modifier.weight(1f).testTag("$tag:restart")) { actions.restart(e) }
+            QueueButton("⤒ Top", StoreQueue.canTop(e), KitStoreRow.RULE, Modifier.weight(1f).testTag("$tag:top")) { actions.top(e) }
+            QueueButton("ⓘ Details", true, KitStoreRow.UPDATE, Modifier.weight(1f).testTag("$tag:details")) { actions.details(e) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Image(icon, null, Modifier.size(sdp(StoreDensity.GLYPH))) else Spacer(Modifier.size(sdp(StoreDensity.GLYPH)))
+            Spacer(Modifier.width(KitStoreRow.gap))
+            KitStoreName(e.label, Modifier.weight(1f), Color.White)
+            if (e.version.isNotEmpty()) KitStoreCaption(e.version, color = DIM)
+            Spacer(Modifier.width(KitStoreRow.gap))
+            KitStoreCaption(e.chipText(), color = ink, modifier = Modifier.testTag("$tag:chip"))
+        }
+        LinearProgressIndicator(progress = { if (e.group == StoreQueue.Group.DONE && !e.removed) 1f else i.percent.coerceAtLeast(0) / 100f },
+            color = ink, modifier = Modifier.fillMaxWidth())
+        KitStoreCaption(listOf(
+            if (i.bytes > 0 || i.total > 0) DlText.size(i.bytes) + (if (i.total > 0) " / " + DlText.size(i.total) else "") else "",
+            if (i.bytesPerSec > 0) DlText.size(i.bytesPerSec) + "/s" else "",
+            DlText.eta(i.etaSec),
+        ).filter { it.isNotEmpty() }.joinToString(" · "), color = DIM)
+        if (e.group == StoreQueue.Group.FAILED && i.reason.isNotEmpty())
+            Text(i.reason, color = KitStoreRow.BAD, fontSize = KitStoreRow.meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("$tag:error"))
+        if (open) {
+            val extra = remember(e.key, e.chip) { if (e.queue == StoreQueue.Q.INSTALL) installFields(e.key) else emptyList() }
+            Column(Modifier.fillMaxWidth().testTag("$tag:fields")) {
+                (StoreQueue.fields(e) + extra).forEach { (k, v) -> KitStoreCaption("$k: $v", color = Color.White) }
+            }
+        }
+    }
+}
+
 private fun toneInk(o: StoreActivity.Overall): Color = when (o.tone) {
     StoreActivity.Tone.ACTIVE -> KitStoreRow.UP
     StoreActivity.Tone.PAUSED -> KitStoreRow.UPDATE
@@ -182,3 +431,6 @@ private val NONE = MutableStateFlow<List<DlJob>>(emptyList())
 private val DIM = Color.White.copy(alpha = 0.6f)
 private const val TAG = "store-activity"
 private const val ICON_PX = 48
+private const val QTAG = "store-queue"
+private const val STOP_ALL = "stop-all"
+private const val CLEAR_ALL = "clear"

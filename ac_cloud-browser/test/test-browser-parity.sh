@@ -190,7 +190,7 @@ main("test-browser-parity", check, [
     mut("Parent Pages stops carrying the off-bar sections", BARS + "/NavBarTopFirstRow.kt", "mergedParentPages(m.sections, sections)", "m.sections", "T15"),
     mut("the page drawer slot returns to the path popup", BARS + "/NavBarTopFirstRow.kt", "val slot = c.actionsContent", "val slot = c.drawerContent", "T15"),
     mut("the browser loses its actions", APP + "/MainActivity.kt", "TopBarDrawerWithActions {", "TopBarDrawer {", "T15"),
-    mut("the chain-link button returns on the Classic row", BARS + "/NavBarTopFirstRow.kt", "leaf = leaf ?: leafState.text,\n", "leaf = leaf ?: leafState.text, leading = urlUriControl,\n", "T7"),
+    mut("the chain-link button returns on the Classic row", BARS + "/NavBarTopFirstRow.kt", "leaf = if (profileOpen) null else leaf ?: leafState.text,\n", "leaf = if (profileOpen) null else leaf ?: leafState.text, leading = urlUriControl,\n", "T7"),
     mut("the right icons grow back", BARS + "/NavBarTopFirstRow.kt", "ICON_RIGHT: Dp = 17.dp", "ICON_RIGHT: Dp = 24.dp", "T8"),
     mut("the right icons ignore the status size", BARS + "/NavBarTopFirstRow.kt", "modifier = Modifier.size(TopFirstRowSpec.ICON_RIGHT))\n    }\n}", "modifier = Modifier.size(TopFirstRowSpec.ICON))\n    }\n}", "T8"),
     mut("the Clean hamburger is removed", BARS + "/NavBarTopCleanRow.kt", "controller.openDrawer()", "Unit", "T9"),

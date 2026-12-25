@@ -195,7 +195,7 @@ _gh_release_put() {
         *) errlog "gh-release: creating release $tag failed (try $try): ${out:0:300}" ;;
       esac
     fi
-    if out="$(gh release upload "$tag" "$@" --clobber 2>&1)"; then return 0; fi
+    if out="$(sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$@" 2>&1)"; then return 0; fi
     errlog "gh-release: upload to release $tag failed (try $try): ${out:0:300}"
     [ "$try" -lt 3 ] && sleep $((try * 10))
   done

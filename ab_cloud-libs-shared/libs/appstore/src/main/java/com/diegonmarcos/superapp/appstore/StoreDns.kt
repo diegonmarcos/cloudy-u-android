@@ -27,8 +27,8 @@ import java.net.URI
  * cached as bad, and the row error names every rung and why it declined.
  *
  * Lives in libs:appstore so SuperApp and Cloud Store walk ONE path; the host
- * sets the hooks (SuperApp's bridge reads the DNS page's preset and it has a
- * mesh resolver; Cloud Store's keeps the bridge's Mirror default and has none).
+ * sets the hooks (SuperApp's bridge reads the DNS page's preset; Cloud Store's
+ * keeps the bridge's Mirror default; #2338 both have a mesh resolver).
  */
 object StoreDns {
     /** The host's bridge: every address for a name, or throws. Unset = the rung always declines. */
@@ -83,9 +83,14 @@ object StoreDns {
             val used = relay.failureFor(host)?.let { "resolvers tried: $it" } ?: runCatching { resolverLabel() }.getOrDefault("bridge")
             used + (net?.let { n -> "; network: $n" } ?: "")
         }
+        // #2338 the registry unresolvable for more than 30 minutes raises ONE alert (Cloud Store only).
+        relay.observer = { host, ok, trail -> RegistryWatch.observe(app, host, ok, trail) }
         DownloadFailure.activeResolverFor = named
         DownloadFailure.activeResolver = { named(null) }
     }
+
+    /** #2338 One lookup of [host] through the ladder, off the main thread; true = a rung answered. */
+    fun probe(host: String): Boolean = relay.resolveFor(host)
 
     /** Install once, at the app's start. Any failure leaves the default selector in place. */
     fun install(@Suppress("UNUSED_PARAMETER") ctx: Context) = runCatching { relay.install() }

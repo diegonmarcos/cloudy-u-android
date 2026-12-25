@@ -152,14 +152,21 @@ jobs:
       - name: Derive the fleet manifest from its sources
         run: bash aa_cloud-superapp/data/regen.sh --constellation-only
 
+      # #2336 data/fleet/ml-catalog.json is merged from the fleet manifest and lib-consumers above (the gateway rows are kept
+      # as committed: the containers repository is not checked out here). Derived, then tested with its mutants.
+      - name: Derive the ML catalogue from its sources
+        run: |
+          python3 1_cicd/src/scripts/cloud-android-ml-catalog.py .
+          bash 1_cicd/src/scripts/test/ml-catalog.test.sh
+
       - name: Committed output matches what the sources produce
         run: |
           set -euo pipefail
 
           derived="1_cicd/dist/data/test-coverage.json"
           fleet="aa_cloud-superapp/data/constellation-fleet.json"
-          derived_re='^.. (1_cicd/dist/data/test-coverage\.json|1_cicd/dist/scripts/|1_cicd/dist/cicd/|aa_cloud-superapp/data/constellation-fleet\.json)'
-          derived_paths="$derived 1_cicd/dist/scripts 1_cicd/dist/cicd $fleet"
+          derived_re='^.. (1_cicd/dist/data/test-coverage\.json|1_cicd/dist/scripts/|1_cicd/dist/cicd/|aa_cloud-superapp/data/constellation-fleet\.json|data/fleet/ml-catalog\.json)'
+          derived_paths="$derived 1_cicd/dist/scripts 1_cicd/dist/cicd $fleet data/fleet/ml-catalog.json"
 
           # --porcelain and NOT `git diff --exit-code`: a plain diff sees only
           # tracked files, and the largest single piece of drift found when this

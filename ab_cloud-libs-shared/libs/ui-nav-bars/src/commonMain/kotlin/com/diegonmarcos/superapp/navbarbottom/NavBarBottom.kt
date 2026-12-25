@@ -1,5 +1,10 @@
 package com.diegonmarcos.superapp.navbarbottom
 
+import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
+import com.diegonmarcos.superapp.bottomnav.LocalProfileRoute
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.DisposableEffect
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import android.content.Context
 import androidx.compose.animation.core.Animatable
@@ -262,6 +267,10 @@ public fun NavBarBottom(
 ) {
     // #1160 the keyboard HIDES the bar (it used to be lifted above it); the host gives the room back to the content.
     if (navHiddenByIme()) return
+    // #2326 a tap on the bar leaves the Profile page; the bar says where it starts, so the page ends above it.
+    val profile = LocalProfileRoute.current
+    DisposableEffect(profile) { onDispose { profile?.barTop = Float.NaN } }
+    val select: (BottomNavEntry) -> Unit = { e -> ProfileRoutes.closeAll(); onSelect(e) }
     // Clean mode (NavUiMode): compact and icons only, a smaller bar, so the reading area gets the room (sizes: NavTokens.clean*).
     val clean = !NavUiDecl.plan(currentNavUi().mode).bottomLabels
     val tokens = LocalNavTokens.current ?: NavTokens()
@@ -269,6 +278,7 @@ public fun NavBarBottom(
     Box(
         // the bar exposes its tags as resource ids wherever it is hosted (the runtime nav walk, cloud-android-nav-walk.py, reads them)
         modifier.platformTestTagsAsResourceId().fillMaxWidth()
+            .onGloballyPositioned { profile?.barTop = it.positionInWindow().y }
             .windowInsetsPadding(bottomNavInsets().only(WindowInsetsSides.Bottom))
             .padding(bottom = if (clean) tokens.cleanBottomMargin else BottomSpec.BOTTOM_MARGIN, start = BottomSpec.SIDE_GUTTER, end = BottomSpec.SIDE_GUTTER),
         contentAlignment = Alignment.BottomCenter,
@@ -278,7 +288,7 @@ public fun NavBarBottom(
             // #2043 a declared split that names every entry once is drawn paged; anything else is the one row below, unchanged.
             val groups = NavBarPages.group(entries.map { it.id }, pages)
             if (groups != null) {
-                PagedBar(entries, groups, selectedId, onSelect, dark, clean, collapsed, tokens, shape, maxWidth, pageNames, wrap)
+                PagedBar(entries, groups, selectedId, select, dark, clean, collapsed, tokens, shape, maxWidth, pageNames, wrap)
                 return@BoxWithConstraints
             }
             val cell = BottomSpec.cellWidth(maxWidth, entries.size)
@@ -298,7 +308,7 @@ public fun NavBarBottom(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 entries.forEachIndexed { index, e ->
-                    BarCell(e, index, e.id == selectedId, onSelect, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens)
+                    BarCell(e, index, e.id == selectedId, select, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens)
                 }
             }
         }

@@ -31,6 +31,7 @@ Usage:
 Exit 0 clean, 1 on a sweep, 2 on a usage error.
 """
 import fnmatch
+import os
 import re
 import subprocess
 import sys
@@ -141,7 +142,7 @@ def main(argv):
             print(__doc__); return 2
     if not rng:
         print(__doc__); return 2
-    bad = 0
+    bad, swept = 0, set()
     for sha in git("rev-list", "--reverse", rng).split():
         r = check_commit(sha, threshold)
         if r is None:
@@ -149,7 +150,13 @@ def main(argv):
         bad += 1
         foreign, per_owner = r
         subject = git("show", "-s", "--format=%s", sha).strip()
+        tickets = sorted(set(TAG.findall(" ".join(per_owner))), key=int)
+        swept.update(tickets)
+        names = " ".join("#" + t for t in tickets)
+        if os.environ.get("GITHUB_ACTIONS"):   # the run's annotation, so the alert names the tickets without opening the log
+            print("::error title=anti-sweep swept %s::%s removes %d lines last written by %s" % (names, sha[:9], foreign, names))
         print("SWEEP  %s %s" % (sha[:9], subject[:100]))
+        print("       swept tickets: %s" % names)
         print("       removes %d lines from paths whose last ticket commit belongs to another ticket (limit %d):" % (foreign, threshold))
         for key, items in sorted(per_owner.items()):
             print("       owner %s: %d file(s), %d lines" % (key, len(items), sum(n for _, n in items)))
@@ -159,7 +166,7 @@ def main(argv):
         print("       A commit that really edits several tickets' files names every ticket in its subject (#1 #2 ...).")
         print("       Otherwise rebuild the commit from a fresh pull; the tree was stale.")
     if bad:
-        print("anti-sweep guard: %d commit(s) revert another ticket's work" % bad)
+        print("anti-sweep guard: %d commit(s) revert another ticket's work: %s" % (bad, " ".join("#" + t for t in sorted(swept, key=int))))
         return 1
     print("anti-sweep guard: %s clean" % rng)
     return 0

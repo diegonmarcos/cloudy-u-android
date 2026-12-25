@@ -65,6 +65,8 @@ class App : Application() {
             resolverLabel = { FleetDnsBridge.label }
             tried = { FleetDnsBridge.lastFailure }
             forget = FleetDnsBridge::forget
+            // #2338 the last rung: the fleet's mesh resolvers, asked directly over the tunnel.
+            meshResolve = { host -> FleetDnsBridge.askServers(host, BuildConfig.MESH_RESOLVERS.split(','), BuildConfig.MESH_DNS_TIMEOUT_MS) }
         }
         StoreDns.start(this)
         com.diegonmarcos.superapp.devtools.AppDebugServer.dnsVia = { FleetDnsBridge.label }

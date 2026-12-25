@@ -198,6 +198,10 @@ internal fun DenseTable(
     theme: AiTheme,
     headTag: String,
     rowTag: String,
+    /** #2336 a group title drawn above row i (null = none). */
+    groupOf: (Int) -> String? = { null },
+    /** #2336 what the `action` column draws for row i (buttons) instead of text. */
+    action: (@Composable (Int, Modifier) -> Unit)? = null,
 ) {
     val c = theme.colors
     val t = theme.type
@@ -213,12 +217,14 @@ internal fun DenseTable(
             }
             ids.forEachIndexed { i, id ->
                 val expanded = open == id
+                groupOf(i)?.let { Text(it, Modifier.padding(horizontal = m.gap, vertical = m.small).testTag(headTag + "_group_" + it), color = c.accent, style = t.style(t.small, FontWeight.Bold)) }
                 Row(
                     Modifier.background(if (i % 2 == 0) c.field.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent)
                         .clickable { open = if (expanded) null else id }.testTag(rowTag + id),
                 ) {
                     cols.forEach { col ->
-                        Text(
+                        if (col == "action" && action != null) action(i, Modifier.width(width(col)))
+                        else Text(
                             cell(i, col),
                             Modifier.width(width(col)).padding(horizontal = m.gap, vertical = m.small),
                             color = if (strong(col)) c.text else c.text2,

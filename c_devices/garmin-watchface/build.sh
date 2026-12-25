@@ -254,7 +254,7 @@ step_gh_release() {
       $( [ "$(bj '.release.gh_release.prerelease')" = "true" ] && echo --prerelease )
   fi
   log "gh-release: upload $asset → $rolling"
-  gh release upload "$rolling" "$src#$asset" --clobber
+  sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$rolling" "$src"
 }
 
 step_clean() {

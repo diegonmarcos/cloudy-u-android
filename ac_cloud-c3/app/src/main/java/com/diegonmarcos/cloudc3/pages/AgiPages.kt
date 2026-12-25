@@ -14,8 +14,13 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,10 +31,16 @@ import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import com.diegonmarcos.superapp.fleetdata.FleetData
+import com.diegonmarcos.superapp.fleetdata.MlCatalog
+import com.diegonmarcos.superapp.fleetdata.MlRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Test tags of the #2270 AGI pages. */
 object AgiTags {
@@ -43,6 +54,10 @@ object AgiTags {
 data class AgiSources(
     val containers: List<ContainersModel.Entry>, val providers: List<ApiProviders.Provider>, val endpoints: List<FleetEndpoints.Service>,
     val mcp: List<C3Mcp.Server>, val data: JsonObject?,
+    /** #2336 the fleet dataset ml-catalog, the SAME file Cloud SI's Specialists draw; null = not served yet. */
+    val catalog: MlCatalog? = null,
+    /** #2333 the fleet dataset agi-context (AGI > Context); null = not served yet. */
+    val context: JsonObject? = null, val sessions: List<StoresAgents.Session>? = null,
 )
 
 private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -63,9 +78,44 @@ private fun AgiCard(key: String, title: String, lines: List<String>) {
 
 private fun LazyListScope.missing(what: String) = item { HrNote("No data: $what", AgiTags.NO_DATA) }
 
+/** #2336 a catalogue row's fleet-wide state: what the fleet declares of it, never one phone's. */
+internal fun mlState(r: MlRow): String = when (r.kind) {
+    MlRow.GATEWAY -> "declared on the gateway"
+    MlRow.LOCAL -> "published by the fleet" + r.version.takeIf { it.isNotEmpty() }?.let { " v$it" }.orEmpty()
+    MlRow.BUILD_TIME -> "compiled into ${r.apps.size} app${if (r.apps.size == 1) "" else "s"}"
+    else -> "Reference"
+}
+
+/** #2336 every catalogue row of [tier], read-only, in the groups Cloud SI shows: by category, build-time libs under their own. */
+private fun LazyListScope.mlRows(catalog: MlCatalog, tier: String) {
+    val rows = catalog.tier(tier)
+    item { HrTitle("ML catalogue, $tier tier", "${rows.size} models, the same list as Cloud SI > Models") }
+    if (rows.isEmpty()) missing("no $tier model is declared")
+    catalog.groups(rows).forEach { (group, members) ->
+        item { HrTitle(group, "${members.size}") }
+        members.forEach { r ->
+            item {
+                AgiCard("model_${r.id}", r.label, listOf(
+                    "${r.id} \u00B7 ${r.kindLabel} \u00B7 ${mlState(r)}",
+                    "task ${r.task.ifEmpty { r.role }} \u00B7 runtime ${r.runtime} \u00B7 runs on ${r.runsOn}",
+                    r.sizeBytes?.let { "$it bytes" }.orEmpty(),
+                    r.apps.takeIf { it.isNotEmpty() }?.let { "apps: ${it.joinToString(", ")}" }.orEmpty(),
+                    r.description.takeIf { it != r.task }.orEmpty(),
+                    r.licence,
+                ))
+            }
+        }
+    }
+}
+
 /** One AGI page: the declared [page] (kind, containers, providers, endpoints, tier, links) over [sources]. */
 @Composable
 fun AgiScreen(id: String, page: JsonObject, sources: AgiSources, onOpen: (String) -> Unit) {
+    if (page.str("kind") in AgiCatalog.PAGES) {
+        val nowS = remember(sources.sessions) { com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs() / 1000 }
+        AgiContextScreen(id, page, sources.context, sources.mcp, sources.sessions, nowS, onOpen)
+        return
+    }
     val p = LocalKitPalette.current
     val data = sources.data
     LazyColumn(Modifier.fillMaxSize().testTag(AgiTags.page(id))) {
@@ -89,31 +139,16 @@ fun AgiScreen(id: String, page: JsonObject, sources: AgiSources, onOpen: (String
                 }
                 val tier = page.str("tier")
                 if (tier.isNotBlank()) {
-                    val models = data?.objs("models").orEmpty().filter { it.str("tier") == tier }
-                    item { HrTitle("Experts of the $tier tier", "declared by the AI gateway") }
-                    if (models.isEmpty()) missing("no $tier expert is declared")
-                    models.forEach { m -> item { AgiCard("model_${m.str("id")}", m.str("label"), listOf(m.str("id"), "task ${m.str("task")} \u00B7 runtime ${m.str("runtime")}", "${m.str("bytes")} bytes")) } }
+                    val catalog = sources.catalog
+                    if (catalog != null) mlRows(catalog, tier) else {
+                        // No catalogue yet: the experts baked into this build, said as such.
+                        val models = data?.objs("models").orEmpty().filter { it.str("tier") == tier }
+                        item { HrTitle("Experts of the $tier tier", "declared by the AI gateway") }
+                        item { HrNote("The ML catalogue is not served yet: only the gateway experts are listed.", AgiTags.NO_DATA) }
+                        if (models.isEmpty()) missing("no $tier expert is declared")
+                        models.forEach { m -> item { AgiCard("model_${m.str("id")}", m.str("label"), listOf(m.str("id"), "task ${m.str("task")} \u00B7 runtime ${m.str("runtime")}", "${m.str("bytes")} bytes")) } }
+                    }
                 }
-            }
-            "agi_agents" -> {
-                item { HrTitle("Agent types", "the fleet's lean agents") }
-                val agents = data?.objs("agents").orEmpty()
-                if (agents.isEmpty()) missing("no agent type is declared")
-                agents.forEach { a -> item { AgiCard("agent_${a.str("name")}", a.str("name"), listOf(a.str("description"))) } }
-            }
-            "agi_skills" -> {
-                item { HrTitle("Plugins", "Claude plugins of the fleet") }
-                val plugins = data?.strs("plugins").orEmpty()
-                if (plugins.isEmpty()) missing("no plugin is declared")
-                plugins.forEach { n -> item { AgiCard("plugin_$n", n, emptyList()) } }
-                item { HrTitle("Skills") }
-                val skills = data?.objs("skills").orEmpty()
-                if (skills.isEmpty()) missing("no skill is declared")
-                skills.forEach { s -> item { AgiCard("skill_${s.str("name")}", s.str("name"), listOf("plugin ${s.str("plugin")}", s.str("description"))) } }
-            }
-            "agi_mcps" -> {
-                if (sources.mcp.isEmpty()) missing("no MCP server is declared")
-                sources.mcp.forEach { s -> item { AgiCard("mcp_${s.name}", s.name, listOf(s.endpoint, "auth ${s.auth}", "${s.toolsCount} tools \u00B7 api ${s.api}")) } }
             }
         }
         page.objs("links").forEach { l ->
@@ -133,9 +168,25 @@ class AgiPageFragment : KitComposeFragment() {
     override fun Content() {
         val id = remember { arguments?.getString(ARG_ID).orEmpty() }
         val page = remember(id) { ProjectsNav.attrs(id) ?: JsonObject(emptyMap()) }
-        val sources = remember {
+        val ctx = LocalContext.current
+        val baked = remember {
             AgiSources(ContainersSource.current().entries, Declarations.apiProviders.providers, Declarations.fleetEndpoints.services, Declarations.c3Mcp.servers, agiData())
         }
+        val catalog by produceState<MlCatalog?>(null) {
+            value = withContext(Dispatchers.IO) { runCatching { FleetData.get(ctx, MlCatalog.DATASET) { MlCatalog.parse(it) } }.getOrNull() }
+        }
+        // AGI > Context: a served dataset (data/fleet/agi-context.json), never baked, so it changes without an APK
+        val context by remember { if (page.str("kind") in AgiCatalog.PAGES) FleetData.observe(ctx, AgiCatalog.DATASET) { AgiCatalog.parse(it) } else emptyFlow() }
+            .collectAsState(null)
+        // the live counts of Context > Agents: the same read Stores > Agents draws
+        val agents = page.str("kind") == "agi_ctx_agents"
+        LaunchedEffect(agents) {
+            if (!agents) return@LaunchedEffect
+            StoresStore.prime(ctx.applicationContext, listOf(StoresAgents.SOURCE))
+            StoresStore.refresh(ctx.applicationContext, listOf(StoresAgents.SOURCE), force = false)
+        }
+        val body = if (agents) StoresStore.reads[StoresAgents.SOURCE]?.body else null
+        val sources = baked.copy(catalog = catalog, context = context, sessions = body?.let { StoresAgents.parse(it) })
         AgiScreen(id, page, sources) { (activity as? C3StackFragment.TargetListener)?.onTargetClicked(it) }
     }
 
@@ -154,7 +205,7 @@ class AgiFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.nav.section("agi")?.pages.orEmpty()
     override fun section() = Declarations.nav.section("agi")
     override fun pageFragment(pageId: String): androidx.fragment.app.Fragment? = when (pageId) {
-        "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_agents", "agi_skills", "agi_mcps" -> AgiPageFragment.newInstance(pageId)
+        "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks" -> AgiPageFragment.newInstance(pageId)
         // #2328 the Agents row: the board Stores > Agents draws, on the same data
         "agi_agents_active" -> StoresBoardFragment.newInstance("agents_active")
         "agi_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")

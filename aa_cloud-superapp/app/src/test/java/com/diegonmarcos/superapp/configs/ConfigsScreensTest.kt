@@ -47,6 +47,10 @@ class ConfigsScreensTest(private val screen: String, private val fontScale: Floa
         const val MAX_BUTTON_DP = 32f
         const val MAX_ROW_DP = 44f
         const val EXTRA_LINE_DP = 18f
+        // #2326 design v2 (approved, 4___ASSETS___/2326/profile-redesign-v2.html .act): the Profile action row is a 48dp round button with its label under it.
+        // Only those tagged controls get this cap; a taller one, or any other button, is still red.
+        const val MAX_ROUND_ACTION_DP = 68f
+        val ROUND_ACTION = Regex("\\[appprofile:(refresh|sync-now|open-account|store|close)\\]")
         /**
          * #1647 The owner explicitly requires a roomy, non-dense ADB Shell Status page; the density height measure does not
          * apply here. Keyed on the screen id: the page is still rendered, must still draw measurable controls and keeps the
@@ -222,7 +226,7 @@ class ConfigsScreensTest(private val screen: String, private val fontScale: Floa
             // #1719 the fleet's bottom nav island (libs:bottomnav, sized by BottomSpec and held by the nav-shape guard) is lib-owned chrome,
             // not a page control: a page that draws its own nav (Firewall) is measured on what it puts in the island's place.
             val tooTall = hits.filter { !it.name.contains("[bottomnav_item_") }.filter {
-                capped && (it.kind == "button" || it.kind == "view-button" || it.kind == "chip") && it.hDp > MAX_BUTTON_DP + 0.5f ||
+                capped && (it.kind == "button" || it.kind == "view-button" || it.kind == "chip") && it.hDp > (if (ROUND_ACTION.containsMatchIn(it.name)) MAX_ROUND_ACTION_DP else MAX_BUTTON_DP) + 0.5f ||
                     capped && (it.kind == "row" || it.kind == "view-row" || it.kind == "tab") &&
                         it.hDp > MAX_ROW_DP + EXTRA_LINE_DP * (it.lines - 1) + 0.5f ||
                     it.kind == "icon-box" && maxOf(it.wDp, it.hDp) > MAX_ICON_BOX_DP + 0.5f

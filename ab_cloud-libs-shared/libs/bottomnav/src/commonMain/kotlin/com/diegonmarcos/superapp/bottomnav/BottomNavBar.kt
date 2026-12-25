@@ -519,7 +519,12 @@ public class BottomNavCollapse : NestedScrollConnection {
     private var latch = NO_GESTURE
     private var awaitingGesture = true
 
+    /** #2326 while true the bars stay as they are by default: a page that must keep them (Profile) is open. */
+    public var held: Boolean = false
+        set(value) { field = value; if (value) restore() }
+
     private fun step(delta: Float, dragging: Boolean, starts: Boolean = false) {
+        if (held) return
         if (starts && awaitingGesture && delta != 0f) { gesture++; awaitingGesture = false }
         val r = chromeGestureStep(policy, state, delta, dragging, gesture, latch)
         state = r.state; latch = r.latch

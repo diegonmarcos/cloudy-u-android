@@ -204,4 +204,23 @@ class SysDnsTest {
         u.close()
         assertEquals("HTTP/1.1 403 the rclone engine does not tunnel to localhost", noPort)
     }
+
+    @Test fun `the mesh leg asks each declared resolver in order and says what each did`() {
+        val before = FleetDnsBridge.exchange
+        val asked = ArrayList<String>()
+        try {
+            // #2338 the first is silent, the second answers 10.0.0.6
+            FleetDnsBridge.exchange = { q, server, _ ->
+                asked += server
+                if (server == "r1") null else q.copyOf().also { it[2] = 0x81.toByte(); it[3] = 0x80.toByte(); it[7] = 1 } +
+                    byteArrayOf(0xC0.toByte(), 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 10, 0, 0, 6)
+            }
+            val got = FleetDnsBridge.askServers("ghcr.io", listOf("r1", "r2"), 100)
+            assertEquals(listOf("10.0.0.6"), got.map { it.hostAddress })
+            assertEquals(listOf("r1", "r2"), asked)
+            FleetDnsBridge.exchange = { _, _, _ -> null }
+            val e = runCatching { FleetDnsBridge.askServers("ghcr.io", listOf("r1", "r2"), 100) }.exceptionOrNull()
+            assertEquals("r1 no answer; r2 no answer", e?.message)
+        } finally { FleetDnsBridge.exchange = before }
+    }
 }

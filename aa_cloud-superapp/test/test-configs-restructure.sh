@@ -193,7 +193,7 @@ if run('Apps') != ['Store', 'Profile']: probs.append('Apps = %r' % run('Apps'))
 if 'Watchdog' not in run('Dev'): probs.append('Dev lacks Watchdog: %r' % run('Dev'))
 cw = by.get('c3-watchdog', {})
 if cw.get('action') != 'extapp:c3-watchdog': probs.append('c3-watchdog action = %r' % cw.get('action'))
-if by['c3'].get('action') != 'extapp:cloud-c3': probs.append('Cloudy C3 lost its extapp target')
+if by['c3'].get('action') != 'extapp:cloud-c3#page:home': probs.append('Cloudy C3 lost its extapp target')
 for stale in ('Device', 'Setup', 'Agents', 'Cloudy C3'):   # #2209 Fleet is a group again
     if any(p.get('group') == stale for p in sec['pages']): probs.append('a page still wears the group %r' % stale)
 print('; '.join(probs) or 'OK')

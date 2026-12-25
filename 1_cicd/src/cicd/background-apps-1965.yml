@@ -89,7 +89,7 @@ jobs:
               "webserver-fields": [(FN + "BackgroundCards.kt", "BackgroundApps.Field(Webserver.UPTIME,", "BackgroundApps.Field(Webserver.MESH,")],
               "mail-fields": [(MK + "KeepAliveBadge.kt", "add(BackgroundApps.Field(BackgroundCards.Mail.LAST_SYNC, lastSync ?: texts.never))", "Unit")],
               "mail-channel": [(MK + "PushService.kt", "runCatching { FleetNotify.publishCard(this, Notifications.SERVICE_ID, Notifications.serviceCard(", "runCatching { FleetNotify.post(this, Notifications.SERVICE_ID, android.app.Notification()); FleetNotify.publishCard(this, Notifications.SERVICE_ID, Notifications.serviceCard(")],
-              "store-fields": [(SP, "out += F_SPEED to", "out += F_STATE to")],
+              "store-fields": [(SP, "out += F_SPEED to speedLine(", "out += F_STATE to speedLine(")],
               "nav-fields": [(NC, "out += BackgroundApps.Field(BackgroundCards.Nav.NEXT_TURN, it)", "out += BackgroundApps.Field(BackgroundCards.Nav.TRACKING, it)")],
               "nav-channel": [(NC, "NotificationCompat.Builder(ctx, FleetNotify.keepAliveChannel(ctx))", "NotificationCompat.Builder(ctx, CHANNEL_ID)")],
           }.get(os.environ["M"], [])

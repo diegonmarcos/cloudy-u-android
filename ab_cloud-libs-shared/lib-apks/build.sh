@@ -481,7 +481,7 @@ case "$CMD" in
     # release with the same tag name already exists" — run 36889559030 (#743,
     # every lib APK moved at once) failed that way with the real cause gone.
     if gh release view latest >/dev/null 2>&1; then
-      gh release upload latest "${files[@]}" "${sidecars[@]}" --clobber
+      sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" latest "${files[@]}" "${sidecars[@]}"
     else
       gh release create latest \
            --title "Cloud Libs (rolling)" \

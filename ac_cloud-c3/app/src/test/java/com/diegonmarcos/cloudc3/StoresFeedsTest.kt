@@ -215,7 +215,8 @@ class StoresFeedsTest {
         assertEquals(setOf("session", "Explore", "general-purpose"), b.all.map { it.meta.getValue("type") }.toSet())
         val found = StoresBoard.nested(b.rows, null, "general-purpose") { true }.single()
         assertEquals(listOf("subagent:p1:a2"), found.children.map { it.id })
-        assertEquals(2, StoresBoard.nested(b.rows, "active", "git-repos-master") { true }.single().children.size)
+        // a1 runs in cloudy-u-android; a2 names no repo, so it takes its session's: only the matching child stays (nested's declared rule)
+        assertEquals(listOf("subagent:p1:a2"), StoresBoard.nested(b.rows, "active", "git-repos-master") { true }.single().children.map { it.id })
         assertTrue(StoresBoard.nested(b.rows, null, "nothing like this") { true }.isEmpty())
     }
 

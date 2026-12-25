@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.cloudsuperintel.specialists.MlLibs
+import com.diegonmarcos.superapp.fleetdata.MlCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -8,39 +10,51 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #2217 slice A3: Models > Specialists Lite / Tiny. The Store's 24 Lite-ML / Tiny-ML rows are all here with the Store's
- * label, description and installable flag (store-ml-parity.json, the A6 gate), the gateway's device experts are merged
- * first, the states are the real ones, and the pages are declared after Tasks.
+ * #2217 / #2336: Models > Specialists Lite / Tiny from THE catalogue (data/fleet/ml-catalog.json). Every row the six former
+ * pages listed is here (ml-catalog-parity.json), the former Store rows keep their label, description and installable flag
+ * (store-ml-parity.json), the states are the real ones, and the pages are declared after Tasks.
  */
 class SpecialistsTest {
-    private val fleet = JSONObject(File("../../aa_cloud-superapp/data/constellation-fleet.json").readText())
+    private val catalog = MlCatalog.parse(File("../../data/fleet/ml-catalog.json").readText())
     private val parity = JSONObject(File("../test/fixtures/store-ml-parity.json").readText()).getJSONArray("rows")
+    private val pages = JSONObject(File("../test/fixtures/ml-catalog-parity.json").readText())
     private val experts = JSONObject("""{"experts":[
         {"id":"lang-detect","label":"Language detection","tier":"tiny","task":"nlp/lang-detect","runtime":"builtin","state":"ready","bytes_on_disk":0,"declared_bytes":0,"licence":"MIT","device":true},
         {"id":"e5-small","label":"Multilingual E5 small","tier":"lite","task":"nlp/embed","runtime":"onnx","state":"not_installed","bytes_on_disk":0,"declared_bytes":135390915,"licence":"MIT","device":true},
         {"id":"prompt-guard","label":"Prompt guard","tier":"tiny","task":"nlp/prompt-guard","runtime":"builtin","state":"disabled","declared_bytes":0,"licence":"own","device":true},
         {"id":"bge-m3","label":"BGE-M3","tier":"lite","task":"nlp/embed","runtime":"proxy","state":"ready","declared_bytes":0,"licence":"MIT","device":false}]}""")
 
+    private fun page(tier: String, device: Map<String, String> = emptyMap(), installed: (String) -> Boolean = { false }) =
+        Specialists.page(tier, catalog, experts, device, installed)
+    private fun all(installed: (String) -> Boolean = { false }) = page(Specialists.LITE, installed = installed) + page(Specialists.TINY, installed = installed)
+
+    private fun formerIds(vararg keys: String) = keys.flatMap { k -> pages.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } } }
+
+    @Test fun everyRowOfTheFormerPagesIsOnItsTiersPage() {
+        val lite = page(Specialists.LITE).map { it.id }.toSet()
+        val tiny = page(Specialists.TINY).map { it.id }.toSet()
+        assertEquals(emptyList<String>(), formerIds("store_lite_ml", "store_build_time", "si_lite", "c3_lite").filter { it !in lite })
+        assertEquals(emptyList<String>(), formerIds("store_tiny_ml", "si_tiny", "c3_tiny").filter { it !in tiny })
+        assertEquals(38, lite.size + tiny.size)
+    }
+
     @Test fun everyStoreRowIsHereUnchanged() {
-        val rows = Specialists.storeRows(fleet) { false }
+        val rows = all().associateBy { it.id }
         assertEquals(24, parity.length())
-        assertEquals("the same rows in the Store's order", (0 until parity.length()).map { parity.getJSONObject(it).getString("id") }, rows.map { it.id })
         for (i in 0 until parity.length()) {
             val p = parity.getJSONObject(i)
-            val r = rows[i]
-            assertEquals(p.getString("id"), p.getString("label"), r.label)
-            assertEquals(p.getString("id"), p.getString("description"), r.description)
-            assertEquals(p.getString("id"), p.getBoolean("installable"), r.installable)
-            assertEquals(p.getString("id"), p.getString("group"), r.group)
+            val r = rows.getValue(p.getString("id"))
+            assertEquals(r.id, p.getString("label"), r.label)
+            assertEquals(r.id, p.getString("description"), r.description)
+            assertEquals(r.id, p.getBoolean("installable"), r.installable)
+            assertEquals(r.id, p.getString("group"), r.group)
         }
-        assertEquals(15, rows.count { it.tier == Specialists.LITE })
-        assertEquals(9, rows.count { it.tier == Specialists.TINY })
-        assertEquals(22, rows.count { it.state == Specialists.State.REFERENCE })
+        assertEquals(22, rows.values.count { it.state == Specialists.State.REFERENCE })
+        assertEquals(6, rows.values.count { it.state == Specialists.State.COMPILED_IN && it.apps.isNotEmpty() })
     }
 
     @Test fun theTwoRealLibsShowWhetherTheyAreInstalled() {
-        val pkgs = setOf("com.diegonmarcos.cloudlib.mllimagemlkit")
-        val rows = Specialists.storeRows(fleet) { it in pkgs }
+        val rows = page(Specialists.LITE) { it == "com.diegonmarcos.cloudlib.mllimagemlkit" }
         val mlkit = rows.single { it.id == "lib-ml-l-image-mlkit" }
         assertEquals(Specialists.State.INSTALLED, mlkit.state)
         assertEquals("Cloud-Lib-Ml-L-Image-Mlkit.apk", mlkit.asset)
@@ -59,16 +73,44 @@ class SpecialistsTest {
         assertEquals(emptyList<Specialists.Row>(), Specialists.gatewayRows(null))
     }
 
-    @Test fun eachPageIsOneTierGatewayFirstThenStore() {
-        val lite = Specialists.page(Specialists.LITE, experts, fleet) { false }
-        val tiny = Specialists.page(Specialists.TINY, experts, fleet) { false }
-        assertEquals("e5-small", lite.first().id)
-        assertEquals(16, lite.size)
-        assertEquals(listOf("lang-detect", "prompt-guard"), tiny.take(2).map { it.id })
-        assertEquals(11, tiny.size)
-        assertTrue(lite.all { it.tier == Specialists.LITE } && tiny.all { it.tier == Specialists.TINY })
-        // Gateway down and nothing kept: the Store rows are still all listed.
-        assertEquals(15, Specialists.page(Specialists.LITE, null, fleet) { false }.size)
+    @Test fun aGatewayOnlyExpertOpensOnTheGatewayAndAnUnaskedOneSaysSo() {
+        val bge = page(Specialists.LITE).single { it.id == "bge-m3" }
+        assertEquals(Specialists.State.GATEWAY_READY, bge.state)
+        assertEquals("gateway", bge.runsOn)
+        assertEquals(Specialists.ACTION_OPEN, Specialists.action(bge, emptyMap()))
+        assertEquals(Specialists.State.GATEWAY_UNKNOWN, page(Specialists.LITE).single { it.id == "bge-reranker" }.state)
+        // Gateway down and nothing kept, or no catalogue: nothing is lost that is known.
+        assertEquals(38, listOf(Specialists.LITE, Specialists.TINY).sumOf { Specialists.page(it, catalog, null) { false }.size })
+        assertEquals(listOf("e5-small"), Specialists.page(Specialists.LITE, null, experts) { false }.map { it.id })
+    }
+
+    @Test fun theFiltersAndGroups() {
+        val lite = page(Specialists.LITE) { it == "com.diegonmarcos.cloudlib.mllimagemlkit" }
+        fun ids(f: Specialists.Filter, up: Set<String> = emptySet()) = Specialists.filter(lite, f, up).map { it.id }
+        assertEquals(lite.size, ids(Specialists.Filter.ALL).size)
+        assertEquals(listOf("lib-ml-l-image-mlkit"), ids(Specialists.Filter.INSTALLED))
+        assertEquals(listOf("lib-ml-l-sound-yamnet"), ids(Specialists.Filter.UPDATES, setOf("lib-ml-l-sound-yamnet")))
+        assertEquals(listOf("e5-small", "lib-ml-l-sound-yamnet"), ids(Specialists.Filter.MISSING))
+        assertEquals(listOf("e5-small", "bge-m3", "bge-reranker"), ids(Specialists.Filter.GATEWAY))
+        assertEquals(2, ids(Specialists.Filter.LOCAL).size)
+        assertEquals(6, ids(Specialists.Filter.BUILD_TIME).size)
+        assertEquals(13, ids(Specialists.Filter.REFERENCE).size)
+        val g = Specialists.groups(catalog, lite)
+        assertEquals(listOf("Image", "Sound", "Voice", "Text", "Tabular", MlCatalog.BUILD_TIME_GROUP), g.map { it.first })
+        assertEquals("no row is dropped by grouping", lite.map { it.id }.toSet(), g.flatMap { it.second }.map { it.id }.toSet())
+    }
+
+    /** The pipeline's choices: only the fleet libs are installed, downloaded or updated, and the quota refuses what does not fit. */
+    @Test fun theInstallPipelineTakesOnlyTheFleetLibs() {
+        val absent = all()
+        val libs = listOf("lib-ml-l-image-mlkit", "lib-ml-l-sound-yamnet")
+        assertEquals(libs, MlLibs.missing(absent).map { it.id })
+        assertEquals(libs, MlLibs.downloadable(absent, emptySet()).map { it.id })
+        val present = all { true }
+        assertEquals(emptyList<String>(), MlLibs.missing(present).map { it.id })
+        assertEquals(listOf("lib-ml-l-sound-yamnet"), MlLibs.updatable(present, setOf("lib-ml-l-sound-yamnet", "lib-ml-t-text-cld3", "ml-l-sound")).map { it.id })
+        assertEquals("", MlLibs.overQuota("x", 100, 100, 200))
+        assertTrue(MlLibs.overQuota("x", 101, 100, 200).contains("quota"))
     }
 
     @Test fun thePagesComeRightAfterTasksAndJoinTheGroup() {
@@ -83,13 +125,9 @@ class SpecialistsTest {
 
     /** The parity check cannot pass vacuously: a planted loss is seen. */
     @Test fun aPlantedLossIsCaught() {
-        val planted = JSONObject(fleet.toString())
-        val g = planted.getJSONArray("groups")
-        for (i in 0 until g.length()) if (g.getJSONObject(i).getString("id") == "libs-t-ml") g.getJSONObject(i).getJSONArray("members").remove(0)
-        assertEquals(23, Specialists.storeRows(planted) { false }.size)
-        val cat = planted.getJSONArray("catalogue")
-        for (i in 0 until cat.length()) if (cat.getJSONObject(i).getString("id") == "lib-ml-t-text-cld3") cat.getJSONObject(i).put("label", "changed")
-        assertTrue(Specialists.storeRows(planted) { false }.single { it.id == "lib-ml-t-text-cld3" }.label == "changed")
+        val planted = MlCatalog(catalog.categories, catalog.endpoints, catalog.rows.filter { it.id != "lib-ml-t-text-cld3" })
+        val ids = Specialists.page(Specialists.TINY, planted, experts) { false }.map { it.id }
+        assertEquals(listOf("lib-ml-t-text-cld3"), formerIds("store_tiny_ml").filter { it !in ids })
     }
 
     /** #2217 A3 the phone's own state wins over the gateway's, and the page offers the matching action. */
@@ -104,18 +142,16 @@ class SpecialistsTest {
         assertEquals(Specialists.ACTION_INSTALL, Specialists.action(g.getValue("prompt-guard"), device))
         assertEquals(null, Specialists.action(g.getValue("prompt-guard"), mapOf("prompt-guard" to "ready")))
         assertEquals(null, Specialists.action(g.getValue("lang-detect"), device))
-        // #2217 A3 the Store's two lib APKs: Install when absent, Update only when a newer release is known, nothing when
-        // current; the 22 reference rows never get an action.
-        val absent = Specialists.storeRows(fleet) { false }
+        // #2217 A3 the two lib APKs: Install when absent, Update only when a newer release is known, nothing when current;
+        // the reference and build-time rows never get an action.
+        val absent = all()
         val libs = setOf("lib-ml-l-image-mlkit", "lib-ml-l-sound-yamnet")
-        assertEquals(libs, absent.filter { Specialists.action(it, device) == Specialists.ACTION_INSTALL }.map { it.id }.toSet())
-        assertTrue(absent.filter { it.id !in libs }.all { Specialists.action(it, device) == null })
-        val present = Specialists.storeRows(fleet) { true }.associateBy { it.id }
+        assertEquals(libs, absent.filter { it.source == "store" && Specialists.action(it, device) == Specialists.ACTION_INSTALL }.map { it.id }.toSet())
+        assertTrue(absent.filter { it.source != "gateway" && it.id !in libs }.all { Specialists.action(it, device, libs) == null })
+        val present = all { true }.associateBy { it.id }
         assertEquals(null, Specialists.action(present.getValue("lib-ml-l-image-mlkit"), device))
         assertEquals(Specialists.ACTION_UPDATE, Specialists.action(present.getValue("lib-ml-l-image-mlkit"), device, setOf("lib-ml-l-image-mlkit")))
         assertEquals(null, Specialists.action(present.getValue("lib-ml-l-sound-yamnet"), device, setOf("lib-ml-l-image-mlkit")))
-        assertTrue(present.values.filter { it.id !in libs }.all { Specialists.action(it, device, libs) == null })
-        assertEquals(Specialists.State.INSTALLED, Specialists.page(Specialists.LITE, experts, fleet, device) { false }.first().state)
     }
 
     @Test fun sizesPrintAsTheStorePrintsThem() {

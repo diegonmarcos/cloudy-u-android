@@ -89,6 +89,8 @@ configure<ApplicationExtension> {
     // strict dependency locks of this build see no new module).
     // Only the fleetendpoints.android package: the lib's ui/StatusLight.kt (#1693) draws with the lib's own resources (R), which a
     // by-reference compile has no namespace for, and Vault has no use for a status-light.
+    // #2356 wasm-pure Kotlin lives in src/commonMain; the APK and the web page compile the same directory.
+    sourceSets["main"].kotlin.directories.add("src/commonMain/kotlin")
     sourceSets["main"].kotlin.directories.add("../../ab_cloud-libs-shared/libs/fleet-endpoints-android/src/main/java/com/diegonmarcos/superapp/fleetendpoints/android")
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt())

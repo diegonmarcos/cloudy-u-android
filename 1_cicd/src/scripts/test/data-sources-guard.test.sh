@@ -37,7 +37,7 @@ expect_red() {  # name rule
     if [ "$rc" -ne 0 ] && grep -q "FAIL $2" <<<"$o"; then ok "$1 -> red ($2)"; else fail "$1 was not red on $2 (rc=$rc)"; printf '%s\n' "$o" | head -3; fi
 }
 fresh; o="$(python3 -I "$GUARD" "$T" 2>&1)"; [ $? -eq 0 ] && ok "the synthetic fleet is green" || { fail "the synthetic fleet is red"; printf '%s\n' "$o" | head -3; }
-fresh; sed -i 's/DataSourcesSection()/Nothing()/' "$T/$VIEW"; expect_red "the sheet drops Data sources" DS0
+fresh; sed -i 's/DataSourcesSection(source/Nothing(source/' "$T/$VIEW"; expect_red "the sheet drops Data sources" DS0
 fresh; sed -i 's/DataSourcesSection(Modifier/Nothing(Modifier/' "$T/$ME"; expect_red "Cloud Me's Profile drops Data sources" DS0
 fresh; edit "del a['com.diegonmarcos.cloudagenda']"; expect_red "an app without an entry" DS1
 fresh; edit "a['com.x.other']=a.pop('com.diegonmarcos.cloudagenda')"; expect_red "an entry keyed by another package" DS1

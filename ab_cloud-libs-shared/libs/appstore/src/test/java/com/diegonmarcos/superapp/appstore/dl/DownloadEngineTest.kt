@@ -37,9 +37,9 @@ class DownloadEngineTest {
 
     private fun engine(
         concurrent: Int = 2, retries: Int = 3, mirrors: (DlJob) -> List<DlMirror> = ::single,
-        verified: (DlJob, File) -> Unit = { _, _ -> }, failed: (DlJob) -> Unit = {},
+        verified: (DlJob, File) -> Unit = { _, _ -> }, failed: (DlJob) -> Unit = {}, held: (String) -> Boolean = { false },
     ) = DownloadEngine(DownloadStore(File(dir, "queue.json")), DownloadCache(cacheDir), mirrors, concurrent, retries,
-        backoff = { 0L }, onVerified = verified, onFailed = failed)
+        backoff = { 0L }, onVerified = verified, onFailed = failed, held = held)
 
     private fun spec(id: String, priority: Int = 0, user: Boolean = true) = DlSpec(id, "p.$id", 1L, id, "fleet-$id-", priority, user)
 
@@ -349,5 +349,68 @@ class DownloadEngineTest {
         assertEquals(setOf(DlState.CANCELLED), e.state.value.map { it.state }.toSet())
         srv.hold!!.countDown()
         assertNotNull(e.job("a"))
+    }
+
+    // ── #2337 the queue controls ──────────────────────────────────────────────
+
+    @Test fun pauseAllKeepsThePartAndResumeAllContinuesFromTheByteOffset() {
+        srv.put("/a.apk", body)
+        srv.hold = CountDownLatch(1); srv.holdAfter = 50_000
+        val flag = java.util.concurrent.atomic.AtomicBoolean(false)
+        val e = engine(held = { flag.get() }); e.start()
+        e.enqueue(spec("a"))
+        val part = File(cacheDir, "fleet-a-dl.apk.part")
+        until { part.length() > 0 }
+        flag.set(true)
+        e.pauseAll(user)
+        srv.hold!!.countDown(); srv.hold = null
+        Thread.sleep(300)
+        val offset = part.length()
+        assertTrue("the partial file is kept", offset in 1 until body.size)
+        assertEquals(DlState.PAUSED, e.job("a")!!.state)
+        // Auto update (and even a tap) asking again does not resume a paused queue
+        e.enqueue(spec("a", user = false)); e.enqueue(spec("a", user = true)); e.enqueue(spec("b"))
+        Thread.sleep(200)
+        assertEquals(DlState.PAUSED, e.job("a")!!.state); assertEquals(DlState.PAUSED, e.job("b")!!.state)
+        assertEquals("nothing new started", 1, srv.gets("/a.apk"))
+        flag.set(false)
+        srv.put("/b.apk", body)
+        e.resume("a")
+        assertEquals(DlState.DONE, e.finish("a").state)
+        assertTrue("resumed with a Range from byte $offset: ${srv.log}", srv.log.any { it.contains("/a.apk range=bytes=$offset- ") })
+    }
+
+    @Test fun aPausedQueueSurvivesARestart() {
+        srv.put("/a.apk", body)
+        DownloadStore(File(dir, "queue.json")).save(listOf(DlJob("a", "p.a", 1L, "a", "fleet-a-", 0, true, 1L, state = DlState.RUNNING)))
+        val e = engine(held = { true }); e.start()
+        Thread.sleep(150)
+        assertEquals(DlState.PAUSED, e.job("a")!!.state)
+        assertEquals(0, srv.gets("/a.apk"))
+        assertEquals("persisted as paused", DlState.PAUSED, DownloadStore(File(dir, "queue.json")).load().single().state)
+    }
+
+    @Test fun restartResetsTheRetryBudgetAndTheMirrorLadder() {
+        srv.put("/a.apk", body)
+        DownloadStore(File(dir, "queue.json")).save(listOf(
+            DlJob("a", "p.a", 1L, "a", "fleet-a-", 0, true, 1L, state = DlState.FAILED, failures = 3, mirror = 1, error = "x")))
+        val e = engine(); e.start()
+        e.restart("a")
+        val j = e.finish("a")
+        assertEquals(DlState.DONE, j.state); assertEquals(0, j.failures); assertEquals(0, j.mirror)
+    }
+
+    @Test fun aQueueClearForgetsOnlyFinishedRecordsAndStopDeletesThePart() {
+        srv.put("/a.apk", body); srv.put("/b.apk", body)
+        val e = engine(); e.start()
+        e.enqueue(spec("a")); e.finish("a")
+        srv.hold = CountDownLatch(1)
+        e.enqueue(spec("b")); until { File(cacheDir, "fleet-b-dl.apk.part").length() > 0 }
+        e.forget(listOf("p.a", "p.b"))
+        assertEquals(null, e.job("a")); assertNotNull("a live job is never forgotten", e.job("b"))
+        e.cancel("b", user)
+        srv.hold!!.countDown()
+        until { !File(cacheDir, "fleet-b-dl.apk.part").exists() }
+        assertEquals(DlState.CANCELLED, e.job("b")!!.state)
     }
 }

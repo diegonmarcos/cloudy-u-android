@@ -35,6 +35,7 @@
       ]
     },
     "data-sources": {"tier": 3, "consumers": ["*"]},
+    "ml-catalog": {"tier": 3, "consumers": ["*"]},
     "app-perms": {
       "tier": 3,
       "consumers": [
@@ -77,6 +78,12 @@
         "*"
       ],
       "source": "data/fleet/packs/wifi-oui.json"
+    },
+    "agi-context": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.cloudc3"
+      ]
     },
     "company-ids": {
       "tier": 4,

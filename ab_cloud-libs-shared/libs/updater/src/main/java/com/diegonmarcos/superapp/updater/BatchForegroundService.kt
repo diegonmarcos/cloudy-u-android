@@ -44,6 +44,11 @@ object BatchForeground {
     @Volatile var text: () -> String? = { null }
     /** The card's data lines (update state: what runs now, N pending, last check), wired by StoreStages. Default: the progress line. */
     @Volatile var statusLines: (Context) -> List<String> = { listOfNotNull(text()) }
+    /** #2337 The card's per-queue Pause / Resume buttons (id to label), wired by StoreStages; [queueAction] runs a tap. */
+    @Volatile var queueButtons: ((Context) -> List<Pair<String, String>>)? = null
+    @Volatile var queueAction: (Context, String) -> Unit = { _, _ -> }
+    const val ACTION_QUEUE = "com.diegonmarcos.superapp.updater.BATCH_QUEUE"
+    const val EXTRA_QUEUE_ID = "queue_id"
     /** #1965 The "Background Apps" card fields (key, value), wired by StoreStages. Null = the lines as free fields. */
     @Volatile var cardFields: ((Context) -> List<Pair<String, String>>)? = null
     /** The host's small icon (AppStoreHost.notificationIcon via StoreStages). Unused since #2101 (the hub draws the icons); kept for the wiring. */
@@ -115,8 +120,16 @@ object BatchForeground {
             PendingIntent.getActivity(ctx, ID, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         val fields = runCatching { cardFields?.invoke(ctx) }.getOrNull()?.map { BackgroundApps.Field(it.first, it.second) }
+        // #2337 the two queues' buttons first: a shade draws only the first three, and Open is the card's tap anyway.
+        val queues = runCatching { queueButtons?.invoke(ctx) }.getOrNull().orEmpty().mapIndexed { n, (id, label) ->
+            BackgroundApps.Button(BackgroundCards.PAUSE, label, PendingIntent.getService(ctx, ID + 1 + n,
+                Intent(ctx, BatchForegroundService::class.java).setAction(ACTION_QUEUE).setData(android.net.Uri.parse("store-queue:$id")).putExtra(EXTRA_QUEUE_ID, id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+        val buttons = queues + listOfNotNull(BackgroundApps.Button(BackgroundCards.STOP, FleetNotify.STOP_LABEL, stop),
+            open?.let { BackgroundApps.Button(BackgroundCards.OPEN, "Open", it) })
         return FleetNotify.keepAliveCard(ctx, ctx.applicationInfo.loadLabel(ctx.packageManager).toString(), lines, stop, open,
-            cardKind = BackgroundCards.STORE, cardFields = fields, id = ID)
+            cardKind = BackgroundCards.STORE, cardFields = fields, cardButtons = buttons, id = ID)
     }
 
     /**
@@ -138,6 +151,12 @@ class BatchForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (BatchForeground.allowed(this) && intent?.action == BatchForeground.ACTION_STOP) UpdateProgress.requestCancel()
+        val id = intent?.takeIf { it.action == BatchForeground.ACTION_QUEUE }?.getStringExtra(BatchForeground.EXTRA_QUEUE_ID)
+        if (BatchForeground.allowed(this) && id != null) {
+            val app = applicationContext
+            // off the main thread: the action reads the persisted queues and may wait on the engine
+            Thread({ runCatching { BatchForeground.queueAction(app, id); BatchForeground.publishIdle(app) } }, "store-queue-card").start()
+        }
         stopSelf()
         return START_NOT_STICKY
     }

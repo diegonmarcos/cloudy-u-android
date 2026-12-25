@@ -392,6 +392,7 @@ dependencies {
     implementation project(':libs:analytics')
     implementation project(':libs:fleet-endpoints-android')   // #1693 AccountClient: App credentials read from Cloud Account
     implementation project(':libs:core')
+    implementation project(':libs:fleet-data-client')   // #2333 AGI > Context: the agi-context dataset, read at run time
     implementation project(':libs:updater')
     // #648 the fleet's bottom-nav island: the five tabs are the same Compose pill
     // superapp, mail, wallet, me and drive draw. This app supplies its OWN entries
@@ -415,6 +416,7 @@ dependencies {
     // 2026-10-15 owner decision: all apps must be Compose. The Agents and Catalog pages are
     // ComposeViews under the fleet's CloudKitTheme, shared BY REFERENCE like the modules above.
     implementation project(':libs:ui-kit')
+    implementation project(':libs:fleet-data-client')   // #2336 AGI > Models reads the fleet dataset ml-catalog
     // The top bar's AI button opens libs:ai's chat (AiFleetChatPanel), the same shared chat Cloud Code has.
     implementation project(':libs:ai')
     implementation project(':libs:health-core-rs')   // #1955 C A1 the on-phone health engine (Rust, JNI)

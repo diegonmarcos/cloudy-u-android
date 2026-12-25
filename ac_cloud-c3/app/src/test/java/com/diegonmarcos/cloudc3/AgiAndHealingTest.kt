@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import com.diegonmarcos.cloudc3.pages.AgiScreen
+import com.diegonmarcos.superapp.fleetdata.MlCatalog
 import com.diegonmarcos.cloudc3.pages.AgiSources
 import com.diegonmarcos.cloudc3.pages.AgiTags
 import com.diegonmarcos.cloudc3.pages.ContainersModel
@@ -72,8 +73,8 @@ class AgiAndHealingTest {
         assertEquals(
             listOf(
                 "Models" to listOf("C3 ML Router", "Claude", "Gemini", "Lite", "Tiny"),
-                "Apps" to listOf("C3 ML Router", "Self Healing System", "Agents"),
-                "Context" to listOf("Plugins and Skills", "MCPs"),
+                "Apps" to listOf("C3 ML Router", "Self Healing System"),
+                "Context" to listOf("Plugins", "Agents", "Skills", "Rules", "MCPs", "Hooks"),
                 "Agents" to listOf("Active", "Idle", "History"),
             ), rows,
         )
@@ -112,9 +113,25 @@ class AgiAndHealingTest {
         mapOf("agi/agents" to "active", "agi/agents/active" to "active", "agi/agents/idle" to "idle", "agi/agents/history" to "history").forEach { (path, page) ->
             assertEquals(path, C3Nav.Target("agi", "agi_agents_$page"), C3Nav.resolvePath(nav, aliases, path))
         }
-        val entry = section("agi")["pages"]!!.jsonArray.map { it.jsonObject }.first { str(it, "id") == "agi_agents" }
+        val entry = section("agi")["pages"]!!.jsonArray.map { it.jsonObject }.first { str(it, "id") == "agi_ctx_agents" }
         assertTrue(entry["links"]!!.jsonArray.map { str(it.jsonObject, "target") }.contains("page:agi/agi_agents_active"))
         assertTrue(File(FleetFixtures.moduleDir(), "app/src/main/AndroidManifest.xml").readText().contains("android:scheme=\"c3\""))
+    }
+
+    /** #2336 the same file Cloud SI's SpecialistsViewTest draws: every row of each tier is on C3's page of that tier. */
+    @Test fun `AGI Lite and Tiny draw every row of the ML catalogue`() {
+        val catalog = MlCatalog.parse(File(FleetFixtures.moduleDir(), "../data/fleet/ml-catalog.json").readText())
+        var id by mutableStateOf("agi_lite")
+        compose.setContent { CloudKitTheme(palette) { AgiScreen(id, index.getValue(id), AgiSources(emptyList(), emptyList(), emptyList(), emptyList(), null, catalog)) {} } }
+        mapOf("agi_lite" to "lite", "agi_tiny" to "tiny").forEach { (page, tier) ->
+            id = page
+            compose.waitForIdle()
+            assertTrue(catalog.tier(tier).isNotEmpty())
+            catalog.tier(tier).forEach {
+                compose.onNodeWithTag(AgiTags.page(page)).performScrollToNode(hasTestTag(AgiTags.row("model_${it.id}")))
+                compose.onNodeWithTag(AgiTags.row("model_${it.id}")).assertExists()
+            }
+        }
     }
 
     @Test fun `the Self Healing System draws every part of the design and never invents a live state`() {

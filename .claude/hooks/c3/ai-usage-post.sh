@@ -7,9 +7,8 @@
 #     statusline-assets engine as claude-ai-usage-post.sh.
 #   * hook path (cloud sessions, which run no statusLine): wired in settings.project.json on StopFailure, no arguments,
 #     hook JSON on stdin. The only usage fact a hook carries is error=rate_limit, posted as {"rate_limited":true}.
-#   * session heartbeat (#2219, Stores > Agents): the same no-argument hook on SessionStart, UserPromptSubmit and Stop posts
-#     session_id, agent=claude, repo (git remote name, else project dir basename) and observed_at (last activity);
-#     SessionEnd adds "ended":true. Not throttled: each post belongs to one session, and an ended one must not be dropped.
+#   * agent tracker (#2219, #2330, Stores > Agents): moved to agent-tracker.sh (rules/agent-tracker.md). Session events that still reach this script (a session
+#     wired before #2330) are handed to it; `ai-usage-post.sh post` is its transport (the ready JSON body on stdin, this script's auth legs, no throttle).
 #   * tokens path (#1543, laptop / Termux): `ai-usage-post.sh tokens` ships the `daily` rows (UTC day x model: input,
 #     output, cache_write, cache_read, cost) of the `my-ai usage --daemon` snapshot ($XDG_RUNTIME_DIR/my-ai-usage.json,
 #     or AI_USAGE_SNAPSHOT) to POST /ai/usage/claude/tokens, for the SuperIntel Cost Daily/Monthly tables. Needs jq;
@@ -59,35 +58,30 @@ elif [ "$MODE" = "statusline" ]; then
     [ -n "$W" ] || exit 0
     # observed_at = the poster's clock (epoch s): the SuperApp ages the sample and derives "days elapsed" from it
     BODY="{\"source\":\"statusline\",\"host\":\"$HOST\"${sid:+,\"session_id\":\"$sid\"},\"observed_at\":$(date +%s),$W}"
+elif [ "$MODE" = "post" ]; then
+    BODY="$(cat 2>/dev/null || true)"
+    [ -n "$BODY" ] || exit 0
 else
     MODE=hook
     [ -z "${C3_BEACON_CHILD:-}" ] || exit 0   # the usage beacon's own idle CLI is not an agent session
     IN="$(cat 2>/dev/null || true)"
     field() { local v; case "$IN" in *"\"$1\":\""*) v="${IN#*\"$1\":\"}";; *"\"$1\": \""*) v="${IN#*\"$1\": \"}";; *) return 0;; esac; printf '%s' "${v%%\"*}"; }
-    ev="$(field hook_event_name)"
-    sid="$(field session_id)"; [ -z "$sid" ] || sid="$(safe "$sid" 40)"
-    case "$ev" in
+    case "$(field hook_event_name)" in
         StopFailure)
             [ "$(field error)" = rate_limit ] || exit 0
+            sid="$(field session_id)"; [ -z "$sid" ] || sid="$(safe "$sid" 40)"
             BODY="{\"source\":\"cloud-hook\",\"host\":\"$HOST\"${sid:+,\"session_id\":\"$sid\"},\"rate_limited\":true}" ;;
         SessionStart|UserPromptSubmit|Stop|SessionEnd)
-            [ -n "$sid" ] || exit 0
-            MODE=session
-            dir="${CLAUDE_PROJECT_DIR:-$(field cwd)}"; dir="${dir:-$PWD}"
-            # only the last path segment of the remote leaves the host, never the URL (it may embed a credential)
-            repo="$(git -C "$dir" config --get remote.origin.url 2>/dev/null)"
-            repo="${repo%/}"; repo="${repo%.git}"; repo="${repo##*/}"; repo="${repo##*:}"
-            [ -n "$repo" ] || { repo="${dir%/}"; repo="${repo##*/}"; }
-            [ -z "$repo" ] || repo="$(safe "$repo" 96)"
-            end=""; [ "$ev" != SessionEnd ] || end=',"ended":true'
-            BODY="{\"source\":\"hook\",\"host\":\"$HOST\",\"session_id\":\"$sid\",\"agent\":\"claude\"${repo:+,\"repo\":\"$repo\"},\"observed_at\":$(date +%s)$end}" ;;
+            t="$(dirname "$0")/agent-tracker.sh"
+            [ ! -f "$t" ] || printf '%s' "$IN" | bash "$t"
+            exit 0 ;;
         *) exit 0 ;;
     esac
 fi
 
 # ── throttle: stamp first, so concurrent sessions dedupe ──
 now="$(date +%s)"
-if [ "$MODE" != session ]; then
+if [ "$MODE" != post ]; then
     STAMP="$STATE/claude-ai-usage-post.$MODE.stamp"; prev=0
     [ -f "$STAMP" ] && read -r prev < "$STAMP" 2>/dev/null
     int "$prev" || prev=0

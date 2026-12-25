@@ -17,6 +17,8 @@ class SiApp : Application() {
         runCatching { val d = TopicsDecl.baked; FleetFeedPair.ensure(FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, d.feedPath) }
         // #2103 P2 (the fallback of the push wake below) the C3 Bot feed is read in the background and new messages are notified with the app closed
         runCatching { TopicsReceiveWorker.schedule(this) }
+        // #2336 the local ML libs this app owns are kept current
+        runCatching { com.diegonmarcos.cloudsuperintel.specialists.MlUpdateWorker.schedule(this) }
         // #2092/#2103 the push wake over the fleet's own ntfy: held when the topic credential is delivered (read off the main thread)
         Thread({ runCatching { TopicsWakeService.startIfDelivered(this) } }, "si-wake-start").also { it.isDaemon = true }.start()
     }

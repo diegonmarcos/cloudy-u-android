@@ -60,7 +60,8 @@
       "_doc": "Compiles libs:appstore's DnsLadder against its tester: a dead DNS bridge must not fail the Store's downloads.",
       "paths": [
         "1_cicd/src/scripts/test/store-dns-ladder.test.*",
-        "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/DnsLadder.kt"
+        "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/DnsLadder.kt",
+        "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/RegistryOutage.kt"
       ]
     },
     "foreign-gate-guard.yml": {
