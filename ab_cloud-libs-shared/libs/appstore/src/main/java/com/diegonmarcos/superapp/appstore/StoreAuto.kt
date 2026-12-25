@@ -200,10 +200,6 @@ object StoreAuto {
     private val running = AtomicBoolean(false)
     @Volatile private var live: State? = null
 
-    /** #2337 True on the unattended chain's own download thread: what it asks of the engine never resumes a user-paused job. */
-    private val chainThread = ThreadLocal<Boolean>()
-    fun onChain(): Boolean = chainThread.get() == true
-
     /** #2337 The persisted queue as the Download and Install queues read it. */
     fun queueEntries(ctx: Context): List<StoreQueue.Auto> {
         val s = load(ctx) ?: return emptyList()
@@ -430,7 +426,7 @@ object StoreAuto {
             // #2337 stopped or paused by the user: it stays as it is, and only the user brings it back (a new build ends a stop).
             val control = StoreQueueControl.load(ctx)
             if (control.removed.any { it.key == app.pkg && it.build.isNotEmpty() && item.version.isNotEmpty() && it.build != item.version }) StoreQueueControl.ask(ctx, listOf(app.pkg))
-            if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED) continue
+            if (StoreQueueControl.downloadHeld(ctx, app.pkg)) continue   // every user pause is in the queue control
             // Killed after the bytes landed: the cache already holds it.
             if (StoreStages.actionableFor(ctx, app, r) != null) { item.status = DOWNLOADED; item.failedAt = null; item.error = null; save(ctx, s); continue }
             val want = (item.bytes - StoreStages.partialBytes(ctx, app)).coerceAtLeast(0)
@@ -450,8 +446,7 @@ object StoreAuto {
             checkpoint(DOWNLOAD, item.id)
             StoreStages.beginNext(UpdateProgress.Job(app.id, app.pkg, app.label, UpdateProgress.STAGE_DOWNLOADING,
                 item.version, n + 1, go.size, go.getOrNull(n + 1)?.let { byId[it.id]?.label }))
-            chainThread.set(true)
-            val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null } finally { chainThread.remove() }
+            val st = try { StoreStages.download(ctx, app) } catch (e: Exception) { null }
             if (StoreQueueControl.downloadHeld(ctx, app.pkg) || StoreEngine.peek(app.id)?.state?.let { it == com.diegonmarcos.superapp.appstore.dl.DlState.PAUSED || it == com.diegonmarcos.superapp.appstore.dl.DlState.CANCELLED } == true) {
                 // #2337 paused or stopped mid-transfer: not a failure
                 item.status = QUEUED; s.current = null; save(ctx, s); continue
