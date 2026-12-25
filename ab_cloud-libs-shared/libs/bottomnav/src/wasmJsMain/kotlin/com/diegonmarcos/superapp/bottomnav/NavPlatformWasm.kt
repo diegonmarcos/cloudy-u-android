@@ -44,7 +44,7 @@ internal fun platformChromeHidden(): Boolean = PAGE_CHROME_HIDE.hidden
 @Composable
 internal fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
     menu = "Menu", closeMenu = "Close menu", drawer = "Navigation drawer", ai = "AI", aiPanel = "AI assistant",
-    settings = "Settings", account = "Account", configs = "Configs",
+    settings = "Settings", account = "Profile", configs = "Configs",
 )
 
 /** One 24dp material glyph from its path data (the same paths as androidx.compose.material.icons.filled, which is not a wasm dependency). */

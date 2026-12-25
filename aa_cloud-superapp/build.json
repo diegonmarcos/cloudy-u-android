@@ -7526,7 +7526,7 @@
             "parent": "Cloud",
             "label": "Cloudy C3",
             "icon": "ic_cloud_control",
-            "action": "extapp:cloud-c3",
+            "action": "extapp:cloud-c3#page:home",
             "group": "C3",
             "subgroup": ""
           },

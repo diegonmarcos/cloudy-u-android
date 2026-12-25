@@ -29,7 +29,7 @@ BEFORE = [
     ('os-perms', 'OS Perms', 'Network', 'action:open_os_perms', 'ic_act_key'), ('webserver', 'Webserver', 'Network', 'action:open_webserver', 'ic_web'),
     ('proxy', 'Proxy', 'Network', 'action:open_proxy_settings', 'ic_ctl_mobile_data'),
     ('store', 'Store', 'Apps', 'extapp:cloud-store', 'ic_storefront'), ('profile', 'Account', 'Apps', 'extapp:cloud-account', 'ic_person'),
-    ('c3', 'Cloudy C3', 'Connect', 'extapp:cloud-c3', 'ic_cloud_control'), ('kde', 'Peer Control', 'Connect', '', 'ic_hub'),
+    ('c3', 'Cloudy C3', 'Connect', 'extapp:cloud-c3#page:home', 'ic_cloud_control'), ('kde', 'Peer Control', 'Connect', '', 'ic_hub'),
     ('c3-watchdog', 'Watchdog', 'Profiling', 'extapp:c3-watchdog', 'ic_watchtower'), ('tools-sep-1', '|', 'Profiling', '', ''),
     ('xray', 'X-Ray Device', 'Profiling', '', 'ic_monitor_heart'), ('logcat-fleet', 'Logcat Fleet', 'Profiling', '', 'ic_p_logs'),
     ('profile-app', 'Profile', 'Configs', 'extapp:cloud-account', 'ic_p_accounts'), ('configs-sep-a', '|', 'Configs', '', ''),
