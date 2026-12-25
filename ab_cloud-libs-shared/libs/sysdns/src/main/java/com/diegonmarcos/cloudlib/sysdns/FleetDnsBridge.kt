@@ -223,6 +223,28 @@ object FleetDnsBridge {
     }
 
     /**
+     * #2338 One name asked of [servers] directly, in order: the mesh resolver leg of an app that has
+     * no DNS page. No cache and no preset: the servers are the caller's declaration. Throws with
+     * what EACH server did.
+     */
+    @Throws(IOException::class)
+    fun askServers(host: String, servers: List<String>, perServerMs: Int): List<InetAddress> {
+        val why = ArrayList<String>()
+        routeTimeout.set(perServerMs)
+        for (s in servers) {
+            val a = runCatching { exchange(DnsWire.query(host, DnsWire.A), s, null) }
+            val bytes = a.getOrNull()
+            val found = bytes?.let { DnsWire.addresses(it) }.orEmpty()
+            if (found.isNotEmpty()) return found
+            why += "$s " + when {
+                bytes != null -> "rcode ${DnsWire.rcode(bytes)}, no address"
+                else -> a.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "no answer"
+            }
+        }
+        throw IOException(if (why.isEmpty()) "no mesh resolver declared" else why.joinToString("; "))
+    }
+
+    /**
      * The app's own lookup, through the bridge: A then AAAA. Throws
      * [java.net.UnknownHostException] (named with [lastFailure]) on a miss, so a
      * caller's existing DNS classification holds.

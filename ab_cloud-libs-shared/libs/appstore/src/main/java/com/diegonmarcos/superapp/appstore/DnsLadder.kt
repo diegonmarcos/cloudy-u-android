@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The Store's resolver LADDER, Android-free so it runs under a plain JVM test.
@@ -40,6 +41,11 @@ import java.util.concurrent.TimeoutException
  *    a Retry re-resolves; a rung that failed lately is only given a SHORT
  *    budget for [reprobeWindowMs] (it is still asked, so a recovered bridge is
  *    used again at once).
+ *  - #2338 The short budget only ever skips a bad rung FASTER TO A GOOD ONE: it
+ *    applies when some rung has answered since this one failed. With nothing
+ *    answering (a slow roaming link), every rung keeps its full budget; before,
+ *    one slow pass cut all rungs to the short budget for every following host
+ *    and nothing slower than it could ever answer again.
  *  - An address that answers but does not connect is not the end: the tunnel
  *    walks the ladder again skipping the rung that gave it.
  */
@@ -60,7 +66,13 @@ object DnsLadder {
     @Volatile var reprobeWindowMs = 30_000L
     @Volatile var connectTimeoutMs = 8_000
 
-    private val failedAt = ConcurrentHashMap<String, Long>()
+    /** When a rung last failed, and where that fell in the order of events. */
+    private class Failure(val at: Long, val seq: Long)
+    private val failedAt = ConcurrentHashMap<String, Failure>()
+    private val events = AtomicLong()
+    /** The order number of the last answer from any rung (#2338). */
+    @Volatile private var answeredSeq = 0L
+    private fun failed(rung: String) { failedAt[rung] = Failure(System.currentTimeMillis(), events.incrementAndGet()) }
     private val pool = Executors.newCachedThreadPool { r -> Thread(r, "store-dns-rung").apply { isDaemon = true } }
 
     /** Ask each rung in order until one answers; [skip] names rungs whose last answer did not connect. */
@@ -68,19 +80,19 @@ object DnsLadder {
         val attempts = ArrayList<Attempt>()
         for (r in rungs) {
             if (r.label in skip) { attempts += Attempt(r.label, false, "skipped: its address did not connect"); continue }
-            val recent = failedAt[r.label]?.let { System.currentTimeMillis() - it < reprobeWindowMs } == true
+            val recent = failedAt[r.label]?.let { System.currentTimeMillis() - it.at < reprobeWindowMs && answeredSeq > it.seq } == true
             val budget = if (recent) reprobeBudgetMs else rungBudgetMs
             val t0 = System.currentTimeMillis()
             val job = pool.submit<List<InetAddress>> { r.resolve(host) }
             val addrs = try { job.get(budget, TimeUnit.MILLISECONDS).sortedBy { it !is Inet4Address } }
-            catch (e: TimeoutException) { job.cancel(true); attempts += Attempt(r.label, false, "no answer in $budget ms"); failedAt[r.label] = System.currentTimeMillis(); continue }
+            catch (e: TimeoutException) { job.cancel(true); attempts += Attempt(r.label, false, "no answer in $budget ms"); failed(r.label); continue }
             catch (e: Exception) {
                 val c = e.cause ?: e
                 attempts += Attempt(r.label, false, (c.message ?: c.javaClass.simpleName).replace(Regex("\\s+"), " ").take(160))
-                failedAt[r.label] = System.currentTimeMillis(); continue
+                failed(r.label); continue
             }
-            if (addrs.isEmpty()) { attempts += Attempt(r.label, false, "no address"); failedAt[r.label] = System.currentTimeMillis(); continue }
-            failedAt.remove(r.label)
+            if (addrs.isEmpty()) { attempts += Attempt(r.label, false, "no address"); failed(r.label); continue }
+            failedAt.remove(r.label); answeredSeq = events.incrementAndGet()
             attempts += Attempt(r.label, true, addrs.joinToString(", ") { it.hostAddress.orEmpty() } + " in ${System.currentTimeMillis() - t0} ms")
             return Result(host, addrs, r.label, attempts)
         }
@@ -102,7 +114,8 @@ object DnsLadder {
 
     /**
      * A direct DNS-over-HTTPS rung: RFC 8484 GET of [endpoint] (an IP literal,
-     * so reaching it needs no DNS; the certificate's IP SAN is verified). A, then AAAA.
+     * so reaching it needs no DNS; the certificate's IP SAN is verified). A, then AAAA
+     * only when there is no A: a second round trip must not cost an answer already in hand its budget (#2338).
      */
     fun doh(label: String, endpoint: String, timeoutMs: Int = 3_000): Rung = Rung(label) { host ->
         val out = ArrayList<InetAddress>()
@@ -110,6 +123,7 @@ object DnsLadder {
         for (type in intArrayOf(1, 28)) {
             try { out += Wire.addresses(get("$endpoint?dns=" + Base64.getUrlEncoder().withoutPadding().encodeToString(Wire.query(host, type)), timeoutMs)) }
             catch (e: Exception) { if (type == 1) err = e }
+            if (out.isNotEmpty()) break
         }
         if (out.isEmpty()) throw (err ?: IOException("NXDOMAIN or no record for $host"))
         out
@@ -167,6 +181,8 @@ object DnsLadder {
         private val pending = ConcurrentHashMap<String, Via>()
         private val failures = ConcurrentHashMap<String, String>()
         @Volatile var port = 0; private set
+        /** #2338 Told the outcome of every lookup: (host, a rung answered, the trail). */
+        @Volatile var observer: (String, Boolean, String) -> Unit = { _, _, _ -> }
         /** The most recent failed host's trail, for a hook that does not know the host. */
         @Volatile var lastFailure: String? = null; private set
 
@@ -194,6 +210,7 @@ object DnsLadder {
         fun resolveFor(host: String, skip: Set<String> = emptySet()): Boolean {
             val key = host.trimEnd('.').lowercase()
             val r = walk(host, rungs(), skip)
+            runCatching { observer(key, r.via != null, r.trail) }
             if (r.via == null) { val t = r.trail; failures[key] = t; lastFailure = t; pending.remove(key); return false }
             failures.remove(key); if (lastFailure != null && failures.isEmpty()) lastFailure = null
             pending[key] = Via(r.addrs, r.via)

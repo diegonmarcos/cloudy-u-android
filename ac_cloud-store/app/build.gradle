@@ -7,6 +7,10 @@ plugins {
 def gradleScriptStartMs = System.currentTimeMillis()
 
 def buildJson  = new groovy.json.JsonSlurper().parse(file('../build.json'))
+// #2338 the mesh resolver leg of this Store's ladder asks the fleet's declared mesh resolvers: the one
+// declaration is the SuperApp's ui.dns block (the DNS page reads the same), never an address in Kotlin.
+def fleetDns = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/build.json')).ui.dns
+if (!fleetDns?.mesh_resolvers) throw new GradleException("#2338 aa_cloud-superapp/build.json::ui.dns.mesh_resolvers is not declared")
 // Version code: minutes since 2026-01-01 UTC over a 3,000,000 base.
 //
 // This used to be build.json's version_code plus GITHUB_RUN_NUMBER, which is
@@ -178,6 +182,8 @@ android {
             abiFilters.addAll(abis as List)
         }
         buildConfigField "String", "GIT_SHORT_SHA",   "\"${shortSha}\""
+        buildConfigField "String", "MESH_RESOLVERS",  "\"${fleetDns.mesh_resolvers.join(',')}\""
+        buildConfigField "int",    "MESH_DNS_TIMEOUT_MS", "${fleetDns.lookup_timeout_ms as int}"
         buildConfigField "String", "BUILD_TIMESTAMP", "\"${buildTimestamp}\""
         buildConfigField "String", "LOG_SINK_URL",    "\"${logSinkUrl}\""
         buildConfigField "String", "LOG_SINK_STREAM", "\"${logSinkStream}\""

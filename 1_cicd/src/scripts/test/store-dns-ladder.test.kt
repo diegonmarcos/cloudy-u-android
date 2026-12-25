@@ -8,6 +8,7 @@
 @file:JvmName("StoreDnsLadderTest")
 
 import com.diegonmarcos.superapp.appstore.DnsLadder
+import com.diegonmarcos.superapp.appstore.RegistryOutage
 import com.sun.net.httpserver.HttpServer
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -133,6 +134,51 @@ fun main() {
         val r = relayFor("eight.store.test", { throw AssertionError("a foreign host reached the ladder") })
         check("a host the Store does not download from is left to the default selector",
             java.net.ProxySelector.getDefault().select(java.net.URI("https://example.org/")).none { (it.address() as? InetSocketAddress)?.port == r.port })
+    }
+
+    // 9. #2338 A SLOW link: when nothing has answered, a rung that just failed keeps its full budget.
+    run {
+        var up = false
+        val rungs = listOf(DnsLadder.Rung("slow") { if (!up) throw java.io.IOException("down"); Thread.sleep(700); LOOP })
+        val first = DnsLadder.walk("nine.store.test", rungs); up = true
+        val second = DnsLadder.walk("nine.store.test", rungs)
+        check("slow link: the next walk still waits long enough for a slow answer", first.via == null && second.via == "slow", second.trail)
+    }
+
+    // 10. #2338 An A answer is not held back for an AAAA round trip.
+    run {
+        val asked = AtomicInteger()
+        val d = dohServer(asked)
+        val res = DnsLadder.doh("DoH x", "http://127.0.0.1:${d.address.port}/dns-query").resolve("ten.store.test")
+        check("DoH: one query when A answers", res.size == 1 && asked.get() == 1, "asked=${asked.get()}")
+        d.stop(0)
+    }
+
+    // 11. #2338 The relay reports every lookup's real outcome.
+    run {
+        val seen = ArrayList<String>(); var up = false
+        val r = DnsLadder.Relay({ true }, { listOf(DnsLadder.Rung("only") { if (up) LOOP else throw java.io.IOException("nope") }) })
+        r.observer = { h, ok, t -> seen += "$h $ok $t" }
+        r.resolveFor("Ghcr.io."); up = true; r.resolveFor("ghcr.io")
+        check("observer: failure then success, with the trail", seen.size == 2 && seen[0].startsWith("ghcr.io false only: nope") && seen[1].startsWith("ghcr.io true"), seen.toString())
+    }
+
+    // 12. #2338 The registry alert: one, after 30 minutes, cleared by an answer, not while offline.
+    run {
+        var s = RegistryOutage.State()
+        fun at(min: Long, ok: Boolean = false, online: Boolean = true): RegistryOutage.Act {
+            val step = RegistryOutage.observe(s, ok, online, 1_000_000L + min * 60_000L); s = step.state; return step.act
+        }
+        check("alert: the first failure books the later look", at(0) == RegistryOutage.Act.ARM)
+        check("alert: nothing before 30 minutes", at(29) == RegistryOutage.Act.NONE)
+        check("alert: raised at 30 minutes", at(30) == RegistryOutage.Act.RAISE)
+        check("alert: only ONE per outage", at(31) == RegistryOutage.Act.NONE && at(90) == RegistryOutage.Act.NONE)
+        check("alert: going offline does not forget a raised one", at(91, online = false) == RegistryOutage.Act.NONE && s.alerted)
+        check("alert: an answer takes it back", at(92, ok = true) == RegistryOutage.Act.CLEAR && s == RegistryOutage.State())
+        at(100); at(110, online = false)
+        check("alert: offline is not a resolver fault, the clock starts again", at(135) == RegistryOutage.Act.ARM)
+        at(140, ok = true)
+        check("alert: an answer before 30 minutes ends the outage silently", at(141) == RegistryOutage.Act.ARM && at(160) == RegistryOutage.Act.NONE)
     }
 
     release.stop(0); doh.stop(0)
