@@ -129,6 +129,20 @@ class Projects2436Test {
     }
 
     @Test
+    fun `every area draws its banner at full height and the page is captured`() {
+        page { c3KitPalette(it) }
+        compose.waitForIdle()
+        assertTrue(groups.size >= 8)
+        for (g in groups) {
+            val tag = ProjHomeTags.banner(g.id)
+            assertTrue("${g.id} banner is not drawn", drawn(tag))
+            assertEquals(g.id, ProjBanners.HEIGHT_DP.toFloat(), rect(tag).height, 0f)
+        }
+        save()
+        assertTrue(File(FleetFixtures.moduleDir(), "app/build/c3-1983/c3-2436-projects-home.png").length() > 10_000)
+    }
+
+    @Test
     fun `mutant - a banner that cannot be read is a placeholder, never a drawn banner`() {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext, LocalBannerFetch provides { _: String -> null }) {
