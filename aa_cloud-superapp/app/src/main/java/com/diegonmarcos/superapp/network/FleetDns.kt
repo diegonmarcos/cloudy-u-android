@@ -66,7 +66,7 @@ object FleetDns {
     /** #1979 ui.dns.failover: probe a mesh name at the fleet resolver every [intervalS]; [failAfter] misses move the VPN's DNS to the public resolvers, [recoverAfter] answers move it back; never twice within [minReapplyS]. */
     data class Failover(
         val probeName: String = "", val intervalS: Int = 30, val timeoutMs: Int = 800,
-        val failAfter: Int = 3, val recoverAfter: Int = 3, val minReapplyS: Int = 120,,
+        val failAfter: Int = 3, val recoverAfter: Int = 3, val minReapplyS: Int = 120,
         /** #2383 the probe timeout follows the measured latency between [timeoutMs] (floor) and this. */
         val timeoutMaxMs: Int = 4000,
     )
