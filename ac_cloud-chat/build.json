@@ -44,8 +44,8 @@
     }
   },
   "shell": {
-    "_doc": "#2339 #2405 read by shell/app/build.gradle. server: the declared server with its two routes; the shell tries mesh first and falls back to public (route auto). A server Fleet Setup pushed (chat_setup server_url) is added. in_app_domain: https pages of this domain stay in the WebView (the sign-in in front of the public route). lock_after_seconds: the biometric lock, when switched on, asks again after this long in the background.",
-    "server": {"id": "cloud-chat", "name": "Cloud Chat", "mesh": "https://cloud-chat.mesh.diegonmarcos.com", "public": "https://chat.diegonmarcos.com"},
+    "_doc": "#2339 #2405 read by shell/app/build.gradle. server: the declared server; `service` names its mesh and public URLs in aa_cloud-superapp/data/fleet-endpoints.json; the shell tries mesh first and falls back to public (route auto). A server Fleet Setup pushed (chat_setup server_url) is added. in_app_domain: https pages of this domain stay in the WebView (the sign-in in front of the public route). lock_after_seconds: the biometric lock, when switched on, asks again after this long in the background.",
+    "server": {"id": "cloud-chat", "name": "Cloud Chat", "service": "chat"},
     "in_app_domain": "diegonmarcos.com",
     "lock_after_seconds": 300
   },

@@ -29,6 +29,8 @@ def sharedJava = tasks.register('sharedJava', Copy) {
 }
 tasks.matching { it.name.startsWith('compile') && (it.name.endsWith('Kotlin') || it.name.endsWith('JavaWithJavac')) }.configureEach { dependsOn sharedJava }
 
+apply from: '../../../ab_cloud-libs-shared/libs/fleet-urls.gradle'
+
 android {
     namespace 'com.mattermost.rnbeta'   // the component names the installed app already has (pinned launcher icons keep working)
     compileSdk 36
@@ -41,11 +43,11 @@ android {
         versionCode fleetVersionCode
         versionName "${fleetVersionName} (sha-${shortSha})"
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
-        // the declared server's two routes, as libs:core bakes the fleet's endpoint URLs
+        // the declared server's two routes, from the fleet declaration, as libs:core takes its endpoint URLs
         buildConfigField "String", "SERVER_ID", "\"${buildJson.shell.server.id}\""
         buildConfigField "String", "SERVER_NAME", "\"${buildJson.shell.server.name}\""
-        buildConfigField "String", "MESH_URL", "\"${buildJson.shell.server.mesh}\""
-        buildConfigField "String", "PUBLIC_URL", "\"${buildJson.shell.server.public}\""
+        buildConfigField "String", "MESH_URL", "\"${fleetMeshUrl(buildJson.shell.server.service)}\""
+        buildConfigField "String", "PUBLIC_URL", "\"${fleetUrl(buildJson.shell.server.service)}\""
         buildConfigField "String", "IN_APP_DOMAIN", "\"${buildJson.shell.in_app_domain}\""
         buildConfigField "int", "LOCK_AFTER_SECONDS", "${buildJson.shell.lock_after_seconds}"
     }

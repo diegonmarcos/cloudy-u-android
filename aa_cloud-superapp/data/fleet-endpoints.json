@@ -114,6 +114,7 @@
     "policy": "mesh_first",
     "health": "/api/healthz"
    },
+   {"id": "chat", "kind": "tools", "source": "cloudy-u-containers/user-comm_chat-mattermost/build.json", "_doc": "#2405 the Mattermost server of Cloud Chat. Mesh: the container's own plain-http endpoint; public: the web client behind the sign-in (Authelia session or fleet bearer), never handed the bearer.", "mesh_dns": "mattermost.mesh.diegonmarcos.com", "mesh_port": 8065, "mesh_scheme": "http", "public_domain": "chat.diegonmarcos.com", "public_scheme": "https", "auth": "sso", "policy": "mesh_first", "health": "/api/v4/system/ping"},
    {
     "id": "authelia",
     "kind": "auth",
