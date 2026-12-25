@@ -313,52 +313,96 @@ object StoresTickets {
 }
 
 /**
- * #2219 Stores > Agents (Active | Idle | History): the agent sessions the usage beacon reported, read from the c3 API `GET /agents/sessions` (cloudy-c3-api). Active = activity
- * within 10 minutes, Idle = alive but quiet, History = ended (by the poster, or nothing heard for the alive window). The sibling-APK list of agents is not this page.
+ * #2219 + #2330 Stores > Agents and AGI > Agents (Active | Idle | History): every agent session with its subagents nested, as the c3-infra agent tracker reported them, read
+ * from the c3 API `GET /agents/sessions` (cloudy-c3-api). Active = activity within 5 minutes, Idle = quiet but not ended, History = ended (by the poster, or idle over 24 h).
+ * A page lists the sessions in its state or holding a subagent in it. Design: the plugin's rules/agent-tracker.md.
  */
 object StoresAgents {
     const val SOURCE = "api:/agents/sessions"
     val STATES = listOf("active" to "Active", "idle" to "Idle", "history" to "History")
 
+    data class Sub(
+        val id: String, val type: String, val name: String, val model: String, val host: String, val repo: String, val status: String, val tool: String,
+        val startedAt: Long, val lastActivity: Long, val state: String, val ended: Boolean,
+    )
+
     data class Session(
         val id: String, val agent: String, val host: String, val repo: String, val firstSeen: Long, val lastActivity: Long, val ageS: Long,
         val state: String, val ended: Boolean, val endedBy: String,
+        val kind: String = "session", val name: String = "", val model: String = "", val status: String = "", val tool: String = "", val subagents: List<Sub> = emptyList(),
     )
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
     private fun JsonObject.l(k: String) = s(k).toLongOrNull() ?: 0L
 
+    private fun sub(a: JsonObject) = Sub(a.s("agent_id"), a.s("agent_type"), a.s("name"), a.s("model"), a.s("host"), a.s("repo"), a.s("status"), a.s("tool"),
+        a.l("started_at"), a.l("last_activity"), a.s("state"), a.s("ended") == "true")
+
     fun parse(body: String?): List<Session> {
         val o = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return emptyList()
         return (o["sessions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { s ->
-            Session(s.s("session_id"), s.s("agent"), s.s("host"), s.s("repo"), s.l("first_seen"), s.l("last_activity"), s.l("age_s"), s.s("state"), s.s("ended") == "true", s.s("ended_by"))
+            Session(s.s("session_id"), s.s("agent"), s.s("host"), s.s("repo"), s.l("first_seen"), s.l("last_activity"), s.l("age_s"), s.s("state"), s.s("ended") == "true", s.s("ended_by"),
+                s.s("kind").ifBlank { "session" }, s.s("name"), s.s("model"), s.s("status"), s.s("tool"), (s["subagents"] as? JsonArray).orEmpty().mapNotNull { a -> (a as? JsonObject)?.let(::sub) })
         } }
     }
 
-    private fun tone(s: Session) = when (s.state) { "active" -> Tone.OK; "idle" -> Tone.WARN; else -> Tone.NONE }
+    private fun tone(state: String) = when (state) { "active" -> Tone.OK; "idle" -> Tone.WARN; else -> Tone.NONE }
 
-    fun row(s: Session, nowS: Long): Row = Row(
-        id = "session:${s.id}", group = s.agent, state = s.state, tone = tone(s),
+    private fun meta(s: Session, type: String, host: String, repo: String, vararg words: String) = mapOf(
+        "chip" to s.agent, "host" to host.ifBlank { "unknown host" }, "repo" to repo.ifBlank { "no repo" }, "type" to type,
+        "search" to words.filter { it.isNotBlank() }.joinToString(" ").lowercase(),
+    )
+
+    private fun child(s: Session, a: Sub, nowS: Long): Row {
+        val type = a.type.ifBlank { "subagent" }
+        val host = a.host.ifBlank { s.host }
+        val repo = a.repo.ifBlank { s.repo }
+        return Row(
+            id = "subagent:${s.id}:${a.id}", group = s.agent, state = a.state, tone = tone(a.state),
+            title = listOf(type, a.name).filter { it.isNotBlank() }.joinToString(" \u00B7 "),
+            reason = "${a.state}, started ${StoresBoard.dateTime(a.startedAt)}, last activity ${StoresBoard.agoS(nowS, a.lastActivity)}" +
+                (if (a.tool.isNotBlank()) ", ${a.tool}" else "") + if (a.status.isNotBlank()) " (${a.status})" else "",
+            metric = StoresBoard.agoS(nowS, a.lastActivity), atS = a.lastActivity,
+            facts = listOf(Fact("type", type), Fact("description", a.name.ifBlank { "-" }), Fact("state", a.state), Fact("status", a.status.ifBlank { "-" }),
+                Fact("started", StoresBoard.dateTime(a.startedAt)), Fact("last activity", StoresBoard.dateTime(a.lastActivity)), Fact("last tool", a.tool.ifBlank { "-" }),
+                Fact("model", a.model.ifBlank { "-" }), Fact("agent id", a.id), Fact("session", s.id), Fact("host", host.ifBlank { "-" }), Fact("repo", repo.ifBlank { "-" })),
+            meta = meta(s, type, host, repo, a.id, type, a.name, s.id, s.agent, host, repo, a.state),
+        )
+    }
+
+    /** One session row; [subs] are the subagents nested under it on this page, the facts and the reason count all of them. */
+    fun row(s: Session, nowS: Long, subs: List<Sub> = s.subagents): Row = Row(
+        id = "session:${s.id}", group = s.agent, state = s.state, tone = tone(s.state),
         title = "${s.agent} \u00B7 ${s.repo.ifBlank { s.host.ifBlank { "unknown" } }}",
-        reason = "session ${s.id.take(12)} on ${s.host.ifBlank { "unknown host" }}, last activity ${StoresBoard.agoS(nowS, s.lastActivity)}" + if (s.ended) ", ended" + (if (s.endedBy.isNotBlank()) " (${s.endedBy})" else "") else "",
+        reason = "session ${s.id.take(12)} on ${s.host.ifBlank { "unknown host" }}, last activity ${StoresBoard.agoS(nowS, s.lastActivity)}" + (if (s.ended) ", ended" + (if (s.endedBy.isNotBlank()) " (${s.endedBy})" else "") else "") +
+            if (s.subagents.isEmpty()) "" else ", ${plural(s.subagents.size, "subagent")}",
         metric = StoresBoard.agoS(nowS, s.lastActivity), atS = s.lastActivity,
         facts = listOf(Fact("session", s.id), Fact("agent", s.agent), Fact("host", s.host.ifBlank { "-" }), Fact("repo", s.repo.ifBlank { "-" }), Fact("state", s.state),
-            Fact("first seen", StoresBoard.dateTime(s.firstSeen)), Fact("last activity", StoresBoard.dateTime(s.lastActivity)), Fact("ended", if (s.ended) "yes (${s.endedBy.ifBlank { "-" }})" else "no")),
-        meta = mapOf("chip" to s.agent, "host" to s.host.ifBlank { "unknown host" }, "search" to listOf(s.id, s.agent, s.host, s.repo, s.state).joinToString(" ").lowercase()),
+            Fact("first seen", StoresBoard.dateTime(s.firstSeen)), Fact("last activity", StoresBoard.dateTime(s.lastActivity)), Fact("ended", if (s.ended) "yes (${s.endedBy.ifBlank { "-" }})" else "no"),
+            Fact("kind", s.kind), Fact("name", s.name.ifBlank { "-" }), Fact("status", s.status.ifBlank { "-" }), Fact("last tool", s.tool.ifBlank { "-" }), Fact("model", s.model.ifBlank { "-" }),
+            Fact("subagents", if (s.subagents.isEmpty()) "0" else STATES.joinToString(", ") { (id, word) -> "${s.subagents.count { it.state == id }} ${word.lowercase()}" })),
+        meta = meta(s, s.kind, s.host, s.repo, s.id, s.agent, s.host, s.repo, s.state, s.name),
+        children = subs.sortedByDescending { it.lastActivity }.map { child(s, it, nowS) },
     )
+
+    private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
     /** [page] is the state the declared page lists: active, idle or history. */
     fun board(page: String, reads: Map<String, Read>, nowMs: Long): Board {
         val read = reads[SOURCE]
         val all = parse(read?.body)
         val nowS = nowMs / 1000
-        val mine = all.filter { it.state == page }.sortedByDescending { it.lastActivity }
+        val mine = all.filter { s -> s.state == page || s.subagents.any { it.state == page } }.sortedByDescending { it.lastActivity }
         val word = STATES.firstOrNull { it.first == page }?.second ?: page
         val agents = mine.map { it.agent }.distinct().sorted().map { it to it }
+        val sessions = mine.count { it.state == page }
+        val subs = mine.sumOf { s -> s.subagents.count { it.state == page } }
         return Board(
-            page = "agents_$page", headline = "$word agents (${mine.size})", states = listOf(page to word), rows = mine.map { row(it, nowS) },
-            stamp = StoresBoard.stamp(listOf("agent sessions" to SOURCE), reads), chips = agents, views = listOf("all" to "All", "host" to "By host"), searchable = true,
+            page = "agents_$page", headline = "$word ${sessions + subs} (${plural(sessions, "session")} \u00B7 ${plural(subs, "subagent")})", states = listOf(page to word),
+            rows = mine.map { s -> row(s, nowS, s.subagents.filter { it.state == page }) },
+            stamp = StoresBoard.stamp(listOf("agent sessions" to SOURCE), reads), chips = agents,
+            views = listOf("all" to "All", "host" to "By host", "repo" to "By repo", "type" to "By type"), flatViews = setOf("type"), searchable = true,
             note = when {
                 read?.body == null -> "the agent sessions are not read yet"
                 all.isEmpty() -> "the c3 API knows no agent session yet: sessions appear when the usage beacon of a Claude Code, goose or hermes session reports"

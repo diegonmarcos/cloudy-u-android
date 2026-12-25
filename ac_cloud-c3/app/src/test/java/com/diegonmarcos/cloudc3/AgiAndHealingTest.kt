@@ -105,7 +105,7 @@ class AgiAndHealingTest {
         val dir = File(FleetFixtures.moduleDir(), "app/src/main/java/com/diegonmarcos/cloudc3/pages")
         val agi = File(dir, "AgiPages.kt").src().readText()
         val stores = File(dir, "TabFragments.kt").src().readText()
-        fun board(src: String, page: String) = Regex("\"$page\" -> (StoresBoardFragment\.newInstance\(\"\w+\"\))").find(src)!!.groupValues[1]
+        fun board(src: String, page: String) = Regex("\"$page\" -> (StoresBoardFragment\\.newInstance\\(\"\\w+\"\\))").find(src)!!.groupValues[1]
         listOf("active", "idle", "history").forEach { assertEquals(board(stores, "stores_agents_$it"), board(agi, "agi_agents_$it")) }
         val nav = com.diegonmarcos.superapp.bottomnav.NavDecl.parse(ui["sections"]!!.toString(), ui["bottom_nav"]!!.jsonArray.joinToString(",") { it.jsonPrimitive.content }, str(ui, "default_section"))
         val aliases = Declarations.parseAliases(ui["aliases"]!!.toString())

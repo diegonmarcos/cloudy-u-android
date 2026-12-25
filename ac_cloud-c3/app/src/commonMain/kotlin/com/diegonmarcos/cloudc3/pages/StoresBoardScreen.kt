@@ -67,6 +67,7 @@ object StoresBoardTags {
     fun flag(id: String) = "stores_flag_$id"
     const val SEARCH = "stores_search"
     fun row(id: String) = "stores_row_$id"
+    fun nest(id: String) = "stores_nest_$id"
     fun dot(id: String) = "stores_dot_$id"
     fun group(name: String) = "stores_group_$name"
     fun fact(key: String) = "stores_fact_$key"
@@ -169,7 +170,7 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
 @Composable
 private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>, fold: Boolean = false, folded: Boolean = false, onToggle: () -> Unit = {}) {
     val p = LocalKitPalette.current
-    val counts = states.mapNotNull { (id, word) -> rows.count { it.state == id }.takeIf { it > 0 }?.let { "$it ${word.lowercase()}" } }.joinToString("  ")
+    val counts = states.mapNotNull { (id, word) -> rows.flatMap { listOf(it) + it.children }.count { it.state == id }.takeIf { it > 0 }?.let { "$it ${word.lowercase()}" } }.joinToString("  ")
     Row(Modifier.fillMaxWidth().background(p.surfaceSelected).then(if (fold) Modifier.clickable(onClick = onToggle) else Modifier).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group)), verticalAlignment = Alignment.CenterVertically) {
         Text((if (fold) (if (folded) "+ " else "- ") else "") + group, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(counts, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1)
@@ -192,6 +193,17 @@ fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
             Text("\u203A", color = p.textSecondary, fontSize = KitStoreRow.title, modifier = Modifier.padding(start = KitStoreRow.gap))
         }
         Box(Modifier.fillMaxWidth().padding(start = KitStoreRow.padH).height(1.dp).background(p.hairline))
+    }
+}
+
+/** #2330 the rows nested under one: the count line that folds them, then each child indented under its parent. */
+@Composable
+private fun NestedRows(parent: StoresBoard.Row, shown: Boolean, onToggle: () -> Unit, onClick: (StoresBoard.Row) -> Unit) {
+    val p = LocalKitPalette.current
+    Column(Modifier.fillMaxWidth().padding(start = KitStoreRow.padH)) {
+        Text((if (shown) "- " else "+ ") + "${parent.children.size} nested", color = p.accent, fontSize = KitStoreRow.caption, fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.nest(parent.id)))
+        if (shown) parent.children.forEach { c -> StoresRowView(c) { onClick(c) } }
     }
 }
 
@@ -274,11 +286,14 @@ fun StoresBoardScreen(
     var view by remember(b.page) { mutableStateOf<String?>(null) }
     var query by remember(b.page) { mutableStateOf("") }
     var flag by remember(b.page) { mutableStateOf<String?>(null) }
+    // #2330 nested rows are shown; a tap on a parent's count line folds them
+    var closed by remember(b.page) { mutableStateOf(setOf<String>()) }
     // the first view is the rows as given; every other one regroups by its meta key, in the order of meta["ord_<view>"] when the rows carry it
     val regroup = view != null && view != b.views.firstOrNull()?.first
     val groupKey = view ?: b.views.firstOrNull()?.first
     val shown = remember(b.rows, filter, chip, flag, regroup, groupKey, query) {
-        val kept = StoresBoard.search(StoresBoard.filter(b.rows, filter), query).filter { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) }
+        val from = if (groupKey in b.flatViews) b.all.map { it.copy(children = emptyList()) } else b.rows
+        val kept = StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) }
         val moved = kept.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it }
         StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
     }
@@ -292,6 +307,7 @@ fun StoresBoardScreen(
                 if (!hidden) items(minOf(cap, rows.size)) { n ->
                     val r = rows[n]
                     StoresRowView(r) { open = r.id; onOpenRow(r) }
+                    if (r.children.isNotEmpty()) NestedRows(r, r.id !in closed, { closed = if (r.id in closed) closed - r.id else closed + r.id }) { c -> open = c.id; onOpenRow(c) }
                 }
                 if (!hidden && rows.size > cap) item {
                     Text("+ ${rows.size - cap} more", color = LocalKitPalette.current.accent, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
@@ -308,10 +324,10 @@ fun StoresBoardScreen(
             }
         }
     }
-    val row = open?.let { id -> b.rows.firstOrNull { it.id == id } ?: b.linked.firstOrNull { it.id == id } }
+    val row = open?.let { id -> b.all.firstOrNull { it.id == id } ?: b.linked.firstOrNull { it.id == id } }
     // #2274 a "row:<id>" line opens that row here; every other line is the page's
     val line: (String) -> Unit = { act ->
-        if (act.startsWith("row:")) { val id = act.removePrefix("row:"); (b.rows + b.linked).firstOrNull { it.id == id }?.let { open = id; onOpenRow(it) } } else onLine(act)
+        if (act.startsWith("row:")) { val id = act.removePrefix("row:"); (b.all + b.linked).firstOrNull { it.id == id }?.let { open = id; onOpenRow(it) } } else onLine(act)
     }
     if (row != null) detailHost({ open = null }) { StoresDetailView(row, { onAction(row) }, line, onOpenUrl, { open = null }, extra) }
 }

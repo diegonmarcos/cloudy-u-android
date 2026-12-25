@@ -39,9 +39,11 @@ internal object CloudQuickmarks {
     /** A tile is one Quickmark: several tiles may open the same app at different pages (the Me and C3 rows). */
     fun key(tile: Sections.AggTile): String = tile.target.ifBlank { tile.id }
 
-    /** A tile that is an app. Pages, web links, bots, separators and coming-soon placeholders are not: they carry no star. */
-    fun isApp(tile: Sections.AggTile): Boolean = !tile.separator && !tile.comingSoon && tile.children.isEmpty() &&
-        (tile.target.startsWith("extapp:") || tile.target.startsWith("app://"))
+    /** A tile that opens apps only (a folder counts when everything in it does). Pages, web links, bots, separators and coming-soon
+     *  placeholders are not: they carry no star. */
+    fun isApp(tile: Sections.AggTile): Boolean = !tile.separator && tile.destinations.let { d ->
+        d.isNotEmpty() && d.all { it.target.startsWith("extapp:") || it.target.startsWith("app://") }
+    }
 
     fun isQuickmark(removed: Set<String>, key: String): Boolean = key !in removed
 
@@ -98,7 +100,7 @@ internal object CloudQuickmarks {
 
     /** The removed tile keys that open [pkg] (the All Apps tile of [pkg] shows the outline star for them). */
     fun removedKeysFor(pkg: String, groups: List<Sections.TileGroup>, removed: Set<String>): List<String> =
-        removedTiles(groups, removed).filter { pkg in packagesOf(it.target, Sections::externalApp) }.map(::key)
+        removedTiles(groups, removed).filter { t -> t.destinations.any { pkg in packagesOf(it.target, Sections::externalApp) } }.map(::key)
 
     // ── drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
