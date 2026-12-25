@@ -94,7 +94,7 @@ jobs:
           cap-ignored@lib@StoreHistory.kt@return Book(records.take(cap), marks, since)@return Book(records, marks, since)
           fields-dropped@lib@StoreHistory.kt@StoreQueue.fields(e) + extra(e))) + records@extra(e))) + records
           fields-not-persisted@lib@StoreHistory.kt@it.getString(0) to it.getString(1) }@it.getString(0) to "" }
-          recorded-every-look@lib@StoreHistory.kt@if (m != null && m.result == result@if (false && m != null && m.result == result
+          recorded-every-look@lib@StoreHistory.kt@if (m != null && m.result == result@if (m != null && m.result != result
           releases-keeps-done@app@StoreActivityPanel.kt@if (onOpenHistory != null) emptyList() else@if (onOpenHistory == null) emptyList() else
           warning-not-on-failed@app@StoreActivityPanel.kt@mutableStateOf(if (openFailed) StoreHistory.Result.FAILED.name else "")@mutableStateOf("")
           retry-unwired@app@StoreActivityPanel.kt@{ actions.retry(r) }@{ }
