@@ -237,8 +237,8 @@ assert 'FleetConfigsScreen(' in s; open(p, 'w').write(s.replace('FleetConfigsScr
 mutant "Cloud Search's Configs opens only the Profile popover again" T9 "
 p = 'ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/ui/SearchShell.kt'; s = open(p).read()
 assert 'FleetConfigsScreen(' in s; open(p, 'w').write(s.replace('FleetConfigsScreen(', 'ProfileOnly('))"
-mutant "Cloud Chat leaves shortcut_reach (no in-app entry left)" T9 "$J
-d = load('$DATA'); del d['shortcut_reach']['ac_cloud-chat']; save('$DATA', d)"
+mutant "Cloud Office leaves shortcut_reach (no in-app entry left)" T9 "$J
+d = load('$DATA'); del d['shortcut_reach']['ac_cloud-office']; save('$DATA', d)"
 
 # #1697 rule 16 field parity: each app rewired to the shared strip keeps its former Configs target, now General > App (onAppConfigs)
 parity() { # FILE NEEDLE

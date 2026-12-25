@@ -27,7 +27,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
 | cloud-camera | `cld.camera` | 11 | 0 | 100% |
 | cloud-canvas | `com.diegonmarcos.cloudcanvas` | 11 | 0 | 100% |
-| cloud-chat | `com.diegonmarcos.comms.chat` | 8 | 0 | 100% |
+| cloud-chat | `com.diegonmarcos.comms.chat` | 10 | 0 | 100% |
 | cloud-code | `com.diegonmarcos.code` | 14 | 3 | 82% |
 | cloud-contacts | `com.diegonmarcos.cloudcontacts` | 10 | 0 | 100% |
 | cloud-dialer | `com.diegonmarcos.comms.dialer` | 11 | 0 | 100% |
@@ -43,7 +43,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
 | cloud-notes | `com.diegonmarcos.cloudnotes` | 9 | 0 | 100% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
-| cloud-search | `com.diegonmarcos.cloudsearch` | 12 | 0 | 100% |
+| cloud-search | `com.diegonmarcos.cloudsearch` | 11 | 0 | 100% |
 | cloud-store | `com.diegonmarcos.cloudstore` | 14 | 0 | 100% |
 | cloud-terminal-termux | `cld.termux` | 12 | 7 | 63% |
 | cloud-vault | `com.diegonmarcos.cloudvault` | 5 | 1 | 83% |
@@ -57,7 +57,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **504** | **30** | **94%** |
+| **fleet** | | **505** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -721,6 +721,7 @@ Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash,
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `chat_setup` | prefs | config | yes | Cloud Chat's (Mattermost mobile fork) account link as Cloud Account sets it up: server_url and server_name. Written by Fleet Setup through the default prefs handler; read at launch by the fork's native CloudFleetSetup module and used by the server screen exactly as a managed (EMM) config's serverUrl / serverName would be, so an empty phone opens Cloud Chat on the fleet's server. The session token is not here: Mattermost mobile signs in interactively (SSO / password) and keeps its token in the Keychain (apps[chat].items mm-servers), so Test reads the link back and checks the server answers. |
+| `chat_shell` | prefs | config | yes | Cloud Chat's WebView shell (#2339 #2405): the server records the user added or edited (servers_json: name, mesh and public URL, default route, notifications, login identity; no password), the removed ids, the server and route in use, the app lock switch, and the push token and server ids, which are written again at the first start after a move. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
@@ -742,11 +743,12 @@ Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash,
 | file | class | doc |
 |---|---|---|
 | `shared_prefs/chat_setup.xml (server_url, server_name)` | config | The fleet server Cloud Account pushes (bundle chat.server_url / chat.server_name -> chat_setup): the server screen pre-fills and connects to it. The migrating part of mm-servers. |
+| `shared_prefs/chat_shell.xml` | config | #2405 the servers and their routes as the user edited them in the shell's server pages, and the app lock switch. |
 | `databases/ (WatermelonDB SQLite per server) and files/` | content | Mattermost local cache of teams/channels/posts; server holds the data. |
 | `app-managed server list in the app database (server URL, display name) and Keychain/Keystore tokens` | secret | Server URLs are the account link (config: pushed as chat_setup by Fleet Setup, see server-link); session tokens are secrets in the secure keystore, obtained by signing in and never pushed. Lives in the RN layer. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 8 covered, 0 gaps.
+Coverage: 10 covered, 0 gaps.
 
 ## cloud-code — `com.diegonmarcos.code`
 
@@ -1497,7 +1499,7 @@ Coverage: 5 covered, 0 gaps.
 
 ## cloud-search — `com.diegonmarcos.cloudsearch`
 
-Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars, lib-web-core, lib-webengine.
+Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1505,7 +1507,6 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
-| `c3_webapps` | prefs | device | no | #2359 libs:webengine: the last measurement of the web apps held on this phone (cached commit, bytes) and the one-time WebView profile migration marker; a cache of this device, rebuilt by measuring again. |
 | `cloud_search` | prefs | config (keys: agents_seen_*→device, agents_spent_*→device, q:*→device, things_location_asked→device) | yes | Cloud Search settings: dark theme, home city, chosen AI model, web-search toggle, and the saved listings (`saved`, a small JSON list kept only on this phone). #903 Things: the search radius (things_radius_km), the typed fallback city (things_city) and whether to use the coarse location (things_use_location) are configuration; whether the location permission was already asked (things_location_asked) is device state, as the permission itself is per phone. The last query per vertical (q:<vertical>) is device state. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
@@ -1522,7 +1523,6 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
 | `search_agents_state` | file | config | yes | Cloud Search Agents (#913): the run log and the reports (drafts and their review state, never a message body sent anywhere, never a key), carried whole so a new phone keeps them. The agent settings, profile and templates are keys of the cloud_search prefs store (agents_*). |
 | `search_chat_sessions` | file | config | yes | Cloud Search's AI chat history file (never a token), carried whole so a new phone keeps the conversations. |
-| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 
@@ -1535,7 +1535,7 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `filesDir/things` | device | cached Things answers (OpenStreetMap stores per area, Open Prices, the store-site price service, geocoded cities), refetched from the sources |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 12 covered, 0 gaps.
+Coverage: 11 covered, 0 gaps.
 
 ## cloud-store — `com.diegonmarcos.cloudstore`
 

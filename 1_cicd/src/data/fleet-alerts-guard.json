@@ -159,6 +159,12 @@
       "why": "Upstream Mattermost: inline-reply update of a chat message notification."
     },
     {
+      "path": "ac_cloud-chat/shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+      "kind": "domain_messages",
+      "notify_calls": 2,
+      "why": "#2339 the chat's own messages (a Mattermost push) and the update of one after an inline reply; not alerts about the fleet."
+    },
+    {
       "path": "ac_cloud-matrix/libraries/push/impl/src/main/kotlin/io/element/android/libraries/push/impl/notifications/NotificationDisplayer.kt",
       "kind": "domain_messages",
       "notify_calls": 1,

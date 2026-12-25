@@ -184,6 +184,9 @@
     "ac_cloud-me/app": {
       "base_language": "en"
     },
+    "ac_cloud-chat/shell/app": {
+      "base_language": "en"
+    },
     "ac_cloud-chat/android/app": {
       "exempt": "Vendored Mattermost clone; a React Native app whose interface strings live in the JS bundle's i18n catalogue, not in Android resources, so no locale filter can reach them."
     },

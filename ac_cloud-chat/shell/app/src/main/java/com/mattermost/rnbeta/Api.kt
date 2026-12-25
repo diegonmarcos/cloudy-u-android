@@ -64,7 +64,7 @@ object Api {
         return answer(c)
     }
 
-    fun prefs(ctx: Context) = ctx.getSharedPreferences("shell", Context.MODE_PRIVATE)
+    fun prefs(ctx: Context) = ctx.getSharedPreferences("chat_shell", Context.MODE_PRIVATE)
 
     /** The declared servers (and what Fleet Setup pushed, #1804) with the user's edits and additions. */
     fun servers(ctx: Context): List<Server> {
