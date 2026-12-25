@@ -15,7 +15,7 @@
     },
     "topic_pattern": "^al-(app|web|svc)-[a-z0-9-]{1,30}-[0-9a-f]{20}$",
     "health_report_topic": "health_targets",
-    "info_topic": "info_digest",
+    "info_topic": "alert_resolve",
     "probe": {
       "via_vm": "oci-apps",
       "every_ticks": 5,
