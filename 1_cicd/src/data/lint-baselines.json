@@ -3,7 +3,7 @@
   "a_solutions/ae-tool_termux-boot": {},
   "aa_cloud-superapp": {
    "detekt:InstanceOfCheckForException": 3,
-   "ktlint:no-unused-imports": 208
+   "ktlint:no-unused-imports": 207
   },
   "aa_cloud-superapp/web": {},
   "ab_cloud-libs-shared/keyboard-engines": {},
@@ -32,7 +32,7 @@
    "detekt:InstanceOfCheckForException": 3,
    "detekt:UnconditionalJumpStatementInLoop": 1,
    "ktlint:no-semi": 1,
-   "ktlint:no-unused-imports": 17
+   "ktlint:no-unused-imports": 16
   },
   "ab_cloud-libs-shared/libs/auth": {
    "ktlint:no-unused-imports": 1
@@ -239,11 +239,11 @@
   },
   "ac_c3-watchtower": {},
   "ac_cloud-browser": {
-   "ktlint:no-unused-imports": 9
+   "ktlint:no-unused-imports": 8
   },
   "ac_cloud-browser/web": {},
   "ac_cloud-c3": {
-   "ktlint:no-unused-imports": 15
+   "ktlint:no-unused-imports": 13
   },
   "ac_cloud-c3-webserver": {
    "detekt:InstanceOfCheckForException": 1,
@@ -257,7 +257,7 @@
    "detekt:InstanceOfCheckForException": 3,
    "detekt:PrintStackTrace": 4,
    "ktlint:no-semi": 3,
-   "ktlint:no-unused-imports": 10
+   "ktlint:no-unused-imports": 8
   },
   "ac_cloud-camera/web": {},
   "ac_cloud-canvas": {
