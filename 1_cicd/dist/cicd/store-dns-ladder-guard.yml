@@ -18,6 +18,7 @@ on:
       - "1_cicd/src/cicd/store-dns-ladder-guard.yml"
       - "1_cicd/src/scripts/test/store-dns-ladder.test.*"
       - "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/DnsLadder.kt"
+      - "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/RegistryOutage.kt"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   pull_request:
