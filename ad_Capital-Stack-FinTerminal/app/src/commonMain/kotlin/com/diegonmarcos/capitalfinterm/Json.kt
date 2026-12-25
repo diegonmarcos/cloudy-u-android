@@ -34,5 +34,8 @@ internal fun JsonObject.getInt(key: String): Int = getString(key).toDouble().toI
 internal fun JsonObject.optBoolean(key: String, default: Boolean): Boolean =
     (this[key] as? JsonPrimitive)?.content?.lowercase()?.toBooleanStrictOrNull() ?: default
 
+/** The value of a JSON NUMBER (a number sent as text is not one). */
+internal fun JsonElement?.number(): Double? = (this as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()
+
 internal val JsonArray.objects: List<JsonObject> get() = map { it as JsonObject }
 internal val JsonArray.strings: List<String> get() = map { it.text() }

@@ -1,6 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** #1478 one table of the PM sub-pages (data/pm.json): the header, the label column widths, the rows ([dashboard] = the portfolio a Vol row opens, "" = none; [name] = a declared row name), the note and an optional [tool] link (label, dashboard). */
 data class PmTable(val columns: List<String>, val labels: List<Float>, val rows: List<PmRow>, val note: String, val heat: IntRange?, val tool: Pair<String, String>? = null)
@@ -10,33 +11,31 @@ data class PmProfile(val id: String, val label: String, val leads: String, val r
 
 /** The Vol, Commodities and Profiles tables of the PM sub-pages, read from data/pm.json: Kotlin names no portfolio, commodity, currency, company or column. */
 object PmTables {
-    private fun strings(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+    private fun strings(a: JsonArray?): List<String> = a?.strings.orEmpty()
 
-    private fun table(o: JSONObject?, nameOf: (String) -> String): PmTable? {
+    private fun table(o: JsonObject?, nameOf: (String) -> String): PmTable? {
         o ?: return null
-        val rows = o.optJSONArray("rows")
-        val heat = o.optJSONArray("heat")
+        val rows = o.optArr("rows")
+        val heat = o.optArr("heat")
         return PmTable(
-            columns = strings(o.optJSONArray("columns")), labels = strings(o.optJSONArray("label_fracs")).map { it.toFloat() }, note = o.optString("note"),
-            rows = if (rows == null) emptyList() else (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.map { r ->
-                PmRow(r.optString("name").ifEmpty { nameOf(r.optString("dashboard")) }, r.optString("dashboard"), strings(r.optJSONArray("cells")))
+            columns = strings(o.optArr("columns")), labels = strings(o.optArr("label_fracs")).map { it.toFloat() }, note = o.optString("note"),
+            rows = rows.orEmpty().filterIsInstance<JsonObject>().map { r ->
+                PmRow(r.optString("name").ifEmpty { nameOf(r.optString("dashboard")) }, r.optString("dashboard"), strings(r.optArr("cells")))
             },
-            heat = heat?.let { it.optInt(0)..it.optInt(1) },
-            tool = o.optJSONObject("tool")?.let { it.optString("label") to it.optString("dashboard") },
+            heat = heat?.let { (it.getOrNull(0).number()?.toInt() ?: 0)..(it.getOrNull(1).number()?.toInt() ?: 0) },
+            tool = o.optObj("tool")?.let { it.optString("label") to it.optString("dashboard") },
         )
     }
 
     /** The table [key] ("vol" | "commodities"); a Vol row's name is the `entry` of its dashboard ([nameOf]). */
     fun parse(json: String, key: String, nameOf: (String) -> String = { it }): PmTable? =
-        runCatching { table(JSONObject(json).optJSONObject(key), nameOf) }.getOrNull()
+        runCatching { table(Js.obj(json).optObj(key), nameOf) }.getOrNull()
 
     /** A table with `tabs` (Profiles): its shared column header and label widths, and the tabs; null when the table has no tabs. */
     fun profiles(json: String, key: String): Pair<PmTable, List<PmProfile>>? = runCatching {
-        val o = JSONObject(json).getJSONObject(key)
-        val tabs = o.getJSONArray("tabs")
-        table(o, { it })!! to (0 until tabs.length()).map { tabs.getJSONObject(it) }.map { t ->
-            val rows = t.getJSONArray("rows")
-            PmProfile(t.optString("id"), t.optString("label"), t.optString("leads"), (0 until rows.length()).map { strings(rows.getJSONArray(it)) })
+        val o = Js.obj(json).getObj(key)
+        table(o, { it })!! to o.getArr("tabs").objects.map { t ->
+            PmProfile(t.optString("id"), t.optString("label"), t.optString("leads"), t.getArr("rows").map { strings(it as JsonArray) })
         }
     }.getOrNull()
 

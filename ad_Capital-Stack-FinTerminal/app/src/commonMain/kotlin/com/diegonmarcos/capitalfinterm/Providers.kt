@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** One DBnomics series: its code, name and aligned period / value lists (a value that is not a number, such as "NA", is null). */
 data class SeriesData(val code: String, val name: String, val periods: List<String>, val values: List<Double?>) {
@@ -27,49 +27,47 @@ object Providers {
 
     /** DBnomics `series/<provider>/<dataset>` answer: series.docs[] of series_code, series_name, period[], value[]. */
     fun dbnomics(json: String): List<SeriesData> {
-        val docs = runCatching { JSONObject(json).getJSONObject("series").getJSONArray("docs") }.getOrNull() ?: return emptyList()
-        return (0 until docs.length()).mapNotNull { docs.optJSONObject(it) }.map { d ->
-            val periods = strings(d.optJSONArray("period"))
-            val vals = d.optJSONArray("value")
-            SeriesData(Catalog.str(d, "series_code"), Catalog.str(d, "series_name"), periods,
-                (0 until (vals?.length() ?: 0)).map { i -> (vals?.opt(i) as? Number)?.toDouble()?.takeIf { it.isFinite() } })
+        val docs = runCatching { Js.obj(json).getObj("series").getArr("docs") }.getOrNull() ?: return emptyList()
+        return docs.filterIsInstance<JsonObject>().map { d ->
+            SeriesData(Catalog.str(d, "series_code"), Catalog.str(d, "series_name"), d.optArr("period")?.strings.orEmpty(),
+                d.optArr("value").orEmpty().map { v -> v.number()?.takeIf { it.isFinite() } })
         }
     }
 
     /** World Bank indicator answer: [meta, [{countryiso3code, country{value}, date, value}]]; rows without a value are dropped. */
     fun worldBank(json: String): List<CountryValue> {
-        val rows = runCatching { JSONArray(json).getJSONArray(1) }.getOrNull() ?: return emptyList()
-        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.mapNotNull { r ->
+        val rows = runCatching { Js.arr(json)[1] as JsonArray }.getOrNull() ?: return emptyList()
+        return rows.filterIsInstance<JsonObject>().mapNotNull { r ->
             if (r.isNull("value")) return@mapNotNull null
             val v = r.optDouble("value", Double.NaN)
             if (!v.isFinite()) return@mapNotNull null
-            CountryValue(Catalog.str(r, "countryiso3code"), r.optJSONObject("country")?.let { Catalog.str(it, "value") }.orEmpty(), Catalog.str(r, "date"), v)
+            CountryValue(Catalog.str(r, "countryiso3code"), r.optObj("country")?.let { Catalog.str(it, "value") }.orEmpty(), Catalog.str(r, "date"), v)
         }
     }
 
     /** IMF DataMapper answer: values.<indicator>.<country>.<year>; the latest year with a value, for each of [countries] in order. */
     fun imf(json: String, indicator: String, countries: List<String>, names: Map<String, String>): List<CountryValue> {
-        val byCountry = runCatching { JSONObject(json).getJSONObject("values").getJSONObject(indicator) }.getOrNull() ?: return emptyList()
+        val byCountry = runCatching { Js.obj(json).getObj("values").getObj(indicator) }.getOrNull() ?: return emptyList()
         return countries.mapNotNull { c ->
-            val years = byCountry.optJSONObject(c) ?: return@mapNotNull null
-            val best = years.keys().asSequence().filter { (years.opt(it) as? Number) != null }.maxOrNull() ?: return@mapNotNull null
-            CountryValue(c, names[c] ?: c, best, (years.opt(best) as Number).toDouble())
+            val years = byCountry.optObj(c) ?: return@mapNotNull null
+            val best = years.keys.filter { years[it].number() != null }.maxOrNull() ?: return@mapNotNull null
+            CountryValue(c, names[c] ?: c, best, years[best].number()!!)
         }
     }
 
     /** GDELT DOC artlist answer: articles[] of title, url, domain, seendate (20261030T120000Z). */
     fun gdelt(json: String): List<Article> {
-        val arr = runCatching { JSONObject(json).getJSONArray("articles") }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { a ->
+        val arr = runCatching { Js.obj(json).getArr("articles") }.getOrNull() ?: return emptyList()
+        return arr.filterIsInstance<JsonObject>().map { a ->
             Article(Catalog.str(a, "title"), Catalog.str(a, "url"), Catalog.str(a, "domain"), seen(Catalog.str(a, "seendate")))
         }.filter { it.title.isNotBlank() }
     }
 
     /** A DataHub topic of the Fincept backend's FRED connector: {series_id, observations:[{date, value}]}; a null value is dropped. */
     fun finceptSeries(json: String): List<Obs> {
-        val arr = runCatching { JSONObject(json).getJSONArray("observations") }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull { o ->
-            val v = (o.opt("value") as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: return@mapNotNull null
+        val arr = runCatching { Js.obj(json).getArr("observations") }.getOrNull() ?: return emptyList()
+        return arr.filterIsInstance<JsonObject>().mapNotNull { o ->
+            val v = o["value"].number()?.takeIf { it.isFinite() } ?: return@mapNotNull null
             Obs(Catalog.str(o, "date"), v)
         }
     }
@@ -80,6 +78,4 @@ object Providers {
         val (y, mo, d, h, mi) = m.destructured
         return "$y-$mo-$d $h:$mi"
     }
-
-    private fun strings(arr: JSONArray?): List<String> = if (arr == null) emptyList() else (0 until arr.length()).map { arr.optString(it) }
 }
