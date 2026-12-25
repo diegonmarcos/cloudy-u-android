@@ -5,7 +5,7 @@
 # public source, and none of them may depend on a host only the mesh reaches.
 #
 # MEASURED 2026-09-30 before this guard existed (and still true):
-#   list      Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64): baked from
+#   list      Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64): baked from
 #             aa_cloud-superapp/data/constellation-fleet.json at build time. No network.
 #   check     Fleet.status -> releaseStatus: HEAD <release_url> + GET <release_url>.sha256,
 #             both github.com/.../releases/download/latest/<asset> (not the
@@ -106,7 +106,7 @@ if "constellationFleetFile.text" in gradle and not re.search(r"\.toURL\(|new URL
     ok("libs:appstore bakes the manifest from a file in the tree, never a URL")
 else: bad("libs:appstore's fleet bake is not a local file read")
 store = read(os.path.join(libs, "appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreCloudFragment.kt"))
-if "Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64)" in store: ok("Store ▸ Cloud lists from the baked manifest")
+if "Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64)" in store: ok("Store ▸ Cloud lists from the baked manifest")
 else: bad("Store ▸ Cloud does not list from BuildConfig.CONSTELLATION_FLEET_B64")
 
 # ── T2: update check + download URL resolve to public release assets ────────

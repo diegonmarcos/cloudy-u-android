@@ -125,7 +125,7 @@ class StoreAdoptTest {
         val frag = listOf("src/main/java/com/diegonmarcos/superapp/appstore/StoreCloudFragment.kt",
             "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreCloudFragment.kt").map(::File).first { it.isFile }.readText()
         assertTrue(frag.contains("StoreAdopt.adopt(ctx, fleet.map { it.pkg })"))
-        assertTrue(frag.contains("private val fleet by lazy { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }"))
+        assertTrue(frag.contains("private val fleet by lazy { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }"))
         val adopt = listOf("src/main/java/com/diegonmarcos/superapp/appstore/StoreAdopt.kt",
             "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreAdopt.kt").map(::File).first { it.isFile }.readText()
         assertTrue("no kind filter in the pass", !adopt.contains(".kind") && !adopt.contains("\"lib\""))

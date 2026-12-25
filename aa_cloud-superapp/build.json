@@ -91,12 +91,13 @@
       },
       {
         "id": "libs-l-ml",
+        "moved_to": "com.diegonmarcos.cloudsuperintel", "moved_extras": {"section": "models", "page": "specialists_lite"},
         "label": "Lite-ML",
-        "build_time_libs": "ml",
         "blurb": "Lite-ML: mobile and desktop CPU models, roughly 5MB-50MB. Real modules install like any lib and are out-of-process engines bound by the apps that use them (the image engine: Cloud Camera, Calc, Drive, Gallery, Mail and Office). Reference rows have nothing to install; Update all never fetches them."
       },
       {
         "id": "libs-t-ml",
+        "moved_to": "com.diegonmarcos.cloudsuperintel", "moved_extras": {"section": "models", "page": "specialists_lite"},
         "label": "Tiny-ML",
         "blurb": "Tiny-ML: extreme edge and microcontroller models, under about 2MB. Reference rows are third-party libraries with nothing to install; Update all never fetches them."
       }

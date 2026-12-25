@@ -114,7 +114,7 @@ object StoreDebugApi {
     private fun endpoints(ctx: Context, filter: String, wake: Boolean): JSONObject {
         if (filter !in AppsMesh.FILTERS) return JSONObject().put("ok", false)
             .put("error", "unknown filter '$filter'; one of ${AppsMesh.FILTERS.joinToString()}")
-        val fleet = Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64)
+        val fleet = Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64)
         val fleetJson = JSONObject(String(android.util.Base64.decode(BuildConfig.CONSTELLATION_FLEET_B64, android.util.Base64.DEFAULT)))
         val links = StoreMesh.links(fleetJson)
         val live = StoreMesh.probe(ctx, fleet, links, wake)
@@ -229,7 +229,7 @@ object StoreDebugApi {
      *  background, ungated by Wi-Fi — the caller asked. */
     private fun auto(ctx: Context, run: Boolean): JSONObject {
         if (run) thread(name = "store-api-auto") {
-            StoreAuto.run(ctx, Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64), StoreAuto.TRIGGER_API)
+            StoreAuto.run(ctx, Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64), StoreAuto.TRIGGER_API)
         }
         if (run) Thread.sleep(150)
         return StoreAuto.json(ctx)
@@ -252,7 +252,7 @@ object StoreDebugApi {
     }
 
     private fun batch(ctx: Context, op: String, dryRun: Boolean, online: Boolean): JSONObject {
-        val fleet = Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64)
+        val fleet = Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64)
         fun run() = if (op == "downloadAll") StoreStages.downloadAll(ctx, fleet, online, dryRun)
                     else StoreStages.updateAll(ctx, fleet, online, dryRun)
         if (dryRun) return json(run())

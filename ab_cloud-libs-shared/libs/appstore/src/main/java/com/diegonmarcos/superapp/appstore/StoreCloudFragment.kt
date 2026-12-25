@@ -90,7 +90,7 @@ class StoreCloudFragment : KitComposeFragment() {
     /** #1744 bumped whenever an adopt attempt ends, so rows and detail views re-read the installer. */
     private var adoptTick by mutableIntStateOf(0)
 
-    private val fleet by lazy { Fleet.parse(BuildConfig.CONSTELLATION_FLEET_B64) }
+    private val fleet by lazy { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }
 
     /** One tab: a group the fleet data declares, and every row drawn in it. */
     // buildTimeLibs: the build-time lib table this tab draws, "shared" or "ml" (#1441), declared
@@ -212,7 +212,8 @@ class StoreCloudFragment : KitComposeFragment() {
     private val tabs by lazy {
         // #1681 the ONE classifier both tabs ask (StoreMembership): Cloud holds exactly what it files on Cloud.
         val everyRow = StoreMembership.cloudRows(fleet + references, StoreMembership.fleetPackages(fleet)).associateBy { it.id }
-        fleetObjects("groups").map { group ->
+        // #2336 a group that declares `moved_to` is not a Store tab: its libs belong to that app now.
+        fleetObjects("groups").filter { it.optString("moved_to").isEmpty() }.map { group ->
             val members = group.optJSONArray("members")
             val rows = (0 until (members?.length() ?: 0))
                 .mapNotNull { index -> members?.optString(index)?.let(everyRow::get) }
@@ -521,12 +522,12 @@ class StoreCloudFragment : KitComposeFragment() {
     @Composable
     private fun TabBar() {
         val groupTab = rememberStoreControls().groupTab
-        // The strip is the declared groups, plus the non-group tabs injected right after Tiny-ML: Ventoy (#1405, the store's
+        // The strip is the declared groups, plus the non-group tabs injected right after Libs: Ventoy (#1405, the store's
         // build.json `ventoy.after_group`; a host that declares none — SuperApp's embedded Store — has no such tab) and, on the
         // provider-hosting Store only, Fleet Data (#1547, the dataset browser). Each strip slot carries its kind (a group index,
         // or KIND_VENTOY / KIND_FLEETDATA), so no index arithmetic decides what a tap means.
         val vb = ventoyBar
-        val slots = StoreStrip.slots(tabs.map { it.label }, vb, BuildConfig.VENTOY_LABEL, tabs.indexOfFirst { it.id == TINY_ML_GROUP },
+        val slots = StoreStrip.slots(tabs.map { it.label }, vb, BuildConfig.VENTOY_LABEL, tabs.indexOfFirst { it.id == ANCHOR_GROUP },
             hostsStoreProvider(), FLEET_DATA_LABEL)
         val labelList = slots.map { it.label }
         val kinds = slots.map { it.kind }
@@ -562,6 +563,15 @@ class StoreCloudFragment : KitComposeFragment() {
     private fun hostsStoreProvider(): Boolean = StorePages.fleetDataPane != null && runCatching {
         requireContext().packageManager.resolveContentProvider(STORE_AUTHORITY, 0)?.packageName == requireContext().packageName
     }.getOrDefault(false)
+
+    /** #2336 the owner of the moved groups, opened with its OPEN action and the group's declared `moved_extras` (which page). */
+    private fun openMlModels(ctx: Context) {
+        val group = fleetObjects("groups").firstOrNull { it.optString("moved_to").isNotEmpty() } ?: return
+        val to = group.optString("moved_to")
+        val open = android.content.Intent("$to.OPEN").setPackage(to).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        group.optJSONObject("moved_extras")?.let { e -> e.keys().forEach { open.putExtra(it, e.optString(it)) } }
+        runCatching { ctx.startActivity(open) }.onFailure { Toast.makeText(ctx, "Cloud SuperIntel is not installed", Toast.LENGTH_SHORT).show() }
+    }
 
     /** A fleet app's detail (from the progress row): its group's tab, the row expanded and
      *  scrolled into view. An app no tab holds has no row to open. */
@@ -604,6 +614,10 @@ class StoreCloudFragment : KitComposeFragment() {
         // whole fleet registry, from the checks already made. Re-read on every progress event.
         val snap = states.toMap()
         StoreTally.Area(listOf(progress.tick, snap, resume), { c -> tallyItems(c, snap) })
+        // #2336 the Libs tab says where the ML libs went, with the way there.
+        if (hasLibSections && fleetObjects("groups").any { it.optString("moved_to").isNotEmpty() })
+            StoreBar.Button(ctx.getString(R.string.store_ml_moved), Ink.GREY_FILL, { openMlModels(ctx) }, tag = "store-ml-moved",
+                description = "Open Cloud SuperIntel on Models, Specialists")
         if (list.isEmpty()) { StoreCaption("Nothing here yet."); return }
         // The Libs tab has two sections: the installable engines (this list, with
         // who binds each) and, below it, the libs that only compile in (info rows).
@@ -1457,7 +1471,7 @@ class StoreCloudFragment : KitComposeFragment() {
         const val KIND_SEPARATOR = StoreStrip.KIND_SEPARATOR
         /** #1547 the Fleet Data tab (the Cloud Store dataset browser) and the fleet group it follows. */
         const val FLEET_DATA_LABEL = "Fleet Data"
-        const val TINY_ML_GROUP = StoreStrip.TINY_ML_GROUP
+        const val ANCHOR_GROUP = StoreStrip.ANCHOR_GROUP
         const val STORE_AUTHORITY = "cloud.store.data"
     }
 }
