@@ -357,7 +357,7 @@ index 16daed05ed..fed054dd86 100644
          C3Doc.DECLARATIONS -> Declarations.decodeChunks(BuildConfig.DECLARATIONS_B64)
          C3Doc.UI_APPS_PAGE -> Declarations.decode(BuildConfig.UI_APPS_PAGE_B64)
 diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
-index fb57bd3f71..edb3cb5029 100644
+index fb57bd3f71..e19e049a91 100644
 --- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
 +++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
 @@ -5,18 +5,12 @@ import androidx.compose.foundation.layout.Column
@@ -379,7 +379,14 @@ index fb57bd3f71..edb3cb5029 100644
  import com.diegonmarcos.superapp.uikit.KitComposeFragment
  import com.diegonmarcos.superapp.uikit.KitPalette
  
-@@ -85,108 +79,51 @@ abstract class PagedFragment : KitComposeFragment() {
+@@ -79,114 +73,57 @@ abstract class PagedFragment : KitComposeFragment() {
+     protected open fun onSelected(id: String?) {}
+ 
+     /** The nested and deeper page ids under the selected top page, for a tab that draws its own body. */
+-    protected val selectedDeepId: String? get() = selectedDeep
++    protected val selectedDeepId: String? get() = state.deep
+ 
+     /** A row drawn above the tab strip (null = none): the Containers page-wide Filters. */
      @Composable
      open fun AboveStrip() {}
  
