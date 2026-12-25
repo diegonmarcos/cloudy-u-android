@@ -194,9 +194,15 @@ object ApkDetailSheet {
                 // package shows nothing, so the button is not drawn at all.
                 Card {
                     BlockTitle("Actions")
+                    val offer = queueOffer(app.pkg)
                     for (a in FleetActions.details(ctx)) {
                         if (a.id == "app_settings" && Fleet.installedId(ctx, app) == null) continue
-                        Action(a.label, a.detail, "$TAG:action:${a.id}") { detailAction(ctx, scope, app, a) }
+                        // #2432 the install button says what the queues say; while one is on the app, a tap only says where it is
+                        val label = if (a.id != "direct_install" || offer.act == StoreQueue.Act.INSTALL) a.label else "${offer.button} · system installer"
+                        Action(label, a.detail, "$TAG:action:${a.id}") {
+                            if (a.id == "direct_install" && offer.act == StoreQueue.Act.NONE) toast(ctx, "${app.label}: ${offer.state}")
+                            else detailAction(ctx, scope, app, a)
+                        }
                     }
                 }
 

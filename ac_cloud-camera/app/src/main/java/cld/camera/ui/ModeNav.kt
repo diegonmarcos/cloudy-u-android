@@ -25,7 +25,7 @@ import com.diegonmarcos.superapp.bottomnav.PageTabsView
  *
  * The modes are build.json::ui. The island carries the five families (QR Code | Objects | Camera | Video | VR)
  * and the Camera family's `pages` are the photo flavours (Auto, Face retouch, Portrait, Night,
- * HDR, Camera) as a [PageTabsView] strip above it. Every declared id is the lower-cased
+ * HDR, Camera) as a [PageTabsView] that #2433 moved from above the island into the tools strip's Modes tool. Every declared id is the lower-cased
  * [CameraMode] name, so nothing here maps ids to modes by hand.
  *
  * Which modes can RUN is decided at run time (a vendor extension may or may not be usable), but
@@ -44,7 +44,7 @@ import com.diegonmarcos.superapp.bottomnav.PageTabsView
  * the host (MainActivity.finalizeMode) switches the camera and calls [select] back.
  */
 class ModeNav(
-    /** What camera_mode_tabs lays out: the strip above the island. Hidden/shown as one. */
+    /** camera_mode_tabs: what holds the island. */
     val view: ViewGroup,
     private val island: BottomNavIslandView,
     private val strip: PageTabsView,
@@ -112,7 +112,7 @@ class ModeNav(
     /** Every declared bar item, in the declaration's order (what the island always shows). */
     val itemIds: List<String> get() = island.items.map { it.id }
 
-    /** Every declared page of the family the strip is on (what the strip always shows). */
+    /** Every declared page (what the strip always holds). */
     val pageIds: List<String> get() = strip.pages.map { it.id }
 
     init {
@@ -177,15 +177,14 @@ class ModeNav(
         }
     }
 
-    /** Move the highlight to [mode] (and the strip, when its family has one). */
+    /** Move the highlight to [mode], on the island and in the page strip. */
     fun select(mode: CameraMode?) {
         selected = mode
         val section = mode?.let { sectionOf(it) }
         island.selectedId = section?.id?.takeIf { it in decl.bottomNav }
         if (section != null && mode != null) lastInSection[section.id] = mode
-        // Every declared page, usable or not; with nothing selected the default family's strip stands.
-        val pages = (section ?: decl.section(decl.defaultSection.ifBlank { decl.bottomNav.firstOrNull().orEmpty() })
-            ?: decl.bottomSections().firstOrNull())?.pages.orEmpty()
+        // #2433 every declared page, usable or not, whatever family is selected: the Modes tool is the way back to them.
+        val pages = allSections.firstOrNull { it.pages.isNotEmpty() }?.pages.orEmpty()
         strip.pages = pages.map { p ->
             val off = known && p.id in disabledPages
             p.copy(label = labelOf(p), enabled = !off, unavailableReason = if (off) modeOf(p.id)?.let(reasonOf) else null)

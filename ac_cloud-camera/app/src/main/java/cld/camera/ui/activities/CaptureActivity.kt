@@ -182,7 +182,6 @@ open class CaptureActivity : MainActivity() {
         mainOverlay.setImageBitmap(bitmap)
         mainOverlay.visibility = View.VISIBLE
 
-        settingsIcon.visibility = View.INVISIBLE
 
         flipCameraContent.visibility = View.INVISIBLE
         retakeIcon.visibility = View.VISIBLE
@@ -196,7 +195,6 @@ open class CaptureActivity : MainActivity() {
     open fun hidePreview() {
         camConfig.startCamera(true)
 
-        settingsIcon.visibility = View.VISIBLE
 
         flipCameraContent.visibility = View.VISIBLE
         retakeIcon.visibility = View.INVISIBLE

@@ -42,7 +42,7 @@ class StoreQueueTest {
         assertEquals(Group.PAUSED to "paused", m.download.state("c"))
         assertEquals(Group.FAILED to "failed", m.download.state("d"))
         assertEquals(Group.DONE to StoreQueue.DONE_WAITING_INSTALL, m.download.state("e"))
-        assertEquals(Group.QUEUED to StoreQueue.WAITING_DOWNLOAD, m.install.state("a"))
+        assertEquals("#2432 a downloading app is not in the install queue", null, m.install.state("a"))
         assertEquals("a download nobody asked to install is not in the install queue", null, m.install.state("b"))
         assertEquals(Group.QUEUED to "queued", m.install.state("e"))
         assertEquals(Group.RUNNING to StoreQueue.INSTALLING, m.install.state("f"))
@@ -59,7 +59,7 @@ class StoreQueueTest {
         val d = StoreQueue.header(Q.DOWNLOAD, m.download).joinToString("|")
         for (s in listOf("1 downloading", "1 queued", "1 paused", "1 failed", "done waiting install", " of ", "/s")) assertTrue("$s in $d", s in d)
         val i = StoreQueue.header(Q.INSTALL, m.install).joinToString("|")
-        for (s in listOf("1 installing", "1 waiting for download", "waiting for you", "paused", "1 failed", "done", "1 retrying", "retries")) assertTrue("$s in $i", s in i)
+        for (s in listOf("1 installing", "waiting for you", "paused", "1 failed", "done", "1 retrying", "retries")) assertTrue("$s in $i", s in i)
     }
 
     @Test fun `pause all stops what is queued and the toggle says resume`() {
@@ -171,7 +171,7 @@ class StoreQueueTest {
             assertEquals(StoreQueue.active(list).size, StoreQueue.count(list))
         }
         assertEquals(listOf("a", "b", "c"), StoreQueue.active(m.download).map { it.key }.sorted())
-        assertEquals(listOf("a", "e", "f", "h", "i"), StoreQueue.active(m.install).map { it.key }.sorted())
+        assertEquals(listOf("e", "f", "h", "i"), StoreQueue.active(m.install).map { it.key }.sorted())
     }
 
     /** NEVER SIMPLIFY: every field the Done and Failed groups showed is in History. */
@@ -241,6 +241,92 @@ class StoreQueueTest {
         assertEquals(StoreActivity.Phase.PAUSED, StoreActivity.items(emptyList(), b.rows())[0].phase)
         b.download("a", 7, 10)
         assertEquals(JobBoard.Phase.DOWNLOADING, b.row("a")!!.phase)
+    }
+
+    // ── #2432 the two queues ─────────────────────────────────────────────
+
+    private fun staged(k: String, error: String = "", waiting: Boolean = false) =
+        StoreQueue.Staged(k, k.uppercase(), k, "v7", 100, "fleet-$k.apk", "fleet release", waiting, error)
+
+    private fun one(state: DlState?, st: List<StoreQueue.Staged> = emptyList(), a: List<StoreQueue.Auto> = emptyList(),
+                    rows: List<JobBoard.Row> = emptyList(), c: StoreQueue.Control = StoreQueue.Control(intents = setOf("x"))) =
+        StoreQueue.build(listOfNotNull(state?.let { job("x", it, 40) }), rows, a, c, st)
+
+    @Test fun `a downloading app is never in the install tab`() {
+        for (s in listOf(DlState.QUEUED, DlState.RUNNING, DlState.VERIFYING, DlState.PAUSED)) {
+            // even with an older APK of it still on disk
+            for (st in listOf(emptyList(), listOf(staged("x")))) {
+                val m = one(s, st)
+                assertTrue("$s is in the download queue", m.download.single().pending)
+                assertEquals("$s: $st", 0, StoreQueue.count(m.install))
+                assertEquals("$s offers nothing but the download's state", StoreQueue.Act.NONE, StoreQueue.offer(m, "x").act)
+            }
+        }
+        val chain = one(null, a = listOf(StoreQueue.Auto("x", "x", "X", StoreAuto.DOWNLOADING)))
+        assertEquals(0, StoreQueue.count(chain.install))
+        val row = one(null, rows = listOf(JobBoard.Row("x", "X", JobBoard.Phase.DOWNLOADING)))
+        assertEquals(0, StoreQueue.count(row.install))
+    }
+
+    @Test fun `a completed download moves from the download queue to the install queue`() {
+        val before = one(DlState.RUNNING)
+        assertEquals(1 to 0, StoreQueue.count(before.download) to StoreQueue.count(before.install))
+        val after = one(DlState.DONE, listOf(staged("x")))
+        assertEquals(0 to 1, StoreQueue.count(after.download) to StoreQueue.count(after.install))
+        assertEquals("queued #1", after.install.single().chipText())
+    }
+
+    @Test fun `every staged APK is an install queue entry, and Install is offered only for one`() {
+        val none = StoreQueue.build(emptyList(), emptyList(), emptyList(), StoreQueue.Control())
+        assertEquals(StoreQueue.Offer(StoreQueue.Act.GET, StoreQueue.GET), StoreQueue.offer(none, "x"))
+        // adopted at start: no engine record, no board row, no intent
+        val m = one(null, listOf(staged("x")), c = StoreQueue.Control())
+        assertEquals(listOf("x"), StoreQueue.active(m.install).map { it.key })
+        assertTrue(m.download.isEmpty())
+        assertEquals(StoreQueue.Act.INSTALL, StoreQueue.offer(m, "x").act)
+        assertEquals("Install queue · queued #1", StoreQueue.offer(m, "x").state)
+        // the chain still calls it queued, the disk says it is downloaded
+        val queuedByChain = one(null, listOf(staged("x")), a = listOf(StoreQueue.Auto("x", "x", "X", StoreAuto.QUEUED)))
+        assertEquals(0 to 1, StoreQueue.count(queuedByChain.download) to StoreQueue.count(queuedByChain.install))
+        // each state of the entry is the surfaces' state
+        fun act(st: StoreQueue.Staged, c: StoreQueue.Control = StoreQueue.Control()) = StoreQueue.offer(one(null, listOf(st), c = c), "x").act
+        assertEquals(StoreQueue.Act.NONE, act(staged("x", waiting = true)))
+        assertEquals(StoreQueue.Act.RETRY, act(staged("x", error = "INSTALL_FAILED_X")))
+        assertEquals(StoreQueue.Act.RESUME, act(staged("x"), StoreQueue.Control().pause(Q.INSTALL, "x")))
+        assertEquals(StoreQueue.Act.RESTART, act(staged("x"), StoreQueue.Control().remove(StoreQueue.Removed(Q.INSTALL, "x", "X"))))
+        val installing = one(DlState.DONE, listOf(staged("x")), rows = listOf(JobBoard.Row("x", "X", JobBoard.Phase.INSTALLING)))
+        assertEquals(StoreQueue.Offer(StoreQueue.Act.NONE, "installing", "Install queue · installing"), StoreQueue.offer(installing, "x"))
+        // Install is never offered without an entry, whatever the download's state
+        for (s in DlState.values()) {
+            val o = one(s)
+            if (StoreQueue.offer(o, "x").act == StoreQueue.Act.INSTALL) assertTrue("$s", o.install.any { it.key == "x" && it.pending })
+        }
+    }
+
+    /** NEVER SIMPLIFY: the #2407 row's fields, header totals and icons. */
+    @Test fun `parity with the 2407 queue rows`() {
+        val e = one(null, listOf(staged("x"))).install.single()
+        assertEquals(listOf("Phase", "Percent", "Bytes", "Queue position", "Last error", "Retry count", "Version", "Package", "Source", "Cache", "File"),
+            StoreQueue.fields(e).map { it.first })
+        val f = StoreQueue.fields(e).toMap()
+        assertEquals("v7", f["Version"]); assertEquals("cached", f["Cache"]); assertEquals("fleet-x.apk", f["File"]); assertEquals("fleet release", f["Source"])
+        assertTrue(StoreQueue.canPause(e) && StoreQueue.canStop(e) && StoreQueue.canTop(e) && StoreQueue.canRestart(e))
+        val paused = one(null, listOf(staged("x")), c = StoreQueue.Control().pause(Q.INSTALL, "x"))
+        assertTrue(StoreQueue.canResume(paused.install.single(), StoreQueue.Control()))
+        val m = model()
+        assertTrue(StoreQueue.canPause(m.download.of("a")!!) && StoreQueue.canRestart(m.download.of("a")!!))
+        assertTrue(StoreQueue.canTop(m.download.of("c")!!))
+        val head = StoreQueue.header(Q.INSTALL, m.install).joinToString("|")
+        for (s in listOf("installing", "queued", "waiting for you", "paused", "failed", "done", "retrying", "retries")) assertTrue("$s in $head", s in head)
+    }
+
+    /** No surface runs an install, or captions one, beside the queues. */
+    @Test fun `every install surface reads the queue offer`() {
+        fun src(f: String) = java.io.File("src/main/java/com/diegonmarcos/superapp/appstore/$f").readText()
+        for (f in listOf("StoreCloudFragment.kt", "StorePhoneFragment.kt", "StoreSearchPage.kt", "ApkDetailSheet.kt")) {
+            assertTrue("$f reads queueOffer", "queueOffer(" in src(f))
+            assertFalse("$f installs outside the queue", "FleetInstall.run(" in src(f) || "ExternalInstall.run(" in src(f))
+        }
     }
 
     @Test fun `the install slot goes to the entry moved to the top`() {

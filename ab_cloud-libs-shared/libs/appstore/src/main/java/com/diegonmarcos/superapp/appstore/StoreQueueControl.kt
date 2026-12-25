@@ -57,9 +57,47 @@ object StoreQueueControl {
     private val fleet by lazy { runCatching { Fleet.parseStore(BuildConfig.CONSTELLATION_FLEET_B64) }.getOrDefault(emptyList()) }
     private fun appOf(e: StoreQueue.Entry) = fleet.firstOrNull { it.pkg == e.key }
 
+    // ── #2432 what is staged on disk, and the queues as every surface reads them ──
+
+    /** The staged APKs and the queues as of the last look ([syncHistory], which every queue change triggers). */
+    val staged = kotlinx.coroutines.flow.MutableStateFlow<List<StoreQueue.Staged>>(emptyList())
+    val live = kotlinx.coroutines.flow.MutableStateFlow(StoreQueue.Model(emptyList(), emptyList()))
+
+    /** Every APK in the cache that is downloaded, verified and newer than what is installed, so one left by an earlier run is in the
+     *  Install queue from the start. Reads the disk. */
+    fun stagedNow(ctx: Context): List<StoreQueue.Staged> = runCatching {
+        val app = ctx.applicationContext
+        val entries = ApkCache.entries(app).filter { !it.partial }
+        if (entries.isEmpty()) return@runCatching emptyList<StoreQueue.Staged>()
+        val out = LinkedHashMap<String, StoreQueue.Staged>()
+        fun add(pkg: String, label: String, appId: String, source: String, e: ApkCache.Entry) {
+            val handed = StoreInstallWatch.pending(app, pkg)
+            out[pkg] = StoreQueue.Staged(pkg, label, appId, e.record?.versionCode?.let { "v$it" }.orEmpty(), e.bytes, e.file.name, source,
+                waiting = handed != null && ApkCache.noteOf(app, pkg)?.stage != ApkCache.STAGE_INSTALL,
+                error = ApkCache.noteOf(app, pkg)?.takeIf { it.stage == ApkCache.STAGE_INSTALL }?.message.orEmpty())
+        }
+        // only apps with a file of theirs are looked at: this runs on every queue change
+        val held = fleet.filter { a -> entries.any { e -> e.record?.let { it.pkg == a.pkg || it.pkg == a.altId } ?: e.file.name.startsWith("fleet-${a.id}-") } }
+        for (a in held) StoreStages.actionableFor(app, a)?.let { add(a.pkg, a.label, a.id, "fleet release", it) }
+        val ours = fleet.flatMap { listOfNotNull(it.pkg, it.altId) }.toSet()
+        entries.filter { it.record != null && it.record!!.pkg !in ours }.sortedBy { it.record!!.versionCode }.forEach { e ->
+            val r = e.record!!
+            val here = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(r.pkg, 0)) }.getOrNull()
+            if (here == null || here < r.versionCode) add(r.pkg, r.pkg, "", "external / F-Droid", e)
+        }
+        out.values.toList()
+    }.getOrDefault(emptyList())
+
+    /** The surfaces' Get / Install / Resume / Retry / Restart of a fleet app: through the queues. Blocking; the failure to show, or null. */
+    fun get(ctx: Context, app: Fleet.App): String? = StoreStages.auto(ctx, app).let { s -> s.text.takeIf { s.failedAt != null } }
+
+    /** The same for an external app: a batch of one, so it is in both queues while it runs. */
+    fun get(ctx: Context, t: BatchInstall.Target, cfg: SourceResolver.Config): String? =
+        BatchInstall.run(ctx, listOf(t), BatchInstall.engine(cfg)).single().let { if (it.installed) null else it.message }
+
     /** The model's inputs as they are now. Reads the disk: not for the main thread on a hot path. */
     fun model(ctx: Context, control: StoreQueue.Control = load(ctx)): StoreQueue.Model =
-        StoreQueue.build(StoreEngine.engineOrNull()?.state?.value.orEmpty(), StoreJobs.board.rows(), StoreAuto.queueEntries(ctx), control)
+        StoreQueue.build(StoreEngine.engineOrNull()?.state?.value.orEmpty(), StoreJobs.board.rows(), StoreAuto.queueEntries(ctx), control, stagedNow(ctx))
 
     private fun buildOf(ctx: Context, pkg: String) = StoreAuto.queueEntries(ctx).firstOrNull { it.key == pkg }?.version.orEmpty()
 
@@ -104,7 +142,10 @@ object StoreQueueControl {
         val control = load(app)
         // before the engine is built its persisted records say the same, and reading them starts nothing
         val jobs = StoreEngine.engineOrNull()?.state?.value ?: DownloadStore(File(app.filesDir, "store-downloads.json")).load()
-        val m = StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control)
+        val onDisk = stagedNow(app)
+        staged.value = onDisk
+        val m = StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control, onDisk)
+        live.value = m
         val all = m.download + m.install
         // a Clear hides a finished record, never the entry's next run
         val back = all.filter { it.pending }.map { "${it.queue.mark}:${it.key}" }.filter { it in control.cleared }.toSet()

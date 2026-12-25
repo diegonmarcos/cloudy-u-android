@@ -7,7 +7,7 @@ import com.diegonmarcos.superapp.updater.UpdateProgress
 import com.diegonmarcos.superapp.updater.apk.VerifiedApk
 
 /**
- * #625 — DOWNLOAD EVERYTHING FIRST, THEN INSTALL ONE BY ONE.
+ * #625 — DOWNLOAD FIRST, INSTALL ONE BY ONE; #2432 both at once.
  *
  * ## What was wrong
  *
@@ -24,9 +24,9 @@ import com.diegonmarcos.superapp.updater.apk.VerifiedApk
  *
  * ## What it guarantees
  *
- * - Every [Engine.stage] runs before ANY [Engine.install]. Not "usually": the
- *   staged list is built to completion first, and that is the property the
- *   ordering test asserts.
+ * - #2432 An app installs as soon as its own [Engine.stage] ends, while the
+ *   others keep downloading; [Engine.install] never runs twice at once, and an
+ *   install never holds a download back. The timeline test asserts it.
  * - A download failure costs its own app and nothing else. The failure is
  *   recorded as that app's [Outcome] and the other apps still install — the
  *   whole reason this returns a list rather than a count.
@@ -57,7 +57,7 @@ object BatchInstall {
     enum class Phase { DOWNLOAD, INSTALL }
 
     /**
-     * The two phases, as a seam.
+     * The two steps, as a seam.
      *
      * Not an abstraction for its own sake: the ORDER of these calls is the
      * guarantee this object exists to make, and a guarantee about ordering can
@@ -85,7 +85,7 @@ object BatchInstall {
     }
 
     /**
-     * Run [targets] in two phases. Blocking; call off the main thread.
+     * Run [targets] through the two queues. Blocking; call off the main thread.
      *
      * [onPhase] is told which phase, which row and how far along, so the caller
      * can label the progress row with "↓ 3/10" and then "3/10" without
@@ -100,63 +100,64 @@ object BatchInstall {
         val outcomes = LinkedHashMap<String, Outcome>()
         targets.forEach { outcomes[it.pkg] = Outcome(it, downloaded = false, installed = false, message = null) }
 
-        // ── PHASE 1: download every one of them, install nothing ────────────
-        // Up to 3 at once (JobRunner's gate); each row is its own keyed job, so no row reads another's progress.
+        // #2432 Two queues walking side by side: up to 3 downloads (JobRunner's gate), and each app goes to the install slot (ONE at a
+        // time: PackageInstaller sessions collide) the moment its download ends. Every row is its own keyed job.
         StoreJobs.install()
         StoreQueueControl.watch(ctx)
         StoreQueueControl.ask(ctx, targets.map { it.pkg })
-        val stagedAt = arrayOfNulls<VerifiedApk>(targets.size)
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(targets.size.coerceIn(1, 3))
+        fun note(t: Target, downloaded: Boolean, installed: Boolean, message: String?) =
+            synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, downloaded, installed, message) }
+        val started = java.util.concurrent.atomic.AtomicInteger()
+        fun install(t: Target, apk: VerifiedApk) = UpdateProgress.withKey(t.pkg) {
+            StoreJobs.runner.install(t.pkg) {
+                when {
+                    UpdateProgress.cancelRequested -> note(t, true, false, "downloaded and kept in the cache — cancelled before it was installed")
+                    StoreQueueControl.installHeld(ctx, t.pkg) -> {
+                        StoreJobs.board.paused(t.pkg, "install")
+                        note(t, true, false, "downloaded and kept in the cache — ${StoreStages.HELD_IN_QUEUE}")
+                    }
+                    else -> {
+                        onPhase(Phase.INSTALL, t, started.incrementAndGet(), targets.size)
+                        val msg = engine.install(ctx, t, apk)
+                        note(t, true, msg == null, msg)
+                    }
+                }
+            }
+        }
+        val downloads = java.util.concurrent.Executors.newFixedThreadPool(targets.size.coerceIn(1, 3))
+        val installs = java.util.concurrent.Executors.newCachedThreadPool()
+        val installing = java.util.concurrent.ConcurrentLinkedQueue<java.util.concurrent.Future<*>>()
         try {
             targets.mapIndexed { i, t ->
                 StoreJobs.board.begin(t.pkg, t.label)
-                pool.submit {
-                    if (UpdateProgress.cancelRequested) {
-                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, "cancelled before it was downloaded") }
-                        return@submit
-                    }
+                downloads.submit(Runnable {
+                    if (UpdateProgress.cancelRequested) { note(t, false, false, "cancelled before it was downloaded"); return@Runnable }
                     if (StoreQueueControl.downloadHeld(ctx, t.pkg)) {
                         StoreJobs.board.paused(t.pkg)
-                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, StoreStages.HELD_IN_QUEUE) }
-                        return@submit
+                        note(t, false, false, StoreStages.HELD_IN_QUEUE)
+                        return@Runnable
                     }
                     onPhase(Phase.DOWNLOAD, t, i + 1, targets.size)
                     try {
                         val apk = UpdateProgress.withKey(t.pkg) { StoreJobs.runner.download(t.pkg) { engine.stage(ctx, t) } }
-                        stagedAt[i] = apk
-                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, downloaded = true, installed = false, message = null) }
+                        note(t, true, false, null)
+                        StoreJobs.board.phase(t.pkg, JobBoard.Phase.QUEUED, "install")
+                        installing.add(installs.submit { install(t, apk) })
                     } catch (c: java.util.concurrent.CancellationException) {
-                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, "cancelled while downloading") }
+                        note(t, false, false, "cancelled while downloading")
                     } catch (th: Throwable) {
                         // One dead source must not cost the other nine their install.
                         val why = th.message ?: th.javaClass.simpleName
                         Log.w(TAG, "download ${t.label}: $why")
                         StoreJobs.board.fail(t.pkg, why)
-                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, why) }
+                        note(t, false, false, why)
                     }
-                }
+                })
             }.forEach { it.get() }
-        } finally { pool.shutdown() }
-        val staged = targets.mapIndexedNotNull { i, t -> stagedAt[i]?.let { t to it } }
-
-        // ── PHASE 2: install from the cache, strictly one at a time ─────────
-        // Sequential is not a style choice: PackageInstaller sessions collide,
-        // and each unanswered prompt holds a session against the 50-session cap.
-        staged.forEachIndexed { i, (t, apk) ->
-            if (UpdateProgress.cancelRequested) {
-                outcomes[t.pkg] = Outcome(t, true, false,
-                    "downloaded and kept in the cache — cancelled before it was installed")
-                return@forEachIndexed
+            installing.forEach {
+                try { it.get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e }
             }
-            if (StoreQueueControl.installHeld(ctx, t.pkg)) {
-                StoreJobs.board.paused(t.pkg, "install")
-                outcomes[t.pkg] = Outcome(t, true, false, "downloaded and kept in the cache — ${StoreStages.HELD_IN_QUEUE}")
-                return@forEachIndexed
-            }
-            onPhase(Phase.INSTALL, t, i + 1, staged.size)
-            val msg = UpdateProgress.withKey(t.pkg) { StoreJobs.runner.install(t.pkg) { engine.install(ctx, t, apk) } }
-            outcomes[t.pkg] = Outcome(t, downloaded = true, installed = msg == null, message = msg)
-        }
+        } finally { downloads.shutdown(); installs.shutdown() }
         // No row stays open past the batch (a cancelled or failed one was already closed by its own event).
         targets.forEach { StoreJobs.board.settle(it.pkg) }
         return targets.mapNotNull { outcomes[it.pkg] }

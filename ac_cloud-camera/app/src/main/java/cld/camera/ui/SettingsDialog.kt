@@ -136,10 +136,6 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)
 
-        setOnDismissListener {
-            mActivity.settingsIcon.visibility = View.VISIBLE
-        }
-
         val background: View = binding.background
         background.setOnClickListener {
             slideDialogUp()
@@ -839,9 +835,8 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         ViewCompat.setStateDescription(aRToggle, mActivity.getString(ratio))
     }
 
-    override fun show() {
-
-        this.resize()
+    /** #2433 reads every value into the panel's views; the tools strip calls it before it taps one of them. */
+    fun sync() {
 
         updateFlashMode()
 
@@ -856,8 +851,12 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         updateGridToggleUI()
 
         moreSettings.refresh()
+        binding.voiceShutterSwitch.isChecked = mActivity.voiceShutter.enabled
+    }
 
-        mActivity.settingsIcon.visibility = View.INVISIBLE
+    override fun show() {
+        this.resize()
+        sync()
         super.show()
         backCallback.isEnabled = true
 

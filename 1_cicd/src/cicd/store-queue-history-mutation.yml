@@ -1,4 +1,4 @@
-# #2407 Cloud > Queue > History mutation proof: libs:appstore's StoreQueueTest (active-only tabs, the history's records, order,
+# #2407 Cloud > Queue > History mutation proof (and #2432, the two queues walking side by side): libs:appstore's StoreQueueTest (active-only tabs, the history's records, order,
 # filters, persistence, cap) and Cloud Store's StoreQueuePageTest (the three tabs, Retry from History, Releases showing the active
 # queues only). The real tree must be GREEN, then each planted mutant (one break each) RED. A mutant counts as caught only when the
 # build compiled and the targeted class reports a failed test. Manual only.
@@ -100,6 +100,13 @@ jobs:
           retry-unwired@app@StoreActivityPanel.kt@{ actions.retry(r) }@{ }
           retry-keeps-stopped@app@StoreQueueControl.kt@ask(ctx, listOf(e.key))@Unit
           not-persisted@app@StoreQueueControl.kt@if (after != before) saveHistory(app, after)@if (after == before) saveHistory(app, after)
+          downloading-in-install@lib@StoreQueue.kt@if (dl != null && (dl.first == Group.RUNNING || dl.first == Group.QUEUED || dl.first == Group.PAUSED)) return null@if (false) return null
+          staged-not-listed@lib@StoreQueue.kt@staged.forEach { keys += it.key }@staged.forEach { _ -> }
+          download-not-moved@lib@StoreQueue.kt@val downloaded = st != null ||@val downloaded = st == null &&
+          install-offered-without-entry@lib@StoreQueue.kt@?: return Offer(Act.GET, GET)@?: return Offer(Act.INSTALL, "Install")
+          parity-field-dropped@lib@StoreQueue.kt@out += "Source" to e.source@Unit
+          install-blocks-download@app@BatchInstall.kt@installing.add(installs.submit { install(t, apk) })@installs.submit { install(t, apk) }.get()
+          staged-not-adopted@app@StoreQueueControl.kt@val onDisk = stagedNow(app)@val onDisk = emptyList<StoreQueue.Staged>()
           MUTANTS
           git checkout -q -- "$D"
           [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) not caught"; exit 1; }

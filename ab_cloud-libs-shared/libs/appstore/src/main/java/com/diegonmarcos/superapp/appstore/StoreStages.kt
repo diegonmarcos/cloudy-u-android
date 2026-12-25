@@ -375,7 +375,7 @@ object StoreStages {
      *  3. once [ApkCache.landed] proves the install, Clear.
      * Blocking — call off the main thread.
      */
-    fun install(ctx: Context, app: Fleet.App, remote: Fleet.State? = null): Stage {
+    fun install(ctx: Context, app: Fleet.App, remote: Fleet.State? = null, proceed: () -> Boolean = { true }): Stage {
         // SharedUidMigration: the old build refuses this one in place; no path retries it.
         if (SharedUidMigration.blocks(ctx, app)) return stage(ctx, app, remote)
         // #1517 A package already being downloaded or installed is owned by that job; asking again joins it.
@@ -391,7 +391,7 @@ object StoreStages {
             val e = cached
                 ?: fetch(ctx, app)?.let { ApkCache.entry(it.file) }?.takeIf { !ApkCache.landed(ctx, it, app.pkg) }
                 ?: return@named stage(ctx, app).also { if (StoreQueueControl.downloadHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg) }
-            installCached(ctx, app, e)
+            installCached(ctx, app, e, proceed)
             if (!e.file.exists()) return@named stage(ctx, app)   // the receiver already reaped it
             if (!ApkCache.landed(ctx, ApkCache.entry(e.file), app.pkg)) return@named stage(ctx, app)
             // #1121 the terminals unpack their bundled files after an update: start that explicitly.
@@ -457,13 +457,13 @@ object StoreStages {
     }
 
     /** Stage 2 alone, [e] from the cache only; the outcome lands in the note. */
-    private fun installCached(ctx: Context, app: Fleet.App, e: ApkCache.Entry) {
+    private fun installCached(ctx: Context, app: Fleet.App, e: ApkCache.Entry, proceed: () -> Boolean) {
         // #2337 a paused install queue (or entry) starts no new install; the running one finishes
         if (StoreQueueControl.installHeld(ctx, app.pkg)) { StoreJobs.board.paused(app.pkg, INSTALL); return }
         if (busy.putIfAbsent(app.pkg, INSTALL) != null) return
         try {
             // ONE install at a time (PackageInstaller / pm must not overlap); the rest show "queued".
-            StoreJobs.runner.install(app.pkg) { installCachedGated(ctx, app, e) }
+            StoreJobs.runner.install(app.pkg) { if (proceed()) installCachedGated(ctx, app, e) }
         } catch (t: Throwable) {
             ApkCache.note(ctx, app.pkg, ApkCache.STAGE_INSTALL, t.message ?: t.javaClass.simpleName)
         } finally {
@@ -685,21 +685,22 @@ object StoreStages {
                 else -> go += app to remote
             }
         }
-        // Downloads overlap (3 at a time) and installs queue behind ONE install slot, so a finished
-        // download installs while others still fetch. Every app is its own keyed job.
+        // #2432 one thread per app: the engine caps the downloads (3) and the runner the installs (1), so an app waiting for the
+        // install slot never holds a download back. Every app is its own keyed job.
         // #2175 every app of the run is on the board from the start, at its full size; released by [finishBatch]
         if (!dryRun) StoreQueueControl.ask(ctx, go.map { it.first.pkg })
         go.forEach { (app, remote) -> StoreJobs.board.plan(app.pkg, app.label, remote?.bytes ?: 0L) }
-        out += inParallel(go, threads = 4) { _, pair ->
+        out += inParallel(go, threads = go.size) { _, pair ->
             val (app, remote) = pair
             if (UpdateProgress.cancelRequested) return@inParallel Outcome(app, SKIPPED, "cancelled")
             StoreJobs.board.begin(app.pkg, app.label)
             val before = installedCode(ctx, app)
-            val s = install(ctx, app, remote)
+            val s = install(ctx, app, remote) { !UpdateProgress.cancelRequested }
             val after = installedCode(ctx, app)
             when {
                 after != null && after != before -> Outcome(app, INSTALLED, s.text)
                 StoreQueueControl.installHeld(ctx, app.pkg) || StoreQueueControl.downloadHeld(ctx, app.pkg) -> Outcome(app, SKIPPED, HELD_IN_QUEUE)
+                UpdateProgress.cancelRequested -> Outcome(app, SKIPPED, "cancelled")
                 s.failedAt != null -> Outcome(app, FAILED, s.text, failedAt = s.failedAt)
                 else -> Outcome(app, PENDING, "handed to the installer — confirm it on screen")
             }

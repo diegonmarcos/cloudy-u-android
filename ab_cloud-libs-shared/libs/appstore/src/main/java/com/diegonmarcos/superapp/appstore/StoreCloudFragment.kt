@@ -752,7 +752,7 @@ class StoreCloudFragment : KitComposeFragment() {
     // pane. Nothing is dropped - it moves behind the chevron.
 
     /** What one row draws, decided in one pure place from its state, its stage and whether a check is out. */
-    private class RowUi(
+    private data class RowUi(
         val dot: String, val dotColor: Int, val meta: String, val metaColor: Int, val full: String, val fullColor: Int,
         val quick: Pair<String, Int>?, val error: StoreRowError.Look?,
         /** #2049 the previous row line (state · identity · stage), kept for the detail view and the parity check. */
@@ -875,7 +875,7 @@ class StoreCloudFragment : KitComposeFragment() {
         val s = states[app.id]
         val stg = stages[app.id]
         val build = remember(s, stg) { buildOf(ctx, app, s) }
-        val ui = rowUi(ctx, app, s, stg, checking[app.id] == true, build)
+        val ui = queued(rowUi(ctx, app, s, stg, checking[app.id] == true, build), queueOffer(app.pkg), stg)
         val open = expanded[app.id] == true
         // #1744 the row is ONE line in every tab. #2049 the next-update marker ("silent" / "prompts") moved off the row into the
         // detail view's moved-fields line (store-detail-moved), next to the full "Next update: ..." text and why.
@@ -891,6 +891,13 @@ class StoreCloudFragment : KitComposeFragment() {
                 ui.error?.let { ErrorArea(ctx, app, it) }
                 MigrationArea(ctx, app, stg)
             }) { FleetDetail(ctx, app, ui, stg, build, marker) }
+    }
+
+    /** #2432 The row's Install button is the queue entry's: its state and verb when the app is in a queue, Get when nothing is downloaded. */
+    private fun queued(ui: RowUi, offer: StoreQueue.Offer, stg: StoreStages.Stage?): RowUi = when (offer.act) {
+        StoreQueue.Act.GET -> if (stg?.cached != null && stg.actions.firstOrNull() == StoreStages.INSTALL) ui.copy(quick = StoreQueue.GET to 0xFF2B6CB0.toInt()) else ui
+        StoreQueue.Act.NONE -> ui.copy(quick = null, meta = listOf(offer.state, ui.meta).joinToString(FleetIdentity.SEP))
+        else -> ui.copy(quick = offer.button to 0xFF7C3AED.toInt(), meta = listOf(offer.state, ui.meta).joinToString(FleetIdentity.SEP))
     }
 
     /** #2049 what the device knows about the row's build: the installed package's name, code and update time; for a
@@ -1066,8 +1073,9 @@ class StoreCloudFragment : KitComposeFragment() {
             // never re-chunked), drawn by the SAME shared StoreRow.Actions the Phone page uses; the owner's
             // `│` rule is drawn before any button whose declaration carries dividerBefore. A null verb
             // (Install on an unpublished app) is dropped, so no slot draws an empty divider.
+            val offer = queueOffer(app.pkg)
             for (line in FleetActions.rows(ctx)) {
-                val drawn = line.mapNotNull { a -> rowAction(ctx, app, a, stg)?.let { a to it } }
+                val drawn = line.mapNotNull { a -> rowAction(ctx, app, a, stg, offer)?.let { a to it } }
                 if (drawn.isEmpty()) continue
                 val dividers = drawn.mapIndexedNotNull { i, (a, _) -> i.takeIf { a.dividerBefore } }.toSet()
                 StoreRow.Actions(drawn.map { it.second }, perLine = drawn.size, dividers = dividers)
@@ -1185,7 +1193,8 @@ class StoreCloudFragment : KitComposeFragment() {
 
     /** The quick button: whatever stage comes next for this row. */
     private fun next(ctx: Context, app: Fleet.App) =
-        runStage(ctx, app, stages[app.id]?.actions?.firstOrNull() ?: StoreStages.DOWNLOAD)
+        runStage(ctx, app, if (StoreQueue.offer(StoreQueueControl.live.value, app.pkg).act == StoreQueue.Act.GET)
+            stages[app.id]?.actions?.firstOrNull() ?: StoreStages.DOWNLOAD else StoreStages.INSTALL)
 
     /**
      * Run one #774 stage verb off the main thread, repainting the row from
@@ -1225,10 +1234,15 @@ class StoreCloudFragment : KitComposeFragment() {
     /** One declared row button. Null only for Install on an unpublished app,
      *  which has nothing to install. An id with no handler is still drawn and
      *  says so on tap — never a button that does nothing. */
-    private fun rowAction(ctx: Context, app: Fleet.App, a: FleetActions.Action, stg: StoreStages.Stage?): StoreVerb? {
+    private fun rowAction(ctx: Context, app: Fleet.App, a: FleetActions.Action, stg: StoreStages.Stage?, offer: StoreQueue.Offer): StoreVerb? {
         val tag = "store-verb:${a.id}:${app.id}"
         fun verb(onClick: () -> Unit) = StoreVerb(a.label, a.color, onClick, tag)
         val installed = Fleet.installedId(ctx, app) != null
+        // #2432 an install button is captioned by the queues: Get until the APK is downloaded, then its Install-queue entry's verb
+        fun queuedVerb(): StoreVerb = stageVerb(ctx, app, a, StoreStages.INSTALL, stg, tag).let { v ->
+            val live = v.live && offer.act != StoreQueue.Act.NONE
+            StoreVerb(offer.button, v.fill, v.onClick, v.tag, live = live, alpha = if (live) null else 0.35f)
+        }
         return when (a.id) {
             "open" -> verb { openApp(ctx, Fleet.installedId(ctx, app) ?: app.pkg) }
             // #1588 Fetch = cache the apk ONLY (StoreStages' cache-only download, #774); Clear wipes the cache.
@@ -1246,9 +1260,11 @@ class StoreCloudFragment : KitComposeFragment() {
                         .onFailure { Toast.makeText(ctx, "Uninstall: ${it.message}", Toast.LENGTH_LONG).show() }
                 } else dimmed(ctx, app, a, tag, "not installed, nothing to uninstall")
             // #1691 Install (Rule 16: kept after the five): the store queue install, dimmed when present (Update covers it).
-            "install" -> if (installed) dimmed(ctx, app, a, tag, "already installed, use Update")
+            "install" -> if (installed) StoreVerb(StoreQueue.GET, a.color, {
+                    Toast.makeText(ctx, "${app.label}: already installed, use Update", Toast.LENGTH_SHORT).show()
+                }, tag, alpha = 0.35f, description = "${a.label}: already installed, use Update")
                 else if (app.blocked) null
-                else stageVerb(ctx, app, a, StoreStages.INSTALL, stg, tag)
+                else queuedVerb()
             // #1588 Update = fetch (reusing the cache when present) AND install, through the prompted
             // store queue (#1675), the same install path the toggle's Install uses.
             // #1675 Update and Install go through the store queue (StoreStages.install: the cached APK or a fetch, then the one
@@ -1267,10 +1283,10 @@ class StoreCloudFragment : KitComposeFragment() {
                         .onFailure { Toast.makeText(ctx, "Uninstall: ${it.message}", Toast.LENGTH_LONG).show() }
                 }, tag)
             else if (app.blocked) null
-            else stageVerb(ctx, app, a, StoreStages.INSTALL, stg, tag)
+            else queuedVerb()
             // #redesign Direct Install is the SILENT path: the store's own cached install (StoreStages,
             // downgrade-gated), no Android confirmation sheet. Distinct from the toggle's prompted install above.
-            "direct_install" -> if (app.blocked) null else stageVerb(ctx, app, a, StoreStages.INSTALL, stg, tag)
+            "direct_install" -> if (app.blocked) null else queuedVerb()
             "stop" -> verb { stop(ctx, app) }
             // #redesign the inspect sheets (open OVER the page: nav + Back stay). About supersedes the old Details.
             "perms" -> verb { inspect.add(Inspect.Perms(app)) }

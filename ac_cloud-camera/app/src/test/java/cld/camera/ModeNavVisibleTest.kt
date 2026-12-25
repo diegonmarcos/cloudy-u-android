@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import cld.camera.ui.ModeNav
+import cld.camera.ui.modePicker
 import com.diegonmarcos.superapp.bottomnav.BottomNavIslandView
 import com.diegonmarcos.superapp.bottomnav.BottomNavTags
 import com.diegonmarcos.superapp.bottomnav.ChromeScrollPolicy
@@ -158,6 +159,22 @@ class ModeNavVisibleTest {
         offer(emptySet(), null)
         assertEquals("the strip stays on the default family with nothing offered", DECLARED_PAGES, nav.pageIds)
         assertEquals(View.VISIBLE, strip.visibility)
+    }
+
+    /** #2433 the Modes tool shows [modePicker]'s copy of the strip: every page from any mode, same highlight, same greying. */
+    @Test
+    fun `the Modes tool picker holds every page in a mode of another family and picks a live one`() {
+        show()
+        offer(setOf(CameraMode.CAMERA, CameraMode.VIDEO), CameraMode.VIDEO)
+        var closed = 0
+        lateinit var picker: PageTabsView
+        compose.runOnUiThread { picker = modePicker(compose.activity, strip) { closed++ } }
+        assertEquals(DECLARED_PAGES, picker.pages.map { it.id })
+        assertEquals(strip.pages, picker.pages)
+        assertEquals("camera" !in nav.disabledPages, picker.pages.last().enabled)
+        compose.runOnUiThread { picker.onSelect(picker.pages.last()) }
+        assertEquals(listOf(CameraMode.CAMERA), picked)
+        assertEquals(1, closed)
     }
 
     @Test

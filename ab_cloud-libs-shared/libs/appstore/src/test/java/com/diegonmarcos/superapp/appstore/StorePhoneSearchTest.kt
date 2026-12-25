@@ -50,7 +50,7 @@ class StorePhoneSearchTest {
         val s = page()
         // the verbs of the one result row, every one
         for (k in listOf("R.string.store_search_releases", "R.string.store_phone_open", "R.string.store_phone_install", "R.string.store_search_install_declare",
-            "R.string.store_search_undeclare", "R.string.store_search_declare", "Kind.ORIGIN", "DeclaredEdits.declare(", "DeclaredEdits.undeclare(", "ExternalInstall.run(", "FleetInstall.run("))
+            "R.string.store_search_undeclare", "R.string.store_search_declare", "Kind.ORIGIN", "DeclaredEdits.declare(", "DeclaredEdits.undeclare(", "queueExternal(", "StoreQueueControl.get("))
             assertTrue("kept: $k", s.contains(k))
         // the surfaces the single Phone page drew
         for (k in listOf("CatalogueView(ctx, cfg, full, catalogue", "LandingView(ctx, cfg, phoneLanding", "Licence.values()", "store-search:source:", "store-search:retry:",
