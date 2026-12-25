@@ -370,6 +370,7 @@
    "silence-guard.yml": "GUARDS/Repo rules",
    "speedmeter-emulator.yml": "TESTS/Emulator & walk",
    "store-catalogue-icons.yml": "DATA/Generated & regen",
+   "debug-gateway-keeper-guard.yml": "GUARDS/Repo rules",
    "store-dns-ladder-guard.yml": "GUARDS/Repo rules",
    "store-grid-emulator.yml": "TESTS/Emulator & walk",
    "store-phone-apps-stress.yml": "TESTS/Emulator & walk",
@@ -583,6 +584,10 @@
  },
  "dagu": {
   "dev_gha-status.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "dev"
+  },
+  "dev_gha-zero-steps.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "dev"
   },

@@ -1004,7 +1004,7 @@
       "alt": "--env-file dist/.secrets (or compose env_file:)",
       "tests": {
         "deny": [
-          "docker run -e API_KEY=abcdef0123456789xyz img"
+          "docker run -e API_KEY=xxxxxxxxxxxxxxxxxxxx img"
         ],
         "allow": [
           "docker run -e DEBUG=1 img"
@@ -1046,7 +1046,7 @@
       "alt": "source dist/.secrets instead",
       "tests": {
         "deny": [
-          "export API_TOKEN=abcdefghij0123456789xyz"
+          "export API_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxx"
         ],
         "allow": [
           "export DEBUG=1"

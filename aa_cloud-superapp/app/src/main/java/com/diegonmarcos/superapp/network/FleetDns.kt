@@ -66,7 +66,9 @@ object FleetDns {
     /** #1979 ui.dns.failover: probe a mesh name at the fleet resolver every [intervalS]; [failAfter] misses move the VPN's DNS to the public resolvers, [recoverAfter] answers move it back; never twice within [minReapplyS]. */
     data class Failover(
         val probeName: String = "", val intervalS: Int = 30, val timeoutMs: Int = 800,
-        val failAfter: Int = 3, val recoverAfter: Int = 3, val minReapplyS: Int = 120,
+        val failAfter: Int = 3, val recoverAfter: Int = 3, val minReapplyS: Int = 120,,
+        /** #2383 the probe timeout follows the measured latency between [timeoutMs] (floor) and this. */
+        val timeoutMaxMs: Int = 4000,
     )
 
     data class Decl(
@@ -128,7 +130,7 @@ object FleetDns {
             meshResolvers = o.optJSONArray("mesh_resolvers").strings(),
             failover = o.optJSONObject("failover")?.let { f -> Failover(
                 f.optString("probe_name"), f.optInt("interval_s", 30), f.optInt("timeout_ms", 800),
-                f.optInt("fail_after", 3), f.optInt("recover_after", 3), f.optInt("min_reapply_s", 120)) } ?: Failover(),
+                f.optInt("fail_after", 3), f.optInt("recover_after", 3), f.optInt("min_reapply_s", 120), f.optInt("timeout_max_ms", 4000)) } ?: Failover(),
             testPublic = tn.optString("public"),
             testMesh = tn.optString("mesh"),
             timeoutMs = o.optInt("lookup_timeout_ms", 2500),
@@ -286,6 +288,7 @@ object FleetDns {
     }
 
     val failover = decl.failover.let { DnsFailover(it.failAfter, it.recoverAfter, it.minReapplyS * 1000L) }
+    val probeTimeout = decl.failover.let { ProbeTimeout(it.timeoutMs, it.timeoutMaxMs) }
 
     @Volatile private var appCtx: Context? = null
     val health = MeshHealth { _ -> appCtx?.let { reapplyVpnDns(it) } }
@@ -315,9 +318,18 @@ object FleetDns {
                     val fleet = fleetResolvers(ctx)
                     if (fleet.isEmpty()) return@runCatching
                     // #2184 every fleet resolver is asked: the probe fails only when NONE answers (one dead resolver used to flip the whole phone to public DNS, where a .mesh name is NXDOMAIN)
-                    val ok = anyAnswered(fleet.map { s -> runCatching { query(s, fo.probeName, fo.timeoutMs) }.fold({ it }, { "timeout" }) })
+                    var quickest: Long? = null
+                    val ok = anyAnswered(fleet.map { s ->
+                        val t0 = System.nanoTime()
+                        runCatching { query(s, fo.probeName, probeTimeout.ms) }.fold({ r ->
+                            if (anyAnswered(listOf(r))) quickest = minOf(quickest ?: Long.MAX_VALUE, (System.nanoTime() - t0) / 1_000_000)
+                            r
+                        }, { "timeout" })
+                    })
+                    probeTimeout.observe(quickest)
                     // a brief reconnect: GoBackend re-establishes the VPN with the new DNS list
                     if (failover.observe(ok, System.currentTimeMillis())) runCatching {
+                        Prefs(ctx).record("failover ${if (failover.publicMode) "public" else "mesh"} DNS, probe timeout ${probeTimeout.ms} ms")
                         WgState.backend(ctx).setState(WgState.tunnel, Tunnel.State.UP, WgState.prefs(ctx).toTunnelConfig())
                     }.onFailure { android.util.Log.w("FleetDns", "re-apply after DNS failover failed", it) }
                 }
@@ -415,7 +427,7 @@ object FleetDns {
         private val sp = context.applicationContext.getSharedPreferences("fleet_dns_prefs", Context.MODE_PRIVATE)
         var preset: String
             get() = sp.getString("preset", null) ?: FleetDns.decl.defaultPreset
-            set(v) { sp.edit().putString("preset", v).apply() }
+            set(v) { sp.edit().putString("preset", v).apply(); record("preset $v") }
         /** #751 True once the owner picked a preset on the DNS page. Only a
          *  choice made there reaches a mesh-down phone: the declared default is
          *  Private only, and applying it unasked would leave a phone whose mesh
@@ -434,6 +446,11 @@ object FleetDns {
             get() = sp.getString("fallbacks", null)?.let { splitServers(it) }
                 ?: FleetDns.decl.presets.firstOrNull { it.fallbackAllowed }?.defaultFallbacks.orEmpty()
             set(v) { sp.edit().putString("fallbacks", v.joinToString(",")).apply() }
+        /** #2383 preset changes and failover switches, newest last: "<epoch ms> <what>". */
+        val events: List<String> get() = sp.getString("events", "")!!.split('\n').filter { it.isNotEmpty() }
+        @Synchronized fun record(what: String) {
+            sp.edit().putString("events", (events + "${System.currentTimeMillis()} $what").takeLast(20).joinToString("\n")).apply()
+        }
         var lastLookup: String
             get() = sp.getString("last_lookup", "") ?: ""
             set(v) { sp.edit().putString("last_lookup", v).apply() }

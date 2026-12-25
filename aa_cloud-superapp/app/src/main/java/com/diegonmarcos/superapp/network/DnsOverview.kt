@@ -249,6 +249,8 @@ object DnsOverview {
         return JSONObject()
             .put("preset", JSONObject().put("id", p.id).put("label", p.label).put("chosen", FleetDns.Prefs(app).chosen))
             .put("mesh_up", live.meshUp)
+            .put("failover", JSONObject().put("mode", FleetDns.failover.text()).put("probe_timeout_ms", FleetDns.probeTimeout.ms)
+                .put("events", JSONArray(FleetDns.Prefs(app).events)))
             .put("engine_idle", live.idle)
             .put("verdict", JSONObject().put("ok", v.ok).put("needs_consent", v.needsConsent).put("why", v.why)
                 .put("promised", JSONArray(v.promised)).put("actual", JSONArray(v.actual))
