@@ -47,8 +47,9 @@ on:
 permissions:
   contents: read
 
+# #2377 a probe dispatch is grouped by its patch: a push or another agent's probe never cancels it, only a newer dispatch of the same patch
 concurrency:
-  group: wasm-platform-compile-${{ github.ref }}
+  group: wasm-platform-compile-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-dispatch-{0}', inputs.patch_path) || '' }}
   cancel-in-progress: true
 
 jobs:

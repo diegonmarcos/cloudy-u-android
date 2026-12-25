@@ -57,6 +57,16 @@ fixture; sed -i 's/cancel-in-progress: false/cancel-in-progress: true/' "$T/.git
 fixture; printf '{"exempt":{"publish.yml":"publishes a release asset, never cancelled mid-flight","gone.yml":"a workflow that was deleted a while ago"}}' > "$T/1_cicd/src/data/cancel-superseded.json"; expect red "M9 stale exempt entry"
 fixture; wf ship-app.yml "Deploy → fleet" "";  expect green "a Ship-prefixed file with no concurrency is allowed (never cancelled)"
 
+# #2377 probes: the dispatch group of a patch-taking workflow differs from its push group and between patches
+PATCHED='    inputs:
+      patch_path: { required: false, default: "" }
+concurrency:
+  group: x-${{ github.ref }}${{ github.event_name == '"'"'workflow_dispatch'"'"' && format('"'"'-dispatch-{0}'"'"', inputs.patch_path) || '"'"''"'"' }}
+  cancel-in-progress: true'
+fixture; wf check.yml "check" "$PATCHED"; expect green "a probe grouped by its patch"
+fixture; wf check.yml "check" "$PATCHED"; sed -i 's/^  group: x-.*/  group: x-${{ github.ref }}/' "$T/.github/workflows/check.yml"; expect red "M10 probe dispatches share the push group"
+fixture; wf check.yml "check" "$PATCHED"; sed -i 's/inputs\.patch_path/github.actor/' "$T/.github/workflows/check.yml"; expect red "M11 probe group not keyed on the patch"
+
 # Real tree, then the same mutants planted into a copy of its workflows.
 rm -rf "$T"; mkdir -p "$T/.github" "$T/1_cicd/src/data"
 cp -r "$ROOT/.github/workflows" "$T/.github/workflows"; cp "$ROOT/1_cicd/src/data/cancel-superseded.json" "$T/1_cicd/src/data/"
@@ -74,6 +84,11 @@ else:
 open(p,'w').write(s)
 PY
 expect red "real tree, $ship cancels in progress"
+
+for probe in wasm-platform-compile.yml c3-web-compile.yml; do
+    sed -i "s/^  group: .*/  group: x-\${{ github.ref }}/" "$T/.github/workflows/$probe"; cp "$ROOT/.github/workflows/$ship" "$T/.github/workflows/$ship"
+    expect red "real tree, $probe probes rejoin the push group"; cp "$ROOT/.github/workflows/$probe" "$T/.github/workflows/$probe"
+done
 
 # the dispatched nav walk is grouped per `apps` input: an unrelated push never cancels it, a newer dispatch of the same apps does
 python3 - "$ROOT/.github/workflows/test-nav-runtime.yml" <<'PY' && ok "the nav runtime walk's group is per dispatched apps (push runs keep the ref group)" || fail "the nav runtime walk group does not separate dispatched apps from pushes"
