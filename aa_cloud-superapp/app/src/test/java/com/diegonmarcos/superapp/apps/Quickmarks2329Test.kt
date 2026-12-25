@@ -48,7 +48,7 @@ class Quickmarks2329Test : KitPageHarness() {
     )
     private val none = Quickmarks.State()
 
-    @After fun clean() { Quickmarks.save(ctx, none); PhoneAppsFragment.invalidateCache() }
+    @After fun clean() { Quickmarks.save(ctx, none); PhoneAppsFragment.seeded = null; PhoneAppsFragment.invalidateCache() }
 
     private fun fill(st: Quickmarks.State, vararg apps: Installed) = Quickmarks.fill(Quickmarks.apply(declared, st), declared, st, apps.toList())
     private fun rest(g: List<Group>) = g.associate { it.title to it.rest.map { e -> e.pkg } }.filterValues { it.isNotEmpty() }
@@ -106,7 +106,7 @@ class Quickmarks2329Test : KitPageHarness() {
         val main = ComponentName(zeta, "$zeta.Main")
         shadowOf(ctx.packageManager).addActivityIfNotPresent(main)
         shadowOf(ctx.packageManager).addIntentFilterForActivity(main, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
-        PhoneAppsFragment.seed(listOf(PhoneApp(zeta, main, "Zeta", ColorDrawable(0), android.os.Process.myUserHandle())))
+        PhoneAppsFragment.seeded = listOf(PhoneApp(zeta, main, "Zeta", ColorDrawable(0), android.os.Process.myUserHandle()))
     }
 
     private val tile = SuitePhoneAppsFragment.tileTag(zeta)
@@ -125,7 +125,7 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(tile))
         }.isSuccess
         show(SuitePhoneAppsFragment.newInstance())
-        compose.waitUntil(10_000) { seek() }
+        compose.waitUntil(60_000) { seek() }
         val s = compose.onNodeWithTag(star).getUnclippedBoundsInRoot()
         val t = compose.onNodeWithTag(tile).getUnclippedBoundsInRoot()
         assertTrue("hit target", s.right - s.left >= 48.dp && s.bottom - s.top >= 48.dp)

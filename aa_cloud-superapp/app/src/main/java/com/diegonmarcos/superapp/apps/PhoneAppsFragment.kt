@@ -375,7 +375,7 @@ class PhoneAppsFragment : KitComposeFragment() {
          *  search scope therefore honours Guest-mode whitelisting
          *  automatically. */
         fun snapshot(ctx: Context): List<PhoneApp> =
-            sCachedApps ?: collectLaunchableAppsStatic(ctx.applicationContext).also { sCachedApps = it }
+            seeded ?: sCachedApps ?: collectLaunchableAppsStatic(ctx.applicationContext).also { sCachedApps = it }
 
         /** Static enumeration — derives LauncherApps from [ctx] each
          *  call so warm-up (no Fragment instance) + onCreateView (has
@@ -405,9 +405,10 @@ class PhoneAppsFragment : KitComposeFragment() {
             now.isNotEmpty() && now != cached.map { it.packageName }.toSet()
         }.getOrDefault(false)
 
-        /** Test seam: the installed apps of a page under test. */
+        /** Test seam: the installed apps of a page under test (null = none). Apart from the cache, so a background enumeration
+         *  still running from an earlier page cannot overwrite it. */
         @androidx.annotation.VisibleForTesting
-        internal fun seed(apps: List<PhoneApp>) { invalidateCache(); sCachedApps = apps }
+        @Volatile internal var seeded: List<PhoneApp>? = null
 
         private fun collectLaunchableAppsStatic(ctx: Context): List<PhoneApp> {
             val me = Process.myUserHandle()
