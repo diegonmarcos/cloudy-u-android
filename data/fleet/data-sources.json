@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "_doc": "#2264 THE ONE declaration of each app's data_sources: the owner's repositories that are the app's database, shown in Settings > Profile > Data sources (libs:bottomnav DataSources.kt). A runtime fleet dataset (shared/data-sources, served by Cloud Store, read with libs:fleet-data-client), never baked into an APK; each app shows its own entry by package name. Public file: names and roles only, no secret. role: reads | manages | publishes-from. transport: web (page or raw file built from the repo) | git (git / gh) | mesh (mesh API) | app (handed over on the phone). visibility is as the GitHub API reports it (guard: 1_cicd/src/scripts/cloud-android-data-sources-guard.py against libs/repos/repos-github.sot.json); unverified = not readable yet. An empty sources list states the app reads no repository. Names only: no repository content is ever shown.",
+ "_doc": "#2264 THE ONE declaration of each app's data_sources: the owner's repositories that are the app's database, shown in Settings > Profile > Data sources (libs:bottomnav DataSources.kt). A runtime fleet dataset (shared/data-sources, served by Cloud Store, read with libs:fleet-data-client), never baked into an APK; each app shows its own entry by package name. Public file: names and roles only, no secret. role: reads | manages | publishes-from. transport: web (page or raw file built from the repo) | git (git / gh) | mesh (mesh API) | app (handed over on the phone). visibility is as the GitHub API reports it (guard: 1_cicd/src/scripts/cloud-android-data-sources-guard.py against libs/repos/repos-github.sot.json); unverified = not readable yet. An empty sources list states the app reads no repository and then must carry none_reason, the reviewed reason. Names only: no repository content is ever shown.",
  "owner": "diegonmarcos",
  "apps": {
   "com.diegonmarcos.cloudme": {"app": "ac_cloud-me", "data_sources": [
@@ -24,7 +24,10 @@
     {"repo": "cloudy-u-desktop", "role": "reads", "transport": "web", "visibility": "public", "data": "desktop OS declarations (Configs)"},
     {"repo": "diegonmarcos.github.io", "role": "publishes-from", "transport": "web", "visibility": "public", "data": "the web pages opened inside the app"},
     {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet datasets, store releases and builds"},
-    {"repo": "cloudy_db_infra-ops-obsv_configs-sync", "role": "reads", "transport": "web", "visibility": "public", "data": "build history"}
+    {"repo": "cloudy_db_infra-ops-obsv_configs-sync", "role": "reads", "transport": "web", "visibility": "public", "data": "build history"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "git", "visibility": "public", "data": "last commit (GH Repos feed)"},
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "git", "visibility": "public", "data": "last commit (GH Repos feed)"},
+    {"repo": "cloudy-t-infra", "role": "reads", "transport": "git", "visibility": "public", "data": "last commit (GH Repos feed)"}
   ]},
   "com.diegonmarcos.cloudc3": {"app": "ac_cloud-c3", "data_sources": [
     {"repo": "cloud-me-pvt-data", "role": "reads", "transport": "mesh", "visibility": "private", "data": "reports and consolidated fleet data (formerly cloud-data)"},
@@ -50,7 +53,9 @@
   "com.diegonmarcos.cloudwebserver": {"app": "ac_cloud-c3-webserver", "data_sources": [
     {"repo": "_git-repos-master", "role": "reads", "transport": "git", "visibility": "public", "data": "served local clone of the repository index"},
     {"repo": "_front-html___", "role": "reads", "transport": "git", "visibility": "public", "data": "served local clone of the web pages"},
-    {"repo": "cloud-me-pvt-notes", "role": "reads", "transport": "git", "visibility": "private", "data": "served local clone of the notes"}
+    {"repo": "cloud-me-pvt-notes", "role": "reads", "transport": "git", "visibility": "private", "data": "served local clone of the notes"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "web", "visibility": "public", "data": "MCP tool catalogue, generated from its services and built into the app"},
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "web", "visibility": "public", "data": "MCP tool names and aliases in that catalogue"}
   ]},
   "com.diegonmarcos.cloudsearch": {"app": "ac_cloud-search", "data_sources": [
     {"repo": "cloudy-u-android", "role": "reads", "transport": "mesh", "visibility": "public", "data": "code search index"},
@@ -76,7 +81,8 @@
   ]},
   "com.diegonmarcos.cloudbrowser": {"app": "ac_cloud-browser", "data_sources": [
     {"repo": "_front-html___", "role": "reads", "transport": "web", "visibility": "public", "data": "favourites feed"},
-    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "page list of the site"}
+    {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "page list of the site"},
+    {"repo": "cloudy-h-webapps-mob", "role": "reads", "transport": "web", "visibility": "public", "data": "WebApps link list"}
   ]},
   "com.diegonmarcos.cloudmediacenter": {"app": "ac_cloud-media-center", "data_sources": [
     {"repo": "diegonmarcos.github.io", "role": "reads", "transport": "web", "visibility": "public", "data": "media catalogue images and files"}
@@ -108,7 +114,8 @@
     {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "3D body models"}
   ]},
   "com.diegonmarcos.morpheus": {"app": "ac_c3-morpheus", "data_sources": [
-    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"},
+    {"repo": "cloud-me-pvt-configs", "role": "reads", "transport": "mesh", "visibility": "private", "data": "probe registry (mirrored from cloudy-u-linux)"}
   ]},
   "com.diegonmarcos.cloudcalc": {"app": "ac_cloud-calc", "data_sources": [
     {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
@@ -132,16 +139,29 @@
     {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
   ]},
   "cld.termux": {"app": "ac_cloud-termux", "data_sources": [
-    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"}
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet default datasets and reference data (data/fleet)"},
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "web", "visibility": "public", "data": "fleet tool binaries released there, built into the app"}
   ]},
-  "com.diegonmarcos.watchdog": {"app": "ac_c3-watchdog", "data_sources": []},
-  "com.diegonmarcos.comms.chat": {"app": "ac_cloud-chat", "data_sources": []},
-  "com.diegonmarcos.cloudcontacts": {"app": "ac_cloud-contacts", "data_sources": []},
-  "com.diegonmarcos.cloudkeyboard": {"app": "ac_cloud-keyboard", "data_sources": []},
-  "com.diegonmarcos.comms.mail": {"app": "ac_cloud-mail", "data_sources": []},
-  "com.diegonmarcos.ide": {"app": "ac_cloud-myterminal", "data_sources": []},
-  "com.diegonmarcos.cloudnews": {"app": "ac_cloud-news", "data_sources": []},
-  "com.diegonmarcos.cloudshopping": {"app": "ac_cloud-shopping", "data_sources": []},
-  "com.diegonmarcos.cloudvault": {"app": "ac_cloud-vault", "data_sources": []}
+  "com.diegonmarcos.watchdog": {"app": "ac_c3-watchdog", "data_sources": [
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "web", "visibility": "public", "data": "the dashboard page and probe tools released there, built into the app"}
+  ]},
+  "com.diegonmarcos.comms.chat": {"app": "ac_cloud-chat", "data_sources": [
+    {"repo": "cloudy-t-infra", "role": "reads", "transport": "mesh", "visibility": "public", "data": "channel tree and feed declaration (bundled, then live from the chat server)"}
+  ]},
+  "com.diegonmarcos.cloudcontacts": {"app": "ac_cloud-contacts", "data_sources": [], "none_reason": "Contacts come from this phone and from LinkedIn and Instagram export files; no repository is read"},
+  "com.diegonmarcos.cloudkeyboard": {"app": "ac_cloud-keyboard", "data_sources": [
+    {"repo": "cloud-me-pvt-vault", "role": "reads", "transport": "app", "visibility": "private", "data": "autocomplete clipboard lists, applied by the account door"}
+  ]},
+  "com.diegonmarcos.comms.mail": {"app": "ac_cloud-mail", "data_sources": [
+    {"repo": "cloud-me-pvt-vault", "role": "reads", "transport": "app", "visibility": "private", "data": "mail accounts and endpoints, handed over by the account door"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "mesh", "visibility": "public", "data": "mail intelligence folder taxonomy and rules"}
+  ]},
+  "com.diegonmarcos.ide": {"app": "ac_cloud-myterminal", "data_sources": [], "none_reason": "Terminal and file tools over SSH to this phone and the mesh hosts; the app itself declares no repository"},
+  "com.diegonmarcos.cloudnews": {"app": "ac_cloud-news", "data_sources": [
+    {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "news topics, feed sources and event finder lists, built into the app"},
+    {"repo": "cloudy-u-containers", "role": "reads", "transport": "mesh", "visibility": "public", "data": "alert feed channels (Cloud Feeds source)"}
+  ]},
+  "com.diegonmarcos.cloudshopping": {"app": "ac_cloud-shopping", "data_sources": [], "none_reason": "Shows a mock catalogue shipped in its own source; nothing is fetched at run time"},
+  "com.diegonmarcos.cloudvault": {"app": "ac_cloud-vault", "data_sources": [], "none_reason": "Bitwarden client: items live on the self-hosted Vaultwarden server, not in a repository"}
  }
 }
