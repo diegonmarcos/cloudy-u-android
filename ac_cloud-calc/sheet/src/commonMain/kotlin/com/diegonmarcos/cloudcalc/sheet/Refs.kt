@@ -58,7 +58,7 @@ object Refs {
         val masked = StringBuilder(text)
         var inStr = false
         for (i in text.indices) {
-            if (text[i] == '"') { inStr = !inStr; masked.setCharAt(i, ' ') } else if (inStr) masked.setCharAt(i, ' ')
+            if (text[i] == '"') { inStr = !inStr; masked[i] = ' ' } else if (inStr) masked[i] = ' '
         }
         return TOKEN.findAll(masked).mapNotNull { m ->
             val a = A1.parseCell(m.groupValues[2]) ?: return@mapNotNull null
