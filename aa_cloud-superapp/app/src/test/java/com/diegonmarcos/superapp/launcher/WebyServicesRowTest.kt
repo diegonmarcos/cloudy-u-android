@@ -9,7 +9,7 @@ import org.robolectric.annotation.Config
 
 /**
  * #1476/#1806/#1902 - Cloud > Apps: the Services rows (order declared once in ui.services_order). Services - City reads Money | Shopping Health Real Estate Jobs & Business | City Mobility Transports Hotels,
- * Services - Leisure reads News | Events Media Center Social Games, and the AGI row SI AI | Code Tools | MyTerminal Terminal | Search KG Store.
+ * Services - Leisure reads News | Events Media Center Social Games, and the AGI row SI AI | Code Tools | MyTerminal Terminal Termux | Search KG Store (#2275 Termux).
  * Each "|" is a declared separator tile (build.json), so the order and the divider placement are data.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -45,8 +45,8 @@ class WebyServicesRowTest {
         assertEquals("https://diegonmarcos.github.io/mySocials/", social.target)
     }
 
-    @Test fun `AGI reads SI AI | Code Tools | MyTerminal Terminal | Search KG Store`() =
-        assertEquals("SI AI | Code Tools | MyTerm. Terminal | Search KG Store", row("AGI"))
+    @Test fun `AGI reads SI AI | Code Tools | MyTerminal Terminal Termux | Search KG Store`() =
+        assertEquals("SI AI | Code Tools | MyTerm. Terminal Termux | Search KG Store", row("AGI"))
 
     @Test fun `Services City and Leisure sit between Me and AGI, Projects follows Setup (#1916) and no Services group is left`() {
         val titles = Sections.byId("cloud")!!.tileGroups.map { it.title }
