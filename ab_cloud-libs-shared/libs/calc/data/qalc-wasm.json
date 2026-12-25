@@ -1,0 +1,10 @@
+{
+  "_doc": "#2350 the WebAssembly build of the same engine, for Cloud Calc's web build: the sources, checksums and configure flags are data/qalc-native.json's (the `configure` and `android` lists); only the toolchain is declared here. PRODUCER/PROOF: calc-lib-wasm.yml -> wasm/build-qalc-wasm.sh, which runs native/golden.tsv, the same corpus the native build runs, under node.",
+  "emsdk": "4.0.10",
+  "host": {
+    "gmp": "none",
+    "mpfr": "wasm32-unknown-emscripten",
+    "libxml2": "wasm32-unknown-emscripten",
+    "libqalculate": "wasm32-unknown-emscripten"
+  }
+}
