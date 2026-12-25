@@ -4,9 +4,14 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.diegonmarcos.superapp.appstore.dl.DlState
+import com.diegonmarcos.superapp.appstore.dl.DownloadStore
 import com.diegonmarcos.superapp.appstore.dl.UserAction
 import com.diegonmarcos.superapp.updater.Fleet
 import com.diegonmarcos.superapp.updater.cache.ApkCache
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -58,6 +63,79 @@ object StoreQueueControl {
 
     private fun buildOf(ctx: Context, pkg: String) = StoreAuto.queueEntries(ctx).firstOrNull { it.key == pkg }?.version.orEmpty()
 
+    // ── #2407 the history ─────────────────────────────────────────────────────
+
+    private const val HISTORY = "queue_history"
+    private const val HISTORY_DELAY_MS = 250L
+    private val historian = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "store-queue-history").apply { isDaemon = true } }
+    private val historyDue = AtomicBoolean()
+    @Volatile private var watched: Context? = null
+    private val boardMoved: () -> Unit = { watched?.let { noteHistory(it) } }
+
+    /** Every board transition from now on is looked at for the history. */
+    fun watch(ctx: Context) {
+        watched = ctx.applicationContext
+        StoreJobs.addObserver(boardMoved)
+    }
+
+    /** Something may have finished: look soon, off the caller's thread; a burst of progress events is one look. */
+    fun noteHistory(ctx: Context) {
+        val app = ctx.applicationContext
+        if (historyDue.compareAndSet(false, true)) historian.schedule(Runnable {
+            historyDue.set(false)
+            runCatching { syncHistory(app) }.onFailure { Log.w(TAG, "history: ${it.message}") }
+        }, HISTORY_DELAY_MS, TimeUnit.MILLISECONDS)
+    }
+
+    fun history(ctx: Context): StoreHistory.Book = runCatching {
+        StoreHistory.fromJson(ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(HISTORY, null)?.let { JSONObject(it) })
+    }.getOrDefault(StoreHistory.Book())
+
+    @SuppressLint("ApplySharedPref")
+    private fun saveHistory(ctx: Context, book: StoreHistory.Book) {
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(HISTORY, StoreHistory.toJson(book).toString()).commit()
+        changes.value = changes.value + 1
+    }
+
+    /** Records what finished since the last look. Reads the disk: not for the main thread. */
+    @Synchronized
+    fun syncHistory(ctx: Context, now: Long = System.currentTimeMillis()) {
+        val app = ctx.applicationContext
+        val control = load(app)
+        // before the engine is built its persisted records say the same, and reading them starts nothing
+        val jobs = StoreEngine.engineOrNull()?.state?.value ?: DownloadStore(File(app.filesDir, "store-downloads.json")).load()
+        val m = StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control)
+        val all = m.download + m.install
+        // a Clear hides a finished record, never the entry's next run
+        val back = all.filter { it.pending }.map { "${it.queue.mark}:${it.key}" }.filter { it in control.cleared }.toSet()
+        if (back.isNotEmpty()) update(app) { it.copy(cleared = it.cleared - back) }
+        val before = history(app)
+        val after = StoreHistory.observe(before, all, now, BuildConfig.QUEUE_HISTORY_MAX,
+            jobs.filter { it.state != DlState.CANCELLED }.associate { it.pkg.ifEmpty { it.id } to it.addedAt },
+        ) { if (it.queue == StoreQueue.Q.INSTALL) installFields(app, it.key) else emptyList() }
+        if (after != before) saveHistory(app, after)
+    }
+
+    /** Retry from History: the queue's entry if it still has one, else one made from the record; then the same Restart. */
+    fun retry(ctx: Context, r: StoreHistory.Record) {
+        val now = model(ctx).of(r.queue).firstOrNull { it.key == r.key }
+        if (now?.pending == true) return
+        restart(ctx, now ?: StoreQueue.Entry(r.queue, r.key, r.label, StoreQueue.Group.FAILED, "failed",
+            StoreActivity.Item(r.key, r.label, r.key, StoreActivity.Phase.FAILED, total = r.total,
+                engineId = StoreEngine.get(ctx).state.value.firstOrNull { it.pkg.ifEmpty { it.id } == r.key && it.state == DlState.FAILED }?.id),
+            version = r.version, appId = r.appId))
+    }
+
+    /** Empties the history, and drops the finished records behind it from both queues (never one that still has work pending). */
+    @Synchronized
+    fun clearHistory(ctx: Context) {
+        syncHistory(ctx)
+        val m = model(ctx)
+        val busy = (m.download + m.install).filter { it.pending }.map { it.key }.toSet()
+        StoreQueue.Q.values().forEach { q -> clear(ctx, q, busy) }
+        saveHistory(ctx, history(ctx).cleared())
+    }
+
     // ── one entry ─────────────────────────────────────────────────────────────
 
     fun pause(ctx: Context, e: StoreQueue.Entry, by: UserAction) {
@@ -80,10 +158,12 @@ object StoreQueueControl {
         else abandon(ctx, e.key)
         StoreJobs.board.remove(e.key)
         StoreJobs.refresh()
+        syncHistory(ctx)
     }
 
     fun restart(ctx: Context, e: StoreQueue.Entry) {
         ask(ctx, listOf(e.key))
+        synchronized(this) { saveHistory(ctx, history(ctx).again(e.queue, e.key)) }
         StoreAuto.restart(ctx, e.appId)
         ApkCache.clearNote(ctx.applicationContext, e.key)
         val id = e.item.engineId
@@ -118,9 +198,9 @@ object StoreQueueControl {
         StoreQueue.restartable(model(ctx).of(q)).forEach { restart(ctx, it) }
     }
 
-    /** Drops finished records from the list; never touches running work. */
-    fun clear(ctx: Context, q: StoreQueue.Q) {
-        val gone = StoreQueue.clearable(model(ctx).of(q)).map { it.key }
+    /** Drops finished records from the list; never touches running work. [keep]: apps left alone. */
+    fun clear(ctx: Context, q: StoreQueue.Q, keep: Set<String> = emptySet()) {
+        val gone = StoreQueue.clearable(model(ctx).of(q)).map { it.key } - keep
         if (q == StoreQueue.Q.DOWNLOAD) StoreEngine.get(ctx).forget(gone)
         update(ctx) { it.clear(q, gone) }
         StoreJobs.refresh()

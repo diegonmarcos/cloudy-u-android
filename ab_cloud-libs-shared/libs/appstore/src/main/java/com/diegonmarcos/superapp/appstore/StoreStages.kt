@@ -424,6 +424,7 @@ object StoreStages {
         // Keyed by package: everything the pipeline publishes on this thread is THIS row's
         // and reaches no other row (StoreJobs). The process-wide state still follows, for the overlay.
         StoreJobs.install()
+        StoreQueueControl.watch(ctx)
         UpdateProgress.withKey(app.pkg) {
             val mine = UpdateProgress.job?.appId != app.id
             if (mine) UpdateProgress.beginJob(UpdateProgress.Job(app.id, app.pkg, app.label, stage, version))

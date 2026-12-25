@@ -618,8 +618,10 @@ class StoreCloudFragment : KitComposeFragment() {
         // page (StoreFeedPanels.Page, the Store's declared feeds). The Feed bottom-nav destination is gone.
         StoreFeedPanels.Buttons { feedOpen = it }
         // #1524 THE one Activity panel: every download and install, collapsed to one Overall line (Update all when idle).
+        val toQueuePage = { StorePages.select(StoreCloudNav.SECTION, StoreCloudNav.QUEUE); cloudPage = StoreCloudNav.QUEUE }
         StoreActivityPanel(updates = states.values.count { it is Fleet.State.UpdateAvailable }, onUpdateAll = { updateAll(ctx, "the whole fleet", fleet) },
-            onOpenQueue = { failed -> StoreQueueNav.openFailed = failed; StorePages.select(StoreCloudNav.SECTION, StoreCloudNav.QUEUE); cloudPage = StoreCloudNav.QUEUE })
+            onOpenQueue = { failed -> StoreQueueNav.openFailed = failed; toQueuePage() },
+            onOpenHistory = { StoreQueueNav.openHistory = true; toQueuePage() })
         // The status area: declared vs installed and the updates' cached / to-download split, for the
         // whole fleet registry, from the checks already made. Re-read on every progress event.
         val snap = states.toMap()

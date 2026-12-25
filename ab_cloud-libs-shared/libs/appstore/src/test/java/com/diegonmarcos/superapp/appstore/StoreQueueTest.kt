@@ -158,6 +158,76 @@ class StoreQueueTest {
         assertTrue("failed" in StoreActivity.overall(items).text() || StoreActivity.overall(items).failed > 0)
     }
 
+    // ── #2407 History ────────────────────────────────────────────────────
+
+    private fun all(m: StoreQueue.Model) = m.download + m.install
+    private fun seen(now: Long = 1000, book: StoreHistory.Book = StoreHistory.Book(), m: StoreQueue.Model = model(), cap: Int = 500) =
+        StoreHistory.observe(book, all(m), now, cap)
+
+    @Test fun `a queue tab lists and counts active entries only`() {
+        val m = model()
+        for (list in listOf(m.download, m.install)) {
+            assertTrue(StoreQueue.active(list).all { it.group == Group.RUNNING || it.group == Group.QUEUED || it.group == Group.PAUSED })
+            assertEquals(StoreQueue.active(list).size, StoreQueue.count(list))
+        }
+        assertEquals(listOf("a", "b", "c"), StoreQueue.active(m.download).map { it.key }.sorted())
+        assertEquals(listOf("a", "e", "f", "h", "i"), StoreQueue.active(m.install).map { it.key }.sorted())
+    }
+
+    /** NEVER SIMPLIFY: every field the Done and Failed groups showed is in History. */
+    @Test fun `every finished entry is in History with every field its row had`() {
+        val m = model(asked.remove(StoreQueue.Removed(Q.DOWNLOAD, "b", "B")))
+        val finished = all(m).filter { !it.pending }
+        assertEquals(listOf("D:b", "D:d", "D:e", "D:f", "D:h", "D:i", "I:g"), finished.map { "${it.queue.mark}:${it.key}" }.sorted())
+        val book = StoreHistory.observe(StoreHistory.Book(), all(m), 1000, 500, extra = { if (it.queue == Q.INSTALL) listOf("Session id" to "7") else emptyList() })
+        assertEquals(finished.size, book.records.size)
+        for (e in finished) {
+            val r = book.records.single { it.queue == e.queue && it.key == e.key }
+            assertEquals(listOf(e.label, e.version, e.chipText(), e.item.reason), listOf(r.label, r.version, r.chip, r.error))
+            assertEquals(e.item.bytes to e.item.total, r.bytes to r.total)
+            assertTrue("${e.key}: ${r.fields}", r.fields.containsAll(StoreQueue.fields(e)))
+            if (e.queue == Q.INSTALL) assertTrue("Session id" to "7" in r.fields)
+        }
+        assertEquals(StoreHistory.Result.STOPPED, book.records.single { it.key == "b" }.result)
+        assertEquals("done · waiting install", book.records.single { it.key == "e" }.chip)
+    }
+
+    @Test fun `one finish is one record, a new run records again, newest first, with its duration`() {
+        val running = listOf(job("x", DlState.RUNNING, 40, at = 100))
+        val failed = listOf(job("x", DlState.FAILED, 40, "HTTP 500", at = 100))
+        fun m(j: List<DlJob>) = StoreQueue.build(j, emptyList(), emptyList(), StoreQueue.Control())
+        fun step(b: StoreHistory.Book, j: List<DlJob>, now: Long) = StoreHistory.observe(b, all(m(j)), now, 500, mapOf("x" to 100L))
+        var b = step(StoreHistory.Book(), running, 500)
+        assertTrue("running is not history", b.records.isEmpty())
+        b = step(b, failed, 4100)
+        assertEquals(4000L, b.records.single().durationMs)
+        assertEquals("seen again, not recorded again", b, step(b, failed, 9000))
+        b = step(step(b, running, 10_000), listOf(job("x", DlState.DONE, 100, at = 100)), 12_000)
+        assertEquals(listOf(StoreHistory.Result.DONE, StoreHistory.Result.FAILED), StoreHistory.view(b.records, null, null).map { it.result })
+        assertEquals("K counts failures only", 1, StoreHistory.failed(b.records))
+        assertEquals("a Retry records the next finish even when it was too quick to be seen running", 3, step(b.again(Q.DOWNLOAD, "x"), failed, 13_000).records.size)
+        assertEquals("Clear empties and nothing comes back", emptyList<StoreHistory.Record>(), step(b.cleared(), listOf(job("x", DlState.DONE, 100, at = 100)), 14_000).records)
+    }
+
+    @Test fun `the filters take result and queue`() {
+        val r = seen().records
+        assertEquals(listOf("d", "g"), StoreHistory.view(r, StoreHistory.Result.FAILED, null).map { it.key }.sorted())
+        assertEquals(listOf("g"), StoreHistory.view(r, StoreHistory.Result.FAILED, Q.INSTALL).map { it.key })
+        assertEquals(listOf("e", "f", "h", "i"), StoreHistory.view(r, StoreHistory.Result.DONE, null).map { it.key }.sorted())
+        assertEquals(listOf("d", "e", "f", "h", "i"), StoreHistory.view(r, null, Q.DOWNLOAD).map { it.key }.sorted())
+    }
+
+    @Test fun `the history survives a round trip and drops the oldest past its declared cap`() {
+        val book = seen()
+        assertEquals(book, StoreHistory.fromJson(org.json.JSONObject(StoreHistory.toJson(book).toString())))
+        assertEquals(StoreHistory.Book(), StoreHistory.fromJson(null))
+        val older = seen(1000, m = StoreQueue.build(listOf(job("old", DlState.DONE, 100)), emptyList(), emptyList(), StoreQueue.Control()))
+        val capped = seen(2000, older, cap = book.records.size)
+        assertEquals(book.records.size, capped.records.size)
+        assertFalse("the oldest goes first", capped.records.any { it.key == "old" })
+        assertEquals(500, BuildConfig.QUEUE_HISTORY_MAX)
+    }
+
     @Test fun `the card's two queue lines say when a queue is paused`() {
         val f = StoreProgressCard.fields(board().rows(), JobBoard.Overall(0, 0, 0), emptyMap(), emptyList(),
             control = StoreQueue.Control(downloadPaused = true)).toMap()

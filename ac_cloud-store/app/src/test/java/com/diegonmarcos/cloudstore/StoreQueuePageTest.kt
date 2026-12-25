@@ -14,7 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.fragment.app.FragmentActivity
 import com.diegonmarcos.superapp.appstore.StoreActivity
+import com.diegonmarcos.superapp.appstore.StoreActivityPanel
 import com.diegonmarcos.superapp.appstore.StoreAuto
+import com.diegonmarcos.superapp.appstore.StoreHistory
 import com.diegonmarcos.superapp.updater.cache.ApkCache
 import com.diegonmarcos.superapp.appstore.StoreStages
 import com.diegonmarcos.superapp.appstore.StoreJobs
@@ -41,7 +43,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** #2337 The Queue page as it is drawn, and the persisted pause against the real auto chain. */
+/** #2337 #2407 The Queue page as it is drawn, and the persisted pause against the real auto chain. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w420dp-h1200dp")
 class StoreQueuePageTest {
@@ -71,23 +73,32 @@ class StoreQueuePageTest {
         override fun resumeAll(q: StoreQueue.Q) { calls += "resumeAll:$q" }
         override fun stopAll(q: StoreQueue.Q) { calls += "stopAll:$q" }
         override fun restartAll(q: StoreQueue.Q) { calls += "restartAll:$q" }
-        override fun clear(q: StoreQueue.Q) { calls += "clear:$q" }
+        override fun retry(r: StoreHistory.Record) { calls += "retry:${r.key}" }
+        override fun detailsOf(r: StoreHistory.Record) { calls += "detailsOf:${r.key}" }
+        override fun clearHistory() { calls += "clearHistory" }
     }
 
     private fun job(id: String, state: DlState) = DlJob(id, id, 7L, "App $id", "fleet-$id-", 0, true, 1L, state = state, bytes = 40, total = 100,
         error = if (state == DlState.FAILED) "HTTP 500" else "")
 
-    private fun show(jobs: List<DlJob>, control: StoreQueue.Control = StoreQueue.Control(intents = setOf("a"))) {
+    private fun show(jobs: List<DlJob>, control: StoreQueue.Control = StoreQueue.Control(intents = setOf("a")), openFailed: Boolean = false) {
         val model = StoreQueue.build(jobs, emptyList(), emptyList(), control)
-        compose.setContent { StoreQueueContent(StoreActivity.overall(StoreActivity.items(jobs, emptyList())), model, control, actions) }
+        val history = StoreHistory.observe(StoreHistory.Book(), model.download + model.install, 1_000, 500).records
+        compose.setContent {
+            StoreQueueContent(StoreActivity.overall(StoreActivity.items(jobs, emptyList())), model, control, actions,
+                openFailed = openFailed, history = history)
+        }
     }
 
     private val three = listOf(job("a", DlState.RUNNING), job("b", DlState.QUEUED), job("d", DlState.FAILED))
     private fun tag(t: String) = compose.onNodeWithTag("store-queue:$t", useUnmergedTree = false)
 
-    @Test fun `two tabs with counts`() {
+    @Test fun `three tabs with counts, a queue tab holds active entries only`() {
         show(three)
-        compose.onNodeWithText("Download queue (3)").assertIsDisplayed()
+        compose.onNodeWithText("Download queue (2)").assertIsDisplayed()
+        compose.onNodeWithText("History (1)").assertIsDisplayed()
+        tag("group:FAILED").assertDoesNotExist()
+        tag("row:d").assertDoesNotExist()
         compose.onNodeWithText("Install queue (1)").assertIsDisplayed()
         tag("tab:DOWNLOAD").assertIsSelected()
         tag("tab:INSTALL").performClick()
@@ -110,23 +121,100 @@ class StoreQueuePageTest {
         compose.onNodeWithTag("store-queue:row:b:fields", useUnmergedTree = true).assertDoesNotExist()
     }
 
-    @Test fun `stop all and clear ask first and name the count`() {
+    @Test fun `history lists finished entries, filters them, and a failed row expands with Retry and every field`() {
+        show(three + job("z", DlState.DONE))
+        tag("tab:HISTORY").performClick().assertIsSelected()
+        tag("hist:D:d").assertExists()
+        tag("hist:D:z").assertExists()
+        tag("result:DONE").performClick()
+        tag("hist:D:d").assertDoesNotExist()
+        tag("result:FAILED").performClick()
+        tag("hist:D:z").assertDoesNotExist()
+        tag("from:INSTALL").performClick()
+        tag("hist:D:d").assertDoesNotExist()
+        tag("from:INSTALL").performClick()
+        tag("hist:D:d").performClick()
+        for (f in listOf("Queue: Download", "Result: Failed", "Finished:", "Duration:", "Size:", "Phase:", "Percent:", "Bytes:", "Last error: HTTP 500",
+            "Retry count:", "Source:", "Cache:", "File:")) compose.onNodeWithText(f, substring = true, useUnmergedTree = true).assertExists()
+        tag("hist:D:d:retry").performClick()
+        tag("hist:D:d:details").performClick()
+        assertEquals(listOf("retry:d", "detailsOf:d"), calls)
+    }
+
+    @Test fun `the warning opens history on Failed`() {
+        show(three + job("z", DlState.DONE), openFailed = true)
+        tag("tab:HISTORY").assertIsSelected()
+        tag("result:FAILED").assertIsSelected()
+        tag("hist:D:d").assertExists()
+        tag("hist:D:z").assertDoesNotExist()
+    }
+
+    /** The Releases line lists active work only and links to History; the Phone page (no link) keeps its Done / Failed section. */
+    @Test fun `releases shows the active queues only`() {
+        val releases = androidx.compose.runtime.mutableStateOf(true)
+        try {
+            StoreEngine.resetForTest()
+            StoreJobs.board.reset()
+            StoreJobs.board.queue("run.one", "Running one")
+            StoreJobs.board.queue("bad.one", "Bad one"); StoreJobs.board.fail("bad.one", "boom")
+            compose.setContent {
+                StoreActivityPanel(0, {}, onOpenQueue = { calls += "queue:$it" },
+                    onOpenHistory = if (releases.value) ({ calls += "history" }) else null)
+            }
+            compose.onNodeWithTag("store-activity:head", useUnmergedTree = true).performClick()
+            compose.onNodeWithTag("store-activity:run.one", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("store-activity:finished", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("store-activity:open-history", useUnmergedTree = true).performClick()
+            compose.onNodeWithTag("store-activity:errors", useUnmergedTree = true).performClick()
+            assertEquals(listOf("history", "queue:true"), calls)
+            releases.value = false
+            compose.onNodeWithTag("store-activity:finished", useUnmergedTree = true).assertExists()
+        } finally {
+            StoreJobs.board.reset()
+        }
+    }
+
+    @Test fun `the history is persisted, Retry asks again and Clear history empties it for good`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        try {
+            StoreEngine.resetForTest()
+            StoreJobs.board.reset()
+            StoreQueueControl.update(ctx) { it.remove(StoreQueue.Removed(StoreQueue.Q.DOWNLOAD, "ext.app", "Ext")) }
+            StoreQueueControl.syncHistory(ctx)
+            val r = StoreQueueControl.history(ctx).records.single()
+            assertEquals(StoreHistory.Result.STOPPED, r.result)
+            assertTrue("in the queue's prefs store", ctx.getSharedPreferences("store_auto", 0).contains("queue_history"))
+            StoreQueueControl.retry(ctx, r)
+            assertTrue("asked again", !StoreQueueControl.load(ctx).removedIn(StoreQueue.Q.DOWNLOAD, "ext.app"))
+            StoreQueueControl.update(ctx) { it.remove(StoreQueue.Removed(StoreQueue.Q.DOWNLOAD, "ext.app", "Ext")) }
+            StoreQueueControl.clearHistory(ctx)
+            StoreQueueControl.syncHistory(ctx)
+            assertEquals(emptyList<StoreHistory.Record>(), StoreQueueControl.history(ctx).records)
+        } finally {
+            StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+        }
+    }
+
+    @Test fun `stop all and clear history ask first and name the count`() {
         show(three)
         tag("stop-all").performClick()
         compose.onNodeWithText("Remove 2 pending entries", substring = true).assertIsDisplayed()
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithTag("store-queue:confirm-ok", useUnmergedTree = true).performClick()
-        tag("clear").performClick()
-        compose.onNodeWithText("Drop 1 finished record", substring = true).assertIsDisplayed()
-        compose.onNodeWithTag("store-queue:confirm-ok", useUnmergedTree = true).performClick()
         tag("toggle").performClick()
         tag("restart-all").performClick()
-        assertEquals(listOf("stopAll:DOWNLOAD", "clear:DOWNLOAD", "pauseAll:DOWNLOAD", "restartAll:DOWNLOAD"), calls)
+        tag("tab:HISTORY").performClick()
+        tag("clear-history").performClick()
+        compose.onNodeWithText("Drop 1 history entry", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("store-queue:confirm-ok", useUnmergedTree = true).performClick()
+        assertEquals(listOf("stopAll:DOWNLOAD", "pauseAll:DOWNLOAD", "restartAll:DOWNLOAD", "clearHistory"), calls)
     }
 
     @Test fun `buttons with nothing to act on are disabled`() {
         show(emptyList(), StoreQueue.Control())
-        for (b in listOf("toggle", "stop-all", "restart-all", "clear")) tag(b).assertIsNotEnabled()
+        for (b in listOf("toggle", "stop-all", "restart-all")) tag(b).assertIsNotEnabled()
+        tag("tab:HISTORY").performClick()
+        tag("clear-history").assertIsNotEnabled()
     }
 
     @Test fun `a paused queue offers resume all`() {
