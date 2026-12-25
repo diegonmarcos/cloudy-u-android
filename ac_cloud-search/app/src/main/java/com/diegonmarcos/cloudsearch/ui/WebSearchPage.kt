@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudsearch.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebResourceError
@@ -95,7 +97,9 @@ class WebSearchModel {
         ?: CloudWeb.create(ctx, WebProfile.APP_PAGE, prepare = { NamedProfiles.bind(it, WebSearchDecl.profile) }).also { w ->
             ServiceWorkers.configure(WebSearchDecl.profile)
             w.webViewClient = client(collapse)
-            w.webChromeClient = object : CloudChromeClient(CloudChromeClient.activityOf(ctx)) {
+            // the hosting Activity (full-screen video needs it); the factory's context may wrap it
+            val activity = generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+            w.webChromeClient = object : CloudChromeClient(activity) {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) { progress = newProgress }
             }
             ChromeWebScroll.attach(w, collapse)
