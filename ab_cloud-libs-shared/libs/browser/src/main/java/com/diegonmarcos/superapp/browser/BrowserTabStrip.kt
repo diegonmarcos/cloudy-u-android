@@ -259,8 +259,10 @@ internal fun rememberRowMove(keys: List<String>, moving: String?, onMoved: (List
     val widths = remember { mutableStateMapOf<String, Int>() }
     var dx by remember(moving) { mutableFloatStateOf(0f) }
     val from = keys.indexOf(moving)
-    val to = if (from < 0) -1 else RowDrag.target(keys.map { (widths[it] ?: 0).toFloat() }, from, dx) { allowed(from, it) }
-    val drop by rememberUpdatedState { onMoved(RowDrag.moved(keys, from, to)) }
+    fun landing() = if (from < 0) -1 else RowDrag.target(keys.map { (widths[it] ?: 0).toFloat() }, from, dx) { allowed(from, it) }
+    val to = landing()
+    // worked out at release time: the last moves before the finger lifts may not have been recomposed yet
+    val drop by rememberUpdatedState { onMoved(RowDrag.moved(keys, from, landing())) }
     val gap = (moving?.let { widths[it] } ?: 0).toFloat()
     val row = if (from < 0) Modifier else Modifier.pointerInput(moving) {
         awaitEachGesture {
