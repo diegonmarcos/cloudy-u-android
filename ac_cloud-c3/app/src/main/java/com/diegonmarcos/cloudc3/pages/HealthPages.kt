@@ -57,29 +57,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Test tags of the Health pages (#2155): one screen draws all five. */
-object HealthPageTags {
-    const val ROOT = "health_page"
-    const val HEADLINE = "health_headline"
-    const val STAMP = "health_stamp"
-    const val ERRORS = "health_errors"
-    const val REFRESH = "health_refresh"
-    const val PROBE = "health_probe"
-    const val NOTE = "health_note"
-    const val LIST = "health_list"
-    const val EMPTY = "health_empty"
-    const val DETAIL = "health_detail"
-    const val DETAIL_ACTION = "health_detail_action"
-    const val DETAIL_OPEN = "health_detail_open"
-    const val DETAIL_CLOSE = "health_detail_close"
-    /** Summary's Export .md and Copy are [ReportTags] of kind [HealthReport.KIND]. */
-    fun filter(tone: HealthBoard.Tone?) = "health_filter_${tone?.id ?: "all"}"
-    fun row(id: String) = "health_row_$id"
-    fun dot(id: String) = "health_dot_$id"
-    fun group(name: String) = "health_group_$name"
-    fun fact(key: String) = "health_fact_$key"
-}
-
 /** Everything one Health page draws: the built board, the clock its ages are told against, the refresh in flight and the last action's answer. */
 data class HealthPageUi(val board: HealthBoard.Board, val now: Long, val busy: Boolean = false, val note: String = "")
 

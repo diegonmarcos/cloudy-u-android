@@ -443,3 +443,12 @@ object TopologyModel {
     /** Every node of the tree in order, with its depth. */
     fun walk(nodes: List<Node>, depth: Int = 0): List<Pair<Node, Int>> = nodes.flatMap { listOf(it to depth) + walk(it.children, depth + 1) }
 }
+
+/** A glyph beside the colour, so colour is never the only signal. */
+fun orchGlyph(h: TopologyModel.Health): String = when (h) {
+    TopologyModel.Health.OK -> "o"
+    TopologyModel.Health.WARN -> "!"
+    TopologyModel.Health.BAD -> "x"
+    TopologyModel.Health.UNKNOWN -> "?"
+    TopologyModel.Health.NONE -> "-"
+}

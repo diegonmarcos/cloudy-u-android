@@ -179,7 +179,7 @@ else echo "FAIL sealed tier: age / age-keygen not installed (CI installs them)";
 ok "cosine ranks the nearer vector first" "$(node -e 'import(process.argv[1]).then(m=>{const r=m.semanticRank([{id:"a",pointer:"pa"},{id:"b",pointer:"pb"}],{a:{v:[1,0]},b:{v:[0.6,0.8]}},[0,1]);process.stdout.write(r.map(x=>x.id).join(","))})' "$IMPL")" "b,a"
 printf 'report\n```MEMORY-PROPOSALS\n{"scope":"S1","repo":"cloud-x","type":"project","slug":"p1","description":"d"}\n{"scope":"S4","type":"reference","slug":"p2","description":"e"}\n```\n' > "$T/rep.md"
 ok "MEMORY-PROPOSALS block parsed" "$(AM_SCHEMA="$SCHEMA" node "$IMPL" propose-parse "$T/rep.md" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).map(x=>x.slug).join(",")))')" "p1,p2"
-ok "committed plugin fragment equals am fragment" "$(AM_SCHEMA="$SCHEMA" node "$IMPL" fragment | md5sum)" "$(md5sum < "$D/../cloud-marketplace/memory-system-cloud-ai-plugin/scripts/hooks-fragments/memory-system.md")"
+ok "committed plugin fragment equals am fragment" "$(AM_SCHEMA="$SCHEMA" node "$IMPL" fragment | md5sum)" "$(md5sum < "$D/../cloud-marketplace/c3-infra/profiles/shared/hooks/principles/hooks-fragments/memory-system.md")"
 b="$(AM_SCHEMA="$SCHEMA" node "$IMPL" briefing /x)"
 has "briefing tells containers to propose via am-api" "$b" 'POST $AM_API_URL/entry'
 hasnt "briefing never tells containers to write files" "$b" "Add ONE line to"

@@ -19,6 +19,7 @@ import java.net.ServerSocket
 @org.robolectric.annotation.Config(sdk = [34])
 class GhActionsProxy2140Test {
     private var server: ServerSocket? = null
+    private var acceptor: Thread? = null
     private val seenAuth = mutableListOf<String?>()
     private val seenPath = mutableListOf<String>()
     private var status = 200
@@ -45,7 +46,7 @@ class GhActionsProxy2140Test {
                     o.write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${out.size}\r\nConnection: close\r\n\r\n".toByteArray()); o.write(out); o.flush()
                 }
             } catch (ignored: java.io.IOException) { /* closed while accepting */ }
-        }.also { it.isDaemon = true; it.start() }
+        }.also { it.isDaemon = true; it.start(); acceptor = it }
         server = s
         val base = "http://127.0.0.1:${s.localPort}/git/repos/${GhActions.REPO}"
         GhActions.proxyBase = { base }
@@ -124,7 +125,8 @@ class GhActionsProxy2140Test {
     }
 
     @Test fun `an unreachable proxy is a fallback, not an empty list`() {
-        server?.close(); server = null
+        // close() can return while accept() still holds the listening socket, and a connect in that window is served: wait for the acceptor to leave.
+        server?.close(); server = null; acceptor?.join(5_000)
         assertNull(GhActions.commitsViaProxy(30))
         assertTrue(GhActions.routeLine().contains("Unreachable"))
     }

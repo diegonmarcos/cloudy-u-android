@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** #1409 every calendar's cycle cut into its own units, and the Gregorian -> other day mapping the strips highlight. */
 class CyclesTest {

@@ -80,7 +80,7 @@ mutate() {  # name, python edit over the copy at $T/app (+ $T/fleet.json)
   cp "$A/data/alert_channels.json" "$T/app/data/"; cp "$A/build.json" "$A/app/build.gradle" "$T/app/" 2>/dev/null
   mkdir -p "$T/app/app" && cp "$A/app/build.gradle" "$T/app/app/build.gradle"
   cp "$(at "$A/app/src/main/java/com/diegonmarcos/cloudc3/Declarations.kt")" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/"; cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/cloud/"
-  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
+  cp "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt" "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsScreens.kt" "$(at "$A/app/src/main/java/com/diegonmarcos/cloudc3/pages/AlertsFeed.kt")" "$T/app/app/src/main/java/com/diegonmarcos/cloudc3/pages/"
   cp "$R/aa_cloud-superapp/data/constellation-fleet.json" "$T/fleet.json"
   python3 - "$T" <<PY
 import json, sys, re

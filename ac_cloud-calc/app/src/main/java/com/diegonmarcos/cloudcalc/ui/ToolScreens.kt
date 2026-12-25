@@ -46,6 +46,7 @@ import com.diegonmarcos.cloudcalc.sound.Notes
 import com.diegonmarcos.cloudcalc.tools.Calendars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.ln
@@ -104,7 +105,7 @@ private fun chineseOf(d: LocalDate): Calendars.Chinese? = runCatching {
 private fun CalendarsView() {
     var text by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val date = runCatching { LocalDate.parse(text.trim()) }.getOrNull()
-    val entries = remember(date) { date?.let { Calendars.all(it, chineseOf(it)) }.orEmpty() }
+    val entries = remember(date) { date?.let { Calendars.all(it.toKotlinLocalDate(), chineseOf(it)) }.orEmpty() }
     LazyColumn(Modifier.fillMaxSize().testTag(ToolTags.CALENDARS), contentPadding = PaddingValues(CalcMetrics.gutter)) {
         item {
             DateField(

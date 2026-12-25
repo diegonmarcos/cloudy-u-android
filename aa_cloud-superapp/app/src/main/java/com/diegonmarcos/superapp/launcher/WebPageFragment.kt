@@ -4,6 +4,13 @@ import com.diegonmarcos.cloudlib.web.CloudChromeClient
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.cloudlib.webengine.ErrorPages
+import com.diegonmarcos.cloudlib.webengine.NamedProfiles
+import com.diegonmarcos.cloudlib.webengine.OfflineFallback
+import com.diegonmarcos.cloudlib.webengine.ServiceWorkers
+import com.diegonmarcos.cloudlib.webengine.WebAppPolicy
+import com.diegonmarcos.cloudlib.webengine.WebAppsRuntime
+import com.diegonmarcos.cloudlib.webengine.WebDownloads
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebSettings
@@ -177,7 +184,11 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
             AndroidView(
                 modifier = Modifier.fillMaxSize().testTag(TAG_WEB),
                 factory = { ctx ->
-                    CloudWeb.create(ctx, WebProfile.APP_PAGE).apply {
+                    // #2359 a fleet web app lives in the SuperApp's own `webapps` profile (bound before anything loads).
+                    val profile = NamedProfiles.WEBAPPS.takeIf { WebAppPolicy.isWebApp(url) }
+                    CloudWeb.create(ctx, WebProfile.APP_PAGE, prepare = { NamedProfiles.bind(it, profile) }).apply {
+                        ServiceWorkers.configure(profile)
+                        WebDownloads.attach(this, profile)
                         // MATCH_PARENT, not the WRAP_CONTENT AndroidView hands its child: a WebView whose height is WRAP_CONTENT
                         // forces a ZERO layout height in the renderer (so content can size the view). The page then sees
                         // 100%/100vh/100dvh = 0 px; cloud-mobile's shell is height:100dvh;overflow:hidden, so Cloud ▸ WebApps
@@ -234,15 +245,21 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                                 val target = request.url
                                 report("probe shouldOverride target=$target main=${request.isForMainFrame} current=${view.url} canGoBack=${view.canGoBack()}")
-                                if (!embed || !request.isForMainFrame) return false
+                                if (!request.isForMainFrame) return false
+                                // #2359 a link leaving a fleet web app goes to Cloud Browser, never another phone browser; without
+                                // Cloud Browser it stays in this app.
+                                if (WebAppPolicy.route(view.url ?: url, target.toString()) == WebAppPolicy.Route.CLOUD_BROWSER &&
+                                    (target.scheme == "http" || target.scheme == "https")) {
+                                    if (!WebAppPolicy.openInCloudBrowser(view.context, target.toString()))
+                                        (activity as? com.diegonmarcos.superapp.ShellActivity)?.launchUri(target.toString())
+                                    return true
+                                }
+                                if (!embed) return false
                                 val scheme = target.scheme.orEmpty()
                                 if (scheme != "http" && scheme != "https") return true
                                 if (sameSite(url, target.toString())) { if (target.toString() != declaredUrl) userNavigated = true; return false }
                                 (activity as? com.diegonmarcos.superapp.ShellActivity)?.launchUri(target.toString())
-                                    ?: runCatching {
-                                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, target)
-                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                                    }
+                                    ?: WebAppPolicy.openInCloudBrowser(view.context, target.toString())
                                 return true
                             }
 
@@ -303,7 +320,10 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                             }
                         }
                         web = this
-                        if (url.isNotBlank()) loadFresh(this, url)
+                        if (url.isNotBlank()) {
+                            if (profile == null) loadFresh(this, url)
+                            else WebAppsRuntime.migrate(ctx) { if (web === this) loadFresh(this, url) }
+                        }
                     }
                 },
                 onRelease = { it.stopLoading(); it.destroy(); if (web === it) web = null },
@@ -330,23 +350,8 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
         requireActivity().onBackPressedDispatcher.onBackPressed()
     }
 
-    /** The blank-page replacement. Names the host, the likely cause and the
-     *  one thing the user can do about it, because "mesh-only" is the answer
-     *  for most of what this fragment embeds. */
-    internal fun errorHtml(host: String, detail: String?): String = """
-        <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-        <body style="margin:0;padding:24px;background:#12101a;color:#e9d8fd;
-                     font-family:monospace;line-height:1.6">
-          <h3 style="margin:0 0 12px">Could not load $host</h3>
-          <p style="color:#b9a8d0;margin:0 0 12px">${detail.orEmpty()}</p>
-          <p style="color:#b9a8d0;margin:0">${if (isPublicHost(host))
-              "You look to be offline, or the site did not answer. Pull down to try again."
-          else
-              """This page is served on the WireGuard
-          mesh only — it answers nothing at the public edge. Check the tunnel is
-          up (Configs &rarr; WireGuard) and reopen."""}</p>
-        </body></html>
-    """.trimIndent()
+    /** The blank-page replacement (libs:webengine ErrorPages). */
+    internal fun errorHtml(host: String, detail: String?): String = ErrorPages.loadError(host, detail, isPublicHost(host))
 
     companion object {
         private const val ARG_URL = "url"

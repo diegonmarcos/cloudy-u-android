@@ -454,6 +454,7 @@ android {
 
 dependencies {
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    implementation project(':libs:webengine')   // #2359 the fleet's one embedded-browser host (via libs:browser)
     implementation project(':libs:headless-browser')   // #1498 Headless Browser for agents, This App engine
     implementation project(':libs:analytics')
     implementation project(':libs:core')

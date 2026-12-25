@@ -28,6 +28,7 @@ on:
       - "1_cicd/src/cicd/ship-cloud-canvas-wasm.yml"
       - "1_cicd/src/templates/ship-wasm.yml.in"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/decisions/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
@@ -102,6 +103,7 @@ jobs:
           1_cicd/src/templates/ship-wasm.yml.in
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/decisions/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/src/commonMain
@@ -229,6 +231,7 @@ jobs:
           1_cicd/src/templates/ship-wasm.yml.in
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/decisions/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/src/commonMain
