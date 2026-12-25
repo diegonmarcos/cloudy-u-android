@@ -8,6 +8,7 @@
 # This sends the new bytes first, under a temporary name, and only then swaps the names with two
 # metadata-only API calls (no transfer in between):
 #   1. upload   <name>.swap-<pid>             (the live <name> is untouched for the whole transfer)
+#      and verify its sha256 (#2343): a mismatch deletes the upload and leaves <name> as it was
 #   2. rename   <name>      -> <name>.old-<pid>
 #   3. rename   <name>.swap-<pid> -> <name>   (step 3 failing renames the old asset back)
 #   4. delete   <name>.old-<pid>
@@ -24,7 +25,7 @@
 set -eu
 TAG="${1:?usage: cloud-android-release-swap.sh <tag> <file>...}"; shift
 [ $# -gt 0 ] || { echo "release-swap: no files" >&2; exit 2; }
-REPO="${SWAP_REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+REPO="${SWAP_REPO:-${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT INT TERM
 SFX="${SWAP_SFX:-$$}"
 
@@ -52,9 +53,16 @@ for f in "$@"; do
         fi
     fi
     cp "$f" "$TMP/$tmpn"
-    gh release upload "$TAG" "$TMP/$tmpn"
+    gh release upload "$TAG" "$TMP/$tmpn" -R "$REPO"
     new_id="$(_id "$tmpn")"
     [ -n "$new_id" ] || { echo "release-swap: uploaded $tmpn but it is not on $TAG" >&2; exit 1; }
+    # #2343 the uploaded bytes are verified BEFORE the live asset is touched: GitHub's own digest, else the asset downloaded back
+    want="sha256:$(sha256sum "$f" | cut -d' ' -f1)"; got="$(_digest "$tmpn")"
+    [ -n "$got" ] || got="sha256:$(gh api -H 'Accept: application/octet-stream' "repos/$REPO/releases/assets/$new_id" | sha256sum | cut -d' ' -f1)"
+    if [ "$got" != "$want" ]; then
+        gh api -X DELETE "repos/$REPO/releases/assets/$new_id" >/dev/null || true
+        echo "release-swap: checksum mismatch on the uploaded $tmpn (want $want, got $got); $name left as it was" >&2; exit 1
+    fi
     old_id="$(_id "$name")"
     if [ -n "$old_id" ]; then
         _rename "$old_id" "$oldn"

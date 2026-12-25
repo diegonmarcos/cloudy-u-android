@@ -52,6 +52,8 @@ kotlin {
     }
 
     sourceSets {
+        // #2356 the app's own wasm-pure Kotlin, compiled here as it is.
+        wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)

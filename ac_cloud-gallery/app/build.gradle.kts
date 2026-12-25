@@ -321,6 +321,8 @@ android {
 
     sourceSets {
         getByName("main") {
+            // #2356 wasm-pure Kotlin lives in src/commonMain (no web build compiles Gallery's yet).
+            kotlin.srcDir("src/commonMain/kotlin")
             // Conditional maps/offline source set
             if (!isOffline) {
                 kotlin.srcDir("src/maps/kotlin")
