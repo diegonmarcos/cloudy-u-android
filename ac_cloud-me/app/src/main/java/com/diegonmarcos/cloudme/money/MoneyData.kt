@@ -153,6 +153,8 @@ object MoneyStore {
     private fun statementFile(ctx: Context) = File(dir(ctx), "statement.csv")
     private fun positionsFile(ctx: Context) = File(dir(ctx), "positions.csv")
 
+    fun sample(ctx: Context): Sample = Sample.parse(ctx.assets.open(Sample.ASSET).bufferedReader().use { it.readText() })
+
     fun decl(ctx: Context): MoneyDecl = MoneyDecl.parse(ctx.assets.open(MoneyDecl.ASSET).bufferedReader().use { it.readText() })
 
     /** The imported statement, else the declared SAMPLE expenditure (second = true). */
@@ -163,8 +165,9 @@ object MoneyStore {
             if (rows.isNotEmpty()) return rows to false
         }
         val a = JSONObject(ctx.assets.open(MOCK).bufferedReader().use { it.readText() }).getJSONArray("rows")
+        val declared = sample(ctx)
         return (0 until a.length()).map { a.getJSONObject(it) }.map {
-            Tx(LocalDate.parse(it.getString("date")), it.getString("merchant"), it.getString("category"), it.getDouble("amount"), it.optString("method"))
+            Tx(LocalDate.parse(it.getString("date")), it.getString("merchant"), it.getString("category"), it.getDouble("amount"), it.optString("method")).let(declared::method)
         } to true
     }
 
@@ -268,6 +271,12 @@ data class Market(
     val coverage: Double get() = Folio.totalValue(held).let { t -> if (t <= 0) 0.0 else Folio.totalValue(held.filter { histories[it.p.ticker].orEmpty().isNotEmpty() }) / t * 100 }
 
     companion object {
+        /** #2434 the sample portfolio priced from its own closes and FX: nothing is fetched. */
+        fun sample(s: Sample, decl: MoneyDecl): Market {
+            val bench = Folio.benchmark(decl.benchmark.map { (sym, w) -> w to s.histories[sym].orEmpty() })
+            return Market(s.held(decl.base), emptyList(), s.histories, emptyMap(), bench, s.histories[decl.market].orEmpty())
+        }
+
         fun load(ctx: Context, decl: MoneyDecl, positions: List<Position>): Market {
             val rates = if (positions.any { it.currency != decl.base }) MoneyStore.rates(ctx, decl) else emptyMap()
             val histories = positions.filter { it.price == null }.associate { it.ticker to MoneyStore.history(ctx, decl, it.ticker) }.filterValues { it.isNotEmpty() }
