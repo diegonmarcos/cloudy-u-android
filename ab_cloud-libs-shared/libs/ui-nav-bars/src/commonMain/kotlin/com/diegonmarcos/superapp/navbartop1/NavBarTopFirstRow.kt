@@ -1,5 +1,15 @@
 package com.diegonmarcos.superapp.navbartop1
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetReleases
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
+import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
+import com.diegonmarcos.superapp.bottomnav.ProfileCover
+import com.diegonmarcos.superapp.bottomnav.ProfileAppIcon
+import com.diegonmarcos.superapp.bottomnav.LocalAppRelease
+import com.diegonmarcos.superapp.bottomnav.AppRelease
+import com.diegonmarcos.superapp.bottomnav.AppProfileTags
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import com.diegonmarcos.superapp.uiicons.UiIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -500,13 +510,28 @@ public fun NavBarTopFirstRowScaffold(
     }
     val openGeneral: () -> Unit = { openConfigsPage(FleetConfigsPage.General) }
     val openAbout: () -> Unit = { openConfigsPage(FleetConfigsPage.About) }
+    // #2326 the Profile page: while open the row reads "{App} / Profile" with Back and the app's icon; any navigation leaves it.
+    val profileOpen = ProfileRoutes.of(onAccount)?.isOpen == true
+    val configs: () -> Unit = { ProfileRoutes.closeAll(); onConfigs() }
+    val hostAi: (() -> Unit)? = onAi?.let { ai -> { ProfileRoutes.closeAll(); ai() } }
+    val toolAction: (String) -> Unit = { id -> ProfileRoutes.closeAll(); onUrlUriAction(id) }
+    // a section the app opened on its own (a deep link, its own Back) leaves the page too
+    val openSection = hierarchy.firstOrNull { it.depth == 0 }?.sectionId.orEmpty()
+    var seenSection by rememberSaveable { mutableStateOf(openSection) }
+    LaunchedEffect(openSection) {
+        if (openSection != seenSection) ProfileRoutes.closeAll()
+        seenSection = openSection
+    }
+    val release: suspend () -> AppRelease = remember {
+        { FleetReleases.load(FleetConfigs.current).let { AppRelease(it.latestSha, it.error) } }
+    }
     // Classic or Clean (NavUiMode): the user's choice in this app's Configs > UI over the app's declared default; every bar below reads the same.
     val ui = currentNavUi()
     val plan = NavUiDecl.plan(ui.mode)
     val requests = remember { SubPageRequests() }
     val leafState = remember { BreadcrumbLeafState() }
     // A pick below the bottom page asks the strips of the page it opens to select it (the app only switches the page).
-    val navigate: (HierarchyEntry) -> Unit = { e -> if (e.depth > 0) requests.request(e.id); onNavigate(e) }
+    val navigate: (HierarchyEntry) -> Unit = { e -> ProfileRoutes.closeAll(); if (e.depth > 0) requests.request(e.id); onNavigate(e) }
     // The title path follows the page the strips show (a pick from a strip or the dropdown), not only the app's own state.
     val followed = hierarchyWithShown(hierarchy, requests.shownIds())
     // The Clean drawer: the page dropdown, the AI / Profile / Settings icons and the child-page dropdown (cleanDrawerModel).
@@ -523,8 +548,8 @@ public fun NavBarTopFirstRowScaffold(
             model = cleanModel, labels = labels,
             onPage = { e -> navigate(HierarchyEntry(e.id, e.label, 0, e.id, selected = e.selected)) },
             onSubPage = { e -> navigate(HierarchyEntry(e.id, e.label, e.depth + 1, here?.sectionId ?: "", selected = e.selected)) },
-            onAi = { if (onAi != null) onAi() else controller.toggleAi() },
-            onProfile = onAccount, onConfigs = onConfigs, close = close,
+            onAi = { if (hostAi != null) hostAi() else controller.toggleAi() },
+            onProfile = onAccount, onConfigs = configs, close = close,
             onConfigsUi = openGeneral, onConfigsAbout = openAbout,
             // #1369 an action runs as its launch page does: the app opens <section>/<page> (a launch page creates, the strip stays).
             onAppAction = { e -> appActionTarget(e.id)?.let { (sec, page) -> onNavigate(HierarchyEntry(page, e.label, 1, sec, selected = false)) } },
@@ -532,14 +557,14 @@ public fun NavBarTopFirstRowScaffold(
     }
     // #1157 scrolling the page down hides this row and compacts the second row and the bottom nav; up restores all three.
     // Scroll-hide (Configs > UI, on by default): a downward scroll hides ALL of them until an upward scroll reveals them again.
-    CompositionLocalProvider(LocalNavUiSettings provides ui) {
+    CompositionLocalProvider(LocalNavUiSettings provides ui, LocalAppRelease provides release) {
     NavChromeScroll { collapse ->
       // The first row is transparent (NavTokens.topRowFill), so without an underlay it showed the HOST WINDOW's background: a
       // WebView app (Cloud Contacts, Cloud Me) leaves the default light Material window there, and the row's white ink and the
       // status icons went white-on-white, worst with the page dropdown open. The scaffold paints [topChromeUnderlay] behind the
       // status-bar band (the window's top inset, inside or above these bounds) and behind the first row; the page
       // area keeps whatever the app paints.
-      val underlay = topChromeUnderlay(dark)
+      val underlay = if (profileOpen) ProfileCover.Base else topChromeUnderlay(dark)
       val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
       // The band is the WINDOW's top statusTop px, wherever this box sits: a host padding inside the modifier puts the box at 0, one padding outside puts it below the band.
       var windowY by remember { mutableStateOf(0f) }
@@ -553,33 +578,34 @@ public fun NavBarTopFirstRowScaffold(
             drawerOverride = if (plan.hamburger) cleanDrawerBody else null,
             title = title,
             onAccount = onAccount,
-            onConfigs = onConfigs,
+            onConfigs = configs,
             // Every test tag under the scaffold (the bars and the page) is a resource id for UiAutomator: the runtime nav walk reads them.
             modifier = modifier.platformTestTagsAsResourceId(),
             controller = controller,
             labels = labels,
-            onAi = onAi,
+            onAi = hostAi,
             aiPanel = aiPanel,
             barVisible = barVisible && !collapse.collapsed,
             topRow = { c ->
                 val slot = c.actionsContent
-                Box(Modifier.background(underlay).testTag(TopFirstRowTags.UNDERLAY)) {
-                val urlUriAi: () -> Unit = { if (onAi != null) onAi() else c.toggleAi() }
+                Box((if (profileOpen) Modifier.background(ProfileCover.Top) else Modifier.background(underlay)).testTag(TopFirstRowTags.UNDERLAY)) {
+                val urlUriAi: () -> Unit = { if (hostAi != null) hostAi() else c.toggleAi() }
                 // The Clean row (no path popup) keeps the Url-Uri button; the Classic row's path dropdown carries the same groups (amendment 7).
                 val urlUriControl: @Composable () -> Unit = {
                     UrlUriDropdown(
                         ThemeBackground.colors(dark), followed, urlUriPages, urlUriDecl, urlUriHome, navigate,
-                        onAi = urlUriAi, onProfile = onAccount, onConfigs = onConfigs, onAction = onUrlUriAction,
+                        onAi = urlUriAi, onProfile = onAccount, onConfigs = configs, onAction = toolAction,
                     )
                 }
-                if (plan.hamburger) NavBarTopCleanRow(ThemeBackground.colors(dark), labels, c, leading = urlUriControl) else NavBarTopFirstRow(
-                    title, ThemeBackground.colors(dark), labels, followed, navigate,
-                    onAi = { if (onAi != null) onAi() else c.toggleAi() },
-                    onProfile = onAccount, onConfigs = onConfigs, avatar = avatar, onTitleClick = onTitleClick,
-                    appName = appName, sections = sections, leaf = leaf ?: leafState.text,
-                    urlUri = UrlUriMenu(urlUriPages, urlUriDecl, urlUriHome, urlUriAi, onAccount, onConfigs, onUrlUriAction),
-                    extra = if (slot != null) ({ close -> slot(close) }) else null,
+                if (plan.hamburger && !profileOpen) NavBarTopCleanRow(ThemeBackground.colors(dark), labels, c, leading = urlUriControl) else NavBarTopFirstRow(
+                    if (profileOpen) "Profile" else title, ThemeBackground.colors(dark), labels, if (profileOpen) emptyList() else followed, navigate,
+                    onAi = { if (hostAi != null) hostAi() else c.toggleAi() },
+                    onProfile = onAccount, onConfigs = configs, avatar = avatar, onTitleClick = if (profileOpen) null else onTitleClick,
+                    appName = appName, sections = sections, leaf = if (profileOpen) null else leaf ?: leafState.text,
+                    urlUri = UrlUriMenu(urlUriPages, urlUriDecl, urlUriHome, urlUriAi, onAccount, configs, toolAction),
+                    extra = if (slot != null && !profileOpen) ({ close -> slot(close) }) else null,
                     onConfigsUi = openGeneral, onConfigsAbout = openAbout,
+                    leading = if (profileOpen) ({ ProfileLeading(ThemeBackground.colors(dark)) }) else null,
                 )
                 }
             },
@@ -587,6 +613,20 @@ public fun NavBarTopFirstRowScaffold(
         )
       }
     }
+    }
+}
+
+/** #2326 the far left of the row on the Profile page: Back, then the app's own icon. */
+@Composable
+private fun ProfileLeading(colors: ThemeColors) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(TopFirstRowSpec.ICON_TARGET).testTag(AppProfileTags.BACK)
+                .clickable(role = Role.Button) { ProfileRoutes.closeAll() }
+                .semantics { contentDescription = "Back" },
+            contentAlignment = Alignment.Center,
+        ) { Icon(UiIcons.filledMirrored("ArrowBack"), contentDescription = null, tint = colors.ink, modifier = Modifier.size(TopFirstRowSpec.ICON_RIGHT)) }
+        ProfileAppIcon(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)))
     }
 }
 

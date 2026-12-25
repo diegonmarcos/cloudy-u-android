@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """#2140 app-profile guard: every app's Settings > Profile is the shared in-app credential Profile.
 
-AP0 the shared launcher (libs:bottomnav AccountLaunch.kt) shows AppProfileDialog and its returned lambda opens it; the view shows the
+AP0 the shared launcher (libs:bottomnav AccountLaunch.kt) registers its Profile route, its returned lambda opens it, the fleet scaffold draws
+    it as a page (#2326) and a launcher no scaffold hosts shows AppProfileDialog; the view shows the
     fields the parity list names and requests no secret value.
 AP1 every `onAccount =` in an app's main sources is rememberAccountLauncher(...) or a pass-through of the app's own `onAccount`; an app
     listed in app-profile.json "exempt" is skipped (stale when it already complies). No app opens Cloud Account straight from Profile
@@ -32,10 +33,13 @@ def read(rel):
 # AP0 ------------------------------------------------------------------------------------------------
 launcher = read(data["launcher_file"])
 view = read(data["view_file"])
-if launcher is None or "AppProfileDialog(" not in launcher or "profile = true" not in launcher:
-    fail("AP0", "rememberAccountLauncher no longer shows the shared AppProfileDialog from its returned handler")
+if launcher is None or "AppProfileDialog(" not in launcher or "route.open()" not in launcher or "ProfileRoutes.add(" not in launcher:
+    fail("AP0", "rememberAccountLauncher no longer opens the shared Profile route (with its AppProfileDialog fallback) from its returned handler")
 elif re.search(r"return\s+remember\([^)]*\)\s*\{\s*\{?\s*(if\s*\(\s*!?AccountLaunch\.open|AccountLaunch\.open)", launcher):
     fail("AP0", "the launcher's returned handler opens Cloud Account directly again")
+scaffold = read(data["scaffold_file"]) or ""
+if "ProfileRoutes.of(onAccount)" not in scaffold or not re.search(r"^\s*if \(profile != null && profileOpen\) ProfilePageLayer\(profile\)", scaffold, re.M):
+    fail("AP0", "the fleet scaffold no longer draws the Profile route as a page")
 if view is None:
     fail("AP0", "AppProfileView is gone")
 else:

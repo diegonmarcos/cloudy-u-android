@@ -1,5 +1,9 @@
 package com.diegonmarcos.superapp.bottomnav
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -42,8 +46,9 @@ public fun rememberAccountLauncher(onMissing: (() -> Unit)? = null): () -> Unit 
     val ctx = LocalContext.current
     val missing = stringResource(R.string.app_top_bar_account_missing)
     val fallback by rememberUpdatedState(onMissing)
-    // #2140 the Profile entry shows the credential Profile in the app (the user, what was shared with THIS app, when synced, valid / expired / missing); it links to Cloud Account from there.
-    var profile by remember { mutableStateOf(false) }
+    // #2140 the Profile entry shows the credential Profile in the app; #2326 as a page of the app: the scaffold handed this launcher draws it.
+    val state = rememberSaveable { mutableStateOf(false) }
+    val route = remember { ProfileRoute(state) }
     val openAccount = remember(ctx, missing) {
         {
             if (!AccountLaunch.open(ctx)) {
@@ -52,6 +57,12 @@ public fun rememberAccountLauncher(onMissing: (() -> Unit)? = null): () -> Unit 
             }
         }
     }
-    if (profile) platformAppProfileDialog(onClose = { profile = false }, onOpenAccount = { profile = false; openAccount() })
-    return remember(openAccount) { { profile = true } }
+    route.openAccount = openAccount
+    val openProfile: () -> Unit = remember(route) { { route.open() } }
+    DisposableEffect(openProfile) { ProfileRoutes.add(openProfile, route); onDispose { ProfileRoutes.remove(openProfile) } }
+    // no scaffold took the route: the dialog form. Two frames first, so a restored open route is not flashed as a dialog before its host registers.
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; settled = true }
+    if (settled && route.isOpen && !route.hosted) platformAppProfileDialog(onClose = { route.close() }, onOpenAccount = { route.close(); openAccount() })
+    return openProfile
 }
