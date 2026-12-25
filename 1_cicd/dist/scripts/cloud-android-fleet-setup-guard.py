@@ -26,7 +26,8 @@
 #      whose store is served, no longer declared or no longer used by that app is stale;
 #   S4 a bundle route (fleet-config.json `bundle`) to a store that is not declared, a key the
 #      manifest never migrates, or a store nothing can serve;
-#   S5 nothing scanned at all (an empty checkout is not a clean fleet).
+#   S5 nothing scanned at all (an empty checkout is not a clean fleet);
+#   S6 an `unserved` store whose kind FleetPolicy.coverage counts as moved (#2265).
 #
 # Everything it knows is in the policy JSON. stdlib only.
 import json
@@ -173,6 +174,11 @@ def check(repo, cfg):
         problems.append("S0 " + p)
 
     exempt, unserved = cfg.get("exempt", {}), cfg.get("unserved", {})
+    # #2265 the kinds FleetPolicy.coverage counts as moved, read from the source that counts them
+    pm = re.search(r"val portable = setOf\(([^)]*)\)", read(os.path.join(repo, cfg["coverage_policy"])) or "")
+    portable = set(re.findall(r'"([^"]+)"', pm.group(1))) if pm else set()
+    if not portable:
+        problems.append("S6 no `val portable = setOf(...)` in %s: coverage cannot be checked" % cfg["coverage_policy"])
     # S2 exemptions
     scanned = 0
     linked = {}
@@ -211,6 +217,8 @@ def check(repo, cfg):
                 if name in mine:
                     problems.append("S3 %s: `unserved` entry for %s is stale (it is served by %s)" % (mod, name, "the default handler" if default else regs[name]))
                 continue
+            if name in mine and s["kind"] in portable:
+                problems.append("S6 %s: store %s is `unserved` but its kind %r is portable, so FleetPolicy.coverage counts it as moved: register a handler or declare a kind outside `portable`" % (mod, name, s["kind"]))
             if name not in mine:
                 problems.append("S3 %s: store %s (%s) has no handler: register one (SetupStores.register(\"%s\", ...)) or list it under `unserved` with the reason" % (mod, name, s["kind"], name))
             elif len(mine[name].strip()) < cfg["min_reason_chars"]:
