@@ -41,6 +41,8 @@ class HealthEnv(
     val update: ((HealthUserData) -> HealthUserData) -> Unit,
     val go: (String) -> Unit,
     val pageLabel: (String) -> String,
+    /** A Tracked metric the Tracked page opens on (the hero tile's "+ log water"). */
+    val openMetric: String? = null,
 )
 
 private fun today() = LocalDate.now().toString()
@@ -49,7 +51,6 @@ private fun nowMinutes() = LocalTime.now().let { it.hour * 60 + it.minute }
 private fun String.dec(): Double? = toDoubleOrNull()
 private fun dstr(v: Double?): String = v?.let { HealthFormulas.num(it) }.orEmpty()
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomePage(e: HealthEnv) {
     val h = e.content.home
@@ -66,8 +67,8 @@ fun HomePage(e: HealthEnv) {
                 Text(cl.label, color = ink(), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp).weight(1f))
                 Text("${cl.pages.size} pages", color = dim(), fontSize = 12.sp)
             }
-            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                cl.pages.forEach { p -> Pill(e.pageLabel(p)) { e.go(p) } }
+            TwoColumns(cl.pages) { p, mod ->
+                HCard(mod.testTag("me:health:home:page:$p"), onClick = { e.go(p) }) { HText(e.pageLabel(p), ink()) }
             }
         }
     }

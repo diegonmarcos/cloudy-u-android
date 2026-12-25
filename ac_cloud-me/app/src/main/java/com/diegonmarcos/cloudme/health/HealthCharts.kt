@@ -321,3 +321,49 @@ internal fun LineChart(series: List<ChartSeries>, markers: List<Double> = emptyL
         }
     }
 }
+
+/** #2408 the hero's three concentric rings, as the mock draws them in a 300 box: (fraction, colour) from the outside in, radius / width 130/18, 104/16, 80/14. */
+@Composable
+internal fun HeroRings(rings: List<Pair<Float, Color>>, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(300.dp)) {
+        val unit = size.minDimension / 300f
+        rings.zip(listOf(130f to 18f, 104f to 16f, 80f to 14f)).forEach { (ring, geo) ->
+            val r = geo.first * unit
+            val topLeft = Offset(center.x - r, center.y - r)
+            drawCircle(Color(0x10FFFFFF), r, style = Stroke(geo.second * unit))
+            if (ring.first > 0f) drawArc(ring.second, -90f, 360f * ring.first.coerceAtMost(1f), false, topLeft, Size(r * 2, r * 2), style = Stroke(geo.second * unit, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** #2408 a tile's ornament (no data in it): the heartbeat line, the wave and the night sky of the mock. */
+@Composable
+internal fun HeartLine(modifier: Modifier) {
+    Canvas(modifier) {
+        val pts = listOf(0 to 40, 20 to 40, 28 to 20, 34 to 56, 40 to 10, 48 to 44, 70 to 40, 90 to 40, 98 to 22, 104 to 54, 110 to 12, 118 to 42, 140 to 40, 160 to 40, 168 to 24, 174 to 52, 180 to 14, 188 to 42, 200 to 40)
+        val path = Path()
+        pts.forEachIndexed { i, (x, y) -> val px = x / 200f * size.width; val py = y / 60f * size.height; if (i == 0) path.moveTo(px, py) else path.lineTo(px, py) }
+        drawPath(path, Color(0x99FFFFFF), style = Stroke(2.dp.toPx()))
+    }
+}
+
+@Composable
+internal fun TileWave(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width / 240f; val h = size.height / 60f
+        val path = Path().apply {
+            moveTo(0f, 50 * h); cubicTo(40 * w, 20 * h, 70 * w, 58 * h, 110 * w, 30 * h); cubicTo(150 * w, 2 * h, 180 * w, 10 * h, 240 * w, 26 * h)
+            lineTo(240 * w, 60 * h); lineTo(0f, 60 * h); close()
+        }
+        drawPath(path, Color(0x22FFFFFF))
+    }
+}
+
+@Composable
+internal fun NightSky(modifier: Modifier) {
+    Canvas(modifier) {
+        listOf(0.20f to 0.62f, 0.62f to 0.70f, 0.80f to 0.55f, 0.40f to 0.82f, 0.88f to 0.84f).forEach { (x, y) ->
+            drawCircle(Color(0x99FFFFFF), 1.5.dp.toPx(), Offset(x * size.width, y * size.height))
+        }
+    }
+}

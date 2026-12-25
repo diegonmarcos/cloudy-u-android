@@ -2,7 +2,12 @@ package com.diegonmarcos.cloudme.health
 
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,17 +26,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudme.LocalMeTarget
 import com.diegonmarcos.cloudme.LocalProfileDetailRequest
-import com.diegonmarcos.cloudme.ProfileRecordBlock
-import com.diegonmarcos.cloudme.ProfileStore
 import com.diegonmarcos.cloudme.Sections
 import kotlin.math.roundToInt
-import org.json.JSONObject
 
 /**
  * One Health page (`{"kind":"fragment","id":"healthpage","page":"<id>"}` in data/ui/health/<id>.json). The page is ONE vertical
@@ -63,11 +67,11 @@ fun HealthPage(pageId: String, modifier: Modifier = Modifier) {
 private fun healthLabel(ctx: android.content.Context, id: String) = Sections.detail(ctx, "pers", id)?.label ?: id
 
 /**
- * #2403 Pers > Trackers > Health: ONE page holding every former Health subpage as a section, in the declared order
- * (ui.sections[pers].details of [tab]: id, label, group, page file), with an index on top. An index chip, a page's own link to another
- * page and a deep link to an old page id all scroll to that section; the first drag by hand ends the anchoring.
+ * #2403 Pers > Trackers > Health: ONE page holding every former Health subpage (ui.sections[pers].details of [tab]: id, label, group,
+ * page file). #2408 the subpages are the page's own UI: a rings hero, then per group a bento of tiles ([HEALTH_ROWS]) that open in
+ * place, and the record as a health-ID card. A tile, a page's own link to another page and a deep link to an old page id all open that
+ * section and scroll to it; the first drag by hand ends the anchoring.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -75,44 +79,71 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
     val content = remember { runCatching { HealthContent.load(ctx) } }
     var user by remember { mutableStateOf(HealthUserStore.load(ctx)) }
     val request = LocalProfileDetailRequest.current
+    var opened by rememberSaveable(request) { mutableStateOf(request) }
     var anchor by rememberSaveable(request) { mutableStateOf(request) }
+    var metric by remember { mutableStateOf<String?>(null) }
     val tops = remember { mutableStateMapOf<String, Int>() }
+    var viewport by remember { mutableFloatStateOf(0f) }
     val scroll = rememberScrollState()
     val dragged by scroll.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) anchor = null }
-    // the sections above grow as Health Connect answers, so the anchor follows its section's top
+    // the page grows as Health Connect answers, so the anchor follows its tile's top
     val at = anchor?.let { tops[it] }
-    LaunchedEffect(anchor, at) { at?.let { scroll.scrollTo(it) } }
-    Column(modifier.fillMaxSize().testTag("me:health:page").verticalScroll(scroll).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 28.dp)) {
+    LaunchedEffect(anchor, at, scroll.maxValue) { at?.let { scroll.scrollTo(it) } }
+    val read = LocalHealthSummary.current
+    // read again when a tile opens or closes: what was granted or logged inside it shows outside
+    val summary by produceState<HealthSummary?>(null, read, opened) { value = read(ctx) }
+    val metrics = remember { runCatching { Tracked.load(ctx) }.getOrDefault(emptyList()) }
+    Column(
+        modifier.fillMaxSize().background(PageBg).testTag("me:health:page").onGloballyPositioned { viewport = it.positionInRoot().y }
+            .verticalScroll(scroll).padding(bottom = 28.dp),
+    ) {
         val c = content.getOrNull()
         if (c == null) {
             HEmpty("The Health content files are missing from this build: ${content.exceptionOrNull()?.message}")
             return@Column
         }
+        val show: (String) -> Unit = { metric = null; opened = it; anchor = it }
         val env = HealthEnv(
             c, user,
             update = { f -> user = f(user).also { HealthUserStore.save(ctx, it) } },
-            go = { anchor = it },
+            go = show,
             pageLabel = { healthLabel(ctx, it) },
+            openMetric = metric,
         )
-        val groups = sections.groupBy { it.group }
-        groups.forEach { (group, pages) ->
-            HHead(group)
-            FlowRow { pages.forEach { p -> Pill(p.label, p.id == anchor, modifier = Modifier.testTag("me:health:index:${p.id}")) { anchor = p.id } } }
-        }
-        groups.forEach { (group, pages) ->
-            HTitle(group)
-            pages.forEach { d ->
-                key(d.id) {
-                    Column(Modifier.fillMaxWidth().onGloballyPositioned { tops[d.id] = it.positionInParent().y.roundToInt() }.testTag("me:health:section:${d.id}")) {
-                        SectionLabel(d.label)
-                        val block = remember { Sections.detailStack(ctx, "pers", d).optJSONObject(0) }
-                        when {
-                            block?.optString("id") == "healthpage" -> HealthBody(block.optString("page"), env)
-                            // the record: the same schema and store as the web record page, drawn natively so it scrolls with this page
-                            block?.optString("inject")?.isNotBlank() == true -> ProfileRecordBlock(JSONObject().put("schema", block.optString("inject")).put("store", ProfileStore.HEALTH))
-                            else -> HEmpty("Unknown Health section: ${d.id}")
+        fun placed(id: String) = Modifier.onGloballyPositioned { tops[id] = (it.positionInRoot().y - viewport + scroll.value).roundToInt() }
+        HealthHero(summary, metrics)
+        sections.groupBy { it.group }.entries.forEachIndexed { number, (group, pages) ->
+            Chapter(number + 1, group, when (group) { "Trackers" -> "tap a tile, it opens here"; "Plan" -> "all ${pages.size} pages · tap opens in place"; else -> "your health ID" })
+            val byId = pages.associateBy { it.id }
+            val declared = HEALTH_ROWS[group].orEmpty()
+            val listed = declared.flatten().map { it.first }.toSet()
+            val rows = declared.map { row -> row.filter { it.first in byId } }.filter { it.isNotEmpty() } + pages.filter { it.id !in listed }.map { listOf(it.id to 6) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                @Composable
+                fun tile(id: String, span: Int, modifier: Modifier) {
+                    val d = byId.getValue(id)
+                    val block = remember { Sections.detailStack(ctx, "pers", d).optJSONObject(0) }
+                    val open = opened == id
+                    val close = { opened = null; anchor = id }
+                    // the record: the same schema and store as the web record page, drawn natively so it scrolls with this page
+                    val inject = block?.optString("inject").orEmpty()
+                    if (inject.isNotBlank()) HealthIdCard(inject, open, { if (open) close() else show(id) }, modifier.then(placed(id)))
+                    else {
+                        val face = if (group == "Trackers") trackerFace(id, summary, user) else planFace(id, c, user, pages.size)
+                        Tile(
+                            id, d.label, face, span, open, summary, modifier.then(placed(id)), { show(id) }, close,
+                            detail = { if (id == "tracked") TrackedLine(summary, metrics) { metric = "water" } },
+                        ) {
+                            if (block?.optString("id") == "healthpage") HealthBody(block.optString("page"), env) else HEmpty("Unknown Health section: $id")
                         }
+                    }
+                }
+                rows.forEach { row ->
+                    val (big, rest) = row.partition { it.first == opened }
+                    big.forEach { (id, _) -> key(id) { tile(id, 6, Modifier.fillMaxWidth()) } }
+                    if (rest.isNotEmpty()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rest.forEach { (id, span) -> key(id) { tile(id, span, Modifier.weight(span.toFloat()).fillMaxHeight()) } }
                     }
                 }
             }

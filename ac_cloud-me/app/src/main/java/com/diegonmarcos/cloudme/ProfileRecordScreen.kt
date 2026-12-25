@@ -59,6 +59,28 @@ object ProfileStore {
 internal fun loadSchema(ctx: Context, id: String): JSONObject? =
     runCatching { JSONObject(CloudMeApiData.text(ctx, "profiles/$id.schema.json")) }.getOrNull()
 
+/** Picks a JSON file and stores it as [store]'s values when [schema] accepts it; [done] gets the stored values (null when refused) and the line to show. */
+@Composable
+internal fun rememberRecordImport(schema: JSONObject?, store: String, done: (JSONObject?, String) -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || schema == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val data = JSONObject(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() })
+            val bad = ProfileRecord.validate(schema, data)
+            if (bad.isEmpty()) { ProfileStore.save(ctx, store, data); done(data, "Imported.") } else done(null, "Not imported: " + bad.take(3).joinToString("; "))
+        }.getOrElse { done(null, "Not imported: unreadable file") }
+    }
+    return { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }
+}
+
+/** [doc] written as a PDF and handed to the reader; the line to show, empty when it opened. */
+internal fun exportRecord(ctx: Context, doc: ProfileDoc): String {
+    val ok = HealthDossier.export(ctx, "${doc.title} ${LocalDate.now()}",
+        ProfileRecord.exportSections(doc).map { (t, l) -> DossierSection(t, t, l) }, ProfileRecord.pdfName(doc))
+    return if (ok) "" else "No PDF reader answered; install Cloud Drive."
+}
+
 /**
  * `{"kind":"profile_record","schema":"health","store":"profile_health_user"}`: the completeness header with its status
  * counts, one card per section with a status chip on every field, Import (a JSON file from the private store) and
@@ -71,14 +93,7 @@ fun ProfileRecordBlock(o: JSONObject) {
     val store = o.optString("store")
     var values by remember(o) { mutableStateOf(runCatching { ProfileStore.load(ctx, store) }.getOrNull()) }
     var message by remember { mutableStateOf("") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null || schema == null) return@rememberLauncherForActivityResult
-        message = runCatching {
-            val data = JSONObject(ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() })
-            val bad = ProfileRecord.validate(schema, data)
-            if (bad.isEmpty()) { ProfileStore.save(ctx, store, data); values = data; "Imported." } else "Not imported: " + bad.take(3).joinToString("; ")
-        }.getOrElse { "Not imported: unreadable file" }
-    }
+    val pick = rememberRecordImport(schema, store) { data, line -> if (data != null) values = data; message = line }
     if (schema == null) { PNote("Schema missing", "The ${o.optString("schema")} schema asset was not found."); return }
     val doc = ProfileRecord.merge(schema, values, LocalDate.now().toString())
 
@@ -89,12 +104,8 @@ fun ProfileRecordBlock(o: JSONObject) {
             ProfileStatus.ALL.forEach { PChip(it, doc.count(it)) }
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PAction("Import data") { picker.launch(arrayOf("application/json", "text/plain", "*/*")) }
-            PAction("Export PDF") {
-                val ok = HealthDossier.export(ctx, "${doc.title} ${LocalDate.now()}",
-                    ProfileRecord.exportSections(doc).map { (t, l) -> DossierSection(t, t, l) }, ProfileRecord.pdfName(doc))
-                if (!ok) message = "No PDF reader answered; install Cloud Drive."
-            }
+            PAction("Import data") { pick() }
+            PAction("Export PDF") { message = exportRecord(ctx, doc) }
         }
         if (message.isNotBlank()) Text(message, color = colorResource(R.color.me_text_dim), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }

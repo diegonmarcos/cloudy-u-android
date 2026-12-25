@@ -16,6 +16,8 @@ on:
       - 'ac_cloud-me/test/test-trackers-2089.sh'
       - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'
       - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt'
+      - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt'
+      - 'ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt'
       - 'ac_cloud-me/test/test-nav-reorg.sh'
       - 'ac_cloud-me/test/fixtures/trackers-before-2089.json'
       - 'aa_cloud-superapp/build.json'

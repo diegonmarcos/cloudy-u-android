@@ -9,6 +9,8 @@
 #   K5 money    the Money mock asset parses (date, merchant, category, amount, daily_total), says "Mock data", its daily totals add up; both pages open with the
 #               Mock data note and carry by category / by day / month total (Analytics) and the rows grouped per month (Statements); generator --check is clean
 #   K6 media    Trackers > Media targets extapp:cloud-gallery, a package of ui.external_apps
+#   K8 bento    #2408 Health is the page's own UI: a hero bound to Health Connect (no sample data), every section a tile (HEALTH_ROWS, the mock's rows) that opens in place,
+#               the record as a health-ID card, no strip of subpages anywhere on the page (drawn and parity-checked in CI by HealthBento2408Test)
 #   K7 publish  ui.published_datasets declares nav, health, money, media (page + asset exist), and the app serves them: gradle writes the declaration and bundles the
 #               asset folder, the provider is in the manifest and registers every dataset id on the group
 # Every check is proven red by a planted defect in a copy of the tree (the tail of this file). Static, no device, no Gradle.
@@ -62,8 +64,21 @@ for page_id, kind in (("trk-health", "health_full"), ("trk-money", "header_tabs"
 sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"), encoding="utf-8").read()
 hp = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"), encoding="utf-8").read()
 if '"health_full" -> com.diegonmarcos.cloudme.health.HealthFullPage(page.id, modifier)' not in sc: bad("children", "SectionScreen does not draw the one Health page")
-for need in ('Sections.details(ctx, "pers").filter { it.tab == tab }', 'testTag("me:health:index:${p.id}")', 'testTag("me:health:section:${d.id}")', 'HealthBody(block.optString("page"), env)', 'ProfileRecordBlock(', 'go = { anchor = it }'):
+for need in ('Sections.details(ctx, "pers").filter { it.tab == tab }', 'sections.groupBy { it.group }', 'HealthBody(block.optString("page"), env)', 'HealthIdCard(inject', 'go = show'):
     if need not in hp: bad("children", f"the one Health page lost {need}")
+# K8
+kd = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/health")
+bento = open(os.path.join(kd, "HealthBento.kt"), encoding="utf-8").read()
+plans = open(os.path.join(kd, "HealthPlanPages.kt"), encoding="utf-8").read()
+rows = bento[bento.find("internal val HEALTH_ROWS"):bento.find("private val TILE_LOOK")]
+placed = re.findall(r'"([\w-]+)" to \d', rows)
+if sorted(placed) != sorted(d["id"] for d in hd if d["group"] != "Record"): bad("bento", f"HEALTH_ROWS places {placed}, not every Trackers and Plan section once")
+for need in ("HealthHero(summary, metrics)", "read(ctx) }", "Tile(", "HealthBody(block.optString(\"page\"), env) else"):
+    if need not in hp: bad("bento", f"the page lost {need}")
+for need in ('testTag("me:health:section:$id")', 'testTag("me:health:open:$id")', "clickable(onClick = onOpen)", "trackedDays(it, listOf(m), zone)", "ProfileRecordBlock(", "{ ::readHealthSummary }"):
+    if need not in bento: bad("bento", f"HealthBento lost {need}")
+if "HealthMock" in bento or "HealthMock" in hp: bad("bento", "the hero or a tile draws sample data")
+if re.search(r'\bPill\(|FlowRow|NavBarTop|me:health:index', hp + bento) or "FlowRow" in plans: bad("bento", "a strip of subpage chips is back on the Health page")
 body = sc[sc.find("private fun HeaderTabsPage("):]
 if '"header_tabs" -> HeaderTabsPage(' not in sc: bad("tabs", "SectionScreen does not draw the header tabs")
 for need in ("NavBarTopSecondRow(", "StackScreen(remember { Sections.detailStack(ctx, sectionId, d) }", "hidden = false"):
@@ -186,7 +201,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -210,8 +225,16 @@ mutant children "Nav is called Timeline" "$J \"$BJ;T[0]['label']='Timeline';$W_\
 mutant children "Health gets a strip again" "$J \"$BJ;T[1]['pages']=[{'id':'x','label':'X','icon':'home'}];$W_\""
 mutant children "the Health page is not the one page" "echo '[]' > data/ui/pers/trk-health.json"
 mutant children "SectionScreen stops drawing the Health page" "sed -i 's/HealthFullPage(page.id/HealthPage(page.id/' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
-mutant children "the Health index is dropped" "sed -i 's/me:health:index:/me:health:idx:/' app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"
 mutant children "a section no longer draws its page" "sed -i 's/HealthBody(block.optString(\"page\"), env)/Unit/' app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"
+# K8 bento (#2408)
+H=app/src/main/java/com/diegonmarcos/cloudme/health
+mutant bento "a subpage chip strip is back" "sed -i 's/HealthHero(summary, metrics)/HealthHero(summary, metrics); Pill(\"x\") {}/' $H/HealthPage.kt"
+mutant bento "the hero is gone" "sed -i 's/HealthHero(summary, metrics)/Unit/' $H/HealthPage.kt"
+mutant bento "the hero reads sample data" "sed -i 's/trackedDays(it, listOf(m), zone)/HealthMock.day(m)/' $H/HealthBento.kt"
+mutant bento "a Plan tile is dropped from the grid" "sed -i 's/, \"shop\" to 2//' $H/HealthBento.kt"
+mutant bento "a tile no longer opens" "sed -i 's/clickable(onClick = onOpen)/clickable {}/' $H/HealthBento.kt"
+mutant bento "an open tile shows no page" "sed -i 's/HealthBody(block.optString(\"page\"), env) else/Unit else/' $H/HealthPage.kt"
+mutant bento "the open record is gone" "sed -i 's/ProfileRecordBlock(JSONObject/Unit(JSONObject/' $H/HealthBento.kt"
 mutant tabs "Money gains a third tab" "$J \"$BJ;D.append({'id':'x','label':'X','icon':'home','tab':'trk-money','file':'trackers-top/trk-money/trk-money-analytics'});$W_\""
 mutant tabs "the Money page declares no header tabs" "echo '[]' > data/ui/pers/trk-money.json"
 mutant tabs "the Money tabs move under the content" "python3 -c \"f='app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt';s=open(f).read();i=s.index('private fun HeaderTabsPage(');a=s.index('        NavBarTopSecondRow(',i);b=s.index('        val d = tabs',a);r=s[a:b];s=s[:a]+s[b:];j=s.index('@Suppress(\\\"DiscouragedApi',i);s=s[:j]+r+s[j:];open(f,'w').write(s)\""

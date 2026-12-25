@@ -11,7 +11,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.superapp.navbartop2.SecondRowTags
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -71,30 +70,24 @@ class TrackersPages2403Test {
         assertTrue(row.all { it.pages.isEmpty() })
     }
 
-    @Test fun `Health is one page with every former subpage as a section, in order, and an index on top`() {
+    // #2408 the sections are tiles of the page itself (opening and parity: HealthBento2408Test); no index of chips
+    @Test fun `Health is one page with every former subpage as a section, grouped in order, and no strip of them`() {
         assertEquals(20, sections.size)
         assertEquals(listOf("Trackers", "Plan", "Record"), sections.map { it.group }.distinct())
         show("trk-health")
         for (d in sections) {
-            compose.onNodeWithTag("me:health:section:${d.id}").assertExists()
-            compose.onNodeWithTag("me:health:index:${d.id}").assertExists()
+            compose.onNodeWithTag("me:health:section:${d.id}", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("me:health:index:${d.id}").assertDoesNotExist()
         }
-        val tops = sections.map { top("me:health:section:${it.id}") }
-        assertEquals("the sections are not drawn in the declared order", tops.sorted(), tops)
-        assertTrue("the index is not above the first section", top("me:health:index:health-profile") < tops.first())
+        val groups = sections.groupBy { it.group }.values.map { g -> g.map { top("me:health:section:${it.id}") } }
+        groups.zipWithNext { above, below -> assertTrue("the chapters are not drawn in the declared order", above.max() < below.min()) }
         compose.onNodeWithTag(SecondRowTags.tab("tracked")).assertDoesNotExist()
     }
 
-    @Test fun `an index chip scrolls to its section`() {
-        show("trk-health")
-        compose.onNodeWithTag("me:health:index:sleep").performScrollTo().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("me:health:section:sleep").assertIsDisplayed()
-    }
-
-    @Test fun `a deep link to an old subpage id opens the Health page at its section`() {
+    @Test fun `a deep link to an old subpage id opens the Health page with that tile open`() {
         show("workout")
-        compose.onNodeWithTag("me:health:section:workout").assertIsDisplayed()
+        compose.onNodeWithTag("me:health:section:workout", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("me:health:open:workout", useUnmergedTree = true).assertExists()
     }
 
     @Test fun `Money holds Analytics and Statements as tabs above its content`() {

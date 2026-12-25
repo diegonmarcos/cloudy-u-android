@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme.health
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.health.connect.client.HealthConnectClient
 import com.diegonmarcos.cloudme.CloudMeApiData
 import com.diegonmarcos.cloudme.HealthReading
 import com.diegonmarcos.cloudme.TrackersLive
@@ -44,6 +46,19 @@ private val todayFmt = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.US)
 /** A Tracked card's data: today's value and the last 7 days, for the sparkline. */
 data class MetricDay(val today: Double?, val week: List<Bucket>)
 
+/** Today and the last 7 days of each metric of [metrics], from Health Connect. */
+internal suspend fun trackedDays(c: HealthConnectClient, metrics: List<TrackedMetric>, zone: ZoneId): Map<String, MetricDay> = metrics.associate { m ->
+    m.id to MetricDay(runCatching { TrackedHc.today(c, m.id, zone) }.getOrNull(), runCatching { TrackedHc.series(c, m.id, TrackedRange.WEEK, zone, m.avg) }.getOrDefault(emptyList()))
+}
+
+/** #2094 what was read in the foreground is what the fleet door publishes later, while Cloud Me is closed (no background read). */
+internal fun cacheTracked(ctx: Context, d: Map<String, MetricDay>) {
+    runCatching {
+        TrackersLive.cacheHealth(ctx, JSONObject(CloudMeApiData.text(ctx, Tracked.ASSET)),
+            d.mapValues { (_, v) -> HealthReading(v.today, v.week.map { it.start.toLocalDate().toString() to it.value }) })
+    }
+}
+
 /** The Browse tiles: each tracker page with its colour and what it holds. */
 private val BROWSE = listOf(
     Triple("activities", "steps", "Steps, active minutes, distance, calories, sessions"),
@@ -62,7 +77,7 @@ private val BROWSE = listOf(
 fun TrackedPage(e: HealthEnv) {
     val ctx = LocalContext.current
     val metrics = remember { runCatching { Tracked.load(ctx) }.getOrDefault(emptyList()) }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var open by rememberSaveable(e.openMetric) { mutableStateOf(e.openMetric) }
     var tick by remember { mutableIntStateOf(0) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -72,17 +87,7 @@ fun TrackedPage(e: HealthEnv) {
     if (metrics.isEmpty()) { HEmpty("health_tracked.json is missing from this build."); return }
     HealthData(
         TrackedHc.readPerms(metrics.map { it.id }), HealthSources.forPage("tracked"), tick,
-        load = { c ->
-            metrics.associate { m ->
-                m.id to MetricDay(runCatching { TrackedHc.today(c, m.id, zone) }.getOrNull(), runCatching { TrackedHc.series(c, m.id, TrackedRange.WEEK, zone, m.avg) }.getOrDefault(emptyList()))
-            }.also { d ->
-                // #2094 what was read in the foreground is what the fleet door publishes later, while Cloud Me is closed (no background read)
-                runCatching {
-                    TrackersLive.cacheHealth(ctx, JSONObject(CloudMeApiData.text(ctx, Tracked.ASSET)),
-                        d.mapValues { (_, v) -> HealthReading(v.today, v.week.map { it.start.toLocalDate().toString() to it.value }) })
-                }
-            }
-        },
+        load = { c -> trackedDays(c, metrics, zone).also { cacheTracked(ctx, it) } },
         empty = { d -> d.values.all { it.today == null && it.week.all { b -> b.value == null } } },
         mock = {
             metrics.associate { m ->
