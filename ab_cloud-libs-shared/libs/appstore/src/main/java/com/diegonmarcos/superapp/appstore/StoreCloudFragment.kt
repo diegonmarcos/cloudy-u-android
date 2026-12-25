@@ -425,6 +425,16 @@ class StoreCloudFragment : KitComposeFragment() {
                 TabBar()
                 pane(STORE_AUTHORITY, Modifier.weight(1f).fillMaxWidth())
             }
+        } else if (cloudPage == StoreCloudNav.QUEUE) {
+            // #2337 the two queues scroll their own list under a fixed summary, tabs and controls
+            Column(Modifier.fillMaxSize().padding(sdp(StoreDensity.S12))) {
+                if (!StorePages.hostDrawsStrip) StoreCloudNav.Fallback(cloudPage) { StorePages.select(StoreCloudNav.SECTION, it) }
+                StoreQueuePage(onDetails = { pkg ->
+                    fleet.firstOrNull { it.pkg == pkg }?.let { app ->
+                        StorePages.select(StoreCloudNav.SECTION, StoreCloudNav.RELEASES); cloudPage = StoreCloudNav.RELEASES; openDetail(app)
+                    } ?: openApp(ctx, pkg)
+                }, modifier = Modifier.weight(1f))
+            }
         } else
         Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(sdp(StoreDensity.S12))
             .onGloballyPositioned { columnTop = it.positionInRoot().y }) {
@@ -588,7 +598,8 @@ class StoreCloudFragment : KitComposeFragment() {
         // page (StoreFeedPanels.Page, the Store's declared feeds). The Feed bottom-nav destination is gone.
         StoreFeedPanels.Buttons { feedOpen = it }
         // #1524 THE one Activity panel: every download and install, collapsed to one Overall line (Update all when idle).
-        StoreActivityPanel(updates = states.values.count { it is Fleet.State.UpdateAvailable }, onUpdateAll = { updateAll(ctx, "the whole fleet", fleet) })
+        StoreActivityPanel(updates = states.values.count { it is Fleet.State.UpdateAvailable }, onUpdateAll = { updateAll(ctx, "the whole fleet", fleet) },
+            onOpenQueue = { failed -> StoreQueueNav.openFailed = failed; StorePages.select(StoreCloudNav.SECTION, StoreCloudNav.QUEUE); cloudPage = StoreCloudNav.QUEUE })
         // The status area: declared vs installed and the updates' cached / to-download split, for the
         // whole fleet registry, from the checks already made. Re-read on every progress event.
         val snap = states.toMap()
@@ -1167,6 +1178,8 @@ class StoreCloudFragment : KitComposeFragment() {
                     }
                 } catch (e: InterruptedException) { }
             }
+            // #2337 a row tap asks again for what was stopped or paused in the queues
+            if (verb != StoreStages.CLEAR) StoreQueueControl.ask(ctx, listOf(app.pkg))
             val done = when (verb) {
                 StoreStages.DOWNLOAD -> StoreStages.download(ctx, app)
                 StoreStages.INSTALL -> StoreStages.install(ctx, app, states[app.id])

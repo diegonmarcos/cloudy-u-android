@@ -19,10 +19,14 @@ import com.diegonmarcos.superapp.ai.AiPublicFetch
 import com.diegonmarcos.superapp.ai.AiTokenSource
 import com.diegonmarcos.superapp.ai.AiUrlHttp
 import com.diegonmarcos.superapp.aiengine.AiEngine
+import com.diegonmarcos.superapp.aiengine.AiRoute
 import com.diegonmarcos.superapp.aiengine.IAiEngine
 import com.diegonmarcos.superapp.aiengine.IAiEngineCallback
+import com.diegonmarcos.superapp.fleetdata.MlRow
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
+import com.diegonmarcos.cloudsuperintel.Specialists
 import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
+import com.diegonmarcos.cloudsuperintel.specialists.MlLibs
 import com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -59,11 +63,23 @@ class EngineService : Service() {
 
     private fun requestId(): String = "si-" + java.lang.Long.toHexString(System.nanoTime())
 
-    /** One local call metered at 0 USD under provider `local` and the specialist's task. */
+    /** #2336 the gateway road of route(): mesh, then the public address with the fleet bearer. No local step: that is dispatch()'s. */
+    private fun gatewayRoute() = AiRoute(BuildConfig.ML_ROUTING_URL, BuildConfig.ML_ROUTING_PUBLIC_URL,
+        { DeviceSpecialists.bearer(app) }, "si-engine")
+
+    /** #2336 every row of the catalogue (both tiers) with its state here: list() and status(). No gateway call. */
+    private fun mlRows(): List<Specialists.Row> {
+        val catalog = Specialists.catalog(app)
+        val experts = Specialists.cachedExperts(app)
+        val device = specialists.rows().associate { it.id to it.state }
+        return listOf(Specialists.LITE, Specialists.TINY).flatMap { Specialists.page(it, catalog, experts, device, Specialists.installed(app)) }
+    }
+
+    /** One local call metered at 0 USD under provider `local` and the specialist's task (a gateway answer is not local). */
     private fun meterLocal(answer: String): String {
         runCatching {
             val o = org.json.JSONObject(answer)
-            if (o.has("result")) ledger.record(EngineProviders.LOCAL, o.optString("task"), 0, 0, 0.0)
+            if (o.has("result") && o.optString("route_taken") == SpecialistsCore.ROUTE_TAKEN) ledger.record(EngineProviders.LOCAL, o.optString("task"), 0, 0, 0.0)
         }
         return answer
     }
@@ -153,13 +169,16 @@ class EngineService : Service() {
         override fun specialists(): Array<String> = specialistInfos().map { it.encode() }.toTypedArray()
 
         override fun route(requestJson: String?): String =
-            runCatching { meterLocal(SpecialistsCore.route(requestJson, specialists.localExperts(), requestId(), embedder = { specialists.embedder() })) }
+            runCatching { meterLocal(SpecialistsCore.dispatch(requestJson, gatewayRoute()) { SpecialistsCore.route(it, specialists.localExperts(), requestId(), embedder = { specialists.embedder() }) }) }
                 .getOrElse { SpecialistsCore.error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
 
         override fun routeFd(requestJson: String?, input: android.os.ParcelFileDescriptor?): String {
             if (input == null) return SpecialistsCore.error("bad_request", "no descriptor")
             return runCatching {
-                meterLocal(SpecialistsCore.routeFd(requestJson, android.os.ParcelFileDescriptor.AutoCloseInputStream(input), specialists.localExperts(), requestId()))
+                val id = requestId()
+                meterLocal(SpecialistsCore.routeFd(requestJson, android.os.ParcelFileDescriptor.AutoCloseInputStream(input), specialists.localExperts(), id) { req ->
+                    SpecialistsCore.dispatch(req, gatewayRoute()) { SpecialistsCore.route(it, specialists.localExperts(), id) }
+                })
             }.getOrElse { SpecialistsCore.error("internal", "the specialist failed: ${it.javaClass.simpleName}") }
         }
 
@@ -171,7 +190,9 @@ class EngineService : Service() {
             if (running.putIfAbsent("install:$id", flag) != null) return "$id is already being installed"
             pool.execute {
                 try {
-                    val why = specialists.install(id) { line -> runCatching { progress.onChunk(line) } }
+                    val lib = Specialists.catalog(app)?.rows?.firstOrNull { it.id == id && it.kind == MlRow.LOCAL }
+                    val why = if (lib != null) MlLibs.install(app, id) { line -> runCatching { progress.onChunk(line) } }
+                        else specialists.install(id) { line -> runCatching { progress.onChunk(line) } }
                     if (why.isEmpty()) runCatching { progress.onDone("") } else runCatching { progress.onError(why) }
                 } catch (t: Throwable) {
                     runCatching { progress.onError(t.message ?: t.javaClass.simpleName) }
@@ -182,8 +203,17 @@ class EngineService : Service() {
             return ""
         }
 
-        override fun uninstall(specialistId: String?): String =
-            runCatching { specialists.uninstall(specialistId.orEmpty()) }.getOrElse { it.message ?: it.javaClass.simpleName }
+        override fun uninstall(specialistId: String?): String = runCatching {
+            val id = specialistId.orEmpty()
+            if (id.startsWith("lib-ml-")) "Android asks for confirmation to remove an app: remove $id in Cloud SI > Models"
+            else specialists.uninstall(id)
+        }.getOrElse { it.message ?: it.javaClass.simpleName }
+
+        // ---- v3 (#2336): the catalogue over IPC ----
+
+        override fun list(): Array<String> = runCatching { mlRows().map { Specialists.encode(it) } }.getOrDefault(emptyList()).toTypedArray()
+
+        override fun status(id: String?): String = runCatching { mlRows().firstOrNull { it.id == id }?.let { Specialists.encode(it) } }.getOrNull().orEmpty()
     }
 
     override fun onBind(intent: Intent?): IBinder = binder

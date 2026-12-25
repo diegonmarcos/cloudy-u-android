@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel.specialists
 
+import com.diegonmarcos.superapp.aiengine.AiRoute
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -143,7 +144,10 @@ object SpecialistsCore {
      * transaction limit). The bytes must be UTF-8; they become payload.text. No device specialist takes an image or
      * audio yet, so those tasks answer unknown_task exactly as route() does.
      */
-    fun routeFd(requestJson: String?, input: InputStream, experts: LocalExperts?, requestId: String): String {
+    fun routeFd(
+        requestJson: String?, input: InputStream, experts: LocalExperts?, requestId: String,
+        send: (String) -> String = { route(it, experts, requestId) },
+    ): String {
         val req = runCatching { JSONObject(requestJson ?: "") }.getOrNull() ?: return error("bad_request", "the request is not a JSON object")
         val bytes = input.use { i ->
             val out = java.io.ByteArrayOutputStream()
@@ -162,7 +166,28 @@ object SpecialistsCore {
         }.getOrElse { return error("bad_request", "the descriptor's bytes are not UTF-8 text") }
         val payload = (req.opt("payload") as? JSONObject) ?: JSONObject()
         req.put("payload", payload.put("text", text))
-        return route(req.toString(), experts, requestId)
+        return send(req.toString())
+    }
+
+    /** options.policy of an envelope that must not leave the phone (libs:ai-engine AiRoute sets it on its Cloud SI step). */
+    const val POLICY_LOCAL = "local"
+
+    /**
+     * #2336 the binder's route(): the C3 ML Routing gateway first (mesh, then public: [gateway]), this phone's specialists
+     * ([local]) when no gateway road answers or options.policy is `local`. A gateway refusal about the request itself
+     * (blocked_pii, a bad request) is the answer: the phone is not asked to do what the gateway refused.
+     */
+    fun dispatch(requestJson: String?, gateway: AiRoute?, local: (String?) -> String): String {
+        val req = runCatching { JSONObject(requestJson ?: "") }.getOrNull() ?: return local(requestJson)
+        val task = req.opt("task") as? String ?: return local(requestJson)
+        val options = req.optJSONObject("options") ?: JSONObject()
+        if (gateway == null || options.optString("policy") == POLICY_LOCAL) return local(requestJson)
+        val sent = JSONObject(options.toString()).apply { remove("policy") }
+        return when (val a = gateway.route(task, req.optJSONObject("payload") ?: JSONObject(), sent)) {
+            is AiRoute.Answer.Ok -> a.body
+            is AiRoute.Answer.Refused -> if (a.type == AiRoute.NO_ROUTE) local(requestJson)
+                else error(a.type, a.message) { a.expert?.let { put("expert", it) } }
+        }
     }
 
     /** What the installer reads from the network: the response code, its length header, the body from byte [from]. */

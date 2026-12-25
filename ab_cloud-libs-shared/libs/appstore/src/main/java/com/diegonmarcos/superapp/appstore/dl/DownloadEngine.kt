@@ -44,6 +44,8 @@ class DownloadEngine(
     private val onFailed: (DlJob) -> Unit = { _ -> },
     private val onBusy: () -> Unit = {},
     private val onIdle: () -> Unit = {},
+    /** #2337 The queue is paused (all of it, or this app): nothing starts, and a new or restored job waits PAUSED. */
+    private val held: (pkg: String) -> Boolean = { false },
 ) {
     companion object {
         /** The declared defaults (build.json::downloads overrides them through the host). */
@@ -85,7 +87,7 @@ class DownloadEngine(
             val part = cache.partFile(j.namePrefix)
             val have = if (part.isFile) part.length() else 0L
             var st = if (j.state == DlState.RUNNING || j.state == DlState.VERIFYING) DlState.QUEUED else j.state
-            if (st == DlState.QUEUED && !mayResume(j)) st = DlState.PAUSED
+            if (st == DlState.QUEUED && (!mayResume(j) || held(j.pkg))) st = DlState.PAUSED
             jobs[j.id] = j.copy(state = st, bytes = if (st.active) have else j.bytes, nextTryAt = 0L, bytesPerSec = 0L)
         }
         publish(true)
@@ -102,7 +104,7 @@ class DownloadEngine(
         if (ex != null && ex.state.active) {
             var j = ex
             if (spec.priority > j.priority) j = j.copy(priority = spec.priority)
-            if (spec.userStarted && j.state == DlState.PAUSED) j = j.copy(state = DlState.QUEUED, nextTryAt = 0L)
+            if (spec.userStarted && j.state == DlState.PAUSED && !held(spec.pkg)) j = j.copy(state = DlState.QUEUED, nextTryAt = 0L)
             jobs[spec.id] = j
             publish(true); pump()
             return@withLock j
@@ -114,6 +116,7 @@ class DownloadEngine(
             priority = spec.priority, userStarted = spec.userStarted, addedAt = now(),
             bytes = if (part.isFile) part.length() else 0L,
             etag = if (keep) ex!!.etag else "", lastModified = if (keep) ex!!.lastModified else "",
+            state = if (held(spec.pkg)) DlState.PAUSED else DlState.QUEUED,
         )
         jobs.remove(spec.id)
         jobs[spec.id] = j
@@ -165,6 +168,28 @@ class DownloadEngine(
         publish(true); pump()
     }
 
+    /** #2337 Pause all: every working job keeps its `.part` and resumes from its byte offset. */
+    fun pauseAll(by: UserAction) { for (j in lk.withLock { jobs.values.filter { it.state.active } }) pause(j.id, by) }
+
+    /** #2337 Restart: the retry budget and the mirror ladder start over; the `.part` is kept. A paused queue keeps it paused. */
+    fun restart(id: String) = lk.withLock {
+        val j = jobs[id] ?: return@withLock
+        controls[id]?.stop = STOP_PAUSE
+        jobs[id] = j.copy(state = if (held(j.pkg)) DlState.PAUSED else DlState.QUEUED, failures = 0, mirror = 0, nextTryAt = 0L,
+            error = "", trail = "", bytesPerSec = 0L)
+        publish(true); pump()
+    }
+
+    /** #2337 Move to top: above every other job. */
+    fun moveToTop(id: String) = setPriority(id, lk.withLock { (jobs.values.maxOfOrNull { it.priority } ?: 0) + 1 })
+
+    /** #2337 A queue's Clear: forget these apps' finished, failed and cancelled records; never a live job or a file. */
+    fun forget(keys: Collection<String>) = lk.withLock {
+        val gone = jobs.values.filter { !it.state.active && it.pkg.ifEmpty { it.id } in keys }.map { it.id }
+        gone.forEach { jobs.remove(it) }
+        if (gone.isNotEmpty()) publish(true)
+    }
+
     /** The Store's own Cancel button (one verb for everything in flight). */
     fun cancelAll(by: UserAction) { for (j in lk.withLock { jobs.values.filter { it.state.active } }) cancel(j.id, by) }
 
@@ -190,7 +215,7 @@ class DownloadEngine(
     private fun pump() {
         val t = now()
         while (running.size < maxConcurrent) {
-            val next = jobs.values.filter { it.state == DlState.QUEUED && it.nextTryAt <= t && !running.contains(it.id) }
+            val next = jobs.values.filter { it.state == DlState.QUEUED && it.nextTryAt <= t && !running.contains(it.id) && !held(it.pkg) }
                 .sortedWith(compareByDescending<DlJob> { it.priority }.thenBy { it.addedAt }).firstOrNull() ?: break
             val ctl = Control()
             controls[next.id] = ctl

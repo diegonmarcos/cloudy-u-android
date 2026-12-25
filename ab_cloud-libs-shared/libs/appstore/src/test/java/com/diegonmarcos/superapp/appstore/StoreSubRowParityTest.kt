@@ -62,16 +62,16 @@ class StoreSubRowParityTest {
 
     /** #2141 the sub-pages are DECLARED in Cloud Store's build.json for the shared top navigation; the page draws no row of its own. */
     @Test fun theCloudSubPagesAreDeclaredNotDrawn() {
-        assertEquals(listOf("Releases", "Workflow", "Drive"), StoreCloudNav.PAGES.map { it.second })
-        assertEquals(listOf("releases", "workflow", "drive"), StoreCloudNav.PAGES.map { it.first })
+        assertEquals(listOf("Releases", "Queue", "Workflow", "Drive"), StoreCloudNav.PAGES.map { it.second })
+        assertEquals(listOf("releases", "queue", "workflow", "drive"), StoreCloudNav.PAGES.map { it.first })
         assertEquals(listOf("apps", "running", "builds", "commit", "repos"), StoreCloudNav.WORKFLOW_PAGES.map { it.first })
         assertEquals(listOf("overview", "processes"), StoreCloudNav.DRIVE_PAGES.map { it.first })
         val ui = org.json.JSONObject(File("../../../ac_cloud-store/build.json").readText()).getJSONObject("ui")
         val cloud = (0 until ui.getJSONArray("sections").length()).map { ui.getJSONArray("sections").getJSONObject(it) }.first { it.getString("id") == "cloud" }
         val pages = cloud.getJSONArray("pages")
-        assertEquals(listOf("releases", "workflow", "drive"), (0 until pages.length()).map { pages.getJSONObject(it).getString("id") })
+        assertEquals(listOf("releases", "queue", "workflow", "drive"), (0 until pages.length()).map { pages.getJSONObject(it).getString("id") })
         fun kids(i: Int) = pages.getJSONObject(i).optJSONArray("pages")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }.orEmpty()
-        assertEquals(listOf("apps", "running", "builds", "commit", "repos"), kids(1)); assertEquals(listOf("overview", "processes"), kids(2))
+        assertEquals(listOf("apps", "running", "builds", "commit", "repos"), kids(2)); assertEquals(listOf("overview", "processes"), kids(3))
         val f = src("StoreCloudFragment.kt")
         assertTrue("the page follows the host's navigation through StorePages", f.contains("StorePages.observe(StoreCloudNav.SECTION"))
         assertTrue(f.contains("StoreSubRow.Page(cloudPage") && f.contains("DrivePage.Content(drive"))
@@ -82,7 +82,7 @@ class StoreSubRowParityTest {
     /** Old deep links keep working: a container or an alias opens its leaf, anything unknown opens Releases. */
     @Test fun aliasesResolveToTheirLeaf() {
         assertEquals("apps", StoreCloudNav.resolve("workflow")); assertEquals("overview", StoreCloudNav.resolve("drive"))
-        for (id in listOf("releases", "apps", "running", "builds", "commit", "repos", "overview", "processes")) assertEquals(id, StoreCloudNav.resolve(id))
+        for (id in listOf("releases", "queue", "apps", "running", "builds", "commit", "repos", "overview", "processes")) assertEquals(id, StoreCloudNav.resolve(id))
         // the #2131 ids still open their successor: Commits is Commit, Actions is Running
         assertEquals("commit", StoreCloudNav.resolve("commits")); assertEquals("running", StoreCloudNav.resolve("actions"))
         assertEquals("releases", StoreCloudNav.resolve(null)); assertEquals("releases", StoreCloudNav.resolve("nonsense"))

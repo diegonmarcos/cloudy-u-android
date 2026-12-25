@@ -15,6 +15,7 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$WORK/t"
 LAUNCH=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt
 VIEW=ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+SCAFFOLD=ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt
 SA_BJ=aa_cloud-superapp/build.json
 SA_ROUTER=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt
 SA_FRAG=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/accountpage/AccountPageFragment.kt
@@ -26,7 +27,7 @@ if [ "$rc" -eq 0 ]; then ok "the real tree passes"; else fail "the real tree is 
 fresh() {
     rm -rf "$T"; mkdir -p "$T/1_cicd/src/data" "$T/$(dirname "$LAUNCH")" "$T/$(dirname "$VIEW")" "$T/$(dirname "$APPK")"
     cp "$ROOT/1_cicd/src/data/app-profile.json" "$T/1_cicd/src/data/app-profile.json"
-    cp "$ROOT/$LAUNCH" "$T/$LAUNCH"; cp "$ROOT/$VIEW" "$T/$VIEW"
+    cp "$ROOT/$LAUNCH" "$T/$LAUNCH"; cp "$ROOT/$VIEW" "$T/$VIEW"; cp "$ROOT/$SCAFFOLD" "$T/$SCAFFOLD"
     for f in "$SA_BJ" "$SA_ROUTER" "$SA_FRAG"; do mkdir -p "$T/$(dirname "$f")"; cp "$ROOT/$f" "$T/$f"; done
     printf 'fun x() { Scaffold(onAccount = rememberAccountLauncher(), onConfigs = {}) }\n' > "$T/$APPK"
     printf '{"modules": {"libs:bottomnav": {"dir": "../b"}, "libs:fleet-endpoints": {"dir": "../f"}, "libs:fleet-endpoints-android": {"dir": "../g"}}}\n' > "$T/ac_cloud-fix/build.json"
@@ -40,6 +41,8 @@ fresh; o="$(python3 -I "$GUARD" "$T" 2>&1)"; [ $? -eq 0 ] && ok "the synthetic f
 fresh; sed -i 's/AppProfileDialog(/Nothing(/' "$T/$LAUNCH"; expect_red "launcher without the shared dialog" AP0
 # #2216 an app whose UI moved to app/src/commonMain (the APK compiles it too) is still read
 fresh; mkdir -p "$T/ac_cloud-fix/app/src/commonMain/kotlin/x"; printf 'fun y() { Scaffold(onAccount = {}, onConfigs = {}) }\n' > "$T/ac_cloud-fix/app/src/commonMain/kotlin/x/Shell.kt"; expect_red "an empty handler in app/src/commonMain" AP1
+fresh; sed -i 's/ProfilePageLayer(profile)/Unit/' "$T/$SCAFFOLD"; expect_red "the scaffold no longer draws the Profile page" AP0
+fresh; sed -i 's/route.open()/Unit/' "$T/$LAUNCH"; expect_red "the launcher no longer opens the route" AP0
 fresh; sed -i 's/"fingerprint" to/"fp" to/' "$T/$VIEW"; expect_red "view lost the fingerprint field" AP0
 fresh; sed -i 's/"issuer" to/"iss" to/' "$T/$VIEW"; expect_red "view lost the issuer field" AP0
 fresh; printf 'val v = AccountClient.credential(ctx, id).value\n' >> "$T/$VIEW"; expect_red "view reads a credential value" AP0

@@ -103,6 +103,7 @@ object BatchInstall {
         // ── PHASE 1: download every one of them, install nothing ────────────
         // Up to 3 at once (JobRunner's gate); each row is its own keyed job, so no row reads another's progress.
         StoreJobs.install()
+        StoreQueueControl.ask(ctx, targets.map { it.pkg })
         val stagedAt = arrayOfNulls<VerifiedApk>(targets.size)
         val pool = java.util.concurrent.Executors.newFixedThreadPool(targets.size.coerceIn(1, 3))
         try {
@@ -111,6 +112,11 @@ object BatchInstall {
                 pool.submit {
                     if (UpdateProgress.cancelRequested) {
                         synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, "cancelled before it was downloaded") }
+                        return@submit
+                    }
+                    if (StoreQueueControl.downloadHeld(ctx, t.pkg)) {
+                        StoreJobs.board.paused(t.pkg)
+                        synchronized(outcomes) { outcomes[t.pkg] = Outcome(t, false, false, StoreStages.HELD_IN_QUEUE) }
                         return@submit
                     }
                     onPhase(Phase.DOWNLOAD, t, i + 1, targets.size)
@@ -139,6 +145,11 @@ object BatchInstall {
             if (UpdateProgress.cancelRequested) {
                 outcomes[t.pkg] = Outcome(t, true, false,
                     "downloaded and kept in the cache — cancelled before it was installed")
+                return@forEachIndexed
+            }
+            if (StoreQueueControl.installHeld(ctx, t.pkg)) {
+                StoreJobs.board.paused(t.pkg, "install")
+                outcomes[t.pkg] = Outcome(t, true, false, "downloaded and kept in the cache — ${StoreStages.HELD_IN_QUEUE}")
                 return@forEachIndexed
             }
             onPhase(Phase.INSTALL, t, i + 1, staged.size)

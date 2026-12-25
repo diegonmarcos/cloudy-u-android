@@ -311,6 +311,11 @@
             "icon": "download_done"
           },
           {
+            "id": "queue",
+            "label": "Queue",
+            "icon": "checklist"
+          },
+          {
             "id": "workflow",
             "label": "Workflow",
             "icon": "account_tree",

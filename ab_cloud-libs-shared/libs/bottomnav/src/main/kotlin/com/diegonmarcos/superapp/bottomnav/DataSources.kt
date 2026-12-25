@@ -1,19 +1,31 @@
 package com.diegonmarcos.superapp.bottomnav
 
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +71,9 @@ public object DataSources {
 
     /** What Cloud Store says about its copy: [version] of the manifest it holds, when the network last confirmed it, and why it failed. */
     public data class Status(val version: String, val syncedAt: Long, val error: String) {
+        /** A copy of the manifest is held and the network confirmed it. */
+        public val synced: Boolean get() = version.isNotBlank() && syncedAt > 0L
+
         public fun line(now: Long): String =
             if (version.isBlank() || syncedAt <= 0L) "Never synced" else "Manifest $version · synced ${AppProfileFormat.ago(syncedAt, now)}"
     }
@@ -70,6 +84,8 @@ public object DataSources {
     public data class Source(val repo: String, val role: String, val data: String, val transport: String, val visibility: String, val url: String) {
         /** The second line of a row: role, visibility and how the app reaches the repository. */
         public val line: String get() = "$role · $visibility · ${how(transport)}"
+        /** The account the repository belongs to, from its address. */
+        public val owner: String get() = url.removeSuffix("/$repo").substringAfterLast('/')
     }
 
     public fun how(transport: String): String = when (transport) {
@@ -80,12 +96,18 @@ public object DataSources {
         else -> transport
     }
 
+    private fun entry(root: JSONObject, pkg: String): JSONObject? {
+        val apps = root.getJSONObject("apps")
+        return generateSequence(pkg) { it.substringBeforeLast('.', "").ifEmpty { null } }.firstOrNull { apps.has(it) }?.let { apps.getJSONObject(it) }
+    }
+
+    /** #2326 why [pkg] reads no repository (an empty list carries it); "" when it declares none. */
+    public fun noneReason(json: String, pkg: String): String = entry(JSONObject(json), pkg)?.optString("none_reason").orEmpty()
+
     /** [pkg]'s entry (a build suffix such as `.debug` falls back to the base package); null when the app has no declaration. */
     public fun forPackage(json: String, pkg: String): List<Source>? {
         val root = JSONObject(json)
-        val apps = root.getJSONObject("apps")
-        val key = generateSequence(pkg) { it.substringBeforeLast('.', "").ifEmpty { null } }.firstOrNull { apps.has(it) } ?: return null
-        val list = apps.getJSONObject(key).getJSONArray("data_sources")
+        val list = entry(root, pkg)?.getJSONArray("data_sources") ?: return null
         return (0 until list.length()).map { list.getJSONObject(it) }.map {
             val repo = it.getString("repo")
             Source(repo, it.getString("role"), it.getString("data"), it.getString("transport"), it.getString("visibility"), "https://github.com/${root.getString("owner")}/$repo")
@@ -93,7 +115,7 @@ public object DataSources {
     }
 }
 
-/** The Profile sheet's "Data sources" section: the sync state of Cloud Store's copy, then one tappable row per repository, opening it on GitHub. */
+/** The Profile page's Sources tab: the state of Cloud Store's copy, then one tappable card per repository, opening it on GitHub. */
 @Composable
 public fun DataSourcesSection(
     modifier: Modifier = Modifier,
@@ -111,42 +133,77 @@ public fun DataSourcesSection(
     val parsed = json?.let { runCatching { DataSources.forPackage(it, ctx.packageName) } }
     val list = parsed?.getOrNull()
     val error = if (note == DataSources.SYNCING) "" else note.ifBlank { state?.error.orEmpty() }
-    Card(modifier.fillMaxWidth().testTag(DataSources.ROOT_TAG)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Data sources" + list?.let { " (${it.size})" }.orEmpty(), style = MaterialTheme.typography.titleSmall)
-            state?.let { Text(it.line(System.currentTimeMillis()), Modifier.testTag(DataSources.STATE_TAG), style = MaterialTheme.typography.bodySmall) }
-            if (note == DataSources.SYNCING) Text(note, style = MaterialTheme.typography.bodySmall)
-            if (error.isNotBlank()) Text("Sync failed: $error", Modifier.testTag(DataSources.ERROR_TAG), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // the dense 32dp button every Configs page holds: this section is also drawn inside the SuperApp's pages
-                val pad = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                OutlinedButton({
-                    note = DataSources.SYNCING
-                    scope.launch { note = withContext(Dispatchers.IO) { sync(ctx) }; tick++ }
-                }, Modifier.height(32.dp).testTag(DataSources.SYNC_TAG), enabled = note != DataSources.SYNCING, contentPadding = pad) { Text("Sync") }
-                OutlinedButton({ note = openProvider(ctx) }, Modifier.height(32.dp).testTag(DataSources.OPEN_TAG), contentPadding = pad) { Text("Open Cloud Store") }
+    Column(modifier.fillMaxWidth().testTag(DataSources.ROOT_TAG), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val synced = state?.synced == true
+        val tone = if (error.isNotBlank()) ProfileInk.bad else if (synced) ProfileInk.ok else ProfileInk.warn
+        ProfileCard(Modifier.fillMaxWidth(), border = tone.copy(alpha = 0.4f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    when { error.isNotBlank() -> "Cloud Store copy has an error"; synced -> "Cloud Store copy synced"; else -> "Cloud Store copy not synced yet" },
+                    color = tone, style = ProfileInk.strong,
+                )
+                state?.let { Text(it.line(System.currentTimeMillis()), Modifier.testTag(DataSources.STATE_TAG), color = ProfileInk.mut, style = ProfileInk.small) }
+                Text("this list is served by Cloud Store", color = ProfileInk.dim, style = ProfileInk.small)
+                if (note == DataSources.SYNCING) Text(note, color = ProfileInk.mut, style = ProfileInk.small)
+                if (error.isNotBlank()) Text("Sync failed: $error", Modifier.testTag(DataSources.ERROR_TAG), color = ProfileInk.bad, style = ProfileInk.small)
             }
-            when {
-                parsed == null -> Text("No copy of the list is held yet: it is served by Cloud Store.", style = MaterialTheme.typography.bodySmall)
-                parsed.isFailure -> Text("The synced list cannot be read: update this app.", style = MaterialTheme.typography.bodySmall)
-                list == null -> Text("No data-source declaration for this app.", style = MaterialTheme.typography.bodySmall)
-                list.isEmpty() -> Text("This app reads no repository.", style = MaterialTheme.typography.bodySmall)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WideButton("Sync", DataSources.SYNC_TAG, primary = true, enabled = note != DataSources.SYNCING) {
+                note = DataSources.SYNCING
+                scope.launch { note = withContext(Dispatchers.IO) { sync(ctx) }; tick++ }
             }
-            list.orEmpty().forEach { SourceRow(it) }
+            WideButton("Open Cloud Store", DataSources.OPEN_TAG) { note = openProvider(ctx) }
+        }
+        SectionLine("Repositories this app uses" + list?.let { " · ${it.size}" }.orEmpty(), "Data sources")
+        val empty = when {
+            parsed == null -> "No copy of the list is held yet: it is served by Cloud Store."
+            parsed.isFailure -> "The synced list cannot be read: update this app."
+            list == null -> "No data-source declaration for this app."
+            list.isEmpty() -> "This app reads no repository."
+            else -> ""
+        }
+        if (empty.isNotEmpty()) Text(empty, color = ProfileInk.mut, style = ProfileInk.body)
+        if (list?.isEmpty() == true) {
+            val why = runCatching { DataSources.noneReason(json.orEmpty(), ctx.packageName) }.getOrDefault("")
+            if (why.isNotBlank()) Text(why, color = ProfileInk.dim, style = ProfileInk.small)
+        }
+        list.orEmpty().forEach { SourceCard(it) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SourceCard(s: DataSources.Source) {
+    val uri = LocalUriHandler.current
+    ProfileCard(Modifier.fillMaxWidth().testTag(DataSources.tag(s.repo)).clickable { runCatching { uri.openUri(s.url) } }) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.Description, contentDescription = null, tint = ProfileInk.mut, modifier = Modifier.size(16.dp))
+                Text(buildAnnotatedString {
+                    withStyle(SpanStyle(color = ProfileInk.mut)) { append("${s.owner} / ") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(s.repo) }
+                }, Modifier.weight(1f), style = ProfileInk.body)
+                Row(
+                    Modifier.border(1.dp, ProfileInk.line, RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(if (s.visibility == "public") Icons.Filled.Public else Icons.Filled.Lock, contentDescription = null, tint = ProfileInk.mut, modifier = Modifier.size(10.dp))
+                    Text(s.visibility, color = ProfileInk.mut, style = ProfileInk.small)
+                }
+            }
+            Text(s.data, color = ProfileInk.mut, style = ProfileInk.body)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Tag(s.role, Color(0xFF7C6CFF), Color(0xFFB7ADFF))
+                Tag("via " + s.transport, Color(0xFF2FB6FF), Color(0xFF8DD6FF))
+            }
         }
     }
 }
 
 @Composable
-private fun SourceRow(s: DataSources.Source) {
-    val uri = LocalUriHandler.current
-    Column(Modifier.fillMaxWidth().testTag(DataSources.tag(s.repo)).clickable { runCatching { uri.openUri(s.url) } }) {
-        // three 14sp lines: a source row stays within the fleet's 44dp row
-        val small = MaterialTheme.typography.labelSmall.copy(lineHeight = 14.sp)
-        Text(s.repo, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp))
-        Text(s.data, style = small)
-        Text(s.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = small)
-    }
+private fun Tag(text: String, fill: Color, ink: Color) {
+    Text(text, Modifier.background(fill.copy(alpha = 0.12f), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp), color = ink, style = ProfileInk.small)
 }
 
 private fun installed(ctx: Context): Boolean = ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) != null
@@ -161,7 +218,7 @@ private fun requestSync(ctx: Context): String = runCatching { ctx.contentResolve
         }
     })
 
-private fun readStatus(ctx: Context): DataSources.Status = runCatching {
+internal fun readStatus(ctx: Context): DataSources.Status = runCatching {
     ctx.contentResolver.openInputStream(Uri.parse(DataSources.STATUS_URI))!!.use { DataSources.status(it.readBytes().decodeToString()) }
 }.getOrElse {
     val why = when {
@@ -173,7 +230,7 @@ private fun readStatus(ctx: Context): DataSources.Status = runCatching {
 }
 
 /** "" when Cloud Store opened, else why it did not. */
-private fun openProvider(ctx: Context): String {
+internal fun openProvider(ctx: Context): String {
     val launch = ctx.packageManager.getLaunchIntentForPackage(DataSources.PROVIDER_PACKAGE) ?: return "Cloud Store is not installed"
     return runCatching { ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.fold({ "" }, { "Cloud Store cannot be opened" })
 }

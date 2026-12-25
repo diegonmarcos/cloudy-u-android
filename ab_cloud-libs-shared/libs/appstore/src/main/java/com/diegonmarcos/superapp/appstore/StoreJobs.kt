@@ -15,6 +15,8 @@ object StoreJobs : UpdateProgress.JobSink {
     fun addObserver(o: () -> Unit) { observers.addIfAbsent(o); o() }
     fun removeObserver(o: () -> Unit) { observers.remove(o) }
     private fun changed() = observers.forEach { it() }
+    /** #2337 A queue control changed rows directly. */
+    fun refresh() = changed()
 
     fun install() { UpdateProgress.sink = this }
 

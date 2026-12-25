@@ -13,7 +13,7 @@ import java.util.concurrent.Semaphore
  */
 class JobBoard {
 
-    enum class Phase { QUEUED, DOWNLOADING, VERIFYING, INSTALLING, DONE, FAILED }
+    enum class Phase { QUEUED, DOWNLOADING, VERIFYING, INSTALLING, DONE, FAILED, PAUSED }
 
     /** [waitingFor] is what a QUEUED row waits on ("download" / "install"). */
     data class Row(
@@ -34,6 +34,7 @@ class JobBoard {
             Phase.INSTALLING -> "installing"
             Phase.DONE -> "done"
             Phase.FAILED -> "failed" + if (reason.isNotEmpty()) ": $reason" else ""
+            Phase.PAUSED -> "paused"
         }
     }
 
@@ -97,7 +98,7 @@ class JobBoard {
         while (it.hasNext()) {
             val r = it.next().value
             if (!r.staged) continue
-            if (r.finished) { rows[r.key] = r.copy(staged = false); continue }
+            if (r.finished || r.phase == Phase.PAUSED) { rows[r.key] = r.copy(staged = false); continue }
             if (r.installed) rows[r.key] = r.copy(phase = Phase.DONE, waitingFor = "", staged = false) else it.remove()
         }
     }
@@ -133,11 +134,16 @@ class JobBoard {
     /** The job's thread is finished: a row still open (it never said failed) is done, never stuck. */
     @Synchronized fun settle(key: String) {
         val r = rows[key] ?: return
-        if (r.finished) return
+        if (r.finished || r.phase == Phase.PAUSED) return
         // #2175 a planned row's download ended: it now waits for its install, it is not done
         if (r.staged && !r.installed) rows[key] = r.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(r.bytes, r.total))
         else rows[key] = r.copy(phase = Phase.DONE, waitingFor = "")
     }
+
+    /** #2337 The user's pause: not finished, and a verb ending does not turn it into done. [waitingFor] "install" = downloaded. */
+    @Synchronized fun paused(key: String, waitingFor: String = "") = edit(key) { it.copy(phase = Phase.PAUSED, waitingFor = waitingFor) }
+    /** #2337 A stopped or re-asked entry leaves the board. */
+    @Synchronized fun remove(key: String) { rows.remove(key) }
 
     /** The Activity panel's Clear: forget finished rows, never a live one. */
     @Synchronized fun clearFinished() { rows.values.removeAll { it.finished } }
@@ -164,6 +170,7 @@ class JobBoard {
                 Phase.DOWNLOADING -> (1 - installShare) * (if (r.total > 0) r.bytes.toDouble() / r.total else 0.0).coerceIn(0.0, 1.0)
                 Phase.VERIFYING, Phase.INSTALLING -> 1 - installShare   // downloaded; the install step is still ahead
                 Phase.DONE, Phase.FAILED -> 1.0
+                Phase.PAUSED -> (1 - installShare) * (if (r.total > 0) r.bytes.toDouble() / r.total else 0.0).coerceIn(0.0, 1.0)
             }
             num += w * f; den += w
         }
@@ -178,16 +185,32 @@ class JobBoard {
  */
 class JobRunner(val board: JobBoard, maxDownloads: Int = 3) {
     private val downloads = Semaphore(maxDownloads, true)
-    private val installs = Semaphore(1, true)
 
-    fun <T> download(key: String, f: () -> T): T = gated(downloads, key, "download", JobBoard.Phase.DOWNLOADING, f)
-    fun <T> install(key: String, f: () -> T): T = gated(installs, key, "install", JobBoard.Phase.INSTALLING, f)
+    /** #2337 The order the install slot is handed out in (lower first; equal = first come, first served): Move to top. */
+    @Volatile var rank: (String) -> Int = { Int.MAX_VALUE }
+    private val gate = Object()
+    private val waiting = ArrayList<String>()
+    private var installing = false
 
-    private fun <T> gated(s: Semaphore, key: String, what: String, phase: JobBoard.Phase, f: () -> T): T {
-        if (!s.tryAcquire()) {
-            board.phase(key, JobBoard.Phase.QUEUED, what)
-            s.acquireUninterruptibly()
+    fun <T> download(key: String, f: () -> T): T {
+        if (!downloads.tryAcquire()) {
+            board.phase(key, JobBoard.Phase.QUEUED, "download")
+            downloads.acquireUninterruptibly()
         }
-        try { board.phase(key, phase); return f() } finally { s.release() }
+        try { board.phase(key, JobBoard.Phase.DOWNLOADING); return f() } finally { downloads.release() }
+    }
+
+    fun <T> install(key: String, f: () -> T): T {
+        synchronized(gate) {
+            if (installing || waiting.isNotEmpty()) board.phase(key, JobBoard.Phase.QUEUED, "install")
+            waiting.add(key)
+            var interrupted = false
+            while (installing || waiting.minByOrNull(rank) != key) try { gate.wait() } catch (e: InterruptedException) { interrupted = true }
+            waiting.remove(key)
+            installing = true
+            if (interrupted) Thread.currentThread().interrupt()
+        }
+        try { board.phase(key, JobBoard.Phase.INSTALLING); return f() }
+        finally { synchronized(gate) { installing = false; gate.notifyAll() } }
     }
 }

@@ -1,0 +1,31 @@
+{
+  "_doc": "#2336 The only hand-written input of data/fleet/ml-catalog.json: the category order and the task of each local lib and reference row (nothing else declares it). Everything else is merged from its own declaration by 1_cicd/src/scripts/cloud-android-ml-catalog.py. A lib or reference row with no task here fails the generator.",
+  "categories": ["Image", "Sound", "Voice", "Text", "Tabular", "Sensor"],
+  "endpoints": ["c3-ml-routing-api", "embeddings-api"],
+  "tasks": {
+    "lib-ml-l-image-mlkit": "image/recognize, ocr, detect",
+    "lib-ml-l-sound-yamnet": "sound/identify",
+    "lib-ml-l-image-google-ml-kit": "image/vision",
+    "lib-ml-l-image-mediapipe": "image/tracking",
+    "lib-ml-l-image-yolov8-nano": "image/detect",
+    "lib-ml-l-image-paddleocr-mobile": "image/ocr",
+    "lib-ml-l-voice-whisper-cpp-tiny": "voice/speech-to-text",
+    "lib-ml-l-voice-vosk-small": "voice/speech-to-text",
+    "lib-ml-l-voice-kitten-tts": "voice/text-to-speech",
+    "lib-ml-l-text-fasttext": "text/classify",
+    "lib-ml-l-text-all-minilm-l6-v2": "text/embed",
+    "lib-ml-l-text-spacy-core-sm": "text/pipeline",
+    "lib-ml-l-text-mobilebert": "text/classify",
+    "lib-ml-l-tabular-xgboost": "tabular/classify",
+    "lib-ml-l-tabular-lightgbm": "tabular/classify",
+    "lib-ml-t-image-ultra-light-face-detector": "image/face-detect",
+    "lib-ml-t-image-mobilefacenet": "image/face-recognize",
+    "lib-ml-t-voice-porcupine": "voice/wake-word",
+    "lib-ml-t-voice-silero-vad": "voice/activity",
+    "lib-ml-t-voice-sherpa-onnx-kws": "voice/wake-word",
+    "lib-ml-t-text-cld3": "text/lang-detect",
+    "lib-ml-t-sensor-tflite-micro": "sensor/inference",
+    "lib-ml-t-sensor-edge-impulse": "sensor/inference",
+    "lib-ml-t-tabular-scikit-learn": "tabular/classify"
+  }
+}

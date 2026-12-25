@@ -28,6 +28,7 @@ object StoreProgressCard {
     const val UP_TO_DATE = "Up to date"
     const val UPDATING = "Updating"
     const val WAITING = "Updates waiting"
+    const val PAUSED_BY_YOU = " · paused by you"
 
     /**
      * #2175 The figures of one update run, from the board rows (all the apps of the run, planned up front) and, when no run is on
@@ -57,7 +58,7 @@ object StoreProgressCard {
         val downloaded = rows.sumOf { r ->
             when (r.phase) {
                 JobBoard.Phase.DOWNLOADING, JobBoard.Phase.FAILED -> r.bytes
-                JobBoard.Phase.QUEUED -> if (r.waitingFor == "install") size(r) else r.bytes
+                JobBoard.Phase.QUEUED, JobBoard.Phase.PAUSED -> if (r.waitingFor == "install") size(r) else r.bytes
                 else -> size(r)
             }
         }
@@ -130,13 +131,14 @@ object StoreProgressCard {
      */
     fun fields(rows: List<JobBoard.Row>, overall: JobBoard.Overall, speeds: Map<String, Long>, state: List<String>,
                pendingN: Int = 0, pendingBytes: Long = 0, startedAt: Long = 0L, now: Long = System.currentTimeMillis(),
-               running: Boolean = false): List<Pair<String, String>> {
+               running: Boolean = false, control: StoreQueue.Control = StoreQueue.Control()): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         // #2175 P2 the text block first (the collapsed card's row is its first line): State, Download Queue, Install, Speed, then the Apps
         val run = figures(rows, pendingN, pendingBytes, running)
         out += F_STATE to stateLine(run)
-        out += F_DOWNLOAD_QUEUE to downloadQueueLine(run)
-        out += F_INSTALL to installLine(run)
+        // #2337 the card's two queue lines say when the user paused them
+        out += F_DOWNLOAD_QUEUE to downloadQueueLine(run) + if (control.downloadPaused) PAUSED_BY_YOU else ""
+        out += F_INSTALL to installLine(run) + if (control.installPaused) PAUSED_BY_YOU else ""
         out += F_SPEED to speedLine(if (speeds.isEmpty()) null else speeds.values.sum(), run, startedAt, now)
         val queueOrder0 = rows.filter { it.phase == JobBoard.Phase.QUEUED }.map { it.key }
         val ordered0 = rows.sortedBy { order(it.phase) }
@@ -213,7 +215,7 @@ object StoreProgressCard {
 
     private fun order(p: JobBoard.Phase) = when (p) {
         JobBoard.Phase.DOWNLOADING, JobBoard.Phase.VERIFYING, JobBoard.Phase.INSTALLING -> 0
-        JobBoard.Phase.QUEUED -> 1
+        JobBoard.Phase.QUEUED, JobBoard.Phase.PAUSED -> 1
         JobBoard.Phase.FAILED -> 2
         JobBoard.Phase.DONE -> 3
     }

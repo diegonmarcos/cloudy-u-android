@@ -1,0 +1,85 @@
+{
+ "_doc": "#2336 Every row each pre-catalogue page listed on 2026-12-25 (owner screenshots in the backlog assets): Store Lite-ML, Store Tiny-ML, Store Build-time ML libs, SI Specialists Lite and Tiny, C3 AGI Lite and Tiny. All must be in data/fleet/ml-catalog.json and rendered by Cloud SI and Cloud C3.",
+ "store_lite_ml": [
+  "lib-ml-l-image-mlkit",
+  "lib-ml-l-sound-yamnet",
+  "lib-ml-l-image-google-ml-kit",
+  "lib-ml-l-image-mediapipe",
+  "lib-ml-l-image-yolov8-nano",
+  "lib-ml-l-image-paddleocr-mobile",
+  "lib-ml-l-voice-whisper-cpp-tiny",
+  "lib-ml-l-voice-vosk-small",
+  "lib-ml-l-voice-kitten-tts",
+  "lib-ml-l-text-fasttext",
+  "lib-ml-l-text-all-minilm-l6-v2",
+  "lib-ml-l-text-spacy-core-sm",
+  "lib-ml-l-text-mobilebert",
+  "lib-ml-l-tabular-xgboost",
+  "lib-ml-l-tabular-lightgbm"
+ ],
+ "store_tiny_ml": [
+  "lib-ml-t-image-ultra-light-face-detector",
+  "lib-ml-t-image-mobilefacenet",
+  "lib-ml-t-voice-porcupine",
+  "lib-ml-t-voice-silero-vad",
+  "lib-ml-t-voice-sherpa-onnx-kws",
+  "lib-ml-t-text-cld3",
+  "lib-ml-t-sensor-tflite-micro",
+  "lib-ml-t-sensor-edge-impulse",
+  "lib-ml-t-tabular-scikit-learn"
+ ],
+ "store_build_time": [
+  "ml-l-image",
+  "ml-l-image-ocr",
+  "ml-l-sound",
+  "ml-l-text-mlkit",
+  "ml-l-vision-mlkit",
+  "ml-l-voice-vosk"
+ ],
+ "si_lite": [
+  "e5-small",
+  "lib-ml-l-image-mlkit",
+  "lib-ml-l-sound-yamnet",
+  "lib-ml-l-image-google-ml-kit",
+  "lib-ml-l-image-mediapipe",
+  "lib-ml-l-image-yolov8-nano",
+  "lib-ml-l-image-paddleocr-mobile",
+  "lib-ml-l-voice-whisper-cpp-tiny",
+  "lib-ml-l-voice-vosk-small",
+  "lib-ml-l-voice-kitten-tts",
+  "lib-ml-l-text-fasttext",
+  "lib-ml-l-text-all-minilm-l6-v2",
+  "lib-ml-l-text-spacy-core-sm",
+  "lib-ml-l-text-mobilebert",
+  "lib-ml-l-tabular-xgboost",
+  "lib-ml-l-tabular-lightgbm"
+ ],
+ "si_tiny": [
+  "lang-detect",
+  "pii-redact",
+  "prompt-guard",
+  "linear-classify",
+  "meta-gate",
+  "lib-ml-t-image-ultra-light-face-detector",
+  "lib-ml-t-image-mobilefacenet",
+  "lib-ml-t-voice-porcupine",
+  "lib-ml-t-voice-silero-vad",
+  "lib-ml-t-voice-sherpa-onnx-kws",
+  "lib-ml-t-text-cld3",
+  "lib-ml-t-sensor-tflite-micro",
+  "lib-ml-t-sensor-edge-impulse",
+  "lib-ml-t-tabular-scikit-learn"
+ ],
+ "c3_lite": [
+  "e5-small",
+  "bge-m3",
+  "bge-reranker"
+ ],
+ "c3_tiny": [
+  "lang-detect",
+  "pii-redact",
+  "prompt-guard",
+  "linear-classify",
+  "meta-gate"
+ ]
+}
