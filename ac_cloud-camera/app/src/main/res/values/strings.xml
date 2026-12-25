@@ -340,4 +340,5 @@
     <!-- #1839 Scanner (bottom nav) and the Filters button on the Camera page. -->
     <string name="scanner_mode">Scanner</string>
     <string name="filters_open">Filters</string>
+    <string name="option_unavailable">Not available: %1$s</string>
 </resources>

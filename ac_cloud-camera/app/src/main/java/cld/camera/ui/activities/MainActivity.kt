@@ -87,7 +87,11 @@ import cld.camera.objects.ObjectsController
 import cld.camera.ui.ModeNav
 import cld.camera.vr.VrController
 import cld.camera.scanner.ScannerActivity
+import cld.camera.ui.CameraOptions
+import cld.camera.ui.CameraOptionsCatalog
 import cld.camera.ui.CountDownTimerUI
+import cld.camera.ui.ZoomPresetRow
+import cld.camera.ui.buildCameraOptionsRow
 import cld.camera.ui.CustomGrid
 import cld.camera.ui.QROverlay
 import cld.camera.ui.QRToggle
@@ -194,6 +198,7 @@ open class MainActivity : AppCompatActivity(),
     lateinit var previewLoader: ProgressBar
     private var isZooming = false
 
+    lateinit var zoomPresets: ZoomPresetRow
     lateinit var zoomBar: ZoomBar
     lateinit var zoomBarPanel: LinearLayout
 
@@ -390,6 +395,11 @@ open class MainActivity : AppCompatActivity(),
         Log.i(TAG, "Selected location: ${data?.encodedPath!!}")
     }
 
+    /** #2319 the storage folder picker of the merged menu; registered here because a dialog cannot. */
+    val storageTreePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        settingsDialog.moreSettings.onTreePicked(it)
+    }
+
     private fun showAudioPermissionDeniedDialog(onDisableAudio: () -> Unit = {}) {
         val builder = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.audio_permission_dialog_title)
@@ -551,7 +561,7 @@ open class MainActivity : AppCompatActivity(),
         }
     }
 
-    private fun openGallery() {
+    fun openGallery() {
         check(this !is CaptureActivity)
 
         Intent(this, InAppGallery::class.java).let {
@@ -1043,24 +1053,18 @@ open class MainActivity : AppCompatActivity(),
             }
 
             if (insets.top != 0 && !isInsetSet) {
-                mainFrame.layoutParams =
-                    (mainFrame.layoutParams as ViewGroup.MarginLayoutParams).let {
-                        it.setMargins(
-                            it.leftMargin,
-                            (8 * resources.displayMetrics.density.toInt()) + insets.top,
-                            it.rightMargin,
-                            it.bottomMargin,
-                        )
-
-                        it
-                    }
+                // #2319 the option row sits under the status area and the menu button; the preview is laid out below it.
+                val dp = resources.displayMetrics.density
+                binding.cameraOptionsScroll.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = max((8 * dp).toInt() + insets.top, (48 * dp).toInt())
+                }
 
                 qrScanToggles.layoutParams =
                     (qrScanToggles.layoutParams as ViewGroup.MarginLayoutParams).let {
                         it.setMargins(
                             it.leftMargin,
-                            (16 * resources.displayMetrics.density.toInt()) +
-                                    insets.top,
+                            (binding.cameraOptionsScroll.layoutParams as ViewGroup.MarginLayoutParams).topMargin +
+                                    binding.cameraOptionsScroll.layoutParams.height,
                             it.rightMargin,
                             it.bottomMargin,
                         )
@@ -1092,6 +1096,15 @@ open class MainActivity : AppCompatActivity(),
 
         val themedContext = DynamicColors.wrapContextIfAvailable(this, R.style.Theme_SettingsDialog)
         settingsDialog = SettingsDialog(this, themedContext)
+
+        // #2319 the option icon row and the zoom presets, both drawn from res/xml/camera_options.xml.
+        val catalog = CameraOptionsCatalog.load(resources)
+        val cameraOptions = CameraOptions(this, catalog)
+        buildCameraOptionsRow(binding.cameraOptionsRow, catalog) { cameraOptions.open(it) }
+        zoomPresets = ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets) { ratio ->
+            resetAutoSleep()
+            camConfig.camera?.cameraControl?.setZoomRatio(ratio)
+        }
 
         SystemSettingsObserver(lifecycle,Settings.System.ACCELEROMETER_ROTATION,this) {
             forceUpdateOrientationSensor()
@@ -1561,6 +1574,9 @@ open class MainActivity : AppCompatActivity(),
         rotateView(zoomInIcon, iconRotation)
         rotateView(zoomOutIcon, iconRotation)
         rotateView(settingsDialog.settingsFrame, iconRotation)
+        for (row in listOf(binding.cameraOptionsRow, binding.zoomPresets)) {
+            for (i in 0 until row.childCount) rotateView(row.getChildAt(i), iconRotation)
+        }
 
         rotateView(micOffIcon, iconRotation)
         rotateView(muteToggle, iconRotation)
@@ -1803,12 +1819,12 @@ open class MainActivity : AppCompatActivity(),
         rootView.post { sensorNotifier?.notifyListeners() }
     }
 
-    private fun pauseOrientationSensor() {
+    fun pauseOrientationSensor() {
         SensorOrientationChangeNotifier
             .getInstance(this)?.remove(this)
     }
 
-    private fun resumeOrientationSensor() {
+    fun resumeOrientationSensor() {
         sensorNotifier?.addListener(this)
     }
 

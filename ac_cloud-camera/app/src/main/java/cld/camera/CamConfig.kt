@@ -53,7 +53,6 @@ import cld.camera.analyzer.QRAnalyzer
 import cld.camera.ktx.applyPreviewRatio
 import cld.camera.ui.activities.CaptureActivity
 import cld.camera.ui.activities.MainActivity
-import cld.camera.ui.activities.MoreSettings
 import cld.camera.ui.activities.SecureActivity
 import cld.camera.ui.activities.SecureMainActivity
 import cld.camera.ui.activities.VideoCaptureActivity
@@ -239,6 +238,7 @@ class CamConfig(private val mActivity: MainActivity) {
 
     private val zoomStateObserver = Observer<ZoomState> {
         zoomState = it
+        mActivity.zoomPresets.update(it.zoomRatio, it.minZoomRatio, it.maxZoomRatio)
         if (it.linearZoom != 0f || it.zoomRatio != 1f) {
             mActivity.zoomBar.updateThumb()
         }
@@ -1799,6 +1799,7 @@ class CamConfig(private val mActivity: MainActivity) {
         // The observer above has already run if the activity is started; this covers the case where
         // it has not, so the bar does not claim 1.0x while the camera is zoomed.
         zoomState = zoomStateSource?.value
+        zoomState?.let { mActivity.zoomPresets.update(it.zoomRatio, it.minZoomRatio, it.maxZoomRatio) }
 
         mActivity.zoomBar.updateThumb(false)
 
@@ -2177,7 +2178,7 @@ class CamConfig(private val mActivity: MainActivity) {
             .setMessage(R.string.reverting_to_default_folder)
             .setPositiveButton(R.string.ok, null)
             .setNeutralButton(R.string.more_settings) { _, _ ->
-                MoreSettings.start(mActivity)
+                mActivity.settingsDialog.show()
             }
         val alertDialog = builder.create()
         alertDialog.setCancelable(false)
