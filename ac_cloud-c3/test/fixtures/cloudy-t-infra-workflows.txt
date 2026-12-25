@@ -13,7 +13,6 @@ gcp-vm-control.yml
 health_mail_full.yml
 leak-scan.yml
 licence-inventory-guard.yml
-lint-agent-credential.yml
 lint-pipeline.yml
 lint-secrets-coverage.yml
 mirror-hermes-image.yml

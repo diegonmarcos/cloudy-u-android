@@ -85,7 +85,6 @@ object EnginesModel {
         Engine("crowdsec", "infra-sec_crowdsec (decisions, alerts)", "cloud_crowdsec", null, false, "CrowdSec decisions and alerts, read only",
             "container crowdsecurity/crowdsec: a DORMANT placeholder (empty acquisition, CAPI off, no bouncers), so it records no decisions or alerts today; no route reads them yet (#1977) and nothing here can change them",
             origin = "sec", tag = "container"),
-        gha("lint-agent-credential", "lint-agent-credential.yml", "no agent container declares a GitHub token with more scope than the policy allows (read only probe, never printed)", false),
         gha("lint-pipeline", "lint-pipeline.yml", "build-pipeline hygiene on every PR and push (symlinks and generated files)", false),
         gha("licence-inventory", "licence-inventory-guard.yml", "licenses/inventory.json lists every directory, binary, dependency, flake input, base image and provider with its licence", false),
         gha("readme-check", "readme-check.yml", "README.md equals a fresh render of its template and data", false),

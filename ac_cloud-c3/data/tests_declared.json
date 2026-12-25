@@ -9,9 +9,10 @@
   "cloud-health-reports-x86-gha.yml": "Cloud Health Reports (x86 GHA)",
   "cloud-health-reports.yml": "Cloud Health Reports",
   "fetch-github-repos.yml": "Fetch GitHub repos",
+  "fleet-ssh-verify.yml": "Fleet SSH verify (the fleet key reaches exactly the declared repos)",
+  "github-secrets-sync.yml": "GitHub secrets sync (apply the vault's github-actions-secrets.json to the target repos)",
   "health_mail_full.yml": "Health Mail Full",
   "licence-inventory-guard.yml": "licence-inventory-guard",
-  "lint-agent-credential.yml": "lint-agent-credential",
   "lint-pipeline.yml": "lint-pipeline",
   "mcp-router-probe.yml": "MCP router deployed probe (#2110)",
   "mesh-bridge-probe.yml": "Mesh bridge probe (#2124)",
@@ -24,6 +25,15 @@
   "vm-pilotd-test.yml": "vm-pilotd-test"
  },
  "tests": [
+  {
+   "id": "script:agents-lock.test.sh",
+   "name": "agents-lock.test.sh",
+   "kind": "script",
+   "path": "9_others/test/agents-lock.test.sh",
+   "covers": "build.sh purges and re-emits dist:",
+   "workflows": [],
+   "registry": "run"
+  },
   {
    "id": "script:cf-zt-drift-warp-app.test.sh",
    "name": "cf-zt-drift-warp-app.test.sh",
@@ -196,7 +206,9 @@
    "kind": "script",
    "path": "9_others/test/cgc-db-no-deploy-lock.test.sh",
    "covers": "#1817 - cgc-db (and every non-deploy workflow) must not sit on the fleet deploy lock.",
-   "workflows": [],
+   "workflows": [
+    "cloud-health-reports.yml"
+   ],
    "registry": "run"
   },
   {
@@ -314,6 +326,15 @@
    "registry": "run"
   },
   {
+   "id": "script:cgc-db-token-not-in-url.test.sh",
+   "name": "cgc-db-token-not-in-url.test.sh",
+   "kind": "script",
+   "path": "9_others/test/cgc-db-token-not-in-url.test.sh",
+   "covers": "#2241: ensure_repos (cloud-cgc-db-update.sh) clones and refreshes with a token without ever putting it in a URL, in git's argv or in .git/config; git gets it from a credential helper.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:cgc-db-zero-content.test.sh",
    "name": "cgc-db-zero-content.test.sh",
    "kind": "script",
@@ -386,6 +407,26 @@
    "registry": "run"
   },
   {
+   "id": "script:fleet-signal.test.sh",
+   "name": "fleet-signal.test.sh",
+   "kind": "script",
+   "path": "9_others/test/fleet-signal.test.sh",
+   "covers": "#2220 fleet-signal.sh:",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:fleet-ssh-verify.test.sh",
+   "name": "fleet-ssh-verify.test.sh",
+   "kind": "script",
+   "path": "9_others/test/fleet-ssh-verify.test.sh",
+   "covers": "#2220 fleet-ssh-verify.sh against local bare repos, with an `ssh` stub on PATH that greets and serves them (no network, no GitHub, a throwaway key).",
+   "workflows": [
+    "fleet-ssh-verify.yml"
+   ],
+   "registry": "run"
+  },
+  {
    "id": "script:gh-api-jobs-every-step.test.sh",
    "name": "gh-api-jobs-every-step.test.sh",
    "kind": "script",
@@ -419,6 +460,17 @@
    "path": "9_others/test/ghcr-artifacts-step-docker-sha-digest.test.sh",
    "covers": "Regression tests for PLAN-ghcr-artifacts.md item 1:",
    "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:github-secrets-sync.test.sh",
+   "name": "github-secrets-sync.test.sh",
+   "kind": "script",
+   "path": "9_others/test/github-secrets-sync.test.sh",
+   "covers": "#2220 github-secrets-sync.py (the logic of github-secrets-sync.yml):",
+   "workflows": [
+    "github-secrets-sync.yml"
+   ],
    "registry": "run"
   },
   {
@@ -613,9 +665,7 @@
    "kind": "script",
    "path": "9_others/test/test_agent_credential_scope.sh",
    "covers": "#439: tests 9_others/src/agent-credential-audit.sh and the data in 9_others/agent-credential-policy.json.",
-   "workflows": [
-    "lint-agent-credential.yml"
-   ],
+   "workflows": [],
    "registry": "run"
   },
   {
@@ -633,6 +683,24 @@
    "kind": "script",
    "path": "9_others/test/test_agent_toolbelt_declared.sh",
    "covers": "╔══════════════════════════════════════════════════════════════════╗ ║ Tester — every AI container ships every declared toolbelt tool    ║ ║                                                            ",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_alert_host_label_2198.sh",
+   "name": "test_alert_host_label_2198.sh",
+   "kind": "script",
+   "path": "9_others/test/test_alert_host_label_2198.sh",
+   "covers": "#2198: every host alert producer labels a host with its DECLARED peer id (vmName = the mesh peer, the c3-infra-host-<peer> channel), never the OS hostname (arm-server-1, web-server, ...).",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_alert_layout.sh",
+   "name": "test_alert_layout.sh",
+   "kind": "script",
+   "path": "9_others/test/test_alert_layout.sh",
+   "covers": "Test (#2184): the declared alert layout (notify-policy.json#alert_layout).",
    "workflows": [],
    "registry": "run"
   },
@@ -807,6 +875,15 @@
    "kind": "script",
    "path": "9_others/test/test_compose_profile_gated_stack.sh",
    "covers": "#1686: a compose stack whose every service sits behind an inactive profile (cloud-run) must deploy as \"served elsewhere\":",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_conntrack_max_2191.sh",
+   "name": "test_conntrack_max_2191.sh",
+   "kind": "script",
+   "path": "9_others/test/test_conntrack_max_2191.sh",
+   "covers": "#2191: services-server (oci-analytics, 1 GB, wg-public hub + NAT64) ran the kernel default nf_conntrack_max = 7680 and dropped packets 635 times in 24 h (\"nf_conntrack:",
    "workflows": [],
    "registry": "run"
   },
@@ -1031,6 +1108,15 @@
    "registry": ""
   },
   {
+   "id": "script:test_errors_only_publishers.sh",
+   "name": "test_errors_only_publishers.sh",
+   "kind": "script",
+   "path": "9_others/test/test_errors_only_publishers.sh",
+   "covers": "Errors only: the host publishers post a recovery or a success to info_digest (tagged from-<alert topic>, so Cloud Chat still resolves the error post), never to the alert topic; an error stays.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_every_tester_is_registered.sh",
    "name": "test_every_tester_is_registered.sh",
    "kind": "script",
@@ -1080,6 +1166,24 @@
     "lint-pipeline.yml"
    ],
    "registry": ""
+  },
+  {
+   "id": "script:test_fleet_token_apply.sh",
+   "name": "test_fleet_token_apply.sh",
+   "kind": "script",
+   "path": "9_others/test/test_fleet_token_apply.sh",
+   "covers": "#2170: tests 1_cicd/src/cicd/fleet-token-apply.yml, stage 2 of the agent-token distribution.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_fw_mesh_source.sh",
+   "name": "test_fw_mesh_source.sh",
+   "kind": "script",
+   "path": "9_others/test/test_fw_mesh_source.sh",
+   "covers": "#2166: firewall.nix must not accept a mesh SOURCE address on a non-wg interface.",
+   "workflows": [],
+   "registry": "run"
   },
   {
    "id": "script:test_gateway_routes_goose.sh",
@@ -1179,6 +1283,15 @@
    "kind": "script",
    "path": "9_others/test/test_goosed_server.sh",
    "covers": "╔══════════════════════════════════════════════════════════════════╗ ║ goosed server — static source assertions                         ║ ║                                                             ",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_health_agent_budget.sh",
+   "name": "test_health_agent_budget.sh",
+   "kind": "script",
+   "path": "9_others/test/test_health_agent_budget.sh",
+   "covers": "health-agent: the soft run budget warns once per slow episode to the alert topic (a real slowness signal), the unit's TimeoutStartSec is only the hang guard (90 s, one fleet value), and each run recor",
    "workflows": [],
    "registry": "run"
   },
@@ -1302,6 +1415,15 @@
    "registry": ""
   },
   {
+   "id": "script:test_hm_split_delivery.sh",
+   "name": "test_hm_split_delivery.sh",
+   "kind": "script",
+   "path": "9_others/test/test_hm_split_delivery.sh",
+   "covers": "#2166 A2: split home-manager delivery.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_hm_ssh_retry_stdout.sh",
    "name": "test_hm_ssh_retry_stdout.sh",
    "kind": "script",
@@ -1319,6 +1441,15 @@
    "workflows": [
     "ship-home-manager.yml"
    ],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_host_channels.sh",
+   "name": "test_host_channels.sh",
+   "kind": "script",
+   "path": "9_others/test/test_host_channels.sh",
+   "covers": "Test (#2201): per-host channels come from the DECLARED mesh peers, never a hand list.",
+   "workflows": [],
    "registry": "run"
   },
   {
@@ -1345,6 +1476,15 @@
    "kind": "script",
    "path": "9_others/test/test_hub_swappiness.sh",
    "covers": "#1898: vm.swappiness is 10 on the gcp-proxy hub only (944 MB, edge routing); other VMs keep their tier.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_image_gc.sh",
+   "name": "test_image_gc.sh",
+   "kind": "script",
+   "path": "9_others/test/test_image_gc.sh",
+   "covers": "#2166 owner directive:",
    "workflows": [],
    "registry": "run"
   },
@@ -1471,11 +1611,29 @@
    "registry": "run"
   },
   {
+   "id": "script:test_mesh_sot.sh",
+   "name": "test_mesh_sot.sh",
+   "kind": "script",
+   "path": "9_others/test/test_mesh_sot.sh",
+   "covers": "#2166: mesh.json is the single WireGuard membership declaration.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_my_stack_watchdog_release.sh",
    "name": "test_my_stack_watchdog_release.sh",
    "kind": "script",
    "path": "9_others/test/test_my_stack_watchdog_release.sh",
    "covers": "Test: VMs fetch the watchdog from the release CI still publishes.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_nat64_firewall_2192.sh",
+   "name": "test_nat64_firewall_2192.sh",
+   "kind": "script",
+   "path": "9_others/test/test_nat64_firewall_2192.sh",
+   "covers": "#2192: NAT64 egress on the wg-public hub (oci-analytics) was dead while every unit reported healthy.",
    "workflows": [],
    "registry": "run"
   },
@@ -1597,6 +1755,24 @@
    "registry": "run"
   },
   {
+   "id": "script:test_post_merge_submodule.sh",
+   "name": "test_post_merge_submodule.sh",
+   "kind": "script",
+   "path": "9_others/test/test_post_merge_submodule.sh",
+   "covers": "post-merge hook (#2166, 2026-12-18):",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_pre_push_sync.sh",
+   "name": "test_pre_push_sync.sh",
+   "kind": "script",
+   "path": "9_others/test/test_pre_push_sync.sh",
+   "covers": "pre-push hook: it merges origin/main (never rebases) under the repo lock .git/agents.lock, leaves an open rebase or a busy lock alone, aborts a conflicting merge, and never leaves a shared clone stuck",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_precommit_allows_gha_workflow.sh",
    "name": "test_precommit_allows_gha_workflow.sh",
    "kind": "script",
@@ -1633,6 +1809,15 @@
     "lint-pipeline.yml"
    ],
    "registry": ""
+  },
+  {
+   "id": "script:test_pullup_runner_exclusion.sh",
+   "name": "test_pullup_runner_exclusion.sh",
+   "kind": "script",
+   "path": "9_others/test/test_pullup_runner_exclusion.sh",
+   "covers": "#2166 step 4: vm-images-pull-up.sh must not recreate the self-hosted runner container (gha-runner) unless it is the target:",
+   "workflows": [],
+   "registry": "run"
   },
   {
    "id": "script:test_reconcile_excludes_superseded_mcps.sh",
@@ -1691,6 +1876,15 @@
    "registry": "run"
   },
   {
+   "id": "script:test_rescue_ssh_restart_2189.sh",
+   "name": "test_rescue_ssh_restart_2189.sh",
+   "kind": "script",
+   "path": "9_others/test/test_rescue_ssh_restart_2189.sh",
+   "covers": "#2189: dropbear exits 1 when systemd stops it, so each restart of rescue-ssh.service is logged as \"Failed with result 'exit-code'\" and journal-ntfy pages it (err, then resolved, dozens a day on every ",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_retired_hosts.sh",
    "name": "test_retired_hosts.sh",
    "kind": "script",
@@ -1733,6 +1927,15 @@
    "registry": ""
   },
   {
+   "id": "script:test_secrets_engine_path.sh",
+   "name": "test_secrets_engine_path.sh",
+   "kind": "script",
+   "path": "9_others/test/test_secrets_engine_path.sh",
+   "covers": "Test (#2202): the secrets engine path the dagu sync_secrets DAG runs exists, is executable and still offers `sync`.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_secrets_v2_layout_path.sh",
    "name": "test_secrets_v2_layout_path.sh",
    "kind": "script",
@@ -1744,11 +1947,38 @@
    "registry": ""
   },
   {
+   "id": "script:test_selfhosted_triggers.sh",
+   "name": "test_selfhosted_triggers.sh",
+   "kind": "script",
+   "path": "9_others/test/test_selfhosted_triggers.sh",
+   "covers": "#2166 step 4 (owner decision):",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_service_header_present.sh",
    "name": "test_service_header_present.sh",
    "kind": "script",
    "path": "9_others/test/test_service_header_present.sh",
    "covers": "╔══════════════════════════════════════════════════════════════════╗ ║ Phase 2 tester — service dist/ files copied from src/ are stamped║ ║                                                             ",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_shedder_no_double_percent_2200.sh",
+   "name": "test_shedder_no_double_percent_2200.sh",
+   "kind": "script",
+   "path": "9_others/test/test_shedder_no_double_percent_2200.sh",
+   "covers": "#2200: load-shedder.sh is a plain bash file (ExecStart=/opt/scripts/load-shedder.sh), not a systemd Exec line, so \"%%\" is never unescaped:",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_ship_build_registry_provenance.sh",
+   "name": "test_ship_build_registry_provenance.sh",
+   "kind": "script",
+   "path": "9_others/test/test_ship_build_registry_provenance.sh",
+   "covers": "#2105: the Build job has no WireGuard, so it cannot read the deployed-sha markers the Deploy job uses to retry a failed deploy.",
    "workflows": [],
    "registry": "run"
   },
@@ -1793,6 +2023,17 @@
    "covers": "test_ship_cutover_fail_closed.sh — a container cutover fails CLOSED (#1873).",
    "workflows": [],
    "registry": "run"
+  },
+  {
+   "id": "script:test_ship_defer_unrendered.sh",
+   "name": "test_ship_defer_unrendered.sh",
+   "kind": "script",
+   "path": "9_others/test/test_ship_defer_unrendered.sh",
+   "covers": "#2236: Ship leaves out the services the containers courier marked as not rendered yet.",
+   "workflows": [
+    "lint-pipeline.yml"
+   ],
+   "registry": ""
   },
   {
    "id": "script:test_ship_deploy_coalesce.sh",
@@ -1972,6 +2213,24 @@
    "registry": "run"
   },
   {
+   "id": "script:test_ship_runner_not_self.sh",
+   "name": "test_ship_runner_not_self.sh",
+   "kind": "script",
+   "path": "9_others/test/test_ship_runner_not_self.sh",
+   "covers": "#2166 step 4: a Deploy leg that ships infra-bld_gha-runner (or everything) must NOT run on the self-hosted ship runners:",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_ship_runner_preflight.sh",
+   "name": "test_ship_runner_preflight.sh",
+   "kind": "script",
+   "path": "9_others/test/test_ship_runner_preflight.sh",
+   "covers": "#2249: a self-hosted leg warns until enough jobs are measured, then never starts below runtime reserve + max burst + margin.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_ship_status_digest.sh",
    "name": "test_ship_status_digest.sh",
    "kind": "script",
@@ -2010,6 +2269,15 @@
    "covers": "Test: every Ship → * workflow (except gen-configs itself) MUST have:",
    "workflows": [],
    "registry": "quarantine"
+  },
+  {
+   "id": "script:test_sops_cover_keeps_entry.sh",
+   "name": "test_sops_cover_keeps_entry.sh",
+   "kind": "script",
+   "path": "9_others/test/test_sops_cover_keeps_entry.sh",
+   "covers": "sops-cover adds the value to a _credentials entry that has only type and note (#2252:",
+   "workflows": [],
+   "registry": "run"
   },
   {
    "id": "script:test_sops_gen_value_length.sh",
@@ -2181,6 +2449,33 @@
    "registry": "run"
   },
   {
+   "id": "script:test_step_secrets_import.sh",
+   "name": "test_step_secrets_import.sh",
+   "kind": "script",
+   "path": "9_others/test/test_step_secrets_import.sh",
+   "covers": "Tester for the declared per-KEY secret import (#2214) in cloud-ship-container-step-secrets-decrypt.sh.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_system_cleanup_path.sh",
+   "name": "test_system_cleanup_path.sh",
+   "kind": "script",
+   "path": "9_others/test/test_system_cleanup_path.sh",
+   "covers": "#2190 #2112 system-cleanup.nix must put the system tool directories on PATH before it asks for dpkg / rpm:",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_tier1_hold_marker_parity.sh",
+   "name": "test_tier1_hold_marker_parity.sh",
+   "kind": "script",
+   "path": "9_others/test/test_tier1_hold_marker_parity.sh",
+   "covers": "Test (#2184): the deploy writes the hold marker the tier1 watchdog honours.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_tier1_names_are_containers.sh",
    "name": "test_tier1_names_are_containers.sh",
    "kind": "script",
@@ -2199,11 +2494,38 @@
    "registry": "run"
   },
   {
+   "id": "script:test_tier1_watchdog_incidents.sh",
+   "name": "test_tier1_watchdog_incidents.sh",
+   "kind": "script",
+   "path": "9_others/test/test_tier1_watchdog_incidents.sh",
+   "covers": "Test (#2184): tier1-watchdog posts only real incidents, once.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_tier1_watchdog_no_docker_requires.sh",
    "name": "test_tier1_watchdog_no_docker_requires.sh",
    "kind": "script",
    "path": "9_others/test/test_tier1_watchdog_no_docker_requires.sh",
    "covers": "#1898: tier1-watchdog.service must not hard-depend on docker.service.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_tls_cert_sans.sh",
+   "name": "test_tls_cert_sans.sh",
+   "kind": "script",
+   "path": "9_others/test/test_tls_cert_sans.sh",
+   "covers": "#2258: oci-mail's one TLS cert (acme.sh, DNS-01) must carry maddy's mesh name beside *.diegonmarcos.com, and the renew script must reissue when the cert on disk lacks a declared SAN (before, it only i",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_unique_mesh_dns.sh",
+   "name": "test_unique_mesh_dns.sh",
+   "kind": "script",
+   "path": "9_others/test/test_unique_mesh_dns.sh",
+   "covers": "#2166: a mesh DNS name is declared by ONE container.",
    "workflows": [],
    "registry": "run"
   },
@@ -2220,11 +2542,29 @@
    "registry": ""
   },
   {
+   "id": "script:test_vault_db_backup.sh",
+   "name": "test_vault_db_backup.sh",
+   "kind": "script",
+   "path": "9_others/test/test_vault_db_backup.sh",
+   "covers": "#2166 step 5: vault-db-backup.sh (vm-pilot) against a fake docker/borg and a real SQLite + age.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
    "id": "script:test_vm_pilot_dist_byte_equal.sh",
    "name": "test_vm_pilot_dist_byte_equal.sh",
    "kind": "script",
    "path": "9_others/test/test_vm_pilot_dist_byte_equal.sh",
    "covers": "Guard (#1898): the committed vm-pilot renders must equal their source.",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_vm_pilotd_conf_fields.sh",
+   "name": "test_vm_pilotd_conf_fields.sh",
+   "kind": "script",
+   "path": "9_others/test/test_vm_pilotd_conf_fields.sh",
+   "covers": "The rendered vm-pilotd config may only carry fields the PINNED release binary accepts:",
    "workflows": [],
    "registry": "run"
   },
@@ -2239,6 +2579,24 @@
     "ship-home-manager.yml"
    ],
    "registry": ""
+  },
+  {
+   "id": "script:test_wg_membership_assert.sh",
+   "name": "test_wg_membership_assert.sh",
+   "kind": "script",
+   "path": "9_others/test/test_wg_membership_assert.sh",
+   "covers": "#2166: vm-pilot wireguard.nix renders a peer only if mesh.json declares it with class hub|vm|device and status active|standby, and its activation syncs live on EVERY run and FAILS the deploy (exit 77 ",
+   "workflows": [],
+   "registry": "run"
+  },
+  {
+   "id": "script:test_wg_peer_reconcile.sh",
+   "name": "test_wg_peer_reconcile.sh",
+   "kind": "script",
+   "path": "9_others/test/test_wg_peer_reconcile.sh",
+   "covers": "#2166: the per-VM peer reconciler (vm-pilot scripts/wg-peer-reconcile.sh), run against a fake `wg`.",
+   "workflows": [],
+   "registry": "run"
   },
   {
    "id": "script:test_wireguard_direct_spoke_peers.sh",
@@ -2283,6 +2641,15 @@
     "lint-pipeline.yml"
    ],
    "registry": ""
+  },
+  {
+   "id": "script:test_zt_device_mesh_2009.sh",
+   "name": "test_zt_device_mesh_2009.sh",
+   "kind": "script",
+   "path": "9_others/test/test_zt_device_mesh_2009.sh",
+   "covers": "#2009: the Cloudflare One device mesh (c_vps/ba-clo_cloudflare/src/zero-trust-device-mesh.tf) is ADDITIVE.",
+   "workflows": [],
+   "registry": "run"
   },
   {
    "id": "script:unjam-spares-index-jobs.test.sh",

@@ -68,7 +68,6 @@
    "health_mail_full.yml": "TESTS/Live probes",
    "leak-scan.yml": "SEC/Secrets & leaks",
    "licence-inventory-guard.yml": "SEC/Supply chain",
-   "lint-agent-credential.yml": "PIPELINE/Lint",
    "lint-pipeline.yml": "PIPELINE/Lint",
    "lint-secrets-coverage.yml": "PIPELINE/Lint",
    "mail_reconcile_run.yml": "DATA/Datasets",
