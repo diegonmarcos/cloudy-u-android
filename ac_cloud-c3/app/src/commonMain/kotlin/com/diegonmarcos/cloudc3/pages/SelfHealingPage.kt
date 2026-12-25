@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +29,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -38,9 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudc3.cloud.C3StackFragment
-import com.diegonmarcos.superapp.uikit.KitComposeFragment
-import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.serialization.json.JsonArray
@@ -224,21 +219,3 @@ fun SelfHealingScreen(doc: JsonObject, reads: Map<String, HealthBoard.Read>, onO
     }
 }
 
-/** Obsv > Self Healing System and AGI > Apps: the same page, over the Health store's live answers. */
-class SelfHealingFragment : KitComposeFragment() {
-    override fun palette(): KitPalette = c3KitPalette(requireContext())
-
-    @Composable
-    override fun Content() {
-        val ctx = LocalContext.current.applicationContext
-        val doc = remember { ProjectsNav.attrs("self_healing")?.get("doc") as? JsonObject ?: JsonObject(emptyMap()) }
-        val paths = remember { listOf(H.hosts(24), H.EVENTS, HealthBoard.SVC_UPTIME) }
-        LaunchedEffect(Unit) {
-            HealthStore.prime(ctx, paths)
-            HealthStore.refresh(ctx, paths, force = false)
-        }
-        SelfHealingScreen(doc, HealthStore.reads) { (activity as? C3StackFragment.TargetListener)?.onTargetClicked(it) }
-    }
-
-    companion object { fun newInstance() = SelfHealingFragment() }
-}

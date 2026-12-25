@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,22 +10,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.NetDecl
-import com.diegonmarcos.superapp.uikit.KitComposeFragment
-import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
 import com.diegonmarcos.superapp.uikit.KitStoreDot
 import com.diegonmarcos.superapp.uikit.KitStoreName
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitStoreRowLine
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.launch
 
 /** #2218 Test tags of the declared pages of Network: HTTPS/TLS, the DNS layers and SSO. */
 object NetDeclTags {
@@ -102,11 +96,12 @@ private fun at(file: String, line: Int) = if (line > 0) "$file:$line" else file
 
 /** HTTPS/TLS (Reverse Proxy): the issuer of each scope, the edge TLS settings and one row per route with its certificate's days left, read by the route probes. */
 @Composable
-fun NetTlsScreen(decl: NetDecl.Decl, pub: List<RoutingModel.Row>, priv: List<RoutingModel.Row>, pubRes: Map<String, RoutingModel.Result>, privRes: Map<String, RoutingModel.Result>, running: Boolean, onRun: () -> Unit) {
+fun NetTlsScreen(decl: NetDecl.Decl, pub: List<RoutingModel.Row>, priv: List<RoutingModel.Row>, pubRes: Map<String, RoutingModel.Result>, privRes: Map<String, RoutingModel.Result>, running: Boolean, onRun: () -> Unit, notOnWeb: String? = null) {
     val p = LocalKitPalette.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(NetDeclTags.TLS)) {
         Note("Declared in the Caddyfile and the Cloudflare terraform; the days left are read by the route probes (Run) and are as old as the last run.")
-        KitStoreCaption(if (running) "running..." else "Run the probes", color = p.accent, modifier = Modifier.padding(horizontal = KitStoreRow.padH).clickable(enabled = !running, onClick = onRun).testTag(NetDeclTags.TLS_RUN))
+        if (notOnWeb != null) Note("not on web: $notOnWeb")
+        else KitStoreCaption(if (running) "running..." else "Run the probes", color = p.accent, modifier = Modifier.padding(horizontal = KitStoreRow.padH).clickable(enabled = !running, onClick = onRun).testTag(NetDeclTags.TLS_RUN))
         Head("Issuers (${decl.tls.issuers.size})")
         decl.tls.issuers.forEach { Line(NetDeclTags.row("tls", "issuer_" + it.scope), TopologyModel.Health.OK, "${it.scope}: ${it.issuer}", it.scope, it.applies, at(it.file, it.line)) }
         Head("Edge (Cloudflare)")
@@ -167,40 +162,20 @@ fun NetSsoScreen(section: String, decl: NetDecl.Decl, inputs: TopologyModel.Inpu
     }
 }
 
-/** The declared pages of Network that read data/net_decl.json: `tls`, `dns_public`, `dns_private` and the five `sso_*` sections. */
-class NetFragment : KitComposeFragment() {
-    override fun palette(): KitPalette = c3KitPalette(requireContext())
-
-    @Composable
-    override fun Content() {
-        val page = remember { arguments?.getString(ARG_PAGE).orEmpty() }
-        val ctx = LocalContext.current.applicationContext
-        val decl = remember { Declarations.netDecl }
-        val slice = remember { Declarations.fleet }
-        val liveState = TopologyLiveState.shared
-        val scope = rememberCoroutineScope()
-        LaunchedEffect(Unit) {
-            ContainersSource.refresh(ApiFleetLive(ctx))
-            runCatching { liveState.refresh(slice, ApiFleetLive(ctx), { emptyList<TopologyModel.Run>() to null }) }
-        }
-        when (page) {
-            "tls" -> {
-                val pub = remember { RoutingReport.publicRows() }
-                val priv = remember { RoutingReport.privateRows() }
-                val ps = RoutingProbeStore.publicStore
-                val vs = RoutingProbeStore.privateStore
-                NetTlsScreen(decl, pub, priv, ps.results, vs.results, ps.running.value || vs.running.value) {
-                    scope.launch { ps.run(pub, SystemRoutingIo); vs.run(priv, SystemRoutingIo) }
-                }
-            }
-            "dns_public" -> NetLayersScreen(NetDeclTags.DNS_PUBLIC, decl.publicLayers)
-            "dns_private" -> NetLayersScreen(NetDeclTags.DNS_PRIVATE, decl.privateLayers)
-            else -> NetSsoScreen(page.removePrefix("sso_"), decl, TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), liveState.live, Declarations.topology))
-        }
+/** One declared page of data/net_decl.json over [live] (the container states); `tls` needs the host's route probes, so the host draws it ([tls]). One body for the APK and the web. */
+@Composable
+fun NetDeclPage(page: String, live: FleetLive, tls: @Composable (NetDecl.Decl) -> Unit) {
+    val decl = remember { Declarations.netDecl }
+    val slice = remember { Declarations.fleet }
+    val liveState = TopologyLiveState.shared
+    LaunchedEffect(Unit) {
+        ContainersSource.refresh(live)
+        runCatching { liveState.refresh(slice, live, { emptyList<TopologyModel.Run>() to null }) }
     }
-
-    companion object {
-        private const val ARG_PAGE = "net_page"
-        fun newInstance(page: String) = NetFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
+    when (page) {
+        "tls" -> tls(decl)
+        "dns_public" -> NetLayersScreen(NetDeclTags.DNS_PUBLIC, decl.publicLayers)
+        "dns_private" -> NetLayersScreen(NetDeclTags.DNS_PRIVATE, decl.privateLayers)
+        else -> NetSsoScreen(page.removePrefix("sso_"), decl, TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), liveState.live, Declarations.topology))
     }
 }

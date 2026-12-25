@@ -20,11 +20,17 @@ import androidx.compose.ui.window.ComposeViewport
 import com.diegonmarcos.cloudc3.web.generated.Res
 import com.diegonmarcos.superapp.bottomnav.BottomNavHost
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
 import com.diegonmarcos.cloudc3.pages.FleetLiveState
+import com.diegonmarcos.cloudc3.pages.HomePage
+import com.diegonmarcos.cloudc3.pages.MailStackPage
+import com.diegonmarcos.cloudc3.pages.NetDeclPage
+import com.diegonmarcos.cloudc3.pages.NetTlsScreen
+import com.diegonmarcos.cloudc3.pages.RoutingReport
 import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
 import com.diegonmarcos.cloudc3.pages.InfraSections
 import com.diegonmarcos.fleet.web.FleetWebTheme
@@ -81,28 +87,65 @@ private fun NavScreen() {
 @Composable
 private fun NavShell(decl: NavDecl) {
     var selected by remember { mutableStateOf(decl.default()?.id) }
-    var page by remember(selected) { mutableStateOf<String?>(null) }
+    var path by remember { mutableStateOf<List<String>>(emptyList()) }   // the page picked on each strip, outermost first
     val entries = decl.islandEntries { rememberVectorPainter(GenericIcons.of(it)) }
-    BottomNavHost(entries = entries, selectedId = selected, onSelect = { selected = it.id }) {
+    BottomNavHost(entries = entries, selectedId = selected, onSelect = { selected = it.id; path = emptyList() }) {
         val section = decl.section(selected)
-        val pageId = page ?: section?.pages?.firstOrNull()?.id
         Column(Modifier.fillMaxSize()) {
-            if (section != null && section.pages.size > 1) {
-                PageTabs(section.pages, pageId ?: section.pages.first().id, onSelect = { page = it.id })
+            var pages: List<NavPage> = section?.pages.orEmpty()
+            var page: NavPage? = null
+            var depth = 0
+            while (pages.isNotEmpty()) {
+                val level = depth
+                val here = pages.firstOrNull { it.id == path.getOrNull(level) } ?: pages.first()
+                if (pages.size > 1) PageTabs(pages, here.id, onSelect = { path = path.take(level) + it.id })
+                page = here
+                pages = here.pages
+                depth++
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                if (section != null && pageId != null && section.id in RENDERED_SECTIONS) SectionPage(section.id, pageId)
-                else if (pageId == PROJECTS_TABLE) InfraPage(InfraSections.PROJECTS)   // #2250 the table moved from Infra to Projects > Docs > Table
-                else KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
+                val id = page?.id
+                when {
+                    section?.id == "home" -> HomePage { target ->
+                        decl.sections.firstNotNullOfOrNull { s -> pathTo(s.pages, target)?.let { s.id to it } }?.let { (s, p) -> selected = s; path = p }
+                    }
+                    section != null && id != null && section.id in RENDERED_SECTIONS -> SectionPage(section.id, id)
+                    id != null && id in RENDERED_PAGES -> SinglePage(id)
+                    else -> KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
+                }
             }
         }
     }
 }
 
+/** The strip picks that open page [id]; null when [pages] do not hold it. */
+private fun pathTo(pages: List<NavPage>, id: String): List<String>? = pages.firstNotNullOfOrNull { p ->
+    if (p.id == id) listOf(p.id) else pathTo(p.pages, id)?.let { listOf(p.id) + it }
+}
+
 /** #2207 the sections whose declared pages the wasm page renders for real (the parity list: test/test-c3-web-parity.sh counts their leaf pages against build.json); a section joins when ALL its pages do. */
 private val RENDERED_SECTIONS = setOf("infra")
 
-private const val PROJECTS_TABLE = "prj-table"
+/** #2358 the pages the wasm page renders outside a rendered section, with the screens the Android app draws (the parity list counts them one by one). */
+private val RENDERED_PAGES = setOf(
+    "prj-table", "mail_tables", "mail_topology_inbound", "mail_topology_outbound", "topo_svc_mail_in", "topo_svc_mail_out",
+    "rt_tls", "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis",
+)
+
+@Composable
+private fun SinglePage(pageId: String) {
+    when (pageId) {
+        "prj-table" -> InfraPage(InfraSections.PROJECTS)   // #2250 the table moved from Infra to Projects > Docs > Table
+        "mail_tables" -> MailStackPage("tables", WasmFleetLive)
+        "mail_topology_inbound", "topo_svc_mail_in" -> MailStackPage("inbound", WasmFleetLive)
+        "mail_topology_outbound", "topo_svc_mail_out" -> MailStackPage("outbound", WasmFleetLive)
+        else -> NetDeclPage(if (pageId == "rt_tls") "tls" else pageId, WasmFleetLive) { decl ->
+            val pub = remember { RoutingReport.publicRows() }
+            val priv = remember { RoutingReport.privateRows() }
+            NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
+        }
+    }
+}
 
 @Composable
 private fun SectionPage(sectionId: String, pageId: String) {

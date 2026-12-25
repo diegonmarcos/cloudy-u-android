@@ -128,7 +128,7 @@ object AlertsFeed {
             val since = sinceFor(c, batch)
             for (leg in legs) {
                 val raw = try { requests++; transport.get(leg, pollUrl(leg.base, batch, since)) }
-                catch (t: Throwable) { error = "${leg.name}: ${t.javaClass.simpleName}"; continue }
+                catch (t: Throwable) { error = "${leg.name}: ${t::class.simpleName}"; continue }
                 when {
                     raw.code == 429 -> {
                         val wait = backoffS(raw.retryAfter, c.failures, nowS)
