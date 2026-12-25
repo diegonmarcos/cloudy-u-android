@@ -24,7 +24,7 @@ class WebAppsModelTest {
             val w = a.getJSONObject(i)
             val g = b.getJSONObject(i)
             for (k in w.keys()) assertEquals("${w.getString("id")} $k", w.get(k).toString().length, g.get(k).toString().length)
-            for (k in listOf("id", "state", "cached", "cached_commit", "updated_at", "wasm_bytes", "asset_bytes", "data_bytes", "total_bytes"))
+            for (k in listOf("id", "state", "cached", "cached_commit", "cached_at", "wasm_bytes", "asset_bytes", "data_bytes", "total_bytes"))
                 assertEquals("${w.getString("id")} $k", w.get(k).toString(), g.get(k).toString())
         }
     }

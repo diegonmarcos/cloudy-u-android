@@ -84,11 +84,11 @@ else:
 def row(group): return [(t.get("label"), t.get("separator", False), t.get("double", False), t.get("target", "")) for t in by[group]["tiles"]]
 if "Primary" in by:
     labels = [l for l, s, dbl, tg_ in row("Primary")]
-    if labels != ["Navigation", "Camera", "Canvas", "Keyboard", "Calc"]:  # #1916 MOVED: Drive, Browser, Wallet to Data; the two Primary dividers went with them
+    if labels != ["Browser", "Navigation", "Camera", "Canvas", "Keyboard", "Calc"]:  # #2369 Browser MOVED from Data  # #1916 MOVED: Drive, Browser, Wallet to Data; the two Primary dividers went with them
         emit("T4", "Primary row = %r" % labels)
 if "Data" in by:
     labels = [l for l, s, dbl, tg_ in row("Data")]
-    if labels != ["Drive", "Browser", "Gallery", "Notes", "|", "Me", "Tasks", "Vault", "Wallet", "|", "Office"]:  # #1916
+    if labels != ["Drive", "Gallery", "Notes", "|", "Me", "Tasks", "Vault", "Wallet", "|", "Office"]:  # #1916
         emit("T4", "Data row = %r" % labels)
 for grp in ("Primary", "Data"):
     if grp not in by: continue

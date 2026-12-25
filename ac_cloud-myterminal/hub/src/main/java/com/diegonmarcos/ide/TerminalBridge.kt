@@ -1,5 +1,6 @@
 package com.diegonmarcos.ide
 
+import androidx.webkit.WebViewFeature
 import android.app.Activity
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -104,6 +105,14 @@ class TerminalBridge(
             emitRaw("window.__termProbe(${q(t.key)},${if (err == null) "null" else q(err)})")
         }
     }
+
+    /**
+     * #2363 The engine token for transport.js, which dials the local engine only when the SSH shim could not be injected (a WebView
+     * without DOCUMENT_START_SCRIPT). With the shim in place nothing in the page needs it, so nothing is handed out.
+     */
+    @JavascriptInterface
+    fun engineToken(): String =
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) "" else EngineDelivery.token(activity)
 
     // ── PTY ───────────────────────────────────────────────────────────────────
 

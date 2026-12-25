@@ -291,12 +291,14 @@ class AccountVault(context: Context) {
             30 to mapOf("com.diegonmarcos.superapp" to listOf(com.diegonmarcos.superapp.profile.VaultMigration.GRANT)),
             // #2163 Cloud Chat reads the Mattermost login back to sign itself in again (no manual sign-in, no clear-data step).
             31 to mapOf("com.diegonmarcos.comms.chat" to listOf("cred.mattermost.login", "cred.mattermost.password")),
+            // #2363 Cloud My Terminal reads this phone's terminal engine token and files it in Termux.
+            32 to mapOf("com.diegonmarcos.ide" to listOf("cred.myk.engine_token")),
         )
         const val DRIVE_PACKAGE = "com.diegonmarcos.clouddrive"
         const val KEYBOARD_PACKAGE = "com.diegonmarcos.cloudkeyboard"
         const val VAULT_PACKAGE = "com.diegonmarcos.cloudvault"
         const val MAIL_PACKAGE = "com.diegonmarcos.comms.mail"
-        const val SEED_VERSION = 31
+        const val SEED_VERSION = 32
         val DEFAULT_GRANTS: Map<String, List<String>> = DEFAULT_GRANTS_BY_VERSION.values
             .fold(emptyMap<String, List<String>>()) { acc, m -> acc + m.mapValues { (k, v) -> acc[k].orEmpty() + v } }
 

@@ -23,8 +23,8 @@ CITY, LEIS = 'Services · City', 'Services · Leisure'
 ORDER = ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']   # phone quickmarks and the Cloud smart folders
 CLOUD_ORDER = ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup Device', 'Setup C3', 'Projects']   # #2209 MOVE: the Cloud Setup group became Setup Device + Setup C3
 GLYPH = {'Data': '△', 'Communication': '○', 'Primary': '□', 'Me': '△', CITY: '○', LEIS: '○', 'AGI': '⬡'}
-CLOUD_DATA = ['Drive', 'Browser', 'Gallery', 'Notes', '|', 'Me', 'Tasks', 'Vault', 'Wallet', '|', 'Office']
-CLOUD_PRIMARY = ['Navigation', 'Camera', 'Canvas', 'Keyboard', 'Calc']
+CLOUD_DATA = ['Drive', 'Gallery', 'Notes', '|', 'Me', 'Tasks', 'Vault', 'Wallet', '|', 'Office']
+CLOUD_PRIMARY = ['Browser', 'Navigation', 'Camera', 'Canvas', 'Keyboard', 'Calc']  # #2369 Browser MOVED from Data, first
 PHONE_DATA = ['Drive', 'Browser', 'Gallery', 'Notes', 'Tasks', 'Vault', 'Wallet', 'Office']
 PHONE_PRIMARY = ['Nav', 'Camera', 'Canvas', 'Keyboard', 'Calc']
 ALL_DATA = ['prod_storage', 'prod_web', 'data_gallery', 'prod_docs', 'prod_plan', 'data_vault', 'prod_wallet', 'prod_office']
@@ -43,7 +43,7 @@ def surface(name, bj, ph, cl, kt=KT, sc=SC):
             if by[t].get('glyph'): f.append('Cloud group %s must carry no glyph' % t)
         if [t['label'] for t in by['Data']['tiles']] != CLOUD_DATA: f.append('Cloud Data row %s' % [t['label'] for t in by['Data']['tiles']])
         if [t['label'] for t in by['Primary']['tiles']] != CLOUD_PRIMARY: f.append('Cloud Primary row %s' % [t['label'] for t in by['Primary']['tiles']])
-        tg_ = {t['label']: t.get('target') for t in by['Data']['tiles'] if not t.get('separator')}
+        tg_ = {t['label']: t.get('target') for g_ in ('Data', 'Primary') for t in by[g_]['tiles'] if not t.get('separator')}
         for lab, tgt in (('Drive', 'extapp:cloud-drive'), ('Browser', 'extapp:cloud-browser'), ('Wallet', 'extapp:cloud-wallet')):
             if tg_.get(lab) != tgt: f.append('moved tile %s lost its target %s' % (lab, tgt))
     elif name == 'G2':

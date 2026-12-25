@@ -3268,10 +3268,17 @@
         ],
         "tile_groups": [
           {
-            "_doc": "#1916 Primary: Navigation, Camera, Canvas, Keyboard, Calc (no dividers). Drive, Browser and Wallet MOVED to Data; the two Primary dividers dissolved with them. Glyph is declared data (`glyph`, drawn before the title by GroupedTilesFragment.GroupTitle). Pinned by test-primary-tools-order.sh, test-quickmarks-field-parity.sh and test-group-glyphs-1916.sh.",
+            "_doc": "#2369 Primary: Browser (first, MOVED from Data), Navigation, Camera, Canvas, Keyboard, Calc (no dividers). #1916: Drive, Browser and Wallet MOVED to Data; the two Primary dividers dissolved with them. Glyph is declared data (`glyph`, drawn before the title by GroupedTilesFragment.GroupTitle). Pinned by test-primary-tools-order.sh, test-quickmarks-field-parity.sh and test-group-glyphs-1916.sh.",
             "title": "Primary",
             "glyph": "□",
             "tiles": [
+              {
+                "_doc": "Cloud-Browser — the dedicated WebView browser app (ac_cloud-browser). libs:browser (BrowserHostFragment + BrowserTabPrefs) was MOVED out of the SuperApp into Cloud-Browser, so this tile no longer routes to an in-app section. target=extapp:cloud-browser → MainActivity.launchExternalApp opens com.diegonmarcos.cloudbrowser if installed, else downloads + installs ui.external_apps[id=cloud-browser].install_apk_url. Browser also handles http/https VIEW intents so other apps can open links in it. icon ic_world (globe) stays — visually distinct from the App Tabs tile (ic_mode_apps).",
+                "id": "browser",
+                "label": "Browser",
+                "icon": "ic_world",
+                "target": "extapp:cloud-browser"
+              },
               {
                 "_doc": "Navigation — hands off to the dedicated Cloud-Nav app (ac_cloud-nav). libs:maps (MapLibre tracker + timeline + MyTrips) was MOVED out of the SuperApp into Cloud-Nav, so this tile no longer routes to an in-app section. target=extapp:cloud-nav → MainActivity.launchExternalApp opens com.diegonmarcos.cloudnav if installed, else downloads + installs ui.external_apps[id=cloud-nav].install_apk_url (Cloud-Nav.apk). icon ic_nav (ic_maps left with libs:maps). For the system Google Maps launcher use action:app://com.google.android.apps.maps from anywhere else.",
                 "id": "maps",
@@ -3356,7 +3363,7 @@
             ]
           },
           {
-            "_doc": "#1916 Data: Drive, Browser, Gallery, Notes | Me, Tasks, Vault, Wallet | Office ('|' = single separator tile). Drive, Browser and Wallet MOVED in from Primary; Notes, Tasks, Office, Gallery, Me and Vault keep their tiles and ids. Pinned by test-quickmarks-field-parity.sh and test-group-glyphs-1916.sh.",
+            "_doc": "#1916 Data (#2369: Browser moved to Primary): Drive, Gallery, Notes | Me, Tasks, Vault, Wallet | Office ('|' = single separator tile). Drive, Browser and Wallet MOVED in from Primary; Notes, Tasks, Office, Gallery, Me and Vault keep their tiles and ids. Pinned by test-quickmarks-field-parity.sh and test-group-glyphs-1916.sh.",
             "title": "Data",
             "glyph": "△",
             "tiles": [
@@ -3366,13 +3373,6 @@
                 "label": "Drive",
                 "icon": "ic_drive",
                 "target": "extapp:cloud-drive"
-              },
-              {
-                "_doc": "Cloud-Browser — the dedicated WebView browser app (ac_cloud-browser). libs:browser (BrowserHostFragment + BrowserTabPrefs) was MOVED out of the SuperApp into Cloud-Browser, so this tile no longer routes to an in-app section. target=extapp:cloud-browser → MainActivity.launchExternalApp opens com.diegonmarcos.cloudbrowser if installed, else downloads + installs ui.external_apps[id=cloud-browser].install_apk_url. Browser also handles http/https VIEW intents so other apps can open links in it. icon ic_world (globe) stays — visually distinct from the App Tabs tile (ic_mode_apps).",
-                "id": "browser",
-                "label": "Browser",
-                "icon": "ic_world",
-                "target": "extapp:cloud-browser"
               },
               {
                 "_doc": "Gallery — the Data Apps tile for cloud-gallery (ac_cloud-gallery, applicationId com.diegonmarcos.mediacenter), our Google-Photos/Samsung-Gallery replacement (local gallery + PhotoPrism cloud library + backup). Registered in ui.external_apps[cloud-gallery]; this tile is what makes it VISIBLE in the launcher — an external_apps entry alone only makes an app installable/openable BY ID and shows nothing. The app was called cloud-media-center until 2026-10 and this tile's id was mediacenter; both were renamed to gallery so that the name cloud-media-center could go to the new Tauri media app (ac_cloud-media-center, com.diegonmarcos.cloudmediacenter). The applicationId did NOT change, because the app is installed on phones and a new package id would be a different app to Android. The former sibling 'photos' tile (app://com.google.android.apps.photos) was removed 2026-08-30 — Gallery is the sole photo entry point.",

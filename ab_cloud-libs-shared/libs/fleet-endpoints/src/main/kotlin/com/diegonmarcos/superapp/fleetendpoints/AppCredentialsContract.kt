@@ -41,6 +41,10 @@ object AppCredentialsContract {
     const val PKG_CHAT = "com.diegonmarcos.comms.chat"   // #2163 Cloud Chat signs itself in again from the same Mattermost login
     const val PKG_SUPERINTEL = "com.diegonmarcos.cloudsuperintel"   // #2083 Cloud SI's Topics reads the Mattermost channels with the same login
 
+    const val PKG_MYTERMINAL = "com.diegonmarcos.ide"
+    /** #2363 this phone's own my-konsole engine token (the vault's per-phone `myk.engine_token.<phone>` lands under this id). */
+    const val ENGINE_TOKEN = "myk.engine_token"
+
     /** Grows with each migrated app (each batch adds its entries and a seed version in AccountVault). */
     val CATALOG: List<Entry> = listOf(
         Entry("git.github_token", "GitHub token", "personal access token for the in-app Git page (repo scope); Cloud Me hands it to Cloud Drive to clone the private cloud-me repos", listOf(PKG_DRIVE, "com.diegonmarcos.cloudkgstore", PKG_ME)),
@@ -66,6 +70,7 @@ object AppCredentialsContract {
         Entry("fleet.bearer", "Fleet bearer token", "the bearer token the fleet's public edge accepts (Cloud SI > Topics reads the C3 Bot feed with it)", listOf(PKG_SUPERINTEL)),
         // #2092/#2103 this device's push-wake topic on the fleet's own ntfy (an unguessable 64-hex value minted in CI, delivered from the vault bundle, never typed): Cloud SI holds the subscription.
         Entry("ntfy.wake_topic", "Push wake topic", "this device's own topic on the fleet's ntfy (vault key C3BOT_WAKE_TOPIC_<DEVICE>): Cloud SI > Topics is woken there when the C3 Bot writes, no Firebase", listOf(PKG_SUPERINTEL)),
+        Entry(ENGINE_TOKEN, "Terminal engine token", "this phone's own token of the my-konsole terminal engine (vault key MYK_ENGINE_TOKEN_<PHONE>): Cloud My Terminal files it in Termux, never typed", listOf(PKG_MYTERMINAL)),
         // The YouTube Music device grant runs in Cloud Account; Cloud Browser's Music page takes the client and the tokens it filed.
         Entry("music.ytmusic.client_id", "YouTube Music client id", "the TVs and Limited Input OAuth client id (Google Cloud console)", listOf(PKG_BROWSER), secret = false),
         Entry("music.ytmusic.client_secret", "YouTube Music client secret", "the secret of that OAuth client", listOf(PKG_BROWSER)),

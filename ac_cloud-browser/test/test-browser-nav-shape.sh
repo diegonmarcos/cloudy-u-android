@@ -32,7 +32,7 @@ CFG = json.loads(r'''{
   "weby"
  ],
  "pages": {
-  "cloudy": ["webapps", "gh_pages", "local", "c3_urls"],
+  "cloudy": ["lnktree", "webapps", "gh_pages", "c3_urls", "local"],
   "domains": ["headless_browsers", "webview", "files", "site_perms", "history", "visited"]
  },
  "gone_modules": [

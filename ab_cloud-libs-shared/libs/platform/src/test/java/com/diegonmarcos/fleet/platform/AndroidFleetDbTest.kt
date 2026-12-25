@@ -37,7 +37,7 @@ class AndroidFleetDbTest {
         db.delete("t", "b/2")
         assertNull(db.get("t", "b/2"))
         db.clear("t")
-        assertEquals(emptyList(), db.rows("t"))
+        assertEquals(emptyList<Pair<String, String>>(), db.rows("t"))
         assertEquals("other table", db.get("u", "a/1"))
     }
 }
