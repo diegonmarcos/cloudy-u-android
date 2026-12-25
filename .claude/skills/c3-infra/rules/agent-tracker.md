@@ -11,11 +11,12 @@ Rule: every Claude session, every subagent and every fleet agent publishes itsel
 | UserPromptSubmit | session | working | |
 | Stop | session | waiting | |
 | SessionEnd | session | ended | ended=true; the API ends its running subagents (`session_ended`) |
-| SubagentStart | subagent | started | agent_id, agent_type, started_at; fires again on resume and reopens the row |
+| PreToolUse (matcher `Agent`) | none | | posts nothing: keeps the Agent tool's description on the host until the SubagentStart of that type takes it |
+| SubagentStart | subagent | started | agent_id, agent_type, started_at, the description (as `name`); fires again on resume and reopens the row |
 | SubagentStop | subagent | completed | ended=true; skipped when agent_type is empty (Claude Code internal agents) |
 | PostToolUse | the agent's (agent_id), else the session's own | working | last activity, tool NAME, model; one post per agent per 60 s |
 
-Hook input fields read (top level only, never inside tool_input or tool_response): `hook_event_name`, `session_id`, `agent_id`, `agent_type`, `tool_name`, `cwd`, `model`, `session_title`. SubagentStart and SubagentStop carry no description or name (checked against code.claude.com/docs/en/hooks), so a subagent row is named by its type. The Agent tool's description is a tool input and is not sent.
+Hook input fields read (top level only, never inside tool_input or tool_response): `hook_event_name`, `session_id`, `agent_id`, `agent_type`, `tool_name`, `cwd`, `model`, `session_title`. SubagentStart and SubagentStop carry no description or name (checked against code.claude.com/docs/en/hooks), so a subagent row is named by the Agent tool's `description` (#2388), read at PreToolUse(Agent): the one tool-input field ever sent. It is redacted (secret token shapes, bearer and key=value credentials, URL credentials, opaque runs of 32 characters or more), stripped to characters that need no JSON escaping and capped at 80. PreToolUse carries no agent_id, so the description waits in a per-session queue in the state dir and the next SubagentStart of the same type takes it (`tool_input.subagent_type` is read for that match only, `general-purpose` when absent); parallel spawns keep their order, an entry not taken within 120 s is dropped, a resumed subagent keeps the name it has. Without jq no tool input is read and the row is named by its type.
 
 Other agents: `agent-tracker.sh external <agent> <id> [started|working|waiting|ended]` or the same API body. Dispatched hermes and goose runs are posted by `_dispatch/run.sh` (started, a beat every 60 s, ended); dispatched and API claude runs publish through hooks (mirrored project settings, and the claude container's `claude-config/settings.json`).
 
@@ -23,7 +24,7 @@ Other agents: `agent-tracker.sh external <agent> <id> [started|working|waiting|e
 `source:"hook"`, `schema:2`, `kind` session|subagent|external, `session_id`, `parent_session_id` and `agent_id` (subagent), `agent_type`, `name`, `agent` (claude, hermes, goose, ...), `repo` (last path segment only), `host`, `model`, `status`, `tool`, `started_at`, `observed_at`, `ended`. Strings are sanitised and length-capped; empty ones are omitted.
 
 ## Privacy
-Never sent: prompts, tool inputs or outputs, file contents, environment values, tokens, transcript paths, the remote URL. The test sends every such field as a marker and fails if a marker or an undeclared key leaves.
+Never sent: prompts, tool inputs (except the Agent tool's description, redacted and capped as above) or outputs, file contents, environment values, tokens, transcript paths, the remote URL. The test sends every such field as a marker and fails if a marker or an undeclared key leaves.
 
 ## Never blocks, never fails
 The work is detached, curl has connect and total time limits, hook timeout 5 s, exit code always 0, no output. `C3_BEACON_CHILD` (beacon CLI, auth probes) posts nothing.
