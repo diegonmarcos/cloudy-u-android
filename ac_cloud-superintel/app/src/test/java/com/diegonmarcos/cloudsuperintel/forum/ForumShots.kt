@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel.forum
 
+import com.diegonmarcos.testshots.Shots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,7 +44,8 @@ abstract class ForumShots(private val device: String) {
     private fun shot(name: String, content: @Composable () -> Unit) {
         ShadowLog.stream = System.out
         compose.setContent(content)
-        compose.onRoot().captureRoboImage("src/test/snapshots/forum/$device-$name.png")
+        val path = "src/test/snapshots/forum/$device-$name.png"
+        compose.onRoot().fetchSemanticsNode().size.let { Shots.record(java.io.File(path), it.width, it.height) { own -> compose.onRoot().captureRoboImage(own.path) } }
     }
 
     private fun forum(dark: Boolean) = shot(if (dark) "dark" else "light") {

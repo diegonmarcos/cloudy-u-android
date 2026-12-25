@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.testshots.Shots
 import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -148,7 +149,10 @@ class TopicsUiTest {
         compose.setContent { com.diegonmarcos.cloudsuperintel.ui.SiTheme { TopicsScreen(d, { _, _ -> }, onVote = { _, c -> votes += c }, nowMs = now, zone = ZoneOffset.UTC) } }
         compose.onNodeWithTag(TopicsTags.row(TopicsView.DM_KEY)).performClick()
         compose.onNodeWithTag(PollTags.poll("poll1")).assertIsDisplayed()
-        if (shot != null) compose.onRoot().captureRoboImage("src/test/snapshots/si/topics-poll-$shot.png")
+        if (shot != null) {
+            val path = "src/test/snapshots/si/topics-poll-$shot.png"
+            compose.onRoot().fetchSemanticsNode().size.let { Shots.record(java.io.File(path), it.width, it.height) { own -> compose.onRoot().captureRoboImage(own.path) } }
+        }
     }
 
     @Test fun beforeIVoteEachOptionIsARadioWithNoResults() {
@@ -214,8 +218,7 @@ class TopicsUiTest {
         // #2103 one directory per test JVM: the debug and release unit-test tasks run in parallel and used to write and read the SAME file,
         // so one task could decode the other's half-written PNG (decodeFile null, seen on the x86_64 Ship of 261a367f)
         val f = java.io.File("build/topics-shots/run-$shotRun").apply { mkdirs() }.resolve("$name.png")
-        compose.onNodeWithTag(tag).captureRoboImage(f.path)
-        return checkNotNull(android.graphics.BitmapFactory.decodeFile(f.path)) { "roborazzi wrote no readable PNG at ${f.path} (exists=${f.exists()}, ${f.length()} bytes)" }
+        return compose.onNodeWithTag(tag).fetchSemanticsNode().size.let { Shots.record(f, it.width, it.height) { own -> compose.onNodeWithTag(tag).captureRoboImage(own.path) } }
     }
 
     private fun same(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Boolean {

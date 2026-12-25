@@ -16,6 +16,8 @@ tasks.register('copySuperappDrawables', Copy) {
     into shotsRes.map { it.dir('drawable') }
 }
 android {
+    // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+    sourceSets.test.java.srcDir('../../test-shots')
     namespace 'com.diegonmarcos.uibaseline'
     compileSdk 36
     defaultConfig { minSdk 26 }

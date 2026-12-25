@@ -145,7 +145,8 @@ android {
 
     sourceSets {
         getByName("main").java.srcDirs("src/main/kotlin")
-        getByName("test").java.srcDirs("src/test/kotlin")
+        // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+        getByName("test").java.srcDirs("src/test/kotlin", "../../ab_cloud-libs-shared/test-shots")
     }
 
     compileOptions {

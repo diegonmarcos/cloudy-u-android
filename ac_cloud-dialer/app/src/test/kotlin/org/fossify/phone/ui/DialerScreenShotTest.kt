@@ -1,5 +1,6 @@
 package org.fossify.phone.ui
 
+import com.diegonmarcos.testshots.Shots
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
@@ -93,7 +94,7 @@ class DialerScreenShotTest {
             v.draw(Canvas(bmp!!))
         }
         val shot = bmp!!
-        File("build/dialer-shots").apply { mkdirs() }.let { d -> File(d, "$name.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        Shots.save(shot, File("build/dialer-shots", "$name.png"))
         val seen = HashSet<Int>()
         for (x in 0 until shot.width step 7) for (y in 0 until shot.height step 7) seen += shot.getPixel(x, y)
         assertTrue("$name.png is blank (${seen.size} colours)", seen.size > 8)

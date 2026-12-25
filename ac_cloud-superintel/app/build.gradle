@@ -80,6 +80,8 @@ def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
 
 android {
+    // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
+    sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
     namespace 'com.diegonmarcos.cloudsuperintel'
     compileSdk 36
 

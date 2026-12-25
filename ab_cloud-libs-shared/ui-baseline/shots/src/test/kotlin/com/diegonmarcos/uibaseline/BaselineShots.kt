@@ -1,5 +1,6 @@
 package com.diegonmarcos.uibaseline
 
+import com.diegonmarcos.testshots.Shots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,8 @@ abstract class BaselineShots(private val device: String) {
     private fun shot(name: String, content: @Composable () -> Unit) {
         ShadowLog.stream = System.out
         compose.setContent(content)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name.png")
+        val path = "build/outputs/roborazzi/$device/$name.png"
+        compose.onRoot().fetchSemanticsNode().size.let { Shots.record(java.io.File(path), it.width, it.height) { own -> compose.onRoot().captureRoboImage(own.path) } }
     }
 
     /** bg_gradient_black_purple (angle 270): #2D1B69 -> black -> #2D1B69 top to bottom. */

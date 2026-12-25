@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel.forum
 
+import com.diegonmarcos.testshots.Shots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +87,8 @@ abstract class SiChatShots(private val device: String) {
         }
         onReady()
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/snapshots/si/$device-$name.png")
+        val path = "src/test/snapshots/si/$device-$name.png"
+        compose.onRoot().fetchSemanticsNode().size.let { Shots.record(java.io.File(path), it.width, it.height) { own -> compose.onRoot().captureRoboImage(own.path) } }
     }
 
     @Test fun chatDark() = shot("chat-dark", dark = true)
@@ -114,6 +116,7 @@ abstract class SiChatShots(private val device: String) {
         compose.onNodeWithTag(AiTags.ctl("model")).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(AiTags.CATALOGUE_PAGE).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/snapshots/si/$device-models-dark.png")
+        val path = "src/test/snapshots/si/$device-models-dark.png"
+        compose.onRoot().fetchSemanticsNode().size.let { Shots.record(java.io.File(path), it.width, it.height) { own -> compose.onRoot().captureRoboImage(own.path) } }
     }
 }
