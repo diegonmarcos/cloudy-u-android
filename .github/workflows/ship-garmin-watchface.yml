@@ -94,7 +94,23 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       designs: ${{ steps.list.outputs.designs }}
+      enabled: ${{ steps.creds.outputs.enabled }}
     steps:
+      # The ship stays off until the owner adds the Garmin Connect IQ login (GARMIN_USERNAME / GARMIN_PASSWORD):
+      # with either secret missing the build job is skipped (the run succeeds and posts no failure), and it
+      # turns itself back on as soon as both secrets exist. Values are only tested for presence, never printed.
+      - id: creds
+        name: Garmin credentials present? (the ship is off until both secrets are set)
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          if [ -n "$GARMIN_USERNAME" ] && [ -n "$GARMIN_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Garmin ship off::GARMIN_USERNAME / GARMIN_PASSWORD are not set; build and publish are skipped until both exist"
+          fi
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
         uses: ./.github/actions/fleet-private
@@ -108,6 +124,7 @@ jobs:
 
   build_and_publish:
     needs: discover
+    if: needs.discover.outputs.enabled == 'true'
     name: "Build + Publish (${{ matrix.design }})"
     runs-on: ubuntu-latest
     timeout-minutes: 30
