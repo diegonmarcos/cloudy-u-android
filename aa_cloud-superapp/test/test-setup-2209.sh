@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2209): the SuperApp Setup reorganisation, nothing removed (rule 16, REORGANISE = new display, no entry lost).
 #   S1  Cloud > Apps > Quickmarks: the Setup group is "Setup Device" in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control,
-#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv.
+#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv | Morpheus, Watchtower, Watchdog (#2275).
 #   S2  every Setup C3 deep link is `extapp:cloud-c3#page:<section>/<page>` naming a section and page DECLARED in ac_cloud-c3/build.json (the Me
 #       deep-link design); the Configs deep-link pages carry the same targets.
 #   S3  the Setup page: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) as `parent` titles over the groups; Dev holds X-Ray Device and
@@ -55,7 +55,7 @@ def check(n, bj, code=CODE):
         d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
         if len(d) != 1 or len(c) != 1: return ['Setup Device / Setup C3 groups: %d / %d' % (len(d), len(c))]
         if lab(d[0]) != ['Store', 'Profile', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
-        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
+        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv', '|', 'Morpheus', 'Watchtower', 'Watchdog']: f.append('Setup C3 = %r' % lab(c[0]))
         order = [g['title'] for g in sec(bj, 'cloud')['tile_groups']]
         if order.index('Setup C3') != order.index('Setup Device') + 1: f.append('Setup C3 is not right below Setup Device: %r' % order)
         if grp(bj, 'Setup'): f.append('a group still wears the old title Setup')
@@ -65,7 +65,7 @@ def check(n, bj, code=CODE):
     elif n == 'S2':
         for t in walk(grp(bj, 'Setup C3')[0]['tiles']):
             tg = t.get('target', '')
-            if t.get('separator') or t.get('tiles'): continue
+            if t.get('separator') or t.get('tiles') or t.get('id', '').startswith('setup-c3-app-'): continue   # #2275 the C3 apps' own tiles are not deep links
             if not tg.startswith('extapp:cloud-c3#page:'): f.append('%s is not a Cloud C3 deep link: %r' % (t['id'], tg)); continue
             pg = tg.split('#page:', 1)[1]
             if pg not in C3_PAGES and pg not in C3_SECTIONS: f.append('%s targets %s, which ac_cloud-c3 does not declare' % (t['id'], pg))
@@ -163,7 +163,7 @@ mut('a Topology entry returns', 'S6', lambda b: tile(b, 'setup-c3-infra').__seti
 mut('an AGI group is dropped', 'S6', lambda b: agi_(b).pop())
 mut('an AGI page is dropped', 'S6', lambda b: agi_(b)[0]['tiles'].pop())
 mut('Cloud C3 opens where it was left', 'S6', lambda b: grp(b, 'Setup C3')[0]['tiles'][0].__setitem__('target', 'extapp:cloud-c3'))
-mut('Cloud - Obsv is dropped', 'S6', lambda b: grp(b, 'Setup C3')[0]['tiles'].pop())
+mut('Cloud - Obsv is dropped', 'S6', lambda b: grp(b, 'Setup C3')[0]['tiles'].remove([t for t in grp(b, 'Setup C3')[0]['tiles'] if t.get('id') == 'setup-c3-obsv'][0]))
 mut('nested folders stop opening', 'S6', lambda b: None, dict(CODE, grid=CODE['grid'].replace('else folder = child', '')))
 mut('the entry says Account', 'S7', lambda b: page(b, 'profile').__setitem__('label', 'Account'))
 mut('the tile says Account', 'S7', lambda b: tile(b, 'configs-account').__setitem__('label', 'Account'))
