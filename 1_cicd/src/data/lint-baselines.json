@@ -221,6 +221,7 @@
   "ab_cloud-libs-shared/libs/web-core": {
    "ktlint:no-unused-imports": 1
   },
+  "ab_cloud-libs-shared/libs/webengine": {},
   "ab_cloud-libs-shared/libs/webserver": {},
   "ab_cloud-libs-shared/libs/wifi": {
    "ktlint:no-unused-imports": 2
