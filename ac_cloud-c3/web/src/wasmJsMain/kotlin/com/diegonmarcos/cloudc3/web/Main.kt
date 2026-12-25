@@ -3,124 +3,136 @@ package com.diegonmarcos.cloudc3.web
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
-import com.diegonmarcos.cloudc3.web.generated.Res
-import com.diegonmarcos.superapp.bottomnav.BottomNavHost
-import com.diegonmarcos.superapp.bottomnav.NavDecl
-import com.diegonmarcos.superapp.bottomnav.NavPage
-import com.diegonmarcos.superapp.bottomnav.PageTabs
-import com.diegonmarcos.superapp.bottomnav.islandEntries
+import com.diegonmarcos.cloudc3.C3Chrome
+import com.diegonmarcos.cloudc3.C3Nav
 import com.diegonmarcos.cloudc3.Declarations
+import com.diegonmarcos.cloudc3.NavHierarchy
 import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
+import com.diegonmarcos.cloudc3.pages.C3NestedRows
+import com.diegonmarcos.cloudc3.pages.C3PageState
+import com.diegonmarcos.cloudc3.pages.C3PagedRows
+import com.diegonmarcos.cloudc3.pages.C3ParentRows
 import com.diegonmarcos.cloudc3.pages.FleetLiveState
 import com.diegonmarcos.cloudc3.pages.HomePage
+import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
+import com.diegonmarcos.cloudc3.pages.InfraSections
 import com.diegonmarcos.cloudc3.pages.MailStackPage
 import com.diegonmarcos.cloudc3.pages.NetDeclPage
 import com.diegonmarcos.cloudc3.pages.NetTlsScreen
 import com.diegonmarcos.cloudc3.pages.RoutingReport
-import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
-import com.diegonmarcos.cloudc3.pages.InfraSections
+import com.diegonmarcos.cloudc3.pages.asRows
+import com.diegonmarcos.cloudc3.web.generated.Res
 import com.diegonmarcos.fleet.web.FleetWebTheme
+import com.diegonmarcos.superapp.bottomnav.TopBarSettings
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
+import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.browser.document
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-// The palette is the web page's own declaration; the kit holds no colour literal.
-private val NavPalette = KitPalette(
-    surface = Color(0xFF14181D), surfaceSelected = Color(0xFF1E252D),
-    textPrimary = Color(0xFFE8EAED), textSecondary = Color(0xFF9AA0A6),
-    accent = Color(0xFF7CC4FF), hairline = Color(0xFF2A3038), tileInk = Color(0xFF0B0D10),
-)
+/** The app's palette from values/colors.xml (the page's build copies it into c3-nav.json), mapped as the APK's c3KitPalette maps it. */
+private fun palette(navJson: String): KitPalette {
+    val colors = Json.parseToJsonElement(navJson).jsonObject.getValue("colors").jsonObject
+    fun c(name: String) = colors.getValue("c3_$name").jsonPrimitive.content.toLong(16).toInt()
+    return KitPalette.fromArgb(
+        surface = c("surface"), surfaceSelected = c("surface_raised"), textPrimary = c("text"), textSecondary = c("text_secondary"),
+        accent = c("accent_on_card"), hairline = c("outline"), tileInk = c("background"),
+    )
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     ComposeViewport(document.body!!) {
-        FleetWebTheme(NavPalette) {
-            NavScreen()
+        var theme by remember { mutableStateOf<KitPalette?>(null) }
+        LaunchedEffect(Unit) {
+            com.diegonmarcos.cloudc3.cloud.WasmC3Data.preload()
+            theme = palette(Res.readBytes("files/c3-nav.json").decodeToString())
         }
+        theme?.let { FleetWebTheme(it) { Shell() } }
     }
 }
 
-/** build.json::ui as the page's build copied it (c3-nav.json), turned into the one NavDecl the Android shell reads. */
-private fun parseNav(text: String): NavDecl {
-    val ui = Json.parseToJsonElement(text).jsonObject
-    return NavDecl.parse(
-        sections = ui["sections"].toString(),
-        bottomNav = ui["bottom_nav"].toString(),
-        defaultSection = ui["default_section"]?.jsonPrimitive?.contentOrNull ?: "",
-    )
-}
-
+/** #2358 the APK's own chrome ([C3Chrome]: top bar, breadcrumbs, title dropdown, bottom island) over the declared places; MainActivity is the APK's twin of this. */
 @Composable
-private fun NavScreen() {
-    var nav by remember { mutableStateOf<NavDecl?>(null) }
-    LaunchedEffect(Unit) {
-        com.diegonmarcos.cloudc3.cloud.WasmC3Data.preload()
-        nav = parseNav(Res.readBytes("files/c3-nav.json").decodeToString())
+private fun Shell() {
+    var tab by remember { mutableStateOf<String?>(null) }
+    var shown by remember { mutableStateOf<String?>(null) }
+    var requested by remember { mutableStateOf<String?>(null) }
+    var serial by remember { mutableIntStateOf(0) }
+    fun open(to: C3Nav.Target) {
+        val target = NavHierarchy.place(Declarations.hierarchy, to)
+        if (target.section == tab && (target.page == null || target.page == shown)) return
+        if (Declarations.nav.section(target.section) == null) return
+        tab = target.section
+        requested = target.page
+        shown = target.page
+        serial++
     }
-    val decl = nav
-    if (decl == null) {
-        Box(Modifier.fillMaxSize().padding(12.dp)) { KitEmptyState(null, "Loading Cloud C3…") }
-    } else {
-        NavShell(decl)
-    }
-}
-
-/** The island of the fleet (libs:bottomnav, the one the Android app draws) over the section's page. */
-@Composable
-private fun NavShell(decl: NavDecl) {
-    var selected by remember { mutableStateOf(decl.default()?.id) }
-    var path by remember { mutableStateOf<List<String>>(emptyList()) }   // the page picked on each strip, outermost first
-    val entries = decl.islandEntries { rememberVectorPainter(GenericIcons.of(it)) }
-    BottomNavHost(entries = entries, selectedId = selected, onSelect = { selected = it.id; path = emptyList() }) {
-        val section = decl.section(selected)
-        Column(Modifier.fillMaxSize()) {
-            var pages: List<NavPage> = section?.pages.orEmpty()
-            var page: NavPage? = null
-            var depth = 0
-            while (pages.isNotEmpty()) {
-                val level = depth
-                val here = pages.firstOrNull { it.id == path.getOrNull(level) } ?: pages.first()
-                if (pages.size > 1) PageTabs(pages, here.id, onSelect = { path = path.take(level) + it.id })
-                page = here
-                pages = here.pages
-                depth++
-            }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-                val id = page?.id
-                when {
-                    section?.id == "home" -> HomePage { target ->
-                        decl.sections.firstNotNullOfOrNull { s -> pathTo(s.pages, target)?.let { s.id to it } }?.let { (s, p) -> selected = s; path = p }
-                    }
-                    section != null && id != null && section.id in RENDERED_SECTIONS -> SectionPage(section.id, id)
-                    id != null && id in RENDERED_PAGES -> SinglePage(id)
-                    else -> KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
-                }
+    remember { C3Nav.start(Declarations.nav, Declarations.aliases)?.let { open(it) } }
+    Column(Modifier.fillMaxSize().themeBackground(dark = true)) {
+        C3Chrome(
+            selectedTab = tab,
+            selectedPage = shown,
+            onOpen = { open(it) },
+            onAccount = rememberAccountLauncher(),
+            onConfigs = { open(C3Nav.Target(TopBarSettings.CONFIGS)) },
+            aiPanel = { KitEmptyState(null, "Not on web: the AI chat is libs:ai, which needs the fleet credential Cloud Account holds on the phone") },
+        ) {
+            val section = tab
+            if (section != null) key(section, serial) {
+                Section(section, requested, onShown = { shown = it }, onTarget = { target ->
+                    C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { open(it) }
+                })
             }
         }
     }
 }
 
-/** The strip picks that open page [id]; null when [pages] do not hold it. */
-private fun pathTo(pages: List<NavPage>, id: String): List<String>? = pages.firstNotNullOfOrNull { p ->
-    if (p.id == id) listOf(p.id) else pathTo(p.pages, id)?.let { listOf(p.id) + it }
+/** One tab: the shared paged rows (and the parent row where the section declares parents) over the section's page. */
+@Composable
+private fun Section(id: String, page: String?, onShown: (String) -> Unit, onTarget: (String) -> Unit) {
+    if (id == "home") {
+        HomePage { onTarget("c3/$it") }
+        return
+    }
+    val parents = remember { C3ParentRows(id) }
+    val declared = remember { if (id == TopBarSettings.CONFIGS) FleetConfigsExtensions.withTail(Declarations.configsPages) else Declarations.pages(id) }
+    val state = remember { C3PageState({ declared }) { parents.follow(it) } }
+    remember {
+        state.select(page ?: declared.firstOrNull()?.id)
+        if (page != null) parents.restore(page, hasSelection = state.selected != null) { state.select(it) }
+    }
+    LaunchedEffect(state.selected, state.sub) { (state.sub ?: state.selected)?.let(onShown) }
+    Column(Modifier.fillMaxSize()) {
+        parents.Strip { state.select(it) }
+        C3PagedRows(
+            declared = declared, state = state, grouped = parents.section().asRows(), ownBody = parents.hosts.isNotBlank(),
+            own = { m -> Box(m) { key(parents.hosts) { Section(parents.hosts, parents.hostedPage.ifBlank { null }, onShown, onTarget) } } },
+        ) { top, leaf, leafPage, deep, m ->
+            Box(m) {
+                if (leafPage != null && leafPage.pages.isNotEmpty()) {
+                    C3NestedRows(leafPage.pages, leafPage.id, deep, onShown) { cur, nested -> Box(nested) { key(cur.id) { Body(id, cur.id) } } }
+                } else key(leaf ?: top) { Body(id, leaf ?: top) }
+            }
+        }
+    }
 }
 
 /** #2207 the sections whose declared pages the wasm page renders for real (the parity list: test/test-c3-web-parity.sh counts their leaf pages against build.json); a section joins when ALL its pages do. */
@@ -131,6 +143,18 @@ private val RENDERED_PAGES = setOf(
     "prj-table", "mail_tables", "mail_topology_inbound", "mail_topology_outbound", "topo_svc_mail_in", "topo_svc_mail_out",
     "rt_tls", "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis",
 )
+
+/** The declared page: the screen the app draws where it is in commonMain, otherwise the reason it is not here. */
+@Composable
+private fun Body(section: String, page: String) {
+    Box(Modifier.fillMaxSize().padding(12.dp)) {
+        when {
+            section in RENDERED_SECTIONS -> InfraPage(page)
+            page in RENDERED_PAGES -> SinglePage(page)
+            else -> KitEmptyState(null, "Not on web yet: this page ($page) is still drawn by an Android screen; open it in the Cloud C3 app")
+        }
+    }
+}
 
 @Composable
 private fun SinglePage(pageId: String) {
@@ -144,13 +168,6 @@ private fun SinglePage(pageId: String) {
             val priv = remember { RoutingReport.privateRows() }
             NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
         }
-    }
-}
-
-@Composable
-private fun SectionPage(sectionId: String, pageId: String) {
-    when (sectionId) {
-        "infra" -> InfraPage(pageId)
     }
 }
 

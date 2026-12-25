@@ -5,18 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.Fragment
 import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
-import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 
@@ -79,114 +73,57 @@ abstract class PagedFragment : KitComposeFragment() {
     protected open fun onSelected(id: String?) {}
 
     /** The nested and deeper page ids under the selected top page, for a tab that draws its own body. */
-    protected val selectedDeepId: String? get() = selectedDeep
+    protected val selectedDeepId: String? get() = state.deep
 
     /** A row drawn above the tab strip (null = none): the Containers page-wide Filters. */
     @Composable
     open fun AboveStrip() {}
 
-    private var selected by mutableStateOf<String?>(null)
-
-    /** The selected nested page of the selected top page (null when that page declares none). */
-    private var selectedSub by mutableStateOf<String?>(null)
-
-    /** #2047 a page id below [selectedSub] (Network > VPN > Topo > Routes): handed to the [NestedPagesFragment] that draws that level. */
-    private var selectedDeep by mutableStateOf<String?>(null)
+    /** #2358 the selection rules are commonMain's ([C3PageState]), the same the web page runs. */
+    private val state = C3PageState(::pages) { onSelected(it) }
 
     /** The selected top page and nested page ids, for a tab that draws its own rows (Containers, #1941); [selectLeaf] picks a nested page of the selected top page. */
-    protected val selectedTop: String? get() = selected
-    protected val selectedLeaf: String? get() = selectedSub
-    protected fun selectLeaf(id: String) { selectedSub = id }
-
-    /**
-     * [id] as (top page, nested page, deeper page): a top page id gives its first nested page, a nested id its parent; #2047 an id
-     * any level further down (a page of a nested page) gives the nested page that holds it, and itself as the deeper page. Null when undeclared.
-     */
-    private fun locate(id: String?): Triple<String, String?, String?>? {
-        val top = pages().firstOrNull { it.id == id } ?: pages().firstOrNull { p -> NestedPages.holds(p.pages, id) } ?: return null
-        val sub = top.pages.firstOrNull { it.id == id } ?: top.pages.firstOrNull { NestedPages.holds(it.pages, id) } ?: top.pages.firstOrNull()
-        val deep = id.takeIf { sub != null && it != sub.id && NestedPages.holds(sub.pages, it) }
-        return Triple(top.id, sub?.id, deep)
-    }
-
-    private fun select(id: String?) {
-        val at = locate(id) ?: return
-        onSelected(id)
-        selected = at.first
-        selectedSub = at.second
-        selectedDeep = at.third
-    }
+    protected val selectedTop: String? get() = state.selected
+    protected val selectedLeaf: String? get() = state.sub
+    protected fun selectLeaf(id: String) = state.selectLeaf(id)
 
     /** Show a declared page of this tab (a pivot link from one page to a sibling); an id the tab does not declare is ignored. */
-    fun openPage(pageId: String) = select(pageId)
+    fun openPage(pageId: String) = state.select(pageId)
 
     /** True when [pageId] is a top or nested page of THIS tab (a pivot to another tab goes through the host instead). */
-    fun hasPage(pageId: String) = locate(pageId) != null
+    fun hasPage(pageId: String) = state.has(pageId)
 
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val declared = pages()
         val restored = savedInstanceState?.getString(STATE_PAGE) ?: arguments?.getString(ARG_PAGE)
-        select(restored ?: declared.firstOrNull()?.id)
+        state.select(restored ?: pages().firstOrNull()?.id)
     }
 
     @Composable
     override fun Content() {
         val declared = remember { pages() }
         // Tell the shell which page this tab shows, so its drawer marks it (the shell does not own the strip).
-        LaunchedEffect(selected, selectedSub) {
+        LaunchedEffect(state.selected, state.sub) {
             val tab = arguments?.getString(ARG_TAB)
-            val page = selectedSub ?: selected
+            val page = state.sub ?: state.selected
             if (tab != null && page != null) (activity as? PageListener)?.onPageShown(tab, page)
         }
         Column(Modifier.fillMaxSize()) {
             AboveStrip()
-            // A single declared page needs no strip: the tab IS that page, and a one-item
-            // picker is chrome that cannot be used. #868 the strip is libs:bottomnav's; the
-            // section sits under the shell's own inset padding, so the strip adds none.
-            val grouped = remember(sectionKey()) { section()?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }?.let { rowsSection(it) } }
-            if (grouped != null) {
-                // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
-                NavBarTopSecondRows(
-                    section = grouped,
-                    selectedId = if (ownBody()) null else selected,
-                    onSelect = { if (!onGroupPick(it)) select(it.id) },
-                    underTopChrome = false,
-                    selectedIds = groupSelectedIds(),
-                )
-            } else if (!ownBody() && declared.size > 1) {
-                NavBarTopSecondRow(
-                    pages = declared,
-                    selectedId = selected,
-                    onSelect = { select(it.id) },
-                    underTopChrome = false,
-                )
-            }
-            val id = selected
-            if (ownBody()) { OwnBody(Modifier.weight(1f)); return@Column }
-            // A page that declares pages of its own (Containers: a project, then Topology | Table) draws a second strip.
-            val subs = declared.firstOrNull { it.id == id }?.pages.orEmpty()
-            if (subs.size > 1) {
-                NavBarTopSecondRow(
-                    pages = subs,
-                    selectedId = selectedSub,
-                    onSelect = { selectedSub = it.id; selectedDeep = null },
-                    underTopChrome = false,
-                )
-            }
-            if (id != null) {
-                val leaf = selectedSub
-                val deep = selectedDeep
-                // #2047 a nested page that declares pages of its own (Network > VPN > Topo) is a further strip: NestedPagesFragment draws it
-                // and resolves each of its pages through this tab's leafFragment, so the dispatch stays in one place.
-                val leafPage = subs.firstOrNull { it.id == leaf }
+            val grouped = remember(sectionKey()) { section().asRows()?.let { rowsSection(it) } }
+            C3PagedRows(
+                declared = declared, state = state, grouped = grouped, ownBody = ownBody(),
+                groupSelectedIds = if (grouped != null) groupSelectedIds() else emptySet(),
+                onGroupPick = ::onGroupPick,
+                own = { OwnBody(it) },
+            ) { id, leaf, leafPage, deep, modifier ->
                 C3FragmentHost(
                     fm = childFragmentManager,
                     containerId = R.id.page_container,
                     key = (leaf ?: id) + (deep?.let { "|$it" }.orEmpty()),
-                    modifier = Modifier.weight(1f),
+                    modifier = modifier,
                 ) {
                     // A declared page with no fragment. Stated, not drawn blank.
                     (if (leaf != null && leafPage != null && leafPage.pages.isNotEmpty()) NestedPagesFragment.newInstance(arguments?.getString(ARG_TAB).orEmpty(), leaf, deep)
@@ -198,7 +135,7 @@ abstract class PagedFragment : KitComposeFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_PAGE, selectedDeep ?: selectedSub ?: selected)
+        outState.putString(STATE_PAGE, state.current)
     }
 
     /** The host that wants to know which page a tab is showing. */
@@ -217,15 +154,6 @@ abstract class PagedFragment : KitComposeFragment() {
             if (page != null) putString(ARG_PAGE, page)
         }
     }
-}
-
-/** #2047 pure helpers over the declared page tree (the JVM suite runs them). */
-object NestedPages {
-    /** True when [id] is one of [pages] or a page anywhere below them. */
-    fun holds(pages: List<NavPage>, id: String?): Boolean = id != null && pages.any { it.id == id || holds(it.pages, id) }
-
-    /** The child of [pages] that is [id] or holds it; null when none does. */
-    fun childToward(pages: List<NavPage>, id: String?): NavPage? = pages.firstOrNull { it.id == id || holds(it.pages, id) }
 }
 
 /**
@@ -251,12 +179,8 @@ class NestedPagesFragment : KitComposeFragment() {
         val deep = remember { arguments?.getString(ARG_DEEP) }
         val page = remember { com.diegonmarcos.cloudc3.Declarations.nav.section(tab)?.path(pageId)?.lastOrNull() }
         val kids = page?.pages.orEmpty()
-        var sel by androidx.compose.runtime.saveable.rememberSaveable(pageId) { mutableStateOf((NestedPages.childToward(kids, deep) ?: kids.firstOrNull())?.id.orEmpty()) }
-        LaunchedEffect(sel) { if (sel.isNotBlank()) (activity as? PagedFragment.PageListener)?.onPageShown(tab, sel) }
-        Column(Modifier.fillMaxSize()) {
-            if (kids.size > 1) NavBarTopSecondRow(pages = kids, selectedId = sel, onSelect = { sel = it.id }, underTopChrome = false)
-            val cur = kids.firstOrNull { it.id == sel }
-            if (cur != null) C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = cur.id, modifier = Modifier.weight(1f)) {
+        C3NestedRows(kids, pageId, deep, onShown = { (activity as? PagedFragment.PageListener)?.onPageShown(tab, it) }) { cur, modifier ->
+            C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = cur.id, modifier = modifier) {
                 (if (cur.pages.isNotEmpty()) newInstance(tab, cur.id, deep?.takeIf { NestedPages.holds(cur.pages, it) })
                     else owner()?.leafFragment(pageId, cur.id)) ?: UndeclaredPageFragment.newInstance(cur.id)
             }
