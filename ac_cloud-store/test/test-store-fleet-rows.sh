@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 K=ac_cloud-store/app/src/main/java/com/diegonmarcos/cloudstore
 OLD=1f420ecaa5
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-git -C "$ROOT" cat-file -e "$OLD^:$K/ConfigsPage.kt" 2>/dev/null || git -C "$ROOT" fetch -q --depth=2 origin "$(git -C "$ROOT" rev-parse "$OLD" 2>/dev/null || echo 1f420ecaa5e5284bc6a3ada11bbabbef63603aa9)" 2>/dev/null || true
+git -C "$ROOT" cat-file -e "$OLD^:$K/ConfigsPage.kt" 2>/dev/null || git -C "$ROOT" fetch -q --depth=2 origin "$(git -C "$ROOT" rev-parse --verify -q "$OLD^{commit}" || echo 1f420ecaa5e5284bc6a3ada11bbabbef63603aa9)" 2>/dev/null || true
 git -C "$ROOT" show "$OLD^:$K/ConfigsPage.kt" > "$W/old.kt" && git -C "$ROOT" show "$OLD^:$K/ShellBrokerPage.kt" > "$W/oldbroker.kt" \
   || { echo "ERROR the pre-#2271 sources are not in this clone -- unrun, not passing"; exit 1; }
 

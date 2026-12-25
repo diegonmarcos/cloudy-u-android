@@ -1,7 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.fleet.platform.fleetFormat
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 
 /** (year, month) of a sub-annual observation. */
 typealias YM = Pair<Int, Int>
@@ -48,10 +50,10 @@ object CbSources {
 
     /** IMF DataMapper {"values": {SERIES: {ISO3: {"2024": 1.2}}}}: ISO3 -> year -> value. */
     fun imf(json: String, series: String): Map<String, Map<Int, Double>> {
-        val v = JSONObject(json).optJSONObject("values")?.optJSONObject(series) ?: return emptyMap()
-        return v.keys().asSequence().mapNotNull { c ->
-            val ys = v.optJSONObject(c) ?: return@mapNotNull null
-            c to ys.keys().asSequence().filter { !ys.isNull(it) }.associate { it.toInt() to ys.getDouble(it) }
+        val v = Js.obj(json).optObj("values")?.optObj(series) ?: return emptyMap()
+        return v.keys.mapNotNull { c ->
+            val ys = v.optObj(c) ?: return@mapNotNull null
+            c to ys.keys.filter { !ys.isNull(it) }.associate { it.toInt() to ys.getDouble(it) }
         }.toMap()
     }
 
@@ -68,16 +70,14 @@ object CbSources {
 
     /** World Bank v2 JSON [meta, rows]: ISO3 -> year -> value, and meta.lastupdated. */
     fun worldBank(text: String): Pair<Map<String, Map<Int, Double>>, String> {
-        val a = runCatching { JSONArray(text) }.getOrNull() ?: return emptyMap<String, Map<Int, Double>>() to ""
-        if (a.length() < 2 || a.isNull(1)) return emptyMap<String, Map<Int, Double>>() to ""
+        val a = runCatching { Js.arr(text) }.getOrNull() ?: return emptyMap<String, Map<Int, Double>>() to ""
+        if (a.size < 2 || a[1] === JsonNull) return emptyMap<String, Map<Int, Double>>() to ""
         val out = HashMap<String, MutableMap<Int, Double>>()
-        val rows = a.getJSONArray(1)
-        for (i in 0 until rows.length()) {
-            val o = rows.getJSONObject(i)
+        for (o in (a[1] as JsonArray).objects) {
             if (o.isNull("value")) continue
             out.getOrPut(o.getString("countryiso3code")) { HashMap() }[o.getString("date").toInt()] = o.getDouble("value")
         }
-        return out to a.getJSONObject(0).optString("lastupdated")
+        return out to (a[0] as JsonObject).optString("lastupdated")
     }
 
     /** BIS SDMX csv: REF_AREA -> (year, month) -> value (WS_CBPOL monthly, WS_TC quarterly). */
@@ -152,6 +152,6 @@ object CbSources {
         val ms = byYear.getValue(last.first).map { it.first }.toSet()
         var v = level(last.first, ms)
         if (v != null && transform == "yoy") { val p = level(last.first - 1, ms); v = if (p != null && p != 0.0) (v / p - 1.0) * 100.0 else null }
-        return annual to v?.let { CbYtd(last.first, it, String.format(java.util.Locale.ROOT, "%04d-%02d", last.first, last.second)) }
+        return annual to v?.let { CbYtd(last.first, it, "%04d-%02d".fleetFormat(last.first, last.second)) }
     }
 }

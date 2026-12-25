@@ -156,7 +156,9 @@
     {"repo": "cloud-me-pvt-vault", "role": "reads", "transport": "app", "visibility": "private", "data": "mail accounts and endpoints, handed over by the account door"},
     {"repo": "cloudy-u-containers", "role": "reads", "transport": "mesh", "visibility": "public", "data": "mail intelligence folder taxonomy and rules"}
   ]},
-  "com.diegonmarcos.ide": {"app": "ac_cloud-myterminal", "data_sources": [], "none_reason": "Terminal and file tools over SSH to this phone and the mesh hosts; the app itself declares no repository"},
+  "com.diegonmarcos.ide": {"app": "ac_cloud-myterminal", "data_sources": [
+    {"repo": "cloudy-u-linux", "role": "reads", "transport": "web", "visibility": "public", "data": "Termux install script of the phone engine"}
+  ]},
   "com.diegonmarcos.cloudnews": {"app": "ac_cloud-news", "data_sources": [
     {"repo": "cloudy-u-android", "role": "reads", "transport": "web", "visibility": "public", "data": "news topics, feed sources and event finder lists, built into the app"},
     {"repo": "cloudy-u-containers", "role": "reads", "transport": "mesh", "visibility": "public", "data": "alert feed channels (Cloud Feeds source)"}

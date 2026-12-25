@@ -117,11 +117,12 @@ script = code(read(os.path.join(app, script_name)))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 pkgdir = exp["pkg"].replace(".", "/")
 kt = os.path.join(app, "app/src/main/java", pkgdir)
-def ktfiles():
-    for base, _, files in os.walk(kt):
+def ktfiles(root_dir):
+    for base, _, files in os.walk(root_dir):
         for f in sorted(files):
             if f.endswith(".kt"): yield os.path.join(base, f)
-sources = {os.path.relpath(p, kt): code(read(p)) for p in ktfiles()}
+# #2389 the package's files of both source sets: src/main and the wasm-pure src/commonMain
+sources = {os.path.relpath(p, d): code(read(p)) for d in (kt, os.path.join(app, "app/src/commonMain/kotlin", pkgdir)) for p in ktfiles(d)}
 pages_kt, decl_kt, shell_kt, page_kt = (sources.get(n, "") for n in ("Pages.kt", "Decl.kt", "ui/AppShell.kt", "ui/SectionPage.kt"))
 
 # P1
