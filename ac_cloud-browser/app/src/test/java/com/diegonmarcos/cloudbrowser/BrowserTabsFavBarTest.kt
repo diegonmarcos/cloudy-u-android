@@ -20,7 +20,10 @@ import com.diegonmarcos.superapp.browser.FavBarRules
 import com.diegonmarcos.superapp.browser.FavBarStore
 import com.diegonmarcos.superapp.browser.FavGlyphs
 import com.diegonmarcos.superapp.browser.FavMenuEntry
+import com.diegonmarcos.cloudbrowser.sites.CloudyGhPages
 import com.diegonmarcos.cloudbrowser.sites.ROW_ICONS
+import com.diegonmarcos.cloudbrowser.sites.SourceStates
+import com.diegonmarcos.cloudbrowser.sites.twice
 import com.diegonmarcos.cloudbrowser.sites.SitesDecl
 import com.diegonmarcos.cloudbrowser.sites.WebyFolder
 import com.diegonmarcos.cloudbrowser.sites.WebyPage
@@ -148,6 +151,38 @@ class BrowserTabsFavBarTest {
     fun `a favicon is looked for where declared, then on the site itself`() {
         assertEquals(listOf("https://x.example/apple-touch-icon.png", "https://x.example/favicon.ico"), FavBarRules.iconCandidates(FavBarItem("X", "https://x.example/a/b")))
         assertEquals("https://y.example/i.png", FavBarRules.iconCandidates(FavBarItem("X", "https://x.example/", "https://y.example/i.png")).first())
+    }
+
+    @Test
+    fun `GH Pages draws every catalogue entry, the fetched copy first, the baked one without it`() {
+        val text = File("../data/pages-catalogue.json").readText()
+        val sites = JSONObject(text).getJSONArray("sites")
+        val urls = (0 until sites.length()).map { sites.getJSONObject(it).getString("url") }.toSet()
+        assertTrue("the catalogue is not the six-entry fallback", urls.size > 20)
+        val decl = JSONObject(File("../build.json").readText()).getJSONObject("ui").getJSONObject("cloudy").getJSONObject("gh_site")
+        fun drawn(d: JSONObject, json: String?) = CloudyGhPages.folders(d, null, null, emptyList(), json).flatMap { it.tiles }.map { it.url }.toSet()
+        assertEquals(emptySet<String>(), urls - drawn(decl, text))
+        assertEquals(emptySet<String>(), urls - drawn(JSONObject(decl.toString()).put("catalogue", sites), null))
+        val short = JSONObject(text).apply { getJSONArray("sites").remove(0) }.toString()
+        assertEquals("a dropped entry is noticed", 1, (urls - drawn(decl, short)).size)
+    }
+
+    @Test
+    fun `a failed fetch is tried once more and no further`() {
+        var tries = 0
+        assertEquals("ok", twice { if (++tries == 2) "ok" else null })
+        tries = 0
+        assertNull(twice<String> { tries++; null })
+        assertEquals(2, tries)
+    }
+
+    @Test
+    fun `a source that has not answered is said so, one that failed too, one that answered is silent`() {
+        compose.setContent { CloudKitTheme(dark) { SourceStates(listOf("a", "b", "c"), mapOf("b" to false, "c" to true)) { it } } }
+        compose.waitForIdle()
+        assertEquals(1, count("cloudy:source:a:loading"))
+        assertEquals(1, count("cloudy:source:b:failed"))
+        assertEquals(0, count("cloudy:source:c:loading") + count("cloudy:source:c:failed"))
     }
 
     @Test

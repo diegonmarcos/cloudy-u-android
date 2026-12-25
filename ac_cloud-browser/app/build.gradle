@@ -293,7 +293,8 @@ def sitesDecl = [
         ],
         webapps: (buildJson.ui.cloudy?.webapps ?: [:]) + [categories: webappCategories, icons: webappIcons, site_data_url: webappsSiteData],
         lnktree: lnktreeBaked,
-        gh_site: (buildJson.ui.cloudy?.gh_site ?: [:]) + [categories: repoCategories],
+        // #2402 the baked fallback of the GH Pages catalogue: the same generated file the app reads at runtime
+        gh_site: (buildJson.ui.cloudy?.gh_site ?: [:]) + [categories: repoCategories, catalogue: new groovy.json.JsonSlurper().parse(file('../data/pages-catalogue.json')).sites],
         routes: fleetRoutes.collect { [container: (it.container ?: ''), category: (it.category ?: ''), auth_type: (it.auth_type ?: ''), public_url: (it.public_url ?: ''), private_url: (it.private_url ?: '')] },
     ],
     domains: buildJson.ui.domains ?: [:],

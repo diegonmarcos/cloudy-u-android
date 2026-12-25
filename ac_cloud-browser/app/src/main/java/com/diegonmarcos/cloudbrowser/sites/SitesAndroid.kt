@@ -66,14 +66,19 @@ class CloudyCache(context: Context) {
     /** #2368 one kept answer per [key]: the last text, and a refresh that keeps it. */
     fun text(key: String): String? = sp.getString(key, null)
 
-    fun fetch(url: String, timeoutMs: Int, key: String): String? = runCatching {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
-        c.inputStream.bufferedReader().use { it.readText() }.also { sp.edit().putString(key, it).apply() }
-    }.getOrNull()
+    fun fetch(url: String, timeoutMs: Int, key: String): String? = twice {
+        runCatching {
+            val c = URL(url).openConnection() as HttpURLConnection
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
+            c.inputStream.bufferedReader().use { it.readText() }
+        }.getOrNull()
+    }?.also { sp.edit().putString(key, it).apply() }
 
     private companion object { const val KEY = "pages_json"; const val LINKS = "app_links_json"; const val TOPOLOGY = "front_topology_json" }
 }
+
+/** #2402 one retry: the answer of the first try that has one; null = both failed. */
+fun <T> twice(attempt: () -> T?): T? = attempt() ?: attempt()
 
 /** #1531 one GET of a site's public icon or page (at most [max] bytes) with the WebView's own user agent; null when the network or the site says no. BLOCKING. */
 fun iconGet(url: String, max: Int, userAgent: String): ByteArray? = runCatching {

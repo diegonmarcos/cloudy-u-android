@@ -116,7 +116,7 @@ object CloudyWebSite {
 object CloudyGhPages {
     private const val OTHER = "Other"
 
-    fun folders(decl: JSONObject, topologyJson: String?, reposPagesJson: String?, listed: List<CloudyEntry>): List<WebyFolder> {
+    fun folders(decl: JSONObject, topologyJson: String?, reposPagesJson: String?, listed: List<CloudyEntry>, catalogueJson: String? = null): List<WebyFolder> {
         val base = decl.optString("base").trimEnd('/')
         val repos = parsed(reposPagesJson)?.optJSONArray("repos").objects()
         fun folderOf(url: String) = if (url.startsWith(base)) url.removePrefix(base).trim('/') else null
@@ -129,13 +129,18 @@ object CloudyGhPages {
         val categories = decl.optJSONObject("categories") ?: JSONObject()
         val labels = decl.optJSONObject("topology_labels") ?: JSONObject()
         val sites = LinkedHashMap<String, Pair<String, WebyTile>>()
-        fun add(url: String, name: String, repo: String? = null, topologyCategory: String = "") {
+        fun add(url: String, name: String, repo: String? = null, topologyCategory: String = "", known: String = "") {
             val key = url.trimEnd('/')
             if (!url.startsWith("http") || key in sites) return
             val folder = folderOf(url)
             val r = folder?.let { declared.optString(it).ifBlank { owner[it].orEmpty() } }.orEmpty().ifBlank { repo.orEmpty() }
-            val category = categories.optString(r).ifBlank { labels.optString(topologyCategory).ifBlank { topologyCategory.ifBlank { OTHER } } }
+            val category = known.ifBlank { categories.optString(r) }.ifBlank { labels.optString(topologyCategory).ifBlank { topologyCategory.ifBlank { OTHER } } }
             sites[key] = category to WebyTile(key, name, url, detail = url.substringAfter("://").trimEnd('/'))
+        }
+        // #2402 the generated catalogue of the public Pages sites comes first (its title and category win): the copy fetched last, else
+        // the one baked into this build. The other sources only add what it does not hold yet.
+        (parsed(catalogueJson)?.optJSONArray("sites")?.takeIf { it.length() > 0 } ?: decl.optJSONArray("catalogue")).objects().forEach {
+            add(it.optString("url"), it.optString("name"), it.optString("repo"), known = it.optString("category"))
         }
         Cloudy.sitePages(topologyJson, "$base/").forEach { (category, l) -> l.forEach { add(it.url, it.title, topologyCategory = category) } }
         repos.forEach { r ->

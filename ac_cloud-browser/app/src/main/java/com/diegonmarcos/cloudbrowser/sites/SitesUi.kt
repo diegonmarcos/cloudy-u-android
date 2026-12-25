@@ -397,13 +397,17 @@ private fun CloudyWebAppsPage(decl: SitesDecl, c: org.json.JSONObject, onOpen: (
     val ctx = LocalContext.current
     val cache = remember { CloudyCache(ctx) }
     val webapps = c.optJSONObject("webapps") ?: org.json.JSONObject()
-    val timeout = c.optInt("timeout_ms", 0)
+    val wait = c.optInt("fetch_timeout_ms", 0)
+    val t = remember { decl.texts(c) }
+    val states = remember { mutableStateMapOf<String, Boolean>() }
     // the cloudy-h-webapps-mob repo's generated app-links.json: the web address of each Cloud app, kept on the phone once fetched
-    val links by loaded(CloudyWebApps.links(cache.linksJson()), "links") { CloudyWebApps.links(cache.refreshLinks(webapps.optString("links_url"), timeout * 4) ?: cache.linksJson()) }
+    val links by loaded(CloudyWebApps.links(cache.linksJson()), "links") { CloudyWebApps.links(cache.refreshLinks(webapps.optString("links_url"), wait).also { states["src_links"] = it != null } ?: cache.linksJson()) }
     // #2368 the published WebApps page itself (what SuperApp > Cloud > WebApps shows), kept on the phone once read
-    val site by loaded(cache.text("webapps_site"), "site") { cache.fetch(webapps.optString("site_data_url"), timeout * 4, "webapps_site") ?: cache.text("webapps_site") }
+    val site by loaded(cache.text("webapps_site"), "site") { cache.fetch(webapps.optString("site_data_url"), wait, "webapps_site").also { states["src_webapps"] = it != null } ?: cache.text("webapps_site") }
     val folders = remember(links, site) { CloudyWebSite.folders(site, webapps, CloudyWebApps.webApps(webapps, links)) }
-    Box(Modifier.fillMaxSize().testTag("cloudy:webapps")) { WebyPage(decl, fixed = folders, down = emptySet(), rows = true, onOpen = onOpen) }
+    Box(Modifier.fillMaxSize().testTag("cloudy:webapps")) {
+        WebyPage(decl, fixed = folders, down = emptySet(), rows = true, header = { SourceStates(listOf("src_links", "src_webapps"), states, t) }, onOpen = onOpen)
+    }
 }
 
 @Composable
@@ -411,19 +415,39 @@ private fun CloudyGhPagesPage(decl: SitesDecl, c: org.json.JSONObject, t: (Strin
     val ctx = LocalContext.current
     val cache = remember { CloudyCache(ctx) }
     val timeout = c.optInt("timeout_ms", 0)
+    val wait = c.optInt("fetch_timeout_ms", 0)
+    // #2402 what each runtime source did: absent = still loading, false = not reachable (the kept or baked copy is what shows)
+    val states = remember { mutableStateMapOf<String, Boolean>() }
     val site = remember { c.optJSONObject("gh_site") ?: org.json.JSONObject() }
     val seed = remember { Cloudy.seedPages(c) }
     // the published declarations, read at runtime and kept on the phone (never baked)
-    val gh by loaded(Cloudy.merge(seed, cache.pagesJson()), "gh") { Cloudy.merge(seed, cache.refresh(c.optString("pages_url"), timeout) ?: cache.pagesJson()) }
-    val topology by loaded(cache.topologyJson(), "topology") { cache.refreshTopology(site.optString("topology_url"), timeout * 4) ?: cache.topologyJson() }
-    val repos by loaded(cache.text("repos_pages"), "repos") { cache.fetch(site.optString("repos_pages_url"), timeout * 4, "repos_pages") ?: cache.text("repos_pages") }
-    val folders = remember(gh, topology, repos) { CloudyGhPages.folders(site, topology, repos, gh) }
+    val gh by loaded(Cloudy.merge(seed, cache.pagesJson()), "gh") { Cloudy.merge(seed, cache.refresh(c.optString("pages_url"), wait).also { states["src_pages"] = it != null } ?: cache.pagesJson()) }
+    val topology by loaded(cache.topologyJson(), "topology") { cache.refreshTopology(site.optString("topology_url"), wait).also { states["src_topology"] = it != null } ?: cache.topologyJson() }
+    val repos by loaded(cache.text("repos_pages"), "repos") { cache.fetch(site.optString("repos_pages_url"), wait, "repos_pages").also { states["src_repos"] = it != null } ?: cache.text("repos_pages") }
+    val catalogue by loaded(cache.text("pages_catalogue"), "catalogue") { cache.fetch(site.optString("catalogue_url"), wait, "pages_catalogue").also { states["src_catalogue"] = it != null } ?: cache.text("pages_catalogue") }
+    val folders = remember(gh, topology, repos, catalogue) { CloudyGhPages.folders(site, topology, repos, gh, catalogue) }
     val tiles = remember(folders) { folders.flatMap { it.tiles } }
     val dots = reachability(tiles, private_ = false, timeout = timeout * 4)
     Box(Modifier.fillMaxSize().testTag("cloudy:gh_pages")) {
         WebyPage(decl, fixed = folders, dots = dots, rows = true, header = {
-            KitStoreRowLine(Modifier.testTag("cloudy:gh:total")) { KitStoreCaption("${tiles.size} ${t("sites_total")} · ${folders.size}", color = LocalKitPalette.current.textSecondary) }
+            Column {
+                KitStoreRowLine(Modifier.testTag("cloudy:gh:total")) { KitStoreCaption("${tiles.size} ${t("sites_total")} · ${folders.size}", color = LocalKitPalette.current.textSecondary) }
+                SourceStates(listOf("src_catalogue", "src_pages", "src_topology", "src_repos"), states, t)
+            }
         }, onOpen = onOpen)
+    }
+}
+
+/** #2402 one line per runtime source that is still loading or could not be reached; nothing once all answered. */
+@Composable
+fun SourceStates(sources: List<String>, states: Map<String, Boolean>, t: (String) -> String) {
+    Column {
+        sources.forEach { s ->
+            val ok = states[s]
+            if (ok != true) KitStoreRowLine(Modifier.testTag("cloudy:source:$s:${if (ok == null) "loading" else "failed"}")) {
+                KitStoreCaption("${t(s)}: ${t(if (ok == null) "src_loading" else "src_failed")}", color = if (ok == null) LocalKitPalette.current.textSecondary else KitStoreRow.BAD)
+            }
+        }
     }
 }
 

@@ -22,6 +22,10 @@ def check(root, ok):
     ui, shell = app[UI], app[MAIN]
     ok(ui.count("rows = true") == 5, "L1 every Cloudy tab draws titled levels and scrolling rows", str(ui.count("rows = true")))
     ok("const val ROW_ICONS = 7" in ui and "preferSite = true" in ui, "L2 seven in view, favicons first")
+    tabs, android = app[APP + "/sites/CloudyTabs.kt"], app[APP + "/sites/SitesAndroid.kt"]
+    ok('decl.optJSONArray("catalogue")).objects().forEach' in tabs and tabs.find('optJSONArray("catalogue")') < tabs.find("Cloudy.sitePages(topologyJson"), "G1 GH Pages draws the catalogue first, fetched else baked")
+    ok("fetch(url: String, timeoutMs: Int, key: String): String? = twice {" in android, "G2 a list fetch is retried once")
+    ok('SourceStates(listOf("src_catalogue"' in ui and 'SourceStates(listOf("src_links"' in ui, "G3 each runtime source says loading or not reachable")
     ok("BrowserHostHooks.favicon =" in shell and "BrowserHostHooks.favMenu =" in shell, "F7 the app supplies the favicon service and the dropdowns")
     host, grid = src[HOST], src[GRID]
     b = build_json(root)["ui"]["browser"]
@@ -59,6 +63,9 @@ main("test-browser-tabs-favbar", check, [
     ("a favourite is dropped", BJ, '{"title": "Qwant", "url": "https://www.qwant.com"},', "", "F1"),
     ("the app opens on Tabs again", BJ, '"default": true,\n          "label": "Reopen last tab on launch"', '"default": false,\n          "label": "Reopen last tab on launch"', "D5"),
     ("a Cloudy tab goes back to a wrapping grid", UI, "WebyPage(decl, fixed = folders, rows = true)", "WebyPage(decl, fixed = folders)", "L1"),
+    ("the catalogue is not read", APP + "/sites/CloudyTabs.kt", 'decl.optJSONArray("catalogue")).objects().forEach', 'decl.optJSONArray("catalogue")).objects().none', "G1"),
+    ("no retry", APP + "/sites/SitesAndroid.kt", "key: String): String? = twice {", "key: String): String? = run {", "G2"),
+    ("a failing source is silent", UI, 'SourceStates(listOf("src_catalogue"', 'Spacer(listOf("src_catalogue"', "G3"),
     ("the favicon service is not installed", MAIN, "BrowserHostHooks.favicon =", "BrowserHostHooks.favicon.also", "F7"),
     ("a new tab asks again", HOST, 'return openEntry("", private_, joinTabKey)', "Unit", "D2"),
     ("a fresh start lands on the grid", HOST, "config.defaultTabUrl)) else showGrid()", "config.defaultTabUrl)) else Unit", "D4"),
