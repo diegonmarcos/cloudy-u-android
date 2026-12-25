@@ -101,7 +101,8 @@ if [t["label"] for t in pr["tabs"]] != ["Growth", "Value", "Quality", "Cyclical"
 for t in pr["tabs"]:
     if not t.get("leads") or not t["rows"] or any(len(r) != len(pr["columns"]) for r in t["rows"]): bad.append("M4 profile %s has no phases, no rows or a ragged row" % t["id"])
 # M5
-src = {f: re.sub(r"/\*.*?\*/", "", read(kt + f), flags=re.S) for f in ("ui/PmPage.kt", "PmTables.kt", "ui/PmPanels.kt", "PmPortfolios.kt", "PmPerformance.kt")}
+cm = kt.replace("main/java", "commonMain/kotlin")  # #2389
+src = {f: re.sub(r"/\*.*?\*/", "", read(cm + f if os.path.isfile(os.path.join(app, cm + f)) else kt + f), flags=re.S) for f in ("ui/PmPage.kt", "PmTables.kt", "ui/PmPanels.kt", "PmPortfolios.kt", "PmPerformance.kt")}
 words = {t["label"] for t in pr["tabs"]} | {"Commodity", "Swap", "Gold", "AGG", "URTH", "EEM", "EMB"} | {r["name"] for r in []}
 for f, text in src.items():
     code = "\n".join(re.sub(r"(?<![:\"])//.*$", "", l) for l in text.splitlines())
@@ -131,6 +132,7 @@ mutant() {   # mutant <name> <python statements on the scratch copy, cwd = the c
 JE="import json;L=lambda p:json.load(open(p));D=lambda p,d:json.dump(d,open(p,'w'),indent=2,ensure_ascii=False)"
 APPEND="A=lambda f,t:open(f,'a').write(t)"
 KT="app/src/main/java/com/diegonmarcos/capitalfinterm"
+CM="app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm"
 mutant "PM stops opening on Performance"  "$JE;d=L('build.json');d['ui']['stacks']['pm']=[e for e in d['ui']['stacks']['pm'] if e.get('kind')!='home_page'];D('build.json',d)" "M1 the PM Homepage is not the Performance page"
 mutant "a PM page is dropped"            "$JE;d=L('build.json');next(s for s in d['ui']['sections'] if s['id']=='pm')['pages'].pop();D('build.json',d)" "M1 the PM sub-pages"
 mutant "a Vol row is dropped"            "$JE;d=L('data/pm.json');d['vol']['rows'].pop(0);D('data/pm.json',d)" "M2 Vol rows"
@@ -153,7 +155,7 @@ mutant "a return is implausible"         "$JE;d=L('data/pm-performance.json');d[
 mutant "Kotlin names a proxy"            "$APPEND;A('$KT/PmPerformance.kt','\nval x = \"URTH\"\n')" "M5 PmPerformance.kt names 'URTH'"
 mutant "a profile is dropped"            "$JE;d=L('data/pm.json');d['profiles']['tabs'].pop();D('data/pm.json',d)" "M4 profiles are"
 mutant "Kotlin names a commodity"        "$APPEND;A('$KT/ui/PmPage.kt','\nval x = \"Gold\"\n')" "M5 ui/PmPage.kt names 'Gold'"
-mutant "Kotlin types an sp literal"      "$APPEND;A('$KT/PmTables.kt','\nval y = 12.sp\n')" "M5 PmTables.kt sets a type size"
+mutant "Kotlin types an sp literal"      "$APPEND;A('$CM/PmTables.kt','\nval y = 12.sp\n')" "M5 PmTables.kt sets a type size"
 mutant "the panels stop using FinMatrix" "$JE;p='$KT/ui/PmPanels.kt';t=open(p).read();open(p,'w').write(t.replace('FinMatrix(','FinMatrixx('))" "M5 PmPage / PmPanels do not draw the FinMatrix"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

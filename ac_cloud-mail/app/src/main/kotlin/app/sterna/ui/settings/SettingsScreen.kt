@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -214,9 +216,12 @@ fun SettingsScreen(
             "hub"
         }
     }
+    // #2406 the Configs chrome (parents, Accounts, named rows) stays above every page it may keep on screen.
+    MailConfigsHost(nav, accountsViewModel, onBack, onAccountsChanged) { open, hostModifier ->
     NavHost(
         navController = nav,
         startDestination = startDestination,
+        modifier = hostModifier,
         enterTransition = {
             if (!motionEnabled) EnterTransition.None else slideInHorizontally(tween(SCREEN_SLIDE_MS)) { it }
         },
@@ -230,8 +235,9 @@ fun SettingsScreen(
             if (!motionEnabled) ExitTransition.None else slideOutHorizontally(tween(SCREEN_SLIDE_MS)) { it }
         },
     ) {
-        // #1814 the hub and the tree pages: Accounts, Text Enhancer, UI, App (SettingsTree.kt). Every route below stays.
-        settingsTreeDestinations(nav, accountsViewModel, onBack, onAccountsChanged)
+        // #2406 the hub, the shared fleet pages and the account pickers (SettingsTree.kt), then the pages new with #2406.
+        settingsTreeDestinations(nav, accountsViewModel, onBack, onAccountsChanged, open)
+        configDestinations(accountsViewModel, viewModel, open)
         // Configs ▸ Text. Four pages of THIS app, over this app's own store — they used to be
         // intents into the Cloud Keyboard's settings, which is why nothing on them could be
         // edited from here. The routes are declared once, in TEXT_TOOLS_ENTRIES, and the test
@@ -367,6 +373,7 @@ fun SettingsScreen(
                 onBack = { entry.navigateOnce { nav.popBackStack() } },
             )
         }
+    }
     }
 }
 
@@ -515,8 +522,6 @@ private fun previewLabel(context: Context, preview: PreviewLines): String = when
 
 @Composable
 private fun ReadingScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val swipeRight by viewModel.swipeRight.collectAsStateWithLifecycle()
-    val swipeLeft by viewModel.swipeLeft.collectAsStateWithLifecycle()
     val conversationView by viewModel.conversationView.collectAsStateWithLifecycle()
     val messageTextSize by viewModel.messageTextSize.collectAsStateWithLifecycle()
     val markReadOnDelete by viewModel.markReadOnDelete.collectAsStateWithLifecycle()
@@ -527,9 +532,6 @@ private fun ReadingScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val signatureBelowQuote by viewModel.signatureBelowQuote.collectAsStateWithLifecycle()
     val signatureDelimiter by viewModel.signatureDelimiter.collectAsStateWithLifecycle()
     val replyBar by viewModel.replyBar.collectAsStateWithLifecycle()
-    val options = listOf(
-        SwipeAction.TOGGLE_READ, SwipeAction.DELETE, SwipeAction.ARCHIVE, SwipeAction.FLAG, SwipeAction.NONE,
-    )
     val context = LocalContext.current
     DetailScaffold(title = stringResource(R.string.settings_reading_screen_title), onBack = onBack) { padding ->
         Column(
@@ -591,22 +593,6 @@ private fun ReadingScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     onCheckedChange = viewModel::setReplyBar,
                 )
             }
-            SettingsSection(stringResource(R.string.settings_swipe_actions_section)) {
-                SettingChoiceRow(
-                    title = stringResource(R.string.settings_swipe_right_title),
-                    options = options,
-                    selected = swipeRight,
-                    optionLabel = { swipeLabel(context, it) },
-                    onSelect = viewModel::setSwipeRight,
-                )
-                SettingChoiceRow(
-                    title = stringResource(R.string.settings_swipe_left_title),
-                    options = options,
-                    selected = swipeLeft,
-                    optionLabel = { swipeLabel(context, it) },
-                    onSelect = viewModel::setSwipeLeft,
-                )
-            }
             // When the signature is inserted and what the block looks like; what it says is per
             // identity (Accounts → identity).
             SettingsSection(stringResource(R.string.settings_signature_section)) {
@@ -629,6 +615,72 @@ private fun ReadingScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     subtitle = stringResource(R.string.settings_signature_delimiter_subtitle),
                     checked = signatureDelimiter,
                     onCheckedChange = viewModel::setSignatureDelimiter,
+                )
+            }
+        }
+    }
+}
+
+/** #2406 UI > Swipe actions, split out of Reading & writing: the same two choices. */
+@Composable
+internal fun SwipeScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val swipeRight by viewModel.swipeRight.collectAsStateWithLifecycle()
+    val swipeLeft by viewModel.swipeLeft.collectAsStateWithLifecycle()
+    val options = listOf(
+        SwipeAction.TOGGLE_READ, SwipeAction.DELETE, SwipeAction.ARCHIVE, SwipeAction.FLAG, SwipeAction.NONE,
+    )
+    val context = LocalContext.current
+    DetailScaffold(title = stringResource(R.string.settings_swipe_actions_section), onBack = onBack) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            SettingsSection(stringResource(R.string.settings_swipe_actions_section)) {
+                SettingChoiceRow(
+                    title = stringResource(R.string.settings_swipe_right_title),
+                    options = options,
+                    selected = swipeRight,
+                    optionLabel = { swipeLabel(context, it) },
+                    onSelect = viewModel::setSwipeRight,
+                )
+                SettingChoiceRow(
+                    title = stringResource(R.string.settings_swipe_left_title),
+                    options = options,
+                    selected = swipeLeft,
+                    optionLabel = { swipeLabel(context, it) },
+                    onSelect = viewModel::setSwipeLeft,
+                )
+            }
+        }
+    }
+}
+
+/** #2406 UI > Density & threading: the list's density and preview lines, and the conversation view, in one place. */
+@Composable
+internal fun DensityScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val density by viewModel.listDensity.collectAsStateWithLifecycle()
+    val previewLines by viewModel.previewLines.collectAsStateWithLifecycle()
+    val conversationView by viewModel.conversationView.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    DetailScaffold(title = "Density & threading", onBack = onBack) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            SettingsSection(stringResource(R.string.settings_message_list_section)) {
+                SettingChoiceRow(
+                    title = stringResource(R.string.settings_density_title),
+                    options = listOf(ListDensity.COMPACT, ListDensity.NORMAL, ListDensity.SPACED),
+                    selected = density,
+                    optionLabel = { densityLabel(context, it) },
+                    onSelect = viewModel::setListDensity,
+                )
+                SettingChoiceRow(
+                    title = stringResource(R.string.settings_preview_title),
+                    options = listOf(PreviewLines.NONE, PreviewLines.ONE, PreviewLines.THREE, PreviewLines.FIVE),
+                    selected = previewLines,
+                    optionLabel = { previewLabel(context, it) },
+                    onSelect = viewModel::setPreviewLines,
+                )
+                SettingSwitch(
+                    title = stringResource(R.string.settings_conversation_title),
+                    subtitle = stringResource(R.string.settings_conversation_subtitle),
+                    checked = conversationView,
+                    onCheckedChange = viewModel::setConversationView,
                 )
             }
         }
@@ -2712,6 +2764,11 @@ internal fun DetailScaffold(
     onBack: () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // #2406 under the Configs chrome the page has no bar of its own: the chrome carries Back and the page's name.
+    if (LocalEmbeddedDetail.current) {
+        Scaffold(contentWindowInsets = WindowInsets.navigationBars, content = content)
+        return
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

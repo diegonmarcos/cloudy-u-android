@@ -1514,7 +1514,7 @@
     <string name="settings_offline_attach_storage">Opgeslagen bijlagen voor %1$s: %2$s</string>
     <string name="message_sign_in_required">Je aanmelding is verlopen. Meld je opnieuw aan om dit bericht te laden.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Waarschuwingen-accounts (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">De bronnen voor Waarschuwingen: de vloot en die van jou</string>
     <string name="alert_accounts_name_hint">Naam (optioneel)</string>
     <string name="alert_accounts_url_hint">Feedadres</string>

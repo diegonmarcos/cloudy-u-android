@@ -3,7 +3,6 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.gms.google-services'
 }
 
@@ -18,6 +17,9 @@ def shortSha = (System.getenv('GITHUB_SHA')
 // #2049 the fleet version rule, the same versionCode line the React Native APK counted on, so this installs over it.
 apply from: { def d = projectDir; while (d != null && !new File(d, '1_cicd/src/gradle/fleet-version.gradle').isFile()) d = d.parentFile
               if (d == null) throw new GradleException('#2049 1_cicd/src/gradle/fleet-version.gradle not found'); new File(d, '1_cicd/src/gradle/fleet-version.gradle') }()
+
+// The Firebase client file is the React Native app's (Mattermost's public one, one copy in the repo); the plugin reads it here.
+file('google-services.json').text = file('../../android/app/google-services.json').text
 
 // #2093 the unread report's grouping is the React Native app's plain Java file, compiled from where its javac tester reads it.
 def sharedJava = tasks.register('sharedJava', Copy) {
@@ -39,7 +41,11 @@ android {
         versionCode fleetVersionCode
         versionName "${fleetVersionName} (sha-${shortSha})"
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
-        buildConfigField "String", "SERVERS_B64", "\"${groovy.json.JsonOutput.toJson(buildJson.shell.servers).bytes.encodeBase64()}\""
+        // the declared server's two routes, as libs:core bakes the fleet's endpoint URLs
+        buildConfigField "String", "SERVER_ID", "\"${buildJson.shell.server.id}\""
+        buildConfigField "String", "SERVER_NAME", "\"${buildJson.shell.server.name}\""
+        buildConfigField "String", "MESH_URL", "\"${buildJson.shell.server.mesh}\""
+        buildConfigField "String", "PUBLIC_URL", "\"${buildJson.shell.server.public}\""
         buildConfigField "String", "IN_APP_DOMAIN", "\"${buildJson.shell.in_app_domain}\""
         buildConfigField "int", "LOCK_AFTER_SECONDS", "${buildJson.shell.lock_after_seconds}"
     }

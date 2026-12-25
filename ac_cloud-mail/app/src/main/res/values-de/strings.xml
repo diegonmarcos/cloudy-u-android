@@ -1511,7 +1511,7 @@
     <string name="settings_offline_attach_storage">Gespeicherte Anhänge für %1$s: %2$s</string>
     <string name="message_sign_in_required">Deine Anmeldung ist abgelaufen. Melde dich erneut an, um diese Nachricht zu laden.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Warnungen-Konten (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">Die Quellen der Warnungen: die Flotte und Ihre eigenen</string>
     <string name="alert_accounts_name_hint">Name (optional)</string>
     <string name="alert_accounts_url_hint">Feed-Adresse</string>

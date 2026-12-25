@@ -1535,7 +1535,7 @@
     <string name="settings_offline_attach_storage">Zapisane załączniki dla %1$s: %2$s</string>
     <string name="message_sign_in_required">Logowanie wygasło. Zaloguj się ponownie, aby wczytać tę wiadomość.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Konta alertów (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">Źródła alertów: flota i Twoje własne</string>
     <string name="alert_accounts_name_hint">Nazwa (opcjonalnie)</string>
     <string name="alert_accounts_url_hint">Adres kanału</string>

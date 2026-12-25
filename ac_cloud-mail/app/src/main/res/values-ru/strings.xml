@@ -1538,7 +1538,7 @@
     <string name="settings_offline_attach_storage">Вложения, сохранённые для %1$s: %2$s</string>
     <string name="message_sign_in_required">Срок входа истёк. Войдите снова, чтобы загрузить это письмо.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Учётные записи оповещений (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">Источники оповещений: флот и ваши собственные</string>
     <string name="alert_accounts_name_hint">Имя (необязательно)</string>
     <string name="alert_accounts_url_hint">Адрес ленты</string>

@@ -122,7 +122,7 @@ class DriveScreenshotTest {
         assertTrue("the strip sits under the bar: $strip vs $bar", strip.top >= bar.bottom)
         val order = Declarations.configs.pages.map { it.id }
         assertEquals(listOf("drive", "git", "fsync", "mounts", "webserver", "general", "perms", "about"), order)
-        // #2271 the strip is two rows: Drive's own pages, then the fleet's default row under them, each read left to right in the
+        // #2271 / #2406 Drive's own pages on their row, then the fleet's named rows (General, Perms, About) under them, each read left to right in the
         // declared order. A label is not always in the Compose tree: the rows are held when they are all there (the declaration is asserted above).
         val at = Declarations.configs.pages.mapNotNull { p ->
             compose.onAllNodesWithText(p.label, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -130,7 +130,7 @@ class DriveScreenshotTest {
         }
         if (at.size == order.size) {
             val rows = at.groupBy { it.second.top.toInt() }.toSortedMap().values.toList()
-            assertEquals("the app's row, then the default row", listOf(listOf("drive", "git", "fsync", "mounts", "webserver"), listOf("general", "perms", "about")),
+            assertEquals("the app's row, then the default rows", listOf(listOf("drive", "git", "fsync", "mounts", "webserver"), listOf("general"), listOf("perms"), listOf("about")),
                 rows.map { row -> row.map { it.first } })
             for (row in rows) assertTrue("a row reads left to right: $row", row.map { it.second.left }.zipWithNext().all { (a, b) -> a < b })
         }

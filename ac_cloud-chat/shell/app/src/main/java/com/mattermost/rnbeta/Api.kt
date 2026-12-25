@@ -1,7 +1,6 @@
 package com.mattermost.rnbeta
 
 import android.content.Context
-import android.util.Base64
 import android.webkit.CookieManager
 import org.json.JSONArray
 import org.json.JSONObject
@@ -68,7 +67,7 @@ object Api {
 
     /** The declared servers (and what Fleet Setup pushed, #1804) with the user's edits and additions. */
     fun servers(ctx: Context): List<Server> {
-        val declared = Server.list(String(Base64.decode(BuildConfig.SERVERS_B64, Base64.DEFAULT)))
+        val declared = listOf(Server(BuildConfig.SERVER_ID, BuildConfig.SERVER_NAME, BuildConfig.MESH_URL, BuildConfig.PUBLIC_URL))
         val pushed = ShellRules.serverUrl(ctx.getSharedPreferences("chat_setup", Context.MODE_PRIVATE).getString("server_url", null))
             ?.takeIf { url -> declared.none { it.has(url) } }?.let { Server(it.substringAfter("://"), it.substringAfter("://"), public = it) }
         return Server.merge(declared + listOfNotNull(pushed), Server.list(prefs(ctx).getString("servers_json", null)), prefs(ctx).getStringSet("removed", emptySet()).orEmpty())

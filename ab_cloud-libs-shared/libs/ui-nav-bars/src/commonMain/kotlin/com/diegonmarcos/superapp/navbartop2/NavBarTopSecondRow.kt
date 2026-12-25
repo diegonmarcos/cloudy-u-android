@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
+import com.diegonmarcos.superapp.bottomnav.NavGroup
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavUiDecl
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
@@ -217,9 +219,13 @@ public fun NavBarTopSecondRow(
     val strip = RoundedCornerShape(SecondRowSpec.STRIP_RADIUS)
     val tab = RoundedCornerShape(SecondRowSpec.TAB_RADIUS)
     val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
-    // #2271 a page declared `rowBreakBefore` starts another row of the same strip (no "|" there: the break is the boundary).
-    val starts = listOf(0) + (1 until shown.size).filter { shown[it].rowBreakBefore }
-    val rows = starts.mapIndexed { n, from -> shown.subList(from, starts.getOrElse(n + 1) { shown.size }) }
+    val rows = secondRowLines(shown)
+    // #2406 named rows: the label column is as wide as the widest name, so every row's "|" sits at the same x.
+    val measurer = rememberTextMeasurer()
+    val labels = rows.map { it.first().rowLabel }.filter { it.isNotEmpty() }
+    val labelWidth = with(density) {
+        groupLabelColumnWidth(labels.map { measurer.measure(groupIndexText(NavGroup(it, it, emptyList())), GroupLabelStyle, maxLines = 1, softWrap = false).size.width }).toDp()
+    } + SecondRowSpec.SELECTED_PAD_H * 2
     platformChromeBarVisibility(hidden) {
     Column(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)
         // the strip's tag is on the node that scrolls: its one row, or (two rows, each scrolling alone) the box around them
@@ -227,9 +233,30 @@ public fun NavBarTopSecondRow(
         .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
         .padding(vertical = SecondRowSpec.STRIP_PAD_V)) {
         val own = if (rows.size > 1) Modifier else Modifier.testTag(SecondRowTags.STRIP)
-        rows.forEach { row -> SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor) }
+        rows.forEach { row ->
+            val name = row.first().rowLabel
+            if (name.isEmpty()) SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor)
+            else Row(Modifier.fillMaxWidth().testTag(SecondRowGroupTags.row(name)), verticalAlignment = Alignment.CenterVertically) {
+                GroupIndex(NavGroup(name, name, row), selectedId, onSelect, palette.island, palette.onIsland, palette.accentOnIsland, tabHeight, labelWidth)
+                Text("|", color = palette.inkDim)
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor)
+                }
+            }
+        }
     }
     }
+}
+
+/**
+ * The strip's rows: the unnamed pages first, split where one is declared `rowBreakBefore` (#2271); then (#2406) one row per
+ * [NavPage.rowLabel], ordered by [NavPage.rowRank], each keeping the pages' own order. Every page is in exactly one row.
+ */
+internal fun secondRowLines(shown: List<NavPage>): List<List<NavPage>> {
+    val plain = shown.filter { it.rowLabel.isEmpty() }
+    val starts = listOf(0) + (1 until plain.size).filter { plain[it].rowBreakBefore }
+    val unnamed = if (plain.isEmpty()) emptyList() else starts.mapIndexed { n, from -> plain.subList(from, starts.getOrElse(n + 1) { plain.size }) }
+    return unnamed + shown.filter { it.rowLabel.isNotEmpty() }.groupBy { it.rowLabel }.values.sortedBy { it.first().rowRank }
 }
 
 /** One row of the strip: SpaceEvenly when roomy, scrolling (and bringing its selected tab on screen) when crowded. */

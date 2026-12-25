@@ -36,7 +36,8 @@ class IntelHttp(
     private val bearers: FleetBearers,
     base: OkHttpClient = OkHttpClient(),
 ) {
-    data class Reply(val code: Int, val body: String) {
+    /** [host] answered (mesh or public); [session] is an MCP's `mcp-session-id`. */
+    data class Reply(val code: Int, val body: String, val host: String = "", val session: String? = null) {
         val ok: Boolean get() = code in 200..299
     }
 
@@ -60,6 +61,16 @@ class IntelHttp(
     fun get(url: String, headers: Map<String, String> = emptyMap()): Reply {
         val req = Request.Builder().url(url).get().apply { header("Accept", "application/json"); headers.forEach { (k, v) -> header(k, v) } }.build()
         reads.newCall(req).execute().use { return Reply(it.code, it.body?.string().orEmpty()) }
+    }
+
+    /**
+     * #2406 POST one JSON-RPC message of an MCP read (initialize, tools/list): routed as [get] is, mesh first where the path is
+     * routed over the mesh, the fleet bearer on the public leg only. Never for a tool call: nothing here changes anything.
+     */
+    fun rpc(url: String, json: String, session: String? = null): Reply {
+        val req = Request.Builder().url(url).post(json.toRequestBody(JSON)).header("Accept", "application/json, text/event-stream")
+            .apply { if (session != null) header("mcp-session-id", session) }.build()
+        reads.newCall(req).execute().use { return Reply(it.code, it.body?.string().orEmpty(), it.request.url.host, it.header("mcp-session-id")) }
     }
 
     /** POST or PUT [json] to [url] on its PUBLIC origin only, with Authorization; [WriteRefused] before sending otherwise. */
