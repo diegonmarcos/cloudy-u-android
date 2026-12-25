@@ -54,44 +54,51 @@ private const val COLUMNS = "CSV columns: ticker, quantity, cost (per unit), sle
 
 private fun tone(v: Double) = if (v > 0) M.green else if (v < 0) M.red else M.mute
 
-/** #2409 Portfolio: the empty and import state until positions are imported; then every figure from the positions and the fetched closes. */
+/**
+ * #2409 Portfolio: every figure from the positions and their closes. #2434 Until positions are imported it analyses the declared
+ * sample, badged SAMPLE; the import card brings the sample back beside real positions with its "Show sample" switch.
+ */
 @Composable
 internal fun Portfolio(decl: MoneyDecl, switch: @Composable () -> Unit) {
     val ctx = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     var said by rememberSaveable { mutableStateOf("") }
+    var asked by rememberSaveable { mutableStateOf(false) }
     val positions = remember(version) { MoneyStore.positions(ctx, decl) }
-    var market by remember { mutableStateOf<Market?>(null) }
-    LaunchedEffect(version) { market = if (positions.isEmpty()) null else withContext(Dispatchers.IO) { Market.load(ctx, decl, positions) } }
+    val sample = Sample.shown(positions.isNotEmpty(), asked)
+    // kept with which source it prices, so sample figures are never drawn without their badge while the other loads
+    var priced by remember { mutableStateOf<Pair<Boolean, Market>?>(null) }
+    LaunchedEffect(version, sample) { priced = sample to withContext(Dispatchers.IO) { if (sample) Market.sample(MoneyStore.sample(ctx), decl) else Market.load(ctx, decl, positions) } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         said = runCatching { MoneyStore.importPositions(ctx, decl, ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }) }.getOrElse { "Import failed: ${it.message}" }
-        market = null
+        asked = false
+        priced = null
         version++
     }
     val choose = { pick.launch(arrayOf("text/*", "application/csv", "application/octet-stream")) }
 
-    val m = market
-    if (positions.isEmpty() || m == null) {
+    val m = priced?.takeIf { it.first == sample }?.second
+    if (m == null) {
         Hero(switch) {
             BigAmount(decl.base, null)
-            Text(if (positions.isEmpty()) "no positions imported" else "pricing ${positions.size} positions\u2026", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+            Text(if (sample) "loading the sample\u2026" else "pricing ${positions.size} positions\u2026", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
         }
-        Panel(Modifier.fillMaxWidth().padding(12.dp).testTag("me:money:portfolio:empty"), if (positions.isEmpty()) "Import your positions" else "Fetching quotes") {
-            Text("Targets " + decl.sleeves.joinToString(" \u00b7 ") { "${it.label} ${it.target.toInt()}%" } + " \u00b7 band \u00b1${decl.bandPt.toInt()} pt \u00b7 benchmark ${decl.benchmarkLabel}", color = M.soft, fontSize = 12.sp)
-            Text(COLUMNS, color = M.mute, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
-            Text("Sleeve ids: " + decl.sleeves.joinToString(", ") { it.id }, color = M.mute, fontSize = 11.sp)
+    } else Priced(decl, switch, m, sample)
+    Panel(Modifier.fillMaxWidth().padding(12.dp).testTag("me:money:import:card"), "Import your positions") {
+        Text("Targets " + decl.sleeves.joinToString(" \u00b7 ") { "${it.label} ${it.target.toInt()}%" } + " \u00b7 band \u00b1${decl.bandPt.toInt()} pt \u00b7 benchmark ${decl.benchmarkLabel}", color = M.soft, fontSize = 12.sp)
+        Text(COLUMNS, color = M.mute, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
+        Text("Sleeve ids: " + decl.sleeves.joinToString(", ") { it.id }, color = M.mute, fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ImportButton(choose)
-            if (said.isNotEmpty()) Text(said, color = M.amber, fontSize = 12.sp)
+            if (positions.isNotEmpty()) {
+                Text("Remove positions", color = M.red, fontSize = 12.sp, modifier = Modifier.testTag("me:money:remove").clickable { MoneyStore.removePositions(ctx); asked = false; priced = null; version++ }.padding(10.dp))
+                Text("Show sample: " + if (asked) "on" else "off", color = M.blue, fontSize = 12.sp,
+                    modifier = Modifier.testTag("me:money:showsample").semantics { selected = asked }.clickable { asked = !asked }.padding(10.dp))
+            }
         }
-        return
+        if (said.isNotEmpty()) Text(said, color = M.amber, fontSize = 12.sp)
     }
-    Priced(decl, switch, m)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ImportButton(choose)
-        Text("Remove positions", color = M.red, fontSize = 12.sp, modifier = Modifier.testTag("me:money:remove").clickable { MoneyStore.removePositions(ctx); market = null; version++ }.padding(10.dp))
-    }
-    if (said.isNotEmpty()) Text(said, color = M.amber, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 18.dp))
 }
 
 @Composable
@@ -101,7 +108,7 @@ private fun ImportButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
+private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, sample: Boolean) {
     val ctx = LocalContext.current
     val cur = decl.base
     val held = m.held.sortedByDescending { it.value }
@@ -116,7 +123,10 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
     val income = Folio.yearIncome(held)
     val alloc = Folio.allocation(held, decl.sleeves)
 
+    val mark = if (sample) " \u00b7 SAMPLE" else ""
+
     Hero(switch) {
+        if (sample) SampleBadge()
         BigAmount(cur, total, 52)
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("invested ${M.money(cur, invested)}", color = M.soft, fontSize = 12.sp)
@@ -150,6 +160,9 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
         }
     }
 
+    if (sample) Text("Sample portfolio \u2014 import your positions to replace it", color = Color(0xFFF3E3B0), fontSize = 12.sp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("me:money:sample:notice").clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2110)).padding(12.dp))
+
     val ret = Folio.yearReturn(series)
     val bench = Folio.yearReturn(m.bench)
     val vol = Folio.volatility(series)
@@ -172,7 +185,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
         ),
     )
 
-    Section("Allocation", "target vs now \u00b7 drift")
+    Section("Allocation", "target vs now \u00b7 drift$mark")
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("me:money:allocation"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(140.dp)) {
@@ -208,7 +221,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
         }
     }
 
-    Section("Holdings", "${held.size} positions")
+    Section("Holdings", "${held.size} positions$mark")
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:holdings")) {
         val widths = listOf(64.dp, 44.dp, 52.dp, 40.dp, 52.dp)
         Cells(listOf("Holding", "Value", "Wt", "P&L", "Yield", "1Y"), widths, header = true)
@@ -229,7 +242,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
         }
     }
 
-    Section("Fixed income in depth", M.money(cur, Folio.totalValue(bonds) / 1000) + "k")
+    Section("Fixed income in depth", M.money(cur, Folio.totalValue(bonds) / 1000) + "k$mark")
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:fixedincome"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Panel(Modifier.weight(1f), "Maturity ladder \u00b7 k") {
@@ -248,7 +261,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
         }
     }
 
-    Section("Equities in depth", M.money(cur, Folio.totalValue(equities) / 1000) + "k \u00b7 ${M.pct(equityShare, 0)}")
+    Section("Equities in depth", M.money(cur, Folio.totalValue(equities) / 1000) + "k \u00b7 ${M.pct(equityShare, 0)}$mark")
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:equities"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Exposure("Sector", Folio.exposure(equities) { it.sector }, Modifier.weight(1f))
         Panel(Modifier.weight(1f), "Valuation & style") {
@@ -269,14 +282,14 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
     }
 
     val calendar = Folio.incomeCalendar(held, now)
-    Section("Income calendar", "next 90 days" + if (calendar.isEmpty()) "" else " \u00b7 ${M.money(cur, calendar.sumOf { it.amount })}")
+    Section("Income calendar", "next 90 days" + (if (calendar.isEmpty()) "" else " \u00b7 ${M.money(cur, calendar.sumOf { it.amount })}") + mark)
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:calendar:income")) {
         if (calendar.isEmpty()) Text("${M.DASH} no next_income, per_year and yield_pct in the positions", color = M.mute, fontSize = 11.sp)
         calendar.take(5).forEach { Line("${it.date.format(SHORT)} \u00b7 ${it.ticker}", M.money(cur, it.amount)) }
         if (calendar.size > 5) Line("+ ${calendar.size - 5} more payments", M.money(cur, calendar.drop(5).sumOf { it.amount }), M.mute)
     }
 
-    Section("Risk & stress", "what if")
+    Section("Risk & stress", "what if$mark")
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:stress"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Panel(Modifier.weight(1f), "Scenarios") {
             decl.scenarios.forEach { s ->
@@ -300,12 +313,12 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market) {
     alloc.filter { kotlin.math.abs(it.drift) > decl.bandPt }.forEach { flags += Flag("drift", "Drift above ${decl.bandPt.toInt()} pt on ${it.sleeve.label}", "rebalance band is \u00b1${decl.bandPt.toInt()} pt; suggested trades above") }
     held.forEach { h -> Folio.yearReturn(m.histories[h.p.ticker].orEmpty()).v?.takeIf { it < decl.loserPct }?.let { flags += Flag("loser", "${h.p.ticker} ${M.signed(it)}% over 12 months", "below the ${M.signed(decl.loserPct)}% line") } }
     Folio.topWeight(equities, decl.topN).v?.takeIf { it > decl.topLimitPct }?.let { flags += Flag("concentration", "Top ${decl.topN} equity positions are ${M.pct(it, 0)} of equities", "above your ${M.pct(decl.topLimitPct, 0)} limit") }
-    val (rows, sample) = remember { MoneyStore.payments(ctx) }
+    val (rows, sampleSpending) = remember { MoneyStore.payments(ctx) }
     val all = Spend.window(rows, "all", null)
     Folio.incomeCover(income, rows.sumOf { it.amount } / Spend.months(all)).v?.let {
-        flags += Flag("good", "A year of income covers ${String.format(Locale.US, "%.1f", it)} months of your average spending", if (sample) "spending is the sample data" else "")
+        flags += Flag("good", "A year of income covers ${String.format(Locale.US, "%.1f", it)} months of your average spending", if (sampleSpending) "spending is the sample data" else "")
     }
-    Section("Flags", "portfolio")
+    Section("Flags", "portfolio$mark")
     Flags(flags, "Nothing to flag.")
     Spacer(Modifier.height(8.dp))
 }

@@ -67,6 +67,12 @@ internal object M {
     fun symbol(currency: String): String = when (currency) { "EUR" -> "\u20ac"; "USD" -> "$"; else -> "$currency " }
 }
 
+/** #2434 the SAMPLE badge of every hero whose figures the sample drives. */
+@Composable
+internal fun SampleBadge(text: String = "SAMPLE") {
+    Text(text, color = Color(0xFFF3E3B0), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp).testTag("me:money:sample:badge").clip(RoundedCornerShape(10.dp)).background(Color(0xFF5C4A1C)).padding(horizontal = 8.dp, vertical = 3.dp))
+}
+
 @Composable
 internal fun Section(title: String, note: String = "") {
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {

@@ -1,5 +1,5 @@
 {
-  "_doc": "#2409 what Pers > Trackers > Money DECLARES (MoneyData.kt reads it; MoneyMath.kt computes the rest). budgets.sample=true: the budgets are sample values and the page says so. income_per_month null: no income source, so income, net and savings rate show a dash with the reason. portfolio: target weights, rebalance band, benchmark, risk-free rate, stress scenarios and the market-data sources, tried in order (a fleet service's address comes from Cloud Account's published endpoints).",
+  "_doc": "#2409 what Pers > Trackers > Money DECLARES (MoneyData.kt reads it; MoneyMath.kt computes the rest). budgets.sample=true: the budgets are sample values and the page says so. income_per_month null: no income source, so with a real statement income, net and savings rate show a dash with the reason (the sample spending comes with the sample income of money-sample-portfolio.json). portfolio: target weights, rebalance band, benchmark, risk-free rate, stress scenarios and the market-data sources, tried in order (a fleet service's address comes from Cloud Account's published endpoints).",
   "subtitles": {"trk-money-analytics": "where it goes", "trk-money-statements": "every payment", "trk-money-portfolio": "what it earns"},
   "periods": [
     {"id": "30d", "label": "last 30 days", "days": 30},

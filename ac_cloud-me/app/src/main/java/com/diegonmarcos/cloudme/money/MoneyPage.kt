@@ -142,14 +142,14 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
     var periodId by rememberSaveable { mutableStateOf(decl.defaultPeriod) }
     val period = decl.periods.first { it.id == periodId }
     val w = Spend.window(rows, period.id, period.days)
-    val rules = decl.rules
+    val rules = remember(sample) { Sample.rules(decl.rules, sample, MoneyStore.sample(ctx).incomePerMonth) }
     val sum = Spend.summary(rows, w, rules)
     val cats = Spend.categories(rows, w, rules)
     val daily = Spend.cumulative(rows, w).let { c -> c.mapIndexed { i, v -> v - if (i == 0) 0.0 else c[i - 1] } }
     val colors = remember(rows) { rows.map { it.category }.distinct().sorted().mapIndexed { i, c -> c to M.series[i % M.series.size] }.toMap() }
 
     Hero(switch) {
-        if (sample) Text("sample data", color = Color(0xFFF3E3B0), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF5C4A1C)).padding(horizontal = 8.dp, vertical = 3.dp))
+        if (sample) SampleBadge("sample data")
         BigAmount(currency, sum.total)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("spent \u00b7 ${period.label} \u00b7 to ${w.end.format(SHORT)}", color = M.soft, fontSize = 12.sp)
@@ -384,6 +384,7 @@ private fun Statements(switch: @Composable () -> Unit, sectionId: String, analyt
     }
 
     Hero(switch) {
+        if (sample) SampleBadge()
         BigAmount(currency, -latest.sumOf { it.amount }, 52)
         Text("${months.firstKey()} \u00b7 ${latest.size} payments \u00b7 ${months.size} statements" + if (sample) " \u00b7 sample data" else "", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
     }

@@ -112,7 +112,7 @@ class MoneyPage2409Test {
         compose.onNodeWithTag("me:money:stream").assertExists()
         compose.onNodeWithTag("me:money:treemap").assertDoesNotExist()
         tap("me:money:switch:trk-money-portfolio")
-        compose.onNodeWithTag("me:money:portfolio:empty").assertExists()
+        compose.onNodeWithTag("me:money:import:card").assertExists()
         tap("me:money:switch:trk-money-analytics")
         compose.onNodeWithTag("me:money:treemap").assertExists()
     }
@@ -158,6 +158,7 @@ class MoneyPage2409Test {
     }
 
     @Test fun `what has no data shows a dash and the reason`() {
+        MoneyStore.importStatement(app, "date,merchant,category,amount\n2026-12-01,B,Food,1\n")   // #2434 the sample has income and methods
         show()
         for (key in listOf("income", "net", "savings")) {
             inside("me:money:kpi:$key", "\u2014")
@@ -166,12 +167,56 @@ class MoneyPage2409Test {
         inside("me:money:methods", "no payment method in the source")
     }
 
-    @Test fun `Portfolio is empty with an import until there are positions, and shows none of the mock's figures`() {
+    private fun count(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun awaitTag(tag: String) = compose.waitUntil(10_000) { count(tag) > 0 }
+
+    @Test fun `#2434 with no import the sample fills every block, badged`() {
         show("trk-money-portfolio")
+        awaitTag("me:money:holdings")
+        assertEquals(1, count("me:money:sample:badge"))
+        shows("SAMPLE")
+        shows("Sample portfolio \u2014 import your positions to replace it")
+        inside("me:money:hero", "527 840")
+        inside("me:money:hero", "invested $500 000")
+        listOf("allocation", "rebalance", "fixedincome", "equities", "calendar:income", "stress", "correlation", "flags").forEach { compose.onNodeWithTag("me:money:$it", useUnmergedTree = true).assertExists() }
+        for (ticker in listOf("QQQM", "VUG", "ARKK", "MSFT", "JNJ", "KO", "JPM", "EMB", "EMLC", "CEMB", "MBONO31", "NTNF29")) assertEquals(ticker, 1, count("me:money:holding:$ticker"))
+        for (key in listOf("return", "income", "volatility", "sharpe", "drawdown", "beta", "duration", "ytm", "fees")) {
+            assertTrue("kpi $key has no figure", compose.onAllNodes(hasText("\u2014", substring = true) and hasAnyAncestor(hasTestTag("me:money:kpi:$key")), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
+        assertTrue("a dash for lack of data", compose.onAllNodesWithText("\u2014", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("me:money:positions").assertExists()
-        inside("me:money:portfolio:empty", "ticker, quantity, cost")
-        compose.onNodeWithTag("me:money:holdings").assertDoesNotExist()
-        assertTrue(compose.onAllNodes(hasText("527", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        inside("me:money:import:card", "ticker, quantity, cost")
+    }
+
+    @Test fun `#2434 an import replaces the sample, the switch shows it again, clear returns to it`() {
+        MoneyStore.importPositions(app, MoneyStore.decl(app), "ticker,quantity,cost,sleeve,price\nAAA,10,80,growth,100\n")
+        show("trk-money-portfolio")
+        awaitTag("me:money:holding:AAA")
+        assertEquals(0, count("me:money:sample:badge"))
+        assertEquals(0, count("me:money:sample:notice"))
+        assertEquals(0, count("me:money:holding:QQQM"))
+        tap("me:money:showsample")
+        awaitTag("me:money:holding:QQQM")
+        assertEquals(1, count("me:money:sample:badge"))
+        assertEquals(0, count("me:money:holding:AAA"))
+        tap("me:money:showsample")
+        awaitTag("me:money:holding:AAA")
+        assertEquals(0, count("me:money:sample:badge"))
+        tap("me:money:remove")
+        awaitTag("me:money:holding:QQQM")
+        assertEquals(1, count("me:money:sample:badge"))
+    }
+
+    @Test fun `#2434 the sample spending has income, a savings rate and payment methods, badged`() {
+        show()
+        assertEquals(1, count("me:money:sample:badge"))
+        for (key in listOf("income", "net", "savings")) {
+            assertTrue("kpi $key has no figure", compose.onAllNodes(hasText("\u2014", substring = true) and hasAnyAncestor(hasTestTag("me:money:kpi:$key")), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
+        inside("me:money:methods", "Card \u00b7\u00b721")
+        tap("me:money:switch:trk-money-statements")
+        assertEquals(1, count("me:money:sample:badge"))
+        assertTrue(compose.onAllNodes(hasText("not in the source", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun `imported positions are priced, drawn and rebalanced, and missing figures say why`() {
