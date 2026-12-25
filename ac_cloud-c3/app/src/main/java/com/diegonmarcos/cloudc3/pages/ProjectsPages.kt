@@ -33,7 +33,6 @@ import com.diegonmarcos.cloudlib.projhome.ProjBanners
 import com.diegonmarcos.cloudlib.projhome.ProjHome
 import com.diegonmarcos.cloudlib.projhome.ProjHomeGroup
 import com.diegonmarcos.cloudlib.projhome.ProjHomeLeaf
-import com.diegonmarcos.cloudlib.projhome.ProjHomeScreen
 import com.diegonmarcos.cloudlib.projhome.ProjTileIcons
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
@@ -244,8 +243,8 @@ object ProjectsApps {
 private fun mono(size: Float, c: androidx.compose.ui.graphics.Color, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, color = c, fontWeight = w)
 
 /**
- * #2182 Projects > Docs > Home IS Cloud Me's Lnktree > Projects > Home: libs:proj-home's [ProjHomeScreen] (group headings, Linktree banners, one project icon
- * tile each), fed by this tab's generated Docs pages (data/gen_projects_nav.py copies Cloud Me's pj-* pages, `tile_icon` included). Nothing of the page is drawn here.
+ * #2182 Projects > Docs > Home shows Cloud Me's Lnktree > Projects > Home DATA (groups, Linktree banners, one declared icon per project), in libs:proj-home's model, fed by
+ * this tab's generated Docs pages (data/gen_projects_nav.py copies Cloud Me's pj-* pages, `tile_icon` included). #2320 draws it as Cloud C3's own [ProjectsConsole].
  */
 object ProjectsHome {
     /** The Docs pages as the page's groups; the banner of a group is Cloud Me's entry for its pj-* id. */
@@ -253,7 +252,7 @@ object ProjectsHome {
         ProjHomeGroup(g.id, g.label, g.pages.map { ProjHomeLeaf(it.id, it.label, services(it, short)) }, bannerKey = "pj-" + g.id.removePrefix("prj-"))
     }
 
-    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn as small icons after the project's tile (#2270). */
+    /** #2219 the services a project lists in its row (its pages after Docs: Cloudy lists Network and AGI): drawn to the right of the project (#2270). */
     fun services(project: NavPage, short: (String) -> String = { "" }): List<ProjHomeLeaf> = project.pages.filter { !it.id.endsWith("_docs") }.map { ProjHomeLeaf(it.id, short(it.id).ifBlank { it.label }) }
 
     /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
@@ -284,7 +283,7 @@ fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val banners = remember { runCatching { ProjectsHome.banners(sections) }.getOrDefault(emptyMap()) }
     val groups = remember { ProjHome.visibleGroups(ProjectsHome.groups(Declarations.projectsDocsPages) { ProjectsNav.str(ProjectsNav.attrs(it), "short_label") }, banners) }
     val icons = remember { runCatching { ProjectsHome.tileIcons(sections) }.getOrDefault(emptyMap()) }
-    ProjHomeScreen(groups, icons, banners, onOpen)
+    ProjectsConsole(groups, icons, banners, onOpen)
 }
 
 /** Projects > Home: the page Cloud Me's Lnktree > Projects > Home draws (libs:proj-home); a tap opens the project's Docs page. */

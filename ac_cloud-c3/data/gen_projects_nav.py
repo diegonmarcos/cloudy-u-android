@@ -161,7 +161,8 @@ def build(app=APP, me=None):
                 d = next((k for k in sv["pages"] if k["id"] == sv["id"] + "_docs"), None)
                 if d is not None:
                     docs_services.append(dict(d, label=sv["label"], icon=sv["icon"]))
-                row_nodes.append(dict(sv, pages=[k for k in sv["pages"] if d is None or k["id"] != d["id"]]))
+                ri = tpl["row_icons"]   # #2320 the declared icon of the row entry
+                row_nodes.append(dict(sv, tile_icon=ri.get(sv["id"], ri["default"]), pages=[k for k in sv["pages"] if d is None or k["id"] != d["id"]]))
             else:
                 docs_services.append(sv)
         if row_ids is not None:   # the row lists the declared ones in the template's order

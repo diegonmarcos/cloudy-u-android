@@ -116,13 +116,13 @@ class Home2182Test {
     }
 
     @Test
-    fun `the Docs Home page is libs proj-home's component and nothing is drawn by hand`() {
+    fun `the Docs Home page is Cloud C3's console list over libs proj-home's model`() {
         val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/ProjectsPages.kt").src().readText()
-        assertTrue(src.contains("import com.diegonmarcos.cloudlib.projhome.ProjHomeScreen"))
+        assertTrue("#2320", src.contains("ProjectsConsole(groups, icons, banners, onOpen)"))
         assertTrue("ProjectsHomeFragment draws ProjectsHomeScreen", Regex("class ProjectsHomeFragment[\\s\\S]{0,400}ProjectsHomeScreen \\{").containsMatchIn(src))
         assertTrue("projectsBody 'home' opens ProjectsHomeFragment", src.contains("\"home\" -> ProjectsHomeFragment()"))
         val lib = File(dir, "../ab_cloud-libs-shared/libs/proj-home/src/main/java/com/diegonmarcos/cloudlib/projhome/ProjHome.kt").readText()
-        assertTrue(lib.contains("fun ProjHomeScreen("))
+        assertTrue(lib.contains("data class ProjHomeGroup("))
         val modules = Json.parseToJsonElement(File(dir, "build.json").readText()).jsonObject["modules"]!!.jsonObject
         assertTrue(modules.containsKey("libs:proj-home"))
     }

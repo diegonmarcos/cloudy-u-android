@@ -191,6 +191,8 @@ def walk_icons(node):
             walk_icons(item)
 walk_icons(ui.get("sections") or [])
 walk_icons(ui.get("carried_c3") or {})
+# #2320 the icons of the Projects > Home row entries, declared by service id
+declared.update(v for k, v in ((ui.get("projects_nav") or {}).get("row_icons") or {}).items() if k != "_doc")
 # Kotlin-side references: compile-time R.drawable ids and runtime getIdentifier names.
 for dirpath, _d, files_ in c3walk(sys.argv[3]):
     for f in files_:

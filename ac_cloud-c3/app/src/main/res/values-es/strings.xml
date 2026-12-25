@@ -72,6 +72,7 @@
     <string name="readme_canvas_group">Grupo</string>
     <string name="readme_canvas_empty">Este canvas no tiene nodos.</string>
     <string name="projects_services_count">%1$d servicios</string>
+    <string name="projects_open_repos">Todos los repositorios</string>
     <string name="projects_service_decl">Servicio %1$s: declaración</string>
     <string name="projects_service_containers">Contenedores (%1$d), todos los campos declarados</string>
     <string name="projects_not_declared">no está en data/containers_declared.json</string>

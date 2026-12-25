@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -116,8 +117,9 @@ val LocalBannerFetch = androidx.compose.runtime.staticCompositionLocalOf<(String
     { u -> (java.net.URL(u).openConnection() as java.net.URLConnection).apply { connectTimeout = 8000; readTimeout = 15000 }.getInputStream().use { it.readBytes() } }
 }
 
+/** The banner of [title] at [height]; with [panel] off (#2320 Cloud C3's console list) nothing at all is drawn until, and unless, the image loads. */
 @Composable
-private fun BannerImage(entry: ProjBanners.Entry, title: String, tag: String) {
+fun ProjBannerImage(entry: ProjBanners.Entry, title: String, tag: String, height: Dp = ProjBanners.HEIGHT_DP.dp, panel: Boolean = true) {
     val ctx = LocalContext.current
     val loadCtx = LocalBannerLoadContext.current
     val fetch = LocalBannerFetch.current
@@ -127,9 +129,10 @@ private fun BannerImage(entry: ProjBanners.Entry, title: String, tag: String) {
         }
     }.value
     if (drawable == null) {
+        if (!panel) return
         // loading, or nothing could be loaded: a visible titled panel of the banner's size, never an empty block
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().height(ProjBanners.HEIGHT_DP.dp).testTag(tag).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
+            Modifier.fillMaxWidth().height(height).testTag(tag).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         return
@@ -147,7 +150,7 @@ private fun BannerImage(entry: ProjBanners.Entry, title: String, tag: String) {
         onDispose { (drawable as? android.graphics.drawable.AnimatedImageDrawable)?.stop(); drawable.callback = null; handler.removeCallbacksAndMessages(drawable) }
     }
     androidx.compose.foundation.Canvas(
-        modifier = Modifier.fillMaxWidth().height(ProjBanners.HEIGHT_DP.dp).clip(RoundedCornerShape(12.dp)).testTag(tag)
+        modifier = Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(12.dp)).testTag(tag)
             .semantics { contentDescription = "banner:$title" },
     ) {
         tick.intValue
@@ -224,7 +227,7 @@ fun ProjHomeScreen(
             item(key = "h-${g.id}", span = { GridItemSpan(maxLineSpan) }) {
                 Text(g.label, Modifier.padding(top = 8.dp).testTag(ProjHomeTags.header(g.id)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            banners[g.bannerKey]?.let { entry -> item(key = "b-${g.id}", span = { GridItemSpan(maxLineSpan) }) { BannerImage(entry, ProjTileIcons.plainLabel(g.label), ProjHomeTags.banner(g.id)) } }
+            banners[g.bannerKey]?.let { entry -> item(key = "b-${g.id}", span = { GridItemSpan(maxLineSpan) }) { ProjBannerImage(entry, ProjTileIcons.plainLabel(g.label), ProjHomeTags.banner(g.id)) } }
             if (g.leaves.isEmpty()) item(key = "t-${g.id}") { Column(Modifier.clickable { onOpen(g.id) }.padding(8.dp).testTag(ProjHomeTags.tile(g.id)), horizontalAlignment = Alignment.CenterHorizontally) { Text(ProjTileIcons.plainLabel(g.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2) } }
             // #2219 a project that lists its services (Cloud C3) is one full-width row: its own tile first, then its services as small icons (#2270); a project without (Cloud Me) is the cell it always was
             items(g.leaves, key = { it.id }, span = { leaf -> if (leaf.services.isEmpty()) GridItemSpan(1) else GridItemSpan(maxLineSpan) }) { leaf ->

@@ -435,7 +435,22 @@
           {"id": "services", "label": "Services", "icon": "ic_p_c3_workflows", "kind": "services"}
         ]
       },
-      "row_services": {
+      "row_icons": {
+      "_doc": "#2320 the icon of every service listed in a project row on Projects > Home (the node's `tile_icon`, a drawable of app/src/main/res/drawable), by service id; `default` is for a container stack not named here yet. No letter badge is ever drawn.",
+      "default": "ic_row_api",
+      "svc_network": "ic_row_network",
+      "svc_agi": "ic_row_agi",
+      "svc_stores": "ic_row_store",
+      "svc_obsv": "ic_row_monitoring",
+      "prj-unix-superapp_apks": "ic_row_android",
+      "prj-unix-cloudme_apks": "ic_row_android",
+      "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp": "ic_row_mcp",
+      "prj-unix-cloudme_svc_infra-api-cloud-me-api": "ic_row_api",
+      "prj-capital-finterm_svc_infra-obs-ntfy": "ic_row_notifications",
+      "prj-capital-finterm_svc_user-fin-fin-api": "ic_row_api",
+      "prj-capital-finterm_svc_user-news-news-gdelt": "ic_row_news"
+    },
+    "row_services": {
         "_doc": "#2219 the services a project lists in its row after Docs; absent = every service of the project. Cloudy lists Network, AGI, Stores and Obsv (#2270): its other services keep every page under Docs > Services.",
         "pj-unix-cloudy": ["svc_network", "svc_agi", "svc_stores", "svc_obsv"]
       },
@@ -832,10 +847,10 @@
                 {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_docs", "label": "cloud-superapp-mcp", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"}
               ]}
             ]},
-            {"id": "prj-unix-superapp_apks", "label": "APKs", "icon": "ic_p_c3_stack", "project": "pj-unix-superapp", "link": "page:stores/stores_releases", "pages": [
+            {"id": "prj-unix-superapp_apks", "label": "APKs", "icon": "ic_p_c3_stack", "project": "pj-unix-superapp", "link": "page:stores/stores_releases", "tile_icon": "ic_row_android", "pages": [
               {"id": "prj-unix-superapp_apks_link", "label": "Open Stores > Releases", "icon": "ic_p_c3_stack", "kind": "link", "link": "page:stores/stores_releases"}
             ]},
-            {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp", "label": "cloud-superapp-mcp", "icon": "ic_p_c3_workflows", "project": "pj-unix-superapp", "names": ["cloud-superapp-mcp"], "stack": "infra-api_cloud-superapp-mcp", "short_label": "SuperApp MCP", "pages": [
+            {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp", "label": "cloud-superapp-mcp", "icon": "ic_p_c3_workflows", "project": "pj-unix-superapp", "names": ["cloud-superapp-mcp"], "stack": "infra-api_cloud-superapp-mcp", "short_label": "SuperApp MCP", "tile_icon": "ic_row_mcp", "pages": [
               {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp", "pages": [
                 {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"},
                 {"id": "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["cloud-superapp-mcp"], "project": "pj-unix-superapp"}
@@ -918,23 +933,23 @@
                 {"id": "svc_agi_docs", "label": "AGI", "icon": "ic_robot", "kind": "svc_docs", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "project": "pj-unix-cloudy"}
               ]}
             ]},
-            {"id": "svc_network", "label": "Network", "icon": "ic_wg", "project": "pj-unix-cloudy", "nav_view": "svc_network_containers", "link": "page:network/vpn", "group": "Infra", "pages": [
+            {"id": "svc_network", "label": "Network", "icon": "ic_wg", "project": "pj-unix-cloudy", "nav_view": "svc_network_containers", "link": "page:network/vpn", "group": "Infra", "tile_icon": "ic_row_network", "pages": [
               {"id": "svc_network_containers", "label": "Containers", "icon": "ic_p_c3_stack", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy", "pages": [
                 {"id": "svc_network_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy"},
                 {"id": "svc_network_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "nav_view": "svc_network_containers", "project": "pj-unix-cloudy"}
               ]},
               {"id": "svc_network_link", "label": "Open the Network tab", "icon": "ic_wg", "kind": "link", "link": "page:network/vpn"}
             ]},
-            {"id": "svc_agi", "label": "AGI", "icon": "ic_robot", "project": "pj-unix-cloudy", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "group": "AGI", "select": {"category": "AGI"}, "pages": [
+            {"id": "svc_agi", "label": "AGI", "icon": "ic_robot", "project": "pj-unix-cloudy", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "group": "AGI", "select": {"category": "AGI"}, "tile_icon": "ic_row_agi", "pages": [
               {"id": "svc_agi_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "project": "pj-unix-cloudy", "pages": [
                 {"id": "svc_agi_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "project": "pj-unix-cloudy"},
                 {"id": "svc_agi_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["cloud-agi-claude", "cloud-agi-goose", "cloud-agi-hermes", "cloud-agi-openclaw", "code-server", "db-agent", "kg-store", "kg-store-pub", "session-memory"], "project": "pj-unix-cloudy"}
               ]}
             ]},
-            {"id": "svc_stores", "label": "Stores", "icon": "ic_p_c3_stack", "project": "pj-unix-cloudy", "link": "page:stores", "group": "Infra", "pages": [
+            {"id": "svc_stores", "label": "Stores", "icon": "ic_p_c3_stack", "project": "pj-unix-cloudy", "link": "page:stores", "group": "Infra", "tile_icon": "ic_row_store", "pages": [
               {"id": "svc_stores_link", "label": "Open the Stores tab", "icon": "ic_p_c3_stack", "kind": "link", "link": "page:stores"}
             ]},
-            {"id": "svc_obsv", "label": "Obsv", "icon": "ic_robot", "project": "pj-unix-cloudy", "link": "page:ops", "group": "Infra", "pages": [
+            {"id": "svc_obsv", "label": "Obsv", "icon": "ic_robot", "project": "pj-unix-cloudy", "link": "page:ops", "group": "Infra", "tile_icon": "ic_row_monitoring", "pages": [
               {"id": "svc_obsv_link", "label": "Open the Obsv tab", "icon": "ic_robot", "kind": "link", "link": "page:ops"}
             ]}
           ]},
@@ -948,10 +963,10 @@
                 {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_docs", "label": "cloud-me-api", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"}
               ]}
             ]},
-            {"id": "prj-unix-cloudme_apks", "label": "APKs", "icon": "ic_p_c3_stack", "project": "pj-unix-cloudme", "link": "page:stores/stores_releases", "pages": [
+            {"id": "prj-unix-cloudme_apks", "label": "APKs", "icon": "ic_p_c3_stack", "project": "pj-unix-cloudme", "link": "page:stores/stores_releases", "tile_icon": "ic_row_android", "pages": [
               {"id": "prj-unix-cloudme_apks_link", "label": "Open Stores > Releases", "icon": "ic_p_c3_stack", "kind": "link", "link": "page:stores/stores_releases"}
             ]},
-            {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api", "label": "cloud-me-api", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudme", "names": ["cloud-me-api"], "stack": "infra-api_cloud-me-api", "pages": [
+            {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api", "label": "cloud-me-api", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudme", "names": ["cloud-me-api"], "stack": "infra-api_cloud-me-api", "tile_icon": "ic_row_api", "pages": [
               {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["cloud-me-api"], "project": "pj-unix-cloudme", "pages": [
                 {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"},
                 {"id": "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["cloud-me-api"], "project": "pj-unix-cloudme"}
@@ -1014,19 +1029,19 @@
                 {"id": "prj-capital-finterm_svc_user-news-news-gdelt_docs", "label": "news-gdelt", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["news-gdelt"], "project": "pj-capital-finterm"}
               ]}
             ]},
-            {"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "ntfy", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["github-rss", "rss-gateway"], "stack": "infra-obs_ntfy", "pages": [
+            {"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "ntfy", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["github-rss", "rss-gateway"], "stack": "infra-obs_ntfy", "tile_icon": "ic_row_notifications", "pages": [
               {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm", "pages": [
                 {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"},
                 {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"}
               ]}
             ]},
-            {"id": "prj-capital-finterm_svc_user-fin-fin-api", "label": "fin-api", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["fin-api"], "stack": "user-fin_fin-api", "pages": [
+            {"id": "prj-capital-finterm_svc_user-fin-fin-api", "label": "fin-api", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["fin-api"], "stack": "user-fin_fin-api", "tile_icon": "ic_row_api", "pages": [
               {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["fin-api"], "project": "pj-capital-finterm", "pages": [
                 {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["fin-api"], "project": "pj-capital-finterm"},
                 {"id": "prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["fin-api"], "project": "pj-capital-finterm"}
               ]}
             ]},
-            {"id": "prj-capital-finterm_svc_user-news-news-gdelt", "label": "news-gdelt", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["news-gdelt"], "stack": "user-news_news-gdelt", "pages": [
+            {"id": "prj-capital-finterm_svc_user-news-news-gdelt", "label": "news-gdelt", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["news-gdelt"], "stack": "user-news_news-gdelt", "tile_icon": "ic_row_news", "pages": [
               {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["news-gdelt"], "project": "pj-capital-finterm", "pages": [
                 {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["news-gdelt"], "project": "pj-capital-finterm"},
                 {"id": "prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["news-gdelt"], "project": "pj-capital-finterm"}

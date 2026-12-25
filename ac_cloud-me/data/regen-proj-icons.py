@@ -52,10 +52,13 @@ def inner(path):
     t = open(path, encoding="utf-8").read()
     t = re.sub(r"<\?xml[^>]*\?>\s*", "", t); t = re.sub(r"<!--.*?-->\s*", "", t, flags=re.S)
     return re.search(r"<vector[^>]*>(.*)</vector>", t, re.S).group(1).strip("\n")
+# #2320 an app's launcher art is full bleed while a glyph badge is inset 6 of 108: the app art is scaled into the badge's own rounded square, so every tile is one size
+APP_TILE = ('    <group android:scaleX="0.888889" android:scaleY="0.888889" android:translateX="6" android:translateY="6">\n'
+            '    <clip-path android:pathData="M20.25,0 h67.5 a20.25,20.25 0 0 1 20.25,20.25 v67.5 a20.25,20.25 0 0 1 -20.25,20.25 h-67.5 a20.25,20.25 0 0 1 -20.25,-20.25 v-67.5 a20.25,20.25 0 0 1 20.25,-20.25 z" />\n')
 def app_xml(app):
     d = os.path.join(MONO, app, "app/src/main/res/drawable")
     return (HEAD + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n    android:width="108dp" android:height="108dp"\n    android:viewportWidth="108" android:viewportHeight="108">\n'
-            + inner(os.path.join(d, "ic_launcher_background.xml")) + "\n" + inner(os.path.join(d, "ic_launcher_foreground.xml")) + "\n</vector>\n")
+            + APP_TILE + inner(os.path.join(d, "ic_launcher_background.xml")) + "\n" + inner(os.path.join(d, "ic_launcher_foreground.xml")) + "\n    </group>\n</vector>\n")
 def build():
     out = {}
     for leaf, s in SPEC.items():

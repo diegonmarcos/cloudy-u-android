@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * #2182 rendered: Projects > Docs > Home draws libs:proj-home's page (its own tags, one tile and icon per Docs project, a banner per category, a tap opens the page),
+ * #2182 rendered: Projects > Docs > Home draws one tile and icon per Docs project under its group (#2320 the console list, libs:proj-home's tags; a tap opens the page),
  * and the Home grid draws, for EVERY page of the grid, the icon with the name to its RIGHT (never below), section and group titles above.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -60,7 +60,7 @@ class Home2182ComposeTest {
     private val palette = KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Cyan, Color.Gray, Color.Black)
 
     @Test
-    fun `Docs Home draws the shared Projects Home with a tile and an icon per Docs project`() {
+    fun `Docs Home draws a tile and an icon per Docs project`() {
         var opened = ""
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalBannerLoadContext provides kotlin.coroutines.EmptyCoroutineContext, LocalBannerFetch provides { _: String -> null }) {
@@ -75,7 +75,8 @@ class Home2182ComposeTest {
         assertEquals(setOf("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42", "pj-repos"), banners.keys)
         for (g in groups) {
             compose.onNodeWithTag(ProjHomeTags.header(g.id)).assertExists()
-            if ("pj-" + g.id.removePrefix("prj-") in banners) compose.onNodeWithTag(ProjHomeTags.banner(g.id), useUnmergedTree = true).assertExists()
+            // #2320 a banner that cannot be loaded takes no room at all: no empty panel
+            compose.onNodeWithTag(ProjHomeTags.banner(g.id), useUnmergedTree = true).assertDoesNotExist()
             for (leaf in g.leaves) {
                 compose.onNodeWithTag(ProjHomeTags.tile(leaf.id), useUnmergedTree = true).assertExists()
                 compose.onNodeWithTag(ProjHomeTags.icon(leaf.id), useUnmergedTree = true).assertExists()
