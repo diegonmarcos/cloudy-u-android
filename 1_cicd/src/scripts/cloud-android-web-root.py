@@ -719,6 +719,12 @@ object GeneratedResources : ResourceTable {
               "SOURCE_DIRS": "\n".join('            kotlin.srcDir(%s)' % kotlin_str(os.path.join(root, d)) for d in source_dirs(root, app))
                              + '\n            kotlin.srcDir("src/generated/kotlin")'}
 
+    # #2387 the origins that may persist web secrets, from the fleet's one endpoint declaration; none declared is a mistake, not "no persistence"
+    origins = ((load(os.path.join(root, ENDPOINTS))["fleet_endpoints"].get("web_secret_origins") or {}).get("origins")) or []
+    if not origins or not all(str(o).startswith("https://") for o in origins):
+        raise Refused("%s: fleet_endpoints.web_secret_origins.origins must list https origins" % ENDPOINTS)
+    values["SECRET_ORIGINS"] = ", ".join(kotlin_str(o) for o in origins)
+
     def fill(name, dest):
         text = open(os.path.join(tpl, name), encoding="utf-8").read()
         for k, v in values.items():
@@ -828,9 +834,6 @@ def inputs(root, app):
             for g in ("build.gradle", "build.gradle.kts"):
                 if os.path.isfile(os.path.join(root, d, g)):
                     out.add(os.path.join(d, g))
-                    text = open(os.path.join(root, d, g), encoding="utf-8").read()
-                    if os.path.basename(ENDPOINTS) in text and 'buildConfigField "String", "AUTH_HOST"' in text:
-                        out.add(ENDPOINTS)
     for n, (src, _) in docs_of(root, app, cfg).items():
         out.add(src)
     tests = ((cfg.get("tests") or {}).get("shell") or {}).get("dir")

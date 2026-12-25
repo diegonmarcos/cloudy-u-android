@@ -103,7 +103,7 @@ class WebSearchTest {
         assertEquals(WebSettings.LOAD_CACHE_ELSE_NETWORK, w.settings.cacheMode)
         model.failed(w, url, WebViewClient.ERROR_HOST_LOOKUP, "lookup")
         assertEquals(WebSettings.LOAD_DEFAULT, w.settings.cacheMode)
-        assertTrue(shadowOf(w).lastLoadedDataWithBaseURL.data.contains("Could not load " + WebSearchDecl.host))
+        assertTrue(shadowOf(w).lastLoadDataWithBaseURL.data.contains("Could not load " + WebSearchDecl.host))
         model.reload()
         assertEquals(url, shadowOf(w).lastLoadedUrl)
     }

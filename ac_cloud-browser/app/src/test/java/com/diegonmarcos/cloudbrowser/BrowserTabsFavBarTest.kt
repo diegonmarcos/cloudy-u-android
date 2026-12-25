@@ -18,6 +18,13 @@ import com.diegonmarcos.superapp.browser.DefaultTab
 import com.diegonmarcos.superapp.browser.FavBarItem
 import com.diegonmarcos.superapp.browser.FavBarRules
 import com.diegonmarcos.superapp.browser.FavBarStore
+import com.diegonmarcos.superapp.browser.FavGlyphs
+import com.diegonmarcos.superapp.browser.FavMenuEntry
+import com.diegonmarcos.cloudbrowser.sites.ROW_ICONS
+import com.diegonmarcos.cloudbrowser.sites.SitesDecl
+import com.diegonmarcos.cloudbrowser.sites.WebyFolder
+import com.diegonmarcos.cloudbrowser.sites.WebyPage
+import com.diegonmarcos.cloudbrowser.sites.WebyTile
 import com.diegonmarcos.superapp.browser.RowDrag
 import com.diegonmarcos.superapp.browser.StripStyle
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
@@ -68,35 +75,54 @@ class BrowserTabsFavBarTest {
     private fun count(tag: String) = nodes(tag).fetchSemanticsNodes().size
 
     @Test
-    fun `the declaration carries the four favourites and the default tab`() {
+    fun `the declaration carries the favourites in order, their dropdowns and the default tab`() {
         assertEquals("https://search.diegonmarcos.com", cfg.defaultTabUrl)
-        assertEquals(listOf("Cloud Search", "DuckDuckGo", "Qwant", "Google"), cfg.favouritesBar.map { it.title })
-        assertEquals(listOf("https://search.diegonmarcos.com", "https://duckduckgo.com", "https://www.qwant.com", "https://www.google.com"), cfg.favouritesBar.map { it.url })
+        assertEquals(listOf("Cloud Search", "Cloud WebApps", "Linktree", "Search", "Weby", "Cloudy"), cfg.favouritesBar.map { it.title })
+        assertEquals(listOf("https://search.diegonmarcos.com", "https://diegonmarcos.github.io/cloud-webapps/", "https://linktree.diegonmarcos.com"),
+            cfg.favouritesBar.filterNot { it.isDropdown }.map { it.url })
+        assertEquals(listOf("DuckDuckGo", "Qwant", "Google"), cfg.favouritesBar[3].items.map { it.title })
+        assertEquals(listOf("" to "search", "weby" to "grid", "cloudy" to "cloud"), cfg.favouritesBar.drop(3).map { it.menu to it.glyph })
+        assertTrue(cfg.favouritesBar.drop(3).all { FavGlyphs.has(it.glyph) })
         assertEquals("Add to favourites bar", cfg.menu.item("favbar_add")?.label)
     }
 
     @Test
-    fun `a new tab and a fresh install open the default tab, a homepage setting wins`() {
+    fun `a new tab and a start with no page open the default tab, a homepage setting wins`() {
         assertEquals(cfg.defaultTabUrl, DefaultTab.url("", cfg.defaultTabUrl))
         assertEquals("https://mine.example", DefaultTab.url("https://mine.example", cfg.defaultTabUrl))
-        assertTrue(DefaultTab.openOnStart(firstStart = true, hasLastTab = false, declared = cfg.defaultTabUrl))
-        assertFalse(DefaultTab.openOnStart(firstStart = false, hasLastTab = false, declared = cfg.defaultTabUrl))
-        assertFalse(DefaultTab.openOnStart(firstStart = true, hasLastTab = true, declared = cfg.defaultTabUrl))
-        assertFalse(DefaultTab.openOnStart(firstStart = true, hasLastTab = false, declared = ""))
+        assertTrue(DefaultTab.openOnStart(unclean = false, hasLastTab = false, declared = cfg.defaultTabUrl))
+        assertTrue(DefaultTab.openOnStart(unclean = true, hasLastTab = true, declared = cfg.defaultTabUrl))
+        assertFalse(DefaultTab.openOnStart(unclean = false, hasLastTab = true, declared = cfg.defaultTabUrl))
+        assertFalse(DefaultTab.openOnStart(unclean = false, hasLastTab = false, declared = ""))
+        assertEquals("the last tab is reopened unless the user turns it off", "true", cfg.settings["restore_tabs_on_start"]?.default.toString())
     }
 
     @Test
-    fun `the bar draws one round chip per favourite, without a close, and a tap opens its url`() {
+    fun `the bar draws one round chip per entry, without a close, a tap opens its page or its dropdown`() {
         val opened = ArrayList<String>()
         val held = ArrayList<String>()
-        compose.setContent { CloudKitTheme(dark) { BrowserFavBar(cfg.favouritesBar, { null }, onOpen = { opened += it.url }, onLongPress = { held += it.url }) } }
+        compose.setContent {
+            CloudKitTheme(dark) {
+                BrowserFavBar(cfg.favouritesBar, { null }, onOpen = { opened += it.url }, onLongPress = { held += it.title },
+                    menuOf = { m -> listOf(FavMenuEntry("from $m", "https://$m.example")) })
+            }
+        }
         compose.waitForIdle()
-        assertEquals(4, count("browser:favbar:chip"))
+        assertEquals(6, count("browser:favbar:chip"))
         assertEquals(0, count("browser:strip:close"))
-        cfg.favouritesBar.indices.forEach { nodes("browser:favbar:chip")[it].performClick() }
-        assertEquals(cfg.favouritesBar.map { it.url }, opened)
-        nodes("browser:favbar:chip")[2].performTouchInput { longClick() }
-        assertEquals(listOf("https://www.qwant.com"), held)
+        (0..2).forEach { nodes("browser:favbar:chip")[it].performClick() }
+        assertEquals(cfg.favouritesBar.take(3).map { it.url }, opened)
+        nodes("browser:favbar:chip")[3].performClick()
+        compose.waitForIdle()
+        assertEquals(3, count("browser:favbar:entry"))
+        nodes("browser:favbar:entry")[1].performClick()
+        assertEquals("https://www.qwant.com", opened.last())
+        nodes("browser:favbar:chip")[4].performClick()
+        compose.waitForIdle()
+        nodes("browser:favbar:entry")[0].performClick()
+        assertEquals("https://weby.example", opened.last())
+        nodes("browser:favbar:chip")[5].performTouchInput { longClick() }
+        assertEquals(listOf("Cloudy"), held)
     }
 
     @Test
@@ -108,10 +134,14 @@ class BrowserTabsFavBarTest {
         list = FavBarRules.add(list, "Mine", "https://mine.example")
         assertEquals(list, FavBarRules.add(list, "Again", "https://mine.example"))
         assertEquals(list, FavBarRules.add(list, "Not web", "about:blank"))
-        list = FavBarRules.remove(list, "https://duckduckgo.com")
-        list = FavBarRules.reorder(list, listOf("https://mine.example"))
-        FavBarStore(app).save(list)
-        assertEquals(listOf("Mine", "Cloud Search", "Qwant", "Google"), FavBarStore(app).items(declared).map { it.title })
+        list = FavBarRules.remove(list, "https://linktree.diegonmarcos.com")
+        list = FavBarRules.reorder(list, listOf("menu:Weby", "https://mine.example"))
+        FavBarStore(app).save(list, declared)
+        val back = FavBarStore(app).items(declared)
+        assertEquals(listOf("Weby", "Mine", "Cloud Search", "Cloud WebApps", "Search", "Cloudy"), back.map { it.title })
+        assertEquals("a dropdown keeps its contents", 3, back.first { it.title == "Search" }.items.size)
+        val later = declared + FavBarItem("New", "https://new.example")
+        assertEquals("a later declared entry arrives, a removed one stays removed", back.map { it.title } + "New", FavBarStore(app).items(later).map { it.title })
     }
 
     @Test
@@ -121,8 +151,16 @@ class BrowserTabsFavBarTest {
     }
 
     @Test
-    fun `the fleet's own favourite is never requested by the app`() {
-        assertEquals(emptyList<String>(), FavBarRules.iconCandidates(cfg.favouritesBar.first()))
+    fun `a Cloudy tab titles each level once and keeps each group on one row of seven`() {
+        val tiles = (1..10).map { WebyTile("t$it", "Page $it", "http://127.0.0.1:1/$it") }
+        val folders = listOf(WebyFolder("Lnktree › Project › Unix", tiles), WebyFolder("Lnktree › Project › Web", tiles.take(2)), WebyFolder("Pers › Profile", tiles.take(1)))
+        compose.setContent { CloudKitTheme(dark) { WebyPage(SitesDecl(JSONObject()), fixed = folders, rows = true) {} } }
+        compose.waitForIdle()
+        for (t in listOf("weby:level:0:Lnktree", "weby:level:1:Project", "weby:level:2:Unix", "weby:level:2:Web", "weby:level:0:Pers", "weby:level:1:Profile")) assertEquals(t, 1, count(t))
+        assertEquals(3, folders.count { count("weby:row:${it.title}") == 1 })
+        val screen = nodes("weby:row:Lnktree › Project › Unix")[0].fetchSemanticsNode().size.width
+        val tile = nodes("weby:tile:t2")[0].fetchSemanticsNode().size.width
+        assertEquals("seven in view", ROW_ICONS, screen / tile)
     }
 
     @Test

@@ -58,7 +58,7 @@ fun main() {
         bundle["assets"]?.jsonObject.orEmpty().forEach { (path, b64) -> ShimHost.assets[path] = Base64.decode(b64.jsonPrimitive.content) }
         WasmFleetResources.strings = GeneratedResources.stringsByName
         WasmFleetResources.colors = GeneratedResources.colorsByName
-        WebSecrets.load()
+        WebSecrets.load(declared = setOf(@SECRET_ORIGINS@))
         val platform = WasmAppPlatform(MapDocs(docs))
         FleetPlatform.install(platform)
         ComposeViewport(document.body!!) {

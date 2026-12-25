@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * #2361 the browser's [SecureStore]: values are AES-GCM encrypted by WebCrypto under a non-extractable key and kept in IndexedDB, per web app
  * (/apps/<slug>/). [SecureStore] is synchronous, so the host calls [load] once before AppRoot; writes go to memory at once and are persisted in order.
- * Only a [SecretOrigins] origin persists (#2387); anywhere else, where IndexedDB or WebCrypto is missing, or before [load], a secret lives for the session
+ * Only a declared origin persists (#2387, [SecretOrigins]); anywhere else, where IndexedDB or WebCrypto is missing, or before [load], a secret lives for the session
  * only. A value left in sessionStorage is still read. Every script of an origin can reach its database and key: this protects a secret at rest, not from a
  * script of that origin, which is why the shared GitHub Pages origin never persists and has what it stored before deleted on load.
  */
@@ -73,10 +73,10 @@ object WebSecrets {
     private var persistent = false
 
     /** Reads this app's secrets; false (and session-only secrets) when [origin] may not persist them or the browser cannot. */
-    suspend fun load(origin: String = jsOrigin()): Boolean {
+    suspend fun load(origin: String = jsOrigin(), declared: Set<String> = emptySet()): Boolean {
         memory.clear()
         persistent = false
-        if (!SecretOrigins.mayPersist(origin)) { jsSecretsWipe().await<JsString>(); return false }
+        if (!SecretOrigins.mayPersist(origin, declared)) { jsSecretsWipe().await<JsString>(); return false }
         val answer = Json.parseToJsonElement(jsSecretsLoad(scope()).await<JsString>().toString()).jsonObject
         val items = answer["items"]?.jsonObject ?: return false
         items.forEach { (k, v) -> memory[k] = v.jsonPrimitive.content }
