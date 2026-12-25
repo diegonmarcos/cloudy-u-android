@@ -25,7 +25,7 @@ TOPO_ROWS = [
     ("topo_proj", "Apps by Proj", ["topo_proj_all", "topo_proj_containers", "topo_proj_unix", "topo_proj_cg", "topo_proj_capital", "topo_proj_hardtech", "topo_proj_wiki", "topo_proj_projects", "topo_proj_42"]),
     ("topo_host", "Apps by Host", ["topo_host_all", "topo_host_oci-apps", "topo_host_oci-analytics", "topo_host_oci-mail", "topo_host_gcp-proxy", "topo_host_surface-8-pro", "topo_host_samsung-a37", "topo_host_samsung-s21plus", "topo_host_unknown"]),
     ("topo_svc", "Services", ["topo_svc_all", "topo_svc_drive", "topo_svc_mail", "topo_svc_chat", "topo_svc_analytics", "topo_svc_others", "topo_svc_dns", "topo_svc_c3", "topo_svc_network", "topo_svc_agi", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map"]),
-    ("topo_psvc", "Project services", ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]),
+    ("topo_psvc", "Project services", ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]),
 ]
 
 # components that are maps because of what they draw, hosted by a component that IS a Topology page (name -> host named in TopologyPages.kt)
@@ -67,6 +67,24 @@ def declared_2276(fx):
     for p in fx["projects"]["pages"]:
         if p["id"] == "prj-unix":
             p["pages"].sort(key=lambda q: ORDER_2276.index(q["id"][len("prj-unix-"):]))
+    return fx
+
+
+NOTIFY_2436 = "prj-capital-finterm_svc_infra-obs-ntfy"
+NAMES_2436 = ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"]
+
+
+def declared_2436(fx):
+    """The baseline with the ntfy service moved from Capital > FinTerm under Cloudy-C3 > Obsv as Notify: its label, project and containers, nothing else."""
+    for p in flat(fx["projects"]["pages"]):
+        if p["id"] == NOTIFY_2436 or p["id"].startswith(NOTIFY_2436 + "_"):
+            p["project"] = "pj-unix-cloudy"
+            if "names" in p:
+                p["names"] = NAMES_2436
+        if p["id"] == NOTIFY_2436:
+            p.update(label="Notify", group="Infra")
+        if p["id"] == NOTIFY_2436 + "_docs":   # it keeps its Docs inside itself, as Obsv > Notify
+            p.update(label="Docs", icon="info")
     return fx
 
 
@@ -112,7 +130,7 @@ def check(app):
     bj = J(os.path.join(app, "build.json"))
     ui = bj["ui"]
     secs = sections(app)
-    fx = declared_2276(J(os.path.join(app, "test", "fixtures", "containers-projects-2171-before.json")))
+    fx = declared_2436(declared_2276(J(os.path.join(app, "test", "fixtures", "containers-projects-2171-before.json"))))
     cp = J(os.path.join(app, "data", "container_projects.json"))
 
     # N1

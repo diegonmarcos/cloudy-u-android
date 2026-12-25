@@ -307,8 +307,6 @@
  "container_family": {
   "fin-api": "Terminal",
   "news-gdelt": "Terminal",
-  "rss-gateway": "Terminal",
-  "github-rss": "Terminal",
   "cloud-me-api": "Profiles"
  },
  "group_remap": {
@@ -354,8 +352,8 @@
   "matomo-hybrid": "pj-unix-cloudy",
   "ntfy": "pj-unix-cloudy",
   "syslog-bridge": "pj-unix-cloudy",
-  "rss-gateway": "pj-capital-finterm",
-  "github-rss": "pj-capital-finterm",
+  "rss-gateway": "pj-unix-cloudy",
+  "github-rss": "pj-unix-cloudy",
   "openobserve": "pj-unix-cloudy",
   "umami": "pj-unix-cloudy",
   "umami-db": "pj-unix-cloudy",

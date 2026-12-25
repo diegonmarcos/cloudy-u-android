@@ -75,8 +75,8 @@ class Home2182ComposeTest {
         assertEquals(setOf("pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "pj-wiki", "pj-projects", "pj-lecole42", "pj-repos"), banners.keys)
         for (g in groups) {
             compose.onNodeWithTag(ProjHomeTags.header(g.id)).assertExists()
-            // #2320 a banner that cannot be loaded takes no room at all: no empty panel
-            compose.onNodeWithTag(ProjHomeTags.banner(g.id), useUnmergedTree = true).assertDoesNotExist()
+            // #2436 the banners ride in the APK: drawn with no network at all
+            compose.onNodeWithTag(ProjHomeTags.banner(g.id), useUnmergedTree = true).assertExists()
             for (leaf in g.leaves) {
                 compose.onNodeWithTag(ProjHomeTags.tile(leaf.id), useUnmergedTree = true).assertExists()
                 compose.onNodeWithTag(ProjHomeTags.icon(leaf.id), useUnmergedTree = true).assertExists()
