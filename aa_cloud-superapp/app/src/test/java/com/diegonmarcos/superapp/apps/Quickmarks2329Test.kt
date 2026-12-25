@@ -125,7 +125,15 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(tile))
         }.isSuccess
         show(SuitePhoneAppsFragment.newInstance())
-        compose.waitUntil(60_000) { seek() }
+        // #2422 the same wait; a timeout also says what the page held, so a red run names the missing piece
+        runCatching { compose.waitUntil(60_000) { seek() } }.onFailure {
+            fun has(m: androidx.compose.ui.test.SemanticsMatcher) =
+                runCatching { compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(m) }.isSuccess
+            System.err.println("group=$group list-has-strip=${has(hasTestTag(SuitePhoneAppsFragment.strip(group)))} " +
+                "list-has-All-Apps=${has(androidx.compose.ui.test.hasText("All Apps"))} seeded=${PhoneAppsFragment.seeded?.map { it.packageName }}")
+            Thread.getAllStackTraces().filterKeys { it.name.startsWith("DefaultDispatcher") || it.name.startsWith("Phone") }
+                .forEach { (th, st) -> System.err.println("${th.name} ${th.state}\n  " + st.take(14).joinToString("\n  ")) }
+        }.getOrThrow()
         val s = compose.onNodeWithTag(star).getUnclippedBoundsInRoot()
         val t = compose.onNodeWithTag(tile).getUnclippedBoundsInRoot()
         assertTrue("hit target", s.right - s.left >= 48.dp && s.bottom - s.top >= 48.dp)

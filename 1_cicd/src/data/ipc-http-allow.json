@@ -49,6 +49,10 @@
       "max": 1,
       "why": "THE version-skew rung (httpGet): a member built before the fleet IPC layer is asked on its old loopback debug port; FleetIpc.call reaches it only when the provider call returned nothing"
     },
+    "ab_cloud-libs-shared/libs/platform/src/commonTest/kotlin/com/diegonmarcos/fleet/platform/PlatformPureTest.kt": {
+      "max": 1,
+      "why": "#2387 unit test data: the string http://localhost:9876 is one of the origins the test asserts may NOT persist secrets; test source set only, no socket is opened and no fleet app is called"
+    },
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/src/main/java/com/diegonmarcos/superapp/adbdebug/LocalShellChannel.kt": {
       "max": 3,
       "why": "this app's OWN app_process shell server (uid 2000, started by adb), not a fleet app"
