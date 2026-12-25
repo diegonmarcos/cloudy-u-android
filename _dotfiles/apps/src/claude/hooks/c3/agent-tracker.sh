@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# #2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).
+# Full design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.
+#   agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,
+#                                                        SubagentStart, SubagentStop, PostToolUse
+#   agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended
+# PRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host and times leave the machine. Never a prompt, tool input or output, file
+# content, environment value or token.
+# NEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.
+# Activity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post
+# (mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.
+set -u
+[ -z "${C3_BEACON_CHILD:-}" ] || exit 0   # the usage beacon's own idle CLI and auth probes are not agent sessions
+HERE="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+STATE="${AI_USAGE_STATE:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}}"
+MIN="${AGENT_TRACKER_MIN_INTERVAL:-60}"
+case "$MIN" in ""|*[!0-9]*) MIN=60;; esac
+MODE="${1:-hook}"
+IN=""
+[ "$MODE" = external ] || IN="$(cat 2>/dev/null || true)"
+
+safe() { printf '%s' "$1" | tr -c 'A-Za-z0-9._:-' '_' | cut -c1-"${2:-96}"; }
+text() { printf '%s' "$1" | tr -c 'A-Za-z0-9 ._:[]-' '_' | cut -c1-80; }
+
+# The top-level string fields of the hook JSON, nothing nested: a key inside tool_input or tool_response is never read.
+read_hook() {
+    ev=""; sid=""; aid=""; atype=""; tool=""; cwd=""; model=""; title=""
+    if command -v jq >/dev/null 2>&1; then
+        IFS=$'\x1f' read -r ev sid aid atype tool cwd model title < <(printf '%s' "$IN" | jq -r '
+            [.hook_event_name, .session_id, .agent_id, .agent_type, .tool_name, .cwd, .model, .session_title]
+            | map(if type == "string" then gsub("[\u0000-\u001f]"; " ") else "" end) | join("\u001f")' 2>/dev/null)
+    else   # no jq: read only what stands before the first nested tool object
+        local head="${IN%%\"tool_input\"*}"; head="${head%%\"tool_response\"*}"
+        field() { local v; case "$head" in *"\"$1\":\""*) v="${head#*\"$1\":\"}";; *"\"$1\": \""*) v="${head#*\"$1\": \"}";; *) return 0;; esac; printf '%s' "${v%%\"*}"; }
+        ev="$(field hook_event_name)"; sid="$(field session_id)"; aid="$(field agent_id)"; atype="$(field agent_type)"
+        tool="$(field tool_name)"; cwd="$(field cwd)"; model="$(field model)"; title="$(field session_title)"
+    fi
+}
+
+# only the last path segment of the remote leaves the host, never the URL (it may embed a credential)
+repo_of() {
+    local r; r="$(git -C "$1" config --get remote.origin.url 2>/dev/null)"
+    r="${r%/}"; r="${r%.git}"; r="${r##*/}"; r="${r##*:}"
+    [ -n "$r" ] || { r="${1%/}"; r="${r##*/}"; }
+    [ -z "$r" ] || safe "$r"
+}
+
+track() {
+    local kind=session agent=claude status="" ended="" started="" name="" now repo dir stamp prev=0
+    now="$(date +%s)"
+    if [ "$MODE" = external ]; then
+        kind=external; agent="$(safe "${2:-}" 32)"; sid="$(safe "${3:-}")"; status="${4:-working}"
+        aid=""; atype=""; tool=""; model=""; cwd="$PWD"; title=""
+        [ -n "$agent" ] && [ -n "$sid" ] || return 0
+        case "$status" in started) started=$now;; working|waiting) ;; ended) ended=true;; *) return 0;; esac
+        dir="$cwd"
+    else
+        read_hook
+        sid="$(safe "$sid")"; aid="$(safe "$aid")"
+        [ -n "$sid" ] || return 0
+        case "$ev" in
+            SessionStart)     status=started; started=$now; aid=""; atype=""; name="$title" ;;
+            UserPromptSubmit) status=working; aid=""; atype="" ;;
+            Stop)             status=waiting; aid=""; atype="" ;;
+            SessionEnd)       status=ended; ended=true; aid=""; atype="" ;;
+            SubagentStart)    [ -n "$aid" ] || return 0; status=started; started=$now ;;
+            # Claude Code's own internal agents fire SubagentStop with an empty agent_type: not a subagent of this session
+            SubagentStop)     [ -n "$aid" ] && [ -n "$atype" ] || return 0; status=completed; ended=true ;;
+            PostToolUse)      status=working ;;
+            *) return 0 ;;
+        esac
+        [ -z "$aid" ] || kind=subagent
+        if [ "$kind" = subagent ]; then dir="${cwd:-${CLAUDE_PROJECT_DIR:-$PWD}}"; else dir="${CLAUDE_PROJECT_DIR:-${cwd:-$PWD}}"; fi
+        stamp="$STATE/claude-agent-tracker.$sid.${aid:-main}.stamp"
+        if [ "$ev" = PostToolUse ]; then
+            [ -f "$stamp" ] && read -r prev < "$stamp" 2>/dev/null
+            case "$prev" in ""|*[!0-9]*) prev=0;; esac
+            [ $(( now - prev )) -ge "$MIN" ] || return 0
+            echo "$now" > "$stamp" 2>/dev/null || true   # stamped first, so parallel tool calls post once
+        else
+            tool=""
+            case "$ev" in SubagentStop|SessionEnd) rm -f "$stamp" 2>/dev/null ;; esac
+        fi
+    fi
+    repo="$(repo_of "$dir")"
+    # every interpolated value is sanitised above or here, so the JSON needs no escaping
+    local body host
+    host="$(safe "${AI_USAGE_HOST:-$(hostname 2>/dev/null || echo host)}" 40)"
+    body="{\"source\":\"hook\",\"schema\":2,\"kind\":\"$kind\",\"host\":\"$host\",\"session_id\":\"$sid\",\"agent\":\"$agent\",\"observed_at\":$now,\"status\":\"$status\""
+    [ "$kind" != subagent ] || body="$body,\"parent_session_id\":\"$sid\",\"agent_id\":\"$aid\""
+    [ -z "$atype" ] || body="$body,\"agent_type\":\"$(safe "$atype")\""
+    [ -z "$name" ]  || body="$body,\"name\":\"$(text "$name")\""
+    [ -z "$repo" ]  || body="$body,\"repo\":\"$repo\""
+    [ -z "$model" ] || body="$body,\"model\":\"$(text "$model")\""
+    [ -z "$tool" ]  || body="$body,\"tool\":\"$(safe "$tool")\""
+    [ -z "$started" ] || body="$body,\"started_at\":$started"
+    [ -z "$ended" ] || body="$body,\"ended\":true"
+    [ -f "$HERE/ai-usage-post.sh" ] && printf '%s}' "$body" | bash "$HERE/ai-usage-post.sh" post
+}
+
+if [ "${AI_USAGE_SYNC:-0}" = "1" ]; then track "$@" >/dev/null 2>&1
+else ( track "$@" ) </dev/null >/dev/null 2>&1 & disown 2>/dev/null
+fi
+exit 0

@@ -1,0 +1,83 @@
+#!/bin/bash
+# agent-tracker.sh (#2219, #2330) against a fake local endpoint: every hook event posts the right v2 row, activity is throttled per agent, nothing but the
+# declared fields ever leaves (no prompt, tool input or output, file content, environment value or token), and it never fails or delays the session.
+# Mutants of the tracker must each fail these checks. No real endpoint or credential. TRACKER_DIR = run against another copy of the hooks (the mutants).
+H="${TRACKER_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"; P="$H/agent-tracker.sh"; fail=0
+W="$(mktemp -d)"; mkdir -p "$W/st" "$W/plain-dir"; git init -q "$W/clone" && git -C "$W/clone" remote add origin https://u:sekret@example.invalid/o/my-repo.git
+cat > "$W/srv.js" <<'E2'
+const fs = require("fs"), [log, port] = process.argv.slice(2);
+require("http").createServer((q, r) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => {
+  if (q.url.startsWith("/slow")) return;   // never answers
+  fs.appendFileSync(log, q.method + " " + q.url + " " + b + "\n"); r.writeHead(202); r.end(); });
+}).listen(0, "127.0.0.1", function () { fs.writeFileSync(port, String(this.address().port)); });
+E2
+node "$W/srv.js" "$W/log" "$W/port" </dev/null >/dev/null 2>&1 & SRV=$!
+trap 'kill "$SRV" 2>/dev/null; rm -r "$W"' EXIT
+i=0; while [ ! -s "$W/port" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done
+U="http://127.0.0.1:$(cat "$W/port")"
+export AI_USAGE_STATE="$W/st" AI_USAGE_HOST=h1 C3_AI_USAGE_MESH_URL="$U" C3_AI_USAGE_URL="$U" NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
+export C3_AI_USAGE_TOKEN=SENTINEL-token SOME_SECRET=SENTINEL-env
+unset C3_BEACON_CHILD CLAUDE_PROJECT_DIR
+ok() { [ "$1" = 0 ] || { echo "FAIL agent-tracker: $2"; fail=1; }; }
+# every content-bearing field a hook can carry, stuffed with a marker (and nested look-alikes of the id fields)
+LOADED='"prompt":"SENTINEL-prompt","tool_input":{"command":"SENTINEL-in","agent_id":"SENTINEL-nested","content":"SENTINEL-file"},"tool_response":{"stdout":"SENTINEL-out","session_id":"SENTINEL-nested2"},"last_assistant_message":"SENTINEL-reply","transcript_path":"/x/SENTINEL.jsonl","agent_transcript_path":"/x/SENTINEL2.jsonl","background_tasks":[{"description":"SENTINEL-task"}]'
+run() { : > "$W/log"; printf '{"session_id":"s-1","cwd":"%s","hook_event_name":"%s",%s%s}' "$1" "$2" "${3:+$3,}" "$LOADED" | AI_USAGE_SYNC=1 bash "$P" > "$W/out" 2>&1; ok $? "$2 exit code"; [ ! -s "$W/out" ]; ok $? "$2 printed output"; }
+body() { sed -n 's/^POST \/ai\/usage\/claude //p' "$W/log" | jq -r "$1" 2>/dev/null; }
+is() { [ "$(body "$1")" = "$2" ]; ok $? "$3: $(cat "$W/log")"; }
+row='[.schema,.kind,.session_id,.agent,.repo,.host,.status,(.observed_at|type),(.ended|tostring)]|join(" ")'
+sub='[.agent_id,.agent_type,.parent_session_id,(.started_at|type)]|join(" ")'
+clean() { ! grep -q 'SENTINEL\|sekret' "$W/log"; ok $? "$1 leaked content, a secret or the remote URL: $(cat "$W/log")"
+  [ -z "$(body 'keys - ["source","schema","kind","host","session_id","parent_session_id","agent_id","agent_type","name","agent","repo","model","tool","status","started_at","observed_at","ended"] | join(",")')" ]; ok $? "$1 sent an undeclared field"; }
+for t in "SessionStart started null" "UserPromptSubmit working null" "Stop waiting null" "SessionEnd ended true"; do
+  set -- $t; run "$W/clone" $1
+  is "$row" "2 session s-1 claude my-repo h1 $2 number $3" "$1 body"; is .agent_id null "$1 is a session row"; clean $1
+done
+run "$W/clone" SessionStart '"model":"claude-x[1m]","session_title":"my task"'; is '[.model,.name,(.started_at|type)]|join("|")' 'claude-x[1m]|my task|number' "SessionStart model and name"
+run "$W/clone" SubagentStart '"agent_id":"a-1","agent_type":"Explore"'
+is "$row" "2 subagent s-1 claude my-repo h1 started number null" "SubagentStart body"; is "$sub" "a-1 Explore s-1 number" "SubagentStart ids"; clean SubagentStart
+run "$W/clone" PostToolUse '"agent_id":"a-1","agent_type":"Explore","tool_name":"Bash","model":"m1"'
+is '[.kind,.agent_id,.status,.tool,.model]|join(" ")' "subagent a-1 working Bash m1" "subagent activity"; clean PostToolUse
+run "$W/clone" PostToolUse '"agent_id":"a-1","agent_type":"Explore","tool_name":"Read"'; [ ! -s "$W/log" ]; ok $? "activity of one agent is throttled"
+run "$W/clone" PostToolUse '"agent_id":"a-2","agent_type":"Explore","tool_name":"Read"'; is .agent_id a-2 "the throttle is per agent"
+run "$W/clone" PostToolUse '"tool_name":"Edit"'; is '[.kind,.tool,(.agent_id|tostring)]|join(" ")' "session Edit null" "activity without an agent_id is the session's own"
+run "$W/clone" SubagentStop '"agent_id":"a-1","agent_type":"Explore","stop_hook_active":false'
+is '[.kind,.status,(.ended|tostring)]|join(" ")' "subagent completed true" "SubagentStop body"; clean SubagentStop
+run "$W/clone" PostToolUse '"agent_id":"a-1","agent_type":"Explore","tool_name":"Read"'; is .agent_id a-1 "a resumed subagent's activity is not held by the old throttle"
+run "$W/clone" SubagentStop '"agent_id":"a-9","agent_type":""'; [ ! -s "$W/log" ]; ok $? "an internal agent (empty agent_type) posted"
+run "$W/clone" SubagentStart; [ ! -s "$W/log" ]; ok $? "SubagentStart without an agent_id posted"
+run "$W/clone" PreToolUse '"tool_name":"Bash"'; [ ! -s "$W/log" ]; ok $? "an unwired event posted"
+C3_BEACON_CHILD=1 run "$W/clone" Stop; [ ! -s "$W/log" ]; ok $? "the beacon's own CLI posted"
+run "$W/plain-dir" Stop; is .repo plain-dir "repo falls back to the dir name"
+# external agents
+: > "$W/log"; (cd "$W/clone" && AI_USAGE_SYNC=1 bash "$P" external hermes dispatch-12-9 started); ok $? "external exit code"
+is "$row" "2 external dispatch-12-9 hermes my-repo h1 started number null" "external body"
+: > "$W/log"; AI_USAGE_SYNC=1 bash "$P" external goose g-1 ended; is '[.kind,.status,(.ended|tostring)]|join(" ")' "external ended true" "external end"
+: > "$W/log"; AI_USAGE_SYNC=1 bash "$P" external goose g-1 bogus; ok $? "a bad status fails nothing"; [ ! -s "$W/log" ]; ok $? "a bad status posted"
+# a session wired before #2330 still calls ai-usage-post.sh: it hands the event over
+: > "$W/log"; printf '{"session_id":"s-1","hook_event_name":"Stop"}' | AI_USAGE_SYNC=1 bash "$H/ai-usage-post.sh"; is '[.schema,.status]|join(" ")' "2 waiting" "old wiring"
+run_post() { printf '{"session_id":"s-1","hook_event_name":"%s"%s}' "$1" "$2" | AI_USAGE_SYNC=1 bash "$H/ai-usage-post.sh"; }
+: > "$W/log"; run_post StopFailure ',"error":"rate_limit"'; is .rate_limited true "StopFailure(rate_limit) still posts usage"
+# never fails: garbage input, no input, a dead endpoint; never waits: a hanging endpoint
+for in in 'not json' '' '{"hook_event_name":"Stop"}'; do printf '%s' "$in" | AI_USAGE_SYNC=1 bash "$P" > "$W/out" 2>&1; ok $? "bad input exit"; [ ! -s "$W/out" ]; ok $? "bad input output"; done
+printf '{"session_id":"s-1","hook_event_name":"Stop"}' | C3_AI_USAGE_MESH_URL=http://127.0.0.1:1 C3_AI_USAGE_URL=http://127.0.0.1:1 AI_USAGE_SYNC=1 bash "$P"; ok $? "dead endpoint"
+t0=$(date +%s%N); printf '{"session_id":"s-1","hook_event_name":"Stop"}' | C3_AI_USAGE_MESH_URL="$U/slow" C3_AI_USAGE_URL="$U/slow" bash "$P"; rc=$?
+[ $rc = 0 ] && [ $(( ($(date +%s%N) - t0) / 1000000 )) -lt 1000 ]; ok $? "hook waited for the network"
+
+# mutants: each broken tracker must be caught by the checks above
+if [ -z "${TRACKER_DIR:-}" ] && [ $fail = 0 ]; then
+  while IFS='~' read -r label from to; do
+    mkdir -p "$W/m"; cp "$H/ai-usage-post.sh" "$H/agent-tracker.sh" "$W/m/"
+    M_FROM="$from" M_TO="$to" node -e 'const fs=require("fs"),f=process.argv[1],s=fs.readFileSync(f,"utf8"),a=process.env.M_FROM; if(!s.includes(a))process.exit(3); fs.writeFileSync(f,s.replace(a,()=>process.env.M_TO))' "$W/m/agent-tracker.sh"; ok $? "mutant '$label' no longer applies"
+    if TRACKER_DIR="$W/m" bash "$0" >/dev/null 2>&1; then ok 1 "mutant '$label' survived"; fi
+  done <<'E3'
+no throttle~[ $(( now - prev )) -ge "$MIN" ] || return 0~true
+tool input sent~.session_title]~.tool_input.command]
+subagent as session row~kind=subagent~kind=session
+internal agents posted~[ -n "$aid" ] && [ -n "$atype" ] || return 0~true
+stop not ended~status=completed; ended=true~status=completed
+session end not flagged~status=ended; ended=true~status=ended
+exit code follows the send~if [ "${AI_USAGE_SYNC:-0}" = "1" ]; then track "$@" >/dev/null 2>&1~if [ "${AI_USAGE_SYNC:-0}" = "1" ]; then track "$@" >/dev/null 2>&1; exit 1
+E3
+fi
+[ $fail = 0 ] && echo "agent-tracker: ok"
+exit $fail

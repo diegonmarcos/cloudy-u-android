@@ -21,7 +21,10 @@ import java.util.concurrent.TimeUnit
  * Store's card and never leave the phone.
  */
 object RegistryWatch {
-    private const val PREFS = "registry_outage"
+    /** The background update chain's own store (declared device state, never migrated); its two keys are the outage's. */
+    private const val PREFS = "store_auto"
+    private const val SINCE = "registry_since"
+    private const val ALERTED = "registry_alerted"
     private const val KEY = "registry-dns"
     private const val WORK = "registry-outage-check"
 
@@ -29,11 +32,11 @@ object RegistryWatch {
     fun observe(ctx: Context, host: String, ok: Boolean, trail: String) {
         if (host != RegistryOutage.HOST || !StoreNotifyGate.mayPost(ctx)) return
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val before = RegistryOutage.State(prefs.getLong("since", 0L), prefs.getBoolean("alerted", false))
+        val before = RegistryOutage.State(prefs.getLong(SINCE, 0L), prefs.getBoolean(ALERTED, false))
         val online = ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
         val now = System.currentTimeMillis()
         val step = RegistryOutage.observe(before, ok, online, now)
-        if (step.state != before) prefs.edit().putLong("since", step.state.since).putBoolean("alerted", step.state.alerted).apply()
+        if (step.state != before) prefs.edit().putLong(SINCE, step.state.since).putBoolean(ALERTED, step.state.alerted).apply()
         when (step.act) {
             RegistryOutage.Act.ARM -> runCatching {
                 WorkManager.getInstance(ctx).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE,
