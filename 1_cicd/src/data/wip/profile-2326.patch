@@ -1261,7 +1261,7 @@ index c9c17af5bc..317430f6de 100644
      return runCatching { ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.fold({ "" }, { "Cloud Store cannot be opened" })
  }
 diff --git a/ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileViewTest.kt b/ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileViewTest.kt
-index fb0485d176..9486c7c9fd 100644
+index beb66aa257..8d85db1826 100644
 --- a/ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileViewTest.kt
 +++ b/ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileViewTest.kt
 @@ -2,12 +2,15 @@ package com.diegonmarcos.superapp.bottomnav
@@ -1299,7 +1299,7 @@ index fb0485d176..9486c7c9fd 100644
  @RunWith(RobolectricTestRunner::class)
  @Config(sdk = [34], qualifiers = "w360dp-h640dp-mdpi")
  @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@@ -49,111 +51,248 @@ class AppProfileViewTest {
+@@ -49,111 +51,252 @@ class AppProfileViewTest {
  
      private val secret = "ghp_SECRETVALUE0123456789"
      private val now = 1_800_000_000_000L
@@ -1437,8 +1437,9 @@ index fb0485d176..9486c7c9fd 100644
 +    @Test fun `sources draws a card per private and public repository and an unsynced copy says so`() {
 +        show(profile(), json = sourcesJson(row("secret-repo", "private") + "," + row("open-repo", "public", "manages", "git")))
 +        tab("sources")
-+        for (text in listOf("Cloud Store copy not synced yet", "Never synced", "this list is served by Cloud Store", "Sync", "Open Cloud Store",
++        for (text in listOf("Cloud Store copy not synced yet", "Never synced", "this list is served by Cloud Store", "Open Cloud Store",
 +            "o / secret-repo", "holds secret-repo", "private", "reads", "via mesh", "o / open-repo", "holds open-repo", "public", "manages", "via git")) seen(text)
++        compose.onNodeWithTag(DataSources.SYNC_TAG).performScrollTo().assertIsDisplayed()
 +        said("Repositories this app uses · 2")
 +        said("Data sources")
 +    }
@@ -1531,10 +1532,12 @@ index fb0485d176..9486c7c9fd 100644
          compose.waitUntil(5000) { calls.get() >= 1 }
 -        compose.onNodeWithTag(AppProfileTags.REFRESH).performClick(); compose.waitForIdle()
 +        compose.onNodeWithTag(AppProfileTags.REFRESH).performScrollTo().performClick()
++        compose.waitForIdle()
          compose.waitUntil(5000) { calls.get() >= 2 }
 -        assertEquals(2, calls.get())
 +        tab("keys")
 +        compose.onNodeWithTag(AppProfileTags.REFRESH).performScrollTo().performClick()
++        compose.waitForIdle()
 +        compose.waitUntil(5000) { calls.get() >= 3 }
      }
  
@@ -1587,7 +1590,8 @@ index fb0485d176..9486c7c9fd 100644
 +            "state" -> seen(value.uppercase())
 +            else -> assertTrue("$label: $value", compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && compose.onAllNodesWithText(value, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 +        }
-+        tab("sources"); said("Data sources"); seen("Sync"); seen("Open Cloud Store")
++        tab("sources"); said("Data sources"); seen("Open Cloud Store")
++        compose.onNodeWithTag(DataSources.SYNC_TAG).performScrollTo().assertIsDisplayed()
      }
  
 -    /** #2264 field parity: every field and action of the sheet before the rebuild is still on it. */
@@ -1621,7 +1625,7 @@ index fb0485d176..9486c7c9fd 100644
          assertEquals("reads · private · web page built from the repo", s.line)
          assertEquals(null, DataSources.forPackage(json, "a.c"))
      }
-@@ -161,10 +300,10 @@ class AppProfileViewTest {
+@@ -161,10 +304,10 @@ class AppProfileViewTest {
      @Test fun `before the first sync the section says so and offers sync and open`() {
          val reads = java.util.concurrent.atomic.AtomicInteger()
          val asked = java.util.concurrent.atomic.AtomicInteger()
@@ -1634,7 +1638,7 @@ index fb0485d176..9486c7c9fd 100644
          compose.onNodeWithText("Never synced").assertIsDisplayed()
          compose.onNodeWithTag(DataSources.OPEN_TAG).assertIsDisplayed()
          compose.onNodeWithTag(DataSources.SYNC_TAG).performClick()
-@@ -173,20 +312,13 @@ class AppProfileViewTest {
+@@ -173,20 +316,13 @@ class AppProfileViewTest {
      }
  
      @Test fun `a failed sync shows its reason, and the version and time of the copy kept`() {
@@ -1657,13 +1661,14 @@ index fb0485d176..9486c7c9fd 100644
      /** The served file (tests run in the module's directory): the schema and nothing else, one short line per field, no credential shape. */
      @Test fun `the served data-sources file parses for every app and carries no secret or content`() {
          val file = java.io.File("../../../data/fleet/data-sources.json")
-@@ -195,15 +327,16 @@ class AppProfileViewTest {
+@@ -195,16 +331,16 @@ class AppProfileViewTest {
          assertEquals(1, root.getInt("schemaVersion"))
          assertEquals(setOf("schemaVersion", "_doc", "owner", "apps"), root.keys().asSequence().toSet())
          val apps = root.getJSONObject("apps")
 -        for (pkg in apps.keys()) {
--            assertEquals(setOf("app", "data_sources"), apps.getJSONObject(pkg).keys().asSequence().toSet())
 -            val raw = apps.getJSONObject(pkg).getJSONArray("data_sources")
+-            // #2264 an app that declares no repository says why, and only that app does
+-            assertEquals(pkg, setOf("app", "data_sources") + if (raw.length() == 0) setOf("none_reason") else emptySet(), apps.getJSONObject(pkg).keys().asSequence().toSet())
 +        for (p in apps.keys()) {
 +            val raw = apps.getJSONObject(p).getJSONArray("data_sources")
 +            // an empty list carries its reason (DS6), a list with rows does not
@@ -1931,10 +1936,10 @@ index 6044c3b5c3..63d92e6dea 100644
   * surface the title dropdown is drawn on, so the row's [ThemeColors.onIsland] ink and the light status icons stay readable
 diff --git a/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ProfileHost2326Test.kt b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ProfileHost2326Test.kt
 new file mode 100644
-index 0000000000..75a6c97781
+index 0000000000..c42321709f
 --- /dev/null
 +++ b/ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbartop1/ProfileHost2326Test.kt
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,137 @@
 +package com.diegonmarcos.superapp.navbartop1
 +
 +import android.content.ComponentName
@@ -2049,6 +2054,11 @@ index 0000000000..75a6c97781
 +
 +    @Test fun `a tap on the bottom nav leaves the page and opens that section`() {
 +        compose.setContent { Shell() }
++        openProfile()
++        // the section already shown: only the bar itself can leave the page here
++        compose.onNodeWithTag(BottomTags.item("files")).performClick()
++        compose.waitForIdle()
++        assertTrue(profile().isEmpty())
 +        openProfile()
 +        compose.onNodeWithTag(BottomTags.item("apps")).performClick()
 +        compose.waitForIdle()
