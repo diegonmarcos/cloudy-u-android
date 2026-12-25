@@ -2,12 +2,12 @@ package com.diegonmarcos.cloudbrowser
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeRight
 import com.diegonmarcos.superapp.browser.BrowserConfig
 import com.diegonmarcos.superapp.browser.BrowserFavBar
 import com.diegonmarcos.superapp.browser.BrowserStripRules
@@ -205,7 +205,8 @@ class BrowserTabsFavBarTest {
         var order: List<String>? = null
         compose.setContent { CloudKitTheme(dark) { BrowserTabStrip(tabs, "a", "", 0, onSelect = {}, onNew = {}, movingKey = "a", onMoved = { order = it }) } }
         compose.waitForIdle()
-        nodes("browser:strip:tab")[1].performTouchInput { swipeRight(startX = centerX, endX = centerX + 150f) }
+        // one press, one fixed move, one release: no gesture duration or frame timing decides where it lands
+        nodes("browser:strip:tab")[1].performTouchInput { down(center); moveBy(Offset(150f, 0f)); up() }
         compose.waitForIdle()
         assertEquals(listOf("p", "b", "a"), order)
     }
