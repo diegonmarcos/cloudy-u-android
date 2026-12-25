@@ -2,6 +2,7 @@
 # Stop: auto-commit and push the Product Backlog repo (cloud-me-pvt-tasks) so ticket edits are never left uncommitted/lost (#1585).
 # Only touches 1___BACKLOG___/. Refuses to commit when a ticket JSON was deleted or blanked (prints a warning instead).
 # Never blocks the session (always exit 0). Pushes main only. Lock, merge and conflict handling: _git-sync.sh.
+. "$(dirname "$0")/_profile.sh"; c3_orchestration_only   # #2332 Orchestration profile only
 . "$(dirname "$0")/_backlog.sh"
 . "$(dirname "$0")/_git-sync.sh"
 R="$(backlog_repo)" || exit 0
