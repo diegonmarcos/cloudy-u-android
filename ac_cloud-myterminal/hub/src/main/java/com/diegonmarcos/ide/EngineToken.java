@@ -68,7 +68,7 @@ public final class EngineToken {
             OutputStream out = s.getOutputStream();
             InputStream in = new BufferedInputStream(s.getInputStream());
             out.write(("GET / HTTP/1.1\r\nHost: " + host + ":" + port + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                + "Sec-WebSocket-Key: " + nonce() + "\r\nSec-WebSocket-Version: 13\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
             if (!header(in).startsWith("HTTP/1.1 101")) return Gate.UNCLEAR;
             if (token != null) send(out, "{\"op\":\"auth\",\"token\":\"" + token + "\"}");
             send(out, "{\"op\":\"fs_list\",\"rid\":1,\"path\":\"/nonexistent-2363\"}");
@@ -78,6 +78,12 @@ public final class EngineToken {
         } catch (IOException e) {
             return Gate.UNCLEAR;
         }
+    }
+
+    private static String nonce() {
+        byte[] n = new byte[16];
+        new java.security.SecureRandom().nextBytes(n);
+        return java.util.Base64.getEncoder().encodeToString(n);
     }
 
     private static String header(InputStream in) throws IOException {
