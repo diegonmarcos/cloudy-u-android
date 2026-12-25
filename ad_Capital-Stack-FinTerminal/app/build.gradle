@@ -251,7 +251,8 @@ dependencies {
     // themes.xml's parent, Theme.Material3.Dark.NoActionBar, lives here.
     implementation 'com.google.android.material:material:1.12.0'
 
-    // #2389 the JSON tree the parsers of src/commonMain read.
+    // #2389 the platform seams of src/commonMain (fleetFormat so far) and the JSON tree its parsers read.
+    implementation project(':libs:platform')
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
 
     // Android's own org.json at runtime; the real library for the JVM suite.

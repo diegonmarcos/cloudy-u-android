@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -91,9 +91,9 @@ object CbTables {
 
     /** One number as a dense cell: no decimals from 1000, one from 100, else two. */
     fun fmt(v: Double): String = when {
-        abs(v) >= 1000.0 -> String.format(Locale.ROOT, "%.0f", v)
-        abs(v) >= 100.0 -> String.format(Locale.ROOT, "%.1f", v)
-        else -> String.format(Locale.ROOT, "%.2f", v)
+        abs(v) >= 1000.0 -> "%.0f".fleetFormat(v)
+        abs(v) >= 100.0 -> "%.1f".fleetFormat(v)
+        else -> "%.2f".fleetFormat(v)
     }
 
     fun missing(decl: CbDecl, modelOnly: Boolean): String = if (modelOnly) decl.word("model_only") else decl.word("na")
@@ -143,7 +143,7 @@ object CbTables {
         val rows = ArrayList<List<String>>(); val heat = ArrayList<List<Float?>>(); val ids = ArrayList<String>()
         for (g in listOf(CbAggregate.WORLD, "DM", "EM")) {
             val cells = cols.map { aggCell(decl, snap, it, g, year, weight) }
-            val share = CbAggregate.share(decl, snap, g, year, weight)?.let { String.format(Locale.ROOT, "%.0f%%", it * 100) } ?: decl.word("na")
+            val share = CbAggregate.share(decl, snap, g, year, weight)?.let { "%.0f%%".fleetFormat(it * 100) } ?: decl.word("na")
             rows += listOf(aggName(decl, g), share) + cells.map { it.first }; heat += listOf<Float?>(null, null) + cells.map { it.second }; ids += g
         }
         return CbTable(listOf("", shareLabel) + cols.map { wrap(it.name) }, rows, heat, ids, rows.size)
