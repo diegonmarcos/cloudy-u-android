@@ -274,6 +274,22 @@ class SshBackend(private val ctx: Context) {
         ch.disconnect()
     }
 
+    /** #2363 Runs [script] under `sh -s` with the script on stdin (nothing of it in any argv); throws on a non-zero exit. */
+    fun runScript(target: TerminalTargets.Target, script: String) {
+        val ch = session(target).openChannel("exec") as ChannelExec
+        ch.setCommand("sh -s")
+        val stdin = ch.outputStream
+        ch.connect(10_000)
+        try {
+            stdin.use { it.write(script.toByteArray(Charsets.UTF_8)) }
+            ch.inputStream.readBytes()
+            while (!ch.isClosed) Thread.sleep(50)
+            check(ch.exitStatus == 0) { "exit ${ch.exitStatus}" }
+        } finally {
+            ch.disconnect()
+        }
+    }
+
     // ── Connection test ───────────────────────────────────────────────────────
 
     /**
