@@ -735,7 +735,8 @@ class StoreCacheStagesTest {
     /** Each app's own row, recorded on the thread that published it (the board is keyed by package). */
     private val rowLog = java.util.Collections.synchronizedList(ArrayList<com.diegonmarcos.superapp.appstore.JobBoard.Row>())
     private val rowWatch: () -> Unit = {
-        com.diegonmarcos.superapp.appstore.StoreJobs.board.rows().forEach { rowLog += it }
+        // read and record as one step: two apps publish on two threads, and an older snapshot appended last reads as a row going backwards
+        synchronized(rowLog) { com.diegonmarcos.superapp.appstore.StoreJobs.board.rows().forEach { rowLog += it } }
     }
     private fun watchingRows() {
         com.diegonmarcos.superapp.appstore.StoreJobs.board.reset(); rowLog.clear(); com.diegonmarcos.superapp.appstore.StoreJobs.addObserver(rowWatch)
