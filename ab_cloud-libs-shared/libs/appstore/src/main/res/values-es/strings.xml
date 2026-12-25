@@ -6,4 +6,5 @@
     <string name="store_row_update_available">Actualización disponible</string>
     <string name="store_row_moved">Compilación: %1$s</string>
     <string name="store_row_status">Estado: %1$s</string>
+    <string name="store_ml_moved">Las librerías de ML se movieron a Cloud SuperIntel &gt; Modelos</string>
 </resources>
