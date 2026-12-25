@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "note",
+    "title": "Portfolio",
+    "body": "Drawn by the Money page from the imported positions (data/web/trackers/money-decl.json declares targets, band, benchmark and sources)."
+  }
+]

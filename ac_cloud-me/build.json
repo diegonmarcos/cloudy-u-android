@@ -1459,7 +1459,8 @@
           {"id": "workout", "label": "Workout plan", "icon": "ic_gym", "tab": "trk-health", "group": "Plan", "file": "trackers-top/trk-health/plan/workout"},
           {"id": "health-profile", "label": "Record", "icon": "ic_nav_health", "tab": "trk-health", "group": "Record", "file": "trackers-top/trk-health/health-profile"},
           {"id": "trk-money-analytics", "label": "Analytics", "icon": "bar_chart", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-analytics"},
-          {"id": "trk-money-statements", "label": "Statements", "icon": "description", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-statements"}
+          {"id": "trk-money-statements", "label": "Statements", "icon": "description", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-statements"},
+          {"id": "trk-money-portfolio", "label": "Portfolio", "icon": "payments", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-portfolio"}
         ]
       },
       {
@@ -3412,6 +3413,15 @@
         "what": "The last answer of each Cloud Me API endpoint, one file per remote, for offline use (CloudMeApiData).",
         "refetch_cost": "One request per endpoint.",
         "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "money",
+        "label": "Money imports and quotes",
+        "path": "files/money",
+        "what": "Trackers > Money: the imported statement and positions (CSV) and the last quote and FX answers (MoneyStore).",
+        "refetch_cost": "Statement and positions: import the files again. Quotes: one request per symbol.",
+        "invalidation": "Imports are replaced by the next import; Remove positions deletes the positions; quotes are refetched after quote_ttl_hours.",
         "survives_update": true
       },
       {

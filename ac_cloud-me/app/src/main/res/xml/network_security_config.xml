@@ -5,6 +5,7 @@
 
     <domain-config cleartextTrafficPermitted="true">
         <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">capital-stack-finterm-api.mesh.diegonmarcos.com</domain>
         <domain includeSubdomains="false">cloud-me-api.mesh.diegonmarcos.com</domain>
         <!-- END fleet-mesh-cleartext -->
     </domain-config>

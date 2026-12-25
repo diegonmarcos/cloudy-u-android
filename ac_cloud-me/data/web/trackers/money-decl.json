@@ -1,0 +1,45 @@
+{
+  "_doc": "#2409 what Pers > Trackers > Money DECLARES (MoneyData.kt reads it; MoneyMath.kt computes the rest). budgets.sample=true: the budgets are sample values and the page says so. income_per_month null: no income source, so income, net and savings rate show a dash with the reason. portfolio: target weights, rebalance band, benchmark, risk-free rate, stress scenarios and the market-data sources, tried in order (a fleet service's address comes from Cloud Account's published endpoints).",
+  "subtitles": {"trk-money-analytics": "where it goes", "trk-money-statements": "every payment", "trk-money-portfolio": "what it earns"},
+  "periods": [
+    {"id": "30d", "label": "last 30 days", "days": 30},
+    {"id": "month", "label": "this month"},
+    {"id": "90d", "label": "last 90 days", "days": 90},
+    {"id": "all", "label": "all records"}
+  ],
+  "default_period": "30d",
+  "income_per_month": null,
+  "budgets": {"sample": true, "per_month": {"Transport": 800, "Groceries": 500, "Food": 200, "Leisure": 250, "Health": 150, "Bills": 50}},
+  "fixed": {"categories": ["Bills"], "merchants": ["Gym Monthly"]},
+  "unusual_factor": 3,
+  "recurring": {"min_months": 3, "tolerance_pct": 10},
+  "portfolio": {
+    "base": "USD",
+    "risk_free_pct": 4.3,
+    "market_symbol": "ACWI",
+    "rebalance_band_pt": 3,
+    "sleeves": [
+      {"id": "growth", "label": "Growth", "target": 20, "class": "equity", "color": "#9775FA"},
+      {"id": "blue_chips", "label": "Blue chips", "target": 20, "class": "equity", "color": "#4DABF7"},
+      {"id": "em_fixed_income", "label": "EM fixed income", "target": 60, "class": "bond", "color": "#38D9A9"}
+    ],
+    "benchmark": {"label": "20/20/60", "components": [{"symbol": "QQQ", "weight": 20}, {"symbol": "DIA", "weight": 20}, {"symbol": "EMB", "weight": 60}]},
+    "loser_pct": -5,
+    "concentration": {"top": 3, "limit_pct": 20},
+    "stress": [
+      {"label": "Equities -20%", "equity_pct": -20},
+      {"label": "EM spreads +200 bp", "spread_bp": 200},
+      {"label": "USD +10% vs EM FX", "fx_pct": -10},
+      {"label": "US rates -100 bp", "rate_bp": -100},
+      {"label": "2022 replay", "equity_pct": -18, "bond_pct": -15}
+    ],
+    "quote_ttl_hours": 12,
+    "quotes": [
+      {"label": "fleet fin_api", "service": "capital-stack-finterm-api", "path": "/v1/quotes/{symbol}/history?years=5"},
+      {"label": "Cboe, delayed 15 minutes", "url": "https://cdn-api.cboe.com/api/global/delayed_quotes/charts/historical/{symbol}.json"}
+    ],
+    "fx": [
+      {"label": "Frankfurter (ECB)", "url": "https://api.frankfurter.dev/v1/latest?base={base}"}
+    ]
+  }
+}

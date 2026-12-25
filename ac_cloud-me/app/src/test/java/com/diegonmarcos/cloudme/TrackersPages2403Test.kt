@@ -6,10 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.superapp.navbartop2.SecondRowTags
@@ -31,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * #2403 Pers > Trackers, DRAWN: the row is Nav | Health | Money | Media; Health is one page holding every former subpage as a section, in order,
- * with an index on top; Money's Analytics and Statements are tabs in the page's own header. Mutations of the declaration and the sources:
+ * with an index on top. (Money's parts became the hero switch of #2409: MoneyPage2409Test.) Mutations of the declaration and the sources:
  * test/test-trackers-2089.sh.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -95,21 +93,5 @@ class TrackersPages2403Test {
     @Test fun `a deep link to an old subpage id opens the Health page at its section`() {
         show("workout")
         compose.onNodeWithTag("me:health:section:workout").assertIsDisplayed()
-    }
-
-    @Test fun `Money holds Analytics and Statements as tabs above its content`() {
-        show("trk-money")
-        compose.onNodeWithTag(SecondRowTags.tab("trk-money-analytics")).assertIsDisplayed().assertIsSelected()
-        val tabs = compose.onNodeWithTag(SecondRowTags.tab("trk-money-statements")).fetchSemanticsNode().positionInRoot.y
-        assertTrue("the tabs are not above the page content", tabs < compose.onNodeWithText("By category").fetchSemanticsNode().positionInRoot.y)
-        compose.onNodeWithTag(SecondRowTags.tab("trk-money-statements")).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag(SecondRowTags.tab("trk-money-statements")).assertIsSelected()
-        compose.onNodeWithText("Statement 2026-12 (EUR)").assertExists()
-    }
-
-    @Test fun `a deep link to Statements opens that tab`() {
-        show("trk-money-statements")
-        compose.onNodeWithTag(SecondRowTags.tab("trk-money-statements")).assertIsSelected()
     }
 }
