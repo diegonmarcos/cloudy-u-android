@@ -28,6 +28,12 @@
       ],
       "source": "aa_cloud-superapp/data/phone-webapps.json"
     },
+    "quickmark-filing": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.superapp"
+      ]
+    },
     "me-board": {
       "tier": 3,
       "consumers": [

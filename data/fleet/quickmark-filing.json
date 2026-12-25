@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "#2431 Which predefined Quickmarks folder an uncurated app is filed into. Order (Quickmarks.folderFor): the user's Move to folder; 'apps' below; the folder labelled like the app's Phone folder; 'phone_folders'; 'categories' (ApplicationInfo.category); 'fallback'. Targets are 'Group/Folder' as build.json phone_app_groups declares them.",
   "fallback": { "folder": "Others/Others", "icon_obj": "ic_qm_obj_basket" },
   "_doc_apps": "Apps whose expected folder differs from their All Apps folder: Beeper sits in the Chat taxonomy and BODY BIKE in Health.",

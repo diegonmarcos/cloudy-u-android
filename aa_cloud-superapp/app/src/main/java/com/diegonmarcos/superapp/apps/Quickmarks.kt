@@ -78,7 +78,7 @@ object Quickmarks {
     /** An installed app with the label of the Phone folder it is filed in (null = none) and its ApplicationInfo.category name (null = undeclared). */
     internal data class Installed(val pkg: String, val label: String, val folder: String?, val category: String? = null)
 
-    /** data/quickmark-filing.json: where an app goes that no folder label claims. Every target is a "Group/Folder" key. */
+    /** The served dataset [FILING] (data/fleet/quickmark-filing.json): where an app goes that no folder label claims. Every target is a "Group/Folder" key. */
     internal data class Filing(
         val fallback: String, val fallbackIcon: String,
         val apps: Map<String, String>, val phoneFolders: Map<String, String>, val categories: Map<String, String>,
@@ -91,7 +91,14 @@ object Quickmarks {
         return Filing(f.getString("folder"), f.optString("icon_obj"), map("apps"), map("phone_folders"), map("categories"))
     }
 
-    internal val filing: Filing by lazy { parseFiling(String(android.util.Base64.decode(com.diegonmarcos.superapp.BuildConfig.UI_SUITE_PHONE_FILING_B64, android.util.Base64.DEFAULT))) }
+    const val FILING = "quickmark-filing"
+
+    /** While the dataset is not served: folder labels still file, everything else goes to the fallback folder. */
+    internal val UNSERVED = Filing("$FALLBACK_GROUP/$FALLBACK_GROUP", "", emptyMap(), emptyMap(), emptyMap())
+
+    /** The served declaration, never baked into the APK (#1547). */
+    internal fun filing(ctx: Context): Filing =
+        runCatching { com.diegonmarcos.superapp.fleetdata.FleetData.get(ctx.applicationContext, FILING) { parseFiling(it) } }.getOrNull() ?: UNSERVED
 
     internal fun folderKey(group: String, folder: String) = "$group/$folder"
 
@@ -128,7 +135,7 @@ object Quickmarks {
      * ([folderFor]), alphabetically, in [SuitePhoneAppsFragment.Folder.filed]. [FALLBACK_GROUP] is last.
      */
     internal fun fill(groups: List<SuitePhoneAppsFragment.Group>, declared: List<SuitePhoneAppsFragment.Group>, st: State, installed: List<Installed>,
-                      filing: Filing = this.filing): List<SuitePhoneAppsFragment.Group> {
+                      filing: Filing = UNSERVED): List<SuitePhoneAppsFragment.Group> {
         val curated = curatedPkgs(declared)
         val shown = curatedPkgs(groups)
         val apps = installed.associateBy { it.pkg }
@@ -152,7 +159,7 @@ object Quickmarks {
         return (out + added).sortedBy { it.title == FALLBACK_GROUP }
     }
 
-    /** ApplicationInfo.category by the names data/quickmark-filing.json uses. */
+    /** ApplicationInfo.category by the names the filing dataset uses. */
     private val CATEGORY = mapOf(0 to "game", 1 to "audio", 2 to "video", 3 to "image", 4 to "social", 5 to "news", 6 to "maps", 7 to "productivity")
 
     /** The menu entry's label, decided at runtime. */
@@ -263,7 +270,7 @@ object Quickmarks {
     /** #2431 The long-press Move to folder list: every declared folder, grouped by row. */
     @Composable
     internal fun MovePicker(ctx: Context, pkg: String, close: () -> Unit) {
-        val targets = remember { targets(SuitePhoneAppsFragment.parseGroups(), filing) }
+        val targets = remember { targets(SuitePhoneAppsFragment.parseGroups(), filing(ctx)) }
         Column(Modifier.width(280.dp).heightIn(max = 560.dp)
             .background(androidx.compose.ui.graphics.Color(0xEE111111), RoundedCornerShape(16.dp))
             .verticalScroll(rememberScrollState()).padding(16.dp)) {

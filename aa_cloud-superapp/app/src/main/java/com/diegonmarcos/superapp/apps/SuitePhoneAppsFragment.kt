@@ -419,7 +419,8 @@ private fun SuitePhonePage(epoch: Int, web: Boolean, refresh: () -> Unit) {
     val declared = remember { SuitePhoneAppsFragment.parseGroups() }
     val marks = remember(epoch, quickVersion) { Quickmarks.load(ctx) }
     val installed = remember(all, web) { if (web) emptyList() else all?.let { Quickmarks.installed(it, ctx) }.orEmpty() }
-    val groups = remember(listed, installed, marks) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed) }
+    val filing = remember(epoch) { Quickmarks.filing(ctx) }
+    val groups = remember(listed, installed, marks, filing) { if (web) listed else Quickmarks.fill(listed, declared, marks, installed, filing) }
     val removedApps = remember(marks, web, epoch) {
         val labels = declared.flatMap { g -> g.entries + g.folders.flatMap { it.entries } }.associate { it.pkg to it.label }
         if (web) emptyList() else PhonePageFleet.apps(marks.removed.toList(), ourApps)

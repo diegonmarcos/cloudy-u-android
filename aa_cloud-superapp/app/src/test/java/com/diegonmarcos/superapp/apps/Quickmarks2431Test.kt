@@ -16,9 +16,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
- * #2431 Phone ▸ Apps ▸ Quickmarks: every filed app sits inside a predefined folder, over the REAL declarations and filing data.
+ * #2431 Phone ▸ Apps ▸ Quickmarks: every filed app sits inside a predefined folder, over the REAL declarations and the served
+ * filing dataset's source (data/fleet/quickmark-filing.json).
  * The quickmarks-2329-mutation workflow breaks each property once.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -28,6 +30,7 @@ class Quickmarks2431Test : KitPageHarness() {
     private val declared = SuitePhoneAppsFragment.parseGroups()
     private val curated = Quickmarks.curatedPkgs(declared)
     private val none = Quickmarks.State()
+    private val filing = Quickmarks.parseFiling(File(System.getProperty("user.dir"), "../../data/fleet/quickmark-filing.json").readText())
 
     @After fun clean() { Quickmarks.save(ctx, none) }
 
@@ -50,7 +53,7 @@ class Quickmarks2431Test : KitPageHarness() {
     )
     private val apps = phone.map { (pkg, at) -> Installed(pkg, pkg, at.first, at.second) }
 
-    private fun fill(st: Quickmarks.State, apps: List<Installed> = this.apps) = Quickmarks.fill(Quickmarks.apply(declared, st), declared, st, apps)
+    private fun fill(st: Quickmarks.State, apps: List<Installed> = this.apps) = Quickmarks.fill(Quickmarks.apply(declared, st), declared, st, apps, filing)
     private fun placed(g: List<Group>): Map<String, String> =
         g.flatMap { grp -> grp.folders.flatMap { f -> f.filed.map { it.pkg to "${grp.title}/${f.label}" } } }.toMap()
 
@@ -67,7 +70,7 @@ class Quickmarks2431Test : KitPageHarness() {
     }
 
     @Test fun `every declared filing target exists`() {
-        val f = Quickmarks.filing
+        val f = filing
         val keys = Quickmarks.targets(declared, f).flatMap { (g, fs) -> fs.map { "$g/${it.label}" } }.toSet()
         assertEquals(emptyList<String>(), (f.apps.values + f.phoneFolders.values + f.categories.values + f.fallback).filter { it !in keys })
     }
