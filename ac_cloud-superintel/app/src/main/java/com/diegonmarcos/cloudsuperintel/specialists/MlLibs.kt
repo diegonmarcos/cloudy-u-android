@@ -16,11 +16,11 @@ import java.io.File
  * quota: the installed ML lib APKs and the model files count against it together. Blocking: run off the main thread.
  */
 object MlLibs {
-    private const val PREFS = "ml_libs"
-    private const val AUTO = "auto_update"
-    private const val WIFI = "wifi_only"
+    private const val AUTO = "ml_auto_update"
+    private const val WIFI = "ml_wifi_only"
 
-    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // The specialists' own settings file (the storage quota lives there too).
+    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(DeviceSpecialists.PREFS, Context.MODE_PRIVATE)
     fun autoUpdate(ctx: Context): Boolean = prefs(ctx).getBoolean(AUTO, true)
     fun wifiOnly(ctx: Context): Boolean = prefs(ctx).getBoolean(WIFI, true)
     fun setAutoUpdate(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean(AUTO, on).apply()
