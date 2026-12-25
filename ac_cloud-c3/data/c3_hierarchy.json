@@ -3387,7 +3387,7 @@
      "children": [
       {
        "id": "agi_app_router",
-       "label": "C3 ML Router",
+       "label": "C3 ML Router App",
        "api": [],
        "mcp": []
       },
