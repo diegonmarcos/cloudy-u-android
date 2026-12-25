@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T12:52:29Z"
+   "last_deploy": "2026-12-25T19:33:03Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T12:52:29Z"
+   "last_deploy": "2026-12-25T19:33:03Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T12:52:29Z"
+   "last_deploy": "2026-12-25T19:33:03Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T12:52:29Z"
+   "last_deploy": "2026-12-25T19:33:03Z"
   },
   {
    "name": "ponytail",
@@ -482,9 +482,9 @@
     "mirrors"
    ],
    "blocks_or_posts": "posts ids, event, tool name, repo, host and the redacted subagent description; never blocks",
-   "header": "#2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).\nFull design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.\n  agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,\n                                                       SubagentStart, SubagentStop, PostToolUse, PreToolUse(Agent)\n  agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended\nPRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host, times and, of one tool input, the Agent tool's description (redacted, 80\ncharacters, #2388) leave the machine. Never a prompt, any other tool input, a tool output, file content, environment value or token.\nNEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.\nActivity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post\n(mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.",
+   "header": "#2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).\nFull design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.\n  agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,\n                                                       SubagentStart, SubagentStop, PostToolUse, PreToolUse(Agent)\n  agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended\nPRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host, times and the Agent call's description (redacted, 80 characters, #2388)\nleave the machine. Never a prompt, any other tool input, a tool output, file content, environment value or token. Transcript and metadata files are read on\nthe host only (#2435: the subagent's description, and whether it ended its turn to wait on its own background command).\nNEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.\nActivity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post\n(mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1785,7 +1785,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1803,7 +1803,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1821,7 +1821,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1839,7 +1839,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1857,7 +1857,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1875,7 +1875,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1893,7 +1893,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1911,7 +1911,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1929,7 +1929,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T11:29:57Z",
+   "last_deploy": "2026-12-25T19:33:03Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4456,6 +4456,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-25T14:15:47Z"
+  "checked_at": "2026-12-25T20:07:03Z"
  }
 }
