@@ -253,6 +253,12 @@ fun cachedBannerFetch(dir: java.io.File, get: (String) -> ByteArray?): (String) 
 }
 
 @Composable
+private fun phoneBannerFetch(): (String) -> ByteArray? {
+    val dir = java.io.File(androidx.compose.ui.platform.LocalContext.current.cacheDir, "projects-banners")
+    return remember(dir) { cachedBannerFetch(dir, FleetBannerFetch) }
+}
+
+@Composable
 fun ProjectsHomeScreen(onOpen: (String) -> Unit) {
     val sections = remember { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
     val banners = remember { runCatching { ProjectsHome.banners(sections) }.getOrDefault(emptyMap()) }
@@ -267,8 +273,7 @@ class ProjectsHomeFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        val dir = java.io.File(androidx.compose.ui.platform.LocalContext.current.cacheDir, "projects-banners")
-        androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.cloudlib.projhome.LocalBannerFetch provides remember(dir) { cachedBannerFetch(dir, FleetBannerFetch) }) {
+        androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.cloudlib.projhome.LocalBannerFetch provides phoneBannerFetch()) {
             ProjectsHomeScreen { id -> (parentFragment as? PagedFragment)?.openPage(id) }
         }
     }

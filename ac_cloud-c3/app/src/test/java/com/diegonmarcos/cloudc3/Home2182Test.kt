@@ -82,10 +82,10 @@ class Home2182Test {
         val groups = ProjectsHome.groups(docs)
         val leaves = groups.flatMap { it.leaves }
         val cloudy = leaves.first { it.id == "prj-unix-cloudy" }
-        assertEquals(listOf("svc_network", "svc_agi", "svc_stores", "svc_obsv"), cloudy.services.map { it.id })
-        assertEquals(listOf("Network", "AGI", "Stores", "Obsv"), cloudy.services.map { it.label })
-        // every project's services are its pages after Docs: nothing is typed here
-        leaves.forEach { l -> assertEquals(l.id, projects.allPages().first { it.id == l.id }.pages.drop(1).map { it.id }, l.services.map { it.id }) }
+        assertEquals(listOf("svc_network", "svc_agi", "svc_stores", "svc_obsv", Notify2436.ID), cloudy.services.map { it.id })
+        assertEquals(listOf("Network", "AGI", "Stores", "Obsv", "Notify"), cloudy.services.map { it.label })
+        // every project's services are its pages after Docs, #2436 each followed by the service declared under it (Notify under Obsv): nothing is typed here
+        leaves.forEach { l -> assertEquals(l.id, projects.allPages().first { it.id == l.id }.pages.drop(1).flatMap { s -> listOf(s.id) + s.pages.map { it.id }.filter { it == Notify2436.ID } }, l.services.map { it.id }) }
         assertTrue(leaves.all { l -> l.services.none { it.id.endsWith("_docs") } })
     }
 

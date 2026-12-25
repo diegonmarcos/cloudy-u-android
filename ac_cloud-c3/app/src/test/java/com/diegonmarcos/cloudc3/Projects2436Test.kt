@@ -5,12 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.toSize
 import com.diegonmarcos.cloudc3.pages.ProjectsHome
 import com.diegonmarcos.cloudc3.pages.ProjectsHomeScreen
@@ -70,12 +67,22 @@ class Projects2436Test {
     private val served: (String) -> ByteArray? = { url -> File(FleetFixtures.moduleDir(), "../ac_cloud-me/data/web/banners/" + url.substringAfterLast('/')).takeIf { it.isFile }?.readBytes() }
 
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
-    private fun rect(tag: String) = node(tag).fetchSemanticsNode().let { Rect(it.positionInRoot, it.size.toSize()) }
+    private fun rect(tag: String) = node(tag).fetchSemanticsNode().let { Rect(it.positionInWindow, it.size.toSize()) }
     /** A banner that draws its image says so; the placeholder panel does not. */
     private fun drawn(tag: String) = node(tag).fetchSemanticsNode().config.toString().contains("banner:")
+    /** The window drawn into a bitmap (software draw of the real view tree); captureToImage can time out under Robolectric. */
+    private fun window(): android.graphics.Bitmap {
+        lateinit var shot: android.graphics.Bitmap
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            shot = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(shot))
+        }
+        return shot
+    }
     private fun save() {
         val out = File(FleetFixtures.moduleDir(), "app/build/c3-1983").apply { mkdirs() }
-        java.io.FileOutputStream(File(out, "c3-2436-projects-home.png")).use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        java.io.FileOutputStream(File(out, "c3-2436-projects-home.png")).use { window().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun page(palette: (android.content.Context) -> KitPalette) = compose.setContent {
@@ -139,7 +146,7 @@ class Projects2436Test {
     fun `no divider line between the project rows of a card`() {
         page { KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Cyan, Color.Red, Color.Black) }
         compose.waitForIdle()
-        val shot = compose.onRoot().captureToImage().asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+        val shot = window()
         val red = android.graphics.Color.RED
         val cards = groups.filter { it.leaves.size > 1 }.map { g ->
             val first = rect(ProjHomeTags.row(g.leaves.first().id))
