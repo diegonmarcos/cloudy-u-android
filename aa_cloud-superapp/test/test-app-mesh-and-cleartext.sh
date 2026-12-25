@@ -105,7 +105,7 @@ echo "== B2: the roster cannot drift from the code that does the binding =="
 # ORDER is preference, not decoration: the first installed server wins. A
 # roster listing different packages, or the same two in the other order, would
 # describe a mesh that does not exist.
-TT="$ROOT/ab_cloud-libs-shared/libs/text-tools/src/main/java/com/diegonmarcos/superapp/texttools/TextTools.kt"
+TT="$ROOT/ab_cloud-libs-shared/libs/text-tools/src/commonMain/kotlin/com/diegonmarcos/superapp/texttools/TextTools.kt"
 WANT=$(python3 -c "
 import re
 src = open('$TT').read()

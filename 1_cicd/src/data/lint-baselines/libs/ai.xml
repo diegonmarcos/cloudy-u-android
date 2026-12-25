@@ -62,7 +62,7 @@
         errorLine1="    val target = ctx.resources.displayMetrics.widthPixels"
         errorLine2="                 ~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/ai/AiAttachUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiAttachUi.kt"
             line="146"
             column="18"/>
     </issue>
@@ -73,7 +73,7 @@
         errorLine1="    chat: AiChatState, theme: AiTheme, fetch: CatalogueFetch = AiPublicFetch, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null,"
         errorLine2="                                                                              ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"
             line="67"
             column="79"/>
     </issue>
@@ -84,7 +84,7 @@
         errorLine1="        ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).edit().putBoolean(design.collapseKey(decl.app), chat.collapsed).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"
             line="115"
             column="9"/>
     </issue>
@@ -95,7 +95,7 @@
         errorLine1="                        ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, rowCollapsed).apply()"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"
             line="155"
             column="25"/>
     </issue>
@@ -117,7 +117,7 @@
         errorLine1="            return AiSessionGroups({ p.getString(key, &quot;&quot;).orEmpty() }, { p.edit().putString(key, it).apply() })"
         errorLine2="                                                                         ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/ai/AiSessionGroups.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiSessionGroups.kt"
             line="78"
             column="74"/>
     </issue>

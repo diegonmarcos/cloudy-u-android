@@ -44,6 +44,9 @@ android {
         buildConfig = true
     }
 
+    // #2367 the chat (its pages, state, hosts, backends and wire) lives in src/commonMain/kotlin so the web build compiles the very same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

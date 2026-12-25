@@ -23,7 +23,8 @@ Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baseline
       A lib with commonMain and no entry has an implicit baseline of 0.
   W3  a lib with src/commonMain is compiled by the web root: named in
       ab_cloud-libs-shared/web/web.json::libs (and every web.libs entry has a commonMain), or (#2216) compiled by every
-      generated web root (1_cicd/src/scripts/cloud-android-web-root.py ALWAYS: libs:platform) or by a shared app's module map
+      generated web root (1_cicd/src/scripts/cloud-android-web-root.py ALWAYS: libs:platform), by a shared app's module map, or (#2367) by the
+      wasm foundation root's ai-libs module
 #2216: the android-shim (ab_cloud-libs-shared/web/android-shim) DEFINES the browser side of android.* / org.json / java.* names, and the
 web-root fixture (ab_cloud-libs-shared/web/web-root/fixture) is app source that names them, so W1 does not read either (their cap is
 wasm-migration.json::shim_allowed, cloud-android-web-parity-guard.py S1).
@@ -50,6 +51,7 @@ import cloud_android_app_families as families  # noqa: E402  (#1335: the declare
 DATA = "1_cicd/src/data/wasm-migration.json"
 LIBS = "ab_cloud-libs-shared/libs"
 SHARED_BUILD = "ab_cloud-libs-shared/web/web.json"
+FOUNDATION = "ab_cloud-libs-shared/web/ai-libs/build.gradle.kts"
 GRADLE_LINE = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
 KTS_LINE = re.compile(r"""^\s*sourceSets\["main"\]\.kotlin\.directories\.add\("src/commonMain/kotlin"\)""", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
@@ -136,6 +138,15 @@ def generated_root_libs(root):
     for app in m.shared_apps(root):
         out |= {os.path.basename(d) for _, d in m.module_dirs(root, app) if d.startswith(LIBS + "/")}
     return out
+
+
+def foundation_libs(root):
+    """#2367 the libs the wasm foundation root compiles and tests (web/ai-libs, run by wasm-platform-compile.yml)."""
+    p = os.path.join(root, FOUNDATION)
+    if not os.path.isfile(p):
+        return set()
+    m = re.search(r"listOf\(([^)]*)\)\.forEach \{ lib ->", open(p, encoding="utf-8").read())
+    return set(re.findall(r'"([\w-]+)"', m.group(1))) if m else set()
 
 
 def web_roots(root):
@@ -288,7 +299,7 @@ def main(root):
                     fail("W1", "%s:%d is not wasm-pure: %s" % (os.path.relpath(f, root), i, line.strip()[:50]))
 
     web = json.load(open(os.path.join(root, SHARED_BUILD))).get("libs") or []
-    generated = generated_root_libs(root)
+    generated = generated_root_libs(root) | foundation_libs(root)
     for lib in sorted(scan):
         if lib not in web and lib not in generated:
             fail("W3", "%s has src/commonMain but is not in %s::libs -- the wasm build would never compile it" % (lib, SHARED_BUILD))

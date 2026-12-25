@@ -29,7 +29,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK:?}"' EXIT
 
 OWNER="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner"])' "$POLICY")"
-AIDIR="src/main/kotlin/com/diegonmarcos/superapp/ai"
+AIDIR="src/commonMain/kotlin/com/diegonmarcos/superapp/ai"
 
 # The fleet the policy expects to be green: the owner holds the chat (stubs carrying exactly the
 # needles the policy names), a host app wraps it, a messenger is exempt, everything else is clean.

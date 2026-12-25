@@ -464,7 +464,7 @@ for v in holders:
     if len(v["subpages"]) != 1:
         bad.append("S12 vertical %s declares subpages %s — the Search tab is ONE page (engines + chat), not a split" % (v["id"], v["subpages"]))
 ap = code(os.path.join(src, "ui", "AssistantPages.kt"))
-lp = code(os.path.join(splib, "src", "main", "kotlin", "com", "diegonmarcos", "superapp", "ai", "AiPage.kt"))
+lp = code(os.path.join(splib, "src", "commonMain", "kotlin", "com", "diegonmarcos", "superapp", "ai", "AiPage.kt"))
 host = code(os.path.join(src, "data", "SearchAi.kt"))
 def body(fn, text):
     m = re.search(r"fun %s\(.*?\n\}" % fn, text, re.S)
@@ -624,7 +624,7 @@ mutate launcher-colour-moved app/src/main/res/values/colors.xml 's.replace("<col
 mutate launcher-glyph-missing app/tools/phosphor.json 's.replace("\"icon\": \"shooting-star\"", "\"icon\": \"comet\"")' "S11 phosphor2vd.py cannot make the launcher icon"
 mutate monochrome-dropped app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml 's.replace("    <monochrome android:drawable=\"@drawable/ic_launcher_monochrome\" />\n", "")' "S11 mipmap-anydpi-v26/ic_launcher_round.xml lacks monochrome"
 mutate search-split build.json 's.replace("\"subpages\": [\n          \"assistant\"\n        ]", "\"subpages\": [\n          \"assistant\",\n          \"listing\"\n        ]")' "S12 vertical search declares subpages"
-SP=ai/src/main/kotlin/com/diegonmarcos/superapp/ai
+SP=ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai
 mutate chat-moved-out "$SP/AiPage.kt" 's.replace("        Composer(\n            chat, theme", "        NoBar(\n            chat, theme")' "S12 AiChatPage does not draw Composer"
 mutate engines-moved-out "$SP/AiPage.kt" 's.replace("if (chat.session.messages.isEmpty() && !chat.sending) Welcome(", "if (chat.session.messages.isEmpty() && !chat.sending) Unit; if (false) Wx(")' "S12 AiChatPage does not draw Welcome"
 mutate engine-boxes-dropped "$SP/AiPage.kt" 's.replace("engines.forEachIndexed", "emptyList<AiEngine>().forEachIndexed")' "S12 Welcome does not draw a box per declared engine"

@@ -27,7 +27,7 @@ def code(p):
 app = os.path.join(root, "ac_cloud-superintel")
 lib = os.path.join(root, "ab_cloud-libs-shared/libs/ai")
 tabs = json.loads(read(os.path.join(lib, "src/main/assets/ai/model-tabs.json")))
-LK = os.path.join(lib, "src/main/kotlin/com/diegonmarcos/superapp/ai")
+LK = os.path.join(lib, "src/commonMain/kotlin/com/diegonmarcos/superapp/ai")
 AK = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 
 # M1
@@ -109,7 +109,7 @@ mutant() {   # mutant <name> <shell edit run in the copy's root> <needle expecte
   if out="$(check "$W/m" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 L=$LIBREL/src/main/assets/ai
-K=$LIBREL/src/main/kotlin/com/diegonmarcos/superapp/ai
+K=$LIBREL/src/commonMain/kotlin/com/diegonmarcos/superapp/ai
 PYS="import json;p='$L/models-snapshot.json';d=json.load(open(p));"
 PYT="import json;p='$L/model-tabs.json';d=json.load(open(p));"
 mutant "a tab is emptied"         "python3 -c \"${PYS}d['tabs']['image']=[];json.dump(d,open(p,'w'))\""                                "tab image is empty"

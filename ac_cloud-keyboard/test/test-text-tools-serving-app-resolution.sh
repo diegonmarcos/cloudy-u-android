@@ -56,7 +56,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")"
 
 TOOLS_DIR="$ROOT/ab_cloud-libs-shared/libs/text-tools/src/main"
-ADDRESSES="$TOOLS_DIR/java/com/diegonmarcos/superapp/texttools/TextTools.kt"
+ADDRESSES="$TOOLS_DIR/../commonMain/kotlin/com/diegonmarcos/superapp/texttools/TextTools.kt"
 CLIENT="$TOOLS_DIR/java/com/diegonmarcos/superapp/texttools/TextToolsClient.kt"
 LIB_MANIFEST="$TOOLS_DIR/AndroidManifest.xml"
 SERVICE="$ROOT/ab_cloud-libs-shared/libs/keyboard/src/main/java/com/diegonmarcos/superapp/texttools/TextToolsService.kt"

@@ -103,6 +103,8 @@ android {
     sourceSets {
         main {
             java.srcDirs += new File(cloudCatalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue')
+            // #2367 the logic moved to commonMain (the web build compiles it too); src/main keeps its Android half
+            java.srcDirs += new File(cloudCatalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')
             assets.srcDirs += new File(cloudCatalogueLib, 'src/main/assets')
         }
     }

@@ -68,8 +68,8 @@ def check(root, ok):
     sect = frag[frag.find("private fun showAgentChat("):frag.find("private fun runAgentTool(")]
     ok("AlertDialog" not in sect, "the assistant draws no dialog: it is the Compose side panel")
 
-AIP = "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiPanel.kt"
-AIPAGE = "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt"
+AIP = "ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiPanel.kt"
+AIPAGE = "ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt"
 BJ = "ac_cloud-browser/build.json"
 LIBP = "ab_cloud-libs-shared/libs/browser/src/main/java/com/diegonmarcos/superapp/browser/"
 APPP = "ac_cloud-browser/app/src/main/java/com/diegonmarcos/cloudbrowser/"

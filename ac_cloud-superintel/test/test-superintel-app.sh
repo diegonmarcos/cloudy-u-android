@@ -107,16 +107,16 @@ lay = {c["id"]: c for c in dj["composer"]["layout"]["controls"]}
 if [c for c in want if lay[c].get("divider_before")] != ["agent", "kg_apps", "kg_repos", "hooks", "more"]: bad.append("B9 dividers belong before Agent, Cloudy Apps, Repos, Hooks and More")
 if [lay[c]["label"] for c in ("plugins", "perf", "kg_apps", "weby_apps", "kg_infra", "kg_repos", "skills", "kg_store", "hooks")] != ["Plugins", "Plugins-Perf", "Cloudy Apps", "Weby Apps", "KG-Cloud-infra", "Repos", "Skills", "KG-Store", "Hooks"]: bad.append("B9 row 2 labels")
 if not (dj["weby_apps"]["items"] and dj["hooks"]["items"]): bad.append("B9 Weby Apps and Hooks must list their items")
-bar_src = read(os.path.join(app, "..", "ab_cloud-libs-shared", "libs", "ai", "src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
+bar_src = read(os.path.join(app, "..", "ab_cloud-libs-shared", "libs", "ai", "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
 if "fixedLabel = twoRows" not in bar_src: bad.append("B9 the first-row model chip must always be labelled Model (fixedLabel)")
 if [t["id"] for t in dj["kg_store"]["tabs"]] != ["web", "releases", "workspace", "personal", "other"]: bad.append("B9 KG-Store tabs")
 items = {i["id"]: i for g in dj["more"]["groups"] for i in g["items"]}
 if items.get("principles", {}).get("label") != "Cloudy Principals" or items["principles"].get("class") != "skill": bad.append("B9 Principles must be 'Cloudy Principals' under Plugins > Skills")
 if items.get("headroom", {}).get("class") != "performance": bad.append("B9 Headroom must be a performance plugin")
-forum = read(os.path.join(libai, "src/main/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt"))
+forum = read(os.path.join(libai, "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt"))
 if not (0 <= forum.find("SessionTopBar(topic, sessions") < forum.find("SessionsRail(sessions, theme")): bad.append("B9 order must be top bar, then the sessions rail")
 if "TopicStrip" in forum: bad.append("B9 the standalone specialists chip row is gone (specialists are the Specialist tool)")
-bar = read(os.path.join(libai, "src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
+bar = read(os.path.join(libai, "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
 if "AiTags.rowToggle(n)" not in bar or '".row$n"' not in bar: bad.append("B9 each toolbar row needs its own remembered collapse toggle")
 if not any(c.get("divider_before") and c["id"] == "agent" for c in dj["composer"]["layout"]["controls"]): bad.append("B9 the divider must stand before Agent (after Specialist)")
 if "groups = groups" not in shell or "AiSessionGroups" not in shell: bad.append("B9 SiShell does not give the all-chats drawer its session groups")
@@ -202,12 +202,12 @@ mutant "account not visible"           "sed -i 's/com.diegonmarcos.cloudaccount/
 mutant "Models leaves the bottom nav"   "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav'].remove('models');json.dump(d,open(p,'w'))\"" "B8 the Models section left the bottom nav"
 mutant "the Models page loses its table" "sed -i 's/ModelsPage(/ModelsPageX(/' $KT/ui/SiShell.kt" "B8 the Models page is not the model catalogue"
 mutant "the windows are unwired"        "sed -i 's/windows = windows/windows = null/' $KT/ui/SiShell.kt" "B8 SiShell does not give the composer's top bar"
-mutant "the model chip shows a model"   "sed -i 's/fixedLabel = twoRows/fixedLabel = false/' ../ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "B9 the first-row model chip must always"
+mutant "the model chip shows a model"   "sed -i 's/fixedLabel = twoRows/fixedLabel = false/' ../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "B9 the first-row model chip must always"
 mutant "Weby Apps is dropped"           "sed -i 's/\"weby_apps\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "B8 composer.json lost the weby_apps control"
 mutant "the sessions rail is dropped"  "sed -i 's/sessions = ForumSessions/sessions = null \/\/ ForumSessions/' $KT/ui/SiShell.kt" "B8 SiShell lacks sessions = ForumSessions"
 mutant "the composer tooling is dropped" "sed -i 's/tools = ForumTools/tools = null \/\/ ForumTools/' $KT/ui/SiShell.kt" "B8 SiShell lacks tools = ForumTools"
 mutant "the composer loses MCP"        "sed -i 's/\"kg_store\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "B8 composer.json lost the kg_store control"
 mutant "Principles is not renamed"     "sed -i 's/Cloudy Principals/Principles/' ../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json" "B9 Principles must be"
-mutant "the rail climbs to the top"    "sed -i 's/SessionTopBar(topic, sessions/SessionTopBarX(topic, sessions/' ../ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "B9 order must be top bar"
+mutant "the rail climbs to the top"    "sed -i 's/SessionTopBar(topic, sessions/SessionTopBarX(topic, sessions/' ../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "B9 order must be top bar"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

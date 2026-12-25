@@ -35,6 +35,9 @@ android {
         compose = true
     }
 
+    // #2367 the catalogue, its pricing and its page live in src/commonMain/kotlin so the web build compiles the very same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

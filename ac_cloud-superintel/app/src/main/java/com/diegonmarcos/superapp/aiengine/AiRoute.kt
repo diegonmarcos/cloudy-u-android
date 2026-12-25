@@ -52,11 +52,8 @@ class AiRoute(
     }
 
     companion object {
-        /**
-         * #2217 A3 the headers of the gateway's PUBLIC address: the fleet bearer the edge checks. The one place an app's
-         * gateway call builds that header (Cloud SI's Specialists downloads use it too), so no app spells it. Never logged.
-         */
-        fun publicHeaders(bearer: String): Map<String, String> = mapOf("Authorization" to "Bearer " + bearer.trim())
+        /** [AiEngine.publicHeaders]: the lib builds the header, this app never spells it. */
+        fun publicHeaders(bearer: String): Map<String, String> = AiEngine.publicHeaders(bearer)
 
         const val NO_ROUTE = "no_route"
         const val NOT_INSTALLED = "not_installed"

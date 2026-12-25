@@ -101,7 +101,7 @@ if "usage = { _, close -> SiWindow(" not in wins or "AiPage(cost)" not in wins: 
 for tag in ("COST", "CONTEXT", "FILES"):
     if "WindowTags.%s" % tag not in wins: bad.append("P3 the %s window is missing" % tag)
 if "asked.section == PAGE_COST" not in shell or "costFromLink" not in shell: bad.append("P3 the SuperApp badge's deep link no longer opens Cost")
-forum = read(os.path.join(lib, "kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt"))
+forum = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt"))
 for need in ('window = "usage"', 'window = "context"', 'window = "files"', "windows.usage(chat)", "windows.context(chat)", "windows.files(chat)"):
     if need not in forum: bad.append("P3 the shared top bar does not open the host's window: %s" % need)
 
@@ -117,7 +117,7 @@ for c in ("plugins", "weby_apps", "hooks"):
     if c not in comp or c not in lay: bad.append("P4 the new chip %s is missing" % c)
 if lay.get("kg_apps", {}).get("label") != "Cloudy Apps": bad.append("P4 KG-Cloud-apps must be renamed Cloudy Apps (id kg_apps kept)")
 if design["mcp"]["buckets"][1]["label"] != "KG-Cloud-apps": bad.append("P4 the apps bucket keeps its id and bucket label")
-bar = read(os.path.join(lib, "kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
+bar = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt"))
 for ctl in ("plugins", "weby_apps", "hooks"):
     if not re.search(r'"%s" -> (ItemMenu|WebyAppsControl|HooksControl)' % ctl, bar): bad.append("P4 AiComposerBar draws no %s control" % ctl)
 
@@ -135,7 +135,7 @@ if "24L * 60 * 60 * 1000" not in orm: bad.append("P5 the refresh is not once a d
 mp = code(os.path.join(kt, "ui/ModelsPage.kt"))
 for need in ("AiModelCatalogue(", "OrCoreTable(", "store.stale()", "ModelsTags.REFRESH", "R.string.or_stamp"):
     if need not in mp: bad.append("P5 ModelsPage lacks %s" % need)
-lp = read(os.path.join(lib, "kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"))
+lp = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"))
 if "tabExtra?.invoke(tab" not in lp: bad.append("P5 the catalogue does not draw the host's per-Core block")
 
 # P6 MCP-KG = the composer's KG homes, read from the shared design (no baked copy), so the page and the chips cannot drift
@@ -187,16 +187,16 @@ mutant "a Cost row is lost"          "python3 -c \"${PYP}p='$FX/cost.json';d=jso
 mutant "the Daily table is lost"     "sed -i 's/AiTags.COST_DAILY/AiTags.COST_DAILX/g' $KT/ui/AiScreens.kt" "P3 AiScreens no longer draws AiTags.COST_DAILY"
 mutant "the Cost window is hollow"   "sed -i 's/AiPage(cost)/Unit/' $KT/ui/SiWindows.kt" "P3 the Cost window does not draw the whole Cost page"
 mutant "the badge link is dropped"   "sed -i 's/asked.section == PAGE_COST/asked.section == \"x\"/' $KT/ui/SiShell.kt" "P3 the SuperApp badge's deep link"
-mutant "the top bar ignores windows" "sed -i 's/windows.context(chat)/Unit/' $LIB/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "P3 the shared top bar does not open the host's window"
+mutant "the top bar ignores windows" "sed -i 's/windows.context(chat)/Unit/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "P3 the shared top bar does not open the host's window"
 mutant "a chip is dropped"           "sed -i 's/\"perf\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "P4 chip perf left composer.json"
 mutant "a chip is dropped from layout" "python3 -c \"import json;p='$LIB/assets/ai/ai-design.json';d=json.load(open(p));d['composer']['layout']['controls']=[c for c in d['composer']['layout']['controls'] if c['id']!='kg_infra'];json.dump(d,open(p,'w'))\"" "P4 chip kg_infra left the composer layout"
 mutant "Cloudy Apps is not renamed"  "sed -i 's/\"label\": \"Cloudy Apps\"/\"label\": \"KG-Cloud-apps\"/' $LIB/assets/ai/ai-design.json" "P4 KG-Cloud-apps must be renamed"
-mutant "the Hooks chip is undrawn"   "sed -i 's/\"hooks\" -> HooksControl/\"hooksx\" -> HooksControl/' $LIB/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "P4 AiComposerBar draws no hooks control"
+mutant "the Hooks chip is undrawn"   "sed -i 's/\"hooks\" -> HooksControl/\"hooksx\" -> HooksControl/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "P4 AiComposerBar draws no hooks control"
 mutant "a Core is dropped"           "python3 -c \"import json;p='$LIB/assets/ai/model-tabs.json';d=json.load(open(p));d['layout'][0]['rows'][2].remove('small');json.dump(d,open(p,'w'))\"" "P5 the Core list"
 mutant "a table field is dropped"    "sed -i 's/\"tokenizer\",//' $KT/OpenRouterModels.kt" "P5 the OpenRouter table lost a field"
 mutant "the daily refresh is lost"   "sed -i 's/24L \\* 60 \\* 60 \\* 1000/7L * 24 * 60 * 60 * 1000/' $KT/OpenRouterModels.kt" "P5 the refresh is not once a day"
 mutant "the Refresh button is lost"  "sed -i 's/ModelsTags.REFRESH/ModelsTags.STAMP/' $KT/ui/ModelsPage.kt" "P5 ModelsPage lacks ModelsTags.REFRESH"
-mutant "the per-Core block is lost"  "sed -i 's/tabExtra?.invoke(tab/tabExtra?.let(tab/' $LIB/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt" "P5 the catalogue does not draw the host's per-Core block"
+mutant "the per-Core block is lost"  "sed -i 's/tabExtra?.invoke(tab/tabExtra?.let(tab/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt" "P5 the catalogue does not draw the host's per-Core block"
 mutant "MCP-KG is no longer the kg page" "python3 -c \"${PYP}d['pages']['mcp_kg']={'kind':'rows','sources':[{'asset':'ai/mcp.json','groups':['Mesh-only']}]};json.dump(d,open(p,'w'))\"" "P6 MCP-KG must be the kg page"
 mutant "MCP-KG forgets the buckets"  "sed -i 's/b.known.map/b.exact.map/' $KT/AiData.kt" "P6 AiData.kgGroups lost b.known.map"
 mutant "a baked KG copy appears"     "echo '{}' > $AI/mcp-kg.json" "P6 mcp-kg.json is a baked copy"

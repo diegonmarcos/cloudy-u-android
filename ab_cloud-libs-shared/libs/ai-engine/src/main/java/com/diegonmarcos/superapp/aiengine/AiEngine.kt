@@ -130,6 +130,12 @@ object AiEngine {
         }
     }
 
+    /**
+     * #2217 A3 the headers of the gateway's PUBLIC address: the fleet bearer the edge checks. The one place a gateway
+     * call builds that header (Cloud SI's router and its Specialists downloads), so no app spells it. Never logged.
+     */
+    fun publicHeaders(bearer: String): Map<String, String> = mapOf("Authorization" to "Bearer " + bearer.trim())
+
     /** The answer of route() when the engine is absent or too old: the gateway's error body, typed. */
     fun routeRefusal(type: String, message: String): String =
         "{\"error\":{\"type\":\"" + type + "\",\"message\":\"" + message.replace("\\", "\\\\").replace("\"", "\\\"") + "\"}}"

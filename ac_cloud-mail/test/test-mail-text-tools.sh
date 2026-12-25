@@ -185,7 +185,7 @@ has "$PANEL" 'LinearProgressIndicator' "S1 a run in flight is visible"
 has "$PANEL" 'text_tool_running_with' "S1 the wait names the provider, as the keyboard's Enhance does"
 has "$PANEL" 'outcome?.error != null -> Text(outcome.error' "S1 the engine's own reason is shown verbatim"
 has "$RUN" 'outcome = TextToolOutcome(tool, result.text, result.error)' "S1 no branch out of a run is silent"
-has "$TT/java/com/diegonmarcos/superapp/texttools/TextTools.kt" 'Text tools returned an empty reply' \
+has "$TT/../commonMain/kotlin/com/diegonmarcos/superapp/texttools/TextTools.kt" 'Text tools returned an empty reply' \
   "S1 an empty reply is a failure, not an empty rewrite"
 # every R.string the tool files name must exist
 STR="$APP/app/src/main/res/values/strings.xml"

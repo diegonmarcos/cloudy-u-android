@@ -4,13 +4,13 @@
   "owner": "ab_cloud-libs-shared/libs/ai",
   "_doc_owner": "The one tree allowed to draw the chat. It must also still HOLD the chat (owner_must_hold): a guard whose owner was emptied would stay green for every app that copied the page back out.",
   "owner_must_hold": [
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt", "needles": ["fun AiChatPage(", "fun AiConsentCard("]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt", "needles": ["fun AiComposerBar("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiPage.kt", "needles": ["fun AiChatPage(", "fun AiConsentCard("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt", "needles": ["fun AiComposerBar("]},
     {"file": "src/main/assets/ai/ai-design.json", "needles": ["\"composer\"", "\"more\""]},
     {"file": "src/main/assets/ai/ai-catalogue.json", "needles": ["\"tabs\"", "\"tools_models\"", "\"tasks\""]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt", "needles": ["fun AiModelCatalogue(", "fun AiTaskCatalogue("]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/ai/AiPanel.kt", "needles": ["fun AiAssistantPanel("]},
-    {"file": "src/main/kotlin/com/diegonmarcos/superapp/ai/AiHost.kt", "needles": ["class AiStandardHost("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt", "needles": ["fun AiModelCatalogue(", "fun AiTaskCatalogue("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiPanel.kt", "needles": ["fun AiAssistantPanel("]},
+    {"file": "src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiHost.kt", "needles": ["class AiStandardHost("]},
     {"repo_file": "fleet-private-data/ai.json", "needles": ["\"gateway\"", "\"openrouter\""]}
   ],
   "scan_prefixes": ["aa_", "ab_", "ac_"],

@@ -29,6 +29,8 @@ android {
     buildFeatures {
         aidl true
     }
+    // #2367 the contract (who holds the tools, the reply shape) lives in src/commonMain/kotlin so the web build compiles the same file
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

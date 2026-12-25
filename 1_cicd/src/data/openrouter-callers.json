@@ -129,6 +129,21 @@
    "transport": "comment (reads no key itself)"
   },
   {
+   "path": "ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiBackend.kt",
+   "class": "direct",
+   "app": "libs:ai",
+   "transport": "AiOpenRouterBackend: chat completions and model list with a bearer from AiTokenSource",
+   "key_source": "the app-supplied AiTokenSource (SuperIntel OpenRouterKey; Drive passes none for list only)",
+   "switch": "A5 SuperIntel: AiC3mlBackend beside it; removed in A7"
+  },
+  {
+   "path": "ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiModelTabs.kt",
+   "class": "catalogue",
+   "app": "libs:ai",
+   "transport": "builds openrouter.ai model links from the catalogue",
+   "switch": "A5 catalogue readers"
+  },
+  {
    "path": "ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
    "class": "catalogue",
    "app": "libs:ai",
@@ -140,21 +155,6 @@
    "class": "catalogue",
    "app": "libs:ai",
    "transport": "baked catalogue snapshot (source + model links)",
-   "switch": "A5 catalogue readers"
-  },
-  {
-   "path": "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiBackend.kt",
-   "class": "direct",
-   "app": "libs:ai",
-   "transport": "AiOpenRouterBackend: chat completions and model list with a bearer from AiTokenSource",
-   "key_source": "the app-supplied AiTokenSource (SuperIntel OpenRouterKey; Drive passes none for list only)",
-   "switch": "A5 SuperIntel: AiC3mlBackend beside it; removed in A7"
-  },
-  {
-   "path": "ab_cloud-libs-shared/libs/ai/src/main/kotlin/com/diegonmarcos/superapp/ai/AiModelTabs.kt",
-   "class": "catalogue",
-   "app": "libs:ai",
-   "transport": "builds openrouter.ai model links from the catalogue",
    "switch": "A5 catalogue readers"
   },
   {

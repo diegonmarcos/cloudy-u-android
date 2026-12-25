@@ -51,5 +51,7 @@ dependencyResolutionManagement {
 rootProject.name = "libs-shared-web-foundation"
 include(":android-shim")
 include(":platform")
+include(":ai-libs")
 project(":android-shim").projectDir = file("../android-shim")
 project(":platform").projectDir = file("../platform")
+project(":ai-libs").projectDir = file("../ai-libs")

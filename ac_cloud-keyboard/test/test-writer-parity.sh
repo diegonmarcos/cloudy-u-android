@@ -82,7 +82,7 @@ MANIFEST = "ac_cloud-keyboard/app/src/main/AndroidManifest.xml"
 DEBUG = "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard/WriterDebugApi.kt"
 OCRPATHS = "ac_cloud-keyboard/app/src/main/res/xml/ocr_paths.xml"
 FLEETCFG = "fleet-private-data/fleet-config.json"
-TEXTTOOLS = "ab_cloud-libs-shared/libs/text-tools/src/main/java/com/diegonmarcos/superapp/texttools/TextTools.kt"
+TEXTTOOLS = "ab_cloud-libs-shared/libs/text-tools/src/commonMain/kotlin/com/diegonmarcos/superapp/texttools/TextTools.kt"
 RETIRED = "ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json"
 SOURCES = [SURFACE, PREFS, CONFIG, NAV, MANIFEST, DEBUG, OCRPATHS, FLEETCFG, TEXTTOOLS, RETIRED]
 

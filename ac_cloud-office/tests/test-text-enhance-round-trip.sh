@@ -159,7 +159,7 @@ echo "== T5: every ITextTools symbol the Java calls exists in the Kotlin it call
 TT_DIR="$REPO/$(jq -r '.build.modules."text-tools".dir' "$BJ" | sed 's|^\.\./||')"
 [ -d "$TT_DIR" ] || die "the text-tools module is not at $TT_DIR — build.modules.\"text-tools\".dir is stale"
 CLIENT="$TT_DIR/src/main/java/com/diegonmarcos/superapp/texttools/TextToolsClient.kt"
-TOOLS="$TT_DIR/src/main/java/com/diegonmarcos/superapp/texttools/TextTools.kt"
+TOOLS="$TT_DIR/src/commonMain/kotlin/com/diegonmarcos/superapp/texttools/TextTools.kt"
 for f in "$CLIENT" "$TOOLS"; do [ -f "$f" ] || die "$f missing — cannot verify the binder API"; done
 
 # enhanceWith's arity is what the Java passes, counted in the Kotlin declaration.
