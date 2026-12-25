@@ -101,6 +101,9 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
 
+    // #2294 the screen (AppRoot) lives in src/commonMain: the APK and the generated web host compile the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     buildTypes {
         release {
             minifyEnabled false
@@ -117,6 +120,8 @@ dependencies {
     // #743 fleet mesh membership: core defines + requests CONSTELLATION_DATA and
     // carries libs:devtools (fleet provider, MESH_MEMBER receiver and query).
     implementation project(':libs:core')
+    // #2294 the platform seams AppRoot receives
+    implementation project(':libs:platform')
     // 2026-10-15 owner decision: all apps must be Compose. The screen is a Compose host under
     // the fleet's CloudKitTheme, shared BY REFERENCE like the modules above.
     implementation project(':libs:ui-kit')

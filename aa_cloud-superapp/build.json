@@ -3679,6 +3679,13 @@
                 "target": "extapp:cloud-terminal-nix"
               },
               {
+                "_doc": "#2275 Cloud Terminal Termux beside Terminal (Nix), so its web build has a tile.",
+                "id": "ai-termux",
+                "label": "Termux",
+                "icon": "ic_tile_cloud_termux",
+                "target": "extapp:cloud-terminal-termux"
+              },
+              {
                 "_doc": "Group divider (declared separator tile, drawn as a bare '|'): the AGI row reads SI AI | Code Tools | MyTerm. Terminal | Search KG Store (#1902: Search and KG Store moved here from Services; ui.services_order names the tail).",
                 "id": "agi-sep-3",
                 "label": "|",
@@ -3877,6 +3884,31 @@
                 "label": "Cloud - Obsv",
                 "icon": "ic_p_c3_health",
                 "target": "extapp:cloud-c3#page:ops/alerts"
+              },
+              {
+                "_doc": "#2275 rule between the Cloud C3 deep links and the C3 family's own apps.",
+                "id": "setup-c3-sep-apps",
+                "label": "|",
+                "separator": true
+              },
+              {
+                "_doc": "#2275 the C3 apps that had no Cloud > Apps tile, so their web build had nothing to badge. Each icon is the app's own launcher glyph (<app>/build.json::launcher_icon.tile). The Store keeps filing them under Setup Device (its store_apps claim them first). Cloud C3 Webserver stays untiled: it is a cloud-c3 sub-app (#687).",
+                "id": "setup-c3-app-morpheus",
+                "label": "Morpheus",
+                "icon": "ic_tile_c3_morpheus",
+                "target": "extapp:c3-morpheus"
+              },
+              {
+                "id": "setup-c3-app-watchtower",
+                "label": "Watchtower",
+                "icon": "ic_tile_c3_watchtower",
+                "target": "extapp:c3-watchtower"
+              },
+              {
+                "id": "setup-c3-app-watchdog",
+                "label": "Watchdog",
+                "icon": "ic_tile_c3_watchdog",
+                "target": "extapp:c3-watchdog"
               }
             ]
           },

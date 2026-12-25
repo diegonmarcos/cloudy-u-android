@@ -8,6 +8,10 @@
     "UI_SECTIONS_B64": {"from": "build_json", "path": "ui.sections", "encode": "json_b64"},
     "UI_BOTTOM_NAV": {"from": "build_json", "path": "ui.bottom_nav", "encode": "csv"},
     "UI_DEFAULT_SECTION": {"from": "build_json", "path": "ui.default_section", "encode": "string", "default_path": "ui.bottom_nav.0"},
-    "FLEET_CONFIGS_B64": {"from": "fleet_configs"}
+    "FLEET_CONFIGS_B64": {"from": "fleet_configs"},
+    "ANALYTICS_JSON_B64": {"from": "build_json", "path": "analytics", "encode": "json_b64"},
+    "DAGU_URL": {"from": "build_json", "path": "surfaces.dagu_url", "encode": "string"},
+    "PACA_URL": {"from": "build_json", "path": "surfaces.paca_url", "encode": "string"},
+    "SUPERAPP_PACKAGE": {"from": "build_json", "path": "surfaces.superapp_package", "encode": "string"}
   }
 }

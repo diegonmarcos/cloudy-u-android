@@ -59,12 +59,12 @@
    "counts": {
     "agents": 0,
     "skills": 1,
-    "rules": 67,
-    "hooks": 14,
+    "rules": 76,
+    "hooks": 15,
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-24T09:31:12+00:00"
+   "last_deploy": "2026-12-25T06:51:55Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-24T09:31:12+00:00"
+   "last_deploy": "2026-12-25T06:51:55Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-24T09:31:12+00:00"
+   "last_deploy": "2026-12-25T06:51:55Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-24T09:31:12+00:00"
+   "last_deploy": "2026-12-25T06:51:55Z"
   },
   {
    "name": "ponytail",
@@ -124,7 +124,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/ponytail",
-   "last_deploy": "2026-11-25T19:19:34+00:00"
+   "last_deploy": "2026-11-25T19:19:34Z"
   },
   {
    "name": "skill-claude-api-plugin",
@@ -139,7 +139,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/skill-claude-api-plugin",
-   "last_deploy": "2026-11-25T19:19:34+00:00"
+   "last_deploy": "2026-11-25T19:19:34Z"
   }
  ],
  "archived": [
@@ -197,7 +197,7 @@
    "blocks_or_posts": "blocks pattern-based process kills and searches, which match the shell itself",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -225,7 +225,7 @@
    "blocks_or_posts": "blocks glob deletes under /tmp and /dev/shm",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -253,7 +253,7 @@
    "blocks_or_posts": "blocks local Gradle runs (CI only)",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -281,7 +281,7 @@
    "blocks_or_posts": "blocks pushes of any ref other than main",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -309,7 +309,7 @@
    "blocks_or_posts": "blocks branch creation; detached worktrees stay allowed",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -337,7 +337,7 @@
    "blocks_or_posts": "blocks sweeping stages and commits",
    "header": "Blocks staging by sweep (#2303): git add -A / --all / . and git commit -a / -am pick up other agents' files.\nWords are read shell-aware: quoted text (commit messages, echo) and heredoc bodies are not commands; the\nargument of `sh -c` / `bash -c` / `flock -c` (and a heredoc fed to a shell) is.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -365,7 +365,7 @@
    "blocks_or_posts": "blocks commits that carry a plaintext secret pattern or a gitleaks finding",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -393,7 +393,7 @@
    "blocks_or_posts": "blocks a commit or push that would wipe a repository",
    "header": "Blocks `git commit` / `git push` that would wipe a repo (empty or no-checkout index): a commit that drops >30% of the\nparent's tracked files or leaves <10% of them. Net file count, so moves/renames pass. Parents under 10 files are ignored.\nOverride: put [mass-delete-ok] in the commit message.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -421,7 +421,7 @@
    "blocks_or_posts": "blocks deleting or blanking a ticket JSON, unevidenced ticket states and TaskCreate/TaskUpdate",
    "header": "PreToolUse guard (#1585). Blocks (exit 2):\n - Write/Edit/MultiEdit that would empty or corrupt a ticket JSON (tasks/<session>/<id>.json): empty, invalid JSON, or missing id/subject/status\n - Bash that deletes, truncates or moves-away a ticket JSON (rm, unlink, shred, truncate, git rm, find -delete, `> f`, cp /dev/null f)\n - #2311 ticket states: Write/Edit that newly claims (status or subject prefix) BUILT without metadata.evidence commit + run_id, ON DEVICE without\n   installed_version, ACCEPTED without screenshot + design_ref + checked_items, or brings back the retired SHIPPED\n - TaskCreate/TaskUpdate (they truncate the session store and delete tickets; tickets are files in cloud-me-pvt-tasks)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -449,7 +449,41 @@
    "blocks_or_posts": "blocks commands that print environment values of a container or process",
    "header": "PreToolUse (Bash and the fleet MCP router): refuse commands that print environment VALUES of a container or process into the\ntranscript. Names are fine: `... | cut -d= -f1`. The command is parsed like a shell would (quotes, pipes, substitutions) and\nfollowed through sudo, ssh, sh -c, docker exec and friends, so a string that merely mentions `docker inspect` is not blocked.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "agent-tracker",
+   "kind": "hook",
+   "profile": "shared",
+   "name": "agent-tracker",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/agent-tracker.sh",
+   "plugin": "c3-infra",
+   "description": "Publishes every session and subagent to Stores > Agents",
+   "category": "tracker",
+   "events": [
+    "SessionStart",
+    "Stop",
+    "UserPromptSubmit",
+    "SubagentStart",
+    "SubagentStop",
+    "SessionEnd",
+    "PostToolUse"
+   ],
+   "matcher": "",
+   "timeout": 5,
+   "script": "agent-tracker.sh",
+   "wired_in": [
+    "plugin",
+    "mirrors"
+   ],
+   "blocks_or_posts": "posts ids, event, tool name, repo and host; never blocks",
+   "header": "#2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).\nFull design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.\n  agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,\n                                                       SubagentStart, SubagentStop, PostToolUse\n  agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended\nPRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host and times leave the machine. Never a prompt, tool input or output, file\ncontent, environment value or token.\nNEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.\nActivity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post\n(mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -477,7 +511,7 @@
    "blocks_or_posts": "blocks destructive docker, imperative package installs and secret writes; warns on imperative commands",
    "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -505,7 +539,7 @@
    "blocks_or_posts": "injects context",
    "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -532,7 +566,7 @@
    "blocks_or_posts": "injects context",
    "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -559,7 +593,7 @@
    "blocks_or_posts": "injects context",
    "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -586,7 +620,7 @@
    "blocks_or_posts": "injects context",
    "header": "============================================================================\nhook-engine.sh — data-driven Claude Code hook engine\n\nONE engine, ONE source of truth (hooks-rules.json beside this script).\nDispatched by mode (arg $1); settings.json wires each event to a mode:\n  inject <SessionStart|UserPromptSubmit|PreToolUse>  — context injection\n  guard                                              — PreToolUse:Bash allow/deny/warn\n  nudge                                              — PostToolUse soft graph nudge\n\nResolution: files are found beside the *invoked* path (this script's own\ndir), NOT via readlink — Claude Code copies the whole plugin dir into its\ncache on marketplace install, so $HERE co-locates hooks-rules.json and\nhooks-fragments/ regardless of whether we're running from the nix-store\nsource or the installed plugin cache.\n\nFail policy (deliberate, per mode):\n  guard  → FAIL-CLOSED: unreadable/invalid registry ⇒ DENY (never silent-allow).\n  inject → fail-open: emit a minimal static reminder.\n  nudge  → fail-open: exit 0.\n\nSource: ~/cloud-shared-store/git/cloud-infra-desktop/ba_flakes_desktop/src/modules/dotfiles/claude/cloud-marketplace/cloud-principles-ai-plugin/scripts/\nDeployed via: home.file \".claude/cloud-marketplace\" + `claude plugin marketplace add`\n  (see common.nix claudeMarketplace activation) — installed copy runs from\n  ~/.claude/plugins/cache/cloud-marketplace/cloud-principles-ai-plugin/<version>/scripts/\n============================================================================",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -598,26 +632,21 @@
    "name": "ai-usage-post",
    "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/hooks/ai-usage-post.sh",
    "plugin": "c3-infra",
-   "description": "AI usage posts and the session heartbeat behind Stores > Agents",
+   "description": "AI usage posts, and the authenticated post leg the agent tracker uses",
    "category": "usage",
    "events": [
-    "SessionStart",
-    "Stop",
-    "UserPromptSubmit",
-    "SessionEnd",
     "StopFailure"
    ],
    "matcher": "rate_limit",
    "timeout": 5,
    "script": "ai-usage-post.sh",
    "wired_in": [
-    "plugin",
     "mirrors"
    ],
-   "blocks_or_posts": "posts usage and the session heartbeat; never blocks",
-   "header": "Posts Claude Code usage to c3-infra-api (POST /ai/usage/claude) for the Cloud SuperApp AI card (#1151).\nONE script, two carriers (the SoT is this file):\n  * statusLine path (laptop / Termux): statusline-command.sh calls\n      ai-usage-post.sh statusline <5h_used_pct> <5h_resets_at> <7d_used_pct> <7d_resets_at> [session_id]\n    because only the statusLine JSON carries rate_limits (hook inputs do not). Installed to ~/.claude by the my-ai\n    statusline-assets engine as claude-ai-usage-post.sh.\n  * hook path (cloud sessions, which run no statusLine): wired in settings.project.json on StopFailure, no arguments,\n    hook JSON on stdin. The only usage fact a hook carries is error=rate_limit, posted as {\"rate_limited\":true}.\n  * session heartbeat (#2219, Stores > Agents): the same no-argument hook on SessionStart, UserPromptSubmit and Stop posts\n    session_id, agent=claude, repo (git remote name, else project dir basename) and observed_at (last activity);\n    SessionEnd adds \"ended\":true. Not throttled: each post belongs to one session, and an ended one must not be dropped.\n  * tokens path (#1543, laptop / Termux): `ai-usage-post.sh tokens` ships the `daily` rows (UTC day x model: input,\n    output, cache_write, cache_read, cost) of the `my-ai usage --daemon` snapshot ($XDG_RUNTIME_DIR/my-ai-usage.json,\n    or AI_USAGE_SNAPSHOT) to POST /ai/usage/claude/tokens, for the SuperIntel Cost Daily/Monthly tables. Needs jq;\n    throttled to AI_USAGE_TOKENS_INTERVAL seconds (default 600). The API merges hosts and keeps the per-field max.\nNever blocks and never fails the caller: the network part is detached, bounded by curl --max-time, always exit 0.\nUsage posts are throttled to one per AI_USAGE_MIN_INTERVAL seconds (default 60) per mode, across all sessions of the host.\nAuth: mesh leg first (the mesh is trusted, no credential); public leg with a scoped bearer from C3_AI_USAGE_TOKEN\n(or the file C3_AI_USAGE_TOKEN_FILE, or minted from the AUTHELIA_* client credentials the cloud environment injects).\nThe credential travels on curl's stdin config, never in argv, and is never printed.\nEnv: C3_AI_USAGE_MESH_URL (default https://cloudy-c3-api.mesh.diegonmarcos.com, then the old c3-infra-api host), C3_AI_USAGE_URL (public, default\n     https://c3-pvt.diegonmarcos.com/cloudy-c3-api, then /c3-infra-api), AI_USAGE_SYNC=1 (foreground, for tests), AI_USAGE_STATE (state dir).",
+   "blocks_or_posts": "posts usage; never blocks",
+   "header": "Posts Claude Code usage to c3-infra-api (POST /ai/usage/claude) for the Cloud SuperApp AI card (#1151).\nONE script, two carriers (the SoT is this file):\n  * statusLine path (laptop / Termux): statusline-command.sh calls\n      ai-usage-post.sh statusline <5h_used_pct> <5h_resets_at> <7d_used_pct> <7d_resets_at> [session_id]\n    because only the statusLine JSON carries rate_limits (hook inputs do not). Installed to ~/.claude by the my-ai\n    statusline-assets engine as claude-ai-usage-post.sh.\n  * hook path (cloud sessions, which run no statusLine): wired in settings.project.json on StopFailure, no arguments,\n    hook JSON on stdin. The only usage fact a hook carries is error=rate_limit, posted as {\"rate_limited\":true}.\n  * agent tracker (#2219, #2330, Stores > Agents): moved to agent-tracker.sh (rules/agent-tracker.md). Session events that still reach this script (a session\n    wired before #2330) are handed to it; `ai-usage-post.sh post` is its transport (the ready JSON body on stdin, this script's auth legs, no throttle).\n  * tokens path (#1543, laptop / Termux): `ai-usage-post.sh tokens` ships the `daily` rows (UTC day x model: input,\n    output, cache_write, cache_read, cost) of the `my-ai usage --daemon` snapshot ($XDG_RUNTIME_DIR/my-ai-usage.json,\n    or AI_USAGE_SNAPSHOT) to POST /ai/usage/claude/tokens, for the SuperIntel Cost Daily/Monthly tables. Needs jq;\n    throttled to AI_USAGE_TOKENS_INTERVAL seconds (default 600). The API merges hosts and keeps the per-field max.\nNever blocks and never fails the caller: the network part is detached, bounded by curl --max-time, always exit 0.\nUsage posts are throttled to one per AI_USAGE_MIN_INTERVAL seconds (default 60) per mode, across all sessions of the host.\nAuth: mesh leg first (the mesh is trusted, no credential); public leg with a scoped bearer from C3_AI_USAGE_TOKEN\n(or the file C3_AI_USAGE_TOKEN_FILE, or minted from the AUTHELIA_* client credentials the cloud environment injects).\nThe credential travels on curl's stdin config, never in argv, and is never printed.\nEnv: C3_AI_USAGE_MESH_URL (default https://cloudy-c3-api.mesh.diegonmarcos.com, then the old c3-infra-api host), C3_AI_USAGE_URL (public, default\n     https://c3-pvt.diegonmarcos.com/cloudy-c3-api, then /c3-infra-api), AI_USAGE_SYNC=1 (foreground, for tests), AI_USAGE_STATE (state dir).",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -647,7 +676,7 @@
    "blocks_or_posts": "starts the usage beacon; never blocks",
    "header": "Usage beacon (#1451): keeps ONE idle Claude Code CLI alive in tmux so the Cloud SuperApp Notify > AI usage page has a\nfresh weekly sample even where nobody runs an interactive session (cloud containers, servers).\n  ai-usage-beacon.sh start      idempotent: start the tmux CLI + the 5 min tick loop (detached), return at once\n  ai-usage-beacon.sh hook       SessionStart entry: like start, but only in cloud sessions (CLAUDE_CODE_REMOTE=true)\n                                or when C3_USAGE_BEACON=1; C3_USAGE_BEACON=0 disables it; never blocks, always exit 0\n  ai-usage-beacon.sh ensure     self-heal for frequent hooks (UserPromptSubmit/Stop/PostToolUse/SessionStart): throttled to once\n                                per 60 s, starts whatever is dead (loop and/or CLI), < 50 ms when alive, always exit 0\n  ai-usage-beacon.sh stop       stop the loop (by pidfile) and the tmux server (by its own socket)\n  ai-usage-beacon.sh status     print state, last prompt age, last rate_limits render\n  ai-usage-beacon.sh tick       one tick (the loop calls this): prompt only if the data is older than 5 min\n  ai-usage-beacon.sh statusline the statusLine command of the beacon CLI (reads the JSON on stdin, posts via ai-usage-post.sh)\nHow the data flows: Claude Code passes rate_limits.seven_day.{used_percentage,resets_at} on the statusLine stdin; the\nbeacon's statusLine (refreshInterval 300) forwards them, with a timestamp, to ai-usage-post.sh -> c3-infra-api\nPOST /ai/usage/claude.\nTOKEN COST (minimal on purpose): rate_limits only changes after a model response, and no prompt-free read exists\n(checked: `claude -p /usage` prints cost only; there is no CLI subcommand for the plan limits). So each tick, ONLY if the\nlast prompt is >= 300 s old, the beacon sends `/clear` (local, free: keeps the context constant) and then one prompt asking\nfor a single word, on haiku (cheapest model), thinking off, no tools, empty cwd (no CLAUDE.md): the bare system prompt in\nand 1-2 tokens out, 12 prompts per hour at most. Nothing is sent while the data is fresh.\nEnv: C3_BEACON_DIR (state), C3_BEACON_INTERVAL (s, default 300), C3_BEACON_MODEL (default haiku), C3_BEACON_CLAUDE (binary).",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -675,7 +704,7 @@
    "blocks_or_posts": "injects context",
    "header": "SessionStart: inject the OPEN-ticket index (id, status, subject) of the Product Backlog (cloud-me-pvt-tasks) into the\nsession context so no session misses the backlog (#1585). Best-effort fast-forward pull first. Never blocks (always exit 0).",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -702,7 +731,7 @@
    "blocks_or_posts": "injects context",
    "header": "SessionStart (#2098 P3/P8): the Agents Memory read path. Never blocks, always exit 0, always says what it did.\n 1. A local checkout of cloud-me-pvt-my-ai: fast-forward pull (best effort). When Claude Code already auto-loads the\n    index for this project (~/.claude/projects/<slug>/memory/MEMORY.md exists), inject only a short status line (the\n    index is not paid for twice); otherwise inject the generated index itself.\n 2. No checkout (cloud sessions): read the index from am-api, mesh first, then the public c3-pvt route with the fleet\n    bearer (FLEET_BEARER / AUTHELIA_BEARER_TOKEN, else minted from the AUTHELIA_* client credentials). The bearer\n    travels as curl config on stdin, never in argv, never printed.\n 3. Neither: say loudly that this session runs WITHOUT memory.\nEnv: AM_API_URL (mesh), AM_API_PUBLIC_URL (public), AM_PROFILE (index profile, default interactive), C3_MEMORY_HOOK=0 off.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -729,7 +758,7 @@
    "blocks_or_posts": "commits and pushes the backlog; refuses a deleted or blanked ticket",
    "header": "Stop: auto-commit and push the Product Backlog repo (cloud-me-pvt-tasks) so ticket edits are never left uncommitted/lost (#1585).\nOnly touches 1___BACKLOG___/. Refuses to commit when a ticket JSON was deleted or blanked (prints a warning instead).\nNever blocks the session (always exit 0). Pushes main only. Lock, merge and conflict handling: _git-sync.sh.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -756,7 +785,7 @@
    "blocks_or_posts": "commits and pushes memory; refuses deletions and lint errors",
    "header": "Stop (#2098 P9): commit and push the memory repo (cloud-me-pvt-my-ai) so no memory write is left local. Mirrors\nbacklog-stop-push.sh: only 4___ASSETS___/4.3.Memory/ and the layout declaration are staged; it refuses to commit when an\nentry file was deleted or blanked (nothing in memory is ever deleted), when the generated index is out of sync\n(am index --check) or when am lint finds an error; it never force-pushes and pushes main only. Always exit 0.\nLock, merge and conflict handling: _git-sync.sh.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -783,7 +812,7 @@
    "blocks_or_posts": "injects the owner's routed messages",
    "header": "SessionStart (#1795, #2065): the c3-bot Telegram relay inbox for every Claude session, local and cloud.\n  relay-inbox.sh            SessionStart entry (reads the hook JSON on stdin), prints additionalContext or nothing\n  relay-inbox.sh check      same, run by hand later in the session (no stdin needed)\n  relay-inbox.sh watch      the ONE long-running watcher a Claude Code Monitor runs (#2065): long-polls the relay (mesh\n                            first, else the public c3-pvt route with the read token) and prints one line per new owner\n                            message routed to this session; a per-session lock refuses a second loop\n  relay-inbox.sh route      print the route the watcher would use: mesh | public | mcp | none (diagnostic)\n  relay-inbox.sh sent <id>  log a Telegram message_id this session sent (reply routing, rules/relay-inbox.md)\n  relay-inbox.sh tag        print this session's short tag, e.g. c3:01NDsN\nSessionStart: mesh host (relay health answers): claim/renew the lease, poll after the cursor, route, inject new owner\nmessages, plus the instruction to arm ONE Monitor running `watch` on the mesh. Cloud container (CLAUDE_CODE_REMOTE=true,\nmesh not reachable): with C3BOT_RELAY_READ_TOKEN and a fleet bearer in the env and the public route answering, the\ninstruction to arm ONE Monitor running `watch` on the public route; otherwise NO loop at all (#2100: a send_later\nrelay check posted a chat turn every 10 minutes; banned). Anything else (off-mesh laptop, relay down, no token): silent.\nContract: SessionStart/check/route always exit 0 and finish in under 5 s (hard deadline below); tokens are never printed\nand never on a command line or in a URL (curl reads its headers on stdin via -K -; node reads env).\nEnv: C3BOT_RELAY_TOKEN (full relay bearer, mesh hosts), C3BOT_RELAY_READ_TOKEN (read-and-claim-only relay bearer, #2065),\n     FLEET_BEARER or AUTHELIA_BEARER_TOKEN (the edge gate bearer for the public route),\n     C3BOT_RELAY_URL (default http://10.0.0.6:3119), C3BOT_RELAY_PUBLIC_URL (default https://c3-pvt.diegonmarcos.com/c3bot-relay),\n     C3BOT_RELAY_DIR (default ~/.claude), C3BOT_SESSION_TAG (override the tag), C3BOT_LEASE_TTL (s, default 900),\n     C3BOT_WATCH_WAIT (long-poll seconds, default 50 mesh / 25 public), C3BOT_WATCH_DOWN_S (s down before the watcher\n     exits with FALLBACK, default 600), C3BOT_WATCH_MAX_S (s of life before a clean RENEW exit, default 1740; 0 = none), C3BOT_RELAY_WATCH=0 (no Monitor instruction),\n     C3BOT_RELAY=0 disables the hook.",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -810,7 +839,7 @@
    "blocks_or_posts": "denies AskUserQuestion with the standing answer",
    "header": "Owner order 2026-11-25: questions to the owner are answered automatically.\nPreToolUse on AskUserQuestion: deny the question and hand back the owner's\nstanding answer as the reason, so the agent decides and proceeds.\nIt answers QUESTIONS only; it grants no permission (the permission system\nstill decides on destructive actions, and those still need an explicit yes).",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -837,7 +866,7 @@
    "blocks_or_posts": "auto-allows safe permission requests and adds looked-up context; never denies",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -855,7 +884,7 @@
    "guard": "hook no-secrets-commit (commits), gitleaks in CI",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -873,7 +902,7 @@
    "guard": "gitleaks, hook no-secrets-commit",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -891,7 +920,7 @@
    "guard": "edge config tests",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -909,7 +938,7 @@
    "guard": ".claude/mcp-connect.mjs",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -927,7 +956,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -945,7 +974,7 @@
    "guard": "none",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -963,7 +992,7 @@
    "guard": "test-mcp-catalogue.mjs (gcp.* is not in a read-only group)",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -981,7 +1010,7 @@
    "guard": "none",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -999,7 +1028,7 @@
    "guard": "none",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1017,7 +1046,7 @@
    "guard": "anonymous-pull CI guard (cloudy-u-containers / cloudy-t-infra)",
    "description": "Security",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1035,7 +1064,7 @@
    "guard": "hook no-local-gradle",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1053,7 +1082,7 @@
    "guard": "none",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1071,7 +1100,7 @@
    "guard": "none",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1089,7 +1118,7 @@
    "guard": "CI jobs",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1107,7 +1136,7 @@
    "guard": "none",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1125,7 +1154,7 @@
    "guard": "none",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1143,7 +1172,7 @@
    "guard": "agent briefs",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1161,7 +1190,7 @@
    "guard": "hooks no-branch-create, no-git-add-all",
    "description": "CI and builds",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1179,7 +1208,7 @@
    "guard": "fleet-addressing guard in CI",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1197,7 +1226,7 @@
    "guard": ".claude/mcp-connect.mjs does mesh then public",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1215,7 +1244,7 @@
    "guard": "fleet-addressing guard rejects wildcard public routes",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1233,7 +1262,7 @@
    "guard": "fleet-addressing guard",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1251,7 +1280,7 @@
    "guard": "guard rejecting public-TLD mesh names (ticket #1123)",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1269,7 +1298,7 @@
    "guard": "none",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1287,7 +1316,7 @@
    "guard": "sec_scan, obs_debug_test routes",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1305,7 +1334,7 @@
    "guard": "none",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1323,7 +1352,7 @@
    "guard": "test-vault-offline-unlock.sh, emulator job",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1341,7 +1370,7 @@
    "guard": "per-repo drift guards (obs_health_drift)",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1359,7 +1388,7 @@
    "guard": "byte-equal tests such as 9_others/test/repos-sot.test.sh",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1377,7 +1406,7 @@
    "guard": "none",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1395,7 +1424,7 @@
    "guard": "0_registry/repos-sot.js",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1413,7 +1442,7 @@
    "guard": "compose `restart: \"no\"` checks",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1431,7 +1460,7 @@
    "guard": "none",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1449,7 +1478,7 @@
    "guard": "mail health checks",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1467,7 +1496,7 @@
    "guard": "fleet-addressing guard",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1485,7 +1514,7 @@
    "guard": "deploy.sh --check, dotfiles-fleet test",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1503,7 +1532,7 @@
    "guard": "`0_claude-sot/deploy-all.sh --check`, `0_claude-sot/test-claude-sot.sh`",
    "description": "Declarative design",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1521,7 +1550,7 @@
    "guard": "none",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1539,7 +1568,7 @@
    "guard": "hook no-pkill-pgrep-f",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1557,7 +1586,7 @@
    "guard": "none",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1575,7 +1604,7 @@
    "guard": "hook no-glob-rm-tmp",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1593,7 +1622,7 @@
    "guard": "none",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1611,7 +1640,7 @@
    "guard": "hooks no-branch-create, no-git-add-all",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1629,7 +1658,7 @@
    "guard": "none",
    "description": "Session survival",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1647,7 +1676,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1665,7 +1694,7 @@
    "guard": "tests/profiles.py, check-mirrors.sh",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1683,7 +1712,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1701,7 +1730,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1719,7 +1748,7 @@
    "guard": "tests/profiles.py (mutants)",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1737,7 +1766,169 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-1",
+   "name": "Events and rows",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-2",
+   "name": "Payload (schema 2)",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-3",
+   "name": "Privacy",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-4",
+   "name": "Never blocks, never fails",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-5",
+   "name": "Auth",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-6",
+   "name": "API contract",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-7",
+   "name": "States and retention",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-8",
+   "name": "UI contract",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/shared/rules/agent-tracker.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agent-tracker-9",
+   "name": "Distribution",
+   "why": "",
+   "guard": "",
+   "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1755,7 +1946,7 @@
    "guard": "hooks no-branch-create and main-only-push",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1772,7 +1963,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1789,7 +1980,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1806,7 +1997,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1823,7 +2014,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1840,7 +2031,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1857,7 +2048,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1874,7 +2065,7 @@
    "guard": "CI test suites",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1891,7 +2082,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1908,7 +2099,7 @@
    "guard": "backlog phone-check line (rules/backlog.md)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1925,7 +2116,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1942,7 +2133,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1959,7 +2150,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1976,7 +2167,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1993,7 +2184,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2010,7 +2201,7 @@
    "guard": "test-claude-sot.sh tier checks",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2027,7 +2218,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2044,7 +2235,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2061,7 +2252,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2078,7 +2269,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2095,7 +2286,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2112,7 +2303,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2129,7 +2320,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2146,7 +2337,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2163,7 +2354,7 @@
    "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2180,7 +2371,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2197,7 +2388,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2214,7 +2405,7 @@
    "guard": "scripts/guard.sh checks the agent frontmatter",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2231,7 +2422,7 @@
    "guard": "hook no-git-add-all",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2248,7 +2439,7 @@
    "guard": "hooks apply to agents too",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2265,7 +2456,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2282,7 +2473,7 @@
    "guard": "guard.sh fails on any other mcp__ tool in an agent definition",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2299,7 +2490,7 @@
    "guard": "guard.sh, test-claude-sot.sh (router-only .mcp.json, deny list)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2316,7 +2507,7 @@
    "guard": "cloudy-u-containers test-mcp-catalogue.mjs (both example searches must top-rank), facade.test.ts",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2333,7 +2524,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2350,7 +2541,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2367,7 +2558,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2384,7 +2575,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2401,7 +2592,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2418,7 +2609,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2435,7 +2626,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2452,7 +2643,7 @@
    "guard": "hook no-git-add-all (explicit paths)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2469,7 +2660,7 @@
    "guard": "test-backlog-metadata.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2486,7 +2677,7 @@
    "guard": "build.js",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2503,7 +2694,7 @@
    "guard": "test-backlog-metadata.sh (required on every id above #1306)",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2520,7 +2711,7 @@
    "guard": "that test",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2537,7 +2728,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2554,7 +2745,7 @@
    "guard": "hook ticket-guard (Write/Edit), test-backlog-metadata.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2571,7 +2762,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2588,7 +2779,7 @@
    "guard": "hook ticket-guard (blocks TaskCreate/TaskUpdate and any Write/Edit/Bash that deletes or blanks a ticket JSON; settings deny list too)",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2605,7 +2796,7 @@
    "guard": "hooks/tests/run.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2622,7 +2813,7 @@
    "guard": "CI build",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2639,7 +2830,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2656,7 +2847,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2673,7 +2864,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2690,7 +2881,7 @@
    "guard": "none",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2707,7 +2898,7 @@
    "guard": "none",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2724,7 +2915,7 @@
    "guard": "hooks/tests/relay-inbox.sh (poll cases), cloudy-u-containers test-telegram-poll.mts, relay polls tests and parity",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2741,7 +2932,7 @@
    "guard": "test-claude-sot.sh, hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2758,7 +2949,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2775,7 +2966,7 @@
    "guard": "hooks/tests/relay-inbox.sh (watch cases), relay readscope.test.js (long-poll wakes in under 2 s)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2792,7 +2983,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2809,7 +3000,7 @@
    "guard": "cloudy-u-containers infra-ops_c3bot-relay test/readscope.test.js",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2826,7 +3017,7 @@
    "guard": "hook no-secrets-commit",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2843,7 +3034,7 @@
    "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2860,7 +3051,7 @@
    "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop text)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2877,7 +3068,7 @@
    "guard": "hooks/tests/relay-inbox.sh (RENEW cases)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2894,7 +3085,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2911,7 +3102,7 @@
    "guard": "hooks/tests/relay-inbox.sh checks argv and output",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2928,7 +3119,7 @@
    "guard": "hooks/tests/relay-inbox.sh (one winner, reply routing)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2945,7 +3136,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2962,7 +3153,7 @@
    "guard": "relay test in cloudy-u-containers infra-ops_c3bot-relay",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2979,7 +3170,7 @@
    "guard": "hooks/tests/relay-inbox.sh (shared host case)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2996,7 +3187,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3013,7 +3204,7 @@
    "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
    "description": "Hard rule 1",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3031,7 +3222,7 @@
    "guard": "hook no-secrets-commit",
    "description": "Hard rule 2",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3049,7 +3240,7 @@
    "guard": "none",
    "description": "Hard rule 3",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3067,7 +3258,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Hard rule 4",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3085,7 +3276,7 @@
    "guard": "none",
    "description": "Hard rule 5",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3103,7 +3294,7 @@
    "guard": "none",
    "description": "Hard rule 6",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3121,7 +3312,7 @@
    "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
    "description": "Hard rule 7",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3139,7 +3330,7 @@
    "guard": "hook no-local-gradle",
    "description": "Hard rule 8",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3157,7 +3348,7 @@
    "guard": "hook ticket-guard, test-backlog-metadata.sh",
    "description": "Hard rule 9",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3175,7 +3366,7 @@
    "guard": "none",
    "description": "Hard rule 10",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3193,7 +3384,7 @@
    "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
    "description": "Hard rule 11",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3211,7 +3402,7 @@
    "guard": "per-repo byte-equal guards",
    "description": "Hard rule 12",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3229,7 +3420,7 @@
    "guard": "guard.sh lean-agent check",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3247,7 +3438,7 @@
    "guard": "fleet-addressing guard in cloudy-u-containers CI",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3265,7 +3456,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Hard rule 14",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3283,7 +3474,7 @@
    "guard": "none",
    "description": "Hard rule 15",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3301,7 +3492,7 @@
    "guard": "none",
    "description": "Hard rule 16",
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3322,7 +3513,7 @@
     "Delivery"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-24T09:31:12+00:00",
+   "last_deploy": "2026-12-25T06:51:55Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3343,7 +3534,7 @@
     "Verification checklist (before accepting a report)"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3366,7 +3557,7 @@
     "Report"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "agent"
    ]
@@ -3384,7 +3575,7 @@
     "c3-android"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3402,7 +3593,7 @@
     "c3-fleet"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3420,7 +3611,7 @@
     "c3-containers"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3438,7 +3629,7 @@
     "c3-mail"
    ],
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3463,7 +3654,7 @@
     "Boundaries"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3484,7 +3675,7 @@
     "Boundaries"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3505,7 +3696,7 @@
     "Boundaries"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3525,7 +3716,7 @@
     "Boundaries"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3546,7 +3737,7 @@
     "Boundaries"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3570,7 +3761,7 @@
     "More"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3608,7 +3799,7 @@
     "Common Pitfalls"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3635,7 +3826,7 @@
    "blocks_or_posts": "injects context",
    "header": "ponytail — Claude Code SessionStart activation hook\n\n Runs on every session start:\n   1. Writes flag file at $CLAUDE_CONFIG_DIR/.ponytail-active (defaults to ~/.claude; statusline reads this)\n   2. Emits ponytail ruleset as hidden SessionStart context\n   3. Detects missing statusline config and emits setup nudge",
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3662,7 +3853,7 @@
    "blocks_or_posts": "injects context",
    "header": "ponytail — UserPromptSubmit hook to track which ponytail mode is active\n Inspects user input for /ponytail commands and writes mode to flag file",
    "version": "2.0.0",
-   "last_deploy": "2026-11-25T19:19:34+00:00",
+   "last_deploy": "2026-11-25T19:19:34Z",
    "loaded_by": [
     "on demand"
    ]
@@ -3688,7 +3879,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3712,7 +3903,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3740,7 +3931,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3766,7 +3957,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3790,7 +3981,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3814,7 +4005,7 @@
    ],
    "start_tokens": 20000,
    "version": "2.0.0",
-   "last_deploy": null,
+   "last_deploy": "2026-12-25T06:42:30Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3828,7 +4019,7 @@
    "plugin": "c3-infra",
    "description": "Fleet MCP router: the one server every agent loads (search_tools, describe_tool, call_tool)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-23T07:46:58+00:00",
+   "last_deploy": "2026-12-23T07:46:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4137,7 +4328,7 @@
    "agent_key": "claude",
    "tracker": {
     "covered": true,
-    "evidence": "ai-usage-post.sh wired in settings.project.json"
+    "evidence": "agent-tracker.sh wired in settings.project.json"
    }
   },
   {
@@ -4153,7 +4344,7 @@
    "agent_key": "claude",
    "tracker": {
     "covered": true,
-    "evidence": "ai-usage-post.sh wired in hooks.json"
+    "evidence": "agent-tracker.sh wired in hooks.json"
    }
   },
   {
@@ -4203,8 +4394,8 @@
    "agent_key": "claude",
    "description": "Claude superset API on oci-apps — one polyglot container: OpenAI /v1 + Ollama /api + Anthropic /v1/messages mimic backed by the subscription `claude` CLI (no metered key), with a vendored Headroom (Apache-2.0) compression hop and a savings dashboard. Successor to kg-bridge; usable as a local/remote fallback. Internal WG-only sidecar, never public.",
    "tracker": {
-    "covered": false,
-    "evidence": "no agent-tracker in its sources"
+    "covered": true,
+    "evidence": "src/build.json"
    }
   },
   {
@@ -4258,5 +4449,12 @@
     "evidence": "no agent-tracker in its sources"
    }
   }
- ]
+ ],
+ "mirror_sync": {
+  "checked": 49,
+  "in_sync": 49,
+  "total": 63,
+  "drifted": [],
+  "checked_at": "2026-12-25T07:48:58Z"
+ }
 }
