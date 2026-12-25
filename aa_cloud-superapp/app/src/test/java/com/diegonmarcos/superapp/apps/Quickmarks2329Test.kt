@@ -14,8 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.apps.Quickmarks.Installed
@@ -127,19 +125,17 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(tile))
         }.isSuccess
         show(SuitePhoneAppsFragment.newInstance())
-        // #2422 the same wait; a timeout also says what the page held, so a red run names the missing piece
-        runCatching { compose.waitUntil(60_000) { seek() } }.onFailure {
-            fun has(m: androidx.compose.ui.test.SemanticsMatcher) =
-                runCatching { compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(m) }.isSuccess
-            System.err.println("group=$group list-has-strip=${has(hasTestTag(SuitePhoneAppsFragment.strip(group)))} " +
-                "list-has-All-Apps=${has(androidx.compose.ui.test.hasText("All Apps"))} seeded=${PhoneAppsFragment.seeded?.map { it.packageName }}")
-            val again = runCatching { Quickmarks.installed(allApps(ctx, exclude = fleet)) }
-            System.err.println("state=${Quickmarks.load(ctx)} installed-now=${again.map { l -> l.map { it.pkg + " in " + it.folder } }}")
-            has(androidx.compose.ui.test.hasText("All Apps"))
-            System.err.println(compose.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE).lines()
-                .filter { "Tag:" in it || "Text =" in it }.joinToString("\n") { it.trim(' ', '|') })
-            Thread.getAllStackTraces().filterKeys { it.name.startsWith("DefaultDispatcher") || it.name.startsWith("Phone") }
-                .forEach { (th, st) -> System.err.println("${th.name} ${th.state}\n  " + st.take(14).joinToString("\n  ")) }
+        // #2422 the same wait and timeout. The failing runs showed All Apps drawn (the list reads it while it lays out) but no
+        // "Others" group (the page body had not run again), so each look first gives the paused main looper one frame, as a device does.
+        fun frame() = compose.runOnUiThread { org.robolectric.shadows.ShadowLooper.idleMainLooper(16, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        runCatching { compose.waitUntil(60_000) { frame(); seek() } }.onFailure {
+            System.err.println("group=$group seeded=${PhoneAppsFragment.seeded?.map { it.packageName }} state=${Quickmarks.load(ctx)}")
+            compose.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeBy(1_000)
+            System.err.println("after apply notifications + 1 s of frames: ${seek()}")
+            compose.runOnUiThread { Quickmarks.changes.intValue++ }
+            compose.waitForIdle()
+            System.err.println("after a Quickmarks change (the page body runs again): ${seek()}")
         }.getOrThrow()
         val s = compose.onNodeWithTag(star).getUnclippedBoundsInRoot()
         val t = compose.onNodeWithTag(tile).getUnclippedBoundsInRoot()
