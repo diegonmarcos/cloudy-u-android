@@ -259,6 +259,16 @@ pub fn gateway(reg: &Registry, apps: &[App], rest: &str, req: &Req, peer: &Peer,
     }
     // A provider call wakes the app: an app the fleet declares must never be woken is refused here, as the legacy route did.
     if entry.ipc.kind == "provider" && no_wake.iter().any(|p| *p == app.package) {
+        // #2383 its installed version is not the app's to tell: the gateway's own store mirror reads it from PackageManager, waking nothing.
+        if entry.route == "logs" && req.q("method") == Some("meta") {
+            if let Some(m) = reg.entries.iter().find(|e| e.route == "store/state") {
+                let own = m.app_class.strip_prefix("package:").unwrap_or(&app.package);
+                return match src(&m.ipc.authority.replace("{package}", own), "meta", &app.package) {
+                    Ok((_, payload)) => Resp::bytes(200, "application/json", payload.into_bytes()),
+                    Err(e) => Resp::json(502, format!("{{\"error\":{},\"app\":{}}}", jstr(&e), jstr(&app.id))),
+                };
+            }
+        }
         return Resp::json(403, format!("{{\"error\":{},\"app\":{}}}", jstr("this app is never woken from the mesh; read its log in the app (Settings, Debug API) or from its own screen"), jstr(&app.id)));
     }
     if entry.ipc.post != (req.method == "POST") {
@@ -395,6 +405,14 @@ mod tests {
         let (_, src2) = spy();
         let m = gateway(&reg(), &apps(), "drive/logs", &get("/ipc/drive/logs?method=meta"), &fleet_peer(), &no_wake(), &src2);
         assert_eq!(String::from_utf8_lossy(&m.body), "{\"m\":\"meta\",\"a\":\"\"}");
+    }
+
+    #[test]
+    fn a_no_wake_apps_version_is_read_from_the_store_mirror_and_wakes_nothing() {
+        let (calls, src) = spy();
+        let r = gateway(&reg(), &apps(), "com.diegonmarcos.cloudstore/logs", &get("/ipc/com.diegonmarcos.cloudstore/logs?method=meta"), &fleet_peer(), &no_wake(), &src);
+        assert_eq!(r.status, 200);
+        assert_eq!(*calls.lock().unwrap(), vec![("com.diegonmarcos.cloudwebserver.storemirror".to_string(), "meta".to_string(), "com.diegonmarcos.cloudstore".to_string())]);
     }
 
     #[test]

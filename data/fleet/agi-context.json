@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T07:50:33Z"
+   "last_deploy": "2026-12-25T11:42:31Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T07:50:33Z"
+   "last_deploy": "2026-12-25T11:42:31Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T07:50:33Z"
+   "last_deploy": "2026-12-25T11:42:31Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T07:50:33Z"
+   "last_deploy": "2026-12-25T11:42:31Z"
   },
   {
    "name": "ponytail",
@@ -279,9 +279,9 @@
     "mirrors"
    ],
    "blocks_or_posts": "blocks pushes of any ref other than main",
-   "header": "",
+   "header": "Only main is pushed. Words are read with shell rules (#2386): quotes are not part of a refspec, redirects and\ncommit messages are not commands; the argument of `sh -c` / `bash -c` / `flock -c` and a heredoc fed to a shell are.",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-25T11:15:35Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -465,6 +465,7 @@
    "description": "Publishes every session and subagent to Stores > Agents",
    "category": "tracker",
    "events": [
+    "PreToolUse",
     "SessionStart",
     "Stop",
     "UserPromptSubmit",
@@ -473,17 +474,17 @@
     "SessionEnd",
     "PostToolUse"
    ],
-   "matcher": "",
+   "matcher": "Agent",
    "timeout": 5,
    "script": "agent-tracker.sh",
    "wired_in": [
     "plugin",
     "mirrors"
    ],
-   "blocks_or_posts": "posts ids, event, tool name, repo and host; never blocks",
-   "header": "#2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).\nFull design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.\n  agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,\n                                                       SubagentStart, SubagentStop, PostToolUse\n  agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended\nPRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host and times leave the machine. Never a prompt, tool input or output, file\ncontent, environment value or token.\nNEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.\nActivity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post\n(mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.",
+   "blocks_or_posts": "posts ids, event, tool name, repo, host and the redacted subagent description; never blocks",
+   "header": "#2330 THE agent tracker: publishes every Claude session, every subagent and the fleet's other agents to Cloud C3 Stores > Agents (and AGI > Agents).\nFull design (events, payload, privacy, API, states, UI): skills/c3-infra/rules/agent-tracker.md.\n  agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,\n                                                       SubagentStart, SubagentStop, PostToolUse, PreToolUse(Agent)\n  agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended\nPRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host, times and, of one tool input, the Agent tool's description (redacted, 80\ncharacters, #2388) leave the machine. Never a prompt, any other tool input, a tool output, file content, environment value or token.\nNEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.\nActivity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post\n(mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -866,7 +867,7 @@
    "blocks_or_posts": "auto-allows safe permission requests and adds looked-up context; never denies",
    "header": "",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1784,7 +1785,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1802,7 +1803,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1820,7 +1821,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1838,7 +1839,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1856,7 +1857,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1874,7 +1875,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1892,7 +1893,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1910,7 +1911,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1928,7 +1929,7 @@
    "guard": "",
    "description": "Agent tracker (#2219, #2330): every agent in Cloud C3 Stores > Agents",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-25T11:29:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4452,9 +4453,58 @@
  ],
  "mirror_sync": {
   "checked": 49,
-  "in_sync": 49,
+  "in_sync": 1,
   "total": 63,
-  "drifted": [],
-  "checked_at": "2026-12-25T08:08:09Z"
+  "drifted": [
+   "cloudy-___",
+   "cloudy-u-android",
+   "cloudy_db_assets-cdn",
+   "cloudy_db_infra-ops-obsv_configs-sync",
+   "cloudy-u-containers_cgc",
+   "cloudy-u-desktop",
+   "cloudy-u-linux",
+   "cloudy-u-containers",
+   "cloudy-t-infra",
+   "cloudy-h-webapps-mob",
+   "cloudy-h-webapps-desk",
+   "cloud-me-___",
+   "cloud-me-pub-___",
+   "cloud-me-pub-profiles-___",
+   "cloud-me-pub-profiles-_lnktree",
+   "cloud-me-pub-profiles-leaf.y",
+   "cloud-me-pub-profiles-nexus.z",
+   "cloud-me-pub-profiles-prf-prs",
+   "cloud-me-pub-profiles-stark.x",
+   "cloud-me-pub-shared",
+   "cloud-me-pvt-___",
+   "CG-___",
+   "CG-galaxy",
+   "CG-voxel-rust",
+   "CG-circus",
+   "Capital-___",
+   "Capital-Macro-Central-Bank",
+   "Capital-Micro-Asset-Management",
+   "Capital-Stack-Fin-Terminal",
+   "HardTech-___",
+   "HardTech-DeepXTech",
+   "HardTech-Stack-CAD-Simulators",
+   "lecole-42-___",
+   "lecole-42_back-Algo",
+   "lecole-42_back-Graphic",
+   "lecole-42_back-System",
+   "lecole-42_ops-Mylibs",
+   "lecole-42_ml-Agentic",
+   "lecole-42_ml-DataScience",
+   "lecole-42_ml-MachineLearning",
+   "lecole-42_cyber-Cyberwarfare",
+   "Projects-___",
+   "Projects-endeavours",
+   "DuckPeng-___",
+   "_front-html___",
+   "lib-chronos",
+   "diegonmarcos",
+   "diegonmarcos.github.io"
+  ],
+  "checked_at": "2026-12-25T11:51:21Z"
  }
 }

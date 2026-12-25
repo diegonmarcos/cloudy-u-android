@@ -45,6 +45,8 @@ object StoreDebugApi {
         if (registered) return
         registered = true
         val app = ctx.applicationContext
+        // #2383 the last persisted queue, so the Webserver's mirror is filled from process start, not only from the next change.
+        StoreAuto.load(app)?.let { StoreMirror.publish(app, StoreAuto.json(app).toString()) }
         AppDebugServer.route("store", listOf(
             AppDebugServer.Op("cache", "verify=1 (optional: re-hash every file)",
                 "cached APKs: file, bytes, partial, pkg, versionCode, sha256, shaState"),
