@@ -33,6 +33,7 @@
  },
  "workflows": {
   "cloudy-h-webapps-mob": {
+   "bump-desk.yml": "PIPELINE/Release",
    "bump-pages.yml": "PIPELINE/Release",
    "live-shots.yml": "TESTS/Emulator & walk",
    "meta-lint.yml": "PIPELINE/Lint",
