@@ -2178,7 +2178,7 @@ class CamConfig(private val mActivity: MainActivity) {
             .setMessage(R.string.reverting_to_default_folder)
             .setPositiveButton(R.string.ok, null)
             .setNeutralButton(R.string.more_settings) { _, _ ->
-                mActivity.settingsDialog.show()
+                mActivity.openTool("display")
             }
         val alertDialog = builder.create()
         alertDialog.setCancelable(false)

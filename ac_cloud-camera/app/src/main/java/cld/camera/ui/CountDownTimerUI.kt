@@ -102,7 +102,6 @@ class CountDownTimerUI @JvmOverloads constructor(
 
     private fun beforeTimeStarts() {
 
-        mActivity.settingsIcon.visibility = View.INVISIBLE
         // Already hidden on the idle camera screen, and INVISIBLE here would be a downgrade:
         // it re-reserves the circle's 96dp and pushes the Gallery buttons down for the
         // length of the countdown.
@@ -123,7 +122,6 @@ class CountDownTimerUI @JvmOverloads constructor(
     }
 
     private fun onTimerEnd(isCancelled: Boolean = false) {
-        mActivity.settingsIcon.visibility = View.VISIBLE
         mActivity.flipCameraCircle.visibility = View.VISIBLE
         mActivity.cancelButtonView.visibility = View.VISIBLE
         mActivity.cbCross.visibility = View.INVISIBLE

@@ -773,11 +773,11 @@
 
         </LinearLayout>
 
-        <!-- #868 the mode switcher: the photo flavours as a page strip above libs:bottomnav's island
-             (QR Code | Objects | Camera | Video | VR). It sits at the very bottom, lifted only by the
+        <!-- #868 the mode switcher: libs:bottomnav's island (QR Code | Objects | Camera | Video | VR); #2433 the
+             photo flavours are in the tools strip's Modes tool. It sits at the very bottom, lifted only by the
              navigation-bar inset (MainActivity's insets listener), and main_frame ends at its top edge,
-             so the preview never runs under it. cld.camera.ui.ModeNav drives both; this id is what
-             three_buttons and the preview's reposition math are anchored to. -->
+             so the preview never runs under it. cld.camera.ui.ModeNav drives it; this id is what
+             three_buttons is anchored to. -->
         <LinearLayout
             android:id="@+id/camera_mode_tabs"
             android:layout_alignParentBottom="true"
@@ -786,11 +786,6 @@
             android:orientation="vertical"
             android:layout_marginTop="0dp"
             android:layout_marginBottom="0dp">
-
-            <com.diegonmarcos.superapp.bottomnav.PageTabsView
-                android:id="@+id/camera_mode_strip"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
 
             <com.diegonmarcos.superapp.bottomnav.BottomNavIslandView
                 android:id="@+id/camera_mode_island"
@@ -832,20 +827,6 @@
             android:src="@drawable/ic_filters"
             android:tooltipText="@string/filters_open"
             android:contentDescription="@string/filters_open"/>
-
-        <ImageButton
-            android:id="@+id/settings_option"
-            android:layout_alignParentTop="true"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            tools:visibility="visible"
-            android:paddingHorizontal="16dp"
-            android:background="@null"
-            android:src="@drawable/settings_icon"
-            android:contentDescription="@string/settings"/>
 
         <TextView
             android:id="@+id/timer"
