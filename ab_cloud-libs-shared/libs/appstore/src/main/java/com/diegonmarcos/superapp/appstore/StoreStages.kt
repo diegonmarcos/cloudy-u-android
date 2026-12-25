@@ -65,16 +65,20 @@ object StoreStages {
     /** #1944 the card lines (per-app progress and totals first, the former lines after) and #1965 its fields, from ONE read. */
     private fun storeCard(ctx: Context): Pair<List<String>, List<Pair<String, String>>> {
         val st = StoreAuto.load(ctx)
-        val rows = StoreJobs.board.rows()
-        val overall = StoreJobs.board.overall()
+        // #2432 a compact view of the queue model: the same entries, counts and percent as the Queue page
+        val control = StoreQueueControl.load(ctx)
+        val model = StoreQueueControl.model(ctx, control)
+        val rows = StoreQueue.cardRows(model, StoreJobs.board.rows())
+        val all = StoreQueue.overall(model)
+        val overall = JobBoard.Overall(all.downloading + all.installing, all.queued, all.percent)
+        val open = StoreQueue.pending(model) + StoreQueue.finished(model).filter { it.group == StoreQueue.Group.FAILED }
+        val host = st?.queue?.count { it.kind == StoreAuto.HOST && it.status != StoreAuto.INSTALLED && it.status != StoreAuto.HANDED } ?: 0
         val speeds = StoreProgressCard.speeds(rows)
-        val state = com.diegonmarcos.superapp.core.StoreAlertCard.lines(ctx) + StoreKeepAliveText.lines(progress()?.text, st?.let { StoreAuto.pending(it) }, st?.finishedAt ?: 0L, System.currentTimeMillis(),
+        val state = com.diegonmarcos.superapp.core.StoreAlertCard.lines(ctx) + StoreKeepAliveText.lines(progress()?.text, st?.let { open.size + host }, st?.finishedAt ?: 0L, System.currentTimeMillis(),
             StoreTally.notChecked(false, PhoneAppActions.sourcesOrNull(ctx) == null)
                 ?: st?.takeIf { it.phase == StoreAuto.REFRESH && it.queue.isEmpty() }?.lastError)   // #2125 a pass that could not check anything says why, never "All up to date"
         // #2175 what waits when nothing runs (the persisted queue), and whether a run is on: the P2 State line and the Status indicator
-        val control = StoreQueueControl.load(ctx)
-        val waiting = StoreAuto.waiting(ctx, st, control)
-        val fields = StoreProgressCard.fields(rows, overall, speeds, state, waiting.size, waiting.sumOf { it.bytes },
+        val fields = StoreProgressCard.fields(rows, overall, speeds, state, open.size, open.sumOf { it.item.total.coerceAtLeast(0) },
             StoreJobs.board.startedAt, System.currentTimeMillis(), StoreAuto.isRunning() || BatchForeground.isHeld(), control)
         return (StoreProgressCard.lines(rows, overall, speeds) + state) to fields
     }

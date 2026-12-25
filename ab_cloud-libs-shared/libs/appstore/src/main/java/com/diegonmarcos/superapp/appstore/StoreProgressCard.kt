@@ -72,7 +72,9 @@ object StoreProgressCard {
             installedN = installed, failedN = rows.count { it.phase == JobBoard.Phase.FAILED },
             installs = rows.any { it.staged || it.installed },
             networkBytes = rows.sumOf { it.bytes },
-            updating = !idle || running, pendingN = pendingN,
+            // #2432 paused or merely waiting entries are not an update under way
+            updating = running || open.any { it.phase != JobBoard.Phase.PAUSED && (it.phase != JobBoard.Phase.QUEUED || it.staged) },
+            pendingN = pendingN,
         )
     }
 

@@ -210,13 +210,6 @@ object StoreAuto {
         }
     }
 
-    /** What still waits, for the card: not landed and not stopped by the user. */
-    fun waiting(ctx: Context, s: State?, c: StoreQueue.Control): List<Item> {
-        val byId = baked.associateBy { it.id }
-        return s?.queue?.filter { val pkg = byId[it.id]?.pkg ?: it.id
-            it.status != INSTALLED && it.status != HANDED && !c.removedIn(StoreQueue.Q.DOWNLOAD, pkg) && !c.removedIn(StoreQueue.Q.INSTALL, pkg) }.orEmpty()
-    }
-
     /** #2337 Restart: the retry budget starts over. */
     fun restart(ctx: Context, id: String) {
         val all = retries(ctx)

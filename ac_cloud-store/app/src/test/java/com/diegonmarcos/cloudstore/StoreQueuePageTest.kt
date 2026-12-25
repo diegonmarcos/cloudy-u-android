@@ -275,6 +275,7 @@ class StoreQueuePageTest {
             assertEquals("the surfaces' model holds it", listOf(app.pkg), StoreQueueControl.live.value.install.map { it.key })
         } finally {
             ApkCache.freeBytes = free; ApkCache.clear(ctx); StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+            StoreQueueControl.syncHistory(ctx)   // the process-wide view of the disk is empty again
         }
     }
 

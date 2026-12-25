@@ -364,10 +364,41 @@ object StoreQueue {
         e.group == Group.QUEUED && e.queue == Q.INSTALL && e.chip != WAITING_USER
     fun canTop(e: Entry) = e.group == Group.QUEUED || e.group == Group.PAUSED
 
-    /** The Activity line's items with the queues' pauses applied, so no surface says "queued" for what the user paused. */
-    fun applyControl(items: List<StoreActivity.Item>, c: Control): List<StoreActivity.Item> = items.map {
-        if (it.phase != StoreActivity.Phase.QUEUED) return@map it
-        val held = if (it.waitingFor == "install" || it.engineState == DlState.DONE) c.installHeld(it.key) else c.downloadHeld(it.key)
-        if (held) it.copy(phase = StoreActivity.Phase.PAUSED) else it
+    // ── #2432 the compact views: the SAME entries as the Queue page ────────────
+
+    /** What still waits or runs, in the page's order: the Download tab then the Install tab, each Running, Queued, Paused. */
+    fun pending(m: Model): List<Entry> = active(m.download).sortedBy { it.group } + active(m.install).sortedBy { it.group }
+
+    /** What ended and is not waiting anywhere, one per app. A stopped entry is History's alone. */
+    fun finished(m: Model): List<Entry> {
+        val open = pending(m).map { it.key }.toSet()
+        return (m.install + m.download).filter { !it.pending && !it.removed && it.key !in open }.distinctBy { it.key }
+    }
+
+    /** The Activity list, the Releases line and the header bar: no list or counter of their own. */
+    fun view(m: Model): List<StoreActivity.Item> = (pending(m) + finished(m)).map { it.item }
+
+    /** The header's counts over [view]. */
+    fun overall(m: Model, updates: Int = 0, notChecked: String? = null) = StoreActivity.overall(view(m), updates, notChecked)
+
+    /** The background card's rows: one per entry of [view], with the [board]'s own figures where it has the app. */
+    fun cardRows(m: Model, board: List<JobBoard.Row>): List<JobBoard.Row> {
+        val byKey = board.associateBy { it.key }
+        return (pending(m) + finished(m)).map { e ->
+            val phase = when (e.item.phase) {
+                StoreActivity.Phase.DOWNLOADING -> JobBoard.Phase.DOWNLOADING
+                StoreActivity.Phase.VERIFYING -> JobBoard.Phase.VERIFYING
+                StoreActivity.Phase.INSTALLING -> JobBoard.Phase.INSTALLING
+                StoreActivity.Phase.PAUSED -> JobBoard.Phase.PAUSED
+                StoreActivity.Phase.DONE -> JobBoard.Phase.DONE
+                StoreActivity.Phase.FAILED -> JobBoard.Phase.FAILED
+                else -> JobBoard.Phase.QUEUED
+            }
+            val waits = phase == JobBoard.Phase.QUEUED || phase == JobBoard.Phase.PAUSED
+            val slot = if (waits && e.queue == Q.INSTALL) "install" else ""
+            byKey[e.key]?.let { it.copy(phase = phase, waitingFor = if (waits) it.waitingFor.ifEmpty { slot } else "") }
+                ?: JobBoard.Row(e.key, e.label, phase, bytes = e.item.bytes, total = e.item.total.coerceAtLeast(0), percent = e.item.percent,
+                    reason = e.item.reason, waitingFor = slot, installed = phase == JobBoard.Phase.DONE && e.queue == Q.INSTALL)
+        }
     }
 }

@@ -329,6 +329,41 @@ class StoreQueueTest {
         }
     }
 
+    /** #2432 The Activity list, the Releases line, the header bar and the card are the Queue page's entries, counts and order. */
+    @Test fun `every compact view is the queue model's`() {
+        for (c in listOf(asked, asked.pauseQueue(Q.DOWNLOAD), asked.remove(StoreQueue.Removed(Q.DOWNLOAD, "b", "B")))) {
+            val m = model(c)
+            val page = StoreQueue.active(m.download).sortedBy { it.group } + StoreQueue.active(m.install).sortedBy { it.group }
+            val open = StoreQueue.view(m).filter { it.group != StoreActivity.Group.FINISHED }
+            assertEquals("same entries, same order", page.map { it.key }, open.map { it.key })
+            assertEquals("same states", page.map { it.item.phase }, open.map { it.phase })
+            val o = StoreQueue.overall(m)
+            assertEquals("the header is the sum of the tabs", StoreQueue.count(m.download) + StoreQueue.count(m.install), o.active + o.paused)
+            assertEquals(page.count { it.group == Group.PAUSED }, o.paused)
+            val card = StoreQueue.cardRows(m, board().rows())
+            assertEquals(StoreQueue.view(m).map { it.key }, card.map { it.key })
+            assertEquals(o.paused, card.count { it.phase == JobBoard.Phase.PAUSED })
+            val full = (m.download + m.install).map { it.key }.toSet()
+            assertTrue("nothing the full page does not hold", full.containsAll(StoreQueue.view(m).map { it.key }))
+        }
+        fun src(f: String) = java.io.File("src/main/java/com/diegonmarcos/superapp/appstore/$f").readText()
+        assertFalse("the panel keeps no list of its own", "StoreActivity.items(" in src("StoreActivityPanel.kt"))
+        assertTrue("the card is built from the model", "StoreQueue.cardRows(" in src("StoreStages.kt"))
+    }
+
+    /** #2432 The phone's 49: a stopped queue was listed as "paused" by the compact view while the page held nothing. */
+    @Test fun `a stopped queue is History's in every view, a paused one is in the Download tab in every view`() {
+        val waiting = (1..49).map { StoreQueue.Auto("p$it", "p$it", "P$it", StoreAuto.QUEUED) }
+        val stopped = waiting.fold(StoreQueue.Control()) { c, a -> c.remove(StoreQueue.Removed(Q.DOWNLOAD, a.key, a.label)) }
+        val gone = StoreQueue.build(emptyList(), emptyList(), waiting, stopped)
+        assertEquals(0 to 0, StoreQueue.count(gone.download) to StoreQueue.overall(gone).paused)
+        assertTrue(StoreQueue.view(gone).isEmpty())
+        assertEquals(49, StoreHistory.observe(StoreHistory.Book(), all(gone), 1, 500).records.count { it.result == StoreHistory.Result.STOPPED })
+        val paused = StoreQueue.build(emptyList(), emptyList(), waiting, StoreQueue.Control().pauseQueue(Q.DOWNLOAD))
+        assertEquals(49 to 49, StoreQueue.count(paused.download) to StoreQueue.overall(paused).paused)
+        assertTrue(paused.download.all { StoreQueue.canResume(it, StoreQueue.Control()) && StoreQueue.canStop(it) })
+    }
+
     @Test fun `the install slot goes to the entry moved to the top`() {
         val runner = JobRunner(JobBoard())
         runner.rank = { if (it == "y") 0 else 5 }

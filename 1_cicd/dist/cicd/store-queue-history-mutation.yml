@@ -107,6 +107,8 @@ jobs:
           parity-field-dropped@lib@StoreQueue.kt@out += "Source" to e.source@Unit
           install-blocks-download@app@BatchInstall.kt@installing.add(installs.submit { install(t, apk) })@installs.submit { install(t, apk) }.get()
           staged-not-adopted@app@StoreQueueControl.kt@val onDisk = stagedNow(app)@val onDisk = emptyList<StoreQueue.Staged>()
+          compact-view-drops-an-entry@lib@StoreQueue.kt@= (pending(m) + finished(m)).map { it.item }@= (pending(m) + finished(m)).map { it.item }.drop(1)
+          compact-view-shows-stopped@lib@StoreQueue.kt@!it.pending && !it.removed && it.key !in open@!it.pending && it.key !in open
           MUTANTS
           git checkout -q -- "$D"
           [ "$stayed" -eq 0 ] || { echo "::error::$stayed mutant(s) not caught"; exit 1; }

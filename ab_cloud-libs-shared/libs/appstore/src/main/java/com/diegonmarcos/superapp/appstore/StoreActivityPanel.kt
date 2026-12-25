@@ -85,12 +85,19 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
     // #1551 the persisted install queue repaints the panel on every transition it saves, and only then.
     val queueTick by StoreAuto.saves.collectAsState()
     val controlTick by StoreQueueControl.changes.collectAsState()
-    val items = remember(jobs, boardTick, queueTick, controlTick) {
-        StoreQueue.applyControl(StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
-            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
-        }), StoreQueueControl.load(app))
+    val staged by StoreQueueControl.staged.collectAsState()
+    val control = remember(controlTick) { StoreQueueControl.load(app) }
+    // #2432 a compact view of the Queue page's own model: same entries, same counts
+    val model = remember(jobs, boardTick, queueTick, control, staged) {
+        StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control, staged)
     }
-    val all = StoreActivity.overall(items, updates, notChecked)
+    LaunchedEffect(Unit) { StoreQueueControl.watch(app); StoreQueueControl.noteHistory(app) }
+    val items = StoreQueue.view(model)
+    val entries = (StoreQueue.pending(model) + StoreQueue.finished(model)).associateBy { it.key }
+    val all = StoreQueue.overall(model, updates, notChecked)
+    // the compact list is short where the full page is one tap away
+    val short = if (onOpenQueue != null) SHORT else Int.MAX_VALUE
+    val more = { onOpenQueue?.invoke(false); Unit }
 
     val prefs = remember { StoreActivity.Prefs(PrefsFlags(app)) }
     var expanded by remember { mutableStateOf(prefs.expanded) }
@@ -127,8 +134,8 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
             LinearProgressIndicator(progress = { all.percent / 100f }, color = tone,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag("$TAG:bar"))
         if (expanded) {
-            Section("Active", items, StoreActivity.Group.ACTIVE, e)
-            Section("Queued", items, StoreActivity.Group.QUEUED, e)
+            Section("Active", items, StoreActivity.Group.ACTIVE, entries, control, short, more)
+            Section("Queued", items, StoreActivity.Group.QUEUED, entries, control, short, more)
             val fin = if (onOpenHistory != null) emptyList() else StoreActivity.section(items, StoreActivity.Group.FINISHED)
             if (fin.isNotEmpty()) {
                 KitStoreRowLine(Modifier.testTag("$TAG:finished"), onClick = { finishedOpen = !finishedOpen; prefs.finishedOpen = finishedOpen }) {
@@ -136,9 +143,10 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
                         modifier = Modifier.weight(1f))
                     if (finishedOpen) KitStoreQuick("Clear", KitStoreRow.RULE, Modifier.testTag("$TAG:clear")) {
                         e?.clearFinished(); StoreJobs.board.clearFinished(); boardTick++
+                        thread(name = "store-activity-clear") { StoreQueue.Q.values().forEach { StoreQueueControl.clear(app, it) } }
                     }
                 }
-                if (finishedOpen) fin.forEach { Item(it, e) }
+                if (finishedOpen) fin.forEach { Item(it, entries[it.key], control) }
             }
             if (fin.isEmpty() && items.none { it.group != StoreActivity.Group.FINISHED }) KitStoreRowLine { KitStoreCaption("Nothing running.", color = DIM) }
         }
@@ -146,16 +154,20 @@ fun StoreActivityPanel(updates: Int, onUpdateAll: () -> Unit, modifier: Modifier
 }
 
 @Composable
-private fun Section(title: String, items: List<StoreActivity.Item>, g: StoreActivity.Group, e: DownloadEngine?) {
+private fun Section(title: String, items: List<StoreActivity.Item>, g: StoreActivity.Group, entries: Map<String, StoreQueue.Entry>,
+                    control: StoreQueue.Control, short: Int, more: () -> Unit) {
     val rows = StoreActivity.section(items, g)
     if (rows.isEmpty()) return
     KitStoreRowLine(Modifier.testTag("$TAG:group:${g.name}")) { KitStoreCaption("$title · ${rows.size}", color = DIM) }
-    rows.forEach { Item(it, e) }
+    rows.take(short).forEach { Item(it, entries[it.key], control) }
+    if (rows.size > short) KitStoreRowLine(Modifier.testTag("$TAG:more:${g.name}"), onClick = more) {
+        KitStoreCaption("+${rows.size - short} more in the Queue page", color = KitStoreRow.UPDATE)
+    }
 }
 
-/** One download or install: icon, app, phase, and the verbs its state allows. */
+/** One entry of the queues, compact: icon, app, phase, and the queue actions its state allows. */
 @Composable
-private fun Item(i: StoreActivity.Item, e: DownloadEngine?) {
+private fun Item(i: StoreActivity.Item, q: StoreQueue.Entry?, control: StoreQueue.Control) {
     val ctx = LocalContext.current
     val icon = remember(i.pkg) { appIcon(ctx, i.pkg) }
     val ink = when (i.phase) {
@@ -172,19 +184,17 @@ private fun Item(i: StoreActivity.Item, e: DownloadEngine?) {
         KitStoreName(i.label, Modifier.weight(0.8f).testTag("$TAG:${i.key}:name"), Color.White)
         Spacer(Modifier.width(KitStoreRow.gap))
         KitStoreCaption(i.phaseText(), color = ink, modifier = Modifier.weight(1.2f).testTag("$TAG:${i.key}:text"))
-        val id = i.engineId
-        if (e != null && id != null) {
-            // #2337 the row's pause is the queue's per-entry pause: persisted, so no background pass resumes it
-            if (i.canPause) Verb("⏸", KitStoreRow.AMBER_FILL, "$TAG:${i.key}:pause") {
-                StoreQueueControl.update(ctx) { it.pause(StoreQueue.Q.DOWNLOAD, i.key) }
-                e.pause(id, UserAction.tap("activity:pause"))
+        if (q != null) {
+            val app = ctx.applicationContext
+            fun off(f: () -> Unit) { thread(name = "store-activity-act") { f() } }
+            if (q.pending && StoreQueue.canPause(q)) Verb("⏸", KitStoreRow.AMBER_FILL, "$TAG:${i.key}:pause") {
+                val by = UserAction.tap("activity:pause"); off { StoreQueueControl.pause(app, q, by) }
             }
-            if (i.canResume) Verb("▶", KitStoreRow.UP, "$TAG:${i.key}:resume") {
-                StoreQueueControl.update(ctx) { it.resume(StoreQueue.Q.DOWNLOAD, i.key) }
-                e.resume(id)
+            if (StoreQueue.canResume(q, control)) Verb("▶", KitStoreRow.UP, "$TAG:${i.key}:resume") { off { StoreQueueControl.resume(app, q) } }
+            if (q.group == StoreQueue.Group.FAILED) Verb("↻", KitStoreRow.UP, "$TAG:${i.key}:retry") { off { StoreQueueControl.restart(app, q) } }
+            if (StoreQueue.canStop(q) || q.group == StoreQueue.Group.FAILED) Verb("✕", KitStoreRow.RULE, "$TAG:${i.key}:cancel") {
+                val by = UserAction.tap("activity:cancel"); off { StoreQueueControl.stop(app, q, by) }
             }
-            if (i.canRetry) Verb("↻", KitStoreRow.UP, "$TAG:${i.key}:retry") { e.resume(id) }
-            if (i.canCancel) Verb("✕", KitStoreRow.RULE, "$TAG:${i.key}:cancel") { e.cancel(id, UserAction.tap("activity:cancel")) }
         }
     }
 }
@@ -253,11 +263,6 @@ fun StoreQueuePage(onDetails: (String) -> Unit, modifier: Modifier = Modifier) {
     val model = remember(jobs, boardTick, saved, control, staged) {
         StoreQueue.build(jobs, StoreJobs.board.rows(), StoreAuto.queueEntries(app), control, staged)
     }
-    val items = remember(jobs, boardTick, saved, control) {
-        StoreQueue.applyControl(StoreActivity.items(jobs, StoreJobs.board.rows(), StoreAuto.activityQueue(app) { t ->
-            java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
-        }), control)
-    }
     val openFailed = remember { StoreQueueNav.openFailed.also { StoreQueueNav.openFailed = false } }
     val openHistory = remember { StoreQueueNav.openHistory.also { StoreQueueNav.openHistory = false } }
     val history = remember(changed) { StoreQueueControl.history(app).records }
@@ -281,7 +286,7 @@ fun StoreQueuePage(onDetails: (String) -> Unit, modifier: Modifier = Modifier) {
             override fun clearHistory() = off { StoreQueueControl.clearHistory(app) }
         }
     }
-    StoreQueueContent(StoreActivity.overall(items), model, control, actions, modifier, openFailed,
+    StoreQueueContent(StoreQueue.overall(model), model, control, actions, modifier, openFailed,
         installFields = { StoreQueueControl.installFields(app, it) }, history = history, openHistory = openHistory)
 }
 
@@ -525,6 +530,8 @@ private class PrefsFlags(ctx: Context) : StoreActivity.Flags {
 private val NONE = MutableStateFlow<List<DlJob>>(emptyList())
 private val DIM = Color.White.copy(alpha = 0.6f)
 private const val TAG = "store-activity"
+/** #2432 rows per section of the compact list; the rest are on the Queue page. */
+private const val SHORT = 5
 private const val ICON_PX = 48
 private const val QTAG = "store-queue"
 private const val STOP_ALL = "stop-all"
