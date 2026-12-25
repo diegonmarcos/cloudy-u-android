@@ -8,6 +8,7 @@
 #     travels as curl config on stdin, never in argv, never printed.
 #  3. Neither: say loudly that this session runs WITHOUT memory.
 # Env: AM_API_URL (mesh), AM_API_PUBLIC_URL (public), AM_PROFILE (index profile, default interactive), C3_MEMORY_HOOK=0 off.
+. "$(dirname "$0")/_profile.sh"; c3_orchestration_only   # #2332 Orchestration profile only
 . "$(dirname "$0")/_memory.sh"
 emit() { node -e 'process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:process.argv[1]}}))' "$1"; exit 0; }
 [ "${C3_MEMORY_HOOK:-1}" = 0 ] && exit 0

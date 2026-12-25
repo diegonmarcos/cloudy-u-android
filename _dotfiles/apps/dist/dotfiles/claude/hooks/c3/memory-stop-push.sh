@@ -4,6 +4,7 @@
 # entry file was deleted or blanked (nothing in memory is ever deleted), when the generated index is out of sync
 # (am index --check) or when am lint finds an error; it never force-pushes and pushes main only. Always exit 0.
 # Lock, merge and conflict handling: _git-sync.sh.
+. "$(dirname "$0")/_profile.sh"; c3_orchestration_only   # #2332 Orchestration profile only
 . "$(dirname "$0")/_memory.sh"
 . "$(dirname "$0")/_git-sync.sh"
 [ "${C3_MEMORY_HOOK:-1}" = 0 ] && exit 0
