@@ -41,6 +41,7 @@ enum class C3Doc {
     SERVICES_PUBLIC,
     SERVICES_PRIVATE,
     C3_OPS_MESH_URLS,
+    UI_TOP_BAR,
 }
 
 interface C3DataSource {

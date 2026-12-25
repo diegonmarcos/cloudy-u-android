@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.TopBarDecl
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.cloudc3.pages.FleetModel
@@ -78,6 +79,9 @@ object Declarations {
 
     /** A section's declared pages — the strip PageTabsView draws over it. */
     fun pages(sectionId: String): List<NavPage> = nav.section(sectionId)?.pages.orEmpty()
+
+    /** ui.top_bar (libs:bottomnav [TopBarDecl]); null = the app declares none. */
+    val topBar: TopBarDecl? by lazy { TopBarDecl.parse(doc(C3Doc.UI_TOP_BAR)) }
 
     val iconDefault: String get() = doc(C3Doc.UI_ICON_DEFAULT)
     val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(doc(C3Doc.UI_EXTERNAL_APPS)) }

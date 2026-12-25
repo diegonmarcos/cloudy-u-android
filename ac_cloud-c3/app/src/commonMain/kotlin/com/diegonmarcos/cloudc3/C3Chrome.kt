@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +35,8 @@ object C3Tags {
  * dropdown; this file only FEEDS it: the AI panel and the Account launch come from the host ([aiPanel], [onAccount]),
  * Settings > Configs is [onConfigs], and the drawer is the full tree of the declared nav ([DrawerTree]).
  *
+ * #2358 one chrome for the APK and the web page: the host hands in the app's name, the Account launch and the AI panel.
+ *
  * A page that wants its own drawer calls TopBarDrawer while it is shown and takes this one's place.
  */
 @Composable
@@ -46,7 +47,8 @@ fun C3Chrome(
     onAccount: () -> Unit,
     onConfigs: () -> Unit,
     aiPanel: @Composable (close: () -> Unit) -> Unit,
-    decl: TopBarDecl? = C3AndroidDecl.topBar,
+    decl: TopBarDecl? = Declarations.topBar,
+    appName: String = "Cloud C3",
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -68,7 +70,7 @@ fun C3Chrome(
         val tree = NavHierarchy.tree(Declarations.nav, Declarations.hierarchy)
         val section = tree.firstOrNull { it.id == selectedTab } ?: Declarations.nav.section(selectedTab)
         NavBarTopFirstRowScaffold(
-            title = section?.label ?: stringResource(R.string.app_name),
+            title = section?.label ?: appName,
             hierarchy = section?.let { titleHierarchy(it, selectedPage) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             // #2250 a section a parent draws whole is listed inside it (nav-shape N14), every other one is a peer
