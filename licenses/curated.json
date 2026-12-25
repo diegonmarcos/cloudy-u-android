@@ -42,6 +42,10 @@
   "org.jetbrains.kotlinx": {
    "licence": "Apache-2.0"
   },
+  "com.ionspin.kotlin": {
+   "licence": "Apache-2.0",
+   "note": "kotlin-multiplatform-bignum (github.com/ionspin/kotlin-multiplatform-bignum), Cloud Calc's BigInteger on both targets"
+  },
   "com.squareup": {
    "licence": "Apache-2.0"
   },

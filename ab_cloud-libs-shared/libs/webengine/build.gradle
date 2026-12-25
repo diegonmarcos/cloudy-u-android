@@ -1,0 +1,33 @@
+// libs:webengine (#2359): the fleet's one embedded-browser HOST on top of libs:web-core, shared by Cloud Browser and the SuperApp: named
+// WebView profiles, the service-worker controller, downloads, error pages, the #2148 offline fallback, the web-app navigation rule
+// (never another phone browser), and the measured web-apps runtime with its signature-guarded provider.
+// The WebView itself and its settings / mixed-content / file-access rules stay in libs:web-core.
+plugins {
+    id 'com.android.library'
+}
+if (project.extensions.findByName('kotlin') == null) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.diegonmarcos.cloudlib.webengine'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests { includeAndroidResources = true; returnDefaultValues = true } }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    api project(':libs:web-core')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}

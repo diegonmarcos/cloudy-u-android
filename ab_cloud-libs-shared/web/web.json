@@ -8,6 +8,7 @@
     "ui-icons",
     "theme-background",
     "ui-nav-bars",
-    "fleetconfig-model"
+    "fleetconfig-model",
+    "decisions"
   ]
 }

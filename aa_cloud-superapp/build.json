@@ -226,6 +226,7 @@
     "app": {
       "type": "application",
       "depends_on": [
+        "libs:webengine",
         "libs:web-core",
         "libs:core",
         "libs:updater",
@@ -264,6 +265,7 @@
       ],
       "comment": "Launcher / shell. Hosts navigation to each feature module."
     },
+    "libs:webengine": {"_doc": "#2359 the fleet's one embedded-browser host over libs:web-core: profiles, service workers, downloads, error pages, offline fallback, web apps.", "dir": "../ab_cloud-libs-shared/libs/webengine", "type": "library", "depends_on": ["libs:web-core"]},
     "libs:web-core": {
       "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/web-core",

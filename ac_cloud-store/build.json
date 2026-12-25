@@ -275,6 +275,11 @@
     "check_ttl_sec": 60,
     "install_max_retries": 3
   },
+  "webapps_tab": {
+    "_doc": "#2359 Cloud > Releases > WebApps: the tab right after the Libs group, the fleet's web builds as held in the SuperApp's embedded browser (read over its signature-guarded provider, libs:webengine). Baked into libs:appstore's BuildConfig (WEBAPPS_AFTER_GROUP, WEBAPPS_LABEL); a host that declares none has no such tab.",
+    "after_group": "libs",
+    "label": "WebApps"
+  },
   "ventoy": {
     "_doc": "#1405 Cloud > Ventoy: a tab of its own right after the Tiny-ML group (after_group), baked into libs:appstore's BuildConfig (VENTOY_AFTER_GROUP, VENTOY_LABEL) from THIS file, so SuperApp's embedded Store (no such block) has no Ventoy tab. Drives come from libs:usb-drive (the #1375 code Cloud Drive reads); the catalogue is libs:appstore assets/appstore-ventoy.json (four tables, official feeds, sha256 on every download). #1444 Erase & install Ventoy: the Cloud Terminal (cld.termux, CLOUD_EXEC) builds the disk (assets/ventoy-build.py: MBR, core.img, exFAT partition 1 via mkfs.exfat, VTOYEFI) and this app writes it raw over USB (libs:usb-drive RawDiskWriter, libaums SCSI) behind VentoyGate's typed confirm; a drive Android mounts itself (SD card, vold virtual disk) is not a USB device and is refused before any write. The terminal's own processes cannot open the USB node (no root), hence the split. Copy installer + Ventoy2Disk on a PC stays as the fallback. Guards: test/test-store-ventoy.sh, VentoyCatalogueTest/VentoyDriveTest/Ext2ImageTest (+ store-ventoy-mutation.yml), test-store-ventoy-emulator.yml (vold virtual disk).",
     "after_group": "libs-t-ml",

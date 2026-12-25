@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudcalc
 
 import com.diegonmarcos.cloudcalc.tools.ToolCalcs
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -43,7 +44,7 @@ object DateForms {
     fun toolResult(o: Declarations.Output, form: Declarations.Form, values: Map<String, String>, today: java.time.LocalDate = java.time.LocalDate.now()): Logic.Result? {
         val currency = form.fields.firstOrNull { it.optionsFrom == CURRENCIES }?.let { values[it.id] }.orEmpty()
         return try {
-            ToolCalcs.eval(o.calc, o.metric, { role -> values[form.bind[role] ?: role].orEmpty() }, currency, today)?.let { ok(it) }
+            ToolCalcs.eval(o.calc, o.metric, { role -> values[form.bind[role] ?: role].orEmpty() }, currency, today.toKotlinLocalDate())?.let { ok(it) }
         } catch (e: IllegalArgumentException) {
             bad(e.message.orEmpty())
         }

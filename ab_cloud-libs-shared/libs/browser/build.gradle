@@ -43,6 +43,7 @@ android {
 
 dependencies {
     api project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    api project(':libs:webengine')   // #2359 the fleet's one embedded-browser host, shared with the SuperApp
     // #1841 the native core (session/tab snapshot store, history search, content-blocking matching) and its Kotlin twin
     api project(':libs:browser-core-rs')
     implementation project(':libs:perms')   // #1274 PermsLink: the host's Permissions page asks, not this lib
