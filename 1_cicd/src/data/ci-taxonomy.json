@@ -587,6 +587,10 @@
    "category": "OPS/Dagu jobs",
    "group": "dev"
   },
+  "dev_gha-zero-steps.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "dev"
+  },
   "health_cloud-full.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "health"
