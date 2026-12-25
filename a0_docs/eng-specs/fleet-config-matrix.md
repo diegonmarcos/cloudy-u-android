@@ -27,7 +27,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
 | cloud-camera | `cld.camera` | 11 | 0 | 100% |
 | cloud-canvas | `com.diegonmarcos.cloudcanvas` | 11 | 0 | 100% |
-| cloud-chat | `com.diegonmarcos.comms.chat` | 10 | 0 | 100% |
+| cloud-chat | `com.diegonmarcos.comms.chat` | 11 | 0 | 100% |
 | cloud-code | `com.diegonmarcos.code` | 14 | 3 | 82% |
 | cloud-contacts | `com.diegonmarcos.cloudcontacts` | 10 | 0 | 100% |
 | cloud-dialer | `com.diegonmarcos.comms.dialer` | 11 | 0 | 100% |
@@ -57,7 +57,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **505** | **30** | **94%** |
+| **fleet** | | **506** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -712,7 +712,7 @@ Coverage: 11 covered, 0 gaps.
 
 ## cloud-chat — `com.diegonmarcos.comms.chat`
 
-Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars.
+Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars, lib-web-core, lib-webengine.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -720,6 +720,7 @@ Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash,
 | `VERSION_PREFERENCE` | prefs | device | no | Mattermost app-version marker that resets the notification cache on upgrade. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
+| `c3_webapps` | prefs | device | no | #2359 libs:webengine: the last measurement of the web apps held on this phone (cached commit, bytes) and the one-time WebView profile migration marker; a cache of this device, rebuilt by measuring again. |
 | `chat_setup` | prefs | config | yes | Cloud Chat's (Mattermost mobile fork) account link as Cloud Account sets it up: server_url and server_name. Written by Fleet Setup through the default prefs handler; read at launch by the fork's native CloudFleetSetup module and used by the server screen exactly as a managed (EMM) config's serverUrl / serverName would be, so an empty phone opens Cloud Chat on the fleet's server. The session token is not here: Mattermost mobile signs in interactively (SSO / password) and keeps its token in the Keychain (apps[chat].items mm-servers), so Test reads the link back and checks the server answers. |
 | `chat_shell` | prefs | config | yes | Cloud Chat's WebView shell (#2339 #2405): the server records the user added or edited (servers_json: name, mesh and public URL, default route, notifications, login identity; no password), the removed ids, the server and route in use, the app lock switch, and the push token and server ids, which are written again at the first start after a move. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
@@ -737,6 +738,7 @@ Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash,
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
 | `secure_pdf_attempts` | encrypted | device | no | Mattermost secure PDF viewer wrong-password attempt counters (encrypted prefs); lockout state. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 
@@ -748,7 +750,7 @@ Module `ac_cloud-chat`; libs: lib-analytics, lib-bottomnav, lib-core, lib-crash,
 | `app-managed server list in the app database (server URL, display name) and Keychain/Keystore tokens` | secret | Server URLs are the account link (config: pushed as chat_setup by Fleet Setup, see server-link); session tokens are secrets in the secure keystore, obtained by signing in and never pushed. Lives in the RN layer. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 10 covered, 0 gaps.
+Coverage: 11 covered, 0 gaps.
 
 ## cloud-code — `com.diegonmarcos.code`
 
