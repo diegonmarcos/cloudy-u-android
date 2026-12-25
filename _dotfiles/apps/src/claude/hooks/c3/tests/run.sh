@@ -18,6 +18,21 @@ t no-local-gradle 0 'gh workflow run ship.yml'; t no-local-gradle 0 'ls gradle/'
 t main-only-push 2 'git push origin feature/x'; t main-only-push 2 'git push -u origin HEAD:dev'; t main-only-push 2 'git push --all'
 t main-only-push 0 'git push origin main'; t main-only-push 0 'git -C . push origin main'; t main-only-push 0 'git push origin HEAD:main'; t main-only-push 0 'git push origin --delete old'
 t main-only-push 0 'git push origin main 2>&1 | tail -1'; t main-only-push 0 'git status'
+# #2386 shell rules: quotes are not part of the refspec; wrapped pushes are read like direct ones
+t main-only-push 0 'git push origin "HEAD:main"'; t main-only-push 0 'sh -c "git push origin HEAD:main"'; t main-only-push 0 "bash -lc 'git fetch && git push origin main'"
+t main-only-push 0 'flock .git/agents.lock git push origin HEAD:main'; t main-only-push 0 "flock -w 60 .git/agents.lock sh -c 'git fetch -q && git push origin HEAD:main'"
+t main-only-push 0 'sh -c "git push origin HEAD:main 2>/dev/null"'; t main-only-push 0 'git commit -m "say (git push origin dev)" -- a'; t main-only-push 0 'git push origin main >log 2>&1'
+t main-only-push 2 'sh -c "git push origin HEAD:dev"'; t main-only-push 2 "flock .git/agents.lock sh -c 'git push origin feature/x'"; t main-only-push 2 'flock .git/agents.lock git push origin HEAD:dev'
+t main-only-push 2 'git push origin "dev"'; t main-only-push 2 'git push origin main && git push origin dev'; t main-only-push 2 'x="$(git push origin dev)"'
+t main-only-push 2 "$(printf 'bash <<X\ngit push origin dev\nX')"; t main-only-push 2 'git push origin >log dev'
+# mutants: each breaks one part of the reader and must change the verdict of its planted case
+pm(){ local d rc; d="$(mktemp -d)"; cp -L "$H/_lib.sh" "$d/"; sed "$1" "$H/main-only-push.sh" > "$d/m.sh"; n=$((n+1))
+  node -e 'process.stdout.write(JSON.stringify({tool_input:{command:process.argv[1]}}))' "$3" | bash "$d/m.sh" >/dev/null 2>&1; rc=$?
+  { [ "$rc" = "$2" ] && ! cmp -s "$H/main-only-push.sh" "$d/m.sh"; } || { echo "FAIL main-only-push mutant $1 (rc $rc): $3"; fail=$((fail+1)); }; rm -rf "$d"; }
+pm 's/cur=(cur||"")+q;/cur=(cur||"")+"\\""+q+"\\"";/' 2 'git push origin "HEAD:main"'
+pm 's/const r=check(w\[k+1\]);if(r)return r/0/' 0 'sh -c "git push origin HEAD:dev"'
+pm 's/if(x==="flock"){.*continue}$/if(x==="flock")break;/' 0 'flock .git/agents.lock git push origin HEAD:dev'
+pm 's/|:\.\*)\$/|.*)$/' 0 'git push origin dev'
 # branches
 t no-branch-create 2 'git checkout -b feat'; t no-branch-create 2 'git switch -c feat'; t no-branch-create 2 'git branch feat'; t no-branch-create 2 'git worktree add -b x ../x'
 t no-branch-create 0 'git checkout main'; t no-branch-create 0 'git branch -D old'; t no-branch-create 0 'git branch --show-current'; t no-branch-create 0 'git branch -r'
