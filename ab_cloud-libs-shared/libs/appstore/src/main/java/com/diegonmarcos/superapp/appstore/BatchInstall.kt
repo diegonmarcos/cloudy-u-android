@@ -102,6 +102,7 @@ object BatchInstall {
 
         // #2432 Two queues walking side by side: up to 3 downloads (JobRunner's gate), and each app goes to the install slot (ONE at a
         // time: PackageInstaller sessions collide) the moment its download ends. Every row is its own keyed job.
+        UpdateProgress.beginDownload()   // a Cancel stopped its own batch, not this one
         StoreJobs.install()
         StoreQueueControl.watch(ctx)
         StoreQueueControl.ask(ctx, targets.map { it.pkg })

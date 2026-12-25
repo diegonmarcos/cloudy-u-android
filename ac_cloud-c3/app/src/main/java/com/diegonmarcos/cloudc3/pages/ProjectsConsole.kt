@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,12 +47,11 @@ object ProjectsConsoleDims {
     val leading = 96.dp
     val projectIcon = 48.dp
     val serviceChip = 40.dp
-    val banner = 56.dp
     const val SERVICE_COLUMNS = 4
 }
 
 /**
- * #2320 Projects > Home as a console list: per group a compact header (emoji, name, count), a slim banner only when its image loads, then one row per project:
+ * #2320 Projects > Home as a console list: per group a compact header (emoji, name, count), the group's animated banner at full height (#2436; a titled panel if its image cannot be decoded), then one row per project:
  * the project (fixed leading column) first, its services (#2270) on a [ProjectsConsoleDims.SERVICE_COLUMNS]-column grid to its right. [icons] = page id -> declared drawable.
  */
 @Composable
@@ -70,7 +68,7 @@ fun ProjectsConsole(groups: List<ProjHomeGroup>, icons: Map<String, String>, ban
                     if (g.leaves.isNotEmpty()) Text(g.leaves.size.toString(), color = p.textSecondary, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            banners[g.bannerKey]?.let { item(key = "b-${g.id}") { ProjBannerImage(it, name, ProjHomeTags.banner(g.id), ProjectsConsoleDims.banner, panel = false) } }
+            banners[g.bannerKey]?.let { item(key = "b-${g.id}") { ProjBannerImage(it, name, ProjHomeTags.banner(g.id)) } }
             item(key = "c-${g.id}") {
                 Column(Modifier.fillMaxWidth().background(p.surface, card).border(1.dp, p.hairline, card)) {
                     // a group that is a page of its own (Repos): one row that opens it
@@ -78,10 +76,7 @@ fun ProjectsConsole(groups: List<ProjHomeGroup>, icons: Map<String, String>, ban
                         Text(stringResource(R.string.projects_open_repos), Modifier.weight(1f), color = p.textPrimary, style = MaterialTheme.typography.bodyMedium)
                         Image(painterResource(R.drawable.ic_chevron_right), contentDescription = null, modifier = Modifier.size(24.dp), colorFilter = ColorFilter.tint(p.textSecondary))
                     }
-                    g.leaves.forEachIndexed { i, leaf ->
-                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(p.hairline))
-                        ProjectRow(leaf, icons, onOpen)
-                    }
+                    for (leaf in g.leaves) ProjectRow(leaf, icons, onOpen)
                 }
             }
         }

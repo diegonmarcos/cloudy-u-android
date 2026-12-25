@@ -24,6 +24,8 @@ class JobBoard {
         val installed: Boolean = false,
         /** #2175 a row of a download-then-install run planned up front: a finished download does not end it. */
         val staged: Boolean = false,
+        /** #2432 its download ended: a later "verifying" is the install's check, an earlier one is still the download's. */
+        val fetched: Boolean = false,
     ) {
         val finished get() = phase == Phase.DONE || phase == Phase.FAILED
         /** The row's own words, from its own state only. */
@@ -64,7 +66,7 @@ class JobBoard {
     @Synchronized fun queue(key: String, label: String = key, waitingFor: String = "download") {
         // A new session (nothing active) forgets the last one's finished rows, so the overall percent restarts.
         if (rows.values.none { !it.finished }) { rows.values.removeAll { it.finished && it.key != key }; startedAt = clock() }
-        rows[key] = Row(key, label.ifEmpty { rows[key]?.label ?: key }, Phase.QUEUED, waitingFor = waitingFor)
+        rows[key] = Row(key, label.ifEmpty { rows[key]?.label ?: key }, Phase.QUEUED, waitingFor = waitingFor, fetched = waitingFor == "install")
     }
 
     /** A job names itself. A chain's nested verb (download, install, clear) re-announces the SAME job:
@@ -85,7 +87,7 @@ class JobBoard {
             // a planned run is open (a later round of the same chain): this joins it, nothing of it is forgotten
             val old = rows[key]
             rows[key] = Row(key, label.ifEmpty { old?.label ?: key }, Phase.QUEUED, bytes = old?.bytes ?: 0, total = total.coerceAtLeast(0),
-                waitingFor = waitingFor, installed = old?.installed ?: false, staged = staged)
+                waitingFor = waitingFor, installed = old?.installed ?: false, staged = staged, fetched = waitingFor == "install")
             return
         }
         queue(key, label, waitingFor)
@@ -123,11 +125,12 @@ class JobBoard {
     }
 
     @Synchronized fun phase(key: String, phase: Phase, waitingFor: String = "") =
-        edit(key) { it.copy(phase = phase, waitingFor = waitingFor, installed = it.installed || phase == Phase.INSTALLING) }
+        edit(key) { it.copy(phase = phase, waitingFor = waitingFor, installed = it.installed || phase == Phase.INSTALLING,
+            fetched = it.fetched || waitingFor == "install") }
     @Synchronized fun fail(key: String, reason: String) = edit(key) { it.copy(phase = Phase.FAILED, reason = reason, waitingFor = "") }
     @Synchronized fun done(key: String) = edit(key) {
         // #2175 a planned row's download "done" is not the run's: it waits for its install
-        if (it.staged && !it.installed) it.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(it.bytes, it.total))
+        if (it.staged && !it.installed) it.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(it.bytes, it.total), fetched = true)
         else it.copy(phase = Phase.DONE, waitingFor = "")
     }
 
@@ -136,7 +139,7 @@ class JobBoard {
         val r = rows[key] ?: return
         if (r.finished || r.phase == Phase.PAUSED) return
         // #2175 a planned row's download ended: it now waits for its install, it is not done
-        if (r.staged && !r.installed) rows[key] = r.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(r.bytes, r.total))
+        if (r.staged && !r.installed) rows[key] = r.copy(phase = Phase.QUEUED, waitingFor = "install", bytes = maxOf(r.bytes, r.total), fetched = true)
         else rows[key] = r.copy(phase = Phase.DONE, waitingFor = "")
     }
 

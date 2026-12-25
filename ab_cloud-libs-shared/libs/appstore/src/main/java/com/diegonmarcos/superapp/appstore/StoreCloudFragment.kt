@@ -1239,7 +1239,7 @@ class StoreCloudFragment : KitComposeFragment() {
         fun verb(onClick: () -> Unit) = StoreVerb(a.label, a.color, onClick, tag)
         val installed = Fleet.installedId(ctx, app) != null
         // #2432 an install button is captioned by the queues: Get until the APK is downloaded, then its Install-queue entry's verb
-        fun queuedVerb(): StoreVerb = stageVerb(ctx, app, a, StoreStages.INSTALL, stg, tag).let { v ->
+        fun queuedVerb(verb: String): StoreVerb = stageVerb(ctx, app, a, verb, stg, tag).let { v ->
             val live = v.live && offer.act != StoreQueue.Act.NONE
             StoreVerb(offer.button, v.fill, v.onClick, v.tag, live = live, alpha = if (live) null else 0.35f)
         }
@@ -1260,11 +1260,9 @@ class StoreCloudFragment : KitComposeFragment() {
                         .onFailure { Toast.makeText(ctx, "Uninstall: ${it.message}", Toast.LENGTH_LONG).show() }
                 } else dimmed(ctx, app, a, tag, "not installed, nothing to uninstall")
             // #1691 Install (Rule 16: kept after the five): the store queue install, dimmed when present (Update covers it).
-            "install" -> if (installed) StoreVerb(StoreQueue.GET, a.color, {
-                    Toast.makeText(ctx, "${app.label}: already installed, use Update", Toast.LENGTH_SHORT).show()
-                }, tag, alpha = 0.35f, description = "${a.label}: already installed, use Update")
+            "install" -> if (installed) dimmed(ctx, app, a, tag, "already installed, use Update", StoreQueue.GET)
                 else if (app.blocked) null
-                else queuedVerb()
+                else queuedVerb(StoreStages.INSTALL)
             // #1588 Update = fetch (reusing the cache when present) AND install, through the prompted
             // store queue (#1675), the same install path the toggle's Install uses.
             // #1675 Update and Install go through the store queue (StoreStages.install: the cached APK or a fetch, then the one
@@ -1283,10 +1281,10 @@ class StoreCloudFragment : KitComposeFragment() {
                         .onFailure { Toast.makeText(ctx, "Uninstall: ${it.message}", Toast.LENGTH_LONG).show() }
                 }, tag)
             else if (app.blocked) null
-            else queuedVerb()
+            else queuedVerb(StoreStages.INSTALL)
             // #redesign Direct Install is the SILENT path: the store's own cached install (StoreStages,
             // downgrade-gated), no Android confirmation sheet. Distinct from the toggle's prompted install above.
-            "direct_install" -> if (app.blocked) null else queuedVerb()
+            "direct_install" -> if (app.blocked) null else queuedVerb(StoreStages.INSTALL)
             "stop" -> verb { stop(ctx, app) }
             // #redesign the inspect sheets (open OVER the page: nav + Back stay). About supersedes the old Details.
             "perms" -> verb { inspect.add(Inspect.Perms(app)) }
@@ -1356,8 +1354,8 @@ class StoreCloudFragment : KitComposeFragment() {
     }
 
     /** #1691 A button that does not apply to this row: drawn dimmed, and a tap says why (never a dead button). */
-    private fun dimmed(ctx: Context, app: Fleet.App, a: FleetActions.Action, tag: String, reason: String): StoreVerb =
-        StoreVerb(a.label, a.color, {
+    private fun dimmed(ctx: Context, app: Fleet.App, a: FleetActions.Action, tag: String, reason: String, caption: String = a.label): StoreVerb =
+        StoreVerb(caption, a.color, {
             Toast.makeText(ctx, "${app.label}: ${a.label} - $reason", Toast.LENGTH_SHORT).show()
         }, tag, alpha = 0.35f, description = "${a.label}: $reason")
 

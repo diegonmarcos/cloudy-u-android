@@ -176,19 +176,11 @@ has_code "$CACHE" 'if (onDisk != rec.sha256)' "a file that is not the artifact d
 has_code "$CACHE" 'if (code != rec.versionCode)' "nor is a package installed at another versionCode"
 has_code "$RCV" 'ApkCache.reapIfInstalled' "the success branch asks the cache, it does not delete by itself"
 hasnt_code "$RCV" 'context.cacheDir' "the 'only our own cache' check followed the move"
-# ONE engine owns download-all-then-install; see ApkCacheRetentionTest for the
-# ordering assertion itself.
+# ONE engine owns the two queues of a batch (#2432: they walk side by side); see ApkCacheRetentionTest and
+# ac_cloud-store's StoreQueuePageTest for the timeline asserted by execution.
 BATCH="$LIB/appstore/src/main/java/com/diegonmarcos/superapp/appstore/BatchInstall.kt"
-# ORDERING, not merely presence: the LAST stage call must come before the FIRST
-# install call in the engine's own body — the textual form of the guarantee
-# app/src/test/.../apps/ApkCacheRetentionTest.kt asserts by execution.
-stage_last=$(code "$BATCH" | grep -n 'engine.stage(' | tail -1 | cut -d: -f1)
-inst_first=$(code "$BATCH" | grep -n 'engine.install(' | head -1 | cut -d: -f1)
-if [ -n "$stage_last" ] && [ -n "$inst_first" ] && [ "$stage_last" -lt "$inst_first" ]; then
-    ok "the batch downloads every app before it installs any"
-else
-    bad "BatchInstall interleaves download and install (stage@${stage_last:-none} install@${inst_first:-none})"
-fi
+has_code "$BATCH" 'installing.add(installs.submit { install(t, apk) })' "each app is handed to the install side as its download ends"
+has_code "$BATCH" 'StoreJobs.runner.install(t.pkg)' "and installs go one at a time through the one install slot"
 has_code "$LIB/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StorePhoneFragment.kt" \
     'BatchInstall.run(' "Store > Phone install-all/update-all runs through that one engine"
 

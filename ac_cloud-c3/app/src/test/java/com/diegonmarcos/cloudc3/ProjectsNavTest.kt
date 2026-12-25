@@ -93,7 +93,9 @@ class ProjectsNavTest {
             // a service of the row keeps only its Containers; its Docs is under Docs > Services
             // #2270 a service that only opens another tab (APKs, Stores, Obsv) is one link page
             l.pages.drop(1).filter { s -> s.pages.map { it.id } == listOf(s.id + "_link") }.forEach { s -> assertEquals(s.id, "link", ProjectsNav.str(index[s.id + "_link"], "kind")) }
-            l.pages.drop(1).filter { s -> s.pages.map { it.id } != listOf(s.id + "_link") }.forEach { s ->
+            // #2436 Obsv opens its tab and carries Notify, declared under it
+            l.pages.drop(1).filter { it.id == "svc_obsv" }.forEach { s -> assertEquals(listOf("svc_obsv_link", Notify2436.ID), s.pages.map { it.id }) }
+            l.pages.drop(1).filter { s -> s.id != "svc_obsv" && s.pages.map { it.id } != listOf(s.id + "_link") }.forEach { s ->
                 assertEquals(s.id, listOf("Containers"), s.pages.filter { it.label != "Open the Network tab" }.map { it.label })
                 assertEquals(listOf("Table", "Graphic"), s.pages.first { it.label == "Containers" }.pages.map { it.label })
                 assertTrue("${s.id}'s Docs sits under Docs > Services", svc.any { it.id == s.id + "_docs" })

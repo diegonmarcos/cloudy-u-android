@@ -10,7 +10,6 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(os.path.dirname(HERE), "build.json")
-CLOUDY = "prj-unix-cloudy"
 
 
 def plain(s):
@@ -23,7 +22,8 @@ def graphics(ui):
 
     def walk(pages, path):
         for p in pages:
-            if p.get("kind") == "svc_graphic" and not any(q["id"] == CLOUDY for q in path) and not p["id"].startswith("svc_"):
+            # #2436 Cloudy's own services are svc_* (the Services row); Notify, declared under its Obsv, is a Project service
+            if p.get("kind") == "svc_graphic" and not p["id"].startswith("svc_"):
                 out.append((p, path))
             walk(p.get("pages") or [], path + [p])
     walk(pj["pages"], [])

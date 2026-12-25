@@ -28,6 +28,16 @@ class StoreRun2175Test {
         return b
     }
 
+    @Test fun `2432 a download being verified beside an install is not counted as installing`() {
+        val b = JobBoard()
+        b.plan("a", "A", 10 * MB); b.plan("b", "B", 10 * MB)
+        b.download("a", 10 * MB, 10 * MB); b.settle("a"); b.phase("a", Phase.INSTALLING)
+        b.download("b", 10 * MB, 10 * MB); b.phase("b", Phase.VERIFYING)
+        assertEquals(1, StoreProgressCard.figures(b.rows()).installingN)
+        b.settle("b"); b.phase("b", Phase.VERIFYING)   // control: the install's own check of it counts
+        assertEquals(2, StoreProgressCard.figures(b.rows()).installingN)
+    }
+
     @Test fun `P1 the overall download counts every app of the run at its full size, queued ones included`() {
         val b = fifteen()
         val r = StoreProgressCard.figures(b.rows())

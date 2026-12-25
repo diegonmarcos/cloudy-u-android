@@ -60,12 +60,25 @@ class ProjectsConsole2320Test {
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
-    private val before = JSONArray(javaClass.getResource("/projects/home_2320_before.json")!!.readText()).objects()
+    private val before = notify2436(JSONArray(javaClass.getResource("/projects/home_2320_before.json")!!.readText()).objects())
     private val projects = before.flatMap { it.getJSONArray("projects").objects() }
     private val services = projects.flatMap { it.getJSONArray("services").objects() }
     private val sections by lazy { Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64) }
     private val icons by lazy { ProjectsHome.tileIcons(sections) }
     private val groups by lazy { ProjectsHome.groups(Declarations.projectsDocsPages) { ProjectsNav.str(ProjectsNav.attrs(it), "short_label") } }
+
+    /** #2436 the one declared move since: ntfy leaves FinTerm's row for Cloudy-C3's, under Obsv, as Notify (with its own Docs inside). */
+    private fun notify2436(groups: List<JSONObject>): List<JSONObject> {
+        val all = groups.flatMap { it.getJSONArray("projects").objects() }.associateBy { it.getString("id") }
+        val from = all.getValue("prj-capital-finterm").getJSONArray("services")
+        val at = from.objects().indexOfFirst { it.getString("id") == Notify2436.ID }
+        val notify = from.remove(at) as JSONObject
+        notify.put("label", "Notify").put("pages", JSONArray(listOf(Notify2436.ID + "_docs", Notify2436.ID + "_containers")))
+        val to = all.getValue("prj-unix-cloudy").getJSONArray("services")
+        to.objects().first { it.getString("id") == "svc_obsv" }.getJSONArray("pages").put(Notify2436.ID)
+        to.put(notify)
+        return groups
+    }
 
     /** The ids of [ids] with no declared drawable in [declared]. */
     private fun iconless(ids: List<String>, declared: Map<String, String>): List<String> {
@@ -127,7 +140,7 @@ class ProjectsConsole2320Test {
             val id = g.getString("id")
             node(ProjHomeTags.header(id)).assertExists().assert(hasAnyDescendant(hasText(ProjTileIcons.plainLabel(g.getString("label")))))
             val banner = rect(ProjHomeTags.banner(id))
-            assertEquals("$id banner is slim", 56f, banner.height, 0f)
+            assertEquals("$id banner is full height (#2436)", 140f, banner.height, 0f)
             if (g.getJSONArray("projects").length() == 0) tap(ProjHomeTags.tile(id), id)
         }
         for (p in projects + services) {

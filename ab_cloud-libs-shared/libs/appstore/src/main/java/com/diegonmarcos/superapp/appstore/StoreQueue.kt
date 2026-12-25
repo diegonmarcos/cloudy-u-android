@@ -398,7 +398,8 @@ object StoreQueue {
             val slot = if (waits && e.queue == Q.INSTALL) "install" else ""
             byKey[e.key]?.let { it.copy(phase = phase, waitingFor = if (waits) it.waitingFor.ifEmpty { slot } else "") }
                 ?: JobBoard.Row(e.key, e.label, phase, bytes = e.item.bytes, total = e.item.total.coerceAtLeast(0), percent = e.item.percent,
-                    reason = e.item.reason, waitingFor = slot, installed = phase == JobBoard.Phase.DONE && e.queue == Q.INSTALL)
+                    reason = e.item.reason, waitingFor = slot, installed = phase == JobBoard.Phase.DONE && e.queue == Q.INSTALL,
+                    fetched = e.queue == Q.INSTALL)
         }
     }
 }

@@ -550,7 +550,7 @@
             "select": {"category": "AGI"}
           },
           {"id": "svc_stores", "label": "Stores", "icon": "ic_p_c3_stack", "group": "Infra", "link": "page:stores", "link_label": "Open the Stores tab"},
-          {"id": "svc_obsv", "label": "Obsv", "icon": "ic_robot", "group": "Infra", "link": "page:ops", "link_label": "Open the Obsv tab"}
+          {"id": "svc_obsv", "label": "Obsv", "icon": "ic_robot", "group": "Infra", "link": "page:ops", "link_label": "Open the Obsv tab", "services": [{"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "Notify", "stack": "infra-obs_ntfy", "group": "Infra", "select": {"dir": "infra-obs_ntfy"}}]}
         ]
       },
       "extra_services": {
@@ -951,7 +951,14 @@
               {"id": "svc_stores_link", "label": "Open the Stores tab", "icon": "ic_p_c3_stack", "kind": "link", "link": "page:stores"}
             ]},
             {"id": "svc_obsv", "label": "Obsv", "icon": "ic_robot", "project": "pj-unix-cloudy", "link": "page:ops", "group": "Infra", "tile_icon": "ic_row_monitoring", "pages": [
-              {"id": "svc_obsv_link", "label": "Open the Obsv tab", "icon": "ic_robot", "kind": "link", "link": "page:ops"}
+              {"id": "svc_obsv_link", "label": "Open the Obsv tab", "icon": "ic_robot", "kind": "link", "link": "page:ops"},
+              {"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "Notify", "icon": "ic_p_c3_workflows", "project": "pj-unix-cloudy", "names": ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"], "stack": "infra-obs_ntfy", "group": "Infra", "select": {"dir": "infra-obs_ntfy"}, "tile_icon": "ic_row_notifications", "pages": [
+                {"id": "prj-capital-finterm_svc_infra-obs-ntfy_docs", "label": "Docs", "icon": "info", "kind": "svc_docs", "names": ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"], "project": "pj-unix-cloudy"},
+                {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"], "project": "pj-unix-cloudy", "pages": [
+                  {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"], "project": "pj-unix-cloudy"},
+                  {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["github-rss", "ntfy", "rss-gateway", "syslog-bridge"], "project": "pj-unix-cloudy"}
+                ]}
+              ]}
             ]}
           ]},
           {"id": "prj-unix-cloudme", "label": "🙋 Cloud Me", "icon": "ic_world", "emoji_only": true, "tile_icon": "ic_pj_unix_cloudme", "project": "pj-unix-cloudme", "area": "prj-unix", "pages": [
@@ -1025,15 +1032,8 @@
               {"id": "prj-capital-finterm_docs_topology", "label": "Topology", "icon": "ic_p_c3_stack", "project": "pj-capital-finterm", "kind": "topology"},
               {"id": "prj-capital-finterm_docs_table", "label": "Table", "icon": "ic_link_tile", "project": "pj-capital-finterm", "kind": "project_table"},
               {"id": "prj-capital-finterm_docs_services", "label": "Services", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "pages": [
-                {"id": "prj-capital-finterm_svc_infra-obs-ntfy_docs", "label": "ntfy", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"},
                 {"id": "prj-capital-finterm_svc_user-fin-fin-api_docs", "label": "fin-api", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["fin-api"], "project": "pj-capital-finterm"},
                 {"id": "prj-capital-finterm_svc_user-news-news-gdelt_docs", "label": "news-gdelt", "icon": "ic_p_c3_workflows", "kind": "svc_docs", "names": ["news-gdelt"], "project": "pj-capital-finterm"}
-              ]}
-            ]},
-            {"id": "prj-capital-finterm_svc_infra-obs-ntfy", "label": "ntfy", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["github-rss", "rss-gateway"], "stack": "infra-obs_ntfy", "tile_icon": "ic_row_notifications", "pages": [
-              {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers", "label": "Containers", "icon": "ic_p_c3_stack", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm", "pages": [
-                {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_table", "label": "Table", "icon": "ic_link_tile", "kind": "svc_table", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"},
-                {"id": "prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Graphic", "icon": "ic_p_c3_stack", "kind": "svc_graphic", "names": ["github-rss", "rss-gateway"], "project": "pj-capital-finterm"}
               ]}
             ]},
             {"id": "prj-capital-finterm_svc_user-fin-fin-api", "label": "fin-api", "icon": "ic_p_c3_workflows", "project": "pj-capital-finterm", "names": ["fin-api"], "stack": "user-fin_fin-api", "tile_icon": "ic_row_api", "pages": [
@@ -1470,7 +1470,7 @@
           {"id": "topo_proj", "label": "Apps by Proj", "icon": "ic_p_c3_stack", "pages": ["topo_proj_all", "topo_proj_containers", "topo_proj_unix", "topo_proj_cg", "topo_proj_capital", "topo_proj_hardtech", "topo_proj_wiki", "topo_proj_projects", "topo_proj_42"]},
           {"id": "topo_host", "label": "Apps by Host", "icon": "ic_p_c3_stack", "pages": ["topo_host_all", "topo_host_oci-apps", "topo_host_oci-analytics", "topo_host_oci-mail", "topo_host_gcp-proxy", "topo_host_surface-8-pro", "topo_host_samsung-a37", "topo_host_samsung-s21plus", "topo_host_unknown"]},
           {"id": "topo_svc", "label": "Services", "icon": "ic_p_c3_workflows", "pages": ["topo_svc_all", "topo_svc_drive", "topo_svc_mail", "topo_svc_chat", "topo_svc_analytics", "topo_svc_others", "topo_svc_dns", "topo_svc_c3", "topo_svc_network", "topo_svc_agi", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map"]},
-          {"id": "topo_psvc", "label": "Project services", "icon": "ic_p_c3_workflows", "pages": ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]}
+          {"id": "topo_psvc", "label": "Project services", "icon": "ic_p_c3_workflows", "pages": ["topo_psvc_all", "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic"]}
         ],
         "pages": [
           {"id": "topo_net_all", "label": "All", "icon": "ic_wg", "_doc": "Overview of the Network maps."},
@@ -1521,9 +1521,9 @@
           {"id": "topo_svc_mail_out", "label": "Mail Outbound", "icon": "mail", "_doc": "Mail-Topo > Topology-Outbound (MailStackFragment outbound)."},
           {"id": "topo_svc_mail_map", "label": "Mail map", "icon": "mail", "_doc": "The mail map of data/ops_maps.json maps.mail (OpsMapFragment)."},
           {"id": "topo_psvc_all", "label": "All", "icon": "ic_p_c3_workflows", "_doc": "Overview of the service graphs of every project but Cloudy."},
-          {"id": "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "label": "Unix_SuperApp cloud-superapp-mcp", "icon": "ic_p_c3_stack", "_doc": "Projects > SuperApp > Services > cloud-superapp-mcp > Containers > Graphic (the same svc_graphic body)."},
-          {"id": "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "label": "Unix_Cloud-me cloud-me-api", "icon": "ic_p_c3_stack", "_doc": "Projects > Cloud-me > Services > cloud-me-api > Containers > Graphic (the same svc_graphic body)."},
-          {"id": "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Capital_FinTerm ntfy", "icon": "ic_p_c3_stack", "_doc": "Projects > FinTerm > Services > ntfy > Containers > Graphic (the same svc_graphic body)."},
+          {"id": "topo_psvc_prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_graphic", "label": "Unix_Cloudy-Android cloud-superapp-mcp", "icon": "ic_p_c3_stack", "_doc": "Projects > Cloudy-Android > Services > cloud-superapp-mcp > Containers > Graphic (the same svc_graphic body)."},
+          {"id": "topo_psvc_prj-capital-finterm_svc_infra-obs-ntfy_containers_graphic", "label": "Unix_Cloudy-C3 Notify", "icon": "ic_p_c3_stack", "_doc": "Projects > Cloudy-C3 > Services > Notify > Containers > Graphic (the same svc_graphic body)."},
+          {"id": "topo_psvc_prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_graphic", "label": "Unix_Cloud Me cloud-me-api", "icon": "ic_p_c3_stack", "_doc": "Projects > Cloud Me > Services > cloud-me-api > Containers > Graphic (the same svc_graphic body)."},
           {"id": "topo_psvc_prj-capital-finterm_svc_user-fin-fin-api_containers_graphic", "label": "Capital_FinTerm fin-api", "icon": "ic_p_c3_stack", "_doc": "Projects > FinTerm > Services > fin-api > Containers > Graphic (the same svc_graphic body)."},
           {"id": "topo_psvc_prj-capital-finterm_svc_user-news-news-gdelt_containers_graphic", "label": "Capital_FinTerm news-gdelt", "icon": "ic_p_c3_stack", "_doc": "Projects > FinTerm > Services > news-gdelt > Containers > Graphic (the same svc_graphic body)."}
         ]

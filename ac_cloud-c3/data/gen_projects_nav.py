@@ -84,7 +84,7 @@ def build(app=APP, me=None):
         stacks.setdefault(project_of(cp, c), {}).setdefault(c.get("dir") or c["name"], []).append(c["name"])
     keep = tpl.get("keep_keys") or ["label", "icon", "separator_before", "emoji_only"]
     # #2182 Projects > Docs > Home is Cloud Me's Projects Home (libs:proj-home): the Linktree banner of each main category is read from Cloud Me's own table
-    # (data/web/me-proj-emoji.json) and declared on that page as `banner_url` (fetched at run time; no asset is baked into the APK)
+    # (data/web/me-proj-emoji.json) and declared on that page as `banner_url` (#2436 the files themselves ride in the APK, app/build.gradle; the url is the fallback)
     banners = (load(os.path.join(me, "data", "web", "me-proj-emoji.json")).get("banners") or {})
     banner = lambda pid: {"banner_url": banners[pid]["url"]} if pid in banners and banners[pid].get("url") else {}
 
@@ -106,26 +106,33 @@ def build(app=APP, me=None):
         for k in ("nav_view", "names", "link", "stack", "group", "separator_before", "select"):
             if k in s:
                 n[k] = s[k]
+        if "tile_icon" in s:
+            n["tile_icon"] = s["tile_icon"]
         sel = {k: s[k] for k in ("nav_view", "names") if k in s}
         kids = [] if s.get("link") and not s.get("nav_view") and not s.get("names") else pages_of(tpl["service_pages"], s["id"], dict(sel, project=proj))
         if s.get("link"):
             kids.append({"id": s["id"] + "_link", "label": s.get("link_label") or tpl["link_label"], "icon": n["icon"], "kind": "link", "link": s["link"]})
         kids += [dict(a) for a in (tpl.get("attach") or {}).get(s["id"], [])]
+        # #2436 `services`: a service declared UNDER this one (Notify under Obsv), with its own row icon; `select` as above
+        for c in s.get("services", []):
+            c = dict(c, tile_icon=tpl["row_icons"].get(c["id"], tpl["row_icons"]["default"]))
+            kids.append(service(proj, selected(proj, c)))
         n["pages"] = kids
         return n
+
+    def selected(proj, s):
+        """#2219 a service that selects its containers by what they declare (never a name list typed here): the project's containers of that category (or folder)."""
+        s = dict(s)
+        sel = s.pop("select", None)
+        if sel:
+            s["names"] = sorted(c["name"] for c in cd if project_of(cp, c) == proj and all(c.get(k) == v for k, v in sel.items()))
+            s["select"] = sel
+        return s
 
     def services(proj, leaf_id):
         decl = (tpl.get("declared_services") or {}).get(proj)
         if decl is not None:
-            out = []
-            for s in decl:
-                s = dict(s)
-                sel = s.pop("select", None)
-                if sel:   # #2219 a service that selects its containers by what they declare (never a name list typed here): the project's containers of that category
-                    s["names"] = sorted(c["name"] for c in cd if project_of(cp, c) == proj and all(c.get(k) == v for k, v in sel.items()))
-                    s["select"] = sel
-                out.append(service(proj, s))
-            return out
+            return [service(proj, selected(proj, s)) for s in decl]
         out = [service(proj, s) for s in (tpl.get("extra_services") or {}).get(proj, [])]   # #2270 declared before the stacks
         for d, names in sorted((stacks.get(proj) or {}).items()):
             sid = f"{leaf_id}_svc_{re.sub(r'[^A-Za-z0-9-]+', '-', d).strip('-').lower()}"

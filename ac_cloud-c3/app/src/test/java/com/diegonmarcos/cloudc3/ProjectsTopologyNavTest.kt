@@ -93,8 +93,8 @@ class ProjectsTopologyNavTest {
             assertNotNull("$what page $id is gone", p)
             val svcDoc = what == "Projects" && o["label"]!!.jsonPrimitive.content == "Docs" && id.endsWith("_docs") && (id.startsWith("svc_") || id.contains("_svc_")) && have.containsKey(id.removeSuffix("_docs"))
             if (!svcDoc) {
-                assertEquals("$what $id label", Unix2276.label(id, o["label"]!!.jsonPrimitive.content), p!!.label)
-                assertEquals("$what $id icon", o["icon"]!!.jsonPrimitive.content, p.icon)
+                assertEquals("$what $id label", Notify2436.label(id, Unix2276.label(id, o["label"]!!.jsonPrimitive.content)), p!!.label)
+                assertEquals("$what $id icon", Notify2436.icon(id, o["icon"]!!.jsonPrimitive.content), p.icon)
             }
             if (what == "Containers") assertEquals("$what $id children", kids.map { it["id"]!!.jsonPrimitive.content }, p!!.pages.map { it.id })
             else kids.forEach { k -> assertNotNull("$what $id lost its child ${k["id"]!!.jsonPrimitive.content}", have[moved(k["id"]!!.jsonPrimitive.content)]) }
