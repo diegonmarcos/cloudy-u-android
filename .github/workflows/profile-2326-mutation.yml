@@ -1,0 +1,102 @@
+# #2326 the Profile page: the proof runs. `baseline` runs libs:bottomnav's and libs:ui-nav-bars' unit suites (AppProfileViewTest, the parity
+# test, ProfileHost2326Test) inside Cloud Shopping's Gradle build and must find them all GREEN; every other leg applies ONE deliberate break and
+# the JOB is green only when the named test FAILED (KILLED). `patch_path` (under 1_cicd/src/data/wip/) proves a change before it is on main.
+# Manual only.
+name: profile-2326-mutation
+on:
+  workflow_dispatch:
+    inputs:
+      patch_path:
+        description: "Probe: a patch under 1_cicd/src/data/wip/ applied on top of main first (empty = main as is)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [baseline, page-covers-bar, bar-tap-keeps-page, no-back, tab-forgotten, ring-share, reason-dropped, parity-field, no-update]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Apply the probe patch (nothing is committed back)
+        if: ${{ inputs.patch_path != '' }}
+        env:
+          PATCH_PATH: ${{ inputs.patch_path }}
+        run: sh 1_cicd/src/scripts/cloud-android-wip-patch-apply.sh "$PATCH_PATH"
+      - name: Apply the mutation
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          L=ab_cloud-libs-shared/libs
+          BN=$L/bottomnav/src
+          BAR=$BN/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt
+          VIEW=$BN/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+          SRC=$BN/main/kotlin/com/diegonmarcos/superapp/bottomnav/DataSources.kt
+          NAV=$L/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
+          mut() { f=$1; a=$2; b=$3; A="$a" B="$b" python3 -I -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); a=os.environ["A"]; assert a in s, "mutation target missing: "+a; open(p,"w").write(s.replace(a,os.environ["B"]))' "$f"; }
+          case "$M" in
+            baseline)           : ;;
+            page-covers-bar)    mut $BAR 'if (room > 0f && room < height)' 'if (false)' ;;
+            bar-tap-keeps-page) mut $NAV 'ProfileRoutes.closeAll(); onSelect(e)' 'onSelect(e)' ;;
+            no-back)            mut $BAR 'platformBackHandler { route.close() }' 'platformBackHandler { }' ;;
+            tab-forgotten)      mut $VIEW 'var tab by rememberSaveable' 'var tab by remember' ;;
+            ring-share)         mut $VIEW 'valid.toFloat() / creds.size)' '1f)' ;;
+            reason-dropped)     mut $SRC 'if (why.isNotBlank())' 'if (false)' ;;
+            parity-field)       mut $VIEW 'if (k !in onRow) Field' 'if (k !in onRow && k != "issuer") Field' ;;
+            no-update)          mut $VIEW 'if (upToDate == false) Row' 'if (false) Row' ;;
+            *) echo "unknown mutation"; exit 2 ;;
+          esac
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-shopping
+      - name: Unit tests of the nav libs (a mutation leg is RED by design; the verdict step reads the XML)
+        run: |
+          set -euo pipefail
+          sh 1_cicd/src/scripts/cloud-android-prebuild-compile.sh ac_cloud-shopping
+          cd ac_cloud-shopping && gradle --no-daemon --build-cache --no-configuration-cache --continue --console=plain :libs:bottomnav:testDebugUnitTest :libs:ui-nav-bars:testDebugUnitTest || echo "::warning::gradle exited non-zero"
+      - name: Verdict
+        env:
+          M: ${{ matrix.name }}
+        run: |
+          python3 -I - "$M" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          leg = sys.argv[1]
+          kill = {
+              "page-covers-bar":    ("ProfileHost2326Test", "the page renders between the top bar and the visible bottom nav"),
+              "bar-tap-keeps-page": ("ProfileHost2326Test", "a tap on the bottom nav leaves the page and opens that section"),
+              "no-back":            ("ProfileHost2326Test", "Back and the bar's Back button return to the previous page"),
+              "tab-forgotten":      ("AppProfileViewTest", "the selected tab survives recreation"),
+              "ring-share":         ("AppProfileViewTest", "the ring is a quarter per fact, in the fact's real colour"),
+              "reason-dropped":     ("AppProfileViewTest", "an app that reads no repository shows the declared reason"),
+              "parity-field":       ("AppProfileViewTest", "parity - every label, field and action of the previous sheet is still there"),
+              "no-update":          ("AppProfileViewTest", "the app tab offers Update for another published build"),
+          }
+          def why(c):
+              f = c.find("failure")
+              f = c.find("error") if f is None else f
+              return None if f is None else (f.get("message") or "")[:400].replace("\n", " ")
+          every = []
+          for p in glob.glob("**/build/test-results/**/TEST-*.xml", recursive=True):
+              every += [(c.get("classname").rsplit(".", 1)[-1], c.get("name"), why(c)) for c in ET.parse(p).getroot().iter("testcase")]
+          if leg == "baseline":
+              failed = ["%s: %s :: %s" % x for x in every if x[2] is not None]
+              failed += ["%s did not run" % k for k in ("AppProfileViewTest", "ProfileHost2326Test") if not any(x[0] == k for x in every)]
+              print("%d tests, %d failed" % (len(every), len(failed)))
+              for f in failed: print("::error::" + f)
+              sys.exit(1 if failed else 0)
+          cls, want = kill[leg]
+          got = [x for x in every if x[0] == cls and x[1] == want]
+          if not got: print("::error::LEG ERROR %s: the named test did not run: %s" % (leg, want)); sys.exit(1)
+          if got[0][2] is None: print("::error::LEG SURVIVED %s: the named test stayed green: %s" % (leg, want)); sys.exit(1)
+          print("KILLED %s by: %s (%s)" % (leg, want, got[0][2]))
+          PY
