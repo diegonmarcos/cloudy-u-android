@@ -13,6 +13,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.fragment.app.FragmentActivity
 import com.diegonmarcos.superapp.appstore.StoreActivity
 import com.diegonmarcos.superapp.appstore.StoreAuto
+import com.diegonmarcos.superapp.updater.cache.ApkCache
+import com.diegonmarcos.superapp.appstore.StoreStages
+import com.diegonmarcos.superapp.appstore.StoreJobs
+import com.diegonmarcos.superapp.appstore.JobBoard
 import com.diegonmarcos.superapp.appstore.StoreEngine
 import com.diegonmarcos.superapp.appstore.StoreQueue
 import com.diegonmarcos.superapp.appstore.StoreQueueActions
@@ -110,6 +114,36 @@ class StoreQueuePageTest {
     @Test fun `a paused queue offers resume all`() {
         show(three, StoreQueue.Control(downloadPaused = true))
         tag("toggle").assertIsEnabled().assertTextContains("Resume all", substring = true)
+    }
+
+    /** #2337 A cached APK: a paused install queue opens no install; resumed, the same Update hands it to the installer. */
+    @Test fun `a cached update installs when the queue runs and waits when it is paused`() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val app = Fleet.parse(com.diegonmarcos.superapp.appstore.BuildConfig.CONSTELLATION_FLEET_B64)
+            .first { it.kind == "app" && !it.blocked && it.pkg != ctx.packageName }
+        val installer = StoreStages.installer; val free = ApkCache.freeBytes
+        val handed = ArrayList<String>()
+        try {
+            ApkCache.freeBytes = { 40_000_000_000L }
+            ApkCache.clear(ctx)
+            val apk = java.io.ByteArrayOutputStream().also { bos ->
+                java.util.zip.ZipOutputStream(bos).use { z -> z.putNextEntry(java.util.zip.ZipEntry("AndroidManifest.xml")); z.write(1); z.closeEntry() }
+            }.toByteArray()
+            val file = java.io.File(ApkCache.dir(ctx), "fleet-${app.id}-dl.apk").also { it.writeBytes(apk) }
+            val sha = java.security.MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
+            ApkCache.writeRecord(file, ApkCache.Record(app.pkg, 99L, sha, null, apk.size.toLong()))   // as a finished download records it
+            StoreStages.installer = { _, a, _ -> handed += a.pkg; null }
+            StoreQueueControl.update(ctx) { it.pauseQueue(StoreQueue.Q.INSTALL) }
+            StoreStages.install(ctx, app)
+            assertEquals("paused: no session", emptyList<String>(), handed)
+            assertEquals(JobBoard.Phase.PAUSED, StoreJobs.board.row(app.pkg)?.phase)
+            StoreQueueControl.update(ctx) { it.resumeQueue(StoreQueue.Q.INSTALL) }
+            StoreStages.install(ctx, app)
+            assertEquals("running: the cached APK reaches the installer", listOf(app.pkg), handed)
+        } finally {
+            StoreStages.installer = installer; ApkCache.freeBytes = free; ApkCache.clear(ctx)
+            StoreJobs.board.reset(); StoreQueueControl.update(ctx) { StoreQueue.Control() }
+        }
     }
 
     @Test fun `the auto chain never resumes a queue the user paused, and the pause is persisted`() {
