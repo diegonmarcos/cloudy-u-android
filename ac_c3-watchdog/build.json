@@ -66,11 +66,30 @@
       "arm64-v8a"
     ]
   },
+  "ui": {
+    "_doc": "#2294 the pages of the app, for the web build's parity gate (G1 G3 G4): one screen.",
+    "sections": [{"id": "dashboard", "label": "Dashboard"}]
+  },
+  "web": {
+    "_doc": "#2294 Watchdog's web build IS the app: compiled from the same app/src/commonMain the APK compiles (AppRoot), by the WASM-MANAGED jobs of ship-c3-watchdog.yml (_ship-wasm.yml, cloud-android-web-root.py). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "entry": "com.diegonmarcos.watchdog.AppRoot",
+    "artifact": "C3-Watchdog.wasm.zip",
+    "gh_asset": "C3-Watchdog.wasm.zip",
+    "portal_slug": "c3-watchdog",
+    "fetch_assets": {
+      "_doc": "Assets the APK build downloads rather than commits (libs:watchdog fetchWatchdogUi): the page bundles the same public release file.",
+      "watchdog-app.html": "https://github.com/diegonmarcos/cloudy-u-linux/releases/download/my-watchdog-latest/watchdog-app.html"
+    },
+    "size_budget_mb": 20
+  },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). `dir` is how a module is SHARED by reference rather than copied: the lib lives once in ab_cloud-libs-shared/libs and every app points at that one directory, so a fix lands in all of them at build time.",
     "app": {
       "type": "application",
       "depends_on": [
+        "libs:platform",
         "libs:web-core",
         "libs:watchdog",
         "libs:core",
@@ -86,6 +105,12 @@
       "type": "library",
       "dir": "../ab_cloud-libs-shared/libs/watchdog"
     },
+    "libs:platform": {
+      "type": "library",
+      "_doc": "#2294 the seam catalogue AppRoot receives (AndroidAppPlatform, HostedWebView); the generated web root compiles it into the wasm.",
+      "dir": "../ab_cloud-libs-shared/libs/platform"
+    },
+    "libs:location-client": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/location-client", "_doc": "#2294 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:core": {
       "type": "library",
       "_doc": "#743 fleet mesh membership. core DEFINES and REQUESTS CONSTELLATION_DATA and carries libs:devtools by `api` (FleetTokenProvider, FleetMemberReceiver, the MESH_MEMBER package query), so linking it is what makes this app a mesh member every other app can see and reach. Shared BY REFERENCE, like every app's core.",

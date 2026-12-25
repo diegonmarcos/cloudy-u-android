@@ -21,7 +21,7 @@ import kotlin.js.Promise
 // ── the browser APIs, one JS function each; every one answers a JSON string so no JS object crosses into Kotlin ──
 
 @JsFun("""(req) => { const r = JSON.parse(req); const h = Object.assign({}, r.headers || {}); if (r.bearer) h['Authorization'] = 'Bearer ' + r.bearer; if (r.accept) h['Accept'] = r.accept; if (r.contentType) h['Content-Type'] = r.contentType;
-  return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: 'include' })
+  return fetch(r.url, { method: r.method, headers: h, body: r.body == null ? undefined : r.body, credentials: r.anonymous ? 'omit' : 'include' })
     .then(x => x.text().then(t => { const hs = {}; x.headers.forEach((v, k) => { hs[k] = v; }); return JSON.stringify({ code: x.status, body: t, headers: hs }); }))
     .catch(e => JSON.stringify({ code: -1, body: String(e && e.name ? e.name : e), headers: {} })); }""")
 private external fun jsFetch(req: String): Promise<JsString>
@@ -126,6 +126,7 @@ class WasmAppPlatform(
                 request.bearer?.let { put("bearer", JsonPrimitive(it)) }; request.accept?.let { put("accept", JsonPrimitive(it)) }
                 request.body?.let { put("body", JsonPrimitive(it)) }; request.contentType?.let { put("contentType", JsonPrimitive(it)) }
                 put("headers", JsonObject(request.headers.mapValues { JsonPrimitive(it.value) }))
+                if (request.anonymous) put("anonymous", JsonPrimitive(true))
             })
             val j = call(jsFetch(req.toString()))
             val hs = (j["headers"] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content }
@@ -146,6 +147,8 @@ class WasmAppPlatform(
 
     /** Secrets live for the browser session only: a public page never persists a credential. */
     override fun secure(name: String): SecureStore = Storage("$name.secure", session = true)
+
+    override fun db(name: String): FleetDb = WasmFleetDb(name)
 
     override val files: FleetFiles = object : FleetFiles {
         override suspend fun read(path: String): ByteArray? {

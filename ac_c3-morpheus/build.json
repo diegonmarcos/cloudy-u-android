@@ -43,11 +43,26 @@
       "arm64-v8a"
     ]
   },
+  "ui": {
+    "_doc": "#2294 the pages of the app, for the web build's parity gate (G1 G3 G4): the four tabs.",
+    "sections": [{"id": "workflows", "label": "Workflows"}, {"id": "health", "label": "Health"}, {"id": "fleet", "label": "Fleet"}, {"id": "boards", "label": "Boards"}]
+  },
+  "web": {
+    "_doc": "#2294 Morpheus's web build IS the app: compiled from the same app/src/commonMain the APK compiles (AppRoot), by the WASM-MANAGED jobs of ship-c3-morpheus.yml (_ship-wasm.yml, cloud-android-web-root.py). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "entry": "com.diegonmarcos.morpheus.AppRoot",
+    "artifact": "C3-Morpheus.wasm.zip",
+    "gh_asset": "C3-Morpheus.wasm.zip",
+    "portal_slug": "c3-morpheus",
+    "size_budget_mb": 20
+  },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). v1 needs no feature library (`run` will take the trigger client from libs/ops when it is wired). libs:core is linked for one reason, #743 fleet mesh membership: without it this app is invisible to every other member and holds no CONSTELLATION_DATA.",
     "app": {
       "type": "application",
       "depends_on": [
+        "libs:platform",
         "libs:web-core",
         "libs:core",
         "libs:ui-kit", "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray"
@@ -58,6 +73,12 @@
       "dir": "../ab_cloud-libs-shared/libs/web-core",
       "type": "library"
     },
+    "libs:platform": {
+      "type": "library",
+      "_doc": "#2294 the seam catalogue AppRoot receives (AndroidAppPlatform, HostedWebView); the generated web root compiles it into the wasm.",
+      "dir": "../ab_cloud-libs-shared/libs/platform"
+    },
+    "libs:location-client": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/location-client", "_doc": "#2294 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:core": {
       "type": "library",
       "_doc": "#743 fleet mesh membership. core DEFINES and REQUESTS CONSTELLATION_DATA and carries libs:devtools by `api` (FleetTokenProvider, FleetMemberReceiver, the MESH_MEMBER package query), so linking it is what makes this app a mesh member every other app can see and reach. Shared BY REFERENCE, like every app's core.",

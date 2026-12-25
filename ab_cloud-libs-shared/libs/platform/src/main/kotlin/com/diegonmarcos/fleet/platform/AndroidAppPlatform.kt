@@ -46,7 +46,7 @@ class AndroidAppPlatform(
         override suspend fun send(request: FleetRequest): FleetReply = withContext(Dispatchers.IO) {
             val c = URL(request.url).openConnection() as HttpURLConnection
             try {
-                c.connectTimeout = 6_000; c.readTimeout = 8_000
+                c.connectTimeout = request.timeoutMs ?: 6_000; c.readTimeout = request.timeoutMs ?: 8_000
                 c.requestMethod = request.method
                 c.setRequestProperty("User-Agent", userAgent)
                 request.bearer?.let { c.setRequestProperty("Authorization", "Bearer $it") }
@@ -70,6 +70,9 @@ class AndroidAppPlatform(
 
     /** A secret: the host's store for it (a private preference file of the app sandbox, or EncryptedSharedPreferences). */
     override fun secure(name: String): SecureStore = stores.secure(name)
+
+    private val dbs = HashMap<String, FleetDb>()
+    override fun db(name: String): FleetDb = synchronized(dbs) { dbs.getOrPut(name) { AndroidFleetDb(app, name) } }
 
     override val files: FleetFiles = object : FleetFiles {
         private fun f(path: String) = File(app.filesDir, FleetPaths.safe(path))

@@ -95,6 +95,9 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
 
+    // #2294 the screen (AppRoot) lives in src/commonMain: the APK and the generated web host compile the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     buildTypes {
         release {
             minifyEnabled false
@@ -110,6 +113,8 @@ dependencies {
     // carries libs:devtools (fleet provider, MESH_MEMBER receiver and query).
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:core')
+    // #2294 the platform seams AppRoot receives
+    implementation project(':libs:platform')
     implementation project(':libs:fleet-data-client')   // #1566 the probe registry is a fleet/infra (tier 2) dataset read at RUNTIME from Cloud Account's private route, never baked into the APK
     // 2026-10-15 owner decision: all apps must be Compose. The screen is a Compose host under
     // the fleet's CloudKitTheme, shared BY REFERENCE like the modules above.

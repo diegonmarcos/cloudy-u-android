@@ -45,15 +45,37 @@
     ],
     "_doc_abi_filters": "The DEFAULT for a build that names no variant. It is not the ABI set this app ships: release.variants below declares arm64 AND x86_64, and build.sh::_export_variant_abis overrides this per matrix leg. Both legs publish, under distinct asset names, and the fleet entry regen.sh derives from those variants is what the installer selects between — see the variants _doc."
   },
+  "ui": {
+    "_doc": "#2294 the pages of the app, for the web build's parity gate (G1 G3 G4): one screen.",
+    "sections": [{"id": "overview", "label": "Overview"}]
+  },
+  "web": {
+    "_doc": "#2294 WatchTower's web build IS the app: compiled from the same app/src/commonMain the APK compiles (AppRoot), by the WASM-MANAGED jobs of ship-c3-watchtower.yml (_ship-wasm.yml, cloud-android-web-root.py). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "entry": "com.diegonmarcos.watchtower.AppRoot",
+    "artifact": "C3-Watchtower.wasm.zip",
+    "gh_asset": "C3-Watchtower.wasm.zip",
+    "portal_slug": "c3-watchtower",
+    "size_budget_mb": 20
+  },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). No feature library: the app reads one JSON API over HTTPS and draws a list. libs:core (and the devtools it carries) is the one shared link, for #743 fleet mesh membership — without it this app is invisible to every other member and holds no CONSTELLATION_DATA. The ship path filter widens to exactly those two directories, both of which DO change this APK's manifest.",
     "app": {
       "type": "application",
       "depends_on": [
+        "libs:platform",
         "libs:core",
         "libs:ui-kit", "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray"
       ]
     },
+    "libs:platform": {
+      "type": "library",
+      "_doc": "#2294 the seam catalogue AppRoot receives (AndroidAppPlatform: http, stores); the generated web root compiles it into the wasm.",
+      "dir": "../ab_cloud-libs-shared/libs/platform"
+    },
+    "libs:web-core": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/web-core", "_doc": "#2294 libs:platform's web pane (CloudWeb); listed so settings.gradle resolves the path."},
+    "libs:location-client": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/location-client", "_doc": "#2294 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:core": {
       "type": "library",
       "_doc": "#743 fleet mesh membership. core DEFINES and REQUESTS CONSTELLATION_DATA and carries libs:devtools by `api` (FleetTokenProvider, FleetMemberReceiver, the MESH_MEMBER package query), so linking it is what makes this app a mesh member every other app can see and reach. Shared BY REFERENCE, like every app's core.",
