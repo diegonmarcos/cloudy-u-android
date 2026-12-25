@@ -611,6 +611,10 @@
    "category": "OPS/Dagu jobs",
    "group": "health"
   },
+  "health_mail-suppression.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "health"
+  },
   "health_mesh-connectivity.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "health"
