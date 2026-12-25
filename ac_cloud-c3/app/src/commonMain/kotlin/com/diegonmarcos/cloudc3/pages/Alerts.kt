@@ -27,7 +27,7 @@ object Alerts {
     /** #2206 where the declared layout (data/alert_layout.json, generated from notify-policy alert_layout) puts a channel: a page section and, for Obsv, the sub-group. */
     data class Dest(val section: String, val group: String)
     data class Layout(val channels: List<Pair<String, Dest>>, val legacy: Map<String, Dest>, val unrouted: Dest?) {
-        /** The channel's destination: its legacy topic's owner, else the layout channel of that name (a template `c3_infra_<peer>` matches by its fixed part), else the unrouted channel. */
+        /** The channel's destination: its legacy topic's owner, else the layout channel of that name (a template `c3-infra-host-<peer>` matches by its fixed part), else the unrouted channel. */
         fun destOf(name: String): Dest? = legacy[name]
             ?: channels.firstOrNull { (n, _) -> n == name }?.second
             ?: channels.firstOrNull { (n, _) -> n.contains('<') && name.startsWith(n.substringBefore('<')) }?.second
