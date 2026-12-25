@@ -61,6 +61,7 @@ object StoreEngine {
                 },
                 onBusy = { BatchForeground.begin(app) },
                 onIdle = { BatchForeground.end(app); pruneAsync(app) },
+                held = { pkg -> StoreQueueControl.downloadHeld(app, pkg) },
             )
             engine = e
             e.start { j -> j.userStarted || (StorePriority.autoOn(app) && StorePriority.unmetered(app)) }
@@ -112,7 +113,7 @@ object StoreEngine {
      * Stage 1 for [app]: the published build, verified, or null when it did not complete (paused, cancelled, failed: the failure is in
      * the row's note). Blocking. A build already in the cache is reused; a job the engine already owns is JOINED, never restarted.
      */
-    fun fetch(ctx: Context, app: Fleet.App, userStarted: Boolean = true): VerifiedApk? {
+    fun fetch(ctx: Context, app: Fleet.App, userStarted: Boolean = !StoreAuto.onChain()): VerifiedApk? {
         val e = get(ctx)
         Fleet.cachedRelease(ctx.applicationContext, app)?.let { hit ->
             Log.i(TAG, "download ${app.id}: cache HIT ${hit.file.name} → ${hit.evidence}")
@@ -124,7 +125,7 @@ object StoreEngine {
         asked[app.id] = app
         e.enqueue(DlSpec(
             id = app.id, pkg = app.pkg, versionCode = app.declaredVersionCode.takeIf { it > 0 } ?: -1L, label = app.label,
-            namePrefix = "fleet-${app.id}-", priority = if (userStarted) 10 else 0, userStarted = userStarted,
+            namePrefix = "fleet-${app.id}-", priority = if (userStarted || StoreAuto.onChain()) 10 else 0, userStarted = userStarted,
         ))
         return waitFor(ctx, app, e)
     }

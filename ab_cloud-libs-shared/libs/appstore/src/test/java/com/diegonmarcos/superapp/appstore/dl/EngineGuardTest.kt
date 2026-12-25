@@ -10,7 +10,8 @@ import org.junit.Test
  * #1517 THE GUARD: no UI or fragment code can cancel or pause engine jobs except through an explicit user action.
  *
  *  G1 a [UserAction] is minted only by the one file that draws the user's buttons (StoreActivityPanel)
- *  G2 nothing else calls the engine's stopping verbs (cancel, pause, cancelAll, clearFinished, setPriority)
+ *  G2 nothing else calls the engine's stopping verbs (cancel, pause, cancelAll, clearFinished, setPriority); #2337: except
+ *     StoreQueueControl, the two queues' actions, whose pause and cancel take the caller's [UserAction] (it mints none: G1)
  *  G3 no lifecycle or check path (onResume, onPause, onStop, onDestroyView, DisposableEffect, LaunchedEffect, reload, checkAll) mints a
  *     UserAction or calls a stopping verb, even in the files that may
  *  G4 the engine package is pure JVM (no android.*, fragment, lifecycle or compose import): it cannot see a screen
@@ -21,6 +22,7 @@ import org.junit.Test
 class EngineGuardTest {
 
     private val mayMint = setOf("StoreActivityPanel.kt")
+    private val mayStop = mayMint + "StoreQueueControl.kt"
     private val verbs = Regex("""\.(cancel|pause|cancelAll|clearFinished|setPriority)\(""")
     private val engineRef = Regex("""\b(StoreEngine|DownloadEngine|engineOrNull\(\))\b|\bengine\b""")
     private val lifecycle = listOf("onResume", "onPause", "onStop", "onDestroyView", "onDestroy", "DisposableEffect", "LaunchedEffect", "fun reload", "fun checkAll")
@@ -49,7 +51,7 @@ class EngineGuardTest {
             val inEngine = "/appstore/dl/" in path || path.endsWith("/StoreEngine.kt")
             val c = code(raw)
             if (!inEngine && name !in mayMint && "UserAction.tap(" in c) v += "G1 $path mints a UserAction"
-            if (!inEngine && name !in mayMint) c.lines().filter { verbs.containsMatchIn(it) && engineRef.containsMatchIn(it) }.forEach { v += "G2 $path: ${it.trim()}" }
+            if (!inEngine && name !in mayStop) c.lines().filter { verbs.containsMatchIn(it) && engineRef.containsMatchIn(it) }.forEach { v += "G2 $path: ${it.trim()}" }
             if (!inEngine) for (h in lifecycle) for (b in block(c, h)) {
                 if ("UserAction.tap(" in b) v += "G3 $path: $h mints a UserAction"
                 if (b.lines().any { verbs.containsMatchIn(it) && engineRef.containsMatchIn(it) }) v += "G3 $path: $h stops engine work"
@@ -110,6 +112,12 @@ class EngineGuardTest {
     @Test fun mutationAUiFileMintingAUserActionIsCaught() {
         val bad = violations(mapOf(ui to "class F { fun x() { StoreEngine.get(c).cancelAll(UserAction.tap(\"a\")) } }"))
         assertTrue(bad.toString(), bad.any { it.startsWith("G1") } && bad.any { it.startsWith("G2") })
+    }
+
+    @Test fun mutationTheQueueControlsMintingAUserActionIsCaught() {
+        val f = "/x/appstore/StoreQueueControl.kt"
+        assertEquals(emptyList<String>(), violations(mapOf(f to "fun p(by: UserAction) { StoreEngine.get(c).pause(id, by) }")))
+        assertTrue(violations(mapOf(f to "fun p() { StoreEngine.get(c).pause(id, UserAction.tap(\"x\")) }")).any { it.startsWith("G1") })
     }
 
     @Test fun mutationALifecycleCallbackStoppingAJobIsCaughtEvenInAnAllowedFile() {

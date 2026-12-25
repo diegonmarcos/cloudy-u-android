@@ -50,6 +50,10 @@ object StoreStages {
         BatchForeground.text = { progress()?.text }
         // The badge's body: what runs now, how many updates wait, when the last pass ended (StoreKeepAliveText).
         BatchForeground.statusLines = { ctx -> storeCard(ctx).first }
+        // #2337 the card's per-queue Pause/Resume, and their taps.
+        BatchForeground.queueButtons = { ctx -> StoreQueueControl.cardButtons(ctx) }
+        BatchForeground.queueAction = { ctx, id -> storeQueueCardTap(ctx, id) }
+        StoreJobs.runner.rank = { pkg -> rankOf(pkg) }
         // #1965 the same data as the declared "Background Apps" fields: Progress, Speed, one App per row, State.
         BatchForeground.cardFields = { ctx -> storeCard(ctx).second }
         BatchForeground.icon = { AppStoreHost.notificationIcon }
@@ -68,9 +72,10 @@ object StoreStages {
             StoreTally.notChecked(false, PhoneAppActions.sourcesOrNull(ctx) == null)
                 ?: st?.takeIf { it.phase == StoreAuto.REFRESH && it.queue.isEmpty() }?.lastError)   // #2125 a pass that could not check anything says why, never "All up to date"
         // #2175 what waits when nothing runs (the persisted queue), and whether a run is on: the P2 State line and the Status indicator
-        val waiting = st?.queue?.filter { it.status != StoreAuto.INSTALLED && it.status != StoreAuto.HANDED }.orEmpty()
+        val control = StoreQueueControl.load(ctx)
+        val waiting = StoreAuto.waiting(ctx, st, control)
         val fields = StoreProgressCard.fields(rows, overall, speeds, state, waiting.size, waiting.sumOf { it.bytes },
-            StoreJobs.board.startedAt, System.currentTimeMillis(), StoreAuto.isRunning() || BatchForeground.isHeld())
+            StoreJobs.board.startedAt, System.currentTimeMillis(), StoreAuto.isRunning() || BatchForeground.isHeld(), control)
         return (StoreProgressCard.lines(rows, overall, speeds) + state) to fields
     }
 
@@ -90,7 +95,7 @@ object StoreStages {
             state = if (working) "working" else "idle",
             title = ctx.applicationInfo.loadLabel(ctx.packageManager).toString(),
             fields = (fields.takeIf { it.isNotEmpty() } ?: lines.map { "" to it }).map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Field(it.first, it.second) },
-            actions = listOf(
+            actions = StoreQueueControl.cardButtons(ctx).map { com.diegonmarcos.superapp.devtools.BackgroundStatus.Action(it.first, "pause", it.second) } + listOf(
                 com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("stop", "stop", "Stop"),
                 com.diegonmarcos.superapp.devtools.BackgroundStatus.Action("open", "open", "Open"),
             ),
@@ -101,12 +106,18 @@ object StoreStages {
     /** #2101 `background/act`: Stop cancels the running batch (it resumes on its next trigger), as the card's Stop button does. */
     fun statusAct(ctx: Context, id: String): Boolean = when (id) {
         "stop" -> { UpdateProgress.requestCancel(); true }
-        else -> false
+        else -> storeQueueCardTap(ctx, id)
     }
+
+    /** #2337 The install slot's order, from the queues' Move to top (no context at the gate: the last one a verb saw). */
+    @Volatile private var lastContext: Context? = null
+    private fun rankOf(pkg: String): Int = lastContext?.let { StoreQueueControl.load(it).rank(pkg) } ?: Int.MAX_VALUE
 
     const val DOWNLOAD = "download"
     const val INSTALL = "install"
     const val CLEAR = "clear"
+    /** #2337 a batch outcome of an app the user paused or stopped: not a failure. */
+    const val HELD_IN_QUEUE = "paused or stopped in the queue"
 
     /**
      * One row's truth. [id] is the machine word (update_available, not_installed,
@@ -324,8 +335,11 @@ object StoreStages {
         // #1517 A second ask while the engine owns this package's download (a tab switch's updates-first chain, a double tap) JOINS
         // it. It must not run `named`: that would settle this row's job-board entry and end the process-wide job under the running one.
         if (busy[app.pkg] == DOWNLOAD) { StoreEngine.join(ctx, app); return stage(ctx, app) }
+        // #2337 stopped in the queue: only an explicit ask (StoreQueueControl.ask) brings it back
+        if (StoreQueueControl.load(ctx).removedIn(StoreQueue.Q.DOWNLOAD, app.pkg)) return stage(ctx, app)
         return named(ctx, app, UpdateProgress.STAGE_DOWNLOADING, "") {
             fetch(ctx, app)
+            if (StoreQueueControl.downloadHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg)
             stage(ctx, app)
         }
     }
@@ -367,12 +381,16 @@ object StoreStages {
         // #1517 A package already being downloaded or installed is owned by that job; asking again joins it.
         if (busy[app.pkg] == DOWNLOAD) { StoreEngine.join(ctx, app); return stage(ctx, app, remote) }
         if (busy[app.pkg] != null) return stage(ctx, app, remote)
+        val control = StoreQueueControl.load(ctx)
+        if (control.removedIn(StoreQueue.Q.DOWNLOAD, app.pkg) || control.removedIn(StoreQueue.Q.INSTALL, app.pkg)) return stage(ctx, app, remote)
+        StoreQueueControl.noteInstall(ctx, app.pkg)
+        lastContext = ctx.applicationContext
         val cached = actionableFor(ctx, app, remote)
         return named(ctx, app, if (cached != null) UpdateProgress.STAGE_VERIFYING else UpdateProgress.STAGE_DOWNLOADING,
             versionOf(remote, cached)) {
             val e = cached
                 ?: fetch(ctx, app)?.let { ApkCache.entry(it.file) }?.takeIf { !ApkCache.landed(ctx, it, app.pkg) }
-                ?: return@named stage(ctx, app)
+                ?: return@named stage(ctx, app).also { if (StoreQueueControl.downloadHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg) }
             installCached(ctx, app, e)
             if (!e.file.exists()) return@named stage(ctx, app)   // the receiver already reaped it
             if (!ApkCache.landed(ctx, ApkCache.entry(e.file), app.pkg)) return@named stage(ctx, app)
@@ -380,6 +398,7 @@ object StoreStages {
             runCatching { UnpackAfterInstall.run(ctx, app.pkg) }
             // #1744 adopt it (pm set-installer through the ADB owner) when ADB is up; never fails the install
             StoreAdopt.adoptAfterInstall(ctx, app.pkg)
+            StoreQueueControl.landed(ctx, app.pkg)
             clear(ctx, app)
         }
     }
@@ -431,14 +450,22 @@ object StoreStages {
 
     /** The unattended name for the same chain — #783's AccountFleet drives the
      *  new-phone migration through it, so it stays as [install]'s alias. */
-    fun auto(ctx: Context, app: Fleet.App, remote: Fleet.State? = null): Stage = install(ctx, app, remote)
+    fun auto(ctx: Context, app: Fleet.App, remote: Fleet.State? = null): Stage {
+        StoreQueueControl.ask(ctx, listOf(app.pkg))
+        return install(ctx, app, remote)
+    }
 
     /** Stage 2 alone, [e] from the cache only; the outcome lands in the note. */
     private fun installCached(ctx: Context, app: Fleet.App, e: ApkCache.Entry) {
+        // #2337 a paused install queue (or entry) starts no new install; the running one finishes
+        if (StoreQueueControl.installHeld(ctx, app.pkg)) { StoreJobs.board.paused(app.pkg, INSTALL); return }
         if (busy.putIfAbsent(app.pkg, INSTALL) != null) return
         try {
             // ONE install at a time (PackageInstaller / pm must not overlap); the rest show "queued".
-            StoreJobs.runner.install(app.pkg) { installCachedGated(ctx, app, e) }
+            StoreJobs.runner.install(app.pkg) {
+                // paused or stopped while it waited for the slot
+                if (StoreQueueControl.installHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg, INSTALL) else installCachedGated(ctx, app, e)
+            }
         } catch (t: Throwable) {
             ApkCache.note(ctx, app.pkg, ApkCache.STAGE_INSTALL, t.message ?: t.javaClass.simpleName)
         } finally {
@@ -590,6 +617,7 @@ object StoreStages {
             }
         }
         // #2175 every app of the run is on the board from the start, at its full size (the overall download counts them all)
+        if (!dryRun) StoreQueueControl.ask(ctx, go.map { it.first.pkg })
         go.forEach { (app, remote) -> StoreJobs.board.plan(app.pkg, app.label, remote.bytes, staged = false) }
         // Up to 3 downloads at once (the runner's gate); each row is its own keyed job.
         out += inParallel(go) { _, pair ->
@@ -603,6 +631,7 @@ object StoreStages {
             StoreJobs.board.begin(app.pkg, app.label)
             val s = download(ctx, app)
             if (actionableFor(ctx, app) != null) Outcome(app, DOWNLOADED, s.text)
+            else if (StoreQueueControl.downloadHeld(ctx, app.pkg)) Outcome(app, SKIPPED, HELD_IN_QUEUE)
             else Outcome(app, FAILED, s.text, failedAt = s.failedAt ?: DOWNLOAD)
         }
         if (!dryRun) finishBatch(out)
@@ -659,6 +688,7 @@ object StoreStages {
         // Downloads overlap (3 at a time) and installs queue behind ONE install slot, so a finished
         // download installs while others still fetch. Every app is its own keyed job.
         // #2175 every app of the run is on the board from the start, at its full size; released by [finishBatch]
+        if (!dryRun) StoreQueueControl.ask(ctx, go.map { it.first.pkg })
         go.forEach { (app, remote) -> StoreJobs.board.plan(app.pkg, app.label, remote?.bytes ?: 0L) }
         out += inParallel(go, threads = 4) { _, pair ->
             val (app, remote) = pair
@@ -669,6 +699,7 @@ object StoreStages {
             val after = installedCode(ctx, app)
             when {
                 after != null && after != before -> Outcome(app, INSTALLED, s.text)
+                StoreQueueControl.installHeld(ctx, app.pkg) || StoreQueueControl.downloadHeld(ctx, app.pkg) -> Outcome(app, SKIPPED, HELD_IN_QUEUE)
                 s.failedAt != null -> Outcome(app, FAILED, s.text, failedAt = s.failedAt)
                 else -> Outcome(app, PENDING, "handed to the installer — confirm it on screen")
             }
@@ -679,7 +710,7 @@ object StoreStages {
 
     /** #2175 A planned app the run did not do (no room, cancelled) says so on its row instead of staying queued. */
     private fun settlePlanned(out: List<Outcome>) {
-        out.filter { (it.result == NO_ROOM || it.result == SKIPPED) && StoreJobs.board.row(it.app.pkg) != null }.forEach { StoreJobs.board.fail(it.app.pkg, it.text) }
+        out.filter { (it.result == NO_ROOM || it.result == SKIPPED) && it.text != HELD_IN_QUEUE && StoreJobs.board.row(it.app.pkg) != null }.forEach { StoreJobs.board.fail(it.app.pkg, it.text) }
     }
 
     /** Run [f] over [items] on up to [threads] workers; results come back in item order. A throw is that item's alone. */
