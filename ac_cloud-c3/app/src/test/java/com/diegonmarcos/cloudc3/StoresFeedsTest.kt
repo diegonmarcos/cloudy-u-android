@@ -193,7 +193,10 @@ class StoresFeedsTest {
         assertEquals(3, active.count("active"))
         val session = active.rows.single()
         assertEquals(listOf("subagent:p1:a1", "subagent:p1:a2"), session.children.map { it.id })
-        assertTrue(session.reason.endsWith(", 3 subagents"))
+        assertTrue(session.reason, session.reason.endsWith(", 2 running of 3 subagents this session"))
+        // #2435 a subagent waiting on its own background command is running, and says so
+        val waiting = StoresAgents.board("active", mapOf(StoresAgents.SOURCE to StoresBoard.Read(nestedSessions.replace("\"status\":\"started\"", "\"status\":\"waiting\""), 1_000L)), 1_790_000_000_000L)
+        assertTrue(waiting.rows.single().children.single { it.id == "subagent:p1:a2" }.reason.endsWith("(waiting on its own background work)"))
         val f = session.children.first().facts.associate { it.key to it.value }
         assertEquals("Explore", f["type"]); assertEquals("active", f["state"]); assertEquals("cloudy-u-android", f["repo"]); assertEquals("vm", f["host"])
         listOf("description", "started", "last activity").forEach { assertTrue(it, it in f) }

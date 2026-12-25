@@ -66,6 +66,7 @@ object StoresBoardTags {
     fun chip(id: String?) = "stores_chip_${id ?: "all"}"
     fun flag(id: String) = "stores_flag_$id"
     const val SEARCH = "stores_search"
+    const val BUTTON = "stores_button"
     fun row(id: String) = "stores_row_$id"
     fun nest(id: String) = "stores_nest_$id"
     fun dot(id: String) = "stores_dot_$id"
@@ -121,7 +122,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}, flag: String? = null, onFlag: (String?) -> Unit = {}) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, onButton: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}, flag: String? = null, onFlag: (String?) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -137,6 +138,8 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
             b.sources.forEach { Caption(it, if (it.startsWith("source: ")) p.textSecondary else p.warn) }
         }
         if (b.note.isNotBlank()) Caption(b.note, p.warn, StoresBoardTags.NOTE)
+        if (b.button.isNotBlank()) Text(b.button, color = p.tileInk, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = KitStoreRow.tight).background(p.accent, shape).clickable(onClick = onButton).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.BUTTON))
         if (b.stamp.errors.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.ERRORS)) {
             b.stamp.errors.take(MAX_ERRORS).forEach { Caption("refresh failed, $it", p.warn) }
             if (b.stamp.errors.size > MAX_ERRORS) Caption("and ${b.stamp.errors.size - MAX_ERRORS} more sources failed", p.warn)
@@ -298,7 +301,7 @@ fun StoresBoardScreen(
         StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
+        BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }

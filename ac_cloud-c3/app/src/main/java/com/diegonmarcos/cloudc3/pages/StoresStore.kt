@@ -60,7 +60,7 @@ object StoresStore {
     }
 
     /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
-    suspend fun refresh(ctx: Context, keys: List<String>, force: Boolean) {
+    suspend fun refresh(ctx: Context, keys: List<String>, force: Boolean, pull: Boolean = false) {
         val app = ctx.applicationContext
         val now = com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()
         val due = keys.distinct().filter { force || now - (answered[it] ?: 0L) >= TTL_MS }
@@ -68,6 +68,8 @@ object StoresStore {
         running += 1
         busy = true
         try {
+            // #2435 Drive's clone first, so a pull or a clone it starts is in what is read next
+            if (due.any { StoresTickets.isTicketKey(it) }) put(app, TicketSources.DRIVE_STATE, withContext(Dispatchers.IO) { DriveClone.state(app, pull) }, null)
             coroutineScope {
                 // GitHub reads one after the other (the anonymous quota); every other source in parallel
                 val gh = async { due.filter { it.startsWith("gh:") || it.startsWith("ghall:") }.forEach { k -> val (b, e) = fetch(app, k, force); put(app, k, b, e) } }
@@ -100,6 +102,7 @@ object StoresStore {
             bearer = { withContext(Dispatchers.IO) { bearer.value } },
             ghToken = { withContext(Dispatchers.IO) { gh.value } },
             get = { url, token, accept, etag -> C3Http.get(url, token, accept, etag) },
+            drive = { rel -> withContext(Dispatchers.IO) { DriveClone.read(ctx, rel) } },
         )
     }
 

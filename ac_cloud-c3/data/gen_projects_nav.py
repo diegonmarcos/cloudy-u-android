@@ -84,7 +84,7 @@ def build(app=APP, me=None):
         stacks.setdefault(project_of(cp, c), {}).setdefault(c.get("dir") or c["name"], []).append(c["name"])
     keep = tpl.get("keep_keys") or ["label", "icon", "separator_before", "emoji_only"]
     # #2182 Projects > Docs > Home is Cloud Me's Projects Home (libs:proj-home): the Linktree banner of each main category is read from Cloud Me's own table
-    # (data/web/me-proj-emoji.json) and declared on that page as `banner_url` (#2436 the files themselves ride in the APK, app/build.gradle; the url is the fallback)
+    # (data/web/me-proj-emoji.json) and declared on that page as `banner_url` (fetched at run time and cached on the phone; no asset is baked into the APK)
     banners = (load(os.path.join(me, "data", "web", "me-proj-emoji.json")).get("banners") or {})
     banner = lambda pid: {"banner_url": banners[pid]["url"]} if pid in banners and banners[pid].get("url") else {}
 

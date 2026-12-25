@@ -2658,6 +2658,15 @@
         "survives_update": true
       },
       {
+        "id": "projects-banners",
+        "label": "Projects banners",
+        "path": "cache/projects-banners",
+        "what": "Projects > Home: the area banners (animated GIF/WebP) as last fetched from linktree.diegonmarcos.com (cachedBannerFetch).",
+        "refetch_cost": "One request per banner, about 14 MB in all.",
+        "invalidation": "Asked again once a day; the kept file is served when the network fails; Android may purge it.",
+        "survives_update": true
+      },
+      {
         "id": "private-data",
         "label": "Private data cache",
         "path": "files/private",

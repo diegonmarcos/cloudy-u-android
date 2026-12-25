@@ -217,14 +217,14 @@ object ProjectsHome {
         .flatMap { s -> listOf(s) + s.pages.filter { ProjectsNav.str(ProjectsNav.attrs(it.id), "tile_icon").isNotBlank() } }
         .map { ProjHomeLeaf(it.id, short(it.id).ifBlank { it.label }) }
 
-    /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id. #2436 the same files ride in the APK (`assets/banners/`, app/build.gradle), read first; the url is the fallback. */
+    /** The Linktree banner of each main category: Docs page `banner_url` (copied from Cloud Me's me-proj-emoji.json by the generator), keyed by Cloud Me's pj-* id; fetched at run time, nothing is bundled. */
     fun banners(sectionsJson: String): Map<String, ProjBanners.Entry> {
         val out = LinkedHashMap<String, ProjBanners.Entry>()
         val secs = org.json.JSONArray(sectionsJson)
         // #2219 the banner of an area is declared on its ROW (the generated `groups` of the section), an area is no page any more; Repos keeps its own page banner
         for (key in listOf("groups", "pages")) {
             for (i in 0 until secs.length()) secs.optJSONObject(i)?.takeIf { it.optString("id") == "projects" }?.optJSONArray(key)?.let { ps ->
-                for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "banners/" + it.substringAfterLast('/')) } }
+                for (j in 0 until ps.length()) ps.optJSONObject(j)?.let { o -> o.optString("banner_url").takeIf { it.isNotBlank() }?.let { out["pj-" + o.optString("id").removePrefix("prj-")] = ProjBanners.Entry(it, "") } }
             }
         }
         return out
@@ -237,6 +237,19 @@ object ProjectsHome {
 /** The banner's fetch on the device: through libs:fleet-endpoints (routed: the fleet's mesh/public plan, no redirect followed), never a plain URLConnection. A render test provides its own. */
 val FleetBannerFetch: (String) -> ByteArray? = { u ->
     runCatching { com.diegonmarcos.superapp.fleetendpoints.FleetHttp.routed("GET", u, emptyMap(), null, null, 8000, 15000) }.getOrNull()?.takeIf { it.code in 200..299 }?.body
+}
+
+/**
+ * #2436 the banners stay on the phone: [get] (the network) is asked once a day per file and its image kept in [dir]; when it does not answer the kept copy is served, however old.
+ * Anything that is not an image is neither kept nor shown.
+ */
+fun cachedBannerFetch(dir: java.io.File, get: (String) -> ByteArray?): (String) -> ByteArray? = { url ->
+    val kept = java.io.File(dir, url.substringAfterLast('/'))
+    fun read() = kept.takeIf { it.isFile }?.readBytes()
+    if (kept.isFile && System.currentTimeMillis() - kept.lastModified() < 86_400_000L) read()
+    else get(url)?.takeIf { ProjBanners.looksLikeImage(it) }?.also { bytes ->
+        runCatching { dir.mkdirs(); val part = java.io.File(dir, kept.name + ".part"); part.writeBytes(bytes); part.renameTo(kept) }
+    } ?: read()
 }
 
 @Composable
@@ -254,7 +267,8 @@ class ProjectsHomeFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.cloudlib.projhome.LocalBannerFetch provides FleetBannerFetch) {
+        val dir = java.io.File(androidx.compose.ui.platform.LocalContext.current.cacheDir, "projects-banners")
+        androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.cloudlib.projhome.LocalBannerFetch provides remember(dir) { cachedBannerFetch(dir, FleetBannerFetch) }) {
             ProjectsHomeScreen { id -> (parentFragment as? PagedFragment)?.openPage(id) }
         }
     }

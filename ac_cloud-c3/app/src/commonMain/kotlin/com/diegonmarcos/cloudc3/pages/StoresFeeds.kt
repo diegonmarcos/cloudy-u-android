@@ -35,6 +35,9 @@ object StoresTickets {
 
     private fun encodePath(p: String) = p.replace("%", "%25").replace(" ", "%20").replace("#", "%23").replace("&", "%26").replace("?", "%3F").replace("+", "%2B")
 
+    /** The repository path a [repoPath] names (the reverse of [encodePath]). */
+    fun relOf(route: String) = route.substringAfter("contents?path=").replace("%20", " ").replace("%23", "#").replace("%26", "&").replace("%3F", "?").replace("%2B", "+").replace("%25", "%")
+
     /** The git-proxy route of one file or directory of the repo. */
     fun repoPath(path: String) = "/git/repos/$REPO/contents?path=${encodePath(path)}"
     fun contentsPath(rel: String) = repoPath("$DIST/$rel")
@@ -266,6 +269,15 @@ object StoresTickets {
         )
     }
 
+    /** #2435 what Cloud Drive's clone is: its commit and age, and what is wrong with it. A line starting "source: " is information, any other a problem. */
+    fun cloneLines(clone: TicketSources.Clone?, now: Long): List<String> = listOfNotNull(
+        clone?.takeIf { it.cloned }?.let { "source: clone commit ${it.commit.take(8).ifBlank { "unknown" }}, last pull " + if (it.syncedMs <= 0) "unknown" else "${StoresBoard.agoMs(now, it.syncedMs)} (${StoresBoard.dateTime(it.syncedMs / 1000)})" },
+        clone?.takeIf { it.cloning }?.let { "source: Cloud Drive is cloning ${TicketSources.DRIVE_REPO}..." },
+        clone?.pullError?.takeIf { it.isNotBlank() }?.let { "Cloud Drive pull failed: $it" },
+        clone?.takeIf { !it.cloned && !it.cloning && !it.signedIn }?.let { "Cloud Drive has no GitHub sign-in: sign in once there and it clones the tickets" },
+        clone?.takeIf { !it.cloned && !it.cloning && it.error.isNotBlank() }?.let { "Cloud Drive: ${it.error}" },
+    )
+
     /** [reads] holds the manifest, the shards, the text shards and the files of the opened tickets under their keys. */
     fun board(page: String, reads: Map<String, Read>, now: Long): Board {
         val manifest = reads[MANIFEST]
@@ -284,11 +296,14 @@ object StoresTickets {
         val asked = textRefs.map { reads[shardKey(it.file)] }.count { it != null }
         val readText = textRefs.count { reads[shardKey(it.file)]?.body != null }
         val word = PAGES.firstOrNull { it.first == page }?.second ?: page
-        val sources = sourceLines(listOfNotNull(manifest) + shardReads.filterNotNull())
+        val clone = TicketSources.clone(reads[TicketSources.DRIVE_STATE]?.body)
+        val sources = sourceLines(listOfNotNull(manifest) + shardReads.filterNotNull()) + cloneLines(clone, now)
         val failed = sources.filterNot { it.startsWith("source: ") }
+        // #2435 never a count of nothing: with no ticket read the page says it has not read them
+        val unread = tickets.isEmpty() && (manifest?.body == null || missing > 0)
         return Board(
             page = "tickets_$page",
-            headline = if (manifest?.body == null) "$word (not read)" else "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
+            headline = if (unread) "$word (not read)" else "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
             states = STATES.filter { s -> shown.any { it.state == s.first } },
             rows = shown.map { rows.getValue(it.id) }, linked = rows.values.toList(),
             // the chain's own lines say what failed, one per source: not the same reason once per file
@@ -301,6 +316,7 @@ object StoresTickets {
             }, foldable = true, chips = projects,
             flags = FLAGS.filter { f -> shown.any { f.first in flags(it) } },
             views = VIEWS, searchable = true,
+            button = if (clone != null && !clone.cloned && !clone.signedIn) "Sign in to GitHub in Cloud Drive" else "",
             note = when {
                 manifest?.body == null -> "the ticket index is not read yet"
                 refs.isEmpty() -> "the ticket index manifest is unreadable"
@@ -347,6 +363,9 @@ object StoresAgents {
         } }
     }
 
+    /** #2435 a subagent that ended its turn to wait on its own background command is running, and says so. */
+    private fun statusWord(status: String) = if (status == "waiting") "waiting on its own background work" else status
+
     private fun tone(state: String) = when (state) { "active" -> Tone.OK; "idle" -> Tone.WARN; else -> Tone.NONE }
 
     private fun meta(s: Session, type: String, host: String, repo: String, vararg words: String) = mapOf(
@@ -362,7 +381,7 @@ object StoresAgents {
             id = "subagent:${s.id}:${a.id}", group = s.agent, state = a.state, tone = tone(a.state),
             title = listOf(type, a.name).filter { it.isNotBlank() }.joinToString(" \u00B7 "),
             reason = "${a.state}, started ${StoresBoard.dateTime(a.startedAt)}, last activity ${StoresBoard.agoS(nowS, a.lastActivity)}" +
-                (if (a.tool.isNotBlank()) ", ${a.tool}" else "") + if (a.status.isNotBlank()) " (${a.status})" else "",
+                (if (a.tool.isNotBlank()) ", ${a.tool}" else "") + if (a.status.isNotBlank()) " (${statusWord(a.status)})" else "",
             metric = StoresBoard.agoS(nowS, a.lastActivity), atS = a.lastActivity,
             facts = listOf(Fact("type", type), Fact("description", a.name.ifBlank { "-" }), Fact("state", a.state), Fact("status", a.status.ifBlank { "-" }),
                 Fact("started", StoresBoard.dateTime(a.startedAt)), Fact("last activity", StoresBoard.dateTime(a.lastActivity)), Fact("last tool", a.tool.ifBlank { "-" }),
@@ -376,7 +395,7 @@ object StoresAgents {
         id = "session:${s.id}", group = s.agent, state = s.state, tone = tone(s.state),
         title = "${s.agent} \u00B7 ${s.repo.ifBlank { s.host.ifBlank { "unknown" } }}",
         reason = "session ${s.id.take(12)} on ${s.host.ifBlank { "unknown host" }}, last activity ${StoresBoard.agoS(nowS, s.lastActivity)}" + (if (s.ended) ", ended" + (if (s.endedBy.isNotBlank()) " (${s.endedBy})" else "") else "") +
-            if (s.subagents.isEmpty()) "" else ", ${plural(s.subagents.size, "subagent")}",
+            if (s.subagents.isEmpty()) "" else ", ${s.subagents.count { it.state == "active" }} running of ${plural(s.subagents.size, "subagent")} this session",
         metric = StoresBoard.agoS(nowS, s.lastActivity), atS = s.lastActivity,
         facts = listOf(Fact("session", s.id), Fact("agent", s.agent), Fact("host", s.host.ifBlank { "-" }), Fact("repo", s.repo.ifBlank { "-" }), Fact("state", s.state),
             Fact("first seen", StoresBoard.dateTime(s.firstSeen)), Fact("last activity", StoresBoard.dateTime(s.lastActivity)), Fact("ended", if (s.ended) "yes (${s.endedBy.ifBlank { "-" }})" else "no"),

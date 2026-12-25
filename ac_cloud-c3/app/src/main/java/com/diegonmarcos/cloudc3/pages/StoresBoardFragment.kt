@@ -115,7 +115,14 @@ class StoresBoardFragment : KitComposeFragment() {
                     if (feed != null) runCatching { ShipNotifier.update(ctx, feed) }
                     delay(if (feed?.runs?.any { r -> r.jobs.any { it.state == "queued" || it.state == "running" } } == true) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS)
                 }
-            } else StoresStore.refresh(ctx, keys, force = false)
+            } else {
+                StoresStore.refresh(ctx, keys, force = false)
+                // #2435 a clone Drive is making: ask again until it is there
+                while (page.startsWith("tickets_") && TicketSources.clone(StoresStore.reads[TicketSources.DRIVE_STATE]?.body)?.cloning == true) {
+                    delay(CLONE_POLL_MS)
+                    StoresStore.refresh(ctx, keys, force = true)
+                }
+            }
         }
 
         val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
@@ -151,11 +158,11 @@ class StoresBoardFragment : KitComposeFragment() {
         val client = remember(ctx) { StoresActionClient(ctx) }
         DriftUi.shared.runAction = { r, dry -> client.run(r, dry) }
 
-        fun refreshNow(extra: List<String> = emptyList()) { scope.launch { StoresStore.refresh(ctx, keys + extra, force = true) } }
+        fun refreshNow(extra: List<String> = emptyList(), pull: Boolean = false) { scope.launch { StoresStore.refresh(ctx, keys + extra, force = true, pull = pull) } }
 
         StoresBoardScreen(
             ui = ui,
-            onRefresh = { refreshNow() },
+            onRefresh = { refreshNow(pull = true) },
             onMore = {
                 if (page == "commits") { commitPages += 1; return@StoresBoardScreen }
                 val next = StoresBoard.SHIP_LIMITS.firstOrNull { it > limit }
@@ -173,6 +180,7 @@ class StoresBoardFragment : KitComposeFragment() {
             },
             onAction = { r -> act(r, scope, ctx, { note = it }, { signIn = true }, { refreshNow() }) },
             onLine = { act ->
+                if (act == "button") { DriveClone.openSignIn(requireContext())?.let { note = it } }
                 if (act.startsWith("load:")) { val repo = act.removePrefix("load:"); if (repo !in extraRepos) extraRepos.add(repo); refreshNow(listOf(StoresBoard.releases(repo))) }
             },
             onOpenUrl = { openUrl(it) },
@@ -234,6 +242,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PAGE = "stores_page"
+        private const val CLONE_POLL_MS = 5_000L
         /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift, tickets_open, tickets_all, tickets_owner, tickets_phone, tickets_done, agents_active, agents_idle, agents_history. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
