@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.apps.Quickmarks.Installed
@@ -131,6 +133,11 @@ class Quickmarks2329Test : KitPageHarness() {
                 runCatching { compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST).performScrollToNode(m) }.isSuccess
             System.err.println("group=$group list-has-strip=${has(hasTestTag(SuitePhoneAppsFragment.strip(group)))} " +
                 "list-has-All-Apps=${has(androidx.compose.ui.test.hasText("All Apps"))} seeded=${PhoneAppsFragment.seeded?.map { it.packageName }}")
+            val again = runCatching { Quickmarks.installed(allApps(ctx, exclude = fleet)) }
+            System.err.println("state=${Quickmarks.load(ctx)} installed-now=${again.map { l -> l.map { it.pkg + " in " + it.folder } }}")
+            has(androidx.compose.ui.test.hasText("All Apps"))
+            System.err.println(compose.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE).lines()
+                .filter { "Tag:" in it || "Text =" in it }.joinToString("\n") { it.trim(' ', '|') })
             Thread.getAllStackTraces().filterKeys { it.name.startsWith("DefaultDispatcher") || it.name.startsWith("Phone") }
                 .forEach { (th, st) -> System.err.println("${th.name} ${th.state}\n  " + st.take(14).joinToString("\n  ")) }
         }.getOrThrow()
