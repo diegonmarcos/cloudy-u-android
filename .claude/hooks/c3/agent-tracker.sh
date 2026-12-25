@@ -4,8 +4,9 @@
 #   agent-tracker.sh                                     hook mode, the Claude Code hook JSON on stdin: SessionStart, UserPromptSubmit, Stop, SessionEnd,
 #                                                        SubagentStart, SubagentStop, PostToolUse, PreToolUse(Agent)
 #   agent-tracker.sh external <agent> <id> [status]      a non-Claude agent (hermes, goose, ...): status started | working (default) | waiting | ended
-# PRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host, times and, of one tool input, the Agent tool's description (redacted, 80
-# characters, #2388) leave the machine. Never a prompt, any other tool input, a tool output, file content, environment value or token.
+# PRIVACY: only ids, the event, the tool NAME, agent type, model, repo name, host, times and the Agent call's description (redacted, 80 characters, #2388)
+# leave the machine. Never a prompt, any other tool input, a tool output, file content, environment value or token. Transcript and metadata files are read on
+# the host only (#2435: the subagent's description, and whether it ended its turn to wait on its own background command).
 # NEVER blocks and never fails the session: the work is detached, curl is time-bounded, the exit code is always 0 and nothing is printed.
 # Activity (PostToolUse) is throttled to one post per agent per AGENT_TRACKER_MIN_INTERVAL seconds (default 60). Transport and auth: ai-usage-post.sh post
 # (mesh first, then the public leg with a scoped bearer on curl's stdin). AI_USAGE_SYNC=1 runs in the foreground (tests), AI_USAGE_STATE = state dir.
@@ -51,10 +52,10 @@ take() { # <agent type> -> the oldest waiting description
 
 # The top-level string fields of the hook JSON, nothing nested: a key inside tool_input or tool_response is never read (the one exception: describe).
 read_hook() {
-    ev=""; sid=""; aid=""; atype=""; tool=""; cwd=""; model=""; title=""
+    ev=""; sid=""; aid=""; atype=""; tool=""; cwd=""; model=""; title=""; trans=""; atrans=""
     if command -v jq >/dev/null 2>&1; then
-        IFS=$'\x1f' read -r ev sid aid atype tool cwd model title < <(printf '%s' "$IN" | jq -r '
-            [.hook_event_name, .session_id, .agent_id, .agent_type, .tool_name, .cwd, .model, .session_title]
+        IFS=$'\x1f' read -r ev sid aid atype tool cwd model title trans atrans < <(printf '%s' "$IN" | jq -r '
+            [.hook_event_name, .session_id, .agent_id, .agent_type, .tool_name, .cwd, .model, .session_title, .transcript_path, .agent_transcript_path]
             | map(if type == "string" then gsub("[\u0000-\u001f]"; " ") else "" end) | join("\u001f")' 2>/dev/null)
     else   # no jq: read only what stands before the first nested tool object
         local head="${IN%%\"tool_input\"*}"; head="${head%%\"tool_response\"*}"
@@ -62,6 +63,37 @@ read_hook() {
         ev="$(field hook_event_name)"; sid="$(field session_id)"; aid="$(field agent_id)"; atype="$(field agent_type)"
         tool="$(field tool_name)"; cwd="$(field cwd)"; model="$(field model)"; title="$(field session_title)"
     fi
+}
+
+# #2435 The subagent's OWN record, written by Claude Code beside its transcript: exact by agent id. The queue above matches by type only, and parallel spawns
+# start in any order, so it swapped the names of agents of one type.
+own_transcript() {
+    local t="$atrans"
+    [ -n "$t" ] || { [ -n "$trans" ] && t="${trans%.jsonl}/subagents/agent-$aid.jsonl"; }
+    [ -z "$t" ] || printf '%s' "$t"
+}
+own_name() {
+    local t d; t="$(own_transcript)"; t="${t%.jsonl}.meta.json"
+    [ -f "$t" ] && command -v jq >/dev/null 2>&1 || return 0
+    d="$(jq -r '.description | if type == "string" then gsub("[\u0000-\u001f]"; " ") else "" end' "$t" 2>/dev/null)"
+    [ -z "$d" ] || redact "$d"
+}
+# #2435 A subagent that ends its turn to wait on its own background command fires SubagentStop, yet it is not over. True when its transcript shows such a command
+# with no completion notice, and it has not handed its report back.
+waiting() {
+    local t id; t="$(own_transcript)"
+    [ -f "$t" ] || return 1
+    ! tail -n 6 "$t" | grep -q '"type":"tool_use","id":"[^"]*","name":"SubagentHandback"' || return 1
+    for id in $(grep -oE '"(content|text)":"Command (running in background with ID: |was [^"]{0,60}moved to the background \(ID: )[A-Za-z0-9]+' "$t" | sed 's/.*ID: //' | sort -u); do
+        grep -q "<task-id>$id</task-id>\|Successfully stopped task: $id" "$t" || return 0
+    done
+    return 1
+}
+# #2435 At the session's Stop, the subagents still in flight, as Claude Code's task registry lists them (the field is absent on older CLIs: nothing is sent).
+running_agents() {
+    command -v jq >/dev/null 2>&1 || return 0
+    printf '%s' "$IN" | jq -c 'if (.background_tasks | type) == "array" then [.background_tasks[] | select(.type == "subagent" and (.status // "running") == "running") | .id
+        | strings | gsub("[^A-Za-z0-9._:-]"; "_") | .[0:96]] | .[0:300] else empty end' 2>/dev/null
 }
 
 # The one tool-input field ever read (#2388): the Agent tool's description, with subagent_type only to match it to its SubagentStart (never sent from here).
@@ -83,7 +115,7 @@ repo_of() {
 }
 
 track() {
-    local kind=session agent=claude status="" ended="" started="" name="" now repo dir stamp prev=0
+    local kind=session agent=claude status="" ended="" started="" name="" running="" now repo dir stamp prev=0
     now="$(date +%s)"
     if [ "$MODE" = external ]; then
         kind=external; agent="$(safe "${2:-}" 32)"; sid="$(safe "${3:-}")"; status="${4:-working}"
@@ -96,11 +128,12 @@ track() {
         case "$ev" in
             SessionStart)     status=started; started=$now; aid=""; atype=""; name="$title" ;;
             UserPromptSubmit) status=working; aid=""; atype="" ;;
-            Stop)             status=waiting; aid=""; atype="" ;;
+            Stop)             status=waiting; aid=""; atype=""; running="$(running_agents)" ;;
             SessionEnd)       status=ended; ended=true; aid=""; atype="" ;;
             SubagentStart)    [ -n "$aid" ] || return 0; status=started; started=$now; name="$DESC" ;;
             # Claude Code's own internal agents fire SubagentStop with an empty agent_type: not a subagent of this session
-            SubagentStop)     [ -n "$aid" ] && [ -n "$atype" ] || return 0; status=completed; ended=true ;;
+            SubagentStop)     [ -n "$aid" ] && [ -n "$atype" ] || return 0
+                              if waiting; then status=waiting; else status=completed; ended=true; fi ;;
             PostToolUse)      status=working ;;
             *) return 0 ;;
         esac
@@ -112,6 +145,7 @@ track() {
             case "$prev" in ""|*[!0-9]*) prev=0;; esac
             [ $(( now - prev )) -ge "$MIN" ] || return 0
             echo "$now" > "$stamp" 2>/dev/null || true   # stamped first, so parallel tool calls post once
+            [ -z "$aid" ] || name="$(own_name)"          # corrects a row named from the queue before the record was written
         else
             tool=""
             case "$ev" in SubagentStop|SessionEnd) rm -f "$stamp" 2>/dev/null ;; esac
@@ -131,6 +165,7 @@ track() {
     [ -z "$tool" ]  || body="$body,\"tool\":\"$(safe "$tool")\""
     [ -z "$started" ] || body="$body,\"started_at\":$started"
     [ -z "$ended" ] || body="$body,\"ended\":true"
+    [ -z "$running" ] || body="$body,\"running_agents\":$running"
     [ -f "$HERE/ai-usage-post.sh" ] && printf '%s}' "$body" | bash "$HERE/ai-usage-post.sh" post
 }
 
@@ -141,8 +176,8 @@ if [ "$MODE" != external ]; then
     if [ -n "$sid" ]; then
         QUEUE="$STATE/claude-agent-tracker.$sid.desc"
         case "$ev" in
+            SubagentStart) [ -z "$aid" ] || { DESC="$(own_name)"; [ -n "$DESC" ] || DESC="$(take "$(safe "$atype")" 2>/dev/null)"; } ;;
             PreToolUse)    [ "$tool" != Agent ] || describe >/dev/null 2>&1; exit 0 ;;
-            SubagentStart) [ -z "$aid" ] || DESC="$(take "$(safe "$atype")" 2>/dev/null)" ;;
             SessionEnd)    rm -f "$QUEUE" "$QUEUE.lock" 2>/dev/null ;;
         esac
     fi
