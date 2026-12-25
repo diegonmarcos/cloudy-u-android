@@ -123,8 +123,9 @@ class AlertsModelTest {
         val layout = json.parseToJsonElement(File(dir, "data/alert_layout.json").readText()) as JsonObject
         val legacy = (layout["legacy"] as JsonObject).keys
         Alerts.inSection(before, "infra").forEach { c -> assertTrue("${c.name} has no owner in the layout", c.name in legacy) }
-        assertEquals("Obsv > Health | Sec | Engines are its groups", setOf("Health", "Sec", "Engines"), Alerts.inSection(after, "obsv").map { it.group }.toSet())
+        assertEquals("Obsv > Health | Sec | Engines | Analytics | Checks are its groups", setOf("Health", "Sec", "Engines", "Analytics", "Checks"), Alerts.inSection(after, "obsv").map { it.group }.toSet())
         assertTrue("Network lists the dns, edge and mesh channels", Alerts.inSection(after, "network").map { it.name }.containsAll(listOf("health_dns", "health_endpoints", "health_mesh")))
-        assertTrue("Infra lists only per-peer channels and the backups channel", Alerts.inSection(after, "infra").all { it.name.startsWith("c3_infra_") || it.name == "ops_backups" })
+        assertTrue("Infra lists only the c3-infra-* channels and the backups channel", Alerts.inSection(after, "infra").all { it.name.startsWith("c3-infra-") || it.name == "c3-obsv-engines-backups" || it.name == "ops_backups" })
+        assertTrue("#2398 a c3 channel is read on the ntfy topic of its declared name", after.channels.filter { it.kind == "c3-channel" }.let { c3 -> c3.isNotEmpty() && c3.all { it.topic == it.name } })
     }
 }
