@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm
 
-import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -152,6 +151,6 @@ object CbSources {
         val ms = byYear.getValue(last.first).map { it.first }.toSet()
         var v = level(last.first, ms)
         if (v != null && transform == "yoy") { val p = level(last.first - 1, ms); v = if (p != null && p != 0.0) (v / p - 1.0) * 100.0 else null }
-        return annual to v?.let { CbYtd(last.first, it, "%04d-%02d".fleetFormat(last.first, last.second)) }
+        return annual to v?.let { CbYtd(last.first, it, "${last.first.toString().padStart(4, '0')}-${last.second.toString().padStart(2, '0')}") }
     }
 }

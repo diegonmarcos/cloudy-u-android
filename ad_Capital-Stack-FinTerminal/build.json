@@ -117,24 +117,8 @@
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:fleet-data-client",
-        "libs:ui-kit",
-        "libs:platform"
+        "libs:ui-kit"
       ]
-    },
-    "libs:platform": {
-      "_doc": "#2389 the seam catalogue the app's src/commonMain reaches the device through (ab_cloud-libs-shared/libs/platform).",
-      "dir": "../ab_cloud-libs-shared/libs/platform",
-      "type": "library"
-    },
-    "libs:web-core": {
-      "_doc": "#2389 libs:platform's WebPane; listed so settings.gradle resolves the path.",
-      "dir": "../ab_cloud-libs-shared/libs/web-core",
-      "type": "library"
-    },
-    "libs:location-client": {
-      "_doc": "#2389 libs:platform's Geo; listed so settings.gradle resolves the path.",
-      "dir": "../ab_cloud-libs-shared/libs/location-client",
-      "type": "library"
     },
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
