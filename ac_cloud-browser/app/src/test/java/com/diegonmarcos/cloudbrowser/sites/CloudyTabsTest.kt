@@ -107,7 +107,7 @@ class CloudyTabsTest {
         fun declared(key: String, scheme: String) = arr(routes).filter { it.optString(key).isNotBlank() }.map { it.getString("container") to scheme + it.getString(key) }.toSet()
         assertEquals(declared("public_url", "https://"), urls(false))
         assertEquals(declared("private_url", "http://"), urls(true))
-        assertTrue(urls(false).map { it.second.substringAfter("://") }.intersect(urls(true).map { it.second.substringAfter("://") }.toSet()).isEmpty())
+        assertTrue(urls(false).map { it.second!!.substringAfter("://") }.intersect(urls(true).map { it.second!!.substringAfter("://") }.toSet()).isEmpty())
         // mutant: swapping the sides is caught
         assertNotEquals(urls(false), urls(true))
     }
