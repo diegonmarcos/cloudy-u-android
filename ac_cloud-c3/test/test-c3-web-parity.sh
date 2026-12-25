@@ -11,8 +11,8 @@ a, mode = sys.argv[1], sys.argv[2]
 ui = json.load(open(a + "/build.json"))["ui"]
 main = open(a + "/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt").read()
 rendered = set(re.findall(r'"([a-z_0-9]+)"', re.search(r"RENDERED_SECTIONS = setOf\(([^)]*)\)", main).group(1)))
-# #2250 a page the web renders on its own, outside a rendered section: the projects table (Main.kt draws it when pageId == PROJECTS_TABLE)
-single = set(re.findall(r'const val PROJECTS_TABLE = "([a-z_0-9-]+)"', main)) if "pageId == PROJECTS_TABLE" in main else set()
+# #2358 the pages the web renders on their own, outside a rendered section (RENDERED_PAGES)
+single = set(re.findall(r'"([A-Za-z_0-9-]+)"', re.search(r"RENDERED_PAGES = setOf\(([^)]*)\)", main).group(1)))
 def leaves(ps):
     for p in ps:
         if p.get("pages"): yield from leaves(p["pages"])
