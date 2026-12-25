@@ -834,9 +834,6 @@ def inputs(root, app):
             for g in ("build.gradle", "build.gradle.kts"):
                 if os.path.isfile(os.path.join(root, d, g)):
                     out.add(os.path.join(d, g))
-                    text = open(os.path.join(root, d, g), encoding="utf-8").read()
-                    if os.path.basename(ENDPOINTS) in text and 'buildConfigField "String", "AUTH_HOST"' in text:
-                        out.add(ENDPOINTS)
     for n, (src, _) in docs_of(root, app, cfg).items():
         out.add(src)
     tests = ((cfg.get("tests") or {}).get("shell") or {}).get("dir")

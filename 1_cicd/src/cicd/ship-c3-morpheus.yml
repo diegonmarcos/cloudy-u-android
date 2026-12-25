@@ -74,6 +74,7 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-c3-morpheus.yml"
+      #   input: "aa_cloud-superapp/data/fleet-endpoints.json"
       # ── end MANAGED-PATHS-HEADER ──
       # NO shared lib entry: build.json::modules declares exactly one module,
       # :app, so there is no ab_cloud-libs-shared directory this APK consumes
@@ -112,7 +113,6 @@ on:
       - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
       - "1_cicd/src/data/version-floor.json"  # wasm-managed
       - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
-      - "aa_cloud-superapp/data/fleet-endpoints.json"  # wasm-managed
       - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/bottomnav/**/assets/**"
