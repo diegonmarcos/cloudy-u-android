@@ -80,6 +80,7 @@ def checks(s):
     need("T3 the icon row scrolls", re.search(r"<HorizontalScrollView[^>]*camera_options_scroll", lay) is not None)
     need("T3 the zoom presets sit below the box, centred",
          re.search(r'zoom_presets"[^>]*android:layout_above="@id/three_buttons"[^>]*android:layout_centerHorizontal="true"', lay) is not None)
+    need("T3 the camera box ends above the presets", re.search(r'main_frame"[^>]*android:layout_marginBottom="152dp"', lay) is not None)
     need("T3 the row is built from the declaration", "buildCameraOptionsRow(binding.cameraOptionsRow, catalog)" in main)
     need("T3 the presets are built from the declaration", "ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets)" in main)
     need("T3 a preset sets the zoom ratio", "cameraControl?.setZoomRatio(ratio)" in main)
@@ -113,6 +114,7 @@ MUTATIONS = [
     ("the include is gone", "settings", 'layout="@layout/more_settings"', 'layout="@layout/gallery"'),
     ("the second screen is back", "manifest", "</application>", '<activity android:name=".ui.activities.MoreSettings"/></application>'),
     ("the preview is not moved down", "layout", 'android:layout_below="@id/camera_options_scroll"', ""),
+    ("the box runs under the presets", "layout", 'android:layout_marginBottom="152dp"', 'android:layout_marginBottom="0dp"'),
     ("the row is hardcoded", "main", "buildCameraOptionsRow(binding.cameraOptionsRow, catalog)", "drawRow()"),
     ("a preset does nothing", "main", "cameraControl?.setZoomRatio(ratio)", "cameraControl?.toString()"),
     ("pinch is not mirrored", "cam", "mActivity.zoomPresets.update(it.zoomRatio", "noop(it.zoomRatio"),

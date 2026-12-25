@@ -37,7 +37,8 @@
             android:layout_above="@id/camera_mode_tabs"
             android:layout_height="match_parent"
             android:layout_width="match_parent"
-            android:layout_below="@id/camera_options_scroll">
+            android:layout_below="@id/camera_options_scroll"
+            android:layout_marginBottom="152dp">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/preview_container"
@@ -434,7 +435,8 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- #2319 zoom presets below the camera box, centred (ui/ZoomPresets.kt). -->
+        <!-- #2319 zoom presets below the camera box, centred (ui/ZoomPresets.kt). The box ends above them:
+             main_frame's bottom margin is this row (32 + 8), the shutter row (96 + 12) and a 4dp gap. -->
         <LinearLayout
             android:id="@+id/zoom_presets"
             android:layout_width="wrap_content"
