@@ -747,6 +747,13 @@
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
     "jobs": [
       {
+        "id": "ml-libs-update",
+        "metered": "user_only",
+        "max_attempts": 3,
+        "store": "specialists",
+        "why": "#2336 MlUpdateWorker: the installed local ML libs are updated every 6 h (Models > Specialists, Auto update). Lib APKs are megabytes, so unmetered only unless the owner turns Up Wifi Only off."
+      },
+      {
         "id": "topics-receive",
         "metered": "allowed",
         "max_attempts": 3,

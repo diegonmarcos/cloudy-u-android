@@ -1,33 +1,24 @@
 package com.diegonmarcos.cloudsuperintel
 
 import android.content.Context
+import com.diegonmarcos.superapp.fleetdata.FleetData
+import com.diegonmarcos.superapp.fleetdata.MlCatalog
+import com.diegonmarcos.superapp.fleetdata.MlRow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /**
- * #2217 slice A3: Models > Specialists Lite and Specialists Tiny, the small models this phone can run (or will run)
- * locally as the fallback when the C3 ML Routing gateway is off. One table per tier, rows merged from two declared
- * sources and nothing restated here:
- *  1. the gateway's experts (GET /v1/experts, its data/models.json): every row with device=true, with its tier, task,
- *     size, runtime and licence; the state is the gateway's (ready, not_installed, disabled) until the runtime install
- *     puts the file on this phone;
- *  2. EVERY member of the Cloud Store groups libs-l-ml (Lite-ML, 15) and libs-t-ml (Tiny-ML, 9) of
- *     constellation-fleet.json, with the Store's own label, description and installable flag: the two real lib APKs
- *     show whether they are installed and offer Install / Update through libs:appstore's installer (FleetInstall: the
- *     Store's own download, sha256 check and PackageInstaller session; specialists/StoreLibInstall); the reference rows
- *     stay reference rows (nothing to install). The Store's tabs are
- *     retired only after store-ml-parity.json proves all 24 are here unchanged (slice A6).
- * The last gateway answer is kept on disk, so the pages still list the gateway rows when it does not answer.
+ * #2217 / #2336 Models > Specialists Lite and Specialists Tiny: every small model of the fleet, one table per tier, from THE
+ * catalogue (the fleet dataset `ml-catalog`, libs:fleet-data-client [MlCatalog], which Cloud C3 > AGI > Models draws too):
+ * gateway experts, local ML libs, build-time ML libs and reference rows. Nothing is restated here; only the state is this
+ * phone's (PackageManager, the installed model files) and the gateway's live answer (GET /v1/experts, kept on disk).
  */
 object Specialists {
     const val LITE = "lite"
     const val TINY = "tiny"
 
-    /** The Store groups and the tier each one is. */
-    val STORE_GROUPS: Map<String, String> = linkedMapOf("libs-l-ml" to LITE, "libs-t-ml" to TINY)
-
-    enum class State(val wire: String) { INSTALLED("installed"), NOT_INSTALLED("not_installed"), GATEWAY_READY("gateway_ready"), GATEWAY_MISSING("gateway_not_installed"), DISABLED("disabled"), REFERENCE("reference") }
+    enum class State(val wire: String) { INSTALLED("installed"), NOT_INSTALLED("not_installed"), GATEWAY_READY("gateway_ready"), GATEWAY_MISSING("gateway_not_installed"), DISABLED("disabled"), REFERENCE("reference"), GATEWAY_UNKNOWN("gateway_unknown"), COMPILED_IN("compiled_in") }
 
     data class Row(
         val id: String,
@@ -39,12 +30,17 @@ object Specialists {
         val runtime: String,
         val licence: String,
         val state: State,
-        /** gateway | store */
+        /** gateway | store (a fleet lib or a reference row) | build (compiled in) */
         val source: String,
         val installable: Boolean,
         val pkg: String?,
         val asset: String?,
         val group: String?,
+        /** The catalogue's kind (MlRow), its category, where it runs and the apps that use it. */
+        val kind: String = MlRow.GATEWAY,
+        val category: String = "",
+        val runsOn: String = "",
+        val apps: List<String> = emptyList(),
     )
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -70,44 +66,48 @@ object Specialists {
         )
     }
 
-    /** Every member of the two Store groups, in the Store's order, with the Store's label, description and installable flag. */
-    fun storeRows(fleet: JSONObject, installed: (String) -> Boolean): List<Row> {
-        val groups = fleet.optJSONArray("groups").objects().associateBy { it.optString("id") }
-        val catalogue = fleet.optJSONArray("catalogue").objects().associateBy { it.optString("id") }
-        val apps = fleet.optJSONArray("apps").objects().associateBy { it.optString("id") }
-        val out = ArrayList<Row>()
-        for ((gid, tier) in STORE_GROUPS) {
-            val g = groups[gid] ?: continue
-            val members = g.optJSONArray("members") ?: continue
-            for (i in 0 until members.length()) {
-                val id = members.optString(i)
-                val c = catalogue[id]
-                val a = apps[id]
-                val installable = c?.optBoolean("installable", a != null) ?: (a != null && !a.optBoolean("blocked"))
-                val pkg = a?.optString("package")?.takeIf { it.isNotBlank() }
-                val state = when {
-                    !installable -> State.REFERENCE
-                    pkg != null && installed(pkg) -> State.INSTALLED
-                    else -> State.NOT_INSTALLED
-                }
-                out += Row(
-                    id = id, label = c?.optString("label")?.takeIf { it.isNotBlank() } ?: a?.optString("label").orEmpty(),
-                    description = c?.optString("description")?.takeIf { it.isNotBlank() } ?: a?.optString("description").orEmpty(),
-                    tier = tier, task = "", bytes = null, runtime = if (a != null) "lib apk" else "reference", licence = "",
-                    state = state, source = "store", installable = installable, pkg = pkg, asset = a?.optString("asset")?.takeIf { it.isNotBlank() }, group = gid,
-                )
-            }
-        }
-        return out
-    }
+    private fun gatewayCategory(task: String) = if (task.startsWith("tabular/")) "Tabular" else "Text"
 
-    /** The rows of one tier: the gateway's first, then the Store's. */
-    fun page(tier: String, experts: JSONObject?, fleet: JSONObject?, device: Map<String, String> = emptyMap(), installed: (String) -> Boolean): List<Row> =
-        (gatewayRows(experts, device) + (fleet?.let { storeRows(it, installed) } ?: emptyList())).filter { it.tier == tier }
+    /**
+     * The rows of one tier: the catalogue's, in its order, each with its state on this phone; then any device expert the
+     * gateway answers that the catalogue does not list yet. With no catalogue (Cloud Store not serving it yet) the gateway's
+     * device experts are still listed.
+     */
+    fun page(tier: String, catalog: MlCatalog?, experts: JSONObject?, device: Map<String, String> = emptyMap(), installed: (String) -> Boolean): List<Row> {
+        val live = gatewayRows(experts, device).associateBy { it.id }
+        val answered = experts?.optJSONArray("experts").objects().associateBy { it.optString("id") }
+        val listed = catalog?.tier(tier).orEmpty().map { m ->
+            val state = when (m.kind) {
+                MlRow.GATEWAY -> live[m.id]?.state ?: when {
+                    device[m.id] == "ready" || device[m.id] == "installed" -> State.INSTALLED
+                    else -> when (answered[m.id]?.optString("state")) {
+                        null -> State.GATEWAY_UNKNOWN
+                        "ready" -> State.GATEWAY_READY
+                        "disabled" -> State.DISABLED
+                        else -> State.GATEWAY_MISSING
+                    }
+                }
+                MlRow.LOCAL -> if (installed(m.pkg)) State.INSTALLED else State.NOT_INSTALLED
+                MlRow.BUILD_TIME -> State.COMPILED_IN
+                else -> State.REFERENCE
+            }
+            Row(
+                id = m.id, label = m.label, description = m.description, tier = m.tier, task = m.task,
+                bytes = live[m.id]?.bytes ?: m.sizeBytes, runtime = m.runtime, licence = m.licence, state = state,
+                source = when (m.kind) { MlRow.GATEWAY -> "gateway"; MlRow.BUILD_TIME -> "build"; else -> "store" },
+                installable = m.kind == MlRow.LOCAL || (m.kind == MlRow.GATEWAY && m.where == "both" && m.runtime == "onnx"),
+                pkg = m.pkg.ifEmpty { null }, asset = m.asset.ifEmpty { null }, group = m.group.ifEmpty { null },
+                kind = m.kind, category = m.category, runsOn = m.runsOn, apps = m.apps,
+            )
+        }
+        val ids = listed.map { it.id }.toSet()
+        return listed + live.values.filter { it.tier == tier && it.id !in ids }.map { it.copy(category = gatewayCategory(it.task), runsOn = "gateway + phone") }
+    }
 
     /**
      * The action the page offers for a row. Gateway rows: Install when the phone lacks it, Remove when its files are here.
-     * Store rows (#2217 A3): an installable lib APK gets Install when its package is not on the phone and Update when it
+     * A gateway-only expert gets Open on the gateway; build-time and reference rows get none.
+     * Fleet lib rows (#2217 A3): an installable lib APK gets Install when its package is not on the phone and Update when it
      * is and [updates] (StoreLibInstall.updates: the fleet release is newer) names it; reference rows get none.
      */
     fun action(r: Row, device: Map<String, String>, updates: Set<String> = emptySet()): String? = when {
@@ -118,6 +118,7 @@ object Specialists {
             else -> null
         }
         r.source != "gateway" -> null
+        r.runsOn == "gateway" -> ACTION_OPEN
         r.runtime == "onnx" -> if (device[r.id] == "installed") ACTION_REMOVE else ACTION_INSTALL
         r.id in com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.NEEDS_BUNDLE -> if (device[r.id] == "ready") null else ACTION_INSTALL
         else -> null
@@ -126,6 +127,38 @@ object Specialists {
     const val ACTION_INSTALL = "install"
     const val ACTION_REMOVE = "remove"
     const val ACTION_UPDATE = "update"
+    const val ACTION_OPEN = "open"
+
+    /** The filter chips of a page, in order. */
+    enum class Filter { ALL, INSTALLED, UPDATES, MISSING, GATEWAY, LOCAL, BUILD_TIME, REFERENCE }
+
+    fun filter(rows: List<Row>, f: Filter, updates: Set<String>): List<Row> = rows.filter { r ->
+        when (f) {
+            Filter.ALL -> true
+            Filter.INSTALLED -> r.state == State.INSTALLED
+            Filter.UPDATES -> r.id in updates
+            Filter.MISSING -> r.installable && r.state != State.INSTALLED
+            Filter.GATEWAY -> r.kind == MlRow.GATEWAY
+            Filter.LOCAL -> r.kind == MlRow.LOCAL
+            Filter.BUILD_TIME -> r.kind == MlRow.BUILD_TIME
+            Filter.REFERENCE -> r.kind == MlRow.REFERENCE
+        }
+    }
+
+    /** The page's groups: [MlCatalog.groups] over these rows (categories in declared order, build-time libs last, none dropped). */
+    fun groups(catalog: MlCatalog?, rows: List<Row>): List<Pair<String, List<Row>>> {
+        val (built, rest) = rows.partition { it.kind == MlRow.BUILD_TIME }
+        val declared = catalog?.categories.orEmpty()
+        val order = declared + rest.map { it.category }.filter { it !in declared }.distinct()
+        return (order.map { c -> c to rest.filter { it.category == c } } + (MlCatalog.BUILD_TIME_GROUP to built)).filter { it.second.isNotEmpty() }
+    }
+
+    /** The served catalogue (FleetData keeps the last good copy), else null. Call off the main thread. */
+    fun catalog(ctx: Context): MlCatalog? = runCatching { FleetData.get(ctx, MlCatalog.DATASET) { MlCatalog.parse(it) } }.getOrNull()
+
+    /** One row of the binder's list() / status(): id, label, tier, category, kind, task, state, bytes, runs on, package. */
+    fun encode(r: Row): String = listOf(r.id, r.label, r.tier, r.category, r.kind, r.task, r.state.wire, r.bytes?.toString().orEmpty(), r.runsOn, r.pkg.orEmpty())
+        .joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
 
     /** The gateway's /v1/experts over the mesh (the base URL baked from the fleet declaration), else null. */
     /** #2217 A3 GET /v1/experts through the gateway's doors (mesh, then the public address with the fleet bearer); null = no door answered a list. */

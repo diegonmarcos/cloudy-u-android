@@ -118,7 +118,7 @@
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:ops",
-        "libs:ui-kit",
+        "libs:ui-kit", "libs:fleet-data-client",
         "libs:ai",
         "libs:health-core-rs",
         "libs:json-canvas",
