@@ -23,6 +23,7 @@ import com.diegonmarcos.mediacenter.cloud.offline.CloudCacheInterceptor
 import com.diegonmarcos.mediacenter.cloud.offline.CloudMediaCache
 import com.diegonmarcos.mediacenter.cloud.offline.OfflineModeManager
 import com.diegonmarcos.mediacenter.core.MediaDistributor
+import com.diegonmarcos.mediacenter.core.dataStore
 import com.diegonmarcos.mediacenter.core.ml.ModelManager
 import com.diegonmarcos.mediacenter.core.metadata.MetadataSanitizer
 import com.diegonmarcos.mediacenter.core.sandbox.IsolatedImageDecoder
@@ -65,6 +66,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.diegonmarcos.mediacenter.core.metrics.StartupTracer
+import com.diegonmarcos.mediacenter.fleet.DataStoreSetupHandler
+import com.diegonmarcos.superapp.fleetconfig.SetupStores
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import java.io.File
@@ -182,6 +185,9 @@ class GalleryApp : Application(), SingletonSketch.Factory, Configuration.Provide
         StartupTracer.trace("App.super.onCreate (Hilt DI)") {
             super.onCreate()
         }
+
+        // #2265 Fleet Setup reads and writes the settings DataStore through this process's own instance
+        SetupStores.register("datastore:settings", DataStoreSetupHandler { applicationContext.dataStore })
 
         appScope.launch {
             metadataSanitizer.recoverPendingTransactions()

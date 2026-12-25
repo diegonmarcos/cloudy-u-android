@@ -6,7 +6,7 @@ fleet-config-guard.yml fails when it is stale.
 
 Classes: **config** — user-facing setting that defines "my configuration": migrates to a new phone (exported, diffed, applied).; **secret** — a credential: migrates through the vault, always masked on screen (exported only to fleet-signed callers).; **device** — never migrates: install ids, device keys, caches, cursors, trackers, sync state, migration markers.; **content** — user data that lives on a server or in the shared store: only the account link migrates, never the bytes.
 
-Kinds: **prefs** — SharedPreferences — exported and imported by the contract with no app code.; **encrypted** — EncryptedSharedPreferences (default MasterKey, AES256_SIV keys / AES256_GCM values) — exported and imported by the contract through the same cipher.; **datastore** — Preferences DataStore — declared and counted; the contract cannot write it under the app's live in-memory copy, so it is reported as not yet covered.; **room** — Room database — declared and counted; config inside a database is reported as not yet covered.; **file** — a file the app keeps (dotfiles, json, models) — declared per app/lib under `items`.
+Kinds: **prefs** — SharedPreferences — exported and imported by the contract with no app code.; **encrypted** — EncryptedSharedPreferences (default MasterKey, AES256_SIV keys / AES256_GCM values) — exported and imported by the contract through the same cipher.; **datastore** — Preferences DataStore — declared and counted; the contract cannot write it under the app's live in-memory copy, so it is reported as not yet covered.; **datastore-unserved** — a DataStore no handler can serve (one per account, named at run time): declared, outside the contract's portable kinds, so coverage counts a gap.; **room** — Room database — declared and counted; config inside a database is reported as not yet covered.; **file** — a file the app keeps (dotfiles, json, models) — declared per app/lib under `items`.
 
 ## Coverage per app
 
@@ -36,12 +36,12 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-mail | `com.diegonmarcos.comms.mail` | 15 | 0 | 100% |
 | cloud-matrix | `com.diegonmarcos.comms.matrix` | 10 | 3 | 76% |
 | cloud-me | `com.diegonmarcos.cloudme` | 31 | 1 | 96% |
-| cloud-gallery | `com.diegonmarcos.mediacenter` | 7 | 1 | 87% |
+| cloud-gallery | `com.diegonmarcos.mediacenter` | 8 | 0 | 100% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
 | cloud-news | `com.diegonmarcos.cloudnews` | 9 | 1 | 90% |
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
-| cloud-notes | `com.diegonmarcos.cloudnotes` | 8 | 1 | 88% |
+| cloud-notes | `com.diegonmarcos.cloudnotes` | 9 | 0 | 100% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
 | cloud-search | `com.diegonmarcos.cloudsearch` | 11 | 0 | 100% |
 | cloud-store | `com.diegonmarcos.cloudstore` | 14 | 0 | 100% |
@@ -57,7 +57,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 5 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **499** | **32** | **93%** |
+| **fleet** | | **501** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -1068,8 +1068,8 @@ Module `ac_cloud-matrix`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools
 | `datastore:pin_code_store` | datastore | secret | yes | App lock: encoded PIN, remaining attempts, biometric flag; PIN hash is a credential. |
 | `datastore:push_client_secret_store` | datastore | device | no | Per-session push client secrets generated on this install for the push gateway; regenerated on the new phone. |
 | `datastore:push_store` | datastore | device | no | Push counter and battery-optimization banner state. |
-| `datastore:push_store_<userId>` | datastore | config (keys: currentPushKey→device, ignoreRegistrationError→device, pushProviderName→device) | GAP | Per-user notificationEnabled toggle (config); provider name, push key and registration-error flag are install-bound. |
-| `datastore:session_<hash>_preferences` | datastore | config | GAP | Per-account privacy/media prefs: presence, read receipts, typing, compress media, skip verification. |
+| `datastore:push_store_<userId>` | datastore-unserved | config (keys: currentPushKey→device, ignoreRegistrationError→device, pushProviderName→device) | GAP | Per-user notificationEnabled toggle (config); provider name, push key and registration-error flag are install-bound. |
+| `datastore:session_<hash>_preferences` | datastore-unserved | config | GAP | Per-account privacy/media prefs: presence, read receipts, typing, compress media, skip verification. |
 | `datastore:session_<hash>_seen-invites` | datastore | device | no | Invites already seen; notification dedupe state. |
 | `datastore:vector_analytics` | datastore | config (keys: analytics_id→device, did_ask_user_consent→device) | yes | Analytics opt-in consent choice (user_consent); analytics_id and did_ask_user_consent are device-local. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
@@ -1199,7 +1199,7 @@ Module `ac_cloud-gallery`; libs: lib-analytics, lib-bottomnav, lib-core, lib-cra
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `cloud_analytics` | prefs | config (keys: visitor_id→device) | yes | Analytics consent is a user choice; visitor_id is a per-install identity. |
 | `cloud_image_recognition` | prefs | config | yes | Chosen image recognition route (on-device vs openrouter) and decision model. |
-| `datastore:settings` | datastore | config (keys: album_last_sort_obj→device, album_last_view_obj→device, album_media_sort_obj→device, forced_last_screen→device, has_primed_contacts→device, has_seen_welcome→device, header_banner_dismissed→device, last_screen→device, last_seen_version→device, search_history_v2→content, setup_completed_version→device) | GAP | Mail (sterna) settings: theme, app_style (CLOUD_DARK default, GMAIL_DARK, CLOUD_EINK - the whole-app look), density, swipe actions, signature, PGP provider, notification content, quiet hours, image allowlist, RSS feeds, and the offline settings (offline_window: how long mail is kept offline, default 90 days; offline_attachment_limit: largest attachment downloaded; offline_attachment_policy: Download attachments Always / Wi-Fi only / Off, default Wi-Fi only; all follow the user to a new phone as config, offline_last_sync is a device clock and is re-derived). Same file name used by gallery. |
+| `datastore:settings` | datastore | config (keys: album_last_sort_obj→device, album_last_view_obj→device, album_media_sort_obj→device, forced_last_screen→device, has_primed_contacts→device, has_seen_welcome→device, header_banner_dismissed→device, last_screen→device, last_seen_version→device, search_history_v2→content, setup_completed_version→device) | yes | Mail (sterna) settings: theme, app_style (CLOUD_DARK default, GMAIL_DARK, CLOUD_EINK - the whole-app look), density, swipe actions, signature, PGP provider, notification content, quiet hours, image allowlist, RSS feeds, and the offline settings (offline_window: how long mail is kept offline, default 90 days; offline_attachment_limit: largest attachment downloaded; offline_attachment_policy: Download attachments Always / Wi-Fi only / Off, default Wi-Fi only; all follow the user to a new phone as config, offline_last_sync is a device clock and is re-derived). Same file name used by gallery. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `encrypted_datastore_flags` | prefs | device | no | Migration-done flag for the encrypted DataStore. |
@@ -1229,7 +1229,7 @@ Module `ac_cloud-gallery`; libs: lib-analytics, lib-bottomnav, lib-core, lib-cra
 | `filesDir/<modelsDir>/<group>/ {visual_quant,textual_quant,mobile_sam,version-RFB-320,arcface}.onnx, vocab.json, merges.txt` | device | Downloaded on-device ML models; re-downloadable, selection is implicit by feature. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 7 covered, 1 gaps — datastore:settings.
+Coverage: 8 covered, 0 gaps.
 
 ## cloud-myterminal — `com.diegonmarcos.ide`
 
@@ -1433,7 +1433,7 @@ Module `ac_cloud-notes`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-d
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `cloud-notes-pdf-reader` | prefs | config (keys: last:*→device) | yes | #1949 Cloud Notes PDF view (PdfViewActivity over libs:pdf PdfReaderActivityBase): night-mode and paged-mode toggles are viewing preferences; per-document last page ('last:<source>') is device. The name is passed to the shared reader through prefsName, so the helper file is what is checked. |
-| `datastore:auth-sessions` | datastore | secret | GAP | Cloud Notes per-server auth session cookies/tokens. |
+| `datastore:auth-sessions` | datastore | secret | yes | Cloud Notes per-server auth session cookies/tokens. |
 | `datastore:cloud-notes` | datastore | device | no | Cloud Notes generic key/value DataStore written by the web layer via a plugin (caches/state, no Kotlin-defined settings); not a curated config. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
@@ -1458,7 +1458,7 @@ Module `ac_cloud-notes`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-d
 | `filesDir/logs/<date>.log` | device | Rotating logs. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 8 covered, 1 gaps — datastore:auth-sessions.
+Coverage: 9 covered, 0 gaps.
 
 ## cloud-office — `com.diegonmarcos.cloudoffice`
 
