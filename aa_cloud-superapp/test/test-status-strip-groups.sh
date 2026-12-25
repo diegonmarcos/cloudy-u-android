@@ -35,7 +35,7 @@ want = ["cellular", "wifi", "bluetooth", "hotspot", "gps", "mesh", "kde", "webs"
 ok(left == want, f"G1 left order {left}")
 short = {e["id"]: e["short"] for e in els}
 ok([short[i] for i in want] == ["5G", "WiFi", "BT", "HS", "GPS", "WG", "KDE", "WebS", "ADB", "SSHd", "TypC"], "G1 the strip captions read 5G WiFi BT HS GPS WG KDE WebS ADB SSHd TypC")
-ns = read(SRC + "network/NetworkSections.kt")
+ns = read("app/src/commonMain/kotlin/com/diegonmarcos/superapp/network/NetworkSections.kt")
 consts = dict(re.findall(r'const val ([A-Z]+) = "([a-z]+)"', ns))
 order = [consts[x] for x in re.search(r'val ORDER: List<String> = listOf\(([^)]*)\)', ns).group(1).replace(" ", "").split(",")]
 ok(order == want, "G1 NetworkSections.ORDER is the same order")

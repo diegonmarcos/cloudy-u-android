@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcalc.tools.Cycles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.LocalDate
 
 object CycleTags {
@@ -68,7 +69,7 @@ fun CyclesView() {
     var zoom by rememberSaveable { mutableStateOf(Zoom.Month) }
     val day = LocalDate.ofEpochDay(picked)
     val mapped by produceState(emptyList<Pair<Cycles.Cycle, Cycles.Pos>>(), picked) {
-        value = withContext(Dispatchers.Default) { Cycles.mapDay(day) }
+        value = withContext(Dispatchers.Default) { Cycles.mapDay(day.toKotlinLocalDate()) }
     }
     Column(Modifier.fillMaxSize().testTag(CycleTags.SCREEN)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = CalcMetrics.gutter), verticalAlignment = Alignment.CenterVertically,
@@ -80,7 +81,7 @@ fun CyclesView() {
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = CalcMetrics.gutter)) {
             items(mapped, key = { it.first.id }) { (cycle, pos) ->
-                Strip(cycle, pos, zoom) { picked = cycle.start.plusDays(it.toLong()).toEpochDay() }
+                Strip(cycle, pos, zoom) { picked = cycle.start.toEpochDays().toLong() + it }
             }
         }
     }

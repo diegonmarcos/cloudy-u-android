@@ -31,13 +31,14 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 
 SRC="$APP/app/src/main/java/com/diegonmarcos/superapp"
 BG="$SRC/bgpolicy"
+BGC="$APP/app/src/commonMain/kotlin/com/diegonmarcos/superapp/bgpolicy"   # #2355 the wasm-pure half of the feature
 CFG="${FLEET_PRIVATE_DIR:-$APP/../fleet-private-data}/bg-policy.json"   # #1566 fleet-private: CI materialises it
-for f in "$CFG" "$BG/BgEngine.kt" "$BG/BgCmd.kt" "$BG/BatteryHunger.kt" "$BG/BgReplacedReceiver.kt" "$BG/BgUi.kt"; do
+for f in "$CFG" "$BG/BgEngine.kt" "$BGC/BgCmd.kt" "$BG/BatteryHunger.kt" "$BG/BgReplacedReceiver.kt" "$BG/BgUi.kt"; do
   [ -f "$f" ] || { echo "FAIL: $f is missing, nothing here proves anything"; exit 1; }
 done
 ENGINE="$(cat "$BG/BgEngine.kt")"; HUNGER="$(cat "$BG/BatteryHunger.kt")"; REPL="$(cat "$BG/BgReplacedReceiver.kt")"
-CMD="$(cat "$BG/BgCmd.kt")"; UI="$(cat "$BG/BgUi.kt")"
-ALL="$(cat "$BG"/*.kt)"
+CMD="$(cat "$BGC/BgCmd.kt")"; UI="$(cat "$BG/BgUi.kt")"
+ALL="$(cat "$BG"/*.kt "$BGC"/*.kt)"
 
 # T1
 R="$(python3 - "$CFG" <<'PY'
@@ -51,12 +52,12 @@ PY
 if [ "$R" = "OK" ]; then ok "T1 the declaration names the six essential roles and the fleet prefixes"; else bad "T1 $R"; fi
 
 # T2
-if grep -nE 'WorkManager|AlarmManager|JobScheduler|postDelayed|scheduleAtFixedRate|java\.util\.Timer|ForegroundService|startForeground|while \(true\)|CountDownTimer' "$BG"/*.kt; then
+if grep -nE 'WorkManager|AlarmManager|JobScheduler|postDelayed|scheduleAtFixedRate|java\.util\.Timer|ForegroundService|startForeground|while \(true\)|CountDownTimer' "$BG"/*.kt "$BGC"/*.kt; then
   bad "T2 the feature polls, schedules or keeps itself alive (lines above)"
 else ok "T2 no polling, scheduling or keep-alive anywhere in the feature"; fi
 
 # T3
-if grep -nE '[0-9]\.?[0-9]*\.sp\b|[0-9]\.?[0-9]*f?\.sp\b|TextUnit|fontSize *=' "$BG"/*.kt; then bad "T3 a text size is set by hand (lines above)"
+if grep -nE '[0-9]\.?[0-9]*\.sp\b|[0-9]\.?[0-9]*f?\.sp\b|TextUnit|fontSize *=' "$BG"/*.kt "$BGC"/*.kt; then bad "T3 a text size is set by hand (lines above)"
 elif grep -q 'KitStoreRowLine' <<<"$HUNGER" && grep -q 'KitStoreQuick' <<<"$HUNGER"; then ok "T3 rows are KitStoreRowLine/KitStoreQuick with the kit's type ramp, no sp literal"
 else bad "T3 Battery Hunger does not use KitStoreRowLine and KitStoreQuick"; fi
 

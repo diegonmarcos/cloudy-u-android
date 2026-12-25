@@ -32,7 +32,7 @@ ok(len({e["id"] for e in els}) == len(els), "S1: ids are unique", "S1: duplicate
 ok(all(e["position"] in ("left", "centre", "right") for e in els), "S1: positions are left|centre|right", "S1: an element has an unknown position")
 dup = [p for p in ("left", "centre", "right") if len({e["order"] for e in els if e["position"] == p}) != len([e for e in els if e["position"] == p])]
 ok(not dup, "S1: orders are unique inside each cluster", f"S1: clusters with a repeated order: {dup}")
-ns = read("app/src/main/java/com/diegonmarcos/superapp/network/NetworkSections.kt")
+ns = read("app/src/commonMain/kotlin/com/diegonmarcos/superapp/network/NetworkSections.kt")
 order = re.search(r'val ORDER: List<String> = listOf\(([^)]*)\)', ns).group(1).replace(" ", "").split(",")
 consts = {k: v for k, v in re.findall(r'const val ([A-Z]+) = "([a-z]+)"', ns)}
 orderIds = sorted(consts[o] for o in order)

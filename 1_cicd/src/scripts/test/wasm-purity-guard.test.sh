@@ -23,6 +23,8 @@ for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$KT" "$ROOT/$KT2"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
 done
 export PYTHONDONTWRITEBYTECODE=1
+MOD=ac_cloud-calc/num
+MKT=$MOD/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/num/Dec.kt
 APP=ac_cloud-c3
 AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
 
@@ -48,8 +50,10 @@ p = sys.argv[1]; d = json.load(open(p))
 d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
 d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k == "ac_cloud-c3"}   # the only app the fleet holds; the real tree holds the rest
+d["baseline"]["modules"] = {k: v for k, v in d["baseline"]["modules"].items() if k == "ac_cloud-calc/num"}   # #2350 the one module the fleet holds
 json.dump(d, open(p, "w"), indent=2)
 PY
+    mkdir -p "$T/$MOD/src"; cp -r "$ROOT/$MOD/src/commonMain" "$T/$MOD/src/"; cp "$ROOT/$MOD/build.gradle" "$T/$MOD/"; cp "$ROOT/ac_cloud-calc/build.json" "$T/ac_cloud-calc/"
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
@@ -129,6 +133,9 @@ mutate "BuildConfig in the app's commonMain"      "$AKT" "s+='\nval v = BuildCon
 mutate "a resource id in the app's commonMain"    "$AKT" "s+='\nval r = R.string.app_name\n'" "R.<resource>"
 mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in s.split('\n') if not l.startswith('import '))" "W2 ac_cloud-c3"
 mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
+mutate "a module's commonMain lines go UP unrecorded"  "$MKT" "s+='\nval extra = 1\n'" "raise baseline.modules.ac_cloud-calc/num"
+mutate "a module's commonMain names java.*"            "$MKT" "s+='\nval extra = java.util.Random()\n'" "is not wasm-pure"
+mutate "a module stops adding commonMain to the build" "$MOD/build.gradle" "s=s.replace('sourceSets.main.kotlin.srcDirs','sourceSets.main.kotlin.dirs')" "W4 ac_cloud-calc/num"
 mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
 mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
@@ -151,6 +158,41 @@ stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
 else fail "a deleted app commonMain stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
+
+# #2360 the package an app may import is its OWN namespace, and build.json::web.shared stands for a web project
+FIX=ac_cloud-fix2
+FKT=$FIX/app/src/commonMain/kotlin/Fix.kt
+stage_fix() {
+    stage
+    mkdir -p "$T/$FIX/app/src/commonMain/kotlin"
+    printf "android {\n    namespace 'com.diegonmarcos.fixtwo'\n    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'\n}\n" > "$T/$FIX/app/build.gradle"
+    printf '{"web": {"kind": "wasm", "shared": true}}\n' > "$T/$FIX/build.json"
+    printf 'package com.diegonmarcos.fixtwo\nimport com.diegonmarcos.fixtwo.ui.Page\nimport com.diegonmarcos.fleet.platform.FleetDate\nfun root() {}\n' > "$T/$FKT"
+    python3 - "$T/$DATA" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["baseline"]["apps"]["ac_cloud-fix2"] = 4
+json.dump(d, open(p, "w"), indent=2)
+PY
+}
+# mutfix <label> <file> <python-edit-of-s> <expected-substring>
+mutfix() {
+    local out rc before
+    stage_fix; before="$(cat "$T/$2")"
+    python3 -c "import sys; p=sys.argv[1]; s=open(p).read(); $3; open(p,'w').write(s)" "$T/$2"
+    [ "$before" != "$(cat "$T/$2")" ] || { fail "$1: the mutation did not land"; return; }
+    out="$(python3 "$GUARD" "$T")"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF -- "$4" <<<"$out"; then ok "$1 goes red ($4)"
+    else fail "$1 stayed green or named the wrong thing (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
+}
+stage_fix
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 0 ]; then ok "a web.shared app importing its own package and libs:platform, with no web/ project, passes"
+else fail "a web.shared app is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+mutfix "another app's package in this app's commonMain" "$FKT" "s=s.replace('fixtwo.ui.Page','cloudc3.Declarations')" "is not wasm-pure: import com.diegonmarcos."
+mutfix "a package that only starts like the app's own" "$FKT" "s=s.replace('fixtwo.ui.Page','fixtwomore.Page')" "is not wasm-pure: import com.diegonmarcos."
+mutfix "the app's own R imported into commonMain" "$FKT" "s=s.replace('fixtwo.ui.Page','fixtwo.R')" "is not wasm-pure: import com.diegonmarcos.fixtwo.R"
+mutfix "web.shared switched off and no web/ project" "$FIX/build.json" "s=s.replace('\"shared\": true','\"shared\": false')" "W3 ac_cloud-fix2"
+mutfix "no namespace: the app has no package of its own" "$FIX/app/build.gradle" "s=s.replace('namespace','other')" "is not wasm-pure: import com.diegonmarcos."
 
 [ "$FAILURES" -eq 0 ] && { echo "wasm purity guard test: all rules proven"; exit 0; }
 echo "wasm purity guard test: $FAILURES failure(s)"; exit 1

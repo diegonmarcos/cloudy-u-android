@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.math.BigInteger
+import com.ionspin.kotlin.bignum.integer.BigInteger
 
 /** #1409 the base converter: every base 2..36, negatives, fractions and two's complement. */
 class BasesTest {
@@ -34,7 +34,7 @@ class BasesTest {
         assertNull(Bases.parse("2", 2)); assertNull(Bases.parse("g", 16)); assertNull(Bases.parse("", 10)); assertNull(Bases.parse("-", 10))
         assertNull(Bases.parse("1.2.3", 10)); assertNull(Bases.parse(".", 10)); assertNull(Bases.parse("1", 1)); assertNull(Bases.parse("1", 37))
         assertEquals("z", conv("z", 36, 36)); assertEquals("1", conv("1", 2, 2))
-        assertEquals(Bases.Value(BigInteger.valueOf(5), BigInteger.ONE), Bases.parse(".5", 10)!!.let { Bases.Value(it.num, BigInteger.ONE) })
+        assertEquals(Bases.Value(BigInteger.fromInt(5), BigInteger.ONE), Bases.parse(".5", 10)!!.let { Bases.Value(it.num, BigInteger.ONE) })
         assertEquals(BigInteger.TEN, Bases.parse(".5", 10)!!.den)
     }
 

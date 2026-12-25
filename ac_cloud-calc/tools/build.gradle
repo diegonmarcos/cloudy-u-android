@@ -18,7 +18,13 @@ kotlin {
     }
 }
 
+// #2350 the module is src/commonMain: the APK and the wasm compile the same files
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 dependencies {
+    implementation project(':num')
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+    implementation 'com.ionspin.kotlin:bignum:0.3.10'
     // Notes (frequency to note) and Air (speed of sound) are :sound's.
     implementation project(':sound')
     // #1423 Android's own org.json at runtime (the World Clock catalogue); the real library for the JVM suite and PIT.

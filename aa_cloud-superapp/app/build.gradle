@@ -1130,6 +1130,9 @@ android {
         }
     }
 
+    // #2355 (#2351) wasm-pure Kotlin lives in src/commonMain: the APK compiles it here and the wasm-default "commonMain" job compiles it alone for Kotlin/Wasm
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

@@ -5,7 +5,7 @@
 # exists": the upload failed while another ship was writing that release, and create can never succeed on an existing tag.
 # Each app's own _gh_release_put is extracted and run against a stub gh; no network.
 #   1 release missing             -> created with the assets
-#   2 release exists              -> upload --clobber, no create
+#   2 release exists              -> swap upload (cloud-android-release-swap.sh), no create
 #   3 create loses the race       -> "already exists" is not fatal: the release is reused and the upload goes through
 #   4 the upload fails once       -> retried, publish succeeds
 #   5 the upload always fails     -> red after 3 tries (never a silent green)
@@ -37,6 +37,9 @@ set -euo pipefail
 log() { :; }
 errlog() { printf 'ERR %s\n' "\$1" >&2; }
 sleep() { :; }
+GITHUB_WORKSPACE=/ws
+# #2343 the upload goes through the fleet swap script: stand in for it, so each swap is one stub upload
+sh() { case "\$1" in */1_cicd/dist/scripts/cloud-android-release-swap.sh) shift; gh release upload "\$@" ;; *) return 9 ;; esac; }
 gh() {
     case "\$2" in
         view) echo view >> "$WORK/calls"; case "$sc" in missing|race) return 1 ;; *) return 0 ;; esac ;;

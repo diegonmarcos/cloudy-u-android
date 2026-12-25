@@ -3396,12 +3396,6 @@
        "label": "Self Healing System",
        "api": [],
        "mcp": []
-      },
-      {
-       "id": "agi_agents",
-       "label": "Agents",
-       "api": [],
-       "mcp": []
       }
      ]
     },
@@ -3410,14 +3404,38 @@
      "label": "Context",
      "children": [
       {
+       "id": "agi_plugins",
+       "label": "Plugins",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_ctx_agents",
+       "label": "Agents",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "agi_skills",
-       "label": "Plugins and Skills",
+       "label": "Skills",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_rules",
+       "label": "Rules",
        "api": [],
        "mcp": []
       },
       {
        "id": "agi_mcps",
        "label": "MCPs",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "agi_hooks",
+       "label": "Hooks",
        "api": [],
        "mcp": []
       }
