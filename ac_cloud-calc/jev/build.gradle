@@ -18,7 +18,11 @@ kotlin {
     }
 }
 
+// #2350 the module is src/commonMain: the APK and the wasm compile the same files
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 dependencies {
+    implementation project(':num')
     // #772 the Decisions protocol itself (shared with the image engine); this module binds it to build.json::jev.
     implementation project(':libs:decisions')
     // Android's own org.json at runtime; the real library for the JVM suite and PIT.

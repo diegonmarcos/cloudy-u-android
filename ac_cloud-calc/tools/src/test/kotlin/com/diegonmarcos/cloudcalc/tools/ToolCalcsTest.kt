@@ -4,11 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** #1377 the Tools forms' counted outputs: what each calc/metric prints for given fields. */
 class ToolCalcsTest {
-    private val today = LocalDate.of(2026, 10, 31)
+    private val today = LocalDate(2026, 10, 31)
     private fun calc(c: String, m: String, vararg f: Pair<String, String>, cur: String = "EUR") =
         ToolCalcs.eval(c, m, { mapOf(*f)[it].orEmpty() }, cur, today)
     private fun fails(c: String, m: String, vararg f: Pair<String, String>): String =

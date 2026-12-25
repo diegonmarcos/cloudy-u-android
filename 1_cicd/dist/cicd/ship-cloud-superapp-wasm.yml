@@ -29,6 +29,7 @@ on:
       - "1_cicd/src/templates/ship-wasm.yml.in"
       - "aa_cloud-superapp/test/test-superapp-web.sh"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/decisions/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
@@ -105,6 +106,7 @@ jobs:
           aa_cloud-superapp/test/test-superapp-web.sh
           aa_cloud-superapp/web
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/decisions/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/src/commonMain
@@ -232,6 +234,7 @@ jobs:
           aa_cloud-superapp/test/test-superapp-web.sh
           aa_cloud-superapp/web
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/decisions/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/src/commonMain

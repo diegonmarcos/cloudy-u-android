@@ -21,6 +21,9 @@ kotlin {
     }
 }
 
+// #2350 the protocol is src/commonMain: the APK and Cloud Calc's wasm compile the same file
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite and PIT.
     compileOnly 'org.json:json:20240303'

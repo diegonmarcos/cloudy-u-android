@@ -309,6 +309,8 @@
         "1_cicd/src/scripts/cloud-android-web-root.py",
         "1_cicd/src/scripts/cloud_android_app_families.py",
         "1_cicd/src/scripts/test/wasm-purity-guard.test.sh",
+        "ac_cloud-calc/*/src/commonMain/**",
+        "ac_cloud-calc/*/build.gradle",
         "ab_cloud-libs-shared/libs/*/build.gradle",
         "ab_cloud-libs-shared/libs/*/src/commonMain/**",
         "ab_cloud-libs-shared/libs/ui-kit/src/main/**",

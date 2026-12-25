@@ -462,10 +462,7 @@ object StoreStages {
         if (busy.putIfAbsent(app.pkg, INSTALL) != null) return
         try {
             // ONE install at a time (PackageInstaller / pm must not overlap); the rest show "queued".
-            StoreJobs.runner.install(app.pkg) {
-                // paused or stopped while it waited for the slot
-                if (StoreQueueControl.installHeld(ctx, app.pkg)) StoreJobs.board.paused(app.pkg, INSTALL) else installCachedGated(ctx, app, e)
-            }
+            StoreJobs.runner.install(app.pkg) { installCachedGated(ctx, app, e) }
         } catch (t: Throwable) {
             ApkCache.note(ctx, app.pkg, ApkCache.STAGE_INSTALL, t.message ?: t.javaClass.simpleName)
         } finally {
@@ -474,6 +471,8 @@ object StoreStages {
     }
 
     private fun installCachedGated(ctx: Context, app: Fleet.App, e: ApkCache.Entry) {
+        // #2337 paused or stopped while it waited for the slot
+        if (StoreQueueControl.installHeld(ctx, app.pkg)) return StoreJobs.board.paused(app.pkg, INSTALL)
         run {
             UpdateProgress.stage(UpdateProgress.STAGE_VERIFYING)
             // Re-verify before handing bytes to the installer: against the

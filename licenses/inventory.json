@@ -36,7 +36,7 @@
    "PolyForm-Noncommercial-1.0.0": 3
   },
   "maven": {
-   "Apache-2.0": 262,
+   "Apache-2.0": 263,
    "MIT": 29,
    "LicenseRef-Google-MLKit-Terms": 14,
    "NOASSERTION": 7,
@@ -10462,6 +10462,20 @@
    "licence_source": "POM 0.41.1",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
+  "maven:com.ionspin.kotlin:bignum": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-calc/app/build.gradle",
+    "ac_cloud-calc/num/build.gradle",
+    "ac_cloud-calc/tools/build.gradle",
+    "ac_cloud-calc/wasm-logic/build.gradle.kts"
+   ],
+   "version": "0.3.10",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[com.ionspin.kotlin]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:com.jakewharton.timber:timber": {
    "kind": "maven",
    "declared_in": [
@@ -11955,15 +11969,18 @@
   "maven:org.jetbrains.kotlinx:kotlinx-datetime": {
    "kind": "maven",
    "declared_in": [
+    "ac_cloud-calc/app/build.gradle",
+    "ac_cloud-calc/sheet/build.gradle",
+    "ac_cloud-calc/tools/build.gradle",
+    "ac_cloud-calc/wasm-logic/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml"
    ],
-   "version": "0.8.0",
-   "scope": "catalog",
+   "version": "0.7.1",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.kotlinx]",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
-   "within_upstream_module": "matrix"
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.kotlinx:kotlinx-serialization-json": {
    "kind": "maven",
