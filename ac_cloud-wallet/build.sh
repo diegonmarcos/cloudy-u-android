@@ -600,7 +600,7 @@ _verify_release_asset() {
 _publish_release_asset() {
   local tag="$1" f="$2"
   _sha256_sidecar "$f"
-  in_nix gh release upload "$tag" "$f" "$f.sha256" --clobber
+  in_nix sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$f" "$f.sha256"
   _verify_release_asset "$tag" "$f"
 }
 

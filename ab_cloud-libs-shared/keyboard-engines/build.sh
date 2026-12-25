@@ -212,12 +212,15 @@ case "$CMD" in
     # silently hiding a real update. The in-app updater now compares this
     # digest instead, so every publish path must emit + verify it.
     sha256sum "$DIST_DIR/Cloud-Keyboard-Libs.apk" | awk '{print $1}' > "$DIST_DIR/Cloud-Keyboard-Libs.apk.sha256"
-    gh release upload latest "$DIST_DIR/Cloud-Keyboard-Libs.apk" "$DIST_DIR/Cloud-Keyboard-Libs.apk.sha256" --clobber 2>/dev/null \
-      || gh release create latest \
+    if gh release view latest >/dev/null 2>&1; then
+      sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" latest "$DIST_DIR/Cloud-Keyboard-Libs.apk" "$DIST_DIR/Cloud-Keyboard-Libs.apk.sha256"
+    else
+      gh release create latest \
            --title "Cloud Keyboard Libs (rolling)" \
            --latest \
            --notes "Auto-updated from main." \
            "$DIST_DIR/Cloud-Keyboard-Libs.apk" "$DIST_DIR/Cloud-Keyboard-Libs.apk.sha256"
+    fi
     names="$(gh release view latest --json assets --jq '.assets[].name')"
     remote_size="$(gh release view latest --json assets --jq '.assets[] | select(.name=="Cloud-Keyboard-Libs.apk") | .size')"
     local_size="$(wc -c <"$DIST_DIR/Cloud-Keyboard-Libs.apk")"
