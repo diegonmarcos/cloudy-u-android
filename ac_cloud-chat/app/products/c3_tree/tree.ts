@@ -11,6 +11,7 @@
 export const PREF_CATEGORY = 'cloud_chat';
 export const PREF_TREE = 'channel_tree';
 export const PREF_COLLAPSED = 'tree_collapsed';
+export const PREF_MOVE = 'mv.';
 export const UNFILED_NODE_ID = '__unfiled__';
 
 /** Rows deeper than this are not indented further; a folder below it shows its breadcrumb instead. */
@@ -210,6 +211,7 @@ export type TreeChannel<C> = {
     fallbackNodeId?: string; // a direct message no rule names stays in the folder of the category it came from
     unreadCount?: number; // unread messages, summed into every folder above the channel
     hidden?: boolean; // drawn elsewhere (the Unreads section): counted by its folders, not listed in them
+    moveTo?: string; // the folder the user moved it to (movesFromPreferences); it wins over the declared one
     channel: C;
 };
 
@@ -244,6 +246,9 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
         let nodeId = hit ? hit.path[hit.path.length - 1].id : UNFILED_NODE_ID;
         if (!hit && c.fallbackNodeId && byId.has(c.fallbackNodeId)) {
             nodeId = c.fallbackNodeId;
+        }
+        if (c.moveTo && byId.has(c.moveTo)) {
+            nodeId = c.moveTo;
         }
         const list = at.get(nodeId) || [];
         list.push(c);
@@ -342,6 +347,12 @@ export function buildTreeRows<C>(tree: ChatTree, channels: Array<TreeChannel<C>>
         }
     }
     return out;
+}
+
+// ── the moved channels (cloud_chat/mv.<channel id>: a node id, kept per user on the server; '-' is the declared folder) ─────────
+
+export function movesFromPreferences(prefs: Array<{name: string; value: string}>): Map<string, string> {
+    return new Map(prefs.filter((p) => p.name.startsWith(PREF_MOVE) && p.value !== '-').map((p) => [p.name.slice(PREF_MOVE.length), p.value]));
 }
 
 // ── the collapsed folders (cloud_chat/tree_collapsed: a JSON array of node ids, kept per user on the server) ────────────────────

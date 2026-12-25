@@ -10,6 +10,8 @@
 #   T5  the bundled data is the generated copy (gen_tree_data.py, the GENERATED marker) and the fixture carries a seven-level tree
 #   T6  build.json::build.prepare runs the c3_tree jest tests and this guard; the @c3_tree alias is declared for tsc and babel
 #   T9  #2243 no plain JS palette call inside a worklet
+#   T10 #2321 the channel menu: every action, grouped, state shown, move to folder reaches the sidebar
+#   T11 #2322 the sheet closes on an outside tap (not passed through) and on Back
 #   T8  #2243 cloud_chat is a kept preference category
 #   T7  #2243 folders: Slack caret (no folder icon), unread message count, long-press menu (a sheet, like the category menu); Unreads keeps the counts
 set -u
@@ -62,6 +64,17 @@ if "CLOUD_CHAT: 'cloud_chat'," not in read("app/constants/preferences.ts"): bad.
 # T9 a worklet (useAnimatedStyle) runs on the UI thread: it must not call the palette's plain JS functions (the home screen crashed)
 home = read("app/screens/home/channel_list/channel_list.tsx")
 if any("Theme(" in body for body in re.findall(r"useAnimatedStyle\(\(\) => \{(.*?)\n    \}", home, re.S)): bad.append("T9 a worklet calls a palette function")
+# T10 #2321 the channel menu keeps every action it had, groups them, shows the state and moves to a folder of the tree
+H = "app/screens/home/channel_list/categories_list/categories/"
+row = read(H + "channel_menu.tsx"); pick = read(H + "folder_picker.ts")
+for item in ("mark_read", "mute", "star", "move_folder", "copy_url", "copy_rss", "details", "leave"):
+    if "id: '%s'," % item not in row: bad.append("T10 the channel menu lost " + item)
+if "state: [" not in row or "isMuted ? 'muted'" not in row or "starred ? 'starred'" not in row: bad.append("T10 the channel menu does not show the channel state")
+if "`${PREF_MOVE}${picker.channelId}`" not in pick or "movesFromPreferences(prefs)" not in flat or "nodeId = c.moveTo;" not in tree: bad.append("T10 move to folder does not move the channel in the sidebar")
+# T11 #2322 a tap outside and Back close the sheet; the tap does not reach the row underneath
+sheet = read("app/screens/bottom_sheet/index.tsx")
+if "pressBehavior='close'" not in sheet or "enableTouchThrough={false}" not in sheet: bad.append("T11 a tap outside does not close the sheet or reaches the row underneath")
+if "useAndroidHardwareBackHandler(componentId, handleClose);" not in sheet: bad.append("T11 Back does not close the sheet")
 # T5
 data = json.loads(read(T + "chat_tree.json")); fx = json.loads(read(T + "tree_fixture.json"))
 if "GENERATED" not in data.get("_comment", "") or {k: v for k, v in data.items() if k != "_comment"} != fx["tree"]: bad.append("T5 chat_tree.json is not the generated copy of the fixture's tree")
@@ -80,7 +93,7 @@ ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 
 echo "[chat-c3-tree] the channel tree is wired and guarded"
-out="$(check "$APP")" && ok "T1-T9 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "T1-T11 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
@@ -108,5 +121,12 @@ mutant "the preferences are not stored"       "sed -i '/CLOUD_CHAT: /d' app/cons
 mutant "the palette is called in a worklet"    "sed -i 's/backgroundColor: sidebarBg}/backgroundColor: slackTheme(theme).sidebarBg}/' app/screens/home/channel_list/channel_list.tsx" "T9 a worklet calls a palette function"
 mutant "the jest step is dropped"              "sed -i 's#app/products/c3_tree##' build.json"                                       "T6 build.json::build.prepare"
 mutant "the alias is not declared"             "sed -i \"s#'@c3_tree': './app/products/c3_tree',##\" babel.config.js"               "T6 the @c3_tree alias"
+
+mutant "the menu loses leave"                  "sed -i \"s/id: 'leave',/id: 'gone',/\" $H/channel_menu.tsx"                                "T10 the channel menu lost leave"
+mutant "the menu hides the muted state"        "sed -i \"s/isMuted ? 'muted'/false ? 'muted'/\" $H/channel_menu.tsx"                      "T10 the channel menu does not show the channel state"
+mutant "a moved channel stays put"             "sed -i 's/nodeId = c.moveTo;/nodeId = nodeId;/' $T/tree.ts"                                "T10 move to folder does not move"
+mutant "an outside tap leaves the sheet open"  "sed -i \"s/pressBehavior='close'/pressBehavior='none'/\" app/screens/bottom_sheet/index.tsx" "T11 a tap outside does not close"
+mutant "the outside tap reaches the row"       "sed -i 's/enableTouchThrough={false}/enableTouchThrough={true}/' app/screens/bottom_sheet/index.tsx" "T11 a tap outside does not close"
+mutant "Back is not handled"                   "sed -i '/useAndroidHardwareBackHandler(componentId, handleClose);/d' app/screens/bottom_sheet/index.tsx" "T11 Back does not close"
 
 [ "$FAILS" -eq 0 ] && echo "[chat-c3-tree] PASS" || { echo "[chat-c3-tree] FAIL ($FAILS)"; exit 1; }

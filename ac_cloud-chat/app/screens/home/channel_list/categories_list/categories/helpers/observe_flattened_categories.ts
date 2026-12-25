@@ -27,7 +27,7 @@ import {arrange, channelInfos, matches, totalsOf, withRowData, PREF_ERRORS, PREF
 import {filter$, known$, totals$, type Filter, type Known} from '../../../../../../products/c3_slack/store';
 import {BUNDLED_TREE} from '../../../../../../products/c3_tree/bundled';
 import {applyTree} from '../../../../../../products/c3_tree/sidebar';
-import {parseCollapsed, treeFromPreferences, PREF_CATEGORY, PREF_COLLAPSED, type ChatTree} from '../../../../../../products/c3_tree/tree';
+import {type ChatTree, movesFromPreferences, parseCollapsed, PREF_CATEGORY, PREF_COLLAPSED, treeFromPreferences} from '../../../../../../products/c3_tree/tree';
 
 import {flattenCategories, type CategoryData, type FlattenedItem} from './flatten_categories';
 
@@ -260,7 +260,7 @@ const processCategoriesData = (allCategoriesData: CategoryData[], unreadsOnTopVa
     }
 
     // #2215 the tree's categories become one nested tree (folders, depth, roll-up), at the place of the first of them
-    const withTree = applyTree(processed, treeState?.tree || null, treeState?.collapsed || new Set());
+    const withTree = applyTree(processed, treeState?.tree || null, treeState?.collapsed || new Set(), movesFromPreferences(prefs));
     const rows = withRowData(flattenCategories(withTree.rest, unreadsOnTopValue, withTree.tree), infos, known, treeState?.tree || null, Date.now());
     const on = (name: string) => parseCollapsed(prefs.find((p) => p.name === name)?.value);
     const items = arrange(rows, on(PREF_SORT), on(PREF_ERRORS), infos);

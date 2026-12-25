@@ -7,7 +7,7 @@
 
 import bundledJson from './chat_tree.json';
 import {
-    buildTreeRows, parseCollapsed, parseTree, placeDm, placeSlug, toggledCollapsed, treeCategories, treeDisplay, treeFromPreferences,
+    buildTreeRows, movesFromPreferences, parseCollapsed, parseTree, placeDm, placeSlug, toggledCollapsed, treeCategories, treeDisplay, treeFromPreferences,
     PREF_TREE, UNFILED_NODE_ID, type ChatTree, type TreeChannel, type TreeRow,
 } from './tree';
 import fixture from './tree_fixture.json';
@@ -117,5 +117,12 @@ describe('c3_tree: the live tree and the collapsed folders come from preferences
         expect(parseCollapsed(once)).toEqual(new Set(['a', 'b']));
         expect(toggledCollapsed(parseCollapsed(once), 'a')).toBe('["b"]');
         expect(parseCollapsed('broken')).toEqual(new Set());
+    });
+});
+
+describe('c3_tree: the moved channels come from preferences', () => {
+    it('reads one preference per channel and drops the reset ones', () => {
+        const prefs = [{name: 'mv.c1', value: 'agents'}, {name: 'mv.c2', value: '-'}, {name: 'tree_collapsed', value: '[]'}];
+        expect([...movesFromPreferences(prefs)]).toEqual([['c1', 'agents']]);
     });
 });

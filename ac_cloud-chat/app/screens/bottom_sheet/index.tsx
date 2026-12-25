@@ -203,6 +203,8 @@ const BottomSheet = ({
                 disappearsOnIndex={0}
                 appearsOnIndex={1}
                 opacity={0.6}
+                pressBehavior='close'
+                enableTouchThrough={false}
             />
         );
     }, []);

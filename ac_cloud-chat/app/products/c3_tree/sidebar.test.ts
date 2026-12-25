@@ -71,6 +71,19 @@ describe('c3_tree sidebar', () => {
         expect(drawn).toEqual(data.flatMap((d) => d.sortedChannels.map((c) => c.id)).sort());
     });
 
+    it('draws a moved channel in its new folder; a starred one stays in Favorites', () => {
+        const moves = new Map([['id-my-notes', 'c3-stores'], ['id-c3-stores-2-build-gha', 'agents'], ['id-my-fav', 'agents'], ['id-c3-stores-1-src-commits', 'gone']]);
+        const {rest, tree} = applyTree(data, TREE, new Set(), moves);
+        const items = flattenCategories(rest, false, tree);
+        const names = items.map((i) => (i.type === 'channel' ? i.channel.name : ''));
+        const folder = (id: string) => items.find((i) => i.type === 'folder' && i.nodeId === id);
+        expect(folder('c3-stores')).toMatchObject({count: 2, channelIds: expect.arrayContaining(['id-my-notes', 'id-c3-stores-1-src-commits'])});
+        expect(folder('agents')).toMatchObject({count: 3});
+        expect(rest.find((c) => c.category.displayName === 'Mine')?.sortedChannels).toEqual([]);
+        expect(names.filter(Boolean).sort()).toEqual(data.flatMap((d) => d.sortedChannels.map((c) => c.name)).sort());
+        expect(rest[0].sortedChannels.map((c) => c.name)).toEqual(['my-fav']);
+    });
+
     it('a collapsed folder hides its channels and keeps the roll-up', () => {
         const {rest, tree} = applyTree(data, TREE, new Set(['c3']));
         const items = flattenCategories(rest, false, tree);
