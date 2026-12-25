@@ -55,6 +55,7 @@ import org.json.JSONObject
  * 2026-10-16 owner decision: all apps must be Compose. The strips are libs:bottomnav's PageTabs
  * composables; Agenda, Files and Web are composables of this app; only Health and Fin, which
  * are Fragments of their own libraries, are hosted through KitFragmentHost.
+ * #2403 Trackers > Health and Money are each one page whose former subpages are the tab's details: sections of one page, or tabs in its header.
  */
 @Composable
 fun SectionScreen(sectionId: String, requestedPage: String?, modifier: Modifier = Modifier) {
@@ -193,6 +194,9 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             // page, or adding another one, stays a JSON edit.
             "health" -> HostedFragment(key, modifier) { healthFragment(single) }
             "healthpage" -> com.diegonmarcos.cloudme.health.HealthPage(single.optString("page"), modifier)
+            // #2403 Trackers > Health: every former subpage as a section of one page; Trackers > Money: its details as tabs in the page's header
+            "health_full" -> com.diegonmarcos.cloudme.health.HealthFullPage(page.id, modifier)
+            "header_tabs" -> HeaderTabsPage(key.substringBefore('/'), page.id, modifier)
             "agenda" -> AgendaScreen(AgendaMode.EVENTS, modifier)
             // #1557 Buro > Secrets: the Vaultwarden export (me-secrets pack) as authenticator-first tables.
             "secrets" -> SecretsScreen(single.optString("secret_type"), modifier)
@@ -259,6 +263,34 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
         }
     } else {
         StackScreen(stack, modifier)
+    }
+}
+
+/**
+ * #2403 a page whose parts are the details of its tab, shown as tabs in the page's OWN header (below the app's top nav, above the
+ * content, never in the app's strips and never hidden by scrolling). A deep link to a detail id opens on that tab.
+ */
+@Composable
+private fun HeaderTabsPage(sectionId: String, tab: String, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val tabs = remember(sectionId, tab) { Sections.details(ctx, sectionId).filter { it.tab == tab } }
+    val request = LocalProfileDetailRequest.current
+    var selected by rememberSaveable(request) { mutableStateOf(tabs.firstOrNull { it.id == request }?.id ?: tabs.firstOrNull()?.id) }
+    Column(modifier.fillMaxSize()) {
+        NavBarTopSecondRow(
+            pages = tabs.map { com.diegonmarcos.superapp.bottomnav.NavPage(id = it.id, label = it.label, icon = it.icon) },
+            selectedId = selected,
+            onSelect = { selected = it.id },
+            dark = true,
+            underTopChrome = false,
+            iconFor = { p -> pageIcon(ctx, p.icon)?.let { painterResource(it) } },
+            compact = false,
+            hidden = false,
+        )
+        val d = tabs.firstOrNull { it.id == selected } ?: return@Column
+        androidx.compose.runtime.key(d.id) {
+            StackScreen(remember { Sections.detailStack(ctx, sectionId, d) }, Modifier.weight(1f).fillMaxWidth())
+        }
     }
 }
 

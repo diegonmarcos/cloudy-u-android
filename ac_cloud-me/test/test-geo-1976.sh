@@ -25,10 +25,10 @@ def flat(ps):
 # N: nav order, two rows, rename
 PROFILES0 = ["personal-hub", "dms-top", "pers-profiles", "social", "astro", "prakriti"]; PROFILES = [i for i in PROFILES0 if i != "dms-top"];   # #2022 DMs moved to the Connect group; #2050 DD moved to Buro > ID & DD
 ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]; REFS = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [p["id"] for p in pers["pages"]] != PROFILES0 + ACH + ["trackers-top"] + REFS + ["pers-vcard-personal", "pers-websites", "pers-qrcode"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
+if [p["id"] for p in pers["pages"]] != PROFILES0 + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS + ["pers-vcard-personal", "pers-websites", "pers-qrcode"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
 if pers.get("nav_mode") != "horizontal_two_rows": E("N2", "Pers is not a two-row nav (nav_mode %r)" % pers.get("nav_mode"))
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Trackers", ["trackers-top"]), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
-if [byid[i]["label"] for i in PROFILES0 + ACH + ["trackers-top"] + REFS if i in byid] != ["Personal", "DMs", "Media", "Social", "Astro", "Prakriti", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Trackers", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Trackers", ["trk-nav", "trk-health", "trk-money", "trk-media"]), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
+if [byid[i]["label"] for i in PROFILES0 + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS if i in byid] != ["Personal", "DMs", "Media", "Social", "Astro", "Prakriti", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
 if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or "Personal Archives" in json.dumps(pers["pages"]): E("N5", "Personal Archives is not renamed to Achieves")
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):

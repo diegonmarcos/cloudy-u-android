@@ -31,12 +31,10 @@ class HealthChartsTest {
     @Test fun `Health opens on Tracked - the first strip and its first page`() {
         val sections = JSONObject(HealthTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
         val pers = (0 until sections.length()).map { sections.getJSONObject(it) }.first { it.getString("id") == "pers" }
-        val trackers = pers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trackers-top" }   // #2089 Health moved under Pers > Trackers
-        val health = trackers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trk-health" }
-        // a container opens its first child, a strip its first page: Pers > Health > Trackers > Tracked (#1901, was the section Health's first flat page)
-        val firstRow = health.getJSONArray("pages").getJSONObject(0)
-        assertEquals("trackers", firstRow.getString("id"))
-        assertEquals("tracked", firstRow.getJSONArray("pages").getJSONObject(0).getString("id"))
+        // #2403 Health is one page; its first section is Trackers > Tracked
+        val first = pers.getJSONArray("details").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("tab") == "trk-health" }
+        assertEquals("Trackers", first.getString("group"))
+        assertEquals("tracked", first.getString("id"))
     }
 
     @Test fun `Day is 24 hourly buckets, readings in the same hour add up, empty hours stay null`() {

@@ -45,8 +45,8 @@ class NavReorgTest {
     @Test fun `Pers is Profiles Media Astro over Achieves Geo to By 50 over Trackers Nav Health Money Media, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Astro", "Prakriti", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Trackers", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "astro", "prakriti"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trackers-top"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
+        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Astro", "Prakriti", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "astro", "prakriti"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
         assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
@@ -57,18 +57,19 @@ class NavReorgTest {
         assertTrue(pers.page("pers-profiles")!!.pages.none { it.id in refs })
         for (r in refs) assertEquals(listOf(r), pers.path(r).map { it.id })
         for (r in refs.dropLast(1)) assertEquals("pers" to r, LegacyRoutes.resolve("pers", "pers-profiles/$r"))
-        val health = pers.page("trk-health")!!   // #2089 Health moved under Pers > Trackers
-        assertEquals(listOf("trk-nav", "trk-health", "trk-money", "trk-media"), ids(pers.page("trackers-top")!!.pages))
-        assertEquals(listOf("trackers", "plan", "health-profile"), ids(health.pages))
-        assertEquals(listOf("tracked", "activities", "bodycomp", "hr", "sleep"), ids(pers.page("trackers")!!.pages))
-        assertEquals(14, pers.page("plan")!!.pages.size)
-        // the page chain IS the folder path of the page's content file
-        assertEquals(listOf("trackers-top", "trk-health", "trackers", "tracked"), pers.path("tracked").map { it.id })
+        // #2403 the Trackers row is the four pages themselves; Health is ONE page whose sections are the section's details
+        assertEquals(listOf("trk-nav", "trk-health", "trk-money", "trk-media"), pers.nav.rowGroups()[2].pages.map { it.id })
+        assertTrue(pers.nav.rowGroups()[2].pages.all { it.pages.isEmpty() })
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val health = Sections.details(app, "pers").filter { it.tab == "trk-health" }
+        assertEquals(listOf("tracked", "activities", "bodycomp", "hr", "sleep"), health.filter { it.group == "Trackers" }.map { it.id })
+        assertEquals(14, health.count { it.group == "Plan" })
+        assertEquals(listOf("health-profile"), health.filter { it.group == "Record" }.map { it.id })
         assertEquals(listOf("geo"), pers.path("geo").map { it.id })
         assertEquals(listOf("pers-profiles", "ig0"), pers.path("ig0").map { it.id })
         // each container opens its first leaf; Pers opens on DMs (#1999, first of the Profiles row), Health on Tracked
         assertEquals("personal-hub", leafOf("pers", null))
-        assertEquals("tracked", leafOf("pers", "trk-health"))
+        assertEquals("trk-health", leafOf("pers", "trk-health"))
         assertEquals("pers" to "trk-health", LegacyRoutes.resolve("pers", "health")); assertEquals("pers" to "trk-nav", LegacyRoutes.resolve("pers", "geo-timeline"))
         // the retired container ids resolve through ui.renamed
         assertEquals("pers" to "pers-profiles", LegacyRoutes.resolve("pers", "pers-profiles"))   // the SuperApp Me-Pers tile target stays a declared page
@@ -114,7 +115,8 @@ class NavReorgTest {
             val section = Sections.byId(s)
             assertNotNull("$key -> $s/$p: the section is gone", section)
             if (Sections.byId(old) == null) moved++
-            assertTrue("$key -> $s/$p: the page is gone", p == null || section!!.path(p).isNotEmpty())
+            // #2403 a former subpage is a detail of its tab's page
+            assertTrue("$key -> $s/$p: the page is gone", p == null || section!!.path(p).isNotEmpty() || Sections.detail(org.robolectric.RuntimeEnvironment.getApplication(), s, p) != null)
         }
         assertEquals("the baseline holds the 19 + 12 + 2 pages of the three moved sections", 33, moved)
         for (old in listOf("health", "experiences", "socials", "lnktree", "me", "study", "achieves")) {

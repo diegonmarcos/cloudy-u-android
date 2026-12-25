@@ -75,7 +75,7 @@ class ProfileRecordTest {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
         val pers = (0 until ui.length()).map { ui.getJSONObject(it) }.first { it.getString("id") == "pers" }
         fun flat(a: org.json.JSONArray): List<String> = (0 until a.length()).flatMap { val o = a.getJSONObject(it); listOf(o.getString("id")) + (o.optJSONArray("pages")?.let(::flat) ?: emptyList()) }
-        val ids = flat(pers.getJSONArray("pages"))
+        val ids = flat(pers.getJSONArray("pages")) + flat(pers.getJSONArray("details"))   // #2403 the record is a section of the Health page
         for (p in listOf("ig0", "health-profile")) assertTrue(p in ids)
         // #2050 DD moved to ID > DD (Dossier, page dd-shareholder; ID was Buro > ID & DD); page:pers/dd resolves there through ui.renamed
         val idSec = (0 until ui.length()).map { ui.getJSONObject(it) }.first { it.getString("id") == "id" }

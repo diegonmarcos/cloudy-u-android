@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "fragment",
+    "id": "health_full",
+    "_doc": "#2403 Trackers > Health: one page holding every former subpage as a section (ui.sections[pers].details of the tab trk-health), with an index on top."
+  }
+]

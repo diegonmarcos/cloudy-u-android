@@ -65,7 +65,9 @@ class MeTabsTest {
 
     private val palette = KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Magenta, Color.Gray, Color.Black)
     // #1901 the 19 pages of the former Health section: Pers > Health > Trackers (5) and Plan (14)
-    private val health get() = Sections.byId("pers")!!.page("trk-health")!!.pages.take(2).flatMap { it.pages }
+    // #2403 they are sections of the one Health page now; the strip is still measured over their 19 names and icons
+    private val health get() = Sections.details(RuntimeEnvironment.getApplication(), "pers").filter { it.tab == "trk-health" && it.group != "Record" }
+        .map { com.diegonmarcos.superapp.bottomnav.NavPage(id = it.id, label = it.label, icon = it.icon) }
     private var selected by mutableStateOf<String?>(null)
 
     private fun showTabs(select: String) {

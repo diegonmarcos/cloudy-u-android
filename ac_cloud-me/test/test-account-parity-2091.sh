@@ -120,7 +120,9 @@ def check(n, T):
             have = {sec_id for (sec_id, _) in idx}
             if s not in have: f.append('Cloud Me section %s is gone' % s); continue
             for i in ids:
-                if (s, i) not in idx: f.append('Cloud Me page %s/%s is gone' % (s, i))
+                # #2403 a page that is gone as a page (Trackers and its two strips) lives on while ui.renamed names a live one for it
+                to = tuple(bj['ui'].get('renamed', {}).get('pages', {}).get(s + '/' + i, '/').split('/', 1))
+                if (s, i) not in idx and to not in idx: f.append('Cloud Me page %s/%s is gone' % (s, i))
         dp = [p['id'] for s in T['drive']['ui']['sections'] if s['id'] == 'configs' for p in s['pages']]
         for i in T['base_drive']:
             if i not in dp: f.append('Cloud Drive Configs page %s is gone' % i)

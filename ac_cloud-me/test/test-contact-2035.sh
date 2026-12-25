@@ -80,12 +80,13 @@ except (OSError, ValueError): base = {}; E("K5", "test/fixtures/nav-pages-2035.j
 for sec, ids in base.items():
     if sec.startswith("_"): continue
     now = dict(leaves(secs.get(sec, {}).get("pages", []), sec))
+    now.update({d["id"]: sec + "/" + d["file"] for d in secs.get(sec, {}).get("details", [])})   # #2403 a former subpage that is a section of its tab's page
     for i in ids:
         if i not in now:
             # #2048 a page of a Lnktree row removed by owner order lives on in its own section: its old id must resolve there, to a page with a file
             to = b["ui"].get("renamed", {}).get("pages", {}).get("%s/%s" % (sec, i), "")
             ts, tp = (to.split("/", 1) + [""])[:2]
-            tl = {**dict(leaves(secs.get(ts, {}).get("pages", []), ts)), **dict(heads(secs.get(ts, {}).get("pages", []), ts))} if to else {}
+            tl = {**dict(leaves(secs.get(ts, {}).get("pages", []), ts)), **dict(heads(secs.get(ts, {}).get("pages", []), ts)), **{d["id"]: ts + "/" + d["file"] for d in secs.get(ts, {}).get("details", [])}} if to else {}
             if tp not in tl: E("K5", "%s/%s was a page before #2035 and is gone (no ui.renamed alias to a live page)" % (sec, i))
             elif not os.path.isfile(os.path.join(app, "data/ui", tl[tp] + ".json")): E("K5", "%s/%s resolves to %s, which has no page file" % (sec, i, to))
         elif secs[sec]["id"] != "tasks" and not os.path.isfile(os.path.join(app, "data/ui", now[i] + ".json")): E("K5", "%s/%s lost its page file" % (sec, i))

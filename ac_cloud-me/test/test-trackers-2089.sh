@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Tester (#2089): Cloud Me > Pers > Trackers (Nav | Health | Money | Media), after Achieves and before Refs. Health and Geo > Timeline MOVED (not copied).
-#   K1 order    Pers' rows are Profiles, Achieves, Trackers, Refs, Connect; the page strip has Achieves' tabs, then Trackers, then Refs
-#   K2 children Trackers holds Nav, Health, Money, Media in that order; Money holds Analytics and Statements; Health still holds Trackers, Plan, Record
-#   K3 parity   field parity against test/fixtures/trackers-before-2089.json (origin/main 37b6ada61c): every page node of Health (id, label, icon, nesting) and every
-#               page file (sha256) of Health and of Geo > Timeline is at its new place unchanged; nothing is left behind in the old folders
-#   K4 renamed  pers/health -> pers/trk-health, pers/geo-timeline -> pers/trk-nav resolve to live pages; every other app's Cloud Me link still resolves
+#   K1 order    Pers' rows are Profiles, Achieves, Trackers, Refs, Connect; the Trackers row is Nav | Health | Money | Media (#2403: pages of the row, no page above them)
+#   K2 children #2403 Health and Money are ONE page each (no strip below): Health's page declares health_full and holds every former subpage as a section (details: Trackers,
+#               then Plan, then Record), Money's declares header_tabs and holds Analytics and Statements (details); SectionScreen dispatches both and the two composables exist
+#   K3 parity   field parity against test/fixtures/trackers-before-2089.json (origin/main 37b6ada61c): every page of Health (id, label, icon, group, order) is a section with its
+#               page file (sha256) unchanged, Geo > Timeline's file is Trackers > Nav's; nothing is left behind in the old folders
+#   K4 renamed  pers/health, pers/geo-timeline and the retired ids (trackers-top, trackers, plan) resolve to a live page or section; every other app's Cloud Me link still resolves
 #   K5 money    the Money mock asset parses (date, merchant, category, amount, daily_total), says "Mock data", its daily totals add up; both pages open with the
 #               Mock data note and carry by category / by day / month total (Analytics) and the rows grouped per month (Statements); generator --check is clean
 #   K6 media    Trackers > Media targets extapp:cloud-gallery, a package of ui.external_apps
@@ -40,29 +41,54 @@ def node(p): return {k: v for k, v in p.items() if k != "pages"} | ({"pages": [n
 strip = [p["id"] for p in pers["pages"]]; groups = [(g["id"], g["pages"]) for g in pers["groups"]]
 # K1
 if [g[0] for g in groups] != ["profiles", "achieves", "trackers", "refs", "connect"]: bad("order", f"Pers rows are {[g[0] for g in groups]}, wanted Profiles, Achieves, Trackers, Refs, Connect")
-if dict(groups).get("trackers") != ["trackers-top"] or [g["label"] for g in pers["groups"]][:4] != ["Profiles", "Achieves", "Trackers", "Refs"]: bad("order", "the Trackers row is not the one page trackers-top, labelled Trackers")
-if "by50" not in strip or "trackers-top" not in strip or "shelf" not in strip or not (strip.index("by50") < strip.index("trackers-top") < strip.index("shelf")): bad("order", f"the page strip is not ... By 50, Trackers, Shelf: {strip}")
+ROW = ["trk-nav", "trk-health", "trk-money", "trk-media"]
+if dict(groups).get("trackers") != ROW or [g["label"] for g in pers["groups"]][:4] != ["Profiles", "Achieves", "Trackers", "Refs"]: bad("order", f"the Trackers row is {dict(groups).get('trackers')}, wanted the pages Nav, Health, Money, Media")
+if not set(["by50", "shelf"] + ROW) <= set(strip) or not (strip.index("by50") < strip.index(ROW[0]) and [p for p in strip if p in ROW] == ROW and strip.index(ROW[-1]) < strip.index("shelf")): bad("order", f"the page strip is not ... By 50, Nav, Health, Money, Media, Shelf: {strip}")
 if "health" in strip or "health" in dict(groups).get("profiles", []): bad("order", "Health is still a Profiles page (it moved to Trackers)")
 # K2
-tk = sub("trackers-top")
-if [(p["id"], p["label"]) for p in tk.get("pages", [])] != [("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media")]: bad("children", f"Trackers holds {[(p['id'], p['label']) for p in tk.get('pages', [])]}, wanted Nav, Health, Money, Media")
-if [(p["id"], p["label"]) for p in sub("trackers-top", "trk-money").get("pages", [])] != [("trk-money-analytics", "Analytics"), ("trk-money-statements", "Statements")]: bad("children", "Money does not hold exactly Analytics and Statements")
-if [p["id"] for p in sub("trackers-top", "trk-health").get("pages", [])] != ["trackers", "plan", "health-profile"]: bad("children", "Trackers > Health does not hold Trackers, Plan, Record")
-if "geo-timeline" in list(ids(sub("geo").get("pages"))): bad("children", "Geo still holds Timeline (it moved to Trackers > Nav)")
+tk = [p for i in ROW for p in pers["pages"] if p["id"] == i]
+if [(p["id"], p["label"]) for p in tk] != [("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media")]: bad("children", f"the Trackers pages are {[(p['id'], p['label']) for p in tk]}, wanted Nav, Health, Money, Media")
+for p in tk:
+    if p.get("pages"): bad("children", f"{p['id']} has a strip below it again")
+if "trackers-top" in strip: bad("children", "the intermediate page Trackers is back")
+if any(c["id"] == "geo-timeline" for p in pers["pages"] if p["id"] == "geo" for c in p.get("pages", [])): bad("children", "Geo still holds Timeline (it moved to Trackers > Nav)")
+details = pers.get("details", [])
+hd = [d for d in details if d["tab"] == "trk-health"]; md = [d for d in details if d["tab"] == "trk-money"]
+if [(d["id"], d["label"]) for d in md] != [("trk-money-analytics", "Analytics"), ("trk-money-statements", "Statements")]: bad("tabs", f"Money's header tabs are {[d['id'] for d in md]}, wanted Analytics, Statements")
+for page_id, kind in (("trk-health", "health_full"), ("trk-money", "header_tabs")):
+    try: blk = J(os.path.join(app, f"data/ui/pers/{page_id}.json"))
+    except Exception as e: blk = [str(e)]
+    if [b.get("id") if isinstance(b, dict) else b for b in blk] != [kind]: bad("children" if kind == "health_full" else "tabs", f"{page_id}.json is not the one fragment {kind}")
+sc = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"), encoding="utf-8").read()
+hp = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"), encoding="utf-8").read()
+if '"health_full" -> com.diegonmarcos.cloudme.health.HealthFullPage(page.id, modifier)' not in sc: bad("children", "SectionScreen does not draw the one Health page")
+for need in ('Sections.details(ctx, "pers").filter { it.tab == tab }', 'testTag("me:health:index:${p.id}")', 'testTag("me:health:section:${d.id}")', 'HealthBody(block.optString("page"), env)', 'ProfileRecordBlock(', 'go = { anchor = it }'):
+    if need not in hp: bad("children", f"the one Health page lost {need}")
+body = sc[sc.find("private fun HeaderTabsPage("):]
+if '"header_tabs" -> HeaderTabsPage(' not in sc: bad("tabs", "SectionScreen does not draw the header tabs")
+for need in ("NavBarTopSecondRow(", "StackScreen(remember { Sections.detailStack(ctx, sectionId, d) }", "hidden = false"):
+    if need not in body: bad("tabs", f"the header tabs lost {need}")
+if "NavBarTopSecondRow(" in body and "StackScreen(" in body and body.index("NavBarTopSecondRow(") > body.index("StackScreen("): bad("tabs", "the tabs are below the content: they belong in the page's header")
 # K3
-if node(sub("trackers-top", "trk-health")) != fx["health_node"] | {"id": "trk-health"} and node(sub("trackers-top", "trk-health")).get("pages") != fx["health_node"].get("pages"): bad("parity", "the Health page tree (ids, labels, icons, nesting) differs from the one before the move")
-_tn = node(sub("trackers-top", "trk-nav")); _bn = fx["timeline_node"]
-if {k: v for k, v in _tn.items() if k not in ("id", "label")} != {k: v for k, v in _bn.items() if k not in ("id", "label")}: bad("parity", "the Timeline node changed beyond its id and the owner's label Nav")
-for old, new in [(k, "trackers-top/trk-health/" + k.split("/", 1)[1]) for k in fx["files"] if k.startswith("health/")] + [("geo/geo-timeline.json", "trackers-top/trk-nav.json")]:
+def flat(n, group=""):
+    for c in n.get("pages", []):
+        if c.get("pages"): yield from flat(c, c["label"])
+        else: yield (c["id"], c["label"], c["icon"], group or c["label"])
+if [(d["id"], d["label"], d["icon"], d["group"]) for d in hd] != list(flat(fx["health_node"])): bad("parity", "Health's sections (ids, labels, icons, groups, order) differ from the pages before the move")
+_nav = next((p for p in pers["pages"] if p["id"] == "trk-nav"), {}); _bn = fx["timeline_node"]
+if {k: v for k, v in _nav.items() if k not in ("id", "label")} != {k: v for k, v in _bn.items() if k not in ("id", "label")}: bad("parity", "the Timeline node changed beyond its id and the owner's label Nav")
+files = {d["file"]: d for d in hd}
+for old, new in [(k, "trackers-top/trk-health/" + k.split("/", 1)[1]) for k in fx["files"] if k.startswith("health/")] + [("geo/geo-timeline.json", "trk-nav.json")]:
     f = os.path.join(app, "data/ui/pers", new)
     if not os.path.exists(f): bad("parity", f"the page file {new} is gone"); continue
+    if new != "trk-nav.json" and new[:-5] not in files: bad("parity", f"{new} is no section of the Health page")
     if hashlib.sha256(open(f, "rb").read()).hexdigest() != fx["files"][old]: bad("parity", f"{new} is not the page file {old} byte for byte (a field or action was lost or changed)")
     if os.path.exists(os.path.join(app, "data/ui/pers", old)): bad("parity", f"{old} is left behind in the old folder (a copy, not a move)")
 if os.path.isdir(os.path.join(app, "data/ui/pers/health")): bad("parity", "data/ui/pers/health still exists")
 # K4
 ren = ui.get("renamed", {}); rp = ren.get("pages", {})
-allids = {s["id"]: set(ids(s["pages"])) for s in ui["sections"]}
-for old, want in (("pers/health", "pers/trk-health"), ("pers/geo-timeline", "pers/trk-nav")):
+allids = {s["id"]: set(ids(s["pages"])) | {d["id"] for d in s.get("details", [])} for s in ui["sections"]}
+for old, want in (("pers/health", "pers/trk-health"), ("pers/geo-timeline", "pers/trk-nav"), ("pers/trackers-top", "pers/trk-nav"), ("pers/trackers", "pers/tracked"), ("pers/plan", "pers/home")):
     if rp.get(old) != want: bad("renamed", f"ui.renamed.pages[{old}] is {rp.get(old)!r}, wanted {want}")
     s, p = (rp.get(old) or "/").split("/", 1)
     if p not in allids.get(s, set()): bad("renamed", f"{old} resolves to {rp.get(old)}, which is not a page of the tree")
@@ -113,7 +139,7 @@ rg = subprocess.run([sys.executable, "-I", os.path.join(app, "data/regen-tracker
 if rg.returncode: bad("money", "regen-trackers-money-2089.py --check: " + (rg.stdout + rg.stderr).strip().replace("\n", "; "))
 # K6
 try:
-    md = J(os.path.join(app, "data/ui/pers/trackers-top/trk-media.json"))
+    md = J(os.path.join(app, "data/ui/pers/trk-media.json"))
     tg = [l.get("target") for b in md for l in b.get("links", [])]
 except Exception as e: tg = [str(e)]
 if tg != ["extapp:cloud-gallery"]: bad("media", f"Trackers > Media targets {tg}, wanted extapp:cloud-gallery")
@@ -160,7 +186,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -168,31 +194,43 @@ mutant() { # id description command-run-in-the-ac_cloud-me-copy
   if check_tree "$d" | cut -f1 | grep -qx "$id"; then ok "red: $desc"; else bad "NOT red: $desc"; fi
 }
 J='python3 -c'
-BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in U['sections']};P=S['pers'];T=[p for p in P['pages'] if p['id']=='trackers-top'][0]"
+BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in U['sections']};P=S['pers'];T=[p for p in P['pages'] if p['id'].startswith('trk-')];D=P['details'];G=P['groups'][2]"
 W_="json.dump(d,open('build.json','w'),indent=1)"
 MK="data/web/trackers/money-mock.json"
 # K1 order
 mutant order "Trackers is placed before Achieves" "$J \"$BJ;g=P['groups'];g.insert(1,g.pop(2));$W_\""
 mutant order "Trackers is placed after Refs" "$J \"$BJ;g=P['groups'];g.insert(3,g.pop(2));$W_\""
-mutant order "the Trackers page sits before By 50 in the strip" "$J \"$BJ;p=P['pages'];p.insert(p.index(T)-2,p.pop(p.index(T)));$W_\""
+mutant order "the Trackers pages sit before By 50 in the strip" "$J \"$BJ;p=P['pages'];[p.remove(x) for x in T];p[6:6]=T;$W_\""
+mutant order "the Trackers row holds one page again" "$J \"$BJ;G['pages']=['trk-nav'];$W_\""
+mutant order "Money and Health swap in the Trackers row" "$J \"$BJ;G['pages']=['trk-nav','trk-money','trk-health','trk-media'];$W_\""
 mutant order "Health is back in the Profiles row" "$J \"$BJ;P['groups'][0]['pages'].append('health');$W_\""
 # K2 children
-mutant children "Money comes before Health" "$J \"$BJ;c=T['pages'];c.insert(1,c.pop(2));$W_\""
-mutant children "Media is dropped from Trackers" "$J \"$BJ;T['pages'].pop();$W_\""
-mutant children "Nav is called Timeline" "$J \"$BJ;T['pages'][0]['label']='Timeline';$W_\""
-mutant children "Money gains a third subpage" "$J \"$BJ;T['pages'][2]['pages'].append({'id':'x','label':'X','icon':'home'});$W_\""
+mutant children "Media is dropped from Trackers" "$J \"$BJ;P['pages'].remove(T[3]);$W_\""
+mutant children "Nav is called Timeline" "$J \"$BJ;T[0]['label']='Timeline';$W_\""
+mutant children "Health gets a strip again" "$J \"$BJ;T[1]['pages']=[{'id':'x','label':'X','icon':'home'}];$W_\""
+mutant children "the Health page is not the one page" "echo '[]' > data/ui/pers/trk-health.json"
+mutant children "SectionScreen stops drawing the Health page" "sed -i 's/HealthFullPage(page.id/HealthPage(page.id/' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
+mutant children "the Health index is dropped" "sed -i 's/me:health:index:/me:health:idx:/' app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"
+mutant children "a section no longer draws its page" "sed -i 's/HealthBody(block.optString(\"page\"), env)/Unit/' app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt"
+mutant tabs "Money gains a third tab" "$J \"$BJ;D.append({'id':'x','label':'X','icon':'home','tab':'trk-money','file':'trackers-top/trk-money/trk-money-analytics'});$W_\""
+mutant tabs "the Money page declares no header tabs" "echo '[]' > data/ui/pers/trk-money.json"
+mutant tabs "the Money tabs move under the content" "python3 -c \"f='app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt';s=open(f).read();i=s.index('private fun HeaderTabsPage(');a=s.index('        NavBarTopSecondRow(',i);b=s.index('        val d = tabs',a);r=s[a:b];s=s[:a]+s[b:];j=s.index('@Suppress(\\\"DiscouragedApi',i);s=s[:j]+r+s[j:];open(f,'w').write(s)\""
+mutant tabs "the Money tabs hide on scroll" "sed -i 's/hidden = false,/hidden = true,/' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
 mutant children "Timeline is back under Geo" "$J \"$BJ;[g['pages'].append({'id':'geo-timeline','label':'Timeline','icon':'timeline'}) for g in P['pages'] if g['id']=='geo'];$W_\""
 # K3 parity
 mutant parity "a Health plan page loses a field" "$J \"import json;f='data/ui/pers/trackers-top/trk-health/plan/circadian.json';d=json.load(open(f));d[0].pop('page');json.dump(d,open(f,'w'),indent=2)\""
 mutant parity "a Health tracker page file is lost" "rm data/ui/pers/trackers-top/trk-health/trackers/sleep.json"
 mutant parity "the Health Record page is emptied" "echo '[]' > data/ui/pers/trackers-top/trk-health/health-profile.json"
-mutant parity "a Health page is relabelled" "$J \"$BJ;h=T['pages'][1];h['pages'][0]['pages'][3]['label']='Moods';$W_\""
+mutant parity "a Health section is relabelled" "$J \"$BJ;D[3]['label']='Moods';$W_\""
+mutant parity "a Health section is dropped" "$J \"$BJ;D.pop(7);$W_\""
+mutant parity "the Record section is dropped" "$J \"$BJ;D[:]=[d for d in D if d['id']!='health-profile'];$W_\""
 mutant parity "Health is copied back into the old folder" "mkdir -p data/ui/pers/health && cp data/ui/pers/trackers-top/trk-health/health-profile.json data/ui/pers/health/"
-mutant parity "the Nav page embeds another page" "sed -i 's/geo-timeline.html/geo-stats.html/' data/ui/pers/trackers-top/trk-nav.json"
-mutant parity "the Timeline is copied back under Geo" "cp data/ui/pers/trackers-top/trk-nav.json data/ui/pers/geo/geo-timeline.json"
-mutant parity "the Nav icon is changed" "$J \"$BJ;T['pages'][0]['icon']='home';$W_\""
+mutant parity "the Nav page embeds another page" "sed -i 's/geo-timeline.html/geo-stats.html/' data/ui/pers/trk-nav.json"
+mutant parity "the Timeline is copied back under Geo" "cp data/ui/pers/trk-nav.json data/ui/pers/geo/geo-timeline.json"
+mutant parity "the Nav icon is changed" "$J \"$BJ;T[0]['icon']='home';$W_\""
 # K4 renamed
 mutant renamed "the old Health id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('pers/health');$W_\""
+mutant renamed "the retired Trackers page id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('pers/trackers-top');$W_\""
 mutant renamed "the old Geo Timeline id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('pers/geo-timeline');$W_\""
 mutant renamed "the Timeline alias names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['pers/geo-timeline']='pers/trk-nope';$W_\""
 mutant renamed "another app's Health link (health/home) loses its alias" "$J \"$BJ;U['renamed']['pages'].pop('health/home');U['renamed']['sections'].pop('health');$W_\""
@@ -209,8 +247,8 @@ mutant money "Analytics loses the month total" "sed -i 's/money-month-total/mone
 mutant money "Statements loses a month" "$J \"import json;f='data/ui/pers/trackers-top/trk-money/trk-money-statements.json';d=json.load(open(f));d=[b for b in d if b.get('id')!='money-statement-2026-10' and b.get('title')!='2026-10'];json.dump(d,open(f,'w'))\""
 mutant money "the generator no longer reproduces a page" "echo >> data/ui/pers/trackers-top/trk-money/trk-money-statements.json"
 # K6 media
-mutant media "Media targets Cloud Drive" "sed -i 's/extapp:cloud-gallery/extapp:cloud-drive/' data/ui/pers/trackers-top/trk-media.json"
-mutant media "Media loses its link" "echo '[{\"kind\":\"note\",\"title\":\"Media\",\"body\":\"\"}]' > data/ui/pers/trackers-top/trk-media.json"
+mutant media "Media targets Cloud Drive" "sed -i 's/extapp:cloud-gallery/extapp:cloud-drive/' data/ui/pers/trk-media.json"
+mutant media "Media loses its link" "echo '[{\"kind\":\"note\",\"title\":\"Media\",\"body\":\"\"}]' > data/ui/pers/trk-media.json"
 mutant media "cloud-gallery leaves ui.external_apps" "$J \"$BJ;U['external_apps']=[e for e in U['external_apps'] if e['id']!='cloud-gallery'];$W_\""
 # K7 publish
 mutant publish "the money dataset is not published" "$J \"$BJ;pd=U['published_datasets'];pd['datasets']=[x for x in pd['datasets'] if x['id']!='money'];$W_\""

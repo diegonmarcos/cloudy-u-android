@@ -82,6 +82,8 @@ def check(n, T):
         if _ids != d.get('page_order') or _ids[:len(want)] != want: f.append('Configs pages are %s, want the declared page_order %s starting with %s' % (_ids, d.get('page_order'), want))
         for i, ids in fx['sections_before'].items():
             s = sec(bj, i)
+            # #2403 the page Trackers is gone: its four children are pages of the Trackers row in its place
+            ids = [y for x in ids for y in (['trk-nav', 'trk-health', 'trk-money', 'trk-media'] if (i, x) == ('pers', 'trackers-top') else [x])]
             # #2172 the repo viewer pages (repo_folders) are appended to Vault ID, Buro and Data Text
             if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':

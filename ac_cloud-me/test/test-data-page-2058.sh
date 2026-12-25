@@ -55,10 +55,10 @@ def ids(n):
     return out
 for s in base["sections"]:
     if s["id"] not in secs: E("D2", "section %s is gone" % s["id"]); continue
-    lost = [i for i in ids(s) if i not in ids(secs[s["id"]])]
+    lost = [i for i in ids(s) if i not in ids(secs[s["id"]]) + [d["id"] for d in secs[s["id"]].get("details", [])]]   # #2403 a subpage that became a section of its tab's page is a detail
     # #2089 a page that MOVED (Pers > Health, Geo > Timeline) is not lost while ui.renamed names a live page for it
     _rp = ui.get("renamed", {}).get("pages", {})
-    lost = [i for i in lost if not ("/" in _rp.get("%s/%s" % (s["id"], i), "") and _rp["%s/%s" % (s["id"], i)].split("/", 1)[1] in ids(secs.get(_rp["%s/%s" % (s["id"], i)].split("/", 1)[0], {})))]
+    lost = [i for i in lost if not ("/" in _rp.get("%s/%s" % (s["id"], i), "") and _rp["%s/%s" % (s["id"], i)].split("/", 1)[1] in ids(secs.get(_rp["%s/%s" % (s["id"], i)].split("/", 1)[0], {})) + [d["id"] for d in secs.get(_rp["%s/%s" % (s["id"], i)].split("/", 1)[0], {}).get("details", [])])]
     if lost: E("D2", "section %s lost pages %s" % (s["id"], lost))
     if secs[s["id"]].get("label") != s["label"]: E("D2", "section %s is relabelled %r -> %r" % (s["id"], s["label"], secs[s["id"]].get("label")))
 # D3 pages

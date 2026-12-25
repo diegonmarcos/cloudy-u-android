@@ -23,7 +23,7 @@ from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.join(HERE, "web"); G = os.path.join(HERE, "geo")
 GEO_DIR = os.path.join(HERE, "ui", "pers", "geo"); GEO_JSON = os.path.join(GEO_DIR, "geo-summary.json")
-TRK_NAV = os.path.join(HERE, "ui", "pers", "trackers-top", "trk-nav.json")   # #2089 Geo > Timeline became Trackers > Nav (same page file, byte for byte; test-trackers-2089.sh)
+TRK_NAV = os.path.join(HERE, "ui", "pers", "trk-nav.json")   # #2089 Geo > Timeline became Trackers > Nav, #2403 a page of the Trackers row (same page file, byte for byte; test-trackers-2089.sh)
 DASH = "\u2014"
 IND = "\u2003"  # em space: the indent of a region under its continent
 

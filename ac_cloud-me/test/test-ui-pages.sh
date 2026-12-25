@@ -274,6 +274,9 @@ def resolve(target):
         for p in pages:
             yield p
             yield from flatten(p.get("pages", []))
+    # #2403 a detail (a former subpage, now part of its tab's page) is what a route to it shows
+    if any(d["id"] == page_id for d in section.get("details", [])):
+        return page_id, None
     hit = next((p for p in flatten(section.get("pages", [])) if p["id"] == page_id), None)
     if hit is None:
         return None, f"target {target} — section '{section_id}' declares no page '{page_id}'"

@@ -117,7 +117,7 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro", "prakriti"] + ACH_TABS + ["trackers-top", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "dms-top", "pers-profiles", "social", "astro", "prakriti"] + ACH_TABS + ["trk-nav", "trk-health", "trk-money", "trk-media", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-websites", "pers-qrcode"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
    [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro", "prakriti"], ["pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
     bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro, Prakriti; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
@@ -235,9 +235,9 @@ if ui.get("default_section") != "lnktree" or (_lt.get("pages") or [{}])[0].get("
 _pr = {p["id"]: p for p in _sub.get("pers-profiles", {}).get("pages", [])}
 if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
     bad("pages", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1913, #1976)")
-_hl = next((q for q in _sub.get("trackers-top", {}).get("pages", []) if q["id"] == "trk-health"), {})   # #2089 Health is Pers > Trackers > Health
-if [p["id"] for p in _hl.get("pages", [])] != ["trackers", "plan", "health-profile"]:
-    bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Record")
+_hl = [d for d in _exp.get("details", []) if d["tab"] == "trk-health"]   # #2403 Health is ONE page, Pers > Trackers > Health; its former subpages are its sections
+if "trk-health" not in _sub or list(dict.fromkeys(d["group"] for d in _hl)) != ["Trackers", "Plan", "Record"] or len(_hl) != 20:
+    bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Record with every former page as a section")
 for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("prakriti", "https://diegonmarcos.github.io/pakriti/", "pers/prakriti"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
     _f = os.path.join(app, f"data/ui/{_rel}.json")
     _b = json.load(open(_f, encoding="utf-8")) if os.path.exists(_f) else []
@@ -400,7 +400,7 @@ want_pages = {
 }
 for sid, labels in want_pages.items():
     if sid == "#health":   # #1901 the whole former Health section is Pers > Health > Trackers + Plan, every page and label kept
-        _hp = [p["label"] for t in _hl.get("pages", [])[:2] for p in t.get("pages", [])]
+        _hp = [d["label"] for d in _hl if d["group"] in ("Trackers", "Plan")]
         if _hp != labels:
             bad("pages", f"Pers > Health pages are not {labels}")
     elif [p["label"] for p in secs.get(sid, {}).get("pages", [])] != labels:
@@ -601,7 +601,7 @@ mutant pages "Pay Cards is relabelled in Money (#2050)" "python3 -c \"import jso
 mutant pages "the moved Personal DD ledger names the wrong store (#2050)" "sed -i 's/\"store\": \"buro_user\"/\"store\": \"llc_user\"/' data/ui/id/due-diligence/personal-dd.json"
 mutant no-wallet "Wallet link comes back" "sed -i 's#extapp:cloud-account#extapp:cloud-wallet#' data/ui/configs/apps.json"
 mutant no-wallet "Wallet section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'wallet','label':'Wallet','pages':[]});json.dump(d,open('build.json','w'))\""
-mutant pages "a Health page is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[q['pages'][0]['pages'].pop(3) for s in d['ui']['sections'] if s['id']=='pers' for t in s['pages'] if t['id']=='trackers-top' for q in t['pages'] if q['id']=='trk-health'];json.dump(d,open('build.json','w'))\""
+mutant pages "a Health page is dropped" "python3 -c \"import json;d=json.load(open('build.json'));[s['details'].pop(3) for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
 
 echo
 echo "== RESULT: $PASS passed, $FAIL failed =="

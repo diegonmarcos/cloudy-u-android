@@ -38,11 +38,10 @@ for i in ids:
     if not p: bad("T2 %s has no known record type (%s)" % (i, t)); continue
     if "android.permission.health.WRITE_" + p not in perms["write"]: bad("T2 %s cannot be written: WRITE_%s is not declared" % (i, p))
     if "android.permission.health.READ_" + p not in perms["read"]: bad("T2 %s cannot be read: READ_%s is not declared" % (i, p))
-# #1901 Health (#2089: now Pers > Trackers > Health) is: Trackers and Plan are its two strips (container pages), the health record page its last tab.
+# #1901 Health (#2403: ONE page, Pers > Trackers > Health) is: the Trackers sections, then the Plan sections, then the health record (ui.sections[pers].details of trk-health).
 sec = [s for s in json.load(open(app + "/build.json"))["ui"]["sections"] if s["id"] == "pers"][0]
-hl = [q for p in sec["pages"] if p["id"] == "trackers-top" for q in p["pages"] if q["id"] == "trk-health"][0]   # #2089 Health moved to Pers > Trackers > Health
-kids = {p["id"]: p for p in hl["pages"]}
-groups = {g: [p["id"] for p in kids[g].get("pages", [])] for g in ("trackers", "plan")}
+hl = [d for d in sec["details"] if d["tab"] == "trk-health"]
+groups = {g.lower(): [d["id"] for d in hl if d["group"] == g] for g in ("Trackers", "Plan")}
 if groups.get("trackers", [None])[0] != "tracked": bad("T3 Tracked is not the first Trackers page")
 if "tracked" not in groups["trackers"]: bad("T3 Tracked is not a declared page")
 try:
@@ -58,7 +57,7 @@ for need in ("TrackedHc.add(", "TrackedDetail(", "Tracked.history(", "MetricChar
     if need not in ui: bad("T4 the page lacks " + need)
 if "workout" not in groups.get("plan", []) or "workout" in groups.get("trackers", []): bad("T5 the Workout Plan is not on the Plan line")
 if groups["trackers"][:1] != ["tracked"]: bad("T6 Health does not open on Tracked: the first page is %s" % groups["trackers"][:1])
-if [p["id"] for p in hl["pages"]][:1] != ["trackers"]: bad("T6 the Trackers row is not the first row")
+if [d["group"] for d in hl][:1] != ["Trackers"]: bad("T6 the Trackers sections are not first")
 import glob, os
 painters = sorted(os.path.basename(f) for f in glob.glob(h + "/*.kt") if re.search(r'\bCanvas\(', open(f).read()))
 if painters != ["HealthCharts.kt"]: bad("T7 a Health page draws its own chart (Canvas in %s); use HealthCharts.kt" % painters)
@@ -81,12 +80,12 @@ PY
 plant "a card is dropped"                       'sub(T + "/data/health/health_tracked.json", "    {\"id\": \"water\"", "    {\"id\": \"zz\"")'
 plant "a card loses its writer"                 'sub(H + "/TrackedHc.kt", "            \"weight\" -> WeightRecord(time", "            \"wt\" -> WeightRecord(time")'
 plant "a write permission is not declared"      'sub(T + "/build.json", "\"android.permission.health.WRITE_HYDRATION\"", "\"android.permission.health.WRITE_X\"")'
-plant "the Workout Plan goes back to Trackers"  'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; h = [q for p in x["pages"] if p["id"] == "trackers-top" for q in p["pages"] if q["id"] == "trk-health"][0]; k = {p["id"]: p for p in h["pages"]}; k["trackers"]["pages"].append(k["plan"]["pages"].pop()); json.dump(d, open(T + "/build.json", "w"))'
+plant "the Workout Plan goes back to Trackers"  'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; [q for q in x["details"] if q["id"] == "workout"][0]["group"] = "Trackers"; json.dump(d, open(T + "/build.json", "w"))'
 plant "HealthPage does not dispatch tracked"    'sub(H + "/HealthPage.kt", "\"tracked\" -> TrackedPage(env)", "")'
 plant "the manual entry is not written"         'sub(H + "/TrackedHc.kt", "c.insertRecords(", "c.toString(")'
 plant "the Month range is gone"                 'sub(H + "/TrackedHc.kt", ", MONTH(\"Month\", \"M\", 30)", "")'
 plant "the Year range is gone"                  'sub(H + "/TrackedHc.kt", ", YEAR(\"Year\", \"Y\", 365)", "")'
-plant "Health opens on Index again"             'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; h = [q for p in x["pages"] if p["id"] == "trackers-top" for q in p["pages"] if q["id"] == "trk-health"][0]; t = h["pages"][0]["pages"]; t.append(t.pop(0)); json.dump(d, open(T + "/build.json", "w"))'
-plant "the Plan row comes first again"          'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; h = [q for p in x["pages"] if p["id"] == "trackers-top" for q in p["pages"] if q["id"] == "trk-health"][0]; h["pages"].reverse(); json.dump(d, open(T + "/build.json", "w"))'
+plant "Health opens on Index again"             'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; t = x["details"]; a = [q["id"] for q in t].index("tracked"); t[a], t[a + 1] = t[a + 1], t[a]; json.dump(d, open(T + "/build.json", "w"))'
+plant "the Plan row comes first again"          'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; x["details"].sort(key=lambda q: q["group"] != "Plan"); json.dump(d, open(T + "/build.json", "w"))'
 plant "a page draws its own Canvas"             'sub(H + "/HealthTracked.kt", "@Composable\ninternal fun SectionLabel", "@Composable\nprivate fun Own() = androidx.compose.foundation.Canvas(Modifier) {}\n\n@Composable\ninternal fun SectionLabel")'
 echo; [ "$FAILS" -eq 0 ] && { echo "OK me health tracked"; exit 0; } || { echo "FAILED $FAILS"; exit 1; }

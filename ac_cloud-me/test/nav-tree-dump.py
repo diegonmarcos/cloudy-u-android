@@ -69,17 +69,21 @@ def collect(section, pages, chain, out):
             out[key] = entry
             collect(section, p["pages"], here, out)
             continue
-        f = os.path.join("data", "ui", section["id"], *here) + ".json"
-        entry["file"] = f
-        try:
-            content = json.load(open(os.path.join(APP, f), encoding="utf-8"))
-        except (OSError, ValueError):
-            content = None
-        entry["leaves"] = sorted(leaves(content)) if content is not None else []
-        blocks = list(walk(content)) if content is not None else []
-        entry["urls"] = sorted({b["url"] for b in blocks if isinstance(b.get("url"), str) and b["url"]})
-        entry["targets"] = sorted({b["target"] for b in blocks if isinstance(b.get("target"), str) and b["target"]})
+        fill(entry, os.path.join("data", "ui", section["id"], *here) + ".json")
         out[key] = entry
+
+
+def fill(entry, f):
+    """The entry's file and what that file holds."""
+    entry["file"] = f
+    try:
+        content = json.load(open(os.path.join(APP, f), encoding="utf-8"))
+    except (OSError, ValueError):
+        content = None
+    entry["leaves"] = sorted(leaves(content)) if content is not None else []
+    blocks = list(walk(content)) if content is not None else []
+    entry["urls"] = sorted({b["url"] for b in blocks if isinstance(b.get("url"), str) and b["url"]})
+    entry["targets"] = sorted({b["target"] for b in blocks if isinstance(b.get("target"), str) and b["target"]})
 
 
 def main():
@@ -98,6 +102,12 @@ def main():
         sec["extras"] = sorted(leaves({k: v for k, v in s.items() if k not in SECTION_EXTRAS_SKIP and not k.startswith("stack_")}))
         sections.append(sec)
         collect(s, s.get("pages", []), [], pages)
+        # #2153 / #2403 a section's details are addressable pages of their tab's page: same entry, their declared file
+        for d in s.get("details", []):
+            key = f"{s['id']}/{d['id']}"
+            if key not in pages:
+                pages[key] = {"section": s["id"], "path": [d["tab"], d["id"]], "label": d.get("label", ""), "container": False}
+                fill(pages[key], os.path.join("data", "ui", s["id"], d["file"]) + ".json")
     print(json.dumps({
         "_doc": "#1901 BASELINE: Cloud Me's navigation tree before Health became Pers, Experiences Prof and Socials Proj (dumped by test/nav-tree-dump.py from commit "
                 + os.environ.get("BASELINE_REV", "?") + "). test-nav-reorg.sh proves every page, field and URL below still exists after the move.",

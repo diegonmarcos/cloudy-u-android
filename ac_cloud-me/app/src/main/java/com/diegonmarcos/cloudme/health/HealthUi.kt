@@ -79,12 +79,12 @@ internal fun HCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
 @Composable internal fun HEmpty(text: String) = HCard { HText(text) }
 
 @Composable
-internal fun Pill(text: String, selected: Boolean = false, color: Color? = null, onClick: () -> Unit) {
+internal fun Pill(text: String, selected: Boolean = false, color: Color? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     val bg = if (selected) (color ?: accent()) else colorResource(R.color.me_surface_high)
     Text(
         text, color = if (selected) colorResource(R.color.me_on_primary) else ink(), fontSize = 13.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(end = 8.dp, top = 8.dp).clip(shape).background(bg).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier = modifier.padding(end = 8.dp, top = 8.dp).clip(shape).background(bg).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
 

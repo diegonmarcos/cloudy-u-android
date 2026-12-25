@@ -20,16 +20,14 @@ class HealthContentTest {
     private fun healthSection(): JSONObject {
         val secs = JSONObject(HealthTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
         val pers = (0 until secs.length()).map { secs.getJSONObject(it) }.first { it.getString("id") == "pers" }
-        val trackers = pers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trackers-top" }   // #2089 Health moved under Pers > Trackers
-        return trackers.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.first { it.getString("id") == "trk-health" }
+        return pers
     }
 
-    private fun groupPages(): Map<String, List<String>> {
-        val gs = healthSection().getJSONArray("pages")
-        return (0 until gs.length()).map { gs.getJSONObject(it) }.filter { it.has("pages") }.associate { g ->
-            g.getString("id") to (0 until g.getJSONArray("pages").length()).map { g.getJSONArray("pages").getJSONObject(it).getString("id") }
-        }
-    }
+    /** #2403 the sections of the one Health page (ui.sections[pers].details of trk-health), by group, the record apart. */
+    private fun healthDetails(): List<JSONObject> = healthSection().getJSONArray("details").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.filter { it.getString("tab") == "trk-health" }
+
+    private fun groupPages(): Map<String, List<String>> =
+        healthDetails().filter { it.getString("group") != "Record" }.groupBy({ it.getString("group").lowercase() }, { it.getString("id") })
 
     @Test fun `the four data files parse into a plan with its windows`() {
         assertEquals(listOf("lunch", "prelift", "train", "dinner", "bed"), c.plan.timeline.map { it.id })
@@ -40,8 +38,7 @@ class HealthContentTest {
         assertTrue(c.formulas.circadian.single().points.size >= 2)
     }
 
-    @Test fun `Health declares the Trackers and Plan strips under Pers, every page once`() {
-        val s = healthSection()
+    @Test fun `Health declares the Trackers and Plan sections under Pers, every page once`() {
         val groups = groupPages()
         // #1390: Health opens on Tracked, so the Trackers strip is the first and Tracked its first page (the first leaf of Health).
         assertEquals(listOf("trackers", "plan"), groups.keys.toList())
@@ -53,7 +50,7 @@ class HealthContentTest {
         val all = groups.values.flatten()
         assertEquals("a page is in two groups", all.size, all.toSet().size)
         assertEquals(19, all.size)
-        for (g in 0 until s.getJSONArray("pages").length()) assertTrue("strip icon", s.getJSONArray("pages").getJSONObject(g).getString("icon").isNotBlank())
+        for (d in healthDetails()) assertTrue("section icon", d.getString("icon").isNotBlank())
         // the metric taxonomy rides on the section that holds Health (libs:health reads it there)
         val secs = JSONObject(HealthTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
         val pers = (0 until secs.length()).map { secs.getJSONObject(it) }.first { it.getString("id") == "pers" }

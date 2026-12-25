@@ -240,7 +240,8 @@ class MainActivity : AppCompatActivity() {
             selectedSectionId = currentSection,
             onOpen = { open(it) },
             onTarget = { onTarget(it) },
-            currentPageId = currentPage,
+            // #2403 a detail id (an old subpage, now part of a tab's page) titles the tab that holds it
+            currentPageId = currentPage?.let { p -> currentSection?.let { Sections.detail(this@MainActivity, it, p)?.tab } ?: p },
             onOpenPage = { section, page -> open(section, page) },
             modifier = Modifier.fillMaxSize().themeBackground(dark = true)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),

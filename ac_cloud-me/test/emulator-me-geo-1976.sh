@@ -62,7 +62,7 @@ open_page "page:pers/pers-social"; sleep 10; shot pers-1976-social-alias 6   # t
 titled "face0" pers-1976-social-alias "legacy id pers/pers-social"
 # #2089 Health moved under Trackers, #2050 DD moved to ID: both keep every sub-page and their old ids still land on them
 open_page "page:pers/health"; sleep 10; shot pers-1976-health 6
-for p in trackers-top trk-health; do IFS=$'\t' read -r -a kids <<<"$(decl pages pers "$p")"; for t in "${kids[@]}"; do want "$t" pers-1976-health "Health under Trackers ($p)"; done; done
+for t in Nav Health Money Media Tracked Activities "Body comp"; do want "$t" pers-1976-health "#2403 the Trackers row and the Health page index"; done
 open_page "page:pers/dd"; sleep 10; shot pers-1976-dd 6
 IFS=$'\t' read -r -a kids <<<"$(decl pages id due-diligence)"; for t in "${kids[@]}"; do want "$t" pers-1976-dd "DD under ID (old id pers/dd)"; done
 open_page "page:pers/pers-profiles"; sleep 10; shot pers-1976-legacy-profiles 4; titled "Media / Personal" pers-1976-legacy-profiles "legacy id pers/pers-profiles resolves to Media"
