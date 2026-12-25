@@ -745,7 +745,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-24",
+        "pricing_as_of": "2026-12-25",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to, so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.6", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Kimi K2.6 is Moonshot's current open-weight K2 (live on OpenRouter 2026-12-09)"},
@@ -831,8 +831,8 @@
               "roleplay",
               "translation"
             ],
-            "prompt": 0.2,
-            "completion": 0.4,
+            "prompt": 0.069,
+            "completion": 0.115,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
           },
           {
@@ -887,7 +887,6 @@
             ],
             "trained_for": [
               "academia",
-              "finance",
               "health",
               "marketing",
               "marketing/seo",
@@ -907,6 +906,7 @@
               "fp8"
             ],
             "trained_for": [
+              "marketing/seo",
               "roleplay"
             ],
             "prompt": 0.62,
