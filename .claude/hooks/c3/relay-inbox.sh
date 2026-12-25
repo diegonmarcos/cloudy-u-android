@@ -24,8 +24,6 @@
 #      C3BOT_RELAY=0 disables the hook.
 set -u
 [ "${C3BOT_RELAY:-1}" = 0 ] && exit 0
-# #2332 the SessionStart entry (no argument) is Orchestration only; the run-by-hand subcommands work in any profile.
-[ -z "${_C3_RELAY_INNER:-}" ] && [ -z "${1:-}" ] && { . "$(dirname "$0")/_profile.sh"; c3_orchestration_only; }
 if [ -z "${_C3_RELAY_INNER:-}" ] && [ "${1:-}" != watch ]; then
   IN=""; [ "${1:-}" = "" ] && [ ! -t 0 ] && IN="$(timeout 1 cat 2>/dev/null)"
   _C3_RELAY_INNER=1 _C3_RELAY_IN="$IN" timeout 4.5 bash "$0" "$@" </dev/null 2>/dev/null

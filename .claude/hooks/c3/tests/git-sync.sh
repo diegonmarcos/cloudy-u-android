@@ -113,7 +113,7 @@ ok "ledger union: ledger-check HEAD~1 (the CI base) accepts the merge" 'node "$D
 
 # 7. mutant: with the old pull --rebase the dist conflict case must fail
 if [ -z "${C3_HOOKS_UNDER_TEST:-}" ]; then
-  cp -rL "$H" "$T/mutant"
+  cp -r "$H" "$T/mutant"
   printf '%s\n' 'gs_sync() { timeout 40 git pull -q --rebase origin main >/dev/null 2>&1; timeout 40 git push -q origin main >/dev/null 2>&1; }' >> "$T/mutant/_git-sync.sh"
   m="$(C3_HOOKS_UNDER_TEST="$T/mutant" AM_DIR="$D" bash "$H/tests/git-sync.sh" 2>&1)"
   ok "mutant pull --rebase is caught" 'printf "%s" "$m" | grep -q "FAIL git-sync: dist conflict: pushed" && printf "%s" "$m" | grep -q "FAIL git-sync: dist conflict: nothing stuck"'

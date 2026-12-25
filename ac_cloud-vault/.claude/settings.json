@@ -5288,16 +5288,6 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/no-mass-delete.sh"
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/principles/hook-engine.sh guard",
-            "timeout": 5
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/principles/hook-engine.sh inject PreToolUse",
-            "timeout": 3
           }
         ]
       },
@@ -5358,11 +5348,6 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/memory-session-start.sh",
             "timeout": 25
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/principles/hook-engine.sh inject SessionStart",
-            "timeout": 5
           }
         ]
       }
@@ -5445,11 +5430,6 @@
             "type": "command",
             "command": "command -v jev-gate >/dev/null 2>&1 || exit 0; exec jev-gate claude",
             "timeout": 25
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/principles/hook-engine.sh inject UserPromptSubmit",
-            "timeout": 5
           }
         ]
       }
@@ -5488,16 +5468,6 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/ai-usage-beacon.sh ensure",
             "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Grep|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/c3\"/principles/hook-engine.sh nudge",
-            "timeout": 3
           }
         ]
       }

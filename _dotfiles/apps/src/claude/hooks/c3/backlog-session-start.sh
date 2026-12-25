@@ -1,7 +1,6 @@
 #!/bin/bash
 # SessionStart: inject the OPEN-ticket index (id, status, subject) of the Product Backlog (cloud-me-pvt-tasks) into the
 # session context so no session misses the backlog (#1585). Best-effort fast-forward pull first. Never blocks (always exit 0).
-. "$(dirname "$0")/_profile.sh"; c3_orchestration_only   # #2332 Orchestration profile only
 . "$(dirname "$0")/_backlog.sh"
 R="$(backlog_repo)"
 if [ -z "$R" ]; then

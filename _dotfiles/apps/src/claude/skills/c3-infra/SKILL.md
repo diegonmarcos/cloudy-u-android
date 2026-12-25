@@ -27,27 +27,18 @@ Hard rules first, index last. Each rule has a one-line why in `rules/*.md` (read
    **Definition (owner): REORGANISE = new UI display, NO data field lost; fields are only rearranged. SIMPLIFY happens only when the owner literally says 'simplify'. Any reorg must ship with a field-parity test against the previous version.** Why: owner order, same as rule 16. Guard: none.
 
 ## Index (load on demand)
-The plugin is split into profiles (rules/plugin-profiles.md): with an `agent_id` (or `C3_PROFILE=agent`) you are a worker, so load the c3-worker skill; otherwise you are the main session, so load c3-orchestrate. Hard rules above are Shared.
-
-| File | Profile | Topic |
-|---|---|---|
-| rules/declarative.md | shared | source of truth, generated copies, lifecycle, submodules |
-| rules/addressing.md | shared | mesh vs public, c3-pvt/c3-pub, mesh namespace, vault, exposure |
-| rules/ci.md | shared | CI-only builds, Gradle, GHA tools, emulator tests |
-| rules/session-survival.md | shared | dead shell recovery, disk, /tmp, one clone per repo and one worktree per agent |
-| rules/security.md | shared | secrets, gitleaks, geo-fence, MCP auth |
-| rules/plugin-profiles.md | shared | profiles, hook categories, detection, the AGI catalog |
-| rules/agent-tracker.md | shared | every session, subagent and fleet agent in Stores > Agents: events, payload, privacy, API, states, UI |
-| rules/owner.md | orchestration | workflow, reporting, quality, publication |
-| rules/backlog.md | orchestration | tickets: schema, build, test, push, closing, phone check |
-| rules/agents.md | orchestration | orchestration, token budget, lean agents, tools |
-| rules/relay-inbox.md | orchestration | c3-bot Telegram relay inbox, lease, reply routing, session tag |
-
-| Skill | Profile | When |
-|---|---|---|
-| c3-orchestrate | orchestration | ticket template, dispatch brief, verification checklist |
-| c3-worker | agent | worktree, lock, explicit paths, evidence, report format |
-| c3-android, c3-fleet, c3-containers, c3-mail | packs | on demand by topic (ponytail and claude-api ship as their own plugins) |
+| File | Topic |
+|---|---|
+| rules/owner.md | workflow, reporting, quality, publication |
+| rules/declarative.md | source of truth, generated copies, lifecycle, submodules |
+| rules/addressing.md | mesh vs public, c3-pvt/c3-pub, mesh namespace, vault, exposure |
+| rules/backlog.md | tickets: schema, build, test, push, closing, phone check |
+| rules/ci.md | CI-only builds, Gradle, GHA tools, emulator tests |
+| rules/session-survival.md | dead shell recovery, disk, /tmp, one clone per repo and one worktree per agent |
+| rules/agents.md | orchestration, token budget, lean agents, tools |
+| rules/security.md | secrets, gitleaks, geo-fence, MCP auth |
+| rules/relay-inbox.md | c3-bot Telegram relay inbox, lease, reply routing, session tag |
+| rules/agent-tracker.md | every session, subagent and fleet agent in Stores > Agents: events, payload, privacy, API, states, UI |
 
 ## Delivery
 Source of truth: `0_claude-sot/` in the repo `_git-repos-master` (GitHub `diegonmarcos/_git-repos-master`, local clone `/home/user/git-repos-master`), which holds this plugin (`0_claude-sot/cloud-marketplace/c3-infra`), `agents/`, `settings.project.json`, `permissions-fleet.json` and the dotfiles engine (`0_claude-sot/engine/deploy-dotfiles.sh`). Owner order 2026-11-25: everything flows from there to every child repo. cloudy-u-linux `da_my-ai/data/claude` is a generated child mirror (README header "GENERATED ... DO NOT EDIT"), kept so local sessions can still load the plugin from its `cloud-marketplace` path. The former plugin repo `c3-infra-plugin` is archived (`z-archived_c3-infra-plugin`) and is not a source. Local sessions use the plugin via `cloud-marketplace` + `enabledPlugins`. Claude Code cloud sessions do NOT install plugins (docs: cloud-environments, "What carries over"), so `sh 0_claude-sot/deploy-all.sh` runs the engine on this repo and on every repo in `mirror-repos.txt` with a local clone (`--check` exits 1 on drift): it refreshes `_dotfiles/apps/src/claude`, renders `_dotfiles/apps/dist/dotfiles/claude`, and copies this skill to `<repo>/.claude/skills/c3-infra`, the hooks to `<repo>/.claude/hooks/c3`, the agents to `<repo>/.claude/agents`, and `settings.project.json` (hooks wired) to `<repo>/.claude/settings.json`. Edit `0_claude-sot` in `_git-repos-master`, never a mirror, never cloudy-u-linux `da_my-ai/data/claude`. Verify with `0_claude-sot/test-claude-sot.sh`.
