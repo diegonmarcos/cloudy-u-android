@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.apps.Quickmarks.Installed
@@ -145,6 +146,14 @@ class Quickmarks2329Test : KitPageHarness() {
             compose.runOnUiThread { Quickmarks.changes.intValue++ }
             compose.waitForIdle()
             System.err.println("after a Quickmarks change (the page body runs again): ${seek()}")
+            // #2422 which step fails and what the list holds
+            fun why(f: () -> Unit) = runCatching(f).exceptionOrNull()?.message?.take(600) ?: "ok"
+            val list = compose.onNodeWithTag(SuitePhoneAppsFragment.TAG_LIST)
+            System.err.println("to strip: " + why { list.performScrollToNode(hasTestTag(SuitePhoneAppsFragment.strip(group))) })
+            System.err.println("to face: " + why { compose.onNodeWithTag(SuitePhoneAppsFragment.strip(group)).performScrollToNode(hasTestTag(face)) })
+            System.err.println("to All Apps: " + why { list.performScrollToNode(androidx.compose.ui.test.hasText("All Apps")) })
+            System.err.println("page-installed=" + runCatching { Quickmarks.installed(allApps(ctx, exclude = fleet), ctx) })
+            System.err.println(list.printToString().lines().filter { "Tag:" in it }.joinToString("\n") { it.substringAfter("Tag: ") })
         }.getOrThrow()
         compose.onNodeWithTag("quickmark:count:$folder", useUnmergedTree = true).assertExists()
         open()
