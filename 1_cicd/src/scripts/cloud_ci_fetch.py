@@ -68,7 +68,7 @@ def ci_fetch(url, headers=None, timeout=60, tries=TRIES, opener=urllib.request.u
 
 # ── guard ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 HOST = re.compile(r"raw\.githubusercontent\.com|cdn\.jsdelivr\.net")
-CONTENTS = re.compile(r"""\bgh\b.{0,120}repos/[^ '"`]+/contents/""")
+CONTENTS = re.compile(r"""\bgh\b.{0,120}repos/[^ '"`]+/contents\b""")
 SHELL_GET = re.compile(r"\b(curl|wget)\b")
 CODE_GET = re.compile(r"\burlopen\b|\burlretrieve\b|(?<![\w.])fetch\(\s*[`'\"h$uU]|\bawait fetch\(|\bhttps?\.get\(|\bfetchurl\b")
 ASSIGN = re.compile(r"^\s*(export\s+|local\s+)?\w+=")
@@ -169,6 +169,7 @@ def selftest():
                        ("urlopen of a URL variable", 'U = "https://raw.githubusercontent.com/o/r/main/f"\nurllib.request.urlopen(U)\n'),
                        ("node fetch of jsDelivr", "const r = await fetch(`https://cdn.jsdelivr.net/npm/x`);\n"),
                        ("gh api contents", "gh api repos/o/r/contents/f\n"),
+                       ("gh api contents listing", "gh api repos/${REPO}/contents${rel}?ref=main\n"),
                        ("curl of a URL variable", 'url="https://raw.githubusercontent.com/o/r/main/f"\ncurl -fsSL "$url"\n'),
                        ("a curl wrapper function", 'get() { curl -fsSL "$1" -o "$2"; }\nget https://raw.githubusercontent.com/o/r/main/f f\n'),
                        ("curl continued over two lines", "curl -fsSL \\\n  https://raw.githubusercontent.com/o/r/main/f\n")):
