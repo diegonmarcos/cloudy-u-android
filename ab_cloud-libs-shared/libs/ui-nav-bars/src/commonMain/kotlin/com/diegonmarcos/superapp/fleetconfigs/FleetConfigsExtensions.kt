@@ -62,6 +62,25 @@ public object FleetConfigsExtensions {
     public const val AGENTS_ID: String = "agents"
 
     /**
+     * #2406 THE grouping of every app's Default configs, declared once: the strip draws one named row per group, in this order. An id a
+     * group lists and an app does not have is simply absent (privacy, update, storage, backup, health, export and channels are pages a
+     * host brings, e.g. Cloud Mail); every id of [TAIL_IDS] is in exactly one group, so grouping never hides a page.
+     */
+    public val GROUPS: List<Pair<String, List<String>>> = listOf(
+        "General" to listOf("general", "notifications", "channels", "privacy", "update", "health"),
+        "Data" to listOf("storage", "cache", "backup", "export"),
+        "Perms" to listOf("perms"),
+        "Tools" to listOf("agents", "logcat", "xray", "remote"),
+        "About" to listOf("about"),
+    )
+
+    /** [page] marked with its group's row; unchanged when no group lists it. */
+    public fun grouped(page: com.diegonmarcos.superapp.bottomnav.NavPage): com.diegonmarcos.superapp.bottomnav.NavPage {
+        val i = GROUPS.indexOfFirst { page.id in it.second }
+        return if (i < 0) page else page.copy(rowLabel = GROUPS[i].first, rowRank = i + 1)
+    }
+
+    /**
      * #2271 Notifications, in every app's default row. Drawn by this lib with no declaration ([FleetNotificationsPage]: the app's
      * notification switch, channels and system page, formerly a section of General); an app with a richer page registers a [FleetConfigsTab] with this id.
      */
@@ -145,7 +164,7 @@ public object FleetConfigsExtensions {
                 else -> extras.firstOrNull { it.id == id }?.let { page(it.id, it.label, it.icon) }
             }
         }
-        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p }
+        return own + tail.mapIndexed { i, p -> grouped(if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p) }
     }
 
     /**
@@ -174,7 +193,7 @@ public object FleetConfigsExtensions {
                 else -> extras.firstOrNull { it.id == id }?.let { page(it.id, it.label, it.icon) }
             }
         }
-        return own + tail.mapIndexed { i, p -> if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p }
+        return own + tail.mapIndexed { i, p -> grouped(if (i == 0 && own.isNotEmpty()) p.copy(separatorBefore = true, rowBreakBefore = true) else p) }
     }
 
     /**

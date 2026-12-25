@@ -1568,7 +1568,7 @@
     <string name="settings_offline_attach_storage">Adjuntos guardados para %1$s: %2$s</string>
     <string name="message_sign_in_required">Tu sesión ha caducado. Vuelve a iniciar sesión para cargar este mensaje.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Cuentas de Alertas (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">Las fuentes de Alertas: la flota y las tuyas</string>
     <string name="alert_accounts_name_hint">Nombre (opcional)</string>
     <string name="alert_accounts_url_hint">Dirección del feed</string>

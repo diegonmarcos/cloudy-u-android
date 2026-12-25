@@ -1518,7 +1518,7 @@
     <string name="settings_offline_attach_storage">Allegati memorizzati per %1$s: %2$s</string>
     <string name="message_sign_in_required">L’accesso è scaduto. Accedi di nuovo per caricare questo messaggio.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Account Avvisi (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">Le fonti degli Avvisi: la flotta e i tuoi</string>
     <string name="alert_accounts_name_hint">Nome (facoltativo)</string>
     <string name="alert_accounts_url_hint">Indirizzo del feed</string>

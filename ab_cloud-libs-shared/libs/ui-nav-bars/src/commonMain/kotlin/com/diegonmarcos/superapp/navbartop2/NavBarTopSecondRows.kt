@@ -174,11 +174,11 @@ internal fun groupIndexText(group: NavGroup): String = group.label + " \u25BE"
 /** The label column's width: the widest measured label, so every row's "|" sits at the same x. */
 public fun groupLabelColumnWidth(labelWidthsPx: List<Int>): Int = labelWidthsPx.maxOrNull() ?: 0
 
-private val GroupLabelStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+internal val GroupLabelStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
 
 /** The group label: a tap opens the dropdown listing the group's pages (a bounded, plain list: its own scroll is the only one). */
 @Composable
-private fun GroupIndex(
+internal fun GroupIndex(
     group: NavGroup,
     selectedId: String?,
     onSelect: (NavPage) -> Unit,

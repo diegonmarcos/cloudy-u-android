@@ -1620,7 +1620,7 @@
     <string name="settings_offline_attach_storage">Attachments stored for %1$s: %2$s</string>
     <string name="message_sign_in_required">Your sign-in has expired. Sign in again to load this message.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Alert (RSS) accounts</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">The Alerts feed sources: the fleet default and your own</string>
     <string name="alert_accounts_name_hint">Name (optional)</string>
     <string name="alert_accounts_url_hint">Feed address</string>

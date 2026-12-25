@@ -140,6 +140,9 @@ public data class NavPage(
     val unavailableReason: String? = null,
     /** True (#2271): the strip starts a second row at this page (Configs: the app's own row above the fleet's default row). */
     val rowBreakBefore: Boolean = false,
+    /** Non-blank (#2406): the strip draws this page in the row named [rowLabel] (the name on the left), rows ordered by [rowRank]. */
+    val rowLabel: String = "",
+    val rowRank: Int = 0,
 ) {
     /** The tab that actually renders when this one is selected, walked all the way down. */
     public fun leaf(): NavPage = pages.firstOrNull()?.leaf() ?: this

@@ -1522,7 +1522,7 @@
     <string name="settings_offline_attach_storage">Anexos guardados para %1$s: %2$s</string>
     <string name="message_sign_in_required">Sua sessão expirou. Entre novamente para carregar esta mensagem.</string>
     <!-- #1624 Alert (RSS) accounts: the account type behind the Alerts view. -->
-    <string name="settings_alert_accounts_title">Contas de Alertas (RSS)</string>
+    <string name="settings_alert_accounts_title">RSS</string>
     <string name="settings_alert_accounts_summary">As fontes de Alertas: a frota e as suas</string>
     <string name="alert_accounts_name_hint">Nome (opcional)</string>
     <string name="alert_accounts_url_hint">Endereço do feed</string>
