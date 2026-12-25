@@ -1,0 +1,999 @@
+diff --git a/1_cicd/src/data/wasm-migration.json b/1_cicd/src/data/wasm-migration.json
+index 58bc7a7c20..4a4b28c22e 100644
+--- a/1_cicd/src/data/wasm-migration.json
++++ b/1_cicd/src/data/wasm-migration.json
+@@ -1,6 +1,6 @@
+ {
+   "_doc": "#876 THE guard and THE ratchet of the fleet's move to Kotlin/Wasm, as data. Read by 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py (wasm-purity-guard.yml, on every change to a commonMain or web source). `forbidden` is what code in a lib's src/commonMain/kotlin or a web root may not name (regexes, matched against code only: comments and string literals are not code). `baseline.libs` is the number of non-blank Kotlin lines under each lib's src/commonMain; the ratchet only goes UP: fewer fails (code left the wasm-pure surface), more fails until the baseline is raised in the same commit (progress is written down and cannot slide back). `baseline.total` is their sum. A lib with commonMain and no entry has an implicit baseline of 0, and must be in ab_cloud-libs-shared/web/web.json::libs. Pilot (#876): libs:ui-kit's CloudKit.kt and libs:bottomnav (the island, the page tabs, the nav declaration; part 2), then the other ~10 libs that hold @Composable.",
+-  "_baseline_note": "2026-12-25 (#2294): platform 747 -> 802, ui-nav-bars 3942 -> 3991, total 10753 -> 10857 (HostedWebView, the screen-driven web view seam, two FleetRequest fields and the FleetDb local database seam #2279; FleetConfigsMenu moved from src/main to src/commonMain with its platform open twin; W1 clean). 2026-12-25 (#2358): apps.ac_cloud-c3 16706 -> 18698 (+1992 commonMain lines: Stores, Health views, alerts feed, self-healing, Home, Network declaration, mail pages, Projects nav and the topology live state moved from src/main; progress, W1 clean). 2026-12-25 (#2355): apps.ac_cloud-drive enters at 217 and apps.aa_cloud-superapp at 1044 commonMain lines (wasm-pure Kotlin moved from src/main; their web/ builds compile the directory). 2026-12-25 (#2350): baseline.modules enters (an app's plain-JVM modules holding shared logic): ac_cloud-calc jev 455, sheet 1441, sound 838, tools 1027, measure 724, num 144 (the logic moved from src/main to src/commonMain; num is the exact-decimal and number-format code that replaces java.math.BigDecimal and String.format); libs.decisions enters at 133 (the Decisions protocol; UrlHttp stays in src/main), total 10620 -> 10753. 2026-12-25 (#2330): apps.ac_cloud-c3 16630 -> 16706 (+76 commonMain lines of pure Kotlin: subagents nested under their agent session, nested rows and their counts on the Stores board). 2026-12-25 (#2327): apps.ac_cloud-c3 16524 -> 16630 (the shared ticket address chain TicketSources.kt and the per-source lines of the Stores board). 2026-12-25 (#2302): apps.ac_cloud-c3 16525 -> 16524 (-1: the lint-agent-credential card was deleted from EnginesModel.kt with its workflow, cloudy-t-infra d232786cf; no code moved back to src/main). 2026-12-24 (#2274): apps.ac_cloud-c3 16349 -> 16510 (+161 commonMain lines of pure Kotlin: the Stores > Tickets pages, views and detail sheet; W1 clean). 2026-12-23 (#2216 C3 step 6): baseline.apps.ac_cloud-c3 enters at 16278 lines (Cloud C3's wasm-pure files moved from src/main to app/src/commonMain; the count succeeds the file list of data/web_shared.json). 2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
++  "_baseline_note": "2026-12-25 (#2358): apps.ac_cloud-c3 18698 -> 18988 (+290 commonMain lines: the shell chrome C3Chrome and the paged navigation PagedNav.kt moved from src/main, shared by the APK and the web page; progress, W1 clean). 2026-12-25 (#2294): platform 747 -> 802, ui-nav-bars 3942 -> 3991, total 10753 -> 10857 (HostedWebView, the screen-driven web view seam, two FleetRequest fields and the FleetDb local database seam #2279; FleetConfigsMenu moved from src/main to src/commonMain with its platform open twin; W1 clean). 2026-12-25 (#2358): apps.ac_cloud-c3 16706 -> 18698 (+1992 commonMain lines: Stores, Health views, alerts feed, self-healing, Home, Network declaration, mail pages, Projects nav and the topology live state moved from src/main; progress, W1 clean). 2026-12-25 (#2355): apps.ac_cloud-drive enters at 217 and apps.aa_cloud-superapp at 1044 commonMain lines (wasm-pure Kotlin moved from src/main; their web/ builds compile the directory). 2026-12-25 (#2350): baseline.modules enters (an app's plain-JVM modules holding shared logic): ac_cloud-calc jev 455, sheet 1441, sound 838, tools 1027, measure 724, num 144 (the logic moved from src/main to src/commonMain; num is the exact-decimal and number-format code that replaces java.math.BigDecimal and String.format); libs.decisions enters at 133 (the Decisions protocol; UrlHttp stays in src/main), total 10620 -> 10753. 2026-12-25 (#2330): apps.ac_cloud-c3 16630 -> 16706 (+76 commonMain lines of pure Kotlin: subagents nested under their agent session, nested rows and their counts on the Stores board). 2026-12-25 (#2327): apps.ac_cloud-c3 16524 -> 16630 (the shared ticket address chain TicketSources.kt and the per-source lines of the Stores board). 2026-12-25 (#2302): apps.ac_cloud-c3 16525 -> 16524 (-1: the lint-agent-credential card was deleted from EnginesModel.kt with its workflow, cloudy-t-infra d232786cf; no code moved back to src/main). 2026-12-24 (#2274): apps.ac_cloud-c3 16349 -> 16510 (+161 commonMain lines of pure Kotlin: the Stores > Tickets pages, views and detail sheet; W1 clean). 2026-12-23 (#2216 C3 step 6): baseline.apps.ac_cloud-c3 enters at 16278 lines (Cloud C3's wasm-pure files moved from src/main to app/src/commonMain; the count succeeds the file list of data/web_shared.json). 2026-12-23 (#2216 Shopping flip, 97ecded2f4): platform 624 -> 747, total 10295 -> 10418 (+123 commonMain lines of pure Kotlin: ParitySemantics, the one shared semantics dumper both parity halves call, and ParityFixture, the one fixture reader; the migration counter growing by design, W1 clean; that commit did not write the bump the W2 contract requires; raised in 37708bf8bd). 2026-12-22 (#2216 L1): bottomnav 3015 -> 3643, ui-icons 337 -> 346, ui-nav-bars 618 -> 3843, total 6368 -> 10230 (the shared chrome batch: the first row, the side menu, the bottom bar, the clean drawer, the Url-Uri dropdown, the account launcher and the nav preference stores, and the Configs page family (General, Perms, About, the tabs, the declaration, the releases) moved from src/main to src/commonMain; device calls behind platform twins in src/main and src/wasmJsMain (G7), the filled glyphs behind UiIcons.filled; W1 v2 clean: only android-shim names by import, the lib's own generated R and BuildConfig). 2026-12-22 (#2216): platform 0 -> 624, total 5744 -> 6368 (libs:platform enters: the seam catalogue promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date / C3Fmt / C3DataSource, plus AppPlatform, the parity fixture and KitUnavailable; pure Kotlin and Compose, W1 clean; compiled by the generated web root, not web.json (W3)). 2026-12-16 (#2141): bottomnav 2533 -> 2535, total 3923 -> 3925 (+2 commonMain lines of pure Kotlin: PageTabs marks a container tab while one of its pages is shown, the one selection rule of every strip; W1 clean). 2026-12-12 (#2099): bottomnav 2498 -> 2533, total 3888 -> 3923 (+35 commonMain lines of pure Kotlin: ChromeTouchWatch, the one finger watcher of the scroll-hide gesture rule that the Compose chrome and the View island both feed; W1 clean). 2026-12-09 (#1477): ui-kit 1362 -> 1390, total 3792 -> 3820 (+28 commonMain lines of pure Kotlin: SafeDrawText.kt, the shared safeDrawText of the #1921 crash sweep (f239300638, 2026-11-25), W1 clean; that commit did not write the bump the W2 contract requires). 2026-12-04 (#2050): bottomnav 2345 -> 2430, total 3707 -> 3792 (+85 commonMain lines of pure Kotlin: NavPaging names/wrap/expandable, NavBarPages wrap (settle, rowOffset, nearest, dragOffset), expandSettle and the per-page cap, NavDecl.barIds/bottomPageNames/bottomPagesWrap; W1 clean). 2026-11-22 (#1854): bottomnav 2170 -> 2180, total 3532 -> 3542 (+10 commonMain lines of pure Kotlin in NavDecl.kt: one-row section groups listed in group order with separatorBefore on each later group, W1 clean). 2026-11-05 (#1500): ui-kit 1226 -> 1362, total 3385 -> 3521 (+136 commonMain lines of pure Kotlin, W1 clean; the commit that added them did not write the bump the W2 contract requires). 2026-10-31 (#1355): bottomnav 1947 -> 2016, total 2903 -> 2972 (+69 commonMain lines: NavDropdownSizing, the page-list dropdown's content-height cap, NavTokens.dropdownScreenMargin/dropdownMinHeight, and chromeGestureStep, the per-gesture scroll-hide latch in BottomNavCollapse; pure Kotlin, W1 clean). 2026-10-30 (#1343): bottomnav 1717 -> 1947, total 2673 -> 2903 (+230 commonMain lines: NavUi.kt, the nav UI declaration (NavUiMode Classic/Clean, the Clean drawer rows, ChromeScrollPolicy scroll-hide, the store interface and cleanDrawerModel), NavTokens.topRowFill and the Clean sizes, BottomNavCollapse.policy; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1707 -> 1713, total 2663 -> 2669 (+6 commonMain lines: BottomNavCollapse.onFinger, a scroll counts as a drag only while the finger is down once a host watches the touch; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1620 -> 1707, total 2576 -> 2663 (+87 commonMain lines: NavModes.kt, the per-section navigation mode override store, the side-menu presence/rail caption/menu rows, SecondRowMode.SideMenu and its aliases; pure Kotlin, W1 clean). 2026-10-25 (#1189): bottomnav 1583 -> 1620, total 2539 -> 2576 (+37 commonMain lines: the three-state chrome scroll machine, ChromeScrollState with chromeScrollOnDelta/chromeScrollOnRelease and the BottomNavCollapse state/hidden/restore; pure Kotlin, W1 clean). 2026-10-24 (#1160): bottomnav 1525 -> 1544, total 2481 -> 2500 (+19 commonMain lines: BottomNavEntry.tinted for brand icons, LocalNavImeVisible + navHiddenByIme so the keyboard hides the bar, the platformImeVisible seam; pure Kotlin, W1 clean). 2026-10-24 (#1157): bottomnav 1514 -> 1525, total 2470 -> 2481 (+11 commonMain lines: the required NavPage/NavSection icon and NavDecl.iconProblems, BottomNavCollapse.onScrollDelta; pure Kotlin, W1 clean). 2026-10-24: bottomnav 1346 -> 1511, total 2302 -> 2467 (+165 commonMain lines from the #1144/#1150 icon-pill strip and fleet row work; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires; raised in #1154). 2026-10-22: ui-kit 953 -> 956, bottomnav 1342 -> 1346, total 2295 -> 2302 (+7 commonMain lines from 499fbb2 CloudKit.kt +4 and 822afbc PageTabs.kt; pure Compose, W1 clean; those commits did not write the bump the W2 contract requires). Earlier: 2026-10-17: ui-kit 872 -> 953 and total 2214 -> 2295 (+81 commonMain lines). The growth is real ui-kit fixes moved into the wasm-pure surface (KitButton and the dense theme), not new platform code; raised per the ratchet rule (progress written down in the commit that makes it).",
+   "forbidden": {
+     "android.*": "\\bandroid\\.",
+     "androidx.(activity|fragment|core|lifecycle|navigation|appcompat)": "\\bandroidx\\.(activity|fragment|core|lifecycle|navigation|appcompat)\\b",
+@@ -16,7 +16,7 @@
+      "why": "REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes; move to multiplatform compose resources, then delete this entry. Fable-delegated approval."}
+   ],
+   "baseline": {
+-    "apps": {"ac_cloud-c3": 18698,
++    "apps": {"ac_cloud-c3": 18988,
+       "ac_cloud-vault": 97,
+       "ac_cloud-drive": 217,
+       "aa_cloud-superapp": 1044},
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Chrome.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Chrome.kt
+similarity index 95%
+rename from ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Chrome.kt
+rename to ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Chrome.kt
+index f3090f5f2f..e83892cb5b 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3Chrome.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3Chrome.kt
+@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.testTag
+-import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+@@ -36,6 +35,8 @@ object C3Tags {
+  * dropdown; this file only FEEDS it: the AI panel and the Account launch come from the host ([aiPanel], [onAccount]),
+  * Settings > Configs is [onConfigs], and the drawer is the full tree of the declared nav ([DrawerTree]).
+  *
++ * #2358 one chrome for the APK and the web page: the host hands in the app's name, the Account launch and the AI panel.
++ *
+  * A page that wants its own drawer calls TopBarDrawer while it is shown and takes this one's place.
+  */
+ @Composable
+@@ -46,7 +47,8 @@ fun C3Chrome(
+     onAccount: () -> Unit,
+     onConfigs: () -> Unit,
+     aiPanel: @Composable (close: () -> Unit) -> Unit,
+-    decl: TopBarDecl? = C3AndroidDecl.topBar,
++    decl: TopBarDecl? = Declarations.topBar,
++    appName: String = "Cloud C3",
+     modifier: Modifier = Modifier,
+     content: @Composable () -> Unit,
+ ) {
+@@ -68,7 +70,7 @@ fun C3Chrome(
+         val tree = NavHierarchy.tree(Declarations.nav, Declarations.hierarchy)
+         val section = tree.firstOrNull { it.id == selectedTab } ?: Declarations.nav.section(selectedTab)
+         NavBarTopFirstRowScaffold(
+-            title = section?.label ?: stringResource(R.string.app_name),
++            title = section?.label ?: appName,
+             hierarchy = section?.let { titleHierarchy(it, selectedPage) }.orEmpty(),
+             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
+             // #2250 a section a parent draws whole is listed inside it (nav-shape N14), every other one is a peer
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+index 301c051237..cc0283baa8 100644
+--- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
+@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3
+ import com.diegonmarcos.superapp.bottomnav.NavDecl
+ import com.diegonmarcos.superapp.bottomnav.NavPage
+ import com.diegonmarcos.superapp.bottomnav.NavSection
++import com.diegonmarcos.superapp.bottomnav.TopBarDecl
+ import com.diegonmarcos.cloudc3.cloud.C3Data
+ import com.diegonmarcos.cloudc3.cloud.C3Doc
+ import com.diegonmarcos.cloudc3.pages.FleetModel
+@@ -79,6 +80,9 @@ object Declarations {
+     /** A section's declared pages — the strip PageTabsView draws over it. */
+     fun pages(sectionId: String): List<NavPage> = nav.section(sectionId)?.pages.orEmpty()
+ 
++    /** ui.top_bar (libs:bottomnav [TopBarDecl]); null = the app declares none. */
++    val topBar: TopBarDecl? by lazy { TopBarDecl.parse(doc(C3Doc.UI_TOP_BAR)) }
++
+     val iconDefault: String get() = doc(C3Doc.UI_ICON_DEFAULT)
+     val externalApps: List<ExternalAppDecl> by lazy { parseExternalApps(doc(C3Doc.UI_EXTERNAL_APPS)) }
+     val infraPages: List<NavPage> get() = pages("infra")
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+index 306008cf9b..35e92d9b90 100644
+--- a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3DataSource.kt
+@@ -41,6 +41,7 @@ enum class C3Doc {
+     SERVICES_PUBLIC,
+     SERVICES_PRIVATE,
+     C3_OPS_MESH_URLS,
++    UI_TOP_BAR,
+ }
+ 
+ interface C3DataSource {
+diff --git a/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/PagedNav.kt b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/PagedNav.kt
+new file mode 100644
+index 0000000000..ca0ffbe31c
+--- /dev/null
++++ b/ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/PagedNav.kt
+@@ -0,0 +1,208 @@
++package com.diegonmarcos.cloudc3.pages
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import com.diegonmarcos.cloudc3.Declarations
++import com.diegonmarcos.superapp.bottomnav.NavPage
++import com.diegonmarcos.superapp.bottomnav.NavSection
++import com.diegonmarcos.superapp.bottomnav.SecondRowMode
++import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
++import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
++
++/*
++ * #2358 the paged navigation of a tab, shared by the APK (PagedFragment hosts a Fragment per page) and the web page (a composable per page): the selection
++ * rules, the grouped rows, the strips and the parent row are written once here; only the page itself differs per target.
++ */
++
++/** #2047 pure helpers over the declared page tree (the JVM suite runs them). */
++object NestedPages {
++    /** True when [id] is one of [pages] or a page anywhere below them. */
++    fun holds(pages: List<NavPage>, id: String?): Boolean = id != null && pages.any { it.id == id || holds(it.pages, id) }
++
++    /** The child of [pages] that is [id] or holds it; null when none does. */
++    fun childToward(pages: List<NavPage>, id: String?): NavPage? = pages.firstOrNull { it.id == id || holds(it.pages, id) }
++}
++
++/** The selection of a paged tab: a top page, its nested page and one deeper (#2047). [onSelected] hears every id [select] resolves. */
++class C3PageState(private val pages: () -> List<NavPage>, private val onSelected: (String?) -> Unit = {}) {
++    var selected by mutableStateOf<String?>(null)
++        private set
++
++    /** The selected nested page of the selected top page (null when that page declares none). */
++    var sub by mutableStateOf<String?>(null)
++        private set
++
++    /** #2047 a page id below [sub] (Network > VPN > Topo > Routes): handed to the nested strip that draws that level. */
++    var deep by mutableStateOf<String?>(null)
++        private set
++
++    /** The deepest selected id: what a restore asks for. */
++    val current: String? get() = deep ?: sub ?: selected
++
++    /**
++     * [id] as (top page, nested page, deeper page): a top page id gives its first nested page, a nested id its parent; #2047 an id
++     * any level further down (a page of a nested page) gives the nested page that holds it, and itself as the deeper page. Null when undeclared.
++     */
++    private fun locate(id: String?): Triple<String, String?, String?>? {
++        val top = pages().firstOrNull { it.id == id } ?: pages().firstOrNull { p -> NestedPages.holds(p.pages, id) } ?: return null
++        val child = top.pages.firstOrNull { it.id == id } ?: top.pages.firstOrNull { NestedPages.holds(it.pages, id) } ?: top.pages.firstOrNull()
++        val below = id.takeIf { child != null && it != child.id && NestedPages.holds(child.pages, it) }
++        return Triple(top.id, child?.id, below)
++    }
++
++    fun has(id: String): Boolean = locate(id) != null
++
++    /** An id the tab does not declare is ignored. */
++    fun select(id: String?) {
++        val at = locate(id) ?: return
++        onSelected(id)
++        selected = at.first
++        sub = at.second
++        deep = at.third
++    }
++
++    fun selectLeaf(id: String) { sub = id }
++
++    /** A pick on the second strip. */
++    fun pickSub(id: String) { sub = id; deep = null }
++}
++
++/** The section when it draws grouped rows (`nav_mode: horizontal_two_rows` + `groups`, #1437), else null. */
++fun NavSection?.asRows(): NavSection? = this?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }
++
++/**
++ * The strips of a paged tab and, under them, its page. [page] draws the selected (top, nested, nested page, deeper) page; [own] replaces it for a tab that
++ * draws a body of its own (#2171).
++ */
++@Composable
++fun ColumnScope.C3PagedRows(
++    declared: List<NavPage>,
++    state: C3PageState,
++    grouped: NavSection?,
++    ownBody: Boolean = false,
++    groupSelectedIds: Set<String> = emptySet(),
++    onGroupPick: (NavPage) -> Boolean = { false },
++    own: @Composable (Modifier) -> Unit = {},
++    page: @Composable (top: String, leaf: String?, leafPage: NavPage?, deep: String?, modifier: Modifier) -> Unit,
++) {
++    // A single declared page needs no strip: the tab IS that page, and a one-item
++    // picker is chrome that cannot be used. #868 the strip is libs:bottomnav's; the
++    // section sits under the shell's own inset padding, so the strip adds none.
++    if (grouped != null) {
++        // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
++        NavBarTopSecondRows(
++            section = grouped,
++            selectedId = if (ownBody) null else state.selected,
++            onSelect = { if (!onGroupPick(it)) state.select(it.id) },
++            underTopChrome = false,
++            selectedIds = groupSelectedIds,
++        )
++    } else if (!ownBody && declared.size > 1) {
++        NavBarTopSecondRow(
++            pages = declared,
++            selectedId = state.selected,
++            onSelect = { state.select(it.id) },
++            underTopChrome = false,
++        )
++    }
++    val id = state.selected
++    if (ownBody) { own(Modifier.weight(1f)); return }
++    // A page that declares pages of its own (Containers: a project, then Topology | Table) draws a second strip.
++    val subs = declared.firstOrNull { it.id == id }?.pages.orEmpty()
++    if (subs.size > 1) {
++        NavBarTopSecondRow(
++            pages = subs,
++            selectedId = state.sub,
++            onSelect = { state.pickSub(it.id) },
++            underTopChrome = false,
++        )
++    }
++    if (id != null) {
++        // #2047 a nested page that declares pages of its own (Network > VPN > Topo) is a further strip ([C3NestedRows]).
++        val leaf = state.sub
++        page(id, leaf, subs.firstOrNull { it.id == leaf }, state.deep, Modifier.weight(1f))
++    }
++}
++
++/** #2047 one more strip under a nested page that declares pages of its own, to any depth; [deep] is a page id below it to open on (a deep link). */
++@Composable
++fun C3NestedRows(kids: List<NavPage>, pageId: String, deep: String?, onShown: (String) -> Unit, page: @Composable (NavPage, Modifier) -> Unit) {
++    var sel by rememberSaveable(pageId) { mutableStateOf((NestedPages.childToward(kids, deep) ?: kids.firstOrNull())?.id.orEmpty()) }
++    LaunchedEffect(sel) { if (sel.isNotBlank()) onShown(sel) }
++    Column(Modifier.fillMaxSize()) {
++        if (kids.size > 1) NavBarTopSecondRow(pages = kids, selectedId = sel, onSelect = { sel = it.id }, underTopChrome = false)
++        val cur = kids.firstOrNull { it.id == sel }
++        if (cur != null) page(cur, Modifier.weight(1f))
++    }
++}
++
++/** #2250 the horizontal parents of a section (Infra: Bare | Services | Diagrams): which one is picked, what rows it shows and what it hosts. */
++class C3ParentRows(private val id: String) {
++    private val parents = Declarations.hierarchy.parentsOf(id)
++    var selected by mutableStateOf(parents.firstOrNull()?.id.orEmpty())
++        private set
++
++    /** The page of the hosted section a deep link or a restore asked for ("" = its first). */
++    var hostedPage = ""
++        private set
++
++    private val current get() = parents.firstOrNull { it.id == selected }
++
++    /** The section the picked parent draws whole, "" = it shows rows of this section. */
++    val hosts: String get() = current?.hosts.orEmpty()
++
++    /** What a restore of a hosting parent asks for. */
++    val saved: String get() = hostedPage.ifBlank { selected }
++
++    private val declared get() = Declarations.nav.section(id)
++
++    /** The section as the picked parent shows it: only its groups. A section without parents is itself. */
++    fun section(): NavSection? = declared?.let { s ->
++        if (parents.isEmpty()) return@let s
++        val groups = s.groups.filter { it.id in current?.groups.orEmpty() }
++        s.copy(groups = groups, pages = groups.flatMap { it.pages })
++    }
++
++    private fun firstPage(group: String?) = declared?.groups?.firstOrNull { it.id == group }?.pages?.firstOrNull()
++
++    /** A selected page picks the parent that holds its group. */
++    fun follow(page: String?) {
++        val group = declared?.groups?.firstOrNull { g -> g.pages.any { it.id == page } } ?: return
++        parents.firstOrNull { group.id in it.groups }?.let { selected = it.id }
++    }
++
++    /** [want] names a parent, or a page of a hosted section. */
++    fun restore(want: String, hasSelection: Boolean, open: (String) -> Unit) {
++        val hosting = parents.firstOrNull { p -> p.hosts.isNotBlank() && Declarations.nav.section(p.hosts)?.allPages()?.any { it.id == want } == true }
++        val parent = parents.firstOrNull { it.id == want } ?: hosting ?: return
++        if (hosting != null) hostedPage = want
++        // a parent picked by itself (drawer, title dropdown) shows the first page of its own first row, never another parent's
++        if (!hasSelection) open((firstPage(parent.groups.firstOrNull()) ?: declared?.pages?.firstOrNull())?.id.orEmpty())
++        selected = parent.id
++    }
++
++    /** The parents, drawn by the shared second row. */
++    @Composable
++    fun Strip(open: (String) -> Unit) {
++        if (parents.isEmpty()) return
++        NavBarTopSecondRow(
++            pages = parents.map { NavPage(it.id, it.label, it.icon) },
++            selectedId = selected,
++            onSelect = { pick ->
++                parents.firstOrNull { it.id == pick.id }?.let { p ->
++                    firstPage(p.groups.firstOrNull())?.let { open(it.id) }
++                    selected = p.id
++                }
++            },
++            underTopChrome = false,
++        )
++    }
++}
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3AndroidDecl.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3AndroidDecl.kt
+deleted file mode 100644
+index 52972fb3f5..0000000000
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/C3AndroidDecl.kt
++++ /dev/null
+@@ -1,8 +0,0 @@
+-package com.diegonmarcos.cloudc3
+-
+-import com.diegonmarcos.superapp.bottomnav.TopBarDecl
+-
+-/** #2207 the declarations only the Android shell reads: ui.top_bar (libs:bottomnav TopBarDecl lives in the Android half of that lib). Null = the app declares none. */
+-object C3AndroidDecl {
+-    val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }
+-}
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt
+index fc78a1b347..a821eaacb9 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt
+@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.colorResource
++import androidx.compose.ui.res.stringResource
+ import com.diegonmarcos.superapp.themebg.themeBackground
+ import androidx.fragment.app.Fragment
+ import androidx.fragment.app.commit
+@@ -124,6 +125,7 @@ class MainActivity : AppCompatActivity(),
+                 onOpen = { openPlace(it) },
+                 onAccount = rememberAccountLauncher(),
+                 onConfigs = { openPlace(C3Nav.Target(TopBarSettings.CONFIGS)) },
++                appName = stringResource(R.string.app_name),
+                 aiPanel = { AiFleetChatPanel(BuildConfig.AI_GATEWAY_URL) },
+             ) {
+                 // The page. Every tab replaces this one container, the way the SuperApp's shell
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt
+index 16daed05ed..fed054dd86 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/cloud/PlatformDataSource.kt
+@@ -14,6 +14,7 @@ fun platformDataSource(): C3DataSource = object : C3DataSource {
+         C3Doc.UI_EXTERNAL_APPS -> Declarations.decode(BuildConfig.UI_EXTERNAL_APPS_B64)
+         C3Doc.UI_ALIASES -> Declarations.decode(BuildConfig.UI_ALIASES_B64)
+         C3Doc.UI_HOME -> Declarations.decode(BuildConfig.UI_HOME_B64)
++        C3Doc.UI_TOP_BAR -> Declarations.decode(BuildConfig.UI_TOP_BAR_B64)
+         C3Doc.ROUTES -> Declarations.decodeChunks(BuildConfig.ROUTES_B64)
+         C3Doc.DECLARATIONS -> Declarations.decodeChunks(BuildConfig.DECLARATIONS_B64)
+         C3Doc.UI_APPS_PAGE -> Declarations.decode(BuildConfig.UI_APPS_PAGE_B64)
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
+index fb57bd3f71..edb3cb5029 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/PagedFragment.kt
+@@ -5,18 +5,12 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.fragment.app.Fragment
+ import com.diegonmarcos.cloudc3.R
+ import com.diegonmarcos.superapp.bottomnav.NavPage
+ import com.diegonmarcos.superapp.bottomnav.NavSection
+-import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
+-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
+ import com.diegonmarcos.superapp.uikit.KitComposeFragment
+ import com.diegonmarcos.superapp.uikit.KitPalette
+ 
+@@ -85,108 +79,51 @@ abstract class PagedFragment : KitComposeFragment() {
+     @Composable
+     open fun AboveStrip() {}
+ 
+-    private var selected by mutableStateOf<String?>(null)
+-
+-    /** The selected nested page of the selected top page (null when that page declares none). */
+-    private var selectedSub by mutableStateOf<String?>(null)
+-
+-    /** #2047 a page id below [selectedSub] (Network > VPN > Topo > Routes): handed to the [NestedPagesFragment] that draws that level. */
+-    private var selectedDeep by mutableStateOf<String?>(null)
++    /** #2358 the selection rules are commonMain's ([C3PageState]), the same the web page runs. */
++    private val state = C3PageState(::pages) { onSelected(it) }
+ 
+     /** The selected top page and nested page ids, for a tab that draws its own rows (Containers, #1941); [selectLeaf] picks a nested page of the selected top page. */
+-    protected val selectedTop: String? get() = selected
+-    protected val selectedLeaf: String? get() = selectedSub
+-    protected fun selectLeaf(id: String) { selectedSub = id }
+-
+-    /**
+-     * [id] as (top page, nested page, deeper page): a top page id gives its first nested page, a nested id its parent; #2047 an id
+-     * any level further down (a page of a nested page) gives the nested page that holds it, and itself as the deeper page. Null when undeclared.
+-     */
+-    private fun locate(id: String?): Triple<String, String?, String?>? {
+-        val top = pages().firstOrNull { it.id == id } ?: pages().firstOrNull { p -> NestedPages.holds(p.pages, id) } ?: return null
+-        val sub = top.pages.firstOrNull { it.id == id } ?: top.pages.firstOrNull { NestedPages.holds(it.pages, id) } ?: top.pages.firstOrNull()
+-        val deep = id.takeIf { sub != null && it != sub.id && NestedPages.holds(sub.pages, it) }
+-        return Triple(top.id, sub?.id, deep)
+-    }
+-
+-    private fun select(id: String?) {
+-        val at = locate(id) ?: return
+-        onSelected(id)
+-        selected = at.first
+-        selectedSub = at.second
+-        selectedDeep = at.third
+-    }
++    protected val selectedTop: String? get() = state.selected
++    protected val selectedLeaf: String? get() = state.sub
++    protected fun selectLeaf(id: String) = state.selectLeaf(id)
+ 
+     /** Show a declared page of this tab (a pivot link from one page to a sibling); an id the tab does not declare is ignored. */
+-    fun openPage(pageId: String) = select(pageId)
++    fun openPage(pageId: String) = state.select(pageId)
+ 
+     /** True when [pageId] is a top or nested page of THIS tab (a pivot to another tab goes through the host instead). */
+-    fun hasPage(pageId: String) = locate(pageId) != null
++    fun hasPage(pageId: String) = state.has(pageId)
+ 
+     override fun palette(): KitPalette = c3KitPalette(requireContext())
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+-        val declared = pages()
+         val restored = savedInstanceState?.getString(STATE_PAGE) ?: arguments?.getString(ARG_PAGE)
+-        select(restored ?: declared.firstOrNull()?.id)
++        state.select(restored ?: pages().firstOrNull()?.id)
+     }
+ 
+     @Composable
+     override fun Content() {
+         val declared = remember { pages() }
+         // Tell the shell which page this tab shows, so its drawer marks it (the shell does not own the strip).
+-        LaunchedEffect(selected, selectedSub) {
++        LaunchedEffect(state.selected, state.sub) {
+             val tab = arguments?.getString(ARG_TAB)
+-            val page = selectedSub ?: selected
++            val page = state.sub ?: state.selected
+             if (tab != null && page != null) (activity as? PageListener)?.onPageShown(tab, page)
+         }
+         Column(Modifier.fillMaxSize()) {
+             AboveStrip()
+-            // A single declared page needs no strip: the tab IS that page, and a one-item
+-            // picker is chrome that cannot be used. #868 the strip is libs:bottomnav's; the
+-            // section sits under the shell's own inset padding, so the strip adds none.
+-            val grouped = remember(sectionKey()) { section()?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }?.let { rowsSection(it) } }
+-            if (grouped != null) {
+-                // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
+-                NavBarTopSecondRows(
+-                    section = grouped,
+-                    selectedId = if (ownBody()) null else selected,
+-                    onSelect = { if (!onGroupPick(it)) select(it.id) },
+-                    underTopChrome = false,
+-                    selectedIds = groupSelectedIds(),
+-                )
+-            } else if (!ownBody() && declared.size > 1) {
+-                NavBarTopSecondRow(
+-                    pages = declared,
+-                    selectedId = selected,
+-                    onSelect = { select(it.id) },
+-                    underTopChrome = false,
+-                )
+-            }
+-            val id = selected
+-            if (ownBody()) { OwnBody(Modifier.weight(1f)); return@Column }
+-            // A page that declares pages of its own (Containers: a project, then Topology | Table) draws a second strip.
+-            val subs = declared.firstOrNull { it.id == id }?.pages.orEmpty()
+-            if (subs.size > 1) {
+-                NavBarTopSecondRow(
+-                    pages = subs,
+-                    selectedId = selectedSub,
+-                    onSelect = { selectedSub = it.id; selectedDeep = null },
+-                    underTopChrome = false,
+-                )
+-            }
+-            if (id != null) {
+-                val leaf = selectedSub
+-                val deep = selectedDeep
+-                // #2047 a nested page that declares pages of its own (Network > VPN > Topo) is a further strip: NestedPagesFragment draws it
+-                // and resolves each of its pages through this tab's leafFragment, so the dispatch stays in one place.
+-                val leafPage = subs.firstOrNull { it.id == leaf }
++            val grouped = remember(sectionKey()) { section().asRows()?.let { rowsSection(it) } }
++            C3PagedRows(
++                declared = declared, state = state, grouped = grouped, ownBody = ownBody(),
++                groupSelectedIds = if (grouped != null) groupSelectedIds() else emptySet(),
++                onGroupPick = ::onGroupPick,
++                own = { OwnBody(it) },
++            ) { id, leaf, leafPage, deep, modifier ->
+                 C3FragmentHost(
+                     fm = childFragmentManager,
+                     containerId = R.id.page_container,
+                     key = (leaf ?: id) + (deep?.let { "|$it" }.orEmpty()),
+-                    modifier = Modifier.weight(1f),
++                    modifier = modifier,
+                 ) {
+                     // A declared page with no fragment. Stated, not drawn blank.
+                     (if (leaf != null && leafPage != null && leafPage.pages.isNotEmpty()) NestedPagesFragment.newInstance(arguments?.getString(ARG_TAB).orEmpty(), leaf, deep)
+@@ -198,7 +135,7 @@ abstract class PagedFragment : KitComposeFragment() {
+ 
+     override fun onSaveInstanceState(outState: Bundle) {
+         super.onSaveInstanceState(outState)
+-        outState.putString(STATE_PAGE, selectedDeep ?: selectedSub ?: selected)
++        outState.putString(STATE_PAGE, state.current)
+     }
+ 
+     /** The host that wants to know which page a tab is showing. */
+@@ -219,15 +156,6 @@ abstract class PagedFragment : KitComposeFragment() {
+     }
+ }
+ 
+-/** #2047 pure helpers over the declared page tree (the JVM suite runs them). */
+-object NestedPages {
+-    /** True when [id] is one of [pages] or a page anywhere below them. */
+-    fun holds(pages: List<NavPage>, id: String?): Boolean = id != null && pages.any { it.id == id || holds(it.pages, id) }
+-
+-    /** The child of [pages] that is [id] or holds it; null when none does. */
+-    fun childToward(pages: List<NavPage>, id: String?): NavPage? = pages.firstOrNull { it.id == id || holds(it.pages, id) }
+-}
+-
+ /**
+  * #2047 one more strip under a nested page that declares pages of its own (Network > VPN > Topo: Mesh WG WS CF1 | Routes | Security;
+  * Projects > a project > Services > a service ...), to any depth. The strip is libs:ui-nav-bars' NavBarTopSecondRow over the DECLARED pages
+@@ -251,12 +179,8 @@ class NestedPagesFragment : KitComposeFragment() {
+         val deep = remember { arguments?.getString(ARG_DEEP) }
+         val page = remember { com.diegonmarcos.cloudc3.Declarations.nav.section(tab)?.path(pageId)?.lastOrNull() }
+         val kids = page?.pages.orEmpty()
+-        var sel by androidx.compose.runtime.saveable.rememberSaveable(pageId) { mutableStateOf((NestedPages.childToward(kids, deep) ?: kids.firstOrNull())?.id.orEmpty()) }
+-        LaunchedEffect(sel) { if (sel.isNotBlank()) (activity as? PagedFragment.PageListener)?.onPageShown(tab, sel) }
+-        Column(Modifier.fillMaxSize()) {
+-            if (kids.size > 1) NavBarTopSecondRow(pages = kids, selectedId = sel, onSelect = { sel = it.id }, underTopChrome = false)
+-            val cur = kids.firstOrNull { it.id == sel }
+-            if (cur != null) C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = cur.id, modifier = Modifier.weight(1f)) {
++        C3NestedRows(kids, pageId, deep, onShown = { (activity as? PagedFragment.PageListener)?.onPageShown(tab, it) }) { cur, modifier ->
++            C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = cur.id, modifier = modifier) {
+                 (if (cur.pages.isNotEmpty()) newInstance(tab, cur.id, deep?.takeIf { NestedPages.holds(cur.pages, it) })
+                     else owner()?.leafFragment(pageId, cur.id)) ?: UndeclaredPageFragment.newInstance(cur.id)
+             }
+diff --git a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt
+index 7a6af6fab8..685c71cc55 100644
+--- a/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt
++++ b/ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/TabFragments.kt
+@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.text.style.TextAlign
+@@ -21,7 +18,6 @@ import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
+ import com.diegonmarcos.cloudc3.cloud.C3MeshFragment
+ import com.diegonmarcos.cloudc3.cloud.C3StackFragment
+ import com.diegonmarcos.superapp.bottomnav.NavPage
+-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
+ import com.diegonmarcos.superapp.ops.dagu.DaguFragment
+ import com.diegonmarcos.superapp.uikit.KitComposeFragment
+ import com.diegonmarcos.superapp.uikit.KitPalette
+@@ -47,62 +43,34 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
+  * never typed here), refreshed live from c3-infra-api where it can say more. The projects table is Projects > Docs > Table.
+  */
+ class InfraFragment : PagedFragment() {
+-    private val parents = Declarations.hierarchy.parentsOf("infra")
+-    private var parentSel by mutableStateOf(parents.firstOrNull()?.id.orEmpty())
+-    /** The Diagrams page a deep link or a restore asked for ("" = its first). */
+-    private var diagramPage = ""
+-    private val current get() = parents.firstOrNull { it.id == parentSel }
++    private val parents = C3ParentRows("infra")
+ 
+     override fun pages(): List<NavPage> = Declarations.infraPages
+-    override fun sectionKey(): Any = parentSel
+-    override fun section() = Declarations.nav.section("infra")?.let { s ->
+-        val groups = s.groups.filter { it.id in current?.groups.orEmpty() }
+-        s.copy(groups = groups, pages = groups.flatMap { it.pages })
+-    }
+-    override fun ownBody(): Boolean = !current?.hosts.isNullOrBlank()
+-
+-    override fun onSelected(id: String?) {
+-        val group = Declarations.nav.section("infra")?.groups?.firstOrNull { g -> g.pages.any { it.id == id } } ?: return
+-        parents.firstOrNull { group.id in it.groups }?.let { parentSel = it.id }
+-    }
++    override fun sectionKey(): Any = parents.selected
++    override fun section() = parents.section()
++    override fun ownBody(): Boolean = parents.hosts.isNotBlank()
++    override fun onSelected(id: String?) = parents.follow(id)
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+         val want = savedInstanceState?.getString(STATE_PARENT) ?: arguments?.getString(ARG_PAGE) ?: return
+-        val diagrams = parents.firstOrNull { p -> p.hosts.isNotBlank() && Declarations.nav.section(p.hosts)?.allPages()?.any { it.id == want } == true }
+-        val parent = parents.firstOrNull { it.id == want } ?: diagrams ?: return
+-        if (diagrams != null) diagramPage = want
+-        // a parent picked by itself (drawer, title dropdown) shows the first page of its own first row, never another parent's
+-        if (selectedTop == null) openPage((Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == parent.groups.firstOrNull() }?.pages?.firstOrNull() ?: pages().firstOrNull())?.id.orEmpty())
+-        parentSel = parent.id
++        parents.restore(want, hasSelection = selectedTop != null) { openPage(it) }
+     }
+ 
+     override fun onSaveInstanceState(outState: Bundle) {
+         super.onSaveInstanceState(outState)
+-        if (ownBody()) outState.putString(STATE_PARENT, diagramPage.ifBlank { parentSel })
++        if (ownBody()) outState.putString(STATE_PARENT, parents.saved)
+     }
+ 
+     /** The parents, drawn by the shared second row; a row parent opens its first page, Diagrams draws the hosted section. */
+     @Composable
+-    override fun AboveStrip() {
+-        NavBarTopSecondRow(
+-            pages = parents.map { NavPage(it.id, it.label, it.icon) },
+-            selectedId = parentSel,
+-            onSelect = { pick ->
+-                parents.firstOrNull { it.id == pick.id }?.let { p ->
+-                    Declarations.nav.section("infra")?.groups?.firstOrNull { it.id == p.groups.firstOrNull() }?.pages?.firstOrNull()?.let { openPage(it.id) }
+-                    parentSel = p.id
+-                }
+-            },
+-            underTopChrome = false,
+-        )
+-    }
++    override fun AboveStrip() = parents.Strip { openPage(it) }
+ 
+     @Composable
+     override fun OwnBody(modifier: Modifier) {
+-        val hosted = current?.hosts.orEmpty()
++        val hosted = parents.hosts
+         C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "hosted|$hosted", modifier = modifier) {
+-            TopologyFragment().apply { arguments = PagedFragment.args(hosted, diagramPage.ifBlank { null }) }
++            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }) }
+         }
+     }
+ 
+diff --git a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/C3ShellComposeTest.kt b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/C3ShellComposeTest.kt
+index 82ec07bdff..c1cbd6118a 100644
+--- a/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/C3ShellComposeTest.kt
++++ b/ac_cloud-c3/app/src/test/java/com/diegonmarcos/cloudc3/C3ShellComposeTest.kt
+@@ -79,7 +79,7 @@ class C3ShellComposeTest {
+ 
+     @Test
+     fun `the first row is the shared top bar, declared in build json`() {
+-        val decl = C3AndroidDecl.topBar
++        val decl = Declarations.topBar
+         assertTrue("ui.top_bar must be baked", decl != null)
+         assertTrue(decl!!.drawer && decl.ai)
+         assertEquals(listOf("account", "configs"), decl.settings)
+diff --git a/ac_cloud-c3/web/build.gradle.kts b/ac_cloud-c3/web/build.gradle.kts
+index 1b407b0553..bf37d10476 100644
+--- a/ac_cloud-c3/web/build.gradle.kts
++++ b/ac_cloud-c3/web/build.gradle.kts
+@@ -20,7 +20,10 @@ val navResources = layout.buildDirectory.dir("generated/c3-res")
+ val navJson = layout.buildDirectory.file("generated/c3-nav/c3-nav.json")
+ val genNav by tasks.registering {
+     val source = rootProject.file("../build.json")
++    // #2358 the app's own palette (values/colors.xml), so the page and the APK draw the chrome in the same colours
++    val colors = rootProject.file("../app/src/main/res/values/colors.xml")
+     inputs.file(source)
++    inputs.file(colors)
+     outputs.file(navJson)
+     doLast {
+         val ui = (JsonSlurper().parse(source) as Map<*, *>)["ui"] as Map<*, *>
+@@ -29,6 +32,7 @@ val genNav by tasks.registering {
+             "bottom_nav" to ui["bottom_nav"],
+             "default_section" to ui["default_section"],
+             "c3_ops" to ui["c3_ops"],
++            "colors" to Regex("""<color name="(c3_\w+)">#([0-9A-Fa-f]{8})</color>""").findAll(colors.readText()).associate { it.groupValues[1] to it.groupValues[2] },
+         )
+         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
+     }
+@@ -58,6 +62,7 @@ val genDocs by tasks.registering {
+             "UI_EXTERNAL_APPS" to JsonOutput.toJson(ui["external_apps"] ?: emptyList<Any>()),
+             "UI_ALIASES" to JsonOutput.toJson(ui["aliases"] ?: emptyMap<String, Any>()),
+             "UI_HOME" to JsonOutput.toJson(ui["home"] ?: emptyMap<String, Any>()),
++            "UI_TOP_BAR" to JsonOutput.toJson(ui["top_bar"] ?: emptyMap<String, Any>()),
+             "UI_APPS_PAGE" to JsonOutput.toJson(ui["apps_page"] ?: emptyMap<String, Any>()),
+             "UI_TOPOLOGY" to JsonOutput.toJson(ui["topology"] ?: emptyMap<String, Any>()),
+             "UI_PRIVATE_SOURCES" to JsonOutput.toJson(ui["private_sources"] ?: emptyMap<String, Any>()),
+diff --git a/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/GenericIcons.kt b/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/GenericIcons.kt
+deleted file mode 100644
+index f311cc8969..0000000000
+--- a/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/GenericIcons.kt
++++ /dev/null
+@@ -1,55 +0,0 @@
+-package com.diegonmarcos.cloudc3.web
+-
+-import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.PathFillType
+-import androidx.compose.ui.graphics.SolidColor
+-import androidx.compose.ui.graphics.vector.ImageVector
+-import androidx.compose.ui.graphics.vector.addPathNodes
+-import androidx.compose.ui.unit.dp
+-
+-/**
+- * The glyphs of the island (ui.sections[].icon in build.json), plain path data so the page needs no
+- * icon artifact. The Android shell maps the same names to its own icons; these shapes are the same
+- * idea, picked by keyword, not a pixel copy.
+- */
+-internal object GenericIcons {
+-    private fun glyph(name: String, path: String): ImageVector =
+-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+-            .addPath(addPathNodes(path), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black))
+-            .build()
+-
+-    private val home = glyph("home", "M12,3L2,12h3v8h6v-6h2v6h6v-8h3z")
+-    private val gear = glyph(
+-        "gear",
+-        "M19,12a7,7 0 1,1 -14,0a7,7 0 1,1 14,0zM15.5,12a3.5,3.5 0 1,0 -7,0a3.5,3.5 0 1,0 7,0z" +
+-            "M11,1h2v3h-2zM11,20h2v3h-2zM1,11h3v2H1zM20,11h3v2h-3z",
+-    )
+-    private val search = glyph(
+-        "search",
+-        "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z",
+-    )
+-    private val star = glyph("star", "M12,2l3.1,6.3 6.9,1 -5,4.9 1.2,6.8L12,17.8 5.8,21l1.2,-6.8 -5,-4.9 6.9,-1z")
+-    private val person = glyph("person", "M12,4a4,4 0 1,1 0,8a4,4 0 1,1 0,-8zM4,20c0,-4 4,-6 8,-6s8,2 8,6z")
+-    private val doc = glyph("doc", "M6,2h8l6,6v14H6zM14,3.5V9h5.5z")
+-    private val bubble = glyph("bubble", "M4,4h16v12H8l-4,4z")
+-    private val clock = glyph(
+-        "clock",
+-        "M12,2a10,10 0 1,0 0,20a10,10 0 1,0 0,-20zM11,6h2v6l4,2 -1,1.7 -5,-3z",
+-    )
+-    private val tile = glyph("tile", "M5,5h14v14H5zM8,8v8h8V8z")
+-
+-    fun of(name: String): ImageVector {
+-        val n = name.lowercase()
+-        return when {
+-            "home" in n -> home
+-            "config" in n || "setting" in n || "tools" in n -> gear
+-            "search" in n -> search
+-            "star" in n || "favo" in n -> star
+-            "person" in n || "profile" in n || "contact" in n || n.endsWith("me") || "id" == n || "ids" == n -> person
+-            "folder" in n || "storage" in n || "document" in n || "pages" in n || "writer" in n || "vault" in n || "vcards" in n -> doc
+-            "chat" in n || "sms" in n || "assistant" in n || "send" in n || "agent" in n -> bubble
+-            "history" in n || "recent" in n || "agenda" in n || "event" in n || "task" in n || "timeline" in n -> clock
+-            else -> tile
+-        }
+-    }
+-}
+diff --git a/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt b/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt
+index 565469cdc8..25bfd9ffae 100644
+--- a/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt
++++ b/ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt
+@@ -3,126 +3,138 @@ package com.diegonmarcos.cloudc3.web
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.ExperimentalComposeUiApi
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.window.ComposeViewport
+-import com.diegonmarcos.cloudc3.web.generated.Res
+-import com.diegonmarcos.superapp.bottomnav.BottomNavHost
+-import com.diegonmarcos.superapp.bottomnav.NavDecl
+-import com.diegonmarcos.superapp.bottomnav.NavPage
+-import com.diegonmarcos.superapp.bottomnav.PageTabs
+-import com.diegonmarcos.superapp.bottomnav.islandEntries
++import com.diegonmarcos.cloudc3.C3Chrome
++import com.diegonmarcos.cloudc3.C3Nav
+ import com.diegonmarcos.cloudc3.Declarations
++import com.diegonmarcos.cloudc3.NavHierarchy
+ import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
++import com.diegonmarcos.cloudc3.pages.C3NestedRows
++import com.diegonmarcos.cloudc3.pages.C3PageState
++import com.diegonmarcos.cloudc3.pages.C3PagedRows
++import com.diegonmarcos.cloudc3.pages.C3ParentRows
+ import com.diegonmarcos.cloudc3.pages.FleetLiveState
+ import com.diegonmarcos.cloudc3.pages.HomePage
++import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
++import com.diegonmarcos.cloudc3.pages.InfraSections
+ import com.diegonmarcos.cloudc3.pages.MailStackPage
+ import com.diegonmarcos.cloudc3.pages.NetDeclPage
+ import com.diegonmarcos.cloudc3.pages.NetTlsScreen
+ import com.diegonmarcos.cloudc3.pages.RoutingReport
+-import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
+-import com.diegonmarcos.cloudc3.pages.InfraSections
++import com.diegonmarcos.cloudc3.pages.asRows
++import com.diegonmarcos.cloudc3.web.generated.Res
+ import com.diegonmarcos.fleet.web.FleetWebTheme
++import com.diegonmarcos.superapp.bottomnav.TopBarSettings
++import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
++import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
++import com.diegonmarcos.superapp.themebg.themeBackground
+ import com.diegonmarcos.superapp.uikit.KitEmptyState
+ import com.diegonmarcos.superapp.uikit.KitPalette
+ import kotlinx.browser.document
+ import kotlinx.serialization.json.Json
+-import kotlinx.serialization.json.contentOrNull
+ import kotlinx.serialization.json.jsonObject
+ import kotlinx.serialization.json.jsonPrimitive
+ 
+-// The palette is the web page's own declaration; the kit holds no colour literal.
+-private val NavPalette = KitPalette(
+-    surface = Color(0xFF14181D), surfaceSelected = Color(0xFF1E252D),
+-    textPrimary = Color(0xFFE8EAED), textSecondary = Color(0xFF9AA0A6),
+-    accent = Color(0xFF7CC4FF), hairline = Color(0xFF2A3038), tileInk = Color(0xFF0B0D10),
+-)
++/** The app's palette from values/colors.xml (the page's build copies it into c3-nav.json), mapped as the APK's c3KitPalette maps it. */
++private fun palette(navJson: String): KitPalette {
++    val colors = Json.parseToJsonElement(navJson).jsonObject.getValue("colors").jsonObject
++    fun c(name: String) = colors.getValue("c3_$name").jsonPrimitive.content.toLong(16).toInt()
++    return KitPalette.fromArgb(
++        surface = c("surface"), surfaceSelected = c("surface_raised"), textPrimary = c("text"), textSecondary = c("text_secondary"),
++        accent = c("accent_on_card"), hairline = c("outline"), tileInk = c("background"),
++    )
++}
+ 
+ @OptIn(ExperimentalComposeUiApi::class)
+ fun main() {
+     ComposeViewport(document.body!!) {
+-        FleetWebTheme(NavPalette) {
+-            NavScreen()
++        var theme by remember { mutableStateOf<KitPalette?>(null) }
++        LaunchedEffect(Unit) {
++            com.diegonmarcos.cloudc3.cloud.WasmC3Data.preload()
++            theme = palette(Res.readBytes("files/c3-nav.json").decodeToString())
+         }
++        theme?.let { FleetWebTheme(it) { Shell() } }
+     }
+ }
+ 
+-/** build.json::ui as the page's build copied it (c3-nav.json), turned into the one NavDecl the Android shell reads. */
+-private fun parseNav(text: String): NavDecl {
+-    val ui = Json.parseToJsonElement(text).jsonObject
+-    return NavDecl.parse(
+-        sections = ui["sections"].toString(),
+-        bottomNav = ui["bottom_nav"].toString(),
+-        defaultSection = ui["default_section"]?.jsonPrimitive?.contentOrNull ?: "",
+-    )
+-}
+-
++/** #2358 the APK's own chrome ([C3Chrome]: top bar, breadcrumbs, title dropdown, bottom island) over the declared places; MainActivity is the APK's twin of this. */
+ @Composable
+-private fun NavScreen() {
+-    var nav by remember { mutableStateOf<NavDecl?>(null) }
+-    LaunchedEffect(Unit) {
+-        com.diegonmarcos.cloudc3.cloud.WasmC3Data.preload()
+-        nav = parseNav(Res.readBytes("files/c3-nav.json").decodeToString())
++private fun Shell() {
++    var tab by remember { mutableStateOf<String?>(null) }
++    var shown by remember { mutableStateOf<String?>(null) }
++    var requested by remember { mutableStateOf<String?>(null) }
++    var serial by remember { mutableIntStateOf(0) }
++    fun open(to: C3Nav.Target) {
++        val target = NavHierarchy.place(Declarations.hierarchy, to)
++        if (target.section == tab && (target.page == null || target.page == shown)) return
++        if (Declarations.nav.section(target.section) == null) return
++        tab = target.section
++        requested = target.page
++        shown = target.page
++        serial++
+     }
+-    val decl = nav
+-    if (decl == null) {
+-        Box(Modifier.fillMaxSize().padding(12.dp)) { KitEmptyState(null, "Loading Cloud C3…") }
+-    } else {
+-        NavShell(decl)
++    remember { C3Nav.start(Declarations.nav, Declarations.aliases)?.let { open(it) } }
++    Column(Modifier.fillMaxSize().themeBackground(dark = true)) {
++        C3Chrome(
++            selectedTab = tab,
++            selectedPage = shown,
++            onOpen = { open(it) },
++            onAccount = rememberAccountLauncher(),
++            onConfigs = { open(C3Nav.Target(TopBarSettings.CONFIGS)) },
++            aiPanel = { KitEmptyState(null, "Not on web: the AI chat is libs:ai, which needs the fleet credential Cloud Account holds on the phone") },
++        ) {
++            val section = tab
++            if (section != null) key(section, serial) {
++                Section(section, requested, onShown = { shown = it }, onTarget = { target ->
++                    C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { open(it) }
++                })
++            }
++        }
+     }
+ }
+ 
+-/** The island of the fleet (libs:bottomnav, the one the Android app draws) over the section's page. */
++/** One tab: the shared paged rows (and the parent row where the section declares parents) over the section's page. */
+ @Composable
+-private fun NavShell(decl: NavDecl) {
+-    var selected by remember { mutableStateOf(decl.default()?.id) }
+-    var path by remember { mutableStateOf<List<String>>(emptyList()) }   // the page picked on each strip, outermost first
+-    val entries = decl.islandEntries { rememberVectorPainter(GenericIcons.of(it)) }
+-    BottomNavHost(entries = entries, selectedId = selected, onSelect = { selected = it.id; path = emptyList() }) {
+-        val section = decl.section(selected)
+-        Column(Modifier.fillMaxSize()) {
+-            var pages: List<NavPage> = section?.pages.orEmpty()
+-            var page: NavPage? = null
+-            var depth = 0
+-            while (pages.isNotEmpty()) {
+-                val level = depth
+-                val here = pages.firstOrNull { it.id == path.getOrNull(level) } ?: pages.first()
+-                if (pages.size > 1) PageTabs(pages, here.id, onSelect = { path = path.take(level) + it.id })
+-                page = here
+-                pages = here.pages
+-                depth++
+-            }
+-            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
+-                val id = page?.id
+-                when {
+-                    section?.id == "home" -> HomePage { target ->
+-                        decl.sections.firstNotNullOfOrNull { s -> pathTo(s.pages, target)?.let { s.id to it } }?.let { (s, p) -> selected = s; path = p }
+-                    }
+-                    section != null && id != null && section.id in RENDERED_SECTIONS -> SectionPage(section.id, id)
+-                    id != null && id in RENDERED_PAGES -> SinglePage(id)
+-                    else -> KitEmptyState(null, "${section?.label ?: "This"} lives in the Android app for now")
+-                }
++private fun Section(id: String, page: String?, onShown: (String) -> Unit, onTarget: (String) -> Unit) {
++    if (id == "home") {
++        HomePage { onTarget("c3/$it") }
++        return
++    }
++    val parents = remember { C3ParentRows(id) }
++    val declared = remember { if (id == TopBarSettings.CONFIGS) FleetConfigsExtensions.withTail(Declarations.configsPages) else Declarations.pages(id) }
++    val state = remember { C3PageState({ declared }) { parents.follow(it) } }
++    remember {
++        state.select(page ?: declared.firstOrNull()?.id)
++        if (page != null) parents.restore(page, hasSelection = state.selected != null) { state.select(it) }
++    }
++    LaunchedEffect(state.selected, state.sub) { (state.sub ?: state.selected)?.let(onShown) }
++    Column(Modifier.fillMaxSize()) {
++        parents.Strip { state.select(it) }
++        C3PagedRows(
++            declared = declared, state = state, grouped = parents.section().asRows(), ownBody = parents.hosts.isNotBlank(),
++            own = { m -> Box(m) { key(parents.hosts) { Section(parents.hosts, parents.hostedPage.ifBlank { null }, onShown, onTarget) } } },
++        ) { top, leaf, leafPage, deep, m ->
++            Box(m) {
++                if (leafPage != null && leafPage.pages.isNotEmpty()) {
++                    C3NestedRows(leafPage.pages, leafPage.id, deep, onShown) { cur, nested -> Box(nested) { key(cur.id) { Body(id, cur.id) } } }
++                } else key(leaf ?: top) { Body(id, leaf ?: top) }
+             }
+         }
+     }
+ }
+ 
+-/** The strip picks that open page [id]; null when [pages] do not hold it. */
+-private fun pathTo(pages: List<NavPage>, id: String): List<String>? = pages.firstNotNullOfOrNull { p ->
+-    if (p.id == id) listOf(p.id) else pathTo(p.pages, id)?.let { listOf(p.id) + it }
+-}
+-
+ /** #2207 the sections whose declared pages the wasm page renders for real (the parity list: test/test-c3-web-parity.sh counts their leaf pages against build.json); a section joins when ALL its pages do. */
+ private val RENDERED_SECTIONS = setOf("infra")
+ 
+@@ -132,6 +144,18 @@ private val RENDERED_PAGES = setOf(
+     "rt_tls", "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis",
+ )
+ 
++/** The declared page: the screen the app draws where it is in commonMain, otherwise the reason it is not here. */
++@Composable
++private fun Body(section: String, page: String) {
++    Box(Modifier.fillMaxSize().padding(12.dp)) {
++        when {
++            section in RENDERED_SECTIONS -> InfraPage(page)
++            page in RENDERED_PAGES -> SinglePage(page)
++            else -> KitEmptyState(null, "Not on web yet: this page ($page) is still drawn by an Android screen; open it in the Cloud C3 app")
++        }
++    }
++}
++
+ @Composable
+ private fun SinglePage(pageId: String) {
+     when (pageId) {
+@@ -147,13 +171,6 @@ private fun SinglePage(pageId: String) {
+     }
+ }
+ 
+-@Composable
+-private fun SectionPage(sectionId: String, pageId: String) {
+-    when (sectionId) {
+-        "infra" -> InfraPage(pageId)
+-    }
+-}
+-
+ /** An Infra page: the very screen the Android app draws (InfraSectionScreen), over the declared fleet slice and the live reads of c3-infra-api. */
+ @Composable
+ private fun InfraPage(pageId: String) {
