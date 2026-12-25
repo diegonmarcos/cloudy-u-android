@@ -116,8 +116,9 @@ class NotifyScreenTest : KitPageHarness() {
                 NotifyListActions(st, always = true)
             }
         }
+        // Each row decodes its own avatar in a LaunchedEffect, so one row having drawn says nothing about another: wait for both.
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithTag(AggTags.rowAvatar("phone:wa1"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            listOf("phone:wa1", "phone:ml1").all { compose.onAllNodesWithTag(AggTags.rowAvatar(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         }
         compose.onNodeWithTag(AggTags.rowAvatar("phone:ml1"), useUnmergedTree = true).assertExists()
         // System stored no avatar, so its row draws none.

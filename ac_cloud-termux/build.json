@@ -1,5 +1,5 @@
 {
-  "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "prompt", "category": "agi", "res": "app/src/main/res"},
+  "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "prompt", "category": "agi", "tile": "ic_tile_cloud_termux", "res": "app/src/main/res"},
   "name": "cloud-terminal-termux",
   "display_name": "Cloud Terminal Termux",
   "vendored_engine": "cloud-termux-fork-engine.sh",

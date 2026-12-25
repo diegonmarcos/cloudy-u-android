@@ -22,6 +22,9 @@ interface AppPlatform {
     fun kv(name: String): KvStore
     fun secure(name: String): SecureStore
 
+    /** #2279 the app's local database [name] (see [FleetDb]). */
+    fun db(name: String): FleetDb
+
     /** The engine of a device-only feature, or null where the platform has none (the browser, a fixture). */
     fun <T : Any> device(feature: DeviceFeature, engine: () -> T): DeviceOnly<T> = DeviceOnly(feature, null)
 }
@@ -65,4 +68,6 @@ class FixtureAppPlatform(
     private val stores = HashMap<String, MemoryKvStore>().also { m -> kvInitial.forEach { (k, v) -> m[k] = MemoryKvStore(v) } }
     override fun kv(name: String): KvStore = stores.getOrPut(name) { MemoryKvStore() }
     override fun secure(name: String): SecureStore = stores.getOrPut("secure:$name") { MemoryKvStore() }
+    private val dbs = HashMap<String, MemoryFleetDb>()
+    override fun db(name: String): FleetDb = dbs.getOrPut(name) { MemoryFleetDb() }
 }

@@ -25,7 +25,7 @@ USAGE
                                                          without an app (ab_cloud-libs-shared/web/fleet-ui, the hand-written shells' composite)
 ROOT is found upward from this script (.git). EXIT 0 ok - 1 refused - 2 usage
 """
-import base64, glob, json, os, re, shutil, subprocess, sys, xml.etree.ElementTree as ET
+import base64, glob, json, os, re, shutil, subprocess, sys, urllib.request, xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cloud_android_fleet_configs as fleet_configs  # noqa: E402  (#2216 FLEET_CONFIGS_B64, derived as libs:ui-nav-bars' gradle does)
 from datetime import datetime, timezone
@@ -737,6 +737,14 @@ object GeneratedResources : ResourceTable {
     bundle = {"docs": {n: v for n, (_, v) in docs_of(root, app, cfg).items()}, "assets": {}}
     for src, rel in bundle_files(root, app):
         bundle["assets"][rel] = base64.b64encode(open(os.path.join(root, src), "rb").read()).decode()
+    # web.fetch_assets: assets the APK build downloads rather than commits, the same public file into the page (name -> https url)
+    for name, url in (web.get("fetch_assets") or {}).items():
+        if name.startswith("_") or name in bundle["assets"]:
+            continue
+        if not url.startswith("https://github.com/"):
+            raise Refused("web.fetch_assets.%s: %r is not a public GitHub release URL" % (name, url))
+        with urllib.request.urlopen(url, timeout=60) as r:
+            bundle["assets"][name] = base64.b64encode(r.read()).decode()
     for _, _, _, p in table["raw"]:
         bundle["assets"]["res/raw/" + os.path.basename(p)] = base64.b64encode(open(os.path.join(root, p), "rb").read()).decode()
     files = os.path.join(out, "src/generated/composeResources/files")

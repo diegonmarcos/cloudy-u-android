@@ -162,6 +162,7 @@
     "wallet":                  { "class": "gui",      "why": "cloud-wallet's feature module." },
     "watchdog":                { "class": "contract", "why": "ICloudExec binder contract + bridge, c3-watchdog only.", "budget_lines": 230 },
     "web-core":                { "class": "gui",      "why": "#1371 the fleet's one embedded web view: CloudWeb (factory, profiles, desktop mode), the client bases, the GPU probe." },
+    "webengine":               { "class": "pinned",   "why": "#2359 the fleet's one embedded-browser host over web-core: named profiles, service workers, downloads, error pages, offline fallback, the web-app navigation rule, the measurement page and the SuperApp's web-apps provider; shared by Cloud Browser and the SuperApp." },
     "webserver":               { "class": "logic",    "why": "SuperApp's embedded HTTP server." }
   }
 }

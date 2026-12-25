@@ -61,4 +61,14 @@ dependencies {
 
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
+
+    // #2279 AndroidFleetDbTest (Robolectric), run by wasm-platform-compile.yml
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
+
+// #2050 Robolectric downloads android-all itself at test time: it asks Google's Maven Central mirror too.
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
+    systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
 }

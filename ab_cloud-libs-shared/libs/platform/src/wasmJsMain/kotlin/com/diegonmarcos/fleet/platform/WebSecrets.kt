@@ -51,9 +51,6 @@ private external fun jsSecretsPut(name: String, value: String?)
 @JsFun("() => globalThis.__fleetSecrets.queue.then(() => '')")
 private external fun jsSecretsFlush(): Promise<JsString>
 
-@JsFun("() => { const m = location.pathname.match(/\\/apps\\/([a-z0-9-]+)\\//); return m ? m[1] + '/' : ''; }")
-private external fun jsSecretsScope(): String
-
 @JsFun("(k) => window.sessionStorage.getItem(k)")
 private external fun jsSessionGet(k: String): String?
 
@@ -68,7 +65,7 @@ object WebSecrets {
     suspend fun load(): Boolean {
         memory.clear()
         persistent = false
-        val answer = Json.parseToJsonElement(jsSecretsLoad(jsSecretsScope()).await<JsString>().toString()).jsonObject
+        val answer = Json.parseToJsonElement(jsSecretsLoad(scope()).await<JsString>().toString()).jsonObject
         val items = answer["items"]?.jsonObject ?: return false
         items.forEach { (k, v) -> memory[k] = v.jsonPrimitive.content }
         persistent = true
@@ -78,8 +75,11 @@ object WebSecrets {
     /** Waits until every write so far is in IndexedDB. */
     suspend fun flush() { if (persistent) jsSecretsFlush().await<JsString>() }
 
+    /** The same "<slug>/" prefix the other web stores use (#2359). */
+    private fun scope(): String = jsAppSlug().let { if (it.isEmpty()) "" else "$it/" }
+
     fun store(name: String): SecureStore = object : SecureStore {
-        private val scope = jsSecretsScope()
+        private val scope = WebSecrets.scope()
         private fun full(key: String) = "$scope$name/$key"
         override fun getString(key: String): String? = memory[full(key)] ?: jsSessionGet(full(key)) ?: jsSessionGet("$name/$key")
         override fun putString(key: String, value: String) {

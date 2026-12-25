@@ -361,6 +361,13 @@
             android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
         <!-- The fleet-diagnostics bridge: this app's About, Logcat and Diagnose for cloud-c3-webserver's cloud.app
              page (:8003). Read-only, signature permission, re-checked in call(); see FleetDiagnosticsProvider. -->
+        <!-- #2359 the web apps held in the SuperApp's `webapps` profile, for Cloud Store > Releases > WebApps. call() only; the
+             provider checks the signature permission itself (Android applies none to call()). -->
+        <provider
+            android:name="com.diegonmarcos.cloudlib.webengine.WebAppsProvider"
+            android:authorities="${applicationId}.webapps"
+            android:exported="true"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA" />
         <provider
             android:name=".cloud.FleetDiagnosticsProvider"
             android:authorities="${applicationId}.fleetdiag"

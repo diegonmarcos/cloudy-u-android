@@ -1,5 +1,6 @@
 package com.diegonmarcos.fleet.platform
 
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
  * #2216 the Android twins of the functions libs/platform/src/commonMain names (same name, package and signature in src/wasmJsMain; guard G7):
  *   internal fun platformIoDispatcher(): CoroutineDispatcher
  *   @Composable internal fun platformWebPane(url: String, modifier: Modifier)
+ *   @Composable internal fun platformHostedWeb(host: WebHost, modifier: Modifier)
  */
 
 internal fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
@@ -24,4 +26,10 @@ internal fun platformWebPane(url: String, modifier: Modifier) {
         factory = { ctx -> CloudWeb.create(ctx, WebProfile.WEB_WORLD).apply { loadUrl(url) } },
         update = { v -> if (v.url != url) v.loadUrl(url) },
     )
+}
+
+/** The app's own WebView ([WebHost.create] builds it through CloudWeb). */
+@Composable
+internal fun platformHostedWeb(host: WebHost, modifier: Modifier) {
+    AndroidView(modifier = modifier, factory = { ctx -> host.create(ctx) as View }, update = { host.update(it) })
 }
