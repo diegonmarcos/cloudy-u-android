@@ -23,6 +23,8 @@ for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$KT" "$ROOT/$KT2"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
 done
 export PYTHONDONTWRITEBYTECODE=1
+MOD=ac_cloud-calc/num
+MKT=$MOD/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/num/Dec.kt
 APP=ac_cloud-c3
 AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
 
@@ -48,8 +50,10 @@ p = sys.argv[1]; d = json.load(open(p))
 d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
 d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k == "ac_cloud-c3"}   # the only app the fleet holds; the real tree holds the rest
+d["baseline"]["modules"] = {k: v for k, v in d["baseline"]["modules"].items() if k == "ac_cloud-calc/num"}   # #2350 the one module the fleet holds
 json.dump(d, open(p, "w"), indent=2)
 PY
+    mkdir -p "$T/$MOD/src"; cp -r "$ROOT/$MOD/src/commonMain" "$T/$MOD/src/"; cp "$ROOT/$MOD/build.gradle" "$T/$MOD/"; cp "$ROOT/ac_cloud-calc/build.json" "$T/ac_cloud-calc/"
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
@@ -129,6 +133,9 @@ mutate "BuildConfig in the app's commonMain"      "$AKT" "s+='\nval v = BuildCon
 mutate "a resource id in the app's commonMain"    "$AKT" "s+='\nval r = R.string.app_name\n'" "R.<resource>"
 mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in s.split('\n') if not l.startswith('import '))" "W2 ac_cloud-c3"
 mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
+mutate "a module's commonMain lines go UP unrecorded"  "$MKT" "s+='\nval extra = 1\n'" "raise baseline.modules.ac_cloud-calc/num"
+mutate "a module's commonMain names java.*"            "$MKT" "s+='\nval extra = java.util.Random()\n'" "is not wasm-pure"
+mutate "a module stops adding commonMain to the build" "$MOD/build.gradle" "s=s.replace('sourceSets.main.kotlin.srcDirs','sourceSets.main.kotlin.dirs')" "W4 ac_cloud-calc/num"
 mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
 mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("

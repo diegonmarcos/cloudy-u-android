@@ -35,6 +35,8 @@ on:
       - "ab_cloud-libs-shared/web/**"
       - "ac_cloud-c3/app/build.gradle"
       - "ac_cloud-c3/app/src/commonMain/**"
+      - "ac_cloud-calc/*/build.gradle"
+      - "ac_cloud-calc/*/src/commonMain/**"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   pull_request:

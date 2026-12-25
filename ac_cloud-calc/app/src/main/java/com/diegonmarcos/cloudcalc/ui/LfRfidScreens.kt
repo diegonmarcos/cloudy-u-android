@@ -143,12 +143,12 @@ object LfLink {
         val d = e.bt!!
         val closed = { status = "Bluetooth link closed" }
         if (d.type == BluetoothDevice.DEVICE_TYPE_LE) {
-            BtSerial.openBleUart(ctx, d, LfSerial.NUS_SERVICE, LfSerial.NUS_RX, LfSerial.NUS_TX, LfSerial.CCCD, LfSerial::chunks, ::onBytes, closed) { l ->
+            BtSerial.openBleUart(ctx, d, uuid(LfSerial.NUS_SERVICE), uuid(LfSerial.NUS_RX), uuid(LfSerial.NUS_TX), uuid(LfSerial.CCCD), LfSerial::chunks, ::onBytes, closed) { l ->
                 if (l != null) attach(e, l.asTransport()) else status = "${e.label}: no BLE UART (Nordic UART) service"
             }
             return
         }
-        runCatching { attach(e, BtSerial.openSpp(d, LfSerial.SPP, ::onBytes, closed).asTransport()) }
+        runCatching { attach(e, BtSerial.openSpp(d, uuid(LfSerial.SPP), ::onBytes, closed).asTransport()) }
             .onFailure { status = "${e.label}: Bluetooth serial failed (${it.message})" }
     }
 
@@ -319,3 +319,5 @@ private fun LfLibraryPane() {
         }
     }
 }
+
+private fun uuid(text: String): java.util.UUID = java.util.UUID.fromString(text)

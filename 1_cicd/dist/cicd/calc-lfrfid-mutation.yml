@@ -66,7 +66,7 @@ jobs:
         run: |
           set -u
           jq '.tests.unit.task = ":measure:test"' "$WORK_DIR/build.json" > /tmp/b.json && mv /tmp/b.json "$WORK_DIR/build.json"
-          D=ac_cloud-calc/measure/src/main/kotlin/com/diegonmarcos/cloudcalc/measure
+          D=ac_cloud-calc/measure/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/measure
           # Only the suites under proof run: another ticket's measure test must not decide whether these mutants are caught.
           # PIT's own gate then scores only the LF classes (the other measure tests are deleted above).
           sed -i "s|targetClasses = \[.*\]|targetClasses = ['com.diegonmarcos.cloudcalc.measure.Lf*', 'com.diegonmarcos.cloudcalc.measure.Em4100', 'com.diegonmarcos.cloudcalc.measure.Hid26', 'com.diegonmarcos.cloudcalc.measure.FdxB', 'com.diegonmarcos.cloudcalc.measure.T5577*', 'com.diegonmarcos.cloudcalc.measure.UsbChip', 'com.diegonmarcos.cloudcalc.measure.Ctrl']|" ac_cloud-calc/measure/build.gradle
@@ -86,13 +86,13 @@ jobs:
             if suite; then echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1)); else echo "RED (caught): $name"; fi
           done <<'MUTANTS'
           R@em-header@if (!b.startsWith("111111111") || b[63] != '0') return null@if (b[63] != '0') return null
-          R@em-row-parity@if ((Integer.bitCount(nib) and 1) != row[4] - '0') return null@
+          R@em-row-parity@if ((nib.countOneBits() and 1) != row[4] - '0') return null@
           R@em-col-parity@if (b.substring(59, 63).toInt(2) != cols) return null@
-          R@em-encode-parity@+ (Integer.bitCount(nib) and 1)@+ 0
+          R@em-encode-parity@+ (nib.countOneBits() and 1)@+ 0
           R@rdm-xor@x = x xor txt.substring(2 * i, 2 * i + 2).toInt(16)@x = txt.substring(2 * i, 2 * i + 2).toInt(16)
           R@rdm-etx@ || s[13] != 0x03.toByte()@
-          R@hid-even@val ep = Integer.bitCount(data shr 12) and 1@val ep = 0
-          R@hid-odd@val op = (Integer.bitCount(data and 0xFFF) + 1) and 1@val op = Integer.bitCount(data and 0xFFF) and 1
+          R@hid-even@val ep = (data shr 12).countOneBits() and 1@val ep = 0
+          R@hid-odd@val op = ((data and 0xFFF).countOneBits() + 1) and 1@val op = (data and 0xFFF).countOneBits() and 1
           R@hid-fc-range@fc in 0..255@fc in 0..256
           R@fdx-country-shift@(country.toLong() shl 38)@(country.toLong() shl 37)
           R@fdx-national-mask@code and 0x3FFFFFFFFFL@code and 0xFFFFFFFFFL
