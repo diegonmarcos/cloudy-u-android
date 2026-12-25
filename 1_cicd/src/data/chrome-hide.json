@@ -143,8 +143,8 @@
   "known_offenders": {
     "ac_cloud-camera": {
       "owner": true,
-      "widget_files": 1,
-      "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session) and draws one MaterialToolbar layout (more_settings.xml) outside the shared hide owner; the entry is dropped or lowered when the Camera session migrates it."
+      "widget_files": 0,
+      "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session). Its one MaterialToolbar layout went with #2319 (More settings is part of the camera's top menu)."
     }
   },
   "own_reveal": [

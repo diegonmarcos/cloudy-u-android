@@ -108,8 +108,8 @@ def checks(s):
     need("R4 the picker saves the choice", "RecognitionPrefs.set(" in pick)
     need("R4 OpenRouter asks for a model", re.search(r"RecognitionConfig\.OPENROUTER\)\s*pickImageModel\(\)", pick) is not None)
     model = fn(se, "pickImageModel")
-    need("R4 the model picker reads the live catalogue", "ImageContentScanner(applicationContext).models()" in model and ".decisionModels(" in fn(sc, "models"))
-    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(this,\s*RecognitionConfig\.OPENROUTER,\s*field\.text", model) is not None)
+    need("R4 the model picker reads the live catalogue", "ImageContentScanner(activity.applicationContext).models()" in model and ".decisionModels(" in fn(sc, "models"))
+    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(activity,\s*RecognitionConfig\.OPENROUTER,\s*field\.text", model) is not None)
 
     try:
         man = ET.fromstring(s["manifest"])
@@ -152,9 +152,9 @@ MUTATIONS = [
     ("default-model", "scanner", "RecognitionPrefs.model(ctx))", "RecognitionConfig.defaultModel())"),
     ("row-gone", "layout", 'android:id="@+id/image_route_setting"', 'android:id="@+id/image_route_settings"'),
     ("row-dead", "settings", "binding.imageRouteSetting.setOnClickListener { pickImageRoute() }", "binding.imageRouteSetting.setOnClickListener { }"),
-    ("choice-lost", "settings", "else { RecognitionPrefs.set(this, routes[i].key", "else { (routes[i].key"),
+    ("choice-lost", "settings", "else { RecognitionPrefs.set(activity, routes[i].key", "else { (routes[i].key"),
     ("no-model-step", "settings", "RecognitionConfig.OPENROUTER) pickImageModel()", "RecognitionConfig.OPENROUTER) showImageRoute()"),
-    ("no-catalogue", "settings", "ImageContentScanner(applicationContext).models()", "emptyList<String>()"),
+    ("no-catalogue", "settings", "ImageContentScanner(activity.applicationContext).models()", "emptyList<String>()"),
     ("scan-openrouter", "scanner", "RecognitionConfig.request(route ?: RecognitionPrefs.route(ctx)", "RecognitionConfig.request(route ?: RecognitionConfig.OPENROUTER"),
     ("provider-exported", "manifest", 'android:authorities="${applicationId}.imagedebugapi"\n            android:exported="false"', 'android:authorities="${applicationId}.imagedebugapi"\n            android:exported="true"'),
     ("provider-gone", "manifest", 'android:name=".debugapi.ImageDebugApiProvider"', 'android:name=".debugapi.Other"'),

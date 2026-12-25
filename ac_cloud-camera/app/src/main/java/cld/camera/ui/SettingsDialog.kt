@@ -47,6 +47,8 @@ import cld.camera.databinding.SettingsBinding
 import cld.camera.ui.activities.MainActivity
 import cld.camera.identify.IdentifyActivity
 import cld.camera.ui.activities.MoreSettings
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 import java.util.Collections
@@ -93,7 +95,8 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
     // frame the panel is drawn in.
     private val sizedForRegion = Rect()
 
-    private var moreSettingsButton: View
+    /** #2319 the former More settings screen, inside this one menu. */
+    val moreSettings: MoreSettings
     // #798 Identify: the live viewfinder that names what it sees and hears.
     private var identifyButton: View
 
@@ -115,14 +118,10 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         dialog = binding.settingsDialog
         dialog.setOnClickListener {}
 
-        moreSettingsButton = binding.moreSettings
-        moreSettingsButton.setOnClickListener {
-            if (!mActivity.videoCapturer.isRecording) {
-                MoreSettings.start(mActivity)
-            } else {
-                mActivity.showMessage(getString(R.string.more_settings_unavailable_during_recording))
-            }
-        }
+        // The Configs buttons are a ComposeView: a plain Dialog's window has no lifecycle of its own.
+        window?.decorView?.setViewTreeLifecycleOwner(mActivity)
+        window?.decorView?.setViewTreeSavedStateRegistryOwner(mActivity)
+        moreSettings = MoreSettings(mActivity, binding.moreSettingsContent)
 
         identifyButton = binding.identifyLive
         identifyButton.setOnClickListener {
@@ -155,7 +154,9 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
                     ev: MotionEvent?,
                     disallowIntercept: Boolean
                 ): Boolean {
-                    return mActivity.gestureDetector.onTouchEvent(ev!!)
+                    // A fling inside the long list scrolls it; it must not read as swipe-up-to-close.
+                    if (isOnScrollableList(ev!!)) return false
+                    return mActivity.gestureDetector.onTouchEvent(ev)
                 }
 
                 override fun onTouchEvent(
@@ -425,11 +426,17 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         settingsDialogBackgroundDrawable?.setTint(backgroundColor)
         binding.settingsDialog.background = settingsDialogBackgroundDrawable
 
-        val moreSettingsBackgroundDrawable =
+        val identifyBackgroundDrawable =
             ContextCompat.getDrawable(context, R.drawable.settings_bg)
-        moreSettingsBackgroundDrawable?.setTint(backgroundColor)
-        binding.moreSettings.background = moreSettingsBackgroundDrawable
-        binding.identifyLive.background = moreSettingsBackgroundDrawable?.constantState?.newDrawable()?.mutate()
+        identifyBackgroundDrawable?.setTint(backgroundColor)
+        binding.identifyLive.background = identifyBackgroundDrawable
+    }
+
+    private fun isOnScrollableList(ev: MotionEvent): Boolean {
+        if (!mScrollView.canScrollVertically(1) && !mScrollView.canScrollVertically(-1)) return false
+        val at = IntArray(2)
+        mScrollView.getLocationOnScreen(at)
+        return ev.rawY >= at[1] && ev.rawY < at[1] + mScrollView.height
     }
 
     /**
@@ -495,9 +502,9 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
 
                 val settingsDialogHorizontalMargin =
                     mActivity.resources.getDimensionPixelSize(R.dimen.settings_dialog_horizontal_margin)
-                val moreSettingsButtonTopPadding =
+                val buttonTopPadding =
                     (8 * mActivity.resources.displayMetrics.density).toInt()
-                val totalDialogHeight = moreSettingsButton.height + moreSettingsButtonTopPadding +
+                val totalDialogHeight = identifyButton.height + buttonTopPadding +
                         dialog.height
                 val availableWidth = dialog.width - (settingsDialogHorizontalMargin * 4)
                 val regionHeight = previewRegion()?.height() ?: binding.root.measuredHeight
@@ -574,6 +581,19 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         }
 
         focusTimeoutSpinner.setSelection(timeOptions.indexOf(selectedOption), false)
+    }
+
+    /** #2319 the option row's door to the same timer and quality controls this menu holds. */
+    fun setTimer(option: String) {
+        timerSpinner.setSelection(timeOptions.indexOf(option).coerceAtLeast(0), false)
+        updateTimerDuration(if (option == timeOptions[0]) 0 else option.dropLast(1).toInt())
+    }
+
+    fun videoQualityTitles(): List<String> = getAvailableQTitles()
+
+    fun pickVideoQuality(title: String) {
+        videoQualitySpinner.setSelection(getAvailableQTitles().indexOf(title))
+        updateVideoQuality(title)
     }
 
     private fun updateTimerDuration(duration: Int) {
@@ -682,7 +702,6 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
             override fun onAnimationStart(p0: Animation?) {}
 
             override fun onAnimationEnd(p0: Animation?) {
-                moreSettingsButton.visibility = View.VISIBLE
                 identifyButton.visibility = View.VISIBLE
             }
 
@@ -708,7 +727,6 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
             object : Animation.AnimationListener {
 
                 override fun onAnimationStart(p0: Animation?) {
-                    moreSettingsButton.visibility = View.INVISIBLE
                     identifyButton.visibility = View.INVISIBLE
                 }
 
@@ -836,6 +854,8 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         torchToggle.isChecked = camConfig.isTorchOn
 
         updateGridToggleUI()
+
+        moreSettings.refresh()
 
         mActivity.settingsIcon.visibility = View.INVISIBLE
         super.show()

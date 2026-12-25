@@ -1,57 +1,172 @@
 package cld.camera.ui.activities
 
-import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Rect
-import android.os.Bundle
-import android.view.KeyEvent
-import android.view.MotionEvent
+import android.text.InputType
 import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.OnApplyWindowInsetsListener
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.activity.result.ActivityResult
 import cld.camera.CamConfig
 import cld.camera.CapturedItems
 import cld.camera.NumInputFilter
 import cld.camera.R
 import cld.camera.analyzer.ImageContentScanner
 import cld.camera.databinding.MoreSettingsBinding
+import cld.camera.ui.showIgnoringShortEdgeMode
 import cld.camera.util.storageLocationToUiString
 import com.diegonmarcos.superapp.image.mlkit.RecognitionConfig
 import com.diegonmarcos.superapp.image.mlkit.RecognitionPrefs
 import com.diegonmarcos.superapp.sound.SoundConfig
 import com.diegonmarcos.superapp.sound.SoundPrefs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 
-open class MoreSettings : AppCompatActivity(), TextView.OnEditorActionListener {
-    private lateinit var camConfig: CamConfig
+/**
+ * #2319 what was the separate More settings screen, now the second half of the ONE top menu (SettingsDialog includes
+ * layout/more_settings). Listeners are wired once here; [refresh] reads the current values each time the menu opens.
+ * A change that the camera only picks up at bind time rebinds it, which leaving the old screen used to do.
+ */
+class MoreSettings(private val activity: MainActivity, private val binding: MoreSettingsBinding) {
+    private val camConfig: CamConfig get() = activity.camConfig
 
-    private lateinit var binding: MoreSettingsBinding
-    private lateinit var snackBar: Snackbar
+    /** The lock-screen camera never showed the storage section. */
+    private val showStorageSettings = activity !is SecureActivity
 
-    private lateinit var sLField: EditText
+    init {
+        // #1352 Configs ▸ General / ▸ About, the fleet's shared pages (libs:ui-nav-bars)
+        com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.addButtons(binding.root, 1)
 
-    private lateinit var rSLocation: Button
+        val sIAPToggle = binding.saveImageAsPreviewToggle
+        sIAPToggle.setOnClickListener {
+            camConfig.saveImageAsPreviewed = sIAPToggle.isChecked
+        }
 
-    private lateinit var rootView: View
+        val sVAPToggle = binding.saveVideoAsPreviewToggle
+        sVAPToggle.setOnClickListener {
+            camConfig.saveVideoAsPreviewed = sVAPToggle.isChecked
+            rebind()
+        }
 
-    private lateinit var pQField: EditText
+        binding.storageLocationField.setOnClickListener {
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            activity.storageTreePicker.launch(Intent.createChooser(i, activity.getString(R.string.choose_storage_location)))
+        }
 
-    private val dirPickerHandler = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        val intent = it.data
-        val uri = intent?.data?.let {
+        binding.refreshStorageLocation.setOnClickListener {
+            val dialog = MaterialAlertDialogBuilder(activity)
+            dialog.setTitle(R.string.are_you_sure)
+            dialog.setMessage(R.string.revert_to_default_directory)
+            dialog.setPositiveButton(R.string.yes) { _, _ ->
+                val defaultLocation = CamConfig.SettingValues.Default.STORAGE_LOCATION
+                if (camConfig.storageLocation != defaultLocation) {
+                    activity.showMessage(activity.getString(R.string.reverted_to_default_directory))
+                    camConfig.storageLocation = defaultLocation
+                    showStorageLocation()
+                } else {
+                    activity.showMessage(activity.getString(R.string.already_using_default_directory))
+                }
+            }
+            dialog.setNegativeButton(R.string.no, null)
+            dialog.showIgnoringShortEdgeMode()
+        }
+
+        binding.photoQuality.setOnClickListener { editPhotoQuality() }
+        binding.photoQualitySetting.setOnClickListener { editPhotoQuality() }
+
+        val exifToggle = binding.removeExifToggle
+        binding.removeExifSetting.setOnClickListener {
+            if (camConfig.isInCaptureMode) {
+                activity.showMessage(
+                    activity.getString(R.string.image_taken_in_this_mode_does_not_contain_extra_data)
+                )
+            } else {
+                exifToggle.performClick()
+            }
+        }
+        exifToggle.setOnClickListener {
+            camConfig.removeExifAfterCapture = exifToggle.isChecked
+        }
+
+        val gSwitch = binding.gyroscopeSettingSwitch
+        gSwitch.setOnClickListener { setGyroscopeSuggestions(gSwitch.isChecked) }
+        binding.gyroscopeSetting.setOnClickListener { gSwitch.performClick() }
+
+        val csSwitch = binding.cameraSoundsSwitch
+        csSwitch.setOnClickListener {
+            camConfig.enableCameraSounds = csSwitch.isChecked
+        }
+        binding.cameraSoundsSetting.setOnClickListener { csSwitch.performClick() }
+
+        binding.saveImageAsPreviewSetting.setOnClickListener { sIAPToggle.performClick() }
+        binding.saveVideoAsPreviewSetting.setOnClickListener { sVAPToggle.performClick() }
+        binding.storageLocationSetting.setOnClickListener { binding.storageLocationField.performClick() }
+
+        val zslToggle = binding.zslSettingToggle
+        zslToggle.setOnClickListener {
+            camConfig.enableZsl = !camConfig.enableZsl
+            rebind()
+        }
+        binding.zslSetting.setOnClickListener { zslToggle.performClick() }
+
+        val highResToggle = binding.highestResSettingToggle
+        highResToggle.setOnClickListener {
+            camConfig.selectHighestResolution = !camConfig.selectHighestResolution
+            rebind()
+        }
+        binding.highestResSetting.setOnClickListener { highResToggle.performClick() }
+
+        // #772 the route the gallery's Scan contents identifies a photo on (per app, RecognitionPrefs).
+        binding.imageRouteSetting.setOnClickListener { pickImageRoute() }
+        // #799 one switch per recognition type: Sound has its own (per app, SoundPrefs), applied on the next listen.
+        binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }
+    }
+
+    /** Reads every value from where it is stored; recording hides the section, as the old screen could not be opened then. */
+    fun refresh() {
+        if (activity.videoCapturer.isRecording) {
+            binding.root.visibility = View.GONE
+            return
+        }
+        binding.root.visibility = View.VISIBLE
+        binding.saveImageAsPreviewToggle.isChecked = camConfig.saveImageAsPreviewed
+        binding.saveVideoAsPreviewToggle.isChecked = camConfig.saveVideoAsPreviewed
+        showStorageLocation()
+        binding.photoQuality.setText(camConfig.photoQuality.toString())
+
+        // Lock toggle in checked state in capture mode
+        val capture = camConfig.isInCaptureMode
+        binding.removeExifToggle.isChecked = capture || camConfig.removeExifAfterCapture
+        binding.removeExifToggle.isEnabled = !capture
+
+        binding.gyroscopeSettingSwitch.isChecked = camConfig.gSuggestions
+        binding.cameraSoundsSwitch.isChecked = camConfig.enableCameraSounds
+        if (camConfig.camera != null && camConfig.isZslSupported) {
+            binding.zslSetting.visibility = View.VISIBLE
+            binding.zslSettingToggle.isChecked = camConfig.enableZsl
+        }
+        binding.highestResSettingToggle.isChecked = camConfig.selectHighestResolution
+        binding.storageLocationSettings.visibility = if (showStorageSettings) View.VISIBLE else View.GONE
+        showImageRoute()
+        showSoundRoute()
+    }
+
+    fun setGyroscopeSuggestions(on: Boolean) {
+        camConfig.gSuggestions = on
+        binding.gyroscopeSettingSwitch.isChecked = on
+        // The sensor listener reads the setting when it (re)registers, which returning from the old screen did.
+        activity.pauseOrientationSensor()
+        activity.resumeOrientationSensor()
+        if (!on) activity.gCircleFrame.visibility = View.GONE
+    }
+
+    private fun rebind() {
+        if (camConfig.cameraProvider != null) camConfig.startCamera(true)
+    }
+
+    private fun showStorageLocation() {
+        binding.storageLocationField.setText(storageLocationToUiString(activity, camConfig.storageLocation))
+    }
+
+    fun onTreePicked(result: ActivityResult) {
+        val uri = result.data?.data?.let {
             if (it.toString().contains(CapturedItems.SAF_TREE_SEPARATOR)) {
                 null
             } else {
@@ -59,400 +174,110 @@ open class MoreSettings : AppCompatActivity(), TextView.OnEditorActionListener {
             }
         }
         if (uri != null) {
-            contentResolver.takePersistableUriPermission(uri,
+            activity.contentResolver.takePersistableUriPermission(uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 
             val uriString = uri.toString()
             camConfig.storageLocation = uriString
-
-            val uiString = storageLocationToUiString(this, uriString)
-            sLField.setText(uiString)
-
-            showMessage(getString(R.string.storage_location_updated, uiString))
-
+            showStorageLocation()
+            activity.showMessage(
+                activity.getString(R.string.storage_location_updated, storageLocationToUiString(activity, uriString))
+            )
         } else {
-            showMessage(getString(R.string.no_directory_selected))
+            activity.showMessage(activity.getString(R.string.no_directory_selected))
         }
     }
 
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-
-        val camConfig = obtainCamConfig(intent)
-        if (camConfig == null) {
-            finish()
-            return
+    /** The menu's window takes no keyboard focus, so the number is typed in its own dialog; every way out commits. */
+    fun editPhotoQuality() {
+        val field = EditText(activity).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(camConfig.photoQuality.toString())
+            filters = arrayOf(NumInputFilter(activity) { activity.showMessage(it) })
+            setSelection(text.length)
         }
-        this.camConfig = camConfig
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.image_quality)
+            .setView(field)
+            .setPositiveButton(R.string.ok, null)
+            .setOnDismissListener { commitPhotoQuality(field.text.toString()) }
+            .showIgnoringShortEdgeMode()
+        field.requestFocus()
+    }
 
-        binding = MoreSettingsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        // #1352 Configs ▸ General / ▸ About, the fleet's shared pages (libs:ui-nav-bars)
-        com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries.addButtons(binding.rootView)
-
-        val showStorageSettings = this !is MoreSettingsSecure
-
-        val sIAPToggle = binding.saveImageAsPreviewToggle
-
-        sIAPToggle.isChecked = camConfig.saveImageAsPreviewed
-
-        sIAPToggle.setOnClickListener {
-            camConfig.saveImageAsPreviewed =
-                sIAPToggle.isChecked
+    fun commitPhotoQuality(text: String) {
+        // NumInputFilter keeps out-of-range values from being typed, but it cannot stop them being
+        // deleted into place: the empty replacement it returns to reject an edit is the very edit a
+        // deletion asks for, so deleting the leading digit of "10" leaves "0" behind. Committing
+        // that made ImageCapture reject the quality and crash the next bind.
+        val quality = text.toIntOrNull()
+        if (quality == null || quality !in NumInputFilter.min..NumInputFilter.max) {
+            activity.showMessage(activity.getString(R.string.invalid_photo_quality_value))
+        } else if (quality != camConfig.photoQuality) {
+            camConfig.photoQuality = quality
+            rebind()
         }
-
-        val sVAPToggle = binding.saveVideoAsPreviewToggle
-
-        sVAPToggle.isChecked = camConfig.saveVideoAsPreviewed
-
-        sVAPToggle.setOnClickListener {
-            camConfig.saveVideoAsPreviewed = sVAPToggle.isChecked
-        }
-
-        rootView = binding.rootView
-
-        sLField = binding.storageLocationField
-
-        sLField.setText(storageLocationToUiString(this, camConfig.storageLocation))
-
-        sLField.setOnClickListener {
-            val i = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-            dirPickerHandler.launch(Intent.createChooser(i, getString(R.string.choose_storage_location)))
-        }
-
-        snackBar = Snackbar.make(rootView, "", Snackbar.LENGTH_LONG)
-
-        rSLocation = binding.refreshStorageLocation
-        rSLocation.setOnClickListener {
-
-            val dialog = MaterialAlertDialogBuilder(this)
-
-            dialog.setTitle(R.string.are_you_sure)
-
-            dialog.setMessage(R.string.revert_to_default_directory)
-
-            dialog.setPositiveButton(R.string.yes) { _, _ ->
-                val defaultLocation = CamConfig.SettingValues.Default.STORAGE_LOCATION
-
-                if (camConfig.storageLocation != defaultLocation) {
-                    showMessage(getString(R.string.reverted_to_default_directory))
-                    camConfig.storageLocation = defaultLocation
-                    sLField.setText(storageLocationToUiString(this, defaultLocation))
-                } else {
-                    showMessage(getString(R.string.already_using_default_directory))
-                }
-            }
-
-            dialog.setNegativeButton(R.string.no, null)
-            dialog.show()
-        }
-
-        pQField = binding.photoQuality
-
-        pQField.setText(camConfig.photoQuality.toString())
-
-        pQField.filters = arrayOf(NumInputFilter(this))
-        pQField.setOnEditorActionListener(this)
-
-        val exifToggle = binding.removeExifToggle
-        val exifToggleSetting = binding.removeExifSetting
-
-        exifToggleSetting.setOnClickListener {
-            if (camConfig.isInCaptureMode) {
-                showMessage(
-                    getString(R.string.image_taken_in_this_mode_does_not_contain_extra_data)
-                )
-            } else {
-                exifToggle.performClick()
-            }
-        }
-
-        // Lock toggle in checked state in capture mode
-        if (camConfig.isInCaptureMode) {
-            exifToggle.isChecked = true
-            exifToggle.isEnabled = false
-        } else {
-            exifToggle.isChecked = camConfig.removeExifAfterCapture
-        }
-
-        exifToggle.setOnClickListener {
-            camConfig.removeExifAfterCapture = exifToggle.isChecked
-        }
-
-        val gSwitch = binding.gyroscopeSettingSwitch
-        gSwitch.isChecked = camConfig.gSuggestions
-        gSwitch.setOnClickListener {
-            camConfig.gSuggestions = gSwitch.isChecked
-        }
-
-        val gSetting = binding.gyroscopeSetting
-        gSetting.setOnClickListener {
-            gSwitch.performClick()
-        }
-
-        val csSwitch = binding.cameraSoundsSwitch
-        csSwitch.isChecked = camConfig.enableCameraSounds
-        csSwitch.setOnClickListener {
-            camConfig.enableCameraSounds = csSwitch.isChecked
-        }
-
-        val csSetting = binding.cameraSoundsSetting
-        csSetting.setOnClickListener {
-            csSwitch.performClick()
-        }
-
-        val sIAPSetting = binding.saveImageAsPreviewSetting
-        sIAPSetting.setOnClickListener {
-            sIAPToggle.performClick()
-        }
-
-        val sVAPSetting = binding.saveVideoAsPreviewSetting
-        sVAPSetting.setOnClickListener {
-            sVAPToggle.performClick()
-        }
-
-        val sLS = binding.storageLocationSetting
-        sLS.setOnClickListener {
-            sLField.performClick()
-        }
-
-        // Every other row here acts on the control it holds. This one held a 36dp field and did
-        // nothing, while still announcing itself as activatable.
-        val pQSetting = binding.photoQualitySetting
-        pQSetting.setOnClickListener {
-            pQField.requestFocus()
-            pQField.setSelection(pQField.text.length)
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(pQField, 0)
-        }
-
-        val zslSetting = binding.zslSetting
-        if (camConfig.isZslSupported) {
-            zslSetting.visibility = View.VISIBLE
-
-            val zslToggle = binding.zslSettingToggle
-            zslToggle.isChecked = camConfig.enableZsl
-            zslToggle.setOnClickListener {
-                camConfig.enableZsl = !camConfig.enableZsl
-            }
-
-            zslSetting.setOnClickListener {
-                zslToggle.performClick()
-            }
-        }
-
-        val highResSetting = binding.highestResSetting
-        val highResToggle = binding.highestResSettingToggle
-        highResToggle.isChecked = camConfig.selectHighestResolution
-
-        highResToggle.setOnClickListener {
-            camConfig.selectHighestResolution = !camConfig.selectHighestResolution
-        }
-
-        highResSetting.setOnClickListener {
-            highResToggle.performClick()
-        }
-
-        if (!showStorageSettings) {
-            binding.storageLocationSettings.visibility = View.GONE
-        }
-
-        // #772 the route the gallery's Scan contents identifies a photo on (per app, RecognitionPrefs).
-        showImageRoute()
-        binding.imageRouteSetting.setOnClickListener { pickImageRoute() }
-        // #799 one switch per recognition type: Sound has its own (per app, SoundPrefs), applied on the next listen.
-        showSoundRoute()
-        binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }
-
-        binding.appBar.setNavigationOnClickListener {
-            finish()
-        }
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.scrollView) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val cutouts = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(cutouts.left, 0, cutouts.right, systemBars.bottom)
-            insets
-        }
-
-        ViewCompat.setOnApplyWindowInsetsListener(binding.appBar) { v, insets ->
-            val cutouts = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(cutouts.left, 0, cutouts.right, 0)
-            insets
-        }
+        binding.photoQuality.setText(camConfig.photoQuality.toString())
     }
 
     private fun showImageRoute() {
-        binding.imageRouteSubtitle.text = getString(
+        binding.imageRouteSubtitle.text = activity.getString(
             R.string.image_route_summary,
-            RecognitionConfig.routes()[RecognitionPrefs.route(this)], RecognitionPrefs.model(this)
+            RecognitionConfig.routes()[RecognitionPrefs.route(activity)], RecognitionPrefs.model(activity)
         )
     }
 
     private fun showSoundRoute() {
-        binding.soundRouteSubtitle.text = getString(
+        binding.soundRouteSubtitle.text = activity.getString(
             R.string.image_route_summary,
-            SoundConfig.routes()[SoundPrefs.route(this)], RecognitionPrefs.model(this)
+            SoundConfig.routes()[SoundPrefs.route(activity)], RecognitionPrefs.model(activity)
         )
     }
 
     /** #799 Model (Jev), the default, or On-device ML; the model is the Image route's (one decision model per app). */
     private fun pickSoundRoute() {
         val routes = SoundConfig.routes().entries.toList()
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.sound_route_pick)
-            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == SoundPrefs.route(this) }) { d, i ->
+            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == SoundPrefs.route(activity) }) { d, i ->
                 d.dismiss()
-                SoundPrefs.set(this, routes[i].key)
+                SoundPrefs.set(activity, routes[i].key)
                 showSoundRoute()
             }
-            .show()
+            .showIgnoringShortEdgeMode()
     }
 
     /** The route first; Model (Jev) then asks for its model (#799 the default; on-device needs no network). */
     private fun pickImageRoute() {
         val routes = RecognitionConfig.routes().entries.toList()
-        MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.image_route_pick)
-            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == RecognitionPrefs.route(this) }) { d, i ->
+            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == RecognitionPrefs.route(activity) }) { d, i ->
                 d.dismiss()
                 if (routes[i].key == RecognitionConfig.OPENROUTER) pickImageModel()
-                else { RecognitionPrefs.set(this, routes[i].key, RecognitionPrefs.model(this)); showImageRoute() }
+                else { RecognitionPrefs.set(activity, routes[i].key, RecognitionPrefs.model(activity)); showImageRoute() }
             }
-            .show()
+            .showIgnoringShortEdgeMode()
     }
 
     /** The model picker: the engine's live decision-model catalogue to tap, or any slug typed. */
     private fun pickImageModel() {
-        val field = EditText(this).apply { setText(RecognitionPrefs.model(this@MoreSettings)); setSingleLine() }
+        val field = EditText(activity).apply { setText(RecognitionPrefs.model(activity)); setSingleLine() }
         Thread {
-            val slugs = runCatching { ImageContentScanner(applicationContext).models() }.getOrDefault(emptyList())
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                MaterialAlertDialogBuilder(this)
+            val slugs = runCatching { ImageContentScanner(activity.applicationContext).models() }.getOrDefault(emptyList())
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.image_route_model)
                     .setView(field)
                     .setSingleChoiceItems(slugs.toTypedArray(), slugs.indexOf(field.text.toString())) { _, i -> field.setText(slugs[i]) }
                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                        RecognitionPrefs.set(this, RecognitionConfig.OPENROUTER, field.text.toString())
+                        RecognitionPrefs.set(activity, RecognitionConfig.OPENROUTER, field.text.toString())
                         showImageRoute()
                     }
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                    .showIgnoringShortEdgeMode()
             }
         }.start()
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-
-        if (event.action == MotionEvent.ACTION_UP) {
-            val v: View? = currentFocus
-            if (v is EditText) {
-                val outRect = Rect()
-                v.getGlobalVisibleRect(outRect)
-                if (!outRect.contains(event.rawX.toInt(), event.rawY.toInt())) {
-                    clearFocus()
-                    dumpData()
-                }
-            }
-        }
-        return super.dispatchTouchEvent(event)
-    }
-
-    private fun clearFocus() {
-        val view = currentFocus
-        if (view != null) {
-            view.clearFocus()
-            val imm: InputMethodManager =
-                getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(view.windowToken, 0)
-        }
-    }
-
-    override fun onPause() {
-        // dispatchTouchEvent and onEditorAction only fire when the user taps outside the field
-        // or presses the IME action key. Leaving the screen any other way (Back, gesture back,
-        // the up arrow, Home, task switch) used to drop whatever had been typed, silently.
-        // Commit here so that every exit path persists; a snackbar would be pointless on a
-        // screen that is going away, so the invalid-value complaint is suppressed.
-        // onCreate() can bail out before the views exist (no CamConfig in the intent) and the
-        // lifecycle still runs through onPause, hence the initialization check.
-        if (this::pQField.isInitialized) {
-            dumpData(notifyOnInvalidValue = false)
-        }
-        super.onPause()
-    }
-
-    private fun dumpData(notifyOnInvalidValue: Boolean = true) {
-
-        // Dump state of photo quality
-        val quality = pQField.text.toString().toIntOrNull()
-        // NumInputFilter keeps out-of-range values from being typed, but it cannot stop them being
-        // deleted into place: the empty replacement it returns to reject an edit is the very edit a
-        // deletion asks for, so deleting the leading digit of "10" leaves "0" behind. Committing
-        // that made ImageCapture reject the quality and crash the next bind.
-        if (quality == null || quality !in NumInputFilter.min..NumInputFilter.max) {
-            // Revert back to the original value if invalid number was found
-            pQField.setText(camConfig.photoQuality.toString())
-            if (notifyOnInvalidValue) {
-                showMessage(getString(R.string.invalid_photo_quality_value))
-            }
-        } else {
-            camConfig.photoQuality = quality
-        }
-    }
-
-    override fun onEditorAction(p0: TextView?, id: Int, p2: KeyEvent?): Boolean {
-        return if (id == EditorInfo.IME_ACTION_DONE) {
-            clearFocus()
-            dumpData()
-            true
-        } else false
-    }
-
-    fun showMessage(msg: String) {
-        snackBar.setText(msg)
-        snackBar.show()
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
-    }
-
-    companion object {
-        private var camConfigId = 0L
-        private var staticCamConfig: CamConfig? = null
-
-        private const val INTENT_EXTRA_CAM_CONFIG_ID = "camConfig_id"
-
-        fun start(caller: MainActivity) {
-            val flavor = if (caller is SecureActivity) MoreSettingsSecure::class else MoreSettings::class
-            Intent(caller, flavor.java).let {
-                camConfigId += 1
-                it.putExtra(INTENT_EXTRA_CAM_CONFIG_ID, camConfigId)
-                staticCamConfig = caller.camConfig
-
-                caller.startActivity(it)
-            }
-        }
-
-        private fun obtainCamConfig(intent: Intent): CamConfig? {
-            val camConfig = staticCamConfig
-            if (camConfigId != intent.getLongExtra(INTENT_EXTRA_CAM_CONFIG_ID, -1)) {
-                return null
-            }
-            return camConfig
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-
-        if (isFinishing) {
-            staticCamConfig = null
-        }
     }
 }
