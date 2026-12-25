@@ -33,7 +33,8 @@ object RegistryWatch {
         if (host != RegistryOutage.HOST || !StoreNotifyGate.mayPost(ctx)) return
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val before = RegistryOutage.State(prefs.getLong(SINCE, 0L), prefs.getBoolean(ALERTED, false))
-        val online = ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+        // the hosting app holds ACCESS_NETWORK_STATE, the lib does not declare it: a host without it counts as online
+        val online = try { ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null } catch (e: SecurityException) { true }
         val now = System.currentTimeMillis()
         val step = RegistryOutage.observe(before, ok, online, now)
         if (step.state != before) prefs.edit().putLong(SINCE, step.state.since).putBoolean(ALERTED, step.state.alerted).apply()
