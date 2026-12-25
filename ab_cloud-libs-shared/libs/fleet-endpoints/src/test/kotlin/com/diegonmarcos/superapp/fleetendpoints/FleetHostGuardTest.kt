@@ -30,6 +30,20 @@ class FleetHostGuardTest {
             .filter { it.isNotBlank() && !it.startsWith("#") }
             .associate { l -> l.substringBefore('\t') to l.substringAfter('\t', "").trim() }
 
+    /** The two declarations that keep this suite out of Gradle's up-to-date check and build cache, outside comments. */
+    private fun alwaysReruns(gradle: String): Boolean {
+        val code = gradle.lines().filterNot { it.trim().startsWith("//") }.joinToString("\n")
+        return "outputs.upToDateWhen { false }" in code && "outputs.cacheIf { false }" in code
+    }
+
+    @Test fun `this guard reads the whole tree, so its result never comes from a cache`() {
+        val gradle = File(repoRoot(), "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle").readText()
+        assertTrue("libs/fleet-endpoints/build.gradle must keep the test task uncacheable and never up to date", alwaysReruns(gradle))
+        // mutants: either declaration removed or commented out lets a changed scanned file pass from a stale result
+        assertFalse(alwaysReruns(gradle.replace("outputs.cacheIf { false }", "")))
+        assertFalse(alwaysReruns(gradle.replace("    outputs.upToDateWhen", "    // outputs.upToDateWhen")))
+    }
+
     @Test fun `every file naming a fleet host goes through the transport or is listed with its reason`() {
         val root = repoRoot()
         val listed = baseline(root)

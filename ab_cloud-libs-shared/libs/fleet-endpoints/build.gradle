@@ -34,3 +34,10 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }
+
+// #2445 FleetHostGuardTest reads sources, build files and declarations across the whole repository: no declared input list would stay complete, so
+// this suite is never up to date and never taken from the build cache.
+tasks.named('test') {
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+}
