@@ -157,11 +157,11 @@
     },
     "ac_cloud-chat": {
       "first_test": "Fork app: assert build.json::forks.chat's pin and patch list match what materialize-fork resolves, so a moved pin cannot ship unnoticed.",
-      "shell_testers": 6,
+      "shell_testers": 7,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
-      "unit_test_sources": 0,
+      "unit_test_sources": 2,
       "workflow": "ship-cloud-chat.yml"
     },
     "ac_cloud-code": {

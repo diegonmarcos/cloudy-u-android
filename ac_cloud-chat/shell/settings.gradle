@@ -1,0 +1,31 @@
+// #2339 Cloud Chat as a thin WebView shell of the Mattermost web client (the React Native tree beside it stays as the design reference).
+// Modules are data-driven from ../build.json::modules; a `dir` is relative to the app root, one level above this project.
+pluginManagement {
+    repositories {
+        google()
+        maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+        mavenCentral()
+    }
+}
+
+rootProject.name = "cloud-chat-shell"
+
+include ':app'
+def buildJson = new groovy.json.JsonSlurper().parse(file('../build.json'))
+buildJson.modules.each { name, spec ->
+    if (name.startsWith('_')) return
+    include ":${name}"
+    project(":${name}").projectDir = file("../${spec.dir}")
+}
+// ':libs:x' implicitly declares ':libs'; map it onto the shared libs root (no local libs/ directory here).
+project(':libs').projectDir = file('../../ab_cloud-libs-shared/libs')

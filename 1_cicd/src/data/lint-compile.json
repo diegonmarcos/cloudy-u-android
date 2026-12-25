@@ -166,18 +166,8 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-chat": {
-    "dir": "android",
-    "env": {
-     "node": "20",
-     "sdk": "platform-tools",
-     "gradle_cache": "setup-java"
-    },
-    "prepare": [
-     "npm ci --ignore-scripts",
-     "node_modules/.bin/patch-package",
-     "bash scripts/postinstall.sh"
-    ],
-    "args": "--configure-on-demand",
+    "dir": "shell",
+    "env": {"sdk": "platform-tools", "gradle_cache": "setup-java"},
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-code": {

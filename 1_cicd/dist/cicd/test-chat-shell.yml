@@ -1,0 +1,41 @@
+name: "Test -> Cloud Chat shell (unit tests of ac_cloud-chat/shell, with planted mutants)"
+
+# #2339 #2405 The APK of Cloud Chat is the WebView shell in ac_cloud-chat/shell. Its unit tests also run inside Ship Cloud Chat
+# (build.json forks.chat.build.prepare); here they run with the planted mutants, which must all go red.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-chat/shell/**"
+      - "ac_cloud-chat/build.json"
+      - "1_cicd/src/cicd/test-chat-shell.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-chat-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-chat
+      - name: Unit tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        working-directory: ac_cloud-chat/shell
+        run: ./gradlew --no-daemon --console=plain :app:testReleaseUnitTest
+      - name: Planted mutants (each must go red)
+        run: python3 ac_cloud-chat/shell/mutants.py

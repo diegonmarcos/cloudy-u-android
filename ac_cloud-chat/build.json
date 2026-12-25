@@ -1,5 +1,5 @@
 {
-  "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "forum", "category": "comms", "res": "android/app/src/main/res"},
+  "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "forum", "category": "comms", "res": "shell/app/src/main/res"},
   "name": "cloud-chat",
   "android": {
     "_doc_version_rule": "#2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule, applied by 1_cicd/src/gradle/fleet-version.gradle): versionName = MAJOR.MINOR of version_name + the source commit's minute since 2026-01-01; versionCode = (version_code_base, else 3000000) + that minute. 2.40.0 is the upstream version the fork was cut from.",
@@ -13,7 +13,7 @@
       "app_id": "com.diegonmarcos.comms.chat",
       "image": "cloud-comms-chat",
       "upstream_repo": "https://github.com/mattermost/mattermost-mobile.git",
-      "tracker_dir": "ac_cloud-chat",
+      "tracker_dir": "ac_cloud-chat/shell",
       "tracker_dir_note": "flattened 2026-08-29 — the vendored source now sits at the app root, matching every other app in this repo instead of hiding under upstream/. upstream_repo/pinned_tag stay provenance only; bump pinned_tag + re-run materialize-fork to re-vendor a newer tag. Note: the fork's provenance patches moved to fork-patches/, because patches/ at the RN project root belongs to patch-package, which postinstall runs.",
       "pinned_tag": "v2.40.0",
       "license": "Apache-2.0",
@@ -22,30 +22,37 @@
       "priority": 3,
       "blocked_on": null,
       "build": {
-        "_doc": "Mattermost Mobile (React Native). 'command' is a shell snippet run from the fork root; build-fork runs it via the nix devShell for correct node/ruby/cocoapods. apk_glob captures the output. resign_unsigned=true means build-fork runs apksigner after aligning (RN builds can't embed constellation keystore easily). 'sync-on-open — prevents 20+ react-native arm64+x86_64.'",
+        "_doc": "#2339 the APK is the thin WebView shell in tracker_dir (ac_cloud-chat/shell): the Mattermost web client of shell.server_url plus push, share target, biometric lock, offline banner, files/camera, deep links and the fleet doors. The vendored React Native tree (app/, android/) is kept as the design reference and its jest suite still runs (test-chat-jest.yml); it is no longer built into the APK.",
+        "_doc_prepare": "prepare runs in tracker_dir. The first steps are the React Native reference tree's tests (run from the app root: they keep its rules green for as long as it is the design reference), the last one the shell's own unit tests.",
         "prepare": [
-          "[ -f android/app/debug.keystore ] || keytool -genkeypair -v -keystore android/app/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'",
-          "npm ci --ignore-scripts",
-          "node_modules/.bin/patch-package",
-          "bash scripts/postinstall.sh",
-          "node_modules/.bin/jest --ci --runInBand app/screens/server/single_login.test.ts app/products/c3_poll app/products/c3_groups app/products/c3_tree",
-          "bash test/test-chat-c3-poll.sh",
-          "bash test/test-chat-c3-groups.sh",
-          "bash test/test-chat-c3-tree.sh",
-          "bash test/test-chat-unread-2093.sh"
+          "cd .. && npm ci --ignore-scripts",
+          "cd .. && node_modules/.bin/patch-package",
+          "cd .. && bash scripts/postinstall.sh",
+          "cd .. && node_modules/.bin/jest --ci --runInBand app/screens/server/single_login.test.ts app/products/c3_poll app/products/c3_groups app/products/c3_tree",
+          "cd .. && bash test/test-chat-c3-poll.sh",
+          "cd .. && bash test/test-chat-c3-groups.sh",
+          "cd .. && bash test/test-chat-c3-tree.sh",
+          "cd .. && bash test/test-chat-unread-2093.sh",
+          "./gradlew --no-daemon :app:testReleaseUnitTest"
         ],
-        "_doc_prepare_jest": "#1804 the single login screen's tests (dropdown, custom-URL validation, default name, the sequential connect-then-login state machine with every failure keeping the data, field parity with the previous server + login forms). Run here, after npm ci, because this is the one CI step that has node_modules: a red test fails the Ship before anything is built. #2087 the same step runs the c3-bot poll renderer's jest tests (app/products/c3_poll) and its wiring guard test/test-chat-c3-poll.sh. #2082 it also runs the Groups jest tests (app/products/c3_groups) and test/test-chat-c3-groups.sh (the left topic rail, Add a Group, the empty Channels group hidden, the sidebar group categories). #2215 it also runs the channel tree's jest tests (app/products/c3_tree: the tree rules against the shared fixture generated in cloudy-t-infra, the sidebar glue) and test/test-chat-c3-tree.sh (folders, depth, roll-up, the collapsed preference).",
-        "command": "A=; [ \"${COMMS_BUNDLE_ABI:-arm64-v8a}\" = arm64-v8a ] || A=\"--extra-params -PreactNativeArchitectures=${COMMS_BUNDLE_ABI}\"; node node_modules/.bin/react-native build-android --mode=release --tasks assembleRelease $A 2>&1",
-        "apk_glob": "android/app/build/outputs/apk/release/*.apk",
+        "command": "./gradlew --no-daemon :app:assembleRelease 2>&1",
+        "apk_glob": "app/build/outputs/apk/release/*.apk",
         "resign_unsigned": true,
-        "signing": "resign_post_build",
-        "_doc_debug_keystore": "The React Native template's android/app/debug.keystore is matched by the repo-wide '*.keystore' ignore, so it exists on a developer disk and has never been in the repo. CI then died at ':app:validateSigningRelease' - \"Keystore file .../debug.keystore not found for signing config 'debug'\" - because Mattermost's release buildType falls back to the debug config. Generated here rather than vendored, which is what the gitignore's own note says keystores must be. It is the standard, public AOSP debug identity and it never reaches the shipped artifact: signing=resign_post_build + resign_unsigned means build-fork apksigner-resigns the APK with the ONE shared constellation key afterwards, so this throwaway key only exists to satisfy gradle's validation."
+        "signing": "resign_post_build"
       },
       "comment": "Mattermost Mobile. RN build; harder than mail — needs node 20 + ruby for Podfile lock."
     }
   },
+  "shell": {
+    "_doc": "#2339 #2405 read by shell/app/build.gradle. servers: the declared servers, each with its two routes; the shell tries mesh first and falls back to public (route auto). A server Fleet Setup pushed (chat_setup server_url) is added. in_app_domain: https pages of this domain stay in the WebView (the sign-in in front of the public route). lock_after_seconds: the biometric lock, when switched on, asks again after this long in the background.",
+    "servers": [
+      {"id": "cloud-chat", "name": "Cloud Chat", "mesh": "https://cloud-chat.mesh.diegonmarcos.com", "public": "https://chat.diegonmarcos.com"}
+    ],
+    "in_app_domain": "diegonmarcos.com",
+    "lock_after_seconds": 300
+  },
   "modules": {
-    "_doc": "Shared modules android/settings.gradle includes BY REFERENCE. Declared so the ship workflow watches them and the publish gate hashes them: a change to any of them must rebuild Cloud Chat, not ride along unshipped. `dir` is relative to THIS file (the app root); android/settings.gradle names the same directories as literals relative to its own rootDir, one level down (upstream's file, not a loop over this map).",
+    "_doc": "Shared modules shell/settings.gradle (and the React Native reference tree's android/settings.gradle) include BY REFERENCE. Declared so the ship workflow watches them and the publish gate hashes them: a change to any of them must rebuild Cloud Chat, not ride along unshipped. `dir` is relative to THIS file (the app root); android/settings.gradle names the same directories as literals relative to its own rootDir, one level down (upstream's file, not a loop over this map).",
     "libs:analytics": {
       "type": "library",
       "dir": "../ab_cloud-libs-shared/libs/analytics"
@@ -80,7 +87,9 @@
     "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
     "libs:fleetconfigs-agents": {"dir": "../ab_cloud-libs-shared/libs/fleetconfigs-agents", "type": "library"},
     "libs:fleetconfigs-logcat": {"dir": "../ab_cloud-libs-shared/libs/fleetconfigs-logcat", "type": "library"},
-    "libs:fleetconfigs-xray": {"dir": "../ab_cloud-libs-shared/libs/fleetconfigs-xray", "type": "library"}
+    "libs:fleetconfigs-xray": {"dir": "../ab_cloud-libs-shared/libs/fleetconfigs-xray", "type": "library"},
+    "libs:web-core": {"dir": "../ab_cloud-libs-shared/libs/web-core", "type": "library"},
+    "libs:webengine": {"dir": "../ab_cloud-libs-shared/libs/webengine", "type": "library"}
   },
   "signing": {
     "vault_keystore": "Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks",
@@ -185,6 +194,24 @@
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
     "stores": [
+      {
+        "id": "webview",
+        "label": "Web client (WebView)",
+        "path": "app_webview",
+        "what": "The web client's cookies (the signed-in session), local storage and service workers (#2339).",
+        "refetch_cost": "A sign-in again on each server.",
+        "invalidation": "Kept; cleared by clearing the app's storage.",
+        "survives_update": true
+      },
+      {
+        "id": "webview-http-cache",
+        "label": "Web client HTTP cache",
+        "path": "cache/WebView",
+        "what": "Pages and files the web client loaded, shown as the offline copy when the server is unreachable.",
+        "refetch_cost": "One download per resource.",
+        "invalidation": "The WebView's own size limit; Android may purge it.",
+        "survives_update": true
+      },
       {
         "id": "server-files",
         "label": "Server files",
@@ -314,6 +341,7 @@
     ]
   },
   "perms": {
+    "manifest": "shell/app/src/main/AndroidManifest.xml",
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
       "notifications",

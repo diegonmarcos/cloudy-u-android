@@ -1,0 +1,91 @@
+// #2339 the APK: a WebView on the Mattermost web client plus the duties a page cannot do (push, share target, biometric lock,
+// offline banner, files and camera, deep links, the fleet doors). Every screen of the chat is the web client's.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.google.gms.google-services'
+}
+
+def buildJson = new groovy.json.JsonSlurper().parse(file('../../build.json'))
+def shortSha = (System.getenv('GITHUB_SHA')
+                ?: providers.exec {
+                       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
+                       ignoreExitValue = true
+                   }.standardOutput.asText.get().trim())
+                .take(8)
+
+// #2049 the fleet version rule, the same versionCode line the React Native APK counted on, so this installs over it.
+apply from: { def d = projectDir; while (d != null && !new File(d, '1_cicd/src/gradle/fleet-version.gradle').isFile()) d = d.parentFile
+              if (d == null) throw new GradleException('#2049 1_cicd/src/gradle/fleet-version.gradle not found'); new File(d, '1_cicd/src/gradle/fleet-version.gradle') }()
+
+// #2093 the unread report's grouping is the React Native app's plain Java file, compiled from where its javac tester reads it.
+def sharedJava = tasks.register('sharedJava', Copy) {
+    from '../../android/app/src/main/java'
+    include 'com/mattermost/rnbeta/ChatUnreadRows.java'
+    into layout.buildDirectory.dir('shared-java')
+}
+tasks.matching { it.name.startsWith('compile') && (it.name.endsWith('Kotlin') || it.name.endsWith('JavaWithJavac')) }.configureEach { dependsOn sharedJava }
+
+android {
+    namespace 'com.mattermost.rnbeta'   // the component names the installed app already has (pinned launcher icons keep working)
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.diegonmarcos.comms.chat'
+        minSdk 26
+        targetSdk 35
+        versionCode fleetVersionCode
+        versionName "${fleetVersionName} (sha-${shortSha})"
+        buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
+        buildConfigField "String", "SERVERS_B64", "\"${groovy.json.JsonOutput.toJson(buildJson.shell.servers).bytes.encodeBase64()}\""
+        buildConfigField "String", "IN_APP_DOMAIN", "\"${buildJson.shell.in_app_domain}\""
+        buildConfigField "int", "LOCK_AFTER_SECONDS", "${buildJson.shell.lock_after_seconds}"
+    }
+
+    sourceSets.main.java.srcDir layout.buildDirectory.dir('shared-java')
+
+    buildFeatures { buildConfig = true }
+
+    // The CI engine re-signs with the ONE shared constellation key (build.json forks.chat.build.resign_unsigned).
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+
+    testOptions { unitTests { includeAndroidResources = true } }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    implementation project(':libs:analytics')
+    implementation project(':libs:core')
+    implementation project(':libs:ui-nav-bars')
+    implementation project(':libs:fleet-endpoints-android')
+    implementation project(':libs:fleet-endpoints')
+    implementation project(':libs:perms')
+    implementation project(':libs:fleetconfigs-agents')
+    implementation project(':libs:fleetconfigs-logcat')
+    implementation project(':libs:fleetconfigs-xray')
+    implementation project(':libs:web-core')
+    implementation project(':libs:webengine')
+
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly('io.jsonwebtoken:jjwt-orgjson:0.12.5') { exclude group: 'org.json', module: 'json' }
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
+    systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}

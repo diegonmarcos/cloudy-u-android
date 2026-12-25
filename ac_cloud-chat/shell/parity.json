@@ -1,0 +1,606 @@
+{
+ "_doc": "#2339 NEVER SIMPLIFY: where every screen, native module, product and shell duty of the React Native app lives now. where=web (check = the id cloud-chat-ui's parity.spec.mjs reaches), shell (file must contain the text) or gap (why). test/test-chat-shell-parity.sh fails on an unlisted screen, module or product.",
+ "screens": {
+  "Home": {
+   "where": "web",
+   "at": "folder sidebar (cloud-chat-ui)",
+   "check": "channel"
+  },
+  "Channel": {
+   "where": "web",
+   "at": "centre channel",
+   "check": "channel"
+  },
+  "Thread": {
+   "where": "web",
+   "at": "thread panel from a post's Reply",
+   "check": "reply"
+  },
+  "ThreadFollowButton": {
+   "where": "web",
+   "at": "thread panel from a post's Reply",
+   "check": "reply"
+  },
+  "ThreadOptions": {
+   "where": "web",
+   "at": "thread panel from a post's Reply",
+   "check": "reply"
+  },
+  "GlobalThreads": {
+   "where": "web",
+   "at": "/<team>/threads (toolbar)",
+   "check": "threads"
+  },
+  "Draft": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "GlobalDrafts": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "GlobalDraftsAndScheduledPosts": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "DraftScheduledPostOptions": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "ScheduledPostOptions": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "RescheduleDraft": {
+   "where": "web",
+   "at": "/<team>/drafts",
+   "check": "drafts"
+  },
+  "Mentions": {
+   "where": "web",
+   "at": "toolbar @ and Activity tab",
+   "check": "mentions"
+  },
+  "SavedMessages": {
+   "where": "web",
+   "at": "toolbar bookmark",
+   "check": "saved"
+  },
+  "Search": {
+   "where": "web",
+   "at": "web client search bar",
+   "check": "search"
+  },
+  "FindChannels": {
+   "where": "web",
+   "at": "Jump to… switcher",
+   "check": "find_channels"
+  },
+  "BrowseChannels": {
+   "where": "web",
+   "at": "the + beside the team name",
+   "check": "new_channel_dm"
+  },
+  "CreateOrEditChannel": {
+   "where": "web",
+   "at": "the + beside the team name",
+   "check": "new_channel_dm"
+  },
+  "CreateDirectMessage": {
+   "where": "web",
+   "at": "the + beside the team name",
+   "check": "new_channel_dm"
+  },
+  "ChannelInfo": {
+   "where": "web",
+   "at": "Details panel (long-press > Details)",
+   "check": "details.settings"
+  },
+  "ChannelBanner": {
+   "where": "web",
+   "at": "Details panel (long-press > Details)",
+   "check": "details.settings"
+  },
+  "ChannelAddMembers": {
+   "where": "web",
+   "at": "Details > Members",
+   "check": "details.members"
+  },
+  "ManageChannelMembers": {
+   "where": "web",
+   "at": "Details > Members",
+   "check": "details.members"
+  },
+  "ChannelFiles": {
+   "where": "web",
+   "at": "Details > Files",
+   "check": "details.files"
+  },
+  "PinnedMessages": {
+   "where": "web",
+   "at": "Details > Pinned",
+   "check": "details.pinned"
+  },
+  "ChannelSettings": {
+   "where": "web",
+   "at": "Details > Settings and the channel header menu",
+   "check": "details.settings"
+  },
+  "ChannelConfiguration": {
+   "where": "web",
+   "at": "Details > Settings and the channel header menu",
+   "check": "details.settings"
+  },
+  "ChannelNotificationPreferences": {
+   "where": "web",
+   "at": "Details > Settings and the channel header menu",
+   "check": "details.settings"
+  },
+  "ChannelShare": {
+   "where": "web",
+   "at": "Details > Settings and the channel header menu",
+   "check": "details.settings"
+  },
+  "ConvertGMToChannel": {
+   "where": "web",
+   "at": "Details > Settings and the channel header menu",
+   "check": "details.settings"
+  },
+  "ChannelBookmarkAddOrEdit": {
+   "where": "web",
+   "at": "bookmarks bar of the channel header menu"
+  },
+  "PostOptions": {
+   "where": "web",
+   "at": "post ... menu",
+   "check": "post_options"
+  },
+  "EditPost": {
+   "where": "web",
+   "at": "post ... menu > Edit",
+   "check": "post_options"
+  },
+  "Reactions": {
+   "where": "web",
+   "at": "emoji picker in the composer and on a post",
+   "check": "emoji"
+  },
+  "EmojiPicker": {
+   "where": "web",
+   "at": "emoji picker in the composer and on a post",
+   "check": "emoji"
+  },
+  "PostPriorityPicker": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "AppForm": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "InteractiveDialog": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "DialogRouter": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "IntegrationSelector": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "Table": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "Latex": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "Code": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "PdfViewer": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "Gallery": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "Permalink": {
+   "where": "web",
+   "at": "web client message rendering, dialogs and file preview"
+  },
+  "AttachmentOptions": {
+   "where": "shell",
+   "at": "composer attach: files and camera through the shell's chooser",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "onShowFileChooser"
+  },
+  "BottomSheet": {
+   "where": "web",
+   "at": "web client menus, modals and toasts"
+  },
+  "GenericOverlay": {
+   "where": "web",
+   "at": "web client menus, modals and toasts"
+  },
+  "SnackBar": {
+   "where": "web",
+   "at": "web client menus, modals and toasts"
+  },
+  "UserProfile": {
+   "where": "web",
+   "at": "profile popover on a name or avatar"
+  },
+  "Account": {
+   "where": "web",
+   "at": "You page > Your profile",
+   "check": "edit_profile"
+  },
+  "EditProfile": {
+   "where": "web",
+   "at": "You page > Your profile",
+   "check": "edit_profile"
+  },
+  "CustomStatus": {
+   "where": "web",
+   "at": "You page > status buttons and Set a custom status",
+   "check": "profile.custom_status"
+  },
+  "CustomStatusClearAfter": {
+   "where": "web",
+   "at": "You page > status buttons and Set a custom status",
+   "check": "profile.custom_status"
+  },
+  "Settings": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsAdvanced": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplay": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplayClock": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplayCRT": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplayTheme": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplayTimezone": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsDisplayTimezoneSelect": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotification": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotificationAutoResponder": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotificationEmail": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotificationMention": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotificationPush": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "SettingsNotificationCall": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "ShowTranslation": {
+   "where": "web",
+   "at": "Settings (toolbar gear, You > Settings)",
+   "check": "settings"
+  },
+  "About": {
+   "where": "shell",
+   "at": "You > Phone app > About and updates",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "FleetConfigsPage.About"
+  },
+  "Server": {
+   "where": "shell",
+   "at": "Your servers and a server's page (web); native list while no page can load",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "private fun editServer"
+  },
+  "EditServer": {
+   "where": "shell",
+   "at": "Your servers and a server's page (web); native list while no page can load",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "private fun editServer"
+  },
+  "Login": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "MFA": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "ForgotPassword": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "SSO": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "SelectTeam": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "JoinTeam": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "TeamSelectorList": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "CreateTeam": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "TermsOfService": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "Onboarding": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "Invite": {
+   "where": "web",
+   "at": "web client sign-in, team menu and invite"
+  },
+  "Agents": {
+   "where": "web",
+   "at": "agents plugin in the web client"
+  },
+  "Call": {
+   "where": "shell",
+   "at": "Calls plugin in the web client; the shell grants the microphone",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "onPermissionRequest"
+  },
+  "CallParticipants": {
+   "where": "shell",
+   "at": "Calls plugin in the web client; the shell grants the microphone",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "onPermissionRequest"
+  },
+  "CallHostControls": {
+   "where": "shell",
+   "at": "Calls plugin in the web client; the shell grants the microphone",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "onPermissionRequest"
+  },
+  "C3GroupForm": {
+   "where": "web",
+   "at": "toolbar + (Add a Group) and the rail's New Topic"
+  },
+  "InAppNotification": {
+   "where": "gap",
+   "why": "a WebView has no web notifications: with the app open, unread badges and sounds are the signal; push covers the background"
+  },
+  "ReportProblem": {
+   "where": "gap",
+   "why": "upstream feedback prompts to Mattermost Inc.; the fleet's crash log is Phone app > App settings > Logcat"
+  },
+  "ShareFeedback": {
+   "where": "gap",
+   "why": "upstream feedback prompts to Mattermost Inc.; the fleet's crash log is Phone app > App settings > Logcat"
+  },
+  "ReviewApp": {
+   "where": "gap",
+   "why": "upstream feedback prompts to Mattermost Inc.; the fleet's crash log is Phone app > App settings > Logcat"
+  },
+  "ComponentLibrary": {
+   "where": "gap",
+   "why": "upstream developer screen"
+  },
+  "Watermark": {
+   "where": "gap",
+   "why": "MDM watermark; the fleet manages no device"
+  }
+ },
+ "native": {
+  "MainActivity.kt": {
+   "where": "shell",
+   "at": "deep links, the SuperApp's row taps",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "PageLink.consume"
+  },
+  "MainApplication.kt": {
+   "where": "shell",
+   "at": "unread report for the fleet door",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainApplication.kt",
+   "contains": "UnreadReport.producer"
+  },
+  "AccountLoginModule.kt": {
+   "where": "shell",
+   "at": "self-healing sign-in from the vault",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "private fun selfHeal"
+  },
+  "FleetSetupModule.kt": {
+   "where": "shell",
+   "at": "server pushed by Fleet Setup",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Api.kt",
+   "contains": "chat_setup"
+  },
+  "FleetSetupPackage.kt": {
+   "where": "shell",
+   "at": "server pushed by Fleet Setup",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Api.kt",
+   "contains": "chat_setup"
+  },
+  "ServerProbeModule.kt": {
+   "where": "shell",
+   "at": "route probe with its error; certificate issuer on a TLS failure",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "onReceivedSslError"
+  },
+  "CustomPushNotification.kt": {
+   "where": "shell",
+   "at": "Mattermost push, signature checked",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+   "contains": "fun verified"
+  },
+  "ReceiptDelivery.java": {
+   "where": "shell",
+   "at": "delivery receipt and id-loaded push",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+   "contains": "/notifications/ack"
+  },
+  "NotificationReplyBroadcastReceiver.java": {
+   "where": "shell",
+   "at": "reply from the notification",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+   "contains": "class NotificationActionReceiver"
+  },
+  "NotificationDismissService.java": {
+   "where": "shell",
+   "at": "a clear push removes the notification",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+   "contains": "fun clear"
+  },
+  "ChatUnreadReport.kt": {
+   "where": "shell",
+   "at": "unread report",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/ChatUnreadReport.kt",
+   "contains": "UnreadReport.Report"
+  },
+  "ChatUnreadRows.java": {
+   "where": "shell",
+   "at": "unread grouping, the same file",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainApplication.kt",
+   "contains": "ChatUnreadReport.build"
+  },
+  "ChatCacheDetails.kt": {
+   "where": "gap",
+   "why": "the per-folder media breakdown; App settings > Cache & Data lists the WebView's stores instead"
+  },
+  "CacheDetailScan.java": {
+   "where": "gap",
+   "why": "see ChatCacheDetails.kt"
+  }
+ },
+ "products": {
+  "c3_tree": {
+   "where": "web",
+   "at": "folder sidebar"
+  },
+  "c3_slack": {
+   "where": "web",
+   "at": "header totals, chips, dense rows"
+  },
+  "c3_poll": {
+   "where": "web",
+   "at": "poll and check list post types"
+  },
+  "c3_groups": {
+   "where": "web",
+   "at": "group headings, topic rail, All feed, Add a Group, New Topic"
+  },
+  "agents": {
+   "where": "web",
+   "at": "agents plugin"
+  },
+  "calls": {
+   "where": "web",
+   "at": "calls plugin"
+  },
+  "playbooks": {
+   "where": "gap",
+   "why": "the server does not run the Playbooks plugin (needs a paid edition)"
+  }
+ },
+ "duties": {
+  "push": {
+   "where": "shell",
+   "at": "FCM push",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
+   "contains": "class PushService"
+  },
+  "share target": {
+   "where": "shell",
+   "at": "Android share sheet; the channel is picked in the web client",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "Intent.ACTION_SEND_MULTIPLE"
+  },
+  "biometric lock": {
+   "where": "shell",
+   "at": "You > Phone app > App lock",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "BiometricPrompt"
+  },
+  "offline banner": {
+   "where": "shell",
+   "at": "banner, cached copy, retry",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "OfflineFallback"
+  },
+  "mesh first, public fallback": {
+   "where": "shell",
+   "at": "route resolution",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/Api.kt",
+   "contains": "fun resolve"
+  },
+  "downloads": {
+   "where": "shell",
+   "at": "system download manager",
+   "file": "shell/app/src/main/java/com/mattermost/rnbeta/MainActivity.kt",
+   "contains": "WebDownloads.attach"
+  },
+  "offline reading of history": {
+   "where": "gap",
+   "why": "the React Native app kept a database of messages; the web client has none. Without a route the shell shows the WebView's cached copy and says so"
+  }
+ }
+}
