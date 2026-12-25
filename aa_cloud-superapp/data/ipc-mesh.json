@@ -2169,6 +2169,22 @@
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/AndroidManifest.xml",
+     "component": ".StoreMirrorDoor",
+     "id": "provider:<pkg>.storemirror",
+     "kind": "provider",
+     "name": "StoreMirrorDoor",
+     "authority": "<pkg>.storemirror",
+     "callers": [
+      "aa_cloud-superapp",
+      "me",
+      "store",
+      "superintel"
+     ]
+    },
+    {
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/AndroidManifest.xml",
      "component": ".KeepAliveService",
      "id": "service:.KeepAliveService",
      "kind": "service",
