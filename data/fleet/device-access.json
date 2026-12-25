@@ -3630,6 +3630,7 @@
     "screen/<ScreenGate.UI_TREE>",
     "system/info",
     "system/ping",
+    "terminal/engine",
     "terminal/wakelock"
    ],
    "routes": [],
