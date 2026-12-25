@@ -41,6 +41,12 @@ class ShotsTest {
         assertThrows(AssertionError::class.java) { Shots.verify(f, 41, 30) }
     }
 
+    @Test fun `mutant - a capture that writes nothing is red and leaves no file behind`() {
+        val f = File(tmp.root, "none.png")
+        assertThrows(AssertionError::class.java) { Shots.record(f, 40, 30) {} }
+        assertEquals(emptyList<String>(), tmp.root.list()!!.toList())
+    }
+
     @Test fun `mutant - a capture that fails throws, it is not swallowed`() {
         val gone = bitmap().apply { recycle() }
         assertThrows(Throwable::class.java) { Shots.save(gone, File(tmp.root, "gone.png")) }

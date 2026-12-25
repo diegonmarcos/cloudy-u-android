@@ -16,10 +16,27 @@ object Shots {
 
     /** Writes [bmp] to [file] as a PNG and reads it back. */
     fun save(bmp: Bitmap, file: File): File {
-        file.absoluteFile.parentFile?.mkdirs()
-        file.outputStream().use { if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) throw AssertionError("${file.name}: the PNG was not encoded") }
-        verify(file, bmp.width, bmp.height)
+        record(file, bmp.width, bmp.height) { own ->
+            own.outputStream().use { if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) throw AssertionError("${file.name}: the PNG was not encoded") }
+        }
         return file
+    }
+
+    /**
+     * [write] (an encoder, or captureRoboImage) fills a file of its own, which is verified and then renamed onto [file]: the debug and release unit-test
+     * tasks run at the same time in one directory, so a shared path written in place is read half-written by the other (#2103).
+     */
+    fun record(file: File, width: Int, height: Int, write: (File) -> Unit): Bitmap {
+        val dir = file.absoluteFile.parentFile!!.apply { mkdirs() }
+        val own = File.createTempFile("shot-", ".png", dir)
+        try {
+            write(own)
+            val got = verify(own, width, height)
+            if (!own.renameTo(file.absoluteFile)) throw AssertionError("${file.path}: the screenshot could not be moved into place")
+            return got
+        } finally {
+            own.delete()
+        }
     }
 
     /** The PNG at [file], which must exist, be non-empty and decode to [width] x [height]. */
