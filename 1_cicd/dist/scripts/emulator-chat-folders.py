@@ -403,10 +403,14 @@ if n:
     words = " ".join(x.text for x in nodes if x.text)
     for item in ("stats", "subtitle"):
         note(find(nodes, "channel_menu." + item) is not None, "channel sheet has " + item)
-    for item, label in (("mark_read", "Mark as read"), ("mute", "Mute"), ("copy_url", "Copy link"), ("copy_rss", "Copy RSS 1"), ("star", "Star"), ("details", "Details")):
+    for item, label in (("mark_read", "Mark as read"), ("mute", "Mute"), ("copy_url", "Copy link"), ("copy_rss", "Copy RSS 1"), ("star", "Star"), ("move_folder", "Move to folder"), ("details", "Details"), ("leave", "Leave channel")):
         note(find(nodes, "channel_menu." + item) is not None and label in words, "channel menu has " + label)
     tap_outside("channel")
     shot("11-channel-menu-closed")
+    long_press(channel_node("c3-stores-2-build-gha"))
+    sh("input keyevent KEYCODE_BACK")
+    time.sleep(2)
+    note(not menu_open(dump()), "Back closes the channel menu")
     n = channel_node("c3-stores-2-build-gha")
     long_press(n)
     m = find(dump(), "channel_menu.mute")
