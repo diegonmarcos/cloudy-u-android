@@ -119,7 +119,7 @@ fun BrowserFavBar(
     val p = LocalKitPalette.current
     val move = rememberRowMove(items.map { it.url }, movingUrl, onMoved) { _, _ -> true }
     Row(
-        Modifier.fillMaxWidth().height(StripStyle.BAR_DP.dp).background(StripStyle.favBar(p))
+        Modifier.fillMaxWidth().height(StripStyle.BAR_DP.dp).background(StripStyle.favBar(p)).then(move.row)
             .horizontalScroll(rememberScrollState(), enabled = movingUrl == null).padding(horizontal = 8.dp).testTag("browser:favbar"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -128,7 +128,7 @@ fun BrowserFavBar(
                 val path = iconPath(item)
                 val bmp = remember(path) { path?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() } }
                 Box(
-                    move(i).padding(end = 10.dp).size(StripStyle.CHIP_DP.dp).clip(StripStyle.chipShape)
+                    move.item(i).padding(end = 10.dp).size(StripStyle.CHIP_DP.dp).clip(StripStyle.chipShape)
                         .border(1.dp, p.hairline, StripStyle.chipShape)
                         .combinedClickable(
                             onClick = { if (movingUrl == null) onOpen(item) else onMoved(items.map { it.url }) },

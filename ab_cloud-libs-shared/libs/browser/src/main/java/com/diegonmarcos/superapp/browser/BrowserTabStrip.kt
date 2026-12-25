@@ -7,19 +7,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -43,7 +44,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.zIndex
@@ -112,7 +115,7 @@ fun BrowserTabStrip(
     val move = rememberRowMove(tabs.map { it.key }, movingKey, onMoved) { from, i -> tabs[i].pinned == tabs[from].pinned }
     Row(Modifier.fillMaxWidth().height(TAB_ROW_ICON_TARGET_DP.dp).background(StripStyle.tabRow(p)), verticalAlignment = Alignment.CenterVertically) {
     Row(
-        Modifier.weight(1f).horizontalScroll(rememberScrollState(), enabled = movingKey == null)
+        Modifier.weight(1f).then(move.row).horizontalScroll(rememberScrollState(), enabled = movingKey == null)
             .padding(horizontal = 8.dp).testTag("browser:strip"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -131,9 +134,9 @@ fun BrowserTabStrip(
                 val inView = remember { BringIntoViewRequester() }
                 LaunchedEffect(active) { if (active) inView.bringIntoView() }
                 Box(
-                    move(i).bringIntoViewRequester(inView).padding(end = 4.dp)
+                    move.item(i).bringIntoViewRequester(inView).padding(end = 4.dp)
                         .height(StripStyle.TAB_DP.dp)
-                        .then(if (t.pinned) Modifier.width(StripStyle.PINNED_DP.dp) else Modifier.widthIn(min = 96.dp, max = 180.dp))
+                        .width(if (t.pinned) StripStyle.PINNED_DP.dp else StripStyle.CARD_DP.dp)
                         .clip(StripStyle.tabShape)
                         .background(StripStyle.tabCard(p, active))
                         .combinedClickable(
@@ -144,14 +147,15 @@ fun BrowserTabStrip(
                         .semantics { contentDescription = if (t.pinned) "Pinned tab ${t.displayTitle}" else "Tab ${t.displayTitle}" }
                         .testTag("browser:strip:tab"),
                 ) {
-                    Row(Modifier.align(Alignment.Center).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // the close sits at the card's far end, so its (widened) touch target never reaches the card's middle
+                    Row(Modifier.align(Alignment.Center).then(if (t.pinned) Modifier else Modifier.fillMaxWidth().padding(start = 8.dp)), verticalAlignment = Alignment.CenterVertically) {
                         if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.size(16.dp), contentScale = ContentScale.Fit)
                         else Text(BrowserStripRules.letter(t), color = p.textPrimary, style = MaterialTheme.typography.labelLarge)
                         if (!t.pinned) {
                             Text(t.displayTitle, color = if (active) p.textPrimary else p.textSecondary, style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp))
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
                             Box(
-                                Modifier.size(28.dp).clickable(onClickLabel = "Close tab") { onClose(t) }.testTag("browser:strip:close"),
+                                Modifier.width(30.dp).fillMaxHeight().clickable(onClickLabel = "Close tab") { onClose(t) }.testTag("browser:strip:close"),
                                 contentAlignment = Alignment.Center,
                             ) { Text("\u2715", color = p.textSecondary, style = MaterialTheme.typography.labelMedium) }
                         }
@@ -214,6 +218,7 @@ const val TAB_ROW_TOOLS_TAG = "browser:tabrow:tools"
 object StripStyle {
     const val TAB_DP = 40
     const val PINNED_DP = 40
+    const val CARD_DP = 144
     const val BAR_DP = 36
     const val CHIP_DP = 30
     val tabShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
@@ -242,16 +247,35 @@ object RowDrag {
         if (from !in items.indices || to !in items.indices) items else items.toMutableList().also { it.add(to, it.removeAt(from)) }
 }
 
-/** The modifier of item i: the lifted one follows the finger, its neighbours make room, the drop reports the new key order. */
+/** [row] goes on the row and takes the drag; [item] places item i. */
+internal class RowMove(val row: Modifier, val item: (Int) -> Modifier)
+
+/**
+ * While [moving], a drag anywhere on the row moves the lifted item, its neighbours make room, and letting go reports the new
+ * key order. The row reads the gesture in the Initial pass, before any chip's own click handling can claim it.
+ */
 @Composable
-internal fun rememberRowMove(keys: List<String>, moving: String?, onMoved: (List<String>) -> Unit, allowed: (from: Int, to: Int) -> Boolean): (Int) -> Modifier {
+internal fun rememberRowMove(keys: List<String>, moving: String?, onMoved: (List<String>) -> Unit, allowed: (from: Int, to: Int) -> Boolean): RowMove {
     val widths = remember { mutableStateMapOf<String, Int>() }
     var dx by remember(moving) { mutableFloatStateOf(0f) }
     val from = keys.indexOf(moving)
     val to = if (from < 0) -1 else RowDrag.target(keys.map { (widths[it] ?: 0).toFloat() }, from, dx) { allowed(from, it) }
     val drop by rememberUpdatedState { onMoved(RowDrag.moved(keys, from, to)) }
     val gap = (moving?.let { widths[it] } ?: 0).toFloat()
-    return { i ->
+    val row = if (from < 0) Modifier else Modifier.pointerInput(moving) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            down.consume()
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                val up = !change.pressed
+                dx += change.positionChange().x
+                change.consume()
+                if (up) { drop(); break }
+            }
+        }
+    }
+    return RowMove(row) { i ->
         val lifted = i == from
         val shift = when {
             from < 0 -> 0f
@@ -266,8 +290,5 @@ internal fun rememberRowMove(keys: List<String>, moving: String?, onMoved: (List
                 translationX = shift
                 if (lifted) { scaleX = 1.12f; scaleY = 1.12f; shadowElevation = 12f }
             }
-            .then(if (!lifted) Modifier else Modifier.pointerInput(moving) {
-                detectHorizontalDragGestures(onDragEnd = { drop() }, onDragCancel = { dx = 0f }) { change, amount -> change.consume(); dx += amount }
-            })
     }
 }
