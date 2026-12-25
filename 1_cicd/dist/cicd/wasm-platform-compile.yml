@@ -93,7 +93,7 @@ jobs:
       - name: android-shim and libs:platform compile for wasm, and their tests pass in headless Chrome
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest $([ -d ../ai-libs ] && echo :ai-libs:wasmJsBrowserTest) --continue --no-daemon --console=plain
+        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest :ai-libs:wasmJsBrowserTest --continue --no-daemon --console=plain
       - name: The fixture app renders through the generated web root and builds a wasm dist
         env:
           YARN_IGNORE_PATH: "1"
@@ -173,7 +173,7 @@ jobs:
           # #2279 and the Android side of the local database seam passes its contract (Robolectric)
           gradle -p "$root" :libs:platform:compileDebugKotlin :libs:platform:testDebugUnitTest --no-daemon --console=plain
           # #2367 the AI libs moved to src/commonMain: their Android builds and their unchanged JVM tests
-          [ ! -d "$libs/ai/src/commonMain" ] || gradle -p "$root" :libs:ai:testDebugUnitTest :libs:model-catalogue:testDebugUnitTest :libs:text-tools:compileDebugKotlin :libs:decisions:test --continue --no-daemon --console=plain
+          gradle -p "$root" :libs:ai:testDebugUnitTest :libs:model-catalogue:testDebugUnitTest :libs:text-tools:compileDebugKotlin :libs:decisions:test --continue --no-daemon --console=plain
       - name: Cloud Shopping compiles with the nav libs, and the nav libs' unit tests pass (the consumer view of a lib move)
         run: |
           set -euo pipefail
