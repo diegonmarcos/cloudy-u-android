@@ -77,6 +77,46 @@ def is_shared(cfg):
     return w.get("kind") == "wasm" and w.get("shared") is True
 
 
+# ── #2351 partial mode ────────────────────────────────────────────────────────
+# build.json::web may declare "partial": true with "screens_on_web": [<page id>, ...] on a shared app whose screens are not all in
+# app/src/commonMain yet. The generated page shows exactly those screens through web.entry(platform, id) and lists every other one as
+# "on the APK only". 1_cicd/src/data/web-partial-baseline.json lists what is still missing per app; it only shrinks.
+
+def screen_sections(ui):
+    """[(section id, label, [(page id, label)])]: a section with no pages is a page; a page with sub-pages is a menu, its leaves are pages; an
+    action is not a page."""
+    def walk(pages, out):
+        for p in pages or []:
+            if not isinstance(p, dict) or p.get("action"):
+                continue
+            if p.get("pages"):
+                walk(p["pages"], out)
+            elif p.get("id"):
+                out.append((p["id"], p.get("label") or p["id"]))
+        return out
+
+    result = []
+    for s in (ui or {}).get("sections") or []:
+        if not isinstance(s, dict):
+            continue
+        label = s.get("label") or s.get("id")
+        if s.get("pages"):
+            leaves = walk(s["pages"], [])
+        else:
+            leaves = [(s["id"], label)] if s.get("id") and not s.get("action") else []
+        if leaves:
+            result.append((s.get("id"), label, leaves))
+    return result
+
+
+def screen_ids(ui):
+    return [p for _, _, leaves in screen_sections(ui) for p, _ in leaves]
+
+
+def is_partial(web):
+    return isinstance(web, dict) and web.get("partial") is True
+
+
 # ── the module map ────────────────────────────────────────────────────────────
 
 def module_dirs(root, app):
@@ -226,8 +266,13 @@ def aapt_text(el):
     return text if (s.startswith('"') and s.endswith('"') and len(s) > 1) else text.strip(" ")
 
 
+ANDROID_COLORS = {"white": 0xffffffff, "black": 0xff000000, "transparent": 0x00000000}
+
+
 def color_value(v, colors, where):
     v = v.strip()
+    if v.startswith("@android:color/") and v[15:] in ANDROID_COLORS:
+        return ANDROID_COLORS[v[15:]]
     if v.startswith("@color/"):
         name = v[7:]
         if name not in colors:
@@ -608,7 +653,9 @@ def render(root, app, out):
     if not is_shared(cfg):
         raise Refused("%s/build.json: web.kind wasm with web.shared true is what a generated web root renders" % app)
     entry = web.get("entry") or ""
-    if not re.match(r"^[a-z][\w.]*\.[A-Z]\w*$", entry):
+    partial = is_partial(web)
+    on_web = (web.get("screens_on_web") or []) if partial else []
+    if not (partial and not on_web) and not re.match(r"^[a-z][\w.]*\.[A-Z]\w*$", entry):
         raise Refused("%s/build.json: web.entry must be the fully qualified root composable (e.g. com.example.AppRoot), got %r" % (app, entry))
     bad = audit(root, app)
     if bad:
@@ -726,6 +773,15 @@ object GeneratedResources : ResourceTable {
         raise Refused("%s: fleet_endpoints.web_secret_origins.origins must list https origins" % ENDPOINTS)
     values["SECRET_ORIGINS"] = ", ".join(kotlin_str(o) for o in origins)
 
+    values["ROOT"] = "%s(platform, startRoute())" % entry
+    if partial:
+        ui = cfg.get("ui") or {}
+        values["ROOT"] = "PartialApp(startRoute()) { %s}" % ("page -> %s(platform, page) " % entry if on_web else "")
+        values["SECTIONS"] = "\n".join("    WebSection(%s, %s, listOf(%s))," % (kotlin_str(i), kotlin_str(l), ", ".join(
+            "WebPage(%s, %s)" % (kotlin_str(pi), kotlin_str(pl)) for pi, pl in pages)) for i, l, pages in screen_sections(ui))
+        values["ON_WEB"] = ", ".join(kotlin_str(s) for s in on_web)
+        values["DEFAULT_SECTION"] = kotlin_str(ui.get("default_section") or "")
+
     def fill(name, dest):
         text = open(os.path.join(tpl, name), encoding="utf-8").read()
         for k, v in values.items():
@@ -740,6 +796,8 @@ object GeneratedResources : ResourceTable {
     fill("build.gradle.kts.in", os.path.join(out, "build.gradle.kts"))
     fill("index.html.in", os.path.join(out, "src/wasmJsMain/resources/index.html"))
     fill("Main.kt.in", os.path.join(gen, "Main.kt"))
+    if partial:
+        fill("Partial.kt.in", os.path.join(gen, "Partial.kt"))
     shutil.copy(os.path.join(tpl, "gradle.properties"), os.path.join(out, "gradle.properties"))
     web_shared = os.path.join(root, "ab_cloud-libs-shared/web")
     for w in ("gradlew", "gradlew.bat"):

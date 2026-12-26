@@ -65,7 +65,7 @@ fun main() {
             CompositionLocalProvider(LocalAppPlatform provides platform) {
                 FleetFonts({ Res.readBytes("files/$FALLBACK_FONT") }) {
                     Box(Modifier.fillMaxSize()) {
-                        @ENTRY@(platform, startRoute())
+                        @ROOT@
                         ToastHost(Modifier.align(Alignment.BottomCenter))
                     }
                 }

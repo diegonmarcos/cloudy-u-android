@@ -108,14 +108,6 @@
       "1_cicd/src/cicd/ship-cloud-tools-small-llms-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
     ],
-    "ac_cloud-vault/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-vault/test/test-vault-web.sh",
-      "1_cicd/src/cicd/ship-cloud-vault-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
     "ac_cloud-wallet/web": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
@@ -155,6 +147,15 @@
       "ac_cloud-wiki/test/test-cloud-wiki-web.sh",
       "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
+    ],
+    "ac_cloud-vault": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
     "ac_cloud-shopping": [
       "ab_cloud-libs-shared/web/**",
