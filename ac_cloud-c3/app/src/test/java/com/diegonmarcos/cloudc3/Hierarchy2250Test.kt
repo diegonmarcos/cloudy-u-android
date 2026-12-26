@@ -172,7 +172,7 @@ class Hierarchy2250Test {
         val card = File(pages, "DownContainersCard.kt").src().readText()
         val strings = Regex("name=\"(down_[a-z_]+)\"").findAll(File(dir, "app/src/main/res/values/strings.xml").readText()).map { it.groupValues[1] }.toList()
         assertTrue("$strings", strings.size >= 14)
-        val sheet = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/ContainerSheet.kt").src().readText()
+        val sheet = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/ContainerSheetActions.kt").src().readText()
         for (s in strings) assertTrue("R.string.$s is no longer drawn", "R.string.$s)" in card + sheet || "R.string.$s," in card + sheet)
         assertTrue("ContainerSheet.Sheet(" in card)
         assertTrue("HealthBoard.CONTAINERS -> ({ item { DownContainersCard() } })" in File(pages, "HealthPages.kt").src().readText())

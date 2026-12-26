@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.cloudc3.cloud.ContainerSheet
+import com.diegonmarcos.cloudc3.cloud.containerStateText
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.cloud.FleetDownLoad
 import com.diegonmarcos.cloudc3.cloud.StatusLight
@@ -107,7 +108,7 @@ private fun DownCard(report: FleetDown.Report?, onRefresh: () -> Unit, onOpen: (
                     Line(stringResource(R.string.down_vm_heading, vm, rows.size))
                     for (r in rows) {
                         Line(stringResource(R.string.down_row, StatusLight.glyph(StatusLight.State.OFF), r.name,
-                                            ContainerSheet.stateText(ctx, r.state)), StatusLight.State.OFF) { onOpen(r.name) }
+                                            containerStateText(ctx, r.state)), StatusLight.State.OFF) { onOpen(r.name) }
                     }
                 }
                 // #2178 declared held / on-demand / one-shot: grey, with the declaration's reason, still listed and tappable
@@ -116,7 +117,7 @@ private fun DownCard(report: FleetDown.Report?, onRefresh: () -> Unit, onOpen: (
                     Line(stringResource(R.string.down_held_heading, vm, rows.size))
                     for (r in rows) {
                         Line(stringResource(R.string.down_held_row, StatusLight.glyph(StatusLight.State.UNKNOWN), r.name, r.lifecycle.kind,
-                                            ContainerSheet.stateText(ctx, r.state), r.lifecycle.reason), StatusLight.State.UNKNOWN) { onOpen(r.name) }
+                                            containerStateText(ctx, r.state), r.lifecycle.reason), StatusLight.State.UNKNOWN) { onOpen(r.name) }
                     }
                 }
             }

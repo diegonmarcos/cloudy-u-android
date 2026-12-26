@@ -1,11 +1,6 @@
 package com.diegonmarcos.cloudc3.cloud
-/* #648 MOVED from aa_cloud-superapp with the c3 pages; the package, the R/BuildConfig it resolves against,
-   and the collaborators (Sections -> Services; the row tap goes through the host's onOpenUrl, the same swap C3HealthFragment already made) are the only edits.
-   2026-10-16 owner decision: all apps must be Compose — the sheet is a ModalBottomSheet under the host's CloudKitTheme. */
+/* #2358 the sheet and its declared Infos tab are shared by the APK and the web; the Actions tab is [platformContainerActions]. */
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,38 +15,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * What a container icon opens on the C3 page.
@@ -83,9 +66,6 @@ object ContainerSheet {
 
     /** The container a sheet is open on. A host keeps one of these in state and clears it on dismiss. */
     data class Target(val containerName: String, val label: String, val openUrl: String)
-
-    /** The outcome line under the actions: [ok] true = confirmed, false = failed, null = in flight. */
-    private data class Status(val text: String, val ok: Boolean?)
 
     /** [onDismiss] lets the Home down list re-measure once the sheet closes, so a box an
      *  action brought back leaves the list on the reading that proved it, not on a guess.
@@ -122,7 +102,7 @@ object ContainerSheet {
             )
             Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 if (tab == "infos") Infos(containerName, vm, service, pub, priv)
-                else Actions(containerName, vm, service, pub, priv, target.openUrl, onOpenUrl, onDismiss)
+                else platformContainerActions(containerName, vm, service, pub, priv, target.openUrl, onOpenUrl, onDismiss)
             }
         }
     }
@@ -173,175 +153,6 @@ object ContainerSheet {
         )
     }
 
-    // ── Actions ──────────────────────────────────────────────────────────
-
-    @Composable
-    private fun Actions(
-        name: String, vm: String, service: String,
-        pub: Services.PublicService?, priv: Services.PrivateService?, openUrl: String,
-        onOpenUrl: (String) -> Unit, onDismiss: () -> Unit,
-    ) {
-        val ctx = LocalContext.current
-        val scope = rememberCoroutineScope()
-        var status by remember { mutableStateOf<Status?>(null) }
-        var stopping by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-        var logs by remember { mutableStateOf<String?>(null) }
-        val bearer = remember { com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx) }
-
-        /** Stop takes a running service away from whoever uses it, so it asks first. */
-        fun confirmStop(what: String, go: () -> Unit) { stopping = what to go }
-
-        Block("Container") {
-            if (vm.isBlank()) {
-                Note("No VM recorded for $name, so there is no /vms/{vm}/containers/ " +
-                    "path to call. Add it to data/services_*.json and the buttons appear.")
-            } else {
-                for ((verb, act) in listOf("Start" to "start", "Stop" to FleetDown.STOP,
-                                           "Restart" to "restart", "Update" to "update")) {
-                    ActionRow(verb, "$act container") {
-                        if (act == FleetDown.STOP) confirmStop(name) { containerAction(ctx, scope, { status = it }, vm, name, act, bearer) }
-                        else containerAction(ctx, scope, { status = it }, vm, name, act, bearer)
-                    }
-                }
-                ActionRow(stringResource(R.string.sheet_logs), stringResource(R.string.sheet_logs_detail)) {
-                    status = Status(ctx.getString(R.string.sheet_logs_loading, name), null)
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) { FleetDownLoad.logs(vm, name, bearer) }
-                        when (r) {
-                            is OpsOutcome.Failed -> status = Status("✗ ${r.kind}\n${r.message}", false)
-                            is OpsOutcome.Ok -> {
-                                status = null
-                                logs = r.body.ifBlank { ctx.getString(R.string.sheet_logs_empty) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Block("App") {
-            val url = pub?.publicUrl?.takeIf { it.isNotBlank() }?.let {
-                if (it.startsWith("http")) it else "https://$it"
-            } ?: openUrl
-            if (url.isNotBlank()) {
-                ActionRow("Open", url.removePrefix("https://")) {
-                    // Same target the C3 tile itself dispatches when the sheet is
-                    // bypassed, so it must open the same way: through the activity,
-                    // in the app's browser. Two paths to one service URL that
-                    // disagreed about where it opens is the bug this removes.
-                    onOpenUrl(url)
-                    onDismiss()
-                }
-            }
-            (pub?.privateDns ?: priv?.privateDns)?.takeIf { it.isNotBlank() }?.let { dns ->
-                ActionRow("Copy private DNS", dns) {
-                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText(name, dns))
-                    status = Status("Copied $dns", null)
-                }
-            }
-            if (vm.isNotBlank()) {
-                for ((verb, act) in listOf("Start service" to "start", "Stop service" to FleetDown.STOP)) {
-                    ActionRow(verb, "$act $service") {
-                        val go = { dispatch(scope, { status = it }) { OpsClient.service(vm, service, act, bearer) } }
-                        if (act == FleetDown.STOP) confirmStop(service, go) else go()
-                    }
-                }
-            }
-        }
-
-        status?.let { s ->
-            val colour = Color(StatusLightAndroid.colour(ctx, StatusLight.of(s.ok)))
-            SelectionContainer {
-                Text(s.text, color = colour, fontSize = 12.sp,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                        .testTag("c3:sheet:status"))
-            }
-        }
-        if (bearer.isBlank() && vm.isNotBlank()) {
-            Note(
-                "The four container actions and the two service actions need an Authelia bearer — " +
-                    "they sit behind forward_auth. This device has none stored. Import one via " +
-                    "Configs → Profile → Config import, or paste it in the Dagu login; both write the " +
-                    "same token. Open and Copy work without it.",
-            )
-        }
-
-        stopping?.let { (what, go) ->
-            AlertDialog(
-                onDismissRequest = { stopping = null },
-                title = { Text(stringResource(R.string.sheet_stop_confirm_title, what)) },
-                text = { Text(stringResource(R.string.sheet_stop_confirm_body)) },
-                confirmButton = {
-                    TextButton(onClick = { stopping = null; go() }, modifier = Modifier.testTag("c3:sheet:stop-yes")) {
-                        Text(stringResource(R.string.sheet_stop_confirm_yes))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { stopping = null }) { Text(stringResource(android.R.string.cancel)) }
-                },
-            )
-        }
-        logs?.let { body ->
-            AlertDialog(
-                onDismissRequest = { logs = null },
-                title = { Text(stringResource(R.string.sheet_logs_title, name, vm)) },
-                text = {
-                    SelectionContainer {
-                        Text(body, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
-                            modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()))
-                    }
-                },
-                confirmButton = { TextButton(onClick = { logs = null }) { Text(stringResource(android.R.string.ok)) } },
-            )
-        }
-    }
-
-    /**
-     * A container action's REAL outcome. [FleetDown.act] makes the call and then reads the
-     * container's state back from the API, so the line printed is what the box IS after the
-     * tap — never the 2xx alone — and it is green only when that read-back shows what the
-     * action promised.
-     */
-    private fun containerAction(
-        ctx: Context, scope: CoroutineScope, report: (Status) -> Unit,
-        vm: String, name: String, act: String, bearer: String,
-    ) {
-        report(Status(ctx.getString(R.string.sheet_working, act, name), null))
-        scope.launch {
-            val r = withContext(Dispatchers.IO) {
-                FleetDown.act(act, { OpsClient.container(vm, name, act, bearer) },
-                              { FleetDownLoad.state(vm, name, bearer) })
-            }
-            val call = when (val c = r.call) {
-                is OpsOutcome.Ok -> c.message.lineSequence().first()
-                is OpsOutcome.Failed -> "✗ ${c.kind}\n${c.message}"
-            }
-            val verdict = ctx.getString(
-                if (r.confirmed) R.string.sheet_readback_confirmed else R.string.sheet_readback_unconfirmed,
-                stateText(ctx, r.after))
-            report(Status("$call\n$verdict", r.confirmed))
-        }
-    }
-
-    /** One [FleetDown.State] as a caption — shared by the Home down list and the read-back. */
-    fun stateText(ctx: Context, s: FleetDown.State): String = when (s) {
-        is FleetDown.State.Docker -> s.word
-        FleetDown.State.Missing -> ctx.getString(R.string.down_state_missing)
-        is FleetDown.State.Unread -> ctx.getString(R.string.down_state_unread, s.why)
-    }
-
-    private fun dispatch(scope: CoroutineScope, report: (Status) -> Unit, call: () -> OpsOutcome) {
-        report(Status("… working", null))
-        scope.launch {
-            val r = withContext(Dispatchers.IO) { call() }
-            report(when (r) {
-                is OpsOutcome.Ok -> Status(r.message, true)
-                is OpsOutcome.Failed -> Status("✗ ${r.kind}\n${r.message}", false)
-            })
-        }
-    }
-
     // ── small composables ────────────────────────────────────────────────
 
     @Composable
@@ -354,7 +165,7 @@ object ContainerSheet {
     }
 
     @Composable
-    private fun Block(title: String, content: @Composable ColumnScope.() -> Unit) {
+    internal fun Block(title: String, content: @Composable ColumnScope.() -> Unit) {
         val p = LocalKitPalette.current
         val shape = RoundedCornerShape(14.dp)
         Column(
@@ -369,7 +180,7 @@ object ContainerSheet {
     }
 
     @Composable
-    private fun Kv(k: String, v: String) {
+    internal fun Kv(k: String, v: String) {
         val p = LocalKitPalette.current
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(k, color = p.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -381,7 +192,7 @@ object ContainerSheet {
     }
 
     @Composable
-    private fun ActionRow(label: String, detail: String, onTap: () -> Unit) {
+    internal fun ActionRow(label: String, detail: String, onTap: () -> Unit) {
         val p = LocalKitPalette.current
         Row(
             Modifier.fillMaxWidth().testTag("c3:sheet:action:$label").clickable { onTap() }.padding(vertical = 10.dp),
@@ -395,7 +206,7 @@ object ContainerSheet {
     }
 
     @Composable
-    private fun Note(text: String) {
+    internal fun Note(text: String) {
         val p = LocalKitPalette.current
         Text(text, color = p.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 16.dp))
