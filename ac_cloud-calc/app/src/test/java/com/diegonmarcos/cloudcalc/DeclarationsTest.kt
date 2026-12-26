@@ -32,9 +32,13 @@ class DeclarationsTest {
         else -> o
     }
 
+    /** The parser keeps the declaration's key order in the JSON texts it passes on; this side's input came through org.json, which does not. */
+    private fun canonical(m: Declarations.Mode) =
+        m.copy(options = JSONObject(m.options).toString(), clock = JSONObject(m.clock).toString(), spec = JSONObject(m.spec).toString())
+
     @Test fun `the declaration parses and matches what gradle baked`() {
         assertEquals(tabs, Declarations.tabs)
-        assertEquals(modes, Declarations.modes)
+        assertEquals(modes.map(::canonical), Declarations.modes.map(::canonical))
         assertTrue(tabs.any { it.id == Declarations.defaultTab })
     }
 
