@@ -156,12 +156,12 @@ private fun CbDetail(decl: CbDecl, snap: CbSnapshot, countryId: String, full: Bo
                         Text(ind.name, Modifier.weight(1f), color = p.text, style = FinType.body)
                         if (s != null) {
                             years.forEach { y -> Text(s.at(y)?.let { CbTables.fmt(it) } ?: decl.word("na"), Modifier.width(FinDim.numCol), color = if (s.isForecast(y)) p.amber else p.text, style = FinType.numSmall) }
-                            Spark(s.hist.toSortedMap().values.toList(), s.fc.toSortedMap().values.toList())
+                            Spark(s.hist.entries.sortedBy { it.key }.map { it.value }, s.fc.entries.sortedBy { it.key }.map { it.value })
                         } else Text(if (ind.modelOnly) decl.word("model_only") else decl.word("na_long"), color = p.text3, style = FinType.caption)
                     }
                     if (s != null) {
                         Text(ind.unit + "  " + decl.word("source") + ": " + s.source + ", " + decl.word("vintage") + " " + s.vintage + (if (s.note.isNotEmpty()) ", " + s.note else ""), color = p.text3, style = FinType.caption)
-                        s.projections.forEach { pr -> Text(pr.label + ": " + pr.fc.toSortedMap().entries.joinToString(" ") { "${it.key} ${CbTables.fmt(it.value)}" } + ", " + decl.word("vintage") + " " + pr.vintage, color = p.text3, style = FinType.caption) }
+                        s.projections.forEach { pr -> Text(pr.label + ": " + pr.fc.entries.sortedBy { it.key }.joinToString(" ") { "${it.key} ${CbTables.fmt(it.value)}" } + ", " + decl.word("vintage") + " " + pr.vintage, color = p.text3, style = FinType.caption) }
                     }
                 }
             }
