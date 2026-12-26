@@ -71,7 +71,7 @@ public class TerminalTest extends TerminalTestCase {
 		// int combined = 0x00F1;
 		withTerminalSized(3, 3).assertLinesAre("   ", "   ", "   ");
 		enterString("\u006E\u0303");
-		assertEquals(1, WcWidth.width("\u006E\u0303".toCharArray(), 0));
+		assertEquals(1, WcWidth.INSTANCE.width("\u006E\u0303".toCharArray(), 0));
 		// assertEquals("\u00F1  ", new String(mTerminal.getScreen().getLine(0)));
 		assertLinesAre("\u006E\u0303  ", "   ", "   ");
 	}
@@ -254,8 +254,8 @@ public class TerminalTest extends TerminalTestCase {
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < cols; c++) {
 				long style = getStyleAt(r, c);
-				assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.decodeForeColor(style));
-				assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(style));
+				assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.INSTANCE.decodeForeColor(style));
+				assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 		// Foreground color to 119:
@@ -267,8 +267,8 @@ public class TerminalTest extends TerminalTestCase {
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < cols; c++) {
 				long style = getStyleAt(r, c);
-				assertEquals(119, TextStyle.decodeForeColor(style));
-				assertEquals(129, TextStyle.decodeBackColor(style));
+				assertEquals(119, TextStyle.INSTANCE.decodeForeColor(style));
+				assertEquals(129, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 		// Background color to 139:
@@ -278,7 +278,7 @@ public class TerminalTest extends TerminalTestCase {
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < cols; c++) {
 				long style = getStyleAt(r, c);
-				assertEquals((r == 0 || r == 1) ? 139 : 129, TextStyle.decodeBackColor(style));
+				assertEquals((r == 0 || r == 1) ? 139 : 129, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 
@@ -287,9 +287,9 @@ public class TerminalTest extends TerminalTestCase {
 		enterString("\033[48;5;129m");
 		// Erase two characters, filling them with background color:
 		enterString("\033[2X");
-		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 0)));
-		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 1)));
-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(getStyleAt(0, 2)));
+		assertEquals(129, TextStyle.INSTANCE.decodeBackColor(getStyleAt(0, 0)));
+		assertEquals(129, TextStyle.INSTANCE.decodeBackColor(getStyleAt(0, 1)));
+		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.INSTANCE.decodeBackColor(getStyleAt(0, 2)));
 	}
 
 	public void testParseColor() {

@@ -1,9 +1,7 @@
 package com.termux.terminal
 
-import kotlin.jvm.JvmField
-import kotlin.jvm.JvmStatic
-
-// terminal-emulator (Apache 2.0, see ac_cloud-termux/LICENSE.md), one copy for both terminals and for wasm (#2357).
+// terminal-emulator (Apache 2.0, see ac_cloud-termux/LICENSE.md), one copy for both terminals and for wasm (#2357). No kotlin.jvm annotation: the web
+// builds compile this directory as wasmJsMain, where they are refused, so Java calls the functions through INSTANCE.
 /**
  * <p>
  * Encodes effects, foreground and background colors into a 64 bit long, which are stored for each cell in a terminal
@@ -48,10 +46,8 @@ object TextStyle {
     const val NUM_INDEXED_COLORS = 259
 
     /** Normal foreground and background colors and no effects. */
-    @JvmField
-    val NORMAL: Long = encode(COLOR_INDEX_FOREGROUND, COLOR_INDEX_BACKGROUND, 0)
+    const val NORMAL: Long = (COLOR_INDEX_FOREGROUND.toLong() shl 40) or (COLOR_INDEX_BACKGROUND.toLong() shl 16)
 
-    @JvmStatic
     fun encode(foreColor: Int, backColor: Int, effect: Int): Long {
         var result = (effect and 0b111111111).toLong()
         if ((0xff000000.toInt() and foreColor) == 0xff000000.toInt()) {
@@ -71,16 +67,13 @@ object TextStyle {
         return result
     }
 
-    @JvmStatic
     fun decodeForeColor(style: Long): Int =
         if ((style and CHARACTER_ATTRIBUTE_TRUECOLOR_FOREGROUND.toLong()) == 0L) ((style ushr 40) and 0b111111111L).toInt()
         else 0xff000000.toInt() or ((style ushr 40) and 0x00ffffffL).toInt()
 
-    @JvmStatic
     fun decodeBackColor(style: Long): Int =
         if ((style and CHARACTER_ATTRIBUTE_TRUECOLOR_BACKGROUND.toLong()) == 0L) ((style ushr 16) and 0b111111111L).toInt()
         else 0xff000000.toInt() or ((style ushr 16) and 0x00ffffffL).toInt()
 
-    @JvmStatic
     fun decodeEffect(style: Long): Int = (style and 0b11111111111L).toInt()
 }

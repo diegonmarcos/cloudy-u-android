@@ -164,7 +164,7 @@ public abstract class TerminalTestCase extends TestCase {
 					codePoint = c;
 				}
 				assertFalse("Screen should never contain unassigned characters", Character.getType(codePoint) == Character.UNASSIGNED);
-				int width = WcWidth.width(codePoint);
+				int width = WcWidth.INSTANCE.width(codePoint);
 				assertFalse("The first column should not start with combining character", currentColumn == 0 && width < 0);
 				if (width > 0) currentColumn += width;
 			}
@@ -265,7 +265,7 @@ public abstract class TerminalTestCase extends TestCase {
 		for (int i = 0; i < lines.length; i++) {
 			int[] line = lines[i].styles;
 			for (int j = 0; j < line.length; j++) {
-				int effectsAtCell = TextStyle.decodeEffect(getStyleAt(i, j));
+				int effectsAtCell = TextStyle.INSTANCE.decodeEffect(getStyleAt(i, j));
 				int attributes = line[j];
 				if ((effectsAtCell & attributes) != attributes) fail("Line=" + i + ", column=" + j + ", expected "
 						+ describeStyle(attributes) + " set, was " + describeStyle(effectsAtCell));
@@ -279,7 +279,7 @@ public abstract class TerminalTestCase extends TestCase {
 		for (int i = 0; i < lines.length; i++) {
 			int[] line = lines[i].styles;
 			for (int j = 0; j < line.length; j++) {
-				int actualColor = TextStyle.decodeForeColor(getStyleAt(i, j));
+				int actualColor = TextStyle.INSTANCE.decodeForeColor(getStyleAt(i, j));
 				int expectedColor = line[j];
 				if (actualColor != expectedColor) fail("Line=" + i + ", column=" + j + ", expected color "
 						+ Integer.toHexString(expectedColor) + " set, was " + Integer.toHexString(actualColor));
@@ -301,12 +301,12 @@ public abstract class TerminalTestCase extends TestCase {
 
 	public void assertForegroundColorAt(int externalRow, int column, int color) {
 		long style = mTerminal.getScreen().mLines[mTerminal.getScreen().externalToInternalRow(externalRow)].getStyle(column);
-		assertEquals(color, TextStyle.decodeForeColor(style));
+		assertEquals(color, TextStyle.INSTANCE.decodeForeColor(style));
 	}
 
 	public void assertBackgroundColorAt(int externalRow, int column, int color) {
 		long style = mTerminal.getScreen().mLines[mTerminal.getScreen().externalToInternalRow(externalRow)].getStyle(column);
-		assertEquals(color, TextStyle.decodeBackColor(style));
+		assertEquals(color, TextStyle.INSTANCE.decodeBackColor(style));
 	}
 
 	public TerminalTestCase assertColor(int colorIndex, int expected) {

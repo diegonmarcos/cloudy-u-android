@@ -62,21 +62,21 @@ public class TerminalRowTest extends TestCase {
 	public void testStaticConstants() {
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
-		assertEquals(2, WcWidth.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
-		assertEquals(2, WcWidth.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
+		assertEquals(2, WcWidth.INSTANCE.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
+		assertEquals(2, WcWidth.INSTANCE.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
 
 		assertEquals(2, Character.charCount(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_1));
 		assertEquals(2, Character.charCount(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_2));
-		assertEquals(1, WcWidth.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_1));
-		assertEquals(1, WcWidth.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_2));
+		assertEquals(1, WcWidth.INSTANCE.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_1));
+		assertEquals(1, WcWidth.INSTANCE.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_ONE_2));
 
 		assertEquals(2, Character.charCount(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_1));
 		assertEquals(2, Character.charCount(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_2));
-		assertEquals(2, WcWidth.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_1));
-		assertEquals(2, WcWidth.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_2));
+		assertEquals(2, WcWidth.INSTANCE.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_1));
+		assertEquals(2, WcWidth.INSTANCE.width(TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_2));
 
 		assertEquals(1, Character.charCount(DIARESIS_CODEPOINT));
-		assertEquals(0, WcWidth.width(DIARESIS_CODEPOINT));
+		assertEquals(0, WcWidth.INSTANCE.width(DIARESIS_CODEPOINT));
 	}
 
 	public void testOneColumn() {
@@ -298,8 +298,8 @@ public class TerminalRowTest extends TestCase {
 		assertTrue(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1 != ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2);
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
-		assertEquals(2, WcWidth.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
-		assertEquals(2, WcWidth.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
+		assertEquals(2, WcWidth.INSTANCE.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
+		assertEquals(2, WcWidth.INSTANCE.width(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
 
 		row.setChar(0, ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1, 0);
 		assertEquals(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1, row.mText[0]);
@@ -365,13 +365,13 @@ public class TerminalRowTest extends TestCase {
 	// https://github.com/jackpal/Android-Terminal-Emulator/issues/145
 	public void testCrashATE145() {
 		// 0xC2541 is unassigned, use display width 1 for UNICODE_REPLACEMENT_CHAR.
-		// assertEquals(1, WcWidth.width(0xC2541));
+		// assertEquals(1, WcWidth.INSTANCE.width(0xC2541));
 		assertEquals(2, Character.charCount(0xC2541));
 
-		assertEquals(2, WcWidth.width(0x73EE));
+		assertEquals(2, WcWidth.INSTANCE.width(0x73EE));
 		assertEquals(1, Character.charCount(0x73EE));
 
-		assertEquals(0, WcWidth.width(0x009F));
+		assertEquals(0, WcWidth.INSTANCE.width(0x009F));
 		assertEquals(1, Character.charCount(0x009F));
 
 		int[] points = new int[]{0xC2541, 'a', '8', 0x73EE, 0x009F, 0x881F, 0x8324, 0xD4C9, 0xFFFD, 'B', 0x009B, 0x61C9, 'Z'};
@@ -380,7 +380,7 @@ public class TerminalRowTest extends TestCase {
 		int currentColumn = 0;
 		for (int point : points) {
 			row.setChar(currentColumn, point, 0);
-			currentColumn += WcWidth.width(point);
+			currentColumn += WcWidth.INSTANCE.width(point);
 		}
 		// assertLineStartsWith(points);
 		// assertEquals(Character.highSurrogate(0xC2541), line.mText[0]);

@@ -74,7 +74,7 @@ public final class TerminalRow {
                 codePoint = ' ';
                 startingFromSecondHalfOfWideChar = false;
             }
-            int w = WcWidth.width(codePoint);
+            int w = WcWidth.INSTANCE.width(codePoint);
             if (w > 0) {
                 destinationX += latestNonCombiningWidth;
                 sourceX1 += latestNonCombiningWidth;
@@ -99,19 +99,19 @@ public final class TerminalRow {
             char c = mText[newCharIndex++]; // cci=1, cci=2
             boolean isHigh = Character.isHighSurrogate(c);
             int codePoint = isHigh ? Character.toCodePoint(c, mText[newCharIndex++]) : c;
-            int wcwidth = WcWidth.width(codePoint); // 1, 2
+            int wcwidth = WcWidth.INSTANCE.width(codePoint); // 1, 2
             if (wcwidth > 0) {
                 currentColumn += wcwidth;
                 if (currentColumn == column) {
                     while (newCharIndex < mSpaceUsed) {
                         // Skip combining chars.
                         if (Character.isHighSurrogate(mText[newCharIndex])) {
-                            if (WcWidth.width(Character.toCodePoint(mText[newCharIndex], mText[newCharIndex + 1])) <= 0) {
+                            if (WcWidth.INSTANCE.width(Character.toCodePoint(mText[newCharIndex], mText[newCharIndex + 1])) <= 0) {
                                 newCharIndex += 2;
                             } else {
                                 break;
                             }
-                        } else if (WcWidth.width(mText[newCharIndex]) <= 0) {
+                        } else if (WcWidth.INSTANCE.width(mText[newCharIndex]) <= 0) {
                             newCharIndex++;
                         } else {
                             break;
@@ -131,7 +131,7 @@ public final class TerminalRow {
         for (int currentCharIndex = 0, currentColumn = 0; currentCharIndex < mSpaceUsed; ) {
             char c = mText[currentCharIndex++];
             int codePoint = Character.isHighSurrogate(c) ? Character.toCodePoint(c, mText[currentCharIndex++]) : c;
-            int wcwidth = WcWidth.width(codePoint);
+            int wcwidth = WcWidth.INSTANCE.width(codePoint);
             if (wcwidth > 0) {
                 if (currentColumn == column && wcwidth == 2) return true;
                 currentColumn += wcwidth;
@@ -155,7 +155,7 @@ public final class TerminalRow {
 
         mStyle[columnToSet] = style;
 
-        final int newCodePointDisplayWidth = WcWidth.width(codePoint);
+        final int newCodePointDisplayWidth = WcWidth.INSTANCE.width(codePoint);
 
         // Fast path when we don't have any chars with width != 1
         if (!mHasNonOneWidthOrSurrogateChars) {
@@ -184,7 +184,7 @@ public final class TerminalRow {
 
         char[] text = mText;
         final int oldStartOfColumnIndex = findStartOfColumn(columnToSet);
-        final int oldCodePointDisplayWidth = WcWidth.width(text, oldStartOfColumnIndex);
+        final int oldCodePointDisplayWidth = WcWidth.INSTANCE.width(text, oldStartOfColumnIndex);
 
         // Get the number of elements in the mText array this column uses now
         int oldCharactersUsedForColumn;
@@ -198,7 +198,7 @@ public final class TerminalRow {
 
         // If MAX_COMBINING_CHARACTERS_PER_COLUMN already exist in column, then ignore adding additional combining characters.
         if (newIsCombining) {
-            int combiningCharsCount = WcWidth.zeroWidthCharsCount(mText, oldStartOfColumnIndex, oldStartOfColumnIndex + oldCharactersUsedForColumn);
+            int combiningCharsCount = WcWidth.INSTANCE.zeroWidthCharsCount(mText, oldStartOfColumnIndex, oldStartOfColumnIndex + oldCharactersUsedForColumn);
             if (combiningCharsCount >= MAX_COMBINING_CHARACTERS_PER_COLUMN)
                 return;
         }
