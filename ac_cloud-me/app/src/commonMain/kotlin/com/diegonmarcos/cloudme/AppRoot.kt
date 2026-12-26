@@ -4,6 +4,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -43,5 +44,5 @@ fun AppRoot(platform: AppPlatform, start: String?) {
 @Composable
 private fun Notes(stack: String, modifier: Modifier) {
     val notes = remember(stack) { (parseJson(stack) as JsonArray).filterIsInstance<JsonObject>().filter { it.str("kind") == "note" } }
-    StackColumn(remember(stack) { ScrollState(0) }, modifier) { notes.forEach { NoteCard(it.str("title"), it.str("body")) } }
+    StackColumn(modifier.fillMaxSize().verticalScroll(remember(stack) { ScrollState(0) })) { notes.forEach { NoteCard(it.str("title"), it.str("body")) } }
 }

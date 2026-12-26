@@ -1,16 +1,13 @@
 package com.diegonmarcos.cloudme
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,8 +18,8 @@ import androidx.compose.ui.unit.sp
 
 /** The blocks of a page stack that the APK (StackScreen) and the web page (AppRoot) both draw. */
 @Composable
-internal fun StackColumn(scroll: ScrollState, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 28.dp), content = content)
+internal fun StackColumn(scrolling: Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(scrolling.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 28.dp), content = content)
 
 @Composable
 internal fun MeCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {

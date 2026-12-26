@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -82,7 +83,7 @@ import org.json.JSONObject
 fun StackScreen(stack: JSONArray, modifier: Modifier = Modifier) {
     // #1367 keyed to the page's stack: a page switch opens the new page at its top, not at the old page's offset.
     val scroll = remember(stack) { ScrollState(0) }
-    StackColumn(scroll, modifier) {
+    StackColumn(modifier.fillMaxSize().verticalScroll(scroll)) {
         var any = false
         for (i in 0 until stack.length()) {
             val block = stack.optJSONObject(i) ?: continue
