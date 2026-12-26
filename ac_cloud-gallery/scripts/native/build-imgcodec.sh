@@ -72,13 +72,13 @@ PNG_SRC="$WORK/libpng-$LIBPNG_VERSION"
 JPEG_SRC="$WORK/libjpeg-turbo-$LIBJPEGTURBO_VERSION"
 
 echo "==> Downloading zlib $ZLIB_VERSION"
-curl -fsSL "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 echo "==> Downloading libpng $LIBPNG_VERSION"
-curl -fsSL "https://download.sourceforge.net/libpng/libpng-$LIBPNG_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://download.sourceforge.net/libpng/libpng-$LIBPNG_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 echo "==> Downloading libjpeg-turbo $LIBJPEGTURBO_VERSION"
-curl -fsSL "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEGTURBO_VERSION/libjpeg-turbo-$LIBJPEGTURBO_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEGTURBO_VERSION/libjpeg-turbo-$LIBJPEGTURBO_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 
 build_abi() {

@@ -19,8 +19,6 @@ import json
 import os
 import subprocess
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 DECL = Path(__file__).resolve().parent / "proot.json"
@@ -89,18 +87,10 @@ def nar_file(nar: bytes, want: str) -> bytes:
 
 
 def download(url: str) -> bytes:
-    for attempt in range(3):
-        try:
-            # cachix answers 403 to urllib's default User-Agent (measured); curl's is accepted.
-            req = urllib.request.Request(url, headers={"User-Agent": "curl/8 (cloud-u-android fetch_proot.py)"})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                return r.read()
-        except OSError as e:
-            if attempt == 2:
-                raise
-            print(f"fetch-proot: {url}: {e}; retrying", file=sys.stderr)
-            time.sleep(5)
-    raise AssertionError
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "1_cicd" / "src" / "scripts"))
+    from cloud_ci_fetch import ci_fetch  # #2450 the one retried fetch
+    # cachix answers 403 to urllib's default User-Agent (measured); curl's is accepted.
+    return ci_fetch(url, {"User-Agent": "curl/8 (cloud-u-android fetch_proot.py)"}, timeout=120)
 
 
 def main() -> int:

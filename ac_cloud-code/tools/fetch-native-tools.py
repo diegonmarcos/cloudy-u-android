@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """#1708 fetch the terminal's native tools into jniLibs/<abi>/ (see tools/native-tools.json). Usage: fetch-native-tools.py APP_ROOT JNILIBS_DIR
 Every file is refused unless its sha256 matches the pin. Exit 0 ok, 1 a download or hash failure."""
-import hashlib, json, os, sys, urllib.request
+import hashlib, json, os, sys
 
-def get(url):
-    with urllib.request.urlopen(url, timeout=120) as r:
-        return r.read()
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "1_cicd", "src", "scripts"))
+from cloud_ci_fetch import ci_fetch as get   # #2450 the one retried fetch
 
 def main(root, out):
     cfg = json.load(open(os.path.join(root, "tools", "native-tools.json")))

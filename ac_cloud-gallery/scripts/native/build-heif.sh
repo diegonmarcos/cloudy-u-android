@@ -71,10 +71,10 @@ DE265_SRC="$WORK/libde265-$LIBDE265_VERSION"
 HEIF_SRC="$WORK/libheif-$LIBHEIF_VERSION"
 
 echo "==> Downloading libde265 $LIBDE265_VERSION"
-curl -fsSL "https://github.com/strukturag/libde265/releases/download/v$LIBDE265_VERSION/libde265-$LIBDE265_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/strukturag/libde265/releases/download/v$LIBDE265_VERSION/libde265-$LIBDE265_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 echo "==> Downloading libheif $LIBHEIF_VERSION"
-curl -fsSL "https://github.com/strukturag/libheif/releases/download/v$LIBHEIF_VERSION/libheif-$LIBHEIF_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/strukturag/libheif/releases/download/v$LIBHEIF_VERSION/libheif-$LIBHEIF_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 
 build_abi() {

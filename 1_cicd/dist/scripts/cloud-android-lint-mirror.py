@@ -15,6 +15,14 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "cloud-android-lint-coverage-guard.py")
 DATA = os.path.join(HERE, "..", "data", "lint-fleet.json")
+FETCH_BASE = os.path.join(HERE, "..", "data", "ci-fetch-baseline.json")
+
+
+def fetch_slice(repo):
+    """#2450 the repo's own ci fetch baseline, read by its copy of cloud_ci_fetch.py guard."""
+    d = {"_doc": "MIRRORED slice of cloudy-u-android 1_cicd/src/data/ci-fetch-baseline.json (#2450). Only shrinks; edit the source and sync.",
+         "files": json.load(open(FETCH_BASE))["mirrors"].get(repo, {})}
+    return (json.dumps(d, indent=1, sort_keys=True) + "\n").encode()
 SHARED = ["gate_job_re", "not_build_workflow_re", "build_markers", "build_job_id_re", "inline_lint_markers", "stacks", "scan_include"]
 
 
@@ -43,6 +51,7 @@ def main(a):
             print("skip %s: no clone at %s" % (repo, clones)); continue
         want = {"cloud-android-lint-coverage-guard.py": open(SRC, "rb").read(),
                 "cloud_ci_fetch.py": open(os.path.join(HERE, "cloud_ci_fetch.py"), "rb").read(),
+                "ci-fetch-baseline.json": fetch_slice(repo),
                 "lint-fleet.json": (json.dumps(slice_for(cfg, repo), indent=1, sort_keys=True) + "\n").encode()}
         tmpl = open(os.path.join(HERE, "..", "templates", "meta-lint-mirror.yml.in")).read()
         tax = json.load(open(os.path.join(HERE, "..", "data", "ci-taxonomy.json")))
@@ -64,17 +73,18 @@ def main(a):
                 print("DIFF %s/%s" % (repo, name)); bad = 1
             else:
                 os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); print("wrote %s/%s" % (repo, name))
-    # #2443 repos without the mirrored lint carry the fetch helper alone
+    # #2443 repos without the mirrored lint carry the fetch helper (and its baseline) alone
     for repo, dest in sorted(cfg.get("fetch_mirror", {}).items()):
         if not os.path.isdir(os.path.join(clones, repo)):
             print("skip %s: no clone at %s" % (repo, clones)); continue
-        p, data = os.path.join(clones, repo, dest, "cloud_ci_fetch.py"), open(os.path.join(HERE, "cloud_ci_fetch.py"), "rb").read()
-        if os.path.exists(p) and open(p, "rb").read() == data:
-            continue
-        if a[0] == "check":
-            print("DIFF %s/%s/cloud_ci_fetch.py" % (repo, dest)); bad = 1
-        else:
-            os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); print("wrote %s/%s/cloud_ci_fetch.py" % (repo, dest))
+        for name, data in (("cloud_ci_fetch.py", open(os.path.join(HERE, "cloud_ci_fetch.py"), "rb").read()), ("ci-fetch-baseline.json", fetch_slice(repo))):
+            p = os.path.join(clones, repo, dest, name)
+            if os.path.exists(p) and open(p, "rb").read() == data:
+                continue
+            if a[0] == "check":
+                print("DIFF %s/%s/%s" % (repo, dest, name)); bad = 1
+            else:
+                os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); print("wrote %s/%s/%s" % (repo, dest, name))
     return bad
 
 

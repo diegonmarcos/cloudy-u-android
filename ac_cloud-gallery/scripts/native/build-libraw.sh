@@ -74,15 +74,15 @@ RAW_SRC="$WORK/LibRaw-$LIBRAW_VERSION"
 TIFF_SRC="$WORK/tiff-$LIBTIFF_VERSION"
 
 echo "==> Downloading zlib $ZLIB_VERSION"
-curl -fsSL "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 echo "==> Downloading libjpeg-turbo $LIBJPEGTURBO_VERSION"
-curl -fsSL "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEGTURBO_VERSION/libjpeg-turbo-$LIBJPEGTURBO_VERSION.tar.gz" \
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEGTURBO_VERSION/libjpeg-turbo-$LIBJPEGTURBO_VERSION.tar.gz" \
     | tar -xz -C "$WORK"
 echo "==> Downloading LibRaw $LIBRAW_VERSION"
-curl -fsSL "https://www.libraw.org/data/LibRaw-$LIBRAW_VERSION.tar.gz" | tar -xz -C "$WORK"
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://www.libraw.org/data/LibRaw-$LIBRAW_VERSION.tar.gz" | tar -xz -C "$WORK"
 echo "==> Downloading libtiff $LIBTIFF_VERSION"
-curl -fsSL "https://download.osgeo.org/libtiff/tiff-$LIBTIFF_VERSION.tar.gz" | tar -xz -C "$WORK"
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://download.osgeo.org/libtiff/tiff-$LIBTIFF_VERSION.tar.gz" | tar -xz -C "$WORK"
 
 build_abi() {
     local ABI="$1"

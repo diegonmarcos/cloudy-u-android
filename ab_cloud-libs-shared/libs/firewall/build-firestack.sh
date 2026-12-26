@@ -84,7 +84,7 @@ mkdir -p "$GODIR" "$GOPATH" "$GOMODCACHE"
 TARBALL="go${GOVER}.linux-amd64.tar.gz"
 if [ ! -x "$GODIR/go/bin/go" ]; then
   log "firestack: downloading Go $GOVER"
-  curl -fLso "$GODIR/$TARBALL" "https://go.dev/dl/$TARBALL"
+  python3 "$HERE/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://go.dev/dl/$TARBALL" -o "$GODIR/$TARBALL"
   echo "$GOSHA  $GODIR/$TARBALL" | sha256sum -c -
   rm -rf "$GODIR/go"; tar -C "$GODIR" -xzf "$GODIR/$TARBALL"
 fi

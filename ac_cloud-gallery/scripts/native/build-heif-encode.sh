@@ -73,12 +73,12 @@ X265_SRC="$WORK/x265_$X265_VERSION"
 AOM_SRC="$WORK/aom"
 
 echo "==> Downloading libde265 $LIBDE265_VERSION"
-curl -fsSL "https://github.com/strukturag/libde265/releases/download/v$LIBDE265_VERSION/libde265-$LIBDE265_VERSION.tar.gz" | tar -xz -C "$WORK"
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/strukturag/libde265/releases/download/v$LIBDE265_VERSION/libde265-$LIBDE265_VERSION.tar.gz" | tar -xz -C "$WORK"
 echo "==> Downloading libheif $LIBHEIF_VERSION"
-curl -fsSL "https://github.com/strukturag/libheif/releases/download/v$LIBHEIF_VERSION/libheif-$LIBHEIF_VERSION.tar.gz" | tar -xz -C "$WORK"
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://github.com/strukturag/libheif/releases/download/v$LIBHEIF_VERSION/libheif-$LIBHEIF_VERSION.tar.gz" | tar -xz -C "$WORK"
 echo "==> Downloading x265 $X265_VERSION"
-curl -fsSL "https://bitbucket.org/multicoreware/x265_git/downloads/x265_$X265_VERSION.tar.gz" | tar -xz -C "$WORK" \
-    || curl -fsSL "https://download.videolan.org/pub/videolan/x265/x265_$X265_VERSION.tar.gz" | tar -xz -C "$WORK"
+python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://bitbucket.org/multicoreware/x265_git/downloads/x265_$X265_VERSION.tar.gz" | tar -xz -C "$WORK" \
+    || python3 "$SCRIPT_DIR/../../../1_cicd/src/scripts/cloud_ci_fetch.py" "https://download.videolan.org/pub/videolan/x265/x265_$X265_VERSION.tar.gz" | tar -xz -C "$WORK"
 echo "==> Cloning aom $AOM_VERSION"
 git clone --depth 1 --branch "$AOM_VERSION" https://aomedia.googlesource.com/aom "$AOM_SRC"
 
