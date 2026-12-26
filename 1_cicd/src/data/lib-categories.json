@@ -162,7 +162,7 @@
     "adb-shell-core",
     "shell-broker",
     "shell-client",
-    "shell-rish"
+    "shell-rish", "terminal-core"
    ]
   },
   {
