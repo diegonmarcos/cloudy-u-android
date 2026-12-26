@@ -51,7 +51,8 @@ object WebAppsModel {
             out.put(JSONObject().put("id", id).put("published", published ?: JSONObject.NULL)
                 .put("cached", cached != null).put("cached_commit", commit ?: "").put("cached_at", cached?.optLong("updated_at") ?: 0L)
                 .put("wasm_bytes", wasm).put("asset_bytes", assets).put("data_bytes", data).put("total_bytes", wasm + assets + data)
-                .put("state", state(published?.optString("commit"), commit)))
+                .put("state", state(published?.optString("commit"), commit))
+                .put("cache_error", a.optString("cache_error")).put("data_error", a.optString("data_error")))
         }
         return JSONObject().put("v", 1).put("at", at).put("usage_bytes", raw.optLong("usage")).put("apps", out)
     }
