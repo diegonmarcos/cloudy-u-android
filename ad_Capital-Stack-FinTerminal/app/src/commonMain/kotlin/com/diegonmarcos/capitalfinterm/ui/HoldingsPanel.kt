@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.Holding
 import com.diegonmarcos.capitalfinterm.Holdings
 import com.diegonmarcos.capitalfinterm.R
+import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.superapp.uikit.KitButton
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.KitSettingsRow
 import com.diegonmarcos.superapp.uikit.KitTextButton
-import java.util.Locale
 
 /** The `holdings` kind: a simple local list (ticker, quantity, unit cost) kept in this app's private preferences; nothing is fetched or priced.
  *  New rows are entered in a bottom sheet opened by the Add button (same ModalBottomSheet pattern as DashboardPage's alert sheet). */
@@ -111,4 +111,4 @@ fun HoldingsPanel() {
     }
 }
 
-private fun fmt(x: Double): String = String.format(Locale.ROOT, "%,.2f", x)
+private fun fmt(x: Double): String = fleetFormat("%,.2f", x)
