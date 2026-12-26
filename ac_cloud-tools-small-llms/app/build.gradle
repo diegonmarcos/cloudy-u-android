@@ -150,6 +150,9 @@ android {
         }
     }
 
+    // #2353 the screens in commonMain (AppRoot, the theme, the Models and MLs pages): the APK and the generated web page compile the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -160,6 +163,8 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    // #2353 the seam catalogue AppRoot receives, fleetPage and FleetFmt; every generated web root compiles it into the wasm
+    implementation project(':libs:platform')
     // #1547 runtime data: FleetData.observe/get (no baked asset)
     implementation project(':libs:fleet-data-client')
     // The fleet's bottom-nav island; this app supplies its own entries from ui.bottom_nav.

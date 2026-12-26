@@ -7,33 +7,29 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.diegonmarcos.cloudtoolssmallllms.R
 
 /** Dark by default (#336), from res/values/colors.xml: no Kotlin file names a colour literal. */
 @Composable
 fun ToolsTheme(content: @Composable () -> Unit) {
-    val ctx = LocalContext.current
-    fun col(id: Int) = Color(ContextCompat.getColor(ctx, id))
     val scheme = darkColorScheme(
-        primary = col(R.color.tools_accent),
-        onPrimary = col(R.color.tools_on_accent),
-        secondary = col(R.color.tools_ok),
-        background = col(R.color.tools_background),
-        onBackground = col(R.color.tools_text),
-        surface = col(R.color.tools_surface),
-        onSurface = col(R.color.tools_text),
-        surfaceVariant = col(R.color.tools_surface_raised),
-        onSurfaceVariant = col(R.color.tools_text_secondary),
-        primaryContainer = col(R.color.tools_user_bubble),
-        outline = col(R.color.tools_outline),
-        error = col(R.color.tools_error),
+        primary = colorResource(R.color.tools_accent),
+        onPrimary = colorResource(R.color.tools_on_accent),
+        secondary = colorResource(R.color.tools_ok),
+        background = colorResource(R.color.tools_background),
+        onBackground = colorResource(R.color.tools_text),
+        surface = colorResource(R.color.tools_surface),
+        onSurface = colorResource(R.color.tools_text),
+        surfaceVariant = colorResource(R.color.tools_surface_raised),
+        onSurfaceVariant = colorResource(R.color.tools_text_secondary),
+        primaryContainer = colorResource(R.color.tools_user_bubble),
+        outline = colorResource(R.color.tools_outline),
+        error = colorResource(R.color.tools_error),
     )
     // Dense, like the fleet's kit: MaterialTheme's default bodyLarge forces a fixed 24.sp line + 0.5.sp tracking on
     // every Text and Material controls get a 48dp floor; the stock scale keeps its sizes and weights only.
