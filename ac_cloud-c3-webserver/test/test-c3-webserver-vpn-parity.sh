@@ -17,6 +17,7 @@ def rd(p, base=None):
     except OSError: return ""
 SA = os.path.join(APP, "..", "aa_cloud-superapp")
 UI = "src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/"
+SHARED = UI[:-len("ui/")] + "commonMain/ui/"   # #2353 the platform-free models
 KT = "src-tauri/gen/android/app/src/test/java/com/diegonmarcos/cloudwebserver/"
 def check(src):
     bad = []
@@ -62,7 +63,7 @@ def check(src):
     return bad
 def load():
     return dict(
-        home=rd(UI + "HomePage.kt"), status=rd(UI + "StatusPage.kt"), reader=rd(UI + "VpnReader.kt"), vmodel=rd(UI + "VpnModel.kt"), report=rd(UI + "HomeReport.kt"), model=rd(UI + "HomeModel.kt"),
+        home=rd(UI + "HomePage.kt"), status=rd(UI + "StatusPage.kt"), reader=rd(UI + "VpnReader.kt"), vmodel=rd(SHARED + "VpnModel.kt"), report=rd(UI + "HomeReport.kt"), model=rd(SHARED + "HomeModel.kt"),
         gradle=rd("src-tauri/gen/android/app/build.gradle.kts"), build=rd("build.json"), sabuild=rd("build.json", SA), power=rd("server/src/power.rs"), meshlogs=rd("server/src/meshlogs.rs"), apis=rd("server/src/apis.rs"),
         sastatus=rd("app/src/main/java/com/diegonmarcos/superapp/network/mesh/MeshStatusPage.kt", SA), sastore=rd("app/src/main/java/com/diegonmarcos/superapp/network/mesh/MeshStore.kt", SA),
         sastr=rd("app/src/main/res/values/strings.xml", SA), sastres=rd("app/src/main/res/values-es/strings.xml", SA), satest=rd("app/src/test/java/com/diegonmarcos/superapp/network/mesh/MeshStoreTest.kt", SA),
