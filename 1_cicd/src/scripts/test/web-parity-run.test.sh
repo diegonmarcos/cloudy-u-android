@@ -100,8 +100,15 @@ stage_partial; sed -i 's/"deep",//' "$T/1_cicd/src/data/web-partial-baseline.jso
 
 stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; expect "draws no link" "P7 a declared apk_link with no link in the pane"
 stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; for p in deep radio search; do printf '    tag=web_apk_link role=button text=open in the app\n' >> "$B/$p.sem"; done; out="$(run)"; [[ $? -eq 0 ]] && ok "P8 a declared apk_link drawn in every pane passes" || bad "apk_link drawn is red: $out"
-partial() { sed -i 's/"shared":true,/"shared":true,"partial":true,"screens_on_web":["home","list","deep","radio"],/' "$T/ac_cloud-fix/build.json"; }
-stage; partial; rm "$A/search.sem" "$B/search.sem"; out="$(run)"; [[ $? -eq 0 ]] && ok "partial: a page that is not on the web is not compared" || bad "partial: the unlisted page is compared: $out"
+# search is not on the web: declared as missing in the baseline and shown as on the APK only, with no Android dump and no picture to compare
+partial() {
+  sed -i 's/"shared":true,/"shared":true,"partial":true,"screens_on_web":["home","list","deep","radio"],/' "$T/ac_cloud-fix/build.json"
+  mkdir -p "$T/1_cicd/src/data"; echo '{"apps":{"ac_cloud-fix":["search"]}}' > "$T/1_cicd/src/data/web-partial-baseline.json"
+  rm "$A/search.sem" "$B/search.sem"
+  printf 'fleet-parity-semantics/1\ntag=web_nav_shop\ntag=web_apk_only\n  text=search: on the APK only\n' > "$B/search.sem"
+}
+stage; partial; out="$(run)"; [[ $? -eq 0 ]] && ok "partial: a page that is not on the web is not compared" || bad "partial: the unlisted page is compared: $out"
+stage; partial; rm "$B/search.sem"; expect "G1 ac_cloud-fix/search: a page not on the web" "M22 partial: the unlisted page without its APK-only state"
 stage; partial; rm "$A/list.sem"; expect "G1 ac_cloud-fix/list: the Android run produced no dump" "M21 partial: a listed screen missing from the Android run (G1)"
 
 echo; [ "$F" -eq 0 ] && echo "== RESULT(#2216 runtime parity compare): held ==" || { echo "== RESULT(#2216 runtime parity compare): $F FAILED =="; exit 1; }
