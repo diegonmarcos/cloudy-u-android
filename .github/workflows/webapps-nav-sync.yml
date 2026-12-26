@@ -54,6 +54,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Every workflow that publishes a web build is in the trigger list (+ mutant)
         if: github.event_name != 'workflow_run'
         run: bash 1_cicd/src/scripts/test/webapps-wasm-trigger.test.sh
