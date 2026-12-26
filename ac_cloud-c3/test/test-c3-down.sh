@@ -38,7 +38,7 @@ sys.exit(1 if miss else 0)
 PY
 }
 
-d2() { python3 - "$1/$REL/cloud/ContainerSheet.kt" <<'PY'
+d2() { python3 - "$1/$REL/cloud/ContainerSheetActions.kt" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
 calls = len(re.findall(r'OpsClient\.container\(', s))
@@ -49,7 +49,7 @@ sys.exit(0 if calls and wrapped == calls else 1)
 PY
 }
 
-d3() { python3 - "$1/$REL/cloud/ContainerSheet.kt" <<'PY'
+d3() { python3 - "$1/$REL/cloud/ContainerSheetActions.kt" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
 bad = []
@@ -92,9 +92,9 @@ mutate "the card drops the Unreachable branch"      d1 pages/DownContainersCard.
 mutate "Health no longer draws the card"            d1 pages/HealthPages.kt "item { DownContainersCard() }" "item { }"
 mutate "a new Report variant nothing renders"       d1 cloud/FleetDown.kt   "object NothingDeclared : Report()" "object NothingDeclared : Report()
         object Stale : Report()"
-mutate "a container action calls the API directly"  d2 cloud/ContainerSheet.kt "FleetDown.act(act, { OpsClient.container(vm, name, act, bearer) }," "OpsClient.container(vm, name, act, bearer); FleetDown.act(act, { 0 },"
-mutate "the service stop loses its confirmation"    d3 cloud/ContainerSheet.kt "if (act == FleetDown.STOP) confirmStop(service, go) else go()" "go()"
-mutate "a stop is spelled around the constant"      d3 cloud/ContainerSheet.kt '"Stop" to FleetDown.STOP' '"Stop" to "stop"'
+mutate "a container action calls the API directly"  d2 cloud/ContainerSheetActions.kt "FleetDown.act(act, { OpsClient.container(vm, name, act, bearer) }," "OpsClient.container(vm, name, act, bearer); FleetDown.act(act, { 0 },"
+mutate "the service stop loses its confirmation"    d3 cloud/ContainerSheetActions.kt "if (act == FleetDown.STOP) confirmStop(service, go) else go()" "go()"
+mutate "a stop is spelled around the constant"      d3 cloud/ContainerSheetActions.kt '"Stop" to FleetDown.STOP' '"Stop" to "stop"'
 
 echo
 if [ "$FAILURES" -ne 0 ] || [ "$MUT_FAIL" -ne 0 ]; then
