@@ -46,6 +46,7 @@ on:
     paths:
       - "1_cicd/src/cicd/test-nav-runtime.yml"
       - "1_cicd/src/scripts/cloud-android-nav-walk.py"
+      - "1_cicd/src/scripts/cloud-android-nav-walk-ship.py"
       - "1_cicd/src/scripts/test/nav-walk-driver.test.sh"
       - "1_cicd/src/data/nav-walk-apps.json"
       # the shared nav libs
