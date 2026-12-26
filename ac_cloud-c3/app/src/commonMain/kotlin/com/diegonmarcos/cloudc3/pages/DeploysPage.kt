@@ -66,7 +66,9 @@ object DeploysPage {
         // data/container_lifecycle.json, baked beside the projects declaration: what is meant not to run
         val lifecycle = FleetDown.lifecycleFrom(StoresBoard.obj(C3Data.document(C3Doc.CONTAINER_PROJECTS))?.get("lifecycle")?.toString().orEmpty())
         val projects = Declarations.containerProjects
-        val projectOf = { e: ContainersModel.Entry -> projects.projectOf(e)?.label ?: "Others" }
+        val projectOf = { e: ContainersModel.Entry -> projects.projectOf(e)?.label ?: DeploysModel.UNASSIGNED }
+        // Cat1 is the group the Projects page draws the container in (group_remap, registry families)
+        val groups = ContainerProjects.full(projects, catalog).entries.filter { it.role != "repo" }.associate { it.name to it.group }
         return DeploysModel.Input(
             catalog, hosts, Declarations.fleet.vms,
             vms.mapNotNull { h -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(h.id)]?.body ?: "")?.let { h.id to it } }.toMap(),
@@ -75,8 +77,8 @@ object DeploysPage {
             StoresBoard.deploysBoard(hosts, catalog.entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }, feed, reads, phones, shipKey, now, lifecycle, Declarations.orchFlow.deployRepos),
             feed, phones, lifecycle, projectOf,
             // the VM rows sit under the project most infra containers belong to (no project is named in code)
-            catalog.entries.filter { it.group == ContainersModel.INFRA }.groupingBy(projectOf).eachCount().maxByOrNull { it.value }?.key ?: "Others",
-            now,
+            catalog.entries.filter { it.group == ContainersModel.INFRA }.groupingBy(projectOf).eachCount().maxByOrNull { it.value }?.key ?: DeploysModel.UNASSIGNED,
+            now, { groups[it.name] ?: it.group },
         )
     }
 

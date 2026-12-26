@@ -35,9 +35,12 @@ object StoresHostApi {
         val flake: String, val image: String, val deployedSha: String, val runNumber: Long?, val runAt: Long?, val url: String, val latestSha: String,
         val behindCommits: Long?, val behindSince: Long?, val note: String,
     )
+    /** #2459 the VM's Terraform instance: the OS image it declares ("" = none) and the last apply of its provider. */
+    data class Tf(val provider: String, val image: String, val appliedAt: Long?, val url: String, val note: String)
     data class Installed(
         val host: String, val read: Boolean, val error: String, val hostMemUsed: Long?, val hostMemTotal: Long?, val containersMem: Long?, val items: List<Item>,
         val diskUsed: Long? = null, val diskTotal: Long? = null, val os: Os? = null, val hm: Hm? = null, val images: List<String> = emptyList(),
+        val tf: Tf? = null,
     )
 
     /** One row of GET /hosts/:host/history: a deploy (the deploy log) or a store state change / phone stage outcome, newest first. [ok] null = no verdict. */
@@ -62,8 +65,9 @@ object StoresHostApi {
         }
         val os = (o["os"] as? JsonObject)?.let { Os(it.s("os_release"), it.s("uname"), it.l("hm_generation"), it.l("hm_activated_at"), o.l("host_uptime_s")) }
         val hm = (o["hm"] as? JsonObject)?.let { Hm(it.s("flake"), it.s("image"), it.s("deployed_sha"), it.l("run_number"), it.l("run_at"), it.s("url"), it.s("latest_sha"), it.l("behind_commits"), it.l("behind_since"), it.s("note")) }
+        val tf = (o["tf"] as? JsonObject)?.let { Tf(it.s("provider"), it.s("image"), it.l("applied_at"), it.s("url"), it.s("note")) }
         Installed(o.s("host"), o.b("read") ?: false, o.s("error"), o.l("host_mem_used_bytes"), o.l("host_mem_total_bytes"), o.l("containers_mem_bytes"), items,
-            o.l("host_disk_used_bytes"), o.l("host_disk_total_bytes"), os, hm, (o["images"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
+            o.l("host_disk_used_bytes"), o.l("host_disk_total_bytes"), os, hm, (o["images"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }, tf)
     }.getOrNull()
 
     /** Null when [text] is not a `history` answer. */
