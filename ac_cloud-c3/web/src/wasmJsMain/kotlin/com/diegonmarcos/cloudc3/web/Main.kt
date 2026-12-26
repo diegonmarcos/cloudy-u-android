@@ -36,6 +36,7 @@ import com.diegonmarcos.cloudc3.pages.FleetLiveState
 import com.diegonmarcos.cloudc3.pages.HomePage
 import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
 import com.diegonmarcos.cloudc3.pages.InfraSections
+import com.diegonmarcos.cloudc3.pages.LinkPageScreen
 import com.diegonmarcos.cloudc3.pages.MailStackPage
 import com.diegonmarcos.cloudc3.pages.NetDeclPage
 import com.diegonmarcos.cloudc3.pages.NetTlsScreen
@@ -215,7 +216,9 @@ private fun TablePage(project: String?, only: Set<String>?, onOpen: (String) -> 
 private fun Body(section: String, page: String, onTarget: (String) -> Unit) {
     Box(Modifier.fillMaxSize().padding(12.dp)) {
         val table = tableScope(section, page)
+        val link = ProjectsNav.attrs(page)?.takeIf { section == "projects" && ProjectsNav.str(it, "kind") == "link" }
         when {
+            link != null -> LinkPageScreen(ProjectsNav.str(link, "link")) { onTarget("c3/" + it.substringAfterLast('/')) }
             section in RENDERED_SECTIONS -> InfraPage(page)
             table != null -> TablePage(table.first, table.second) { onTarget("c3/$it") }
             page in RENDERED_PAGES -> SinglePage(page) { onTarget("c3/$it") }

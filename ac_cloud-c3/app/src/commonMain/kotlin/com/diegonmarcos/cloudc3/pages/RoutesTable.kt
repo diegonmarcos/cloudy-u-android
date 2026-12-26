@@ -69,7 +69,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import com.diegonmarcos.cloudc3.pages.RoutesTableModel.Column as Col
 import com.diegonmarcos.cloudc3.pages.ProbeModel.RowProbe
-import com.diegonmarcos.cloudc3.pages.ProbeModel.Status
 import com.diegonmarcos.cloudc3.cloud.C3Clock
 
 /** #2358 where the Table's text leaves the app, and Back: the platform's (Android: clipboard, share sheet, document picker; the wasm page: the browser's). */
