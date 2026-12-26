@@ -29,6 +29,7 @@ def catalogueLib = new File(projectDir, '../../ab_cloud-libs-shared/libs/model-c
 sourceSets {
     test {
         kotlin.srcDirs += new File(catalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue')
+        kotlin.srcDirs += new File(catalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')   // #2367 the logic moved there; src/main holds its JVM twins
         resources.srcDirs += new File(catalogueLib, 'src/main/assets')
     }
 }
