@@ -18,6 +18,8 @@ kotlin {
     }
 }
 
+sourceSets.main { kotlin.srcDir("src/commonMain/kotlin") } // #2355
+
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
 

@@ -455,7 +455,8 @@ class StoreCloudFragment : KitComposeFragment() {
             if (StoreCloudNav.isWorkflow(cloudPage)) StoreSubRow.Page(cloudPage, subApps)
             else if (StoreCloudNav.isDrive(cloudPage)) { drive.tab = if (cloudPage == StoreCloudNav.PROCESSES) DriveState.PROCESSES else DriveState.OVERVIEW; DrivePage.Content(drive, fleet.map { it.pkg }.toSet()) }
             else if (openFeed != null) StoreFeedPanels.Page(openFeed, onBack = { feedOpen = null }) else {
-            ReleasesStale()
+            // #2454 the WebApps tab states when ITS figures were measured; the fleet's "as of" is another read
+            if (!webAppsOpen) ReleasesStale()
             StoreCaption((tabs.map { "${it.rows.size} ${it.label}" } + "superapp is the fleet manager").joinToString(" · "))
             TabBar()
             // Each blurb is data beside its group, so the caption naming the out-of-process engines moves

@@ -50,7 +50,7 @@ class GzipOnTheWire2064Test {
     }
 
     @Test fun `no source sets Accept-Encoding by hand`() {
-        val roots = listOf(File("src/main"), File("../data/src/main"))
+        val roots = listOf(File("src/main"), File("src/commonMain"), File("../data/src/main"), File("../data/src/commonMain"))
         val hits = roots.flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
             .filter { f -> f.readLines().any { l -> !l.trimStart().startsWith("//") && !l.trimStart().startsWith("*") && l.contains("Accept-Encoding", ignoreCase = true) } }
         assertTrue("these switch OkHttp's gzip off: $hits", hits.isEmpty())

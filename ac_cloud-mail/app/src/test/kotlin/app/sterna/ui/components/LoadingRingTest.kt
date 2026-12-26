@@ -253,7 +253,7 @@ class LoadingRingTest {
      */
     @Test fun `no screen draws a full-size Material 3 indicator of its own`() {
         val root = repoRoot()
-        val offenders = File(root, MAIN_SOURCES).walkTopDown()
+        val offenders = (File(root, MAIN_SOURCES).walkTopDown() + File(root, "app/src/commonMain/kotlin").walkTopDown())
             .filter { it.isFile && it.name.endsWith(".kt") }
             .map { it to it.relativeTo(root).path.replace(File.separatorChar, '/') }
             .filter { (_, rel) -> rel != LOADING_RING }

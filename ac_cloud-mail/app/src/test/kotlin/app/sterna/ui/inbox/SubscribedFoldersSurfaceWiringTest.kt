@@ -329,7 +329,7 @@ class SubscribedFoldersSurfaceWiringTest {
             File(root, "app/src/main/kotlin/app/sterna/ui/message/MessageViewModel.kt")
         }
         val MAIN_SOURCES: List<File> by lazy {
-            File(root, "app/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.toList()
+            (File(root, "app/src/main/kotlin").walkTopDown() + File(root, "app/src/commonMain/kotlin").walkTopDown()).filter { it.extension == "kt" }.toList()
         }
     }
 }
