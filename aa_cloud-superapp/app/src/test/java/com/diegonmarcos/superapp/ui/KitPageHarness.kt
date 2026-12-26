@@ -2,6 +2,7 @@ package com.diegonmarcos.superapp.ui
 
 import android.content.ComponentName
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -23,6 +24,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * A page that reads on Dispatchers.IO passes a StandardTestDispatcher as [effectContext]: with the rule's default (unconfined) one the
  * read resumes, recomposes and measures on the IO worker while the test thread measures the same tree.
  */
+@OptIn(ExperimentalTestApi::class)
 abstract class KitPageHarness(effectContext: CoroutineContext = EmptyCoroutineContext) {
 
     protected val compose = createAndroidComposeRule<FragmentActivity>(effectContext)
