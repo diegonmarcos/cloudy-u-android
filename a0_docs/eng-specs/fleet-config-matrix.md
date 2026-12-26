@@ -540,6 +540,7 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
 | `c3_alerts_read` | prefs | device | no | #2119 Cloud C3 Obsv > Alerts: this phone's last read of each alert channel (channel id to epoch seconds), which draws the unread marks; per phone. |
+| `c3_deploys` | prefs | device | no | #2459 Cloud C3 Stores > Declared and Deployed: the view mode (Per Category or Per Host) last chosen on each page; how this screen is looked at, chosen again on a new phone. |
 | `c3_health_report` | prefs | device | no | #2152 Cloud C3 Obsv > Health report: the last good answer of each c3 API source with the time it was read (keys b:<path>, t:<path>), each check's last 20 results (h:<check id>) and this phone's own probe runs (phone_runs); shown stale beside the real error when a read fails. Re-read on every refresh, so it does not migrate. |
 | `c3_net_viewer` | prefs | config | yes | #1955 Cloud C3 Network pages (NetViewerFragment NetViewerPrefs): the Table or Graph viewer mode chosen on each of the six Network pages, one key per page id. A viewing preference the owner set, so it migrates. |
 | `c3_private` | encrypted | secret | yes | #1454 Cloud C3's private-data source: the GitHub token (github_token) used to read the private identities file, in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. A credential: shown masked, migrates through the vault. |
@@ -2050,7 +2051,7 @@ Coverage: 5 covered, 0 gaps.
 
 ## hardtech-biomed — `com.diegonmarcos.hardtechbiomed`
 
-Module `ad_Hardtech-BioMed`; libs: lib-bottomnav, lib-cad-core, lib-cad-mesh, lib-cgc-3d, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
+Module `ad_Hardtech-BioMed`; libs: lib-bottomnav, lib-cad-core, lib-cad-mesh, lib-cgc-3d, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
