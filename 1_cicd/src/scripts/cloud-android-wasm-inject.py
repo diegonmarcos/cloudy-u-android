@@ -99,7 +99,12 @@ def render(root, wr, name, lines):
     end = next((i for i in range(start + 1, len(base)) if base[i].strip() and not base[i].startswith("      ")), len(base))
     entries = [mm.group(1) for mm in (re.match(r'^      - "([^"]+)"', l) for l in base[start + 1:end]) if mm]
     add = []
+    # #870 shared fleet data is hashed into the page, never watched (the isolation guard refuses it) unless the app declares it explicit
+    iso = os.path.join(root, "1_cicd/src/data/rebuild-isolation.json")
+    explicit = (json.load(open(iso)).get("explicit_inputs") or {}).get(app, []) if os.path.isfile(iso) else []
     for p in wr.inputs(root, app):
+        if p.startswith(("aa_cloud-superapp/data/", "data/")) and p not in explicit:
+            continue
         if not watched(entries, p):
             add.append('      - "%s"  %s' % (p if os.path.isfile(os.path.join(root, p)) else p.rstrip("/") + "/**", MARK))
     # before the trailing `!` exclusions, so an exclusion still applies after them
