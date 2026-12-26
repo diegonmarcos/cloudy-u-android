@@ -26,6 +26,8 @@ LIB = "ab_cloud-libs-shared/libs/"
 
 
 def workflow_dirs(root, wf):
+    if not os.path.isfile(os.path.join(root, wf)):
+        raise SystemExit("FAIL: %s does not exist: a lint input (lint-fleet.json::rollout.android) names a deleted workflow, remove it there" % wf)
     txt = open(os.path.join(root, wf)).read()
     m = re.search(r"^  WORK_DIR: (\S+)", txt, re.M)
     dirs = [m.group(1)] if m else []

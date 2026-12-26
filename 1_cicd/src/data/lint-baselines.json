@@ -242,7 +242,6 @@
   "ac_cloud-browser": {
    "ktlint:no-unused-imports": 8
   },
-  "ac_cloud-browser/web": {},
   "ac_cloud-c3": {
    "ktlint:no-unused-imports": 13
   },
@@ -260,11 +259,9 @@
    "ktlint:no-semi": 3,
    "ktlint:no-unused-imports": 8
   },
-  "ac_cloud-camera/web": {},
   "ac_cloud-canvas": {
    "ktlint:no-unused-imports": 6
   },
-  "ac_cloud-canvas/web": {},
   "ac_cloud-chat": {
    "detekt:GlobalCoroutineUsage": 1,
    "detekt:PrintStackTrace": 58,
@@ -275,13 +272,11 @@
    "detekt:NotImplementedDeclaration": 4,
    "ktlint:no-unused-imports": 1
   },
-  "ac_cloud-code/web": {},
   "ac_cloud-contacts": {},
   "ac_cloud-dialer": {
    "ktlint:no-semi": 2,
    "ktlint:no-unused-imports": 8
   },
-  "ac_cloud-dialer/web": {},
   "ac_cloud-drive": {
    "detekt:InstanceOfCheckForException": 10,
    "ktlint:no-unused-imports": 153
@@ -299,11 +294,9 @@
   "ac_cloud-keyboard": {
    "ktlint:no-unused-imports": 4
   },
-  "ac_cloud-keyboard/web": {},
   "ac_cloud-kg-store": {
    "ktlint:no-unused-imports": 6
   },
-  "ac_cloud-kg-store/web": {},
   "ac_cloud-mail": {
    "detekt:InstanceOfCheckForException": 19,
    "ktlint:no-unused-imports": 101
@@ -317,7 +310,6 @@
    "ktlint:no-unused-imports": 25,
    "ktlint:parse-or-internal-error": 1
   },
-  "ac_cloud-me/web": {},
   "ac_cloud-media-center": {
    "ktlint:no-semi": 5
   },
@@ -325,42 +317,31 @@
    "detekt:InstanceOfCheckForException": 1,
    "ktlint:no-unused-imports": 4
   },
-  "ac_cloud-myterminal/web": {},
   "ac_cloud-nav": {
    "ktlint:no-unused-imports": 13,
    "ktlint:parse-or-internal-error": 1
   },
-  "ac_cloud-nav/web": {},
   "ac_cloud-news": {
    "ktlint:no-unused-imports": 5
   },
-  "ac_cloud-news/web": {},
   "ac_cloud-nix-on-droid": {},
   "ac_cloud-notes": {
    "detekt:InstanceOfCheckForException": 3,
    "ktlint:no-semi": 2,
    "ktlint:no-unused-imports": 10
   },
-  "ac_cloud-notes/web": {},
   "ac_cloud-office": {},
-  "ac_cloud-office/web": {},
   "ac_cloud-search": {
    "ktlint:no-unused-imports": 61
   },
-  "ac_cloud-search/web": {
-   "ktlint:no-unused-imports": 8
-  },
   "ac_cloud-shopping": {},
-  "ac_cloud-shopping/web": {},
   "ac_cloud-store": {
    "detekt:UnconditionalJumpStatementInLoop": 1,
    "ktlint:no-unused-imports": 2
   },
-  "ac_cloud-store/web": {},
   "ac_cloud-superintel": {
    "ktlint:no-unused-imports": 2
   },
-  "ac_cloud-superintel/web": {},
   "ac_cloud-tasks": {
    "ktlint:no-unused-imports": 9
   },
@@ -368,15 +349,12 @@
   "ac_cloud-tools-small-llms": {
    "ktlint:no-unused-imports": 6
   },
-  "ac_cloud-tools-small-llms/web": {},
   "ac_cloud-vault": {
    "detekt:NotImplementedDeclaration": 1
   },
-  "ac_cloud-vault/web": {},
   "ac_cloud-wallet": {
    "ktlint:no-unused-imports": 1
   },
-  "ac_cloud-wallet/web": {},
   "ac_cloud-wiki": {
    "ktlint:no-unused-imports": 1
   },
@@ -385,16 +363,13 @@
    "ktlint:no-semi": 1,
    "ktlint:no-unused-imports": 3
   },
-  "ad_CG-Omniverse/web": {},
   "ad_Capital-Stack-FinTerminal": {
    "ktlint:no-unused-imports": 3
   },
   "ad_Hardtech-BioMed": {},
-  "ad_Hardtech-BioMed/web": {},
   "ad_Hardtech-CAD": {
    "ktlint:no-unused-imports": 3
   },
-  "ad_Hardtech-CAD/web": {},
   "c_devices/garmin-watchface": {}
  }
 }

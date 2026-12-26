@@ -474,7 +474,7 @@ public class TermuxTerminalSessionClient extends TermuxTerminalSessionClientBase
                 }
             }
 
-            TerminalColors.COLOR_SCHEME.updateWith(props);
+            TerminalColors.Companion.getCOLOR_SCHEME().updateWith(props);
             TerminalSession session = mActivity.getCurrentSession();
             if (session != null && session.getEmulator() != null) {
                 session.getEmulator().mColors.reset();
@@ -492,7 +492,7 @@ public class TermuxTerminalSessionClient extends TermuxTerminalSessionClientBase
         if (!mActivity.isVisible()) return;
         TerminalSession session = mActivity.getCurrentSession();
         if (session != null && session.getEmulator() != null) {
-            mActivity.getWindow().getDecorView().setBackgroundColor(session.getEmulator().mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND]);
+            mActivity.getWindow().getDecorView().setBackgroundColor(session.getEmulator().mColors.getMCurrentColors()[TextStyle.COLOR_INDEX_BACKGROUND]);
         }
     }
 

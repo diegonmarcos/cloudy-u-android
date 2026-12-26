@@ -1,7 +1,7 @@
-package com.termux.terminal;
+package com.termux.terminal
 
-import java.util.Map;
-import java.util.Properties;
+// terminal-emulator (Apache 2.0, see ac_cloud-termux/LICENSE.md), one copy for both terminals and for wasm (#2357). No kotlin.jvm annotation: the web
+// builds compile this directory as wasmJsMain, where they are refused, so Java calls through INSTANCE, Companion and the getters.
 
 /**
  * Color scheme for a terminal with default colors, which may be overridden (and then reset) from the shell using
@@ -9,10 +9,65 @@ import java.util.Properties;
  *
  * @see TerminalColors
  */
-public final class TerminalColorScheme {
+class TerminalColorScheme {
 
-    /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, but with blue color brighter. */
-    private static final int[] DEFAULT_COLORSCHEME = {
+    val mDefaultColors = IntArray(TextStyle.NUM_INDEXED_COLORS)
+
+    init {
+        reset()
+    }
+
+    private fun reset() {
+        for (i in 0 until TextStyle.NUM_INDEXED_COLORS) mDefaultColors[i] = DEFAULT_COLORSCHEME[i].toInt()
+    }
+
+    /** [props] is a theme file's key/value pairs (a java.util.Properties on the phone). */
+    fun updateWith(props: Map<*, *>) {
+        reset()
+        var cursorPropExists = false
+        for ((entryKey, entryValue) in props) {
+            val key = entryKey as String
+            val value = entryValue as String
+            val colorIndex = when {
+                key == "foreground" -> TextStyle.COLOR_INDEX_FOREGROUND
+                key == "background" -> TextStyle.COLOR_INDEX_BACKGROUND
+                key == "cursor" -> {
+                    cursorPropExists = true
+                    TextStyle.COLOR_INDEX_CURSOR
+                }
+                key.startsWith("color") -> key.substring(5).toIntOrNull() ?: throw IllegalArgumentException("Invalid property: '$key'")
+                else -> throw IllegalArgumentException("Invalid property: '$key'")
+            }
+
+            val colorValue = TerminalColors.parse(value)
+            if (colorValue == 0)
+                throw IllegalArgumentException("Property '$key' has invalid color: '$value'")
+
+            mDefaultColors[colorIndex] = colorValue
+        }
+
+        if (!cursorPropExists)
+            setCursorColorForBackground()
+    }
+
+    /**
+     * If the "cursor" color is not set by user, we need to decide on the appropriate color that will
+     * be visible on the current terminal background. White will not be visible on light backgrounds
+     * and black won't be visible on dark backgrounds. So we find the perceived brightness of the
+     * background color and if its below the threshold (too dark), we use white cursor and if its
+     * above (too bright), we use black cursor.
+     */
+    fun setCursorColorForBackground() {
+        val backgroundColor = mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND]
+        val brightness = TerminalColors.getPerceivedBrightnessOfColor(backgroundColor)
+        if (brightness > 0) {
+            mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = if (brightness < 130) 0xffffffff.toInt() else 0xff000000.toInt()
+        }
+    }
+
+    private companion object {
+        /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, but with blue color brighter. */
+        val DEFAULT_COLORSCHEME = longArrayOf(
         // 16 original colors. First 8 are dim.
         0xff000000, // black
         0xffcd0000, // dim red
@@ -57,70 +112,6 @@ public final class TerminalColorScheme {
         0xff808080, 0xff8a8a8a, 0xff949494, 0xff9e9e9e, 0xffa8a8a8, 0xffb2b2b2, 0xffbcbcbc, 0xffc6c6c6, 0xffd0d0d0, 0xffdadada, 0xffe4e4e4, 0xffeeeeee,
 
         // COLOR_INDEX_DEFAULT_FOREGROUND, COLOR_INDEX_DEFAULT_BACKGROUND and COLOR_INDEX_DEFAULT_CURSOR:
-        0xffffffff, 0xff000000, 0xffffffff};
-
-    public final int[] mDefaultColors = new int[TextStyle.NUM_INDEXED_COLORS];
-
-    public TerminalColorScheme() {
-        reset();
+        0xffffffff, 0xff000000, 0xffffffff)
     }
-
-    private void reset() {
-        System.arraycopy(DEFAULT_COLORSCHEME, 0, mDefaultColors, 0, TextStyle.NUM_INDEXED_COLORS);
-    }
-
-    public void updateWith(Properties props) {
-        reset();
-        boolean cursorPropExists = false;
-        for (Map.Entry<Object, Object> entries : props.entrySet()) {
-            String key = (String) entries.getKey();
-            String value = (String) entries.getValue();
-            int colorIndex;
-
-            if (key.equals("foreground")) {
-                colorIndex = TextStyle.COLOR_INDEX_FOREGROUND;
-            } else if (key.equals("background")) {
-                colorIndex = TextStyle.COLOR_INDEX_BACKGROUND;
-            } else if (key.equals("cursor")) {
-                colorIndex = TextStyle.COLOR_INDEX_CURSOR;
-                cursorPropExists = true;
-            } else if (key.startsWith("color")) {
-                try {
-                    colorIndex = Integer.parseInt(key.substring(5));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("Invalid property: '" + key + "'");
-                }
-            } else {
-                throw new IllegalArgumentException("Invalid property: '" + key + "'");
-            }
-
-            int colorValue = TerminalColors.parse(value);
-            if (colorValue == 0)
-                throw new IllegalArgumentException("Property '" + key + "' has invalid color: '" + value + "'");
-
-            mDefaultColors[colorIndex] = colorValue;
-        }
-
-        if (!cursorPropExists)
-            setCursorColorForBackground();
-    }
-
-    /**
-     * If the "cursor" color is not set by user, we need to decide on the appropriate color that will
-     * be visible on the current terminal background. White will not be visible on light backgrounds
-     * and black won't be visible on dark backgrounds. So we find the perceived brightness of the
-     * background color and if its below the threshold (too dark), we use white cursor and if its
-     * above (too bright), we use black cursor.
-     */
-    public void setCursorColorForBackground() {
-        int backgroundColor = mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND];
-        int brightness = TerminalColors.getPerceivedBrightnessOfColor(backgroundColor);
-        if (brightness > 0) {
-            if (brightness < 130)
-                mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = 0xffffffff;
-            else
-                mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = 0xff000000;
-        }
-    }
-
 }
