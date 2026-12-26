@@ -34,6 +34,7 @@ on:
       - "ab_cloud-libs-shared/libs/model-catalogue/**"
       - "ab_cloud-libs-shared/libs/text-tools/**"
       - "ab_cloud-libs-shared/libs/decisions/**"
+      - "ab_cloud-libs-shared/libs/terminal-core/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/build.gradle"
       - "1_cicd/src/scripts/cloud-android-web-root.py"

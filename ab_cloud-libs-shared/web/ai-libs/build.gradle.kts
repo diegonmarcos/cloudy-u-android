@@ -23,7 +23,7 @@ kotlin {
 
     sourceSets {
         wasmJsMain {
-            listOf("platform", "ui-kit", "decisions", "text-tools", "model-catalogue", "ai").forEach { lib ->
+            listOf("platform", "ui-kit", "decisions", "text-tools", "model-catalogue", "ai", "terminal-core").forEach { lib ->
                 kotlin.srcDir("../../libs/$lib/src/commonMain/kotlin")
                 if (file("../../libs/$lib/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../../libs/$lib/src/wasmJsMain/kotlin")
             }
@@ -42,6 +42,8 @@ kotlin {
         }
         // the tests sit with the lib (the purity guard reads every file of a web root, and a test names org.json as the phone does)
         wasmJsTest { kotlin.srcDir("../../libs/ai/src/wasmJsTest/kotlin") }
+        // #2357 the terminal emulator core's one test set
+        wasmJsTest { kotlin.srcDir("../../libs/terminal-core/src/commonTest/kotlin") }
         wasmJsTest.dependencies { implementation(kotlin("test")); implementation(libs.kotlinx.coroutines.test) }
     }
 }

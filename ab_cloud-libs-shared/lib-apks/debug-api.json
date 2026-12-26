@@ -22,6 +22,7 @@
     "com.diegonmarcos.cloudlib.netwg": 38205,
     "com.diegonmarcos.cloudlib.news": 38207,
     "com.diegonmarcos.cloudlib.opsengine": 38229,
-    "com.diegonmarcos.cloudlib.rcloneengine": 38233
+    "com.diegonmarcos.cloudlib.rcloneengine": 38233,
+    "com.diegonmarcos.cloudlib.terminalcore": 38249
   }
 }
