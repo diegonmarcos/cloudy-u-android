@@ -332,7 +332,7 @@
   },
   "ac_cloud-office": {},
   "ac_cloud-search": {
-   "ktlint:no-unused-imports": 61
+   "ktlint:no-unused-imports": 53
   },
   "ac_cloud-shopping": {},
   "ac_cloud-store": {
