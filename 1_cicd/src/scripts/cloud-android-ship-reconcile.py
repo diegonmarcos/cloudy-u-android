@@ -135,6 +135,23 @@ def runs_of(repo, wf):
     return None if body is None else json.loads(body)["workflow_runs"]
 
 
+def outcome(conclusion, notes):
+    """#2451 (conclusion, cause): a run GitHub cancelled because a job hit its timeout FAILED; a cancel for anything else (a newer
+    push superseding it) stays cancelled and is queued again."""
+    cut = sorted((n for n in notes if "timed out at" in n or "exceeded the maximum execution time" in n), key=lambda n: "timed out at" not in n)
+    return ("timed_out", cut[0]) if conclusion == "cancelled" and cut else (conclusion, "")
+
+
+def notes_of(repo, run_id):
+    body = api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")
+    out = []
+    for job in json.loads(body)["jobs"] if body else []:
+        if job["conclusion"] == "cancelled":
+            notes = api(f"repos/{repo}/check-runs/{job['id']}/annotations")
+            out += [f"{job['name']}: {n['message']}" for n in json.loads(notes or "[]")]
+    return out
+
+
 def report(rows):
     text = "\n".join(rows)
     print(text)
@@ -228,7 +245,10 @@ def ship_wave(repo, wave, limit=5400, step=60):
         for app, wf in list(waiting.items()):
             new = [x for x in runs_of(repo, wf) or [] if x["id"] > last[wf] and x["event"] == "repository_dispatch"]
             if new and all(x["status"] == "completed" for x in new):
-                done[app] = min(new, key=lambda x: x["id"])["conclusion"]
+                run = min(new, key=lambda x: x["id"])
+                done[app], cause = outcome(run["conclusion"], notes_of(repo, run["id"]) if run["conclusion"] == "cancelled" else [])
+                if cause:
+                    print(f"::error title=ship wave::{app}: {cause}")
                 del waiting[app]
     done.update({app: "no finished run" for app in waiting})
     return done

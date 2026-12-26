@@ -51,6 +51,13 @@ eq("old failure", r.verdict([run(1, "failure", "old")], has), "dispatch")
 eq("already built", r.verdict([run(1, "success", ev="repository_dispatch")], has), "attempted")
 eq("manual run never stamps", r.verdict([run(1, "success", ev="workflow_dispatch")], has), "dispatch")
 eq("a held push run shipped nothing", r.verdict([run(1, "success", ev="push")], has), "dispatch")
+cap = "Pre-build compile: g: The job has exceeded the maximum execution time of 8m0s"
+named = "Pre-build compile: g: timed out at 8 min in task :libs:core:compileReleaseKotlin"
+eq("a run cut by its timeout failed, naming the task", r.outcome("cancelled", [cap, named]), ("timed_out", named))
+eq("a run cut by its timeout failed", r.outcome("cancelled", [cap])[0], "timed_out")
+eq("a superseded run is only cancelled", r.outcome("cancelled", ["The operation was canceled."]), ("cancelled", ""))
+eq("a green run stays green", r.outcome("success", [cap]), ("success", ""))
+eq("a timeout halts the queue at once", r.drive(lambda: [("a", "a", "a", "dispatch", None)], lambda w: {"a": r.outcome("cancelled", [cap])[0]}, 5, None), ([["a"]], ["a"]))
 def never_ship(wave): return {a: "success" for a, *_ in wave}
 # waves: a fake fleet where a green ship makes the app current
 def fleet(n, red=(), busy=0, cancel=()):

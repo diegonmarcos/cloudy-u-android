@@ -23,6 +23,28 @@ BJ="$ROOT/$APP/build.json"
 q() { jq -r --arg a "$APP" "(.compile.android[\$a] // .compile.proving[\$a] // {}).$1 // empty" "$DATA"; }
 task="$(q task)"; dir="$(q dir)"; fork="$(q fork)"; variant="$(q variant)"; xargs_="$(q args)"
 t0="$(date +%s)"
+# #2451 a job cut by its timeout names the task it was in: the runner signals the step before it kills it. The checkout stamps
+# .git/HEAD at job start, so the age of that file tells a timeout (8 min) from a cancel by hand or by supersession.
+TASKLOG="${RUNNER_TEMP:-/tmp}/compile-stage.log"
+cut_off() {
+    last="$(grep -o '^> Task [^ ]*' "$TASKLOG" 2>/dev/null | tail -1 | cut -c8-)"
+    age=$(( $(date +%s) - $(stat -c %Y "$ROOT/.git/HEAD" 2>/dev/null || echo "$t0") ))
+    if [ "$age" -ge 450 ]; then
+        echo "::error title=compile before build [$APP] timed out::timed out at 8 min in task ${last:-(no task started)}"
+    else
+        echo "::warning title=compile before build [$APP]::cancelled ${age} s into the job, in task ${last:-(no task started)}"
+    fi
+    exit 1
+}
+trap cut_off INT TERM
+# run the build in the background so the trap fires while it runs; its exit status is kept beside the log
+run_logged() {
+    : > "$TASKLOG"
+    rm -f "$TASKLOG.rc"
+    { rc=0; "$@" 2>&1 || rc=$?; echo "$rc" > "$TASKLOG.rc"; } | tee "$TASKLOG" &
+    wait $! || true
+    return "$(cat "$TASKLOG.rc" 2>/dev/null || echo 1)"
+}
 if [ -n "$fork" ]; then
     fq() { jq -r --arg k "$fork" ".forks[\$k].$1 // empty" "$BJ"; }
     tracker="$(fq tracker_dir)"
@@ -44,7 +66,7 @@ if [ -n "$fork" ]; then
     chmod +x gradlew
     echo "── compile [$APP, fork $fork]: ./gradlew $ctask$props ──"
     # shellcheck disable=SC2086
-    ./gradlew --no-daemon --build-cache --console=plain "$ctask" $props $xargs_ || {
+    run_logged ./gradlew --no-daemon --build-cache --console=plain "$ctask" $props $xargs_ || {
         echo "::error title=compile before build [$APP]::the fork compile failed: the long build would have failed too"
         exit 1
     }
@@ -98,7 +120,7 @@ fi
 # shellcheck disable=SC2086
 [ -z "$xargs_" ] || set -- "$@" $xargs_
 echo "── compile [$APP]: $* ──"
-$BUILDTOOL --no-daemon --build-cache --console=plain "$@" || {
+run_logged $BUILDTOOL --no-daemon --build-cache --console=plain "$@" || {
     echo "::error title=compile before build [$APP]::the compile failed: the long build would have failed too"
     exit 1
 }

@@ -236,5 +236,7 @@ mk c5 '["ship-a.yml"]' '["ship-a.yml"]' 1 '["ac_cloud-a"]' yes; chk c5 && fail "
 mk c6 '["ship-a.yml"]' '["ship-a.yml"]' 4 '[]' no;  chk c6 && fail "C4 a raised ceiling stayed green" || ok "C4 a compile_pending ceiling that differs from the list goes red"
 chk_real() { python3 "$G" compile --root "$ROOT" >/dev/null 2>&1; }
 chk_real && ok "the real tree: every rolled-out ship workflow compiles or is on compile_pending" || fail "C5 the real tree is red"
+# #2451 the cut-off report and the build cache of the fork apps
+bash "$(dirname "${BASH_SOURCE[0]}")/prebuild-compile-cut.test.sh" || FAILURES=$((FAILURES + 1))
 [ "$FAILURES" -eq 0 ] || { echo "$FAILURES failure(s)"; exit 1; }
 echo "all ok"
