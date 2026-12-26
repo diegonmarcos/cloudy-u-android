@@ -1,11 +1,7 @@
 package com.diegonmarcos.cloudagenda.data
 
-import android.content.Context
-import org.json.JSONObject
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 
 /** The status of a mock row (the Kanban columns, in order). */
 enum class MockStatus(val id: String, val label: String) {
@@ -60,21 +56,6 @@ object MockTasks {
     const val ASSET = "mock-tasks.json"
     const val ROOT_LABEL = "Tasks (mock)"
 
-    fun parse(json: String): List<MockTask> {
-        val arr = JSONObject(json).optJSONArray("items") ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { o ->
-            MockTask(
-                id = o.getString("id"), kind = o.optString("kind"), title = o.optString("title"), subject = o.optString("subject"),
-                status = MockStatus.of(o.optString("status")), startDay = if (o.has("startDay")) o.optInt("startDay") else null,
-                days = o.optInt("days", 1), progress = o.optInt("progress", 0), parent = o.optString("parent").ifBlank { null },
-                detail = o.optString("detail"), project = o.optString("project"), category = o.optString("category"),
-            )
-        }
-    }
-
-    fun load(context: Context): List<MockTask> =
-        runCatching { parse(context.assets.open(ASSET).bufferedReader().use { it.readText() }) }.getOrDefault(emptyList())
-
     fun ofKind(items: List<MockTask>, kind: String): List<MockTask> = items.filter { it.kind == kind }
 
     /** A collection page: rows grouped by subject (name order), each group in start order, undated last. */
@@ -89,7 +70,7 @@ object MockTasks {
     /** Calendar: the days of [month], Monday first, null = padding before the 1st. */
     fun monthGrid(month: YearMonth): List<LocalDate?> {
         val first = month.atDay(1)
-        val lead = (first.dayOfWeek.value - DayOfWeek.MONDAY.value + 7) % 7
+        val lead = (first.dayOfWeek.value - 1 + 7) % 7
         return List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
     }
 
@@ -123,7 +104,7 @@ object MockTasks {
         MockTask(
             id = "real_" + t.id, kind = "tasks", title = t.name, subject = snap.project(snap.list(t.listId)?.projectId)?.name ?: "",
             status = realStatus(t.status),
-            startDay = ChronoUnit.DAYS.between(today, start).toInt(), days = (ChronoUnit.DAYS.between(start, end) + 1).toInt(),
+            startDay = (start.toEpochDay() - today.toEpochDay()).toInt(), days = (end.toEpochDay() - start.toEpochDay() + 1).toInt(),
             progress = 0, parent = t.parentId?.let { "real_$it" }, detail = t.details, category = snap.list(t.listId)?.name.orEmpty(),
         )
     }

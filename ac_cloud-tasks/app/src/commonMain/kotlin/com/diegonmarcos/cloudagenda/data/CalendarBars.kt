@@ -1,10 +1,7 @@
 package com.diegonmarcos.cloudagenda.data
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 
 /** One dated event of the bar calendars: [start]..[end] inclusive, in the lane [lane] (its category). */
 data class BarEvent(val id: String, val title: String, val lane: String, val start: LocalDate, val end: LocalDate, val status: MockStatus = MockStatus.TODO)
@@ -21,6 +18,8 @@ data class WeekBars(val weekStart: LocalDate, val days: List<LocalDate?>, val se
 
 /** The pure half of the Linear Bars and Gantt Calendar modes (no Compose, unit-tested). */
 object CalendarBars {
+    private fun days(from: LocalDate, to: LocalDate): Long = to.toEpochDay() - from.toEpochDay()
+
     fun events(items: List<MockTask>, today: LocalDate): List<BarEvent> = items.mapNotNull { t ->
         val s = t.start(today) ?: return@mapNotNull null
         val e = t.end(today) ?: return@mapNotNull null
@@ -33,7 +32,7 @@ object CalendarBars {
         return (cells + List((7 - cells.size % 7) % 7) { null }).chunked(7)
     }
 
-    fun monday(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    fun monday(d: LocalDate): LocalDate = d.minusDays((d.dayOfWeek.value - 1).toLong())
 
     /** The lanes in display order: the configured ones that exist first (in config order), then every other category, alphabetically. */
     fun laneOrder(categories: Collection<String>, configured: List<String>): List<String> {
@@ -59,14 +58,14 @@ object CalendarBars {
         val to = shown.last()
         val touching = events.filter { !it.end.isBefore(from) && !it.start.isAfter(to) }
         fun piece(e: BarEvent, row: Int) = BarSegment(
-            e, ChronoUnit.DAYS.between(weekStart, maxOf(e.start, from)).toInt(), ChronoUnit.DAYS.between(weekStart, minOf(e.end, to)).toInt(),
+            e, days(weekStart, maxOf(e.start, from)).toInt(), days(weekStart, minOf(e.end, to)).toInt(),
             row, fromPrev = e.start.isBefore(from), toNext = e.end.isAfter(to),
         )
         // first fit: a row is free for a piece when the last piece on it ended before the piece's first column
         fun pack(list: List<BarEvent>, base: Int): Pair<List<BarSegment>, Int> {
             val ends = ArrayList<Int>()
             val out = ArrayList<BarSegment>()
-            for (e in list.sortedWith(compareBy<BarEvent>({ maxOf(it.start, from) }, { -ChronoUnit.DAYS.between(it.start, it.end) }, { it.title }, { it.id }))) {
+            for (e in list.sortedWith(compareBy<BarEvent>({ maxOf(it.start, from) }, { -days(it.start, it.end) }, { it.title }, { it.id }))) {
                 val seg = piece(e, 0)
                 var r = ends.indexOfFirst { it < seg.col0 }
                 if (r < 0) { r = ends.size; ends.add(seg.col1) } else ends[r] = seg.col1
