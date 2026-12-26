@@ -412,7 +412,7 @@ public final class TerminalEmulator {
 
     private void resizeScreen() {
         final int[] cursor = {mCursorCol, mCursorRow};
-        int newTotalRows = (mScreen == mAltBuffer) ? mRows : mMainBuffer.mTotalRows;
+        int newTotalRows = (mScreen == mAltBuffer) ? mRows : mMainBuffer.getMTotalRows();
         mScreen.resize(mColumns, mRows, newTotalRows, cursor, getStyle(), isAlternateBufferActive());
         mCursorCol = cursor[0];
         mCursorRow = cursor[1];
@@ -1250,7 +1250,7 @@ public final class TerminalEmulator {
                 // Reset: Use Normal Screen Buffer and restore cursor as in DECRC.
                 TerminalBuffer newScreen = setting ? mAltBuffer : mMainBuffer;
                 if (newScreen != mScreen) {
-                    boolean resized = !(newScreen.mColumns == mColumns && newScreen.mScreenRows == mRows);
+                    boolean resized = !(newScreen.getMColumns() == mColumns && newScreen.getMScreenRows() == mRows);
                     if (setting) saveCursor();
                     mScreen = newScreen;
                     if (!setting) {
@@ -2598,7 +2598,7 @@ public final class TerminalEmulator {
 
     @Override
     public String toString() {
-        return "TerminalEmulator[size=" + mScreen.mColumns + "x" + mScreen.mScreenRows + ", margins={" + mTopMargin + "," + mRightMargin + "," + mBottomMargin
+        return "TerminalEmulator[size=" + mScreen.getMColumns() + "x" + mScreen.getMScreenRows() + ", margins={" + mTopMargin + "," + mRightMargin + "," + mBottomMargin
             + "," + mLeftMargin + "}]";
     }
 
