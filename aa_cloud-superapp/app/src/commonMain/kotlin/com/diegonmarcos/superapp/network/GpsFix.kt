@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.network
 
+import kotlin.math.roundToInt
+
 /**
  * The status strip's GPS icon and the network popup's GPS section, as pure rules: how good the
  * current position fix is (the 0..4 dots), where it came from (satellites or cell towers / Wi-Fi),
@@ -129,10 +131,12 @@ object GpsFix {
 
     const val NETWORK_ONLY = "Using cell towers / Wi-Fi (no satellites)"
 
+    private fun tenths(v: Float): String = (v * 10).roundToInt().let { "${it / 10}.${it % 10}" }
+
     /** "GNSS (satellites) · ±4 m · 12 s old", or the network-only text. */
     fun fixLine(f: Fix?): String {
         if (f == null) return "Fix: none yet"
-        val acc = f.accuracyM?.let { "±${if (it < 10f) "%.1f".format(it) else it.toInt().toString()} m" } ?: "± —"
+        val acc = f.accuracyM?.let { "±${if (it < 10f) tenths(it) else it.toInt().toString()} m" } ?: "± —"
         val src = when (source(f)) {
             Source.GNSS -> "GNSS (satellites" + (f.satellitesUsed?.let { ", $it used" } ?: "") + ")"
             Source.NETWORK -> "network (cell towers / Wi-Fi)"
