@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.pow
@@ -28,7 +28,7 @@ object FinFormat {
 
     fun signed(v: Double?, decimals: Int = 2, suffix: String = ""): String {
         if (v == null || !v.isFinite()) return DASH
-        val t = String.format(Locale.US, "%.${decimals}f", abs(v))
+        val t = "%.${decimals}f".fleetFormat(abs(v))
         if (t.toDouble() == 0.0) return t + suffix
         return (if (v > 0) "+" else "-") + t + suffix
     }
@@ -42,7 +42,7 @@ object FinFormat {
             kind == Kind.CRYPTO && abs(v) >= 1000 -> 0
             else -> 2
         }
-        return String.format(Locale.US, "%,.${d}f", v)
+        return "%,.${d}f".fleetFormat(v)
     }
 
     /** Lower is better for unemployment, inflation and jobless claims; higher otherwise. */
@@ -84,7 +84,7 @@ object FinFormat {
     const val MESH_OFF = "mesh off"
     /** Why a load failed, for the error body: a timeout, the mesh being off (a container-only panel), else no answer. */
     fun failureReason(e: Throwable): String = when {
-        e is java.net.SocketTimeoutException -> "timeout"
+        e::class.simpleName == "SocketTimeoutException" -> "timeout"
         e.message.orEmpty().startsWith(MESH_OFF) -> MESH_OFF
         else -> "no answer"
     }

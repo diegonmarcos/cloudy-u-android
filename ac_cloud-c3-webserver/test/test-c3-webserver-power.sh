@@ -44,7 +44,7 @@ for name, src in (("KeepAliveService", svc), ("BootReceiver", boot), ("MainActiv
         bad.append("P3 %s does not go through PowerState.serviceAllowed" % name)
 # #1724 the start flow moved to KeepAliveFlow (pure, unit-tested): the service's gate is its Host.serviceAllowed, and the flow
 # checks it before it binds the servers and returns STICKY; every refused path is NOT_STICKY.
-flow = rd(kt + "KeepAliveFlow.kt")
+flow = rd(kt + "commonMain/KeepAliveFlow.kt")
 if "KeepAliveFlow.onStartCommand" not in svc:
     bad.append("P3 KeepAliveService does not run KeepAliveFlow.onStartCommand")
 if flow.index("host.serviceAllowed()") > flow.index("return STICKY"):

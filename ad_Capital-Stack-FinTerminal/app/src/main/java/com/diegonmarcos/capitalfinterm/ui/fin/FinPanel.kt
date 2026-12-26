@@ -206,18 +206,6 @@ fun FinEmptyBody(message: String) {
     }
 }
 
-/** A chip (spec 1.4, #1722 a terminal tab): square, a rule outline; selected = the amber fill with black ink. */
-@Composable
-fun FinChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val p = LocalFinPalette.current
-    val shape = RoundedCornerShape(FinDim.chipRadius)
-    Box(
-        modifier.height(FinDim.chip).clip(shape).background(if (selected) p.accent else Color.Transparent)
-            .border(1.dp, if (selected) p.accent else p.hairline, shape).clickable(onClick = onClick).padding(horizontal = 10.dp).testTag("fin:chip:$text"),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (selected) p.canvas else p.text2, style = FinType.label) }
-}
-
 /**
  * Background flash when a rendered value changes (spec 5.2): transparent -> flashUp/flashDown (100 ms) -> hold 300 ms -> transparent
  * (300 ms). Compares the formatted strings; none under reduce-motion.

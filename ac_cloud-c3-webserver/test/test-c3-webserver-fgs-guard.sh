@@ -92,7 +92,7 @@ check "$APP" "$ROOT" "$WF" || fail=1
 # G3: the flow contract is what KeepAliveService runs
 K="$APP/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver"
 grep -q 'KeepAliveFlow.onStartCommand' "$K/KeepAliveService.kt" && echo "ok   KeepAliveService delegates onStartCommand to KeepAliveFlow" || { echo "FAIL G3 KeepAliveService does not run KeepAliveFlow.onStartCommand"; fail=1; }
-grep -qE 'val foreground = host\.enterForeground\(\)' "$K/KeepAliveFlow.kt" && echo "ok   KeepAliveFlow enters the foreground before any branch" || { echo "FAIL G3 KeepAliveFlow does not enter the foreground first"; fail=1; }
+grep -qE 'val foreground = host\.enterForeground\(\)' "$K/commonMain/KeepAliveFlow.kt" && echo "ok   KeepAliveFlow enters the foreground before any branch" || { echo "FAIL G3 KeepAliveFlow does not enter the foreground first"; fail=1; }
 for f in "$K"/*.kt "$K"/ui/*.kt; do
   case "$f" in */KeepAliveStarter.kt) continue;; esac
   if grep -v '^\s*\(//\|\*\|/\*\)' "$f" | grep -q 'startForegroundService'; then echo "FAIL G3 $(basename "$f") calls startForegroundService directly; use KeepAliveStarter.sync"; fail=1; fi

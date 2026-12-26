@@ -44,4 +44,48 @@ printf 'identity\n%s\n' "$C2" > "$S/Cloud-Fix.wasm.zip.source"
 run >/dev/null && ok "republished page is green again" || fail "republished page still red"
 echo x > "$T/README"; git -C "$T" add README; git -C "$T" commit -qm three
 run >/dev/null && ok "a commit outside the trigger paths does not make it stale" || fail "unrelated commit made it red"
+# S1 first publish: pending only while the newest ship run holding the declaring commit is queued or running, within the grace
+rm "$S/Cloud-Fix.wasm.zip.source"
+R="$W/runs"; mkdir -p "$R"
+HEAD_SHA="$(git -C "$T" rev-parse HEAD)"
+BEFORE="$(git -C "$T" commit-tree "$HEAD_SHA^{tree}" -m unrelated)"   # a head without the declaring commit
+r() { printf '{"id":%s,"status":"%s","conclusion":%s,"head_sha":"%s"}' "$1" "$2" "$3" "${4:-$HEAD_SHA}"; }
+runs() { local IFS=,; printf '{"workflow_runs":[%s]}' "$*" > "$R/ship-cloud-fix-wasm.yml.json"; }
+first() { python3 "${G:-$GUARD}" --root "$T" --sidecars "$S" --runs "$R" --grace-minutes "${1:-100000000}"; }
+cases() {
+    local bad="" n out
+    want() { # label, expected exit, grace
+        out="$(first "${3:-}" 2>&1)"; n=$?
+        [ "$n" = "$2" ] && { [ "$2" != 0 ] || [[ "$out" == *"::notice::S1 ac_cloud-fix"* ]]; } || bad="$bad [$1]"
+    }
+    runs "$(r 1 queued null)";                                          want "queued is pending" 0
+    runs "$(r 1 in_progress null)";                                     want "running is pending" 0
+    runs "$(r 1 completed '"failure"')" "$(r 2 queued null)";           want "a newer run after a failure is pending" 0
+    runs "$(r 1 completed '"failure"')";                                want "failed is red" 1
+    runs "$(r 1 completed '"cancelled"')";                              want "cancelled is red" 1
+    runs "$(r 1 in_progress null)" "$(r 2 completed '"failure"')";      want "the newest run decides" 1
+    runs "$(r 1 completed '"success"')";                                want "green without publishing is red" 1
+    rm -f "$R"/*;                                                       want "no ship run is red" 1
+    runs "$(r 1 queued null "$BEFORE")";                                want "a run without the declaring commit is red" 1
+    runs "$(r 1 queued null)";                                          want "queued past the grace is red" 1 0
+    echo junk > "$R/ship-cloud-fix-wasm.yml.json";                      want "unreadable runs are red" 1
+    [ -z "$bad" ] || { echo "$bad"; return 1; }
+}
+out="$(cases)" && ok "S1 first publish: pending only with a ship queued or running, else red" || fail "S1 first publish: $out"
+mutant() { # label, python literal to find, replacement
+    python3 - "$GUARD" "$W/m.py" "$2" "$3" <<'PY' || { fail "$1: mutation did not apply"; return; }
+import sys
+s = open(sys.argv[1]).read()
+if sys.argv[3] not in s: sys.exit(1)
+open(sys.argv[2], "w").write(s.replace(sys.argv[3], sys.argv[4], 1))
+PY
+    G="$W/m.py" cases >/dev/null && fail "$1 stayed green" || ok "red: $1"
+}
+mutant "never pending"                'return True, why'                         'return False, why'
+mutant "a finished run is pending"    'if run["status"] == "completed":'         'if False:'
+mutant "no grace"                     'if time.time() - ct >= grace * 60:'       'if False:'
+mutant "no run is pending"            'return False, "no ship run holds %s"'     'return True, "no ship run holds %s"'
+mutant "any head counts"              'sha, r["head_sha"]).returncode == 0]'     'sha, r["head_sha"]).returncode >= 0]'
+mutant "oldest run decides"           'run = max(runs'                           'run = min(runs'
+mutant "unreadable runs are pending"  'return False, "the ship runs cannot'      'return True, "the ship runs cannot'
 [ "$FAILURES" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1

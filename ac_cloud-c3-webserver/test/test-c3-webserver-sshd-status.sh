@@ -21,7 +21,7 @@ for needle in ('pub fn verdict(', 'pub fn parse_ident(', 'pub fn probe_addr(', '
     if needle not in st: e.append('S1 sshd_status.rs lacks ' + needle)
 if 'sshd_status::status_json' not in dr or 'state_real(verdict' not in dr: e.append('S1 door.rs must derive the state from the real verdict')
 if 'state_of(d.port.is_some(), up, n' in dr: e.append('S1 door.rs still derives the state from a bare connect')
-kt = open(app + '/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/SshdStatus.kt').read()
+kt = open(app + '/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/commonMain/ui/SshdStatus.kt').read()
 page = open(app + '/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/SshdPage.kt').read()
 home = open(app + '/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt').read()
 for needle in ('"verdict"', 'fun sshRow(', 'fun sshChecks(', 'fun sshExpanded('):

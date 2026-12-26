@@ -21,6 +21,7 @@ kotlin {
     sourceSets {
         wasmJsMain {
             kotlin.srcDir("../app/src/commonMain/kotlin")
+            kotlin.srcDir("../app/src/wasmJsMain/kotlin")
             dependencies { implementation(project(":android-shim")) }
         }
         wasmJsTest.dependencies { implementation(kotlin("test")) }

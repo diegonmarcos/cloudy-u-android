@@ -63,32 +63,6 @@ fun SshdPage() {
     }
 }
 
-/** doorFacts: the rows of one door. */
-fun doorFacts(d: JSONObject): List<Pair<String, String>> {
-    val ses = if (!d.has("sessions") || d.isNull("sessions")) "unknown: ${d.str("sessions_note")}"
-        else d.optJSONArray("sessions").strs().let { if (it.isEmpty()) "none connected" else "${it.size} connected: ${it.joinToString(", ")}" }
-    val port = if (!d.has("port") || d.isNull("port")) "no port" else "tcp ${d.str("port")}"
-    return listOf(
-        "State" to d.str("state"),
-        "Engine" to d.str("engine") + (d.optString("banner").takeIf { it.isNotEmpty() && it != "null" }?.let { " ($it)" } ?: ""),
-        "Port and bind" to port + (d.optString("bind").takeIf { it.isNotEmpty() && it != "null" }?.let { " on $it" } ?: ""),
-        "Bind (observed)" to bindText(d),
-        "Auth" to d.str("auth"),
-        "Mesh-only (this port)" to if (!d.has("mesh_only")) "-" else if (d.optBoolean("mesh_only")) "ON" else "OFF",
-        "Authorized keys" to if (!d.has("authorized_keys") || d.isNull("authorized_keys")) "not readable here: ${d.str("authorized_keys_note")}" else d.str("authorized_keys"),
-        "Hosted by" to d.str("app") + (d.optString("package").takeIf { it.isNotEmpty() && it != "null" }?.let { " ($it)" } ?: ""),
-        "Seen up" to fmtUp(d.longOrNull("seen_up_s")),
-        "Sessions" to ses,
-        "Note" to d.str("note"),
-    )
-}
-
-fun bindText(d: JSONObject): String = when (val v = d.optString("bind_state")) {
-    "n/a" -> "no listener"
-    "unknown" -> "not observable: this Android hides /proc/net from apps"
-    else -> d.optJSONArray("binds").strs().let { if (it.isEmpty()) "nothing listening" else it.joinToString(", ") } + " (" + (if (v == "exposed") "all interfaces / EXPOSED" else v) + ")"
-}
-
 fun doorsText(data: JSONObject): String {
     val out = mutableListOf("Keep alive: ${if (data.optBoolean("keep_alive")) "ON" else "OFF"} (mesh ranges ${data.optJSONArray("mesh_cidrs").strs().joinToString(", ")})")
     data.objs("doors").forEach { d -> out += d.str("title") + "\n" + sshExpanded(d).joinToString("\n") { "  ${it.first}: ${it.second}" } }
