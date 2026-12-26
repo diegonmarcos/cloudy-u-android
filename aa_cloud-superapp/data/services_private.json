@@ -600,6 +600,16 @@
     "db_engine": null
   },
   {
+    "name": "idle-waker",
+    "service": "idle-waker",
+    "vm": "oci-A1-f_0",
+    "private_dns": "idle-waker",
+    "port": null,
+    "protocol": "http",
+    "category": "tools",
+    "db_engine": null
+  },
+  {
     "name": "cloudy-auth-google-api",
     "service": "auth-broker",
     "vm": "oci-A1-f_0",
