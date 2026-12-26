@@ -2,12 +2,7 @@
   "_doc": "#2216 Phase 0, the freeze of the hand-made web editions (cloud-android-web-parity-guard.py F1 F2 F3). An app's wasm is the app's own src/commonMain compiled through the generated web root (build.json::web kind wasm with shared true); nothing else is built any more. shells: the hand-written <app>/web gradle roots that still serve until their app flips (deleted in the flip commit, never added). unshared: the apps of kind wasm whose page is not their own source yet (web-shell-remaining of plan E6; Phase 6 sets it to 0 and makes it a hard rule). F3: Cloud C3's hand-kept shared-file list (data/web_shared.json) is gone (#2216 step 6: its files moved to app/src/commonMain) and never comes back. Each list only shrinks: remove an entry and lower its count in the same commit; never raise one.",
   "shells": [
     "aa_cloud-superapp",
-    "ac_cloud-browser",
     "ac_cloud-c3",
-    "ac_cloud-calc",
-    "ac_cloud-camera",
-    "ac_cloud-canvas",
-    "ac_cloud-code",
     "ac_cloud-dialer",
     "ac_cloud-drive",
     "ac_cloud-keyboard",
@@ -29,13 +24,9 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "count": 27,
+  "count": 22,
   "unshared": [
     "aa_cloud-superapp",
-    "ac_cloud-browser",
-    "ac_cloud-camera",
-    "ac_cloud-canvas",
-    "ac_cloud-code",
     "ac_cloud-dialer",
     "ac_cloud-drive",
     "ac_cloud-keyboard",
@@ -57,5 +48,5 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "unshared_count": 25
+  "unshared_count": 21
 }

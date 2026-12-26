@@ -160,15 +160,8 @@
   },
   "_doc_debug_api_799": "#799 /api/<image_group>/route[?set=openrouter|ml] and /api/<sound_group>/route[?set=] report the active recognition route per type (the user's; Model (Jev) by default), the declared default and the last route that answered (with fell_back and the reason); /api/<sound_group>/classify takes route= and reports the same. The rule is libs:ml-l-image RecognitionRoutes; the Sound route's Model half asks the decision model through the image engine.",
   "web": {
-    "_doc": "#876 Cloud Camera as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-camera-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-camera-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Camera.wasm.zip",
-    "gh_asset": "Cloud-Camera.wasm.zip",
-    "portal_slug": "cloud-camera",
-    "entry": "index.html",
-    "tester": "test-camera-web.sh",
-    "size_budget_mb": 20
+    "kind": "none",
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/src/scripts/cloud-android-test-engine.sh, which ship-cloud-camera.yml already invokes for shell/lint/unit — so this block is all that was needed to turn those three calls from 'SKIPPED LOUDLY' into real assertions. Before it, this app's green tick meant only that Gradle exited 0.",
