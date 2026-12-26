@@ -418,6 +418,8 @@ def compare(root, app, adir, wdir, report):
         elif web.get("apk_link") and "tag=web_apk_link" not in sw:
             bad.append("G1 %s/%s: web.apk_link is declared, and the \"on the APK only\" state draws no link" % (app, p))
         rows.append({"page": p, "declared": "on the APK only"})
+    if web.get("partial") is True:   # #2351 partial mode: only the screens in commonMain are rendered on either side (values_of)
+        pages = [p for p in pages if p in (web.get("screens_on_web") or [])]
     for p in pages:
         row = {"page": p}
         sa, sw = read(os.path.join(adir, p + ".sem")), read(os.path.join(wdir, p + ".sem"))
