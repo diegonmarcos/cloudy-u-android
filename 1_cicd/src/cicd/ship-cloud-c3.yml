@@ -64,9 +64,11 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**"
       - "ab_cloud-libs-shared/libs/health-core-rs/**"
       - "ab_cloud-libs-shared/libs/json-canvas/**"
+      - "ab_cloud-libs-shared/libs/location-client/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**"
       - "ab_cloud-libs-shared/libs/ops/**"
       - "ab_cloud-libs-shared/libs/perms/**"
+      - "ab_cloud-libs-shared/libs/platform/**"
       - "ab_cloud-libs-shared/libs/proj-home/**"
       - "ab_cloud-libs-shared/libs/theme-background/**"
       - "ab_cloud-libs-shared/libs/ui-icons/**"
@@ -75,6 +77,10 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**"
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-c3/**"
+      - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
+      - "1_cicd/src/data/version-floor.json"  # wasm-managed
+      - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
+      - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/ai/**/assets/**"
       - "ab_cloud-libs-shared/libs/ai/**/res/**"
@@ -110,12 +116,16 @@ on:
       - "ab_cloud-libs-shared/libs/health-core-rs/**/res/**"
       - "ab_cloud-libs-shared/libs/json-canvas/**/assets/**"
       - "ab_cloud-libs-shared/libs/json-canvas/**/res/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/assets/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/res/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**/assets/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**/res/**"
       - "ab_cloud-libs-shared/libs/ops/**/assets/**"
       - "ab_cloud-libs-shared/libs/ops/**/res/**"
       - "ab_cloud-libs-shared/libs/perms/**/assets/**"
       - "ab_cloud-libs-shared/libs/perms/**/res/**"
+      - "ab_cloud-libs-shared/libs/platform/**/assets/**"
+      - "ab_cloud-libs-shared/libs/platform/**/res/**"
       - "ab_cloud-libs-shared/libs/proj-home/**/assets/**"
       - "ab_cloud-libs-shared/libs/proj-home/**/res/**"
       - "ab_cloud-libs-shared/libs/theme-background/**/assets/**"
@@ -130,7 +140,6 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
-      - "!ac_cloud-c3/web/**"
       - "!ac_cloud-c3/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
@@ -524,3 +533,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from ac_cloud-c3/build.json::web (#2216); edit that, never this block ──
+  # The Kotlin/Wasm of the same commit, compiled from the app's own source; it publishes only when its parity job is green and never holds the APK back.
+  wasm:
+    name: "Kotlin/Wasm of the same commit (cloud-c3)"
+    uses: ./.github/workflows/_ship-wasm.yml
+    with:
+      app_dir: ac_cloud-c3
+      app_name: cloud-c3
+      asset: Cloud-C3.wasm.zip
+      portal_slug: cloud-c3
+      size_budget_mb: 20
+    secrets: inherit
+  # ── end WASM-MANAGED ──
