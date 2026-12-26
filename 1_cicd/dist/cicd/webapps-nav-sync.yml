@@ -31,6 +31,7 @@ on:
       - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Capital-Stack-FinTerminal APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud C3 APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Search APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
