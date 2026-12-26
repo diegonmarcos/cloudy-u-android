@@ -3,7 +3,7 @@
 # ║ test-tools-app — Cloud Tools Small LLMs, statically              ║
 # ╚══════════════════════════════════════════════════════════════════╝
 #
-# The JVM suite (core/ ToolsCoreTest, run by `gradle test`) proves the logic against recorded
+# The JVM suite (tools-core/ ToolsCoreTest, run by `gradle test`) proves the logic against recorded
 # OpenRouter answers. This proves what a JVM test cannot see, from the sources alone:
 #   A1  every icon build.json names (ui.sections, tools.tasks) is a branch of ui/IconCatalog.kt
 #   A2  the token is stored ONLY through EncryptedSharedPreferences under a Keystore AES-256-GCM
@@ -53,7 +53,7 @@ def sources(*dirs):
                 if f.endswith((".kt", ".java")): yield os.path.join(dp, f)
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms")
-main = list(sources("app/src/main", "core/src/main"))
+main = list(sources("app/src/main", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"))
 
 # A1
 cat = code(os.path.join(kt, "ui/IconCatalog.kt"))
@@ -91,7 +91,7 @@ for f in main:
     c = code(f)
     for w in ("android.util.Log", "Log.d(", "Log.i(", "Log.w(", "Log.e(", "Log.v(", "println(", "printStackTrace("):
         if w in c: bad.append("A3 %s calls %s: this app logs nothing" % (os.path.relpath(f, app), w))
-vault = code(os.path.join(app, "core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt"))
+vault = code(os.path.join(app, "tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt"))
 if not re.search(r'override fun toString\(\): String = "TokenVault\(\$\{masked\(\)\}\)"', vault):
     bad.append("A3 TokenVault.toString is not its mask")
 
@@ -104,8 +104,8 @@ acc = code(os.path.join(kt, "data/AccountStatus.kt"))
 if "aiRoutingSnapshot()" not in acc: bad.append("A4 AccountStatus no longer asks the key-free aiRoutingSnapshot")
 
 # A5
-tests = list(sources("core/src/test"))
-fx = os.path.join(app, "core/src/test/resources/fixtures")
+tests = list(sources("tools-core/src/test"))
+fx = os.path.join(app, "tools-core/src/test/resources/fixtures")
 for f in tests:
     t = read(f)
     for name in re.findall(r'fixture\("([^"]+)"\)', t):
@@ -215,7 +215,7 @@ for need in ("it.install(", "it.uninstall(", "it.load(", "it.unload(", "store_fi
 if re.search(r"getSharedPreferences|mutableStateOf\(\s*listOf", store): bad.append("A9 StorePage keeps model state of its own: it must come from the runtimes")
 if bj["ui"]["bottom_nav"] != ["models", "mls", "apps", "store", "sensors"]: bad.append("A9 bottom_nav is %r" % bj["ui"]["bottom_nav"])
 if "costs" in {s["id"] for s in bj["ui"]["sections"]}: bad.append("A9 a Costs section is still declared")
-for f in sources("app/src/main", "core/src/main"):
+for f in sources("app/src/main", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"):
     if re.search(r"CostsPage|SECTION_COSTS|Ledger\b|saveLedger", code(f)): bad.append("A9 %s still names the Costs page or its ledger" % os.path.relpath(f, app))
 if os.path.exists(os.path.join(kt, "ui/CostsPage.kt")): bad.append("A9 ui/CostsPage.kt still exists")
 if "libs:ui-kit" not in bj["modules"] or "project(':libs:ui-kit')" not in code(os.path.join(app, "app/build." + "gradle")): bad.append("A9 libs:ui-kit (KitStoreRow) is not linked")
@@ -325,7 +325,7 @@ if check "$APP"; then PASS=$((PASS + 1)); echo "  PASS: A1-A7 hold on the tree";
 S="$(mktemp -d)"; trap 'rm -rf "$S"' EXIT
 mutate() {   # mutate <name> <python statement on M (scratch module dir)>
   rm -rf "$S/m"; mkdir -p "$S/m"
-  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app core) | (cd "$S/m" && tar -xf -)
+  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app tools-core) | (cd "$S/m" && tar -xf -)
   rm -rf "$S/data"; mkdir -p "$S/data/fleet"; cp -r "$APP/../data/fleet/app" "$S/data/fleet/"
   python3 - "$S/m" <<PY
 import re, sys
@@ -341,9 +341,9 @@ mutate "unknown task icon" 'sub(M + "/build.json", "\"icon\": \"translate\"", "\
 mutate "plain prefs token" 'sub(K + "/data/SecretPrefs.kt", "SafeEncryptedPrefs.prefs(", "PlainPrefs.create(")'
 mutate "a log line" 'sub(K + "/data/Catalogue.kt", "    companion object {", "    fun dbg(t: String) = android.util.Log.d(\"tools\", t)\n\n    companion object {")'
 mutate "Account key read" 'sub(K + "/data/AccountStatus.kt", "client.aiRoutingSnapshot() }", "client.revealAiKey(PROVIDER).text }")'
-mutate "vault prints the token" 'D = chr(36); sub(M + "/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt", "TokenVault(" + D + "{masked()})", "TokenVault(" + D + "{token()})")'
-mutate "test goes online" 'sub(M + "/core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "import java.io.IOException", "import java.io.IOException\nimport com.diegonmarcos.superapp.decisions.UrlHttp")'
-mutate "missing fixture" 'sub(M + "/core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "fixture(\"jev-route.json\")", "fixture(\"jev-gone.json\")")'
+mutate "vault prints the token" 'D = chr(36); sub(M + "/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt", "TokenVault(" + D + "{masked()})", "TokenVault(" + D + "{token()})")'
+mutate "test goes online" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "import java.io.IOException", "import java.io.IOException\nimport com.diegonmarcos.superapp.decisions.UrlHttp")'
+mutate "missing fixture" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "fixture(\"jev-route.json\")", "fixture(\"jev-gone.json\")")'
 mutate "undeclared section" 'sub(K + "/ui/ToolsShell.kt", "Decl.SECTION_STORE -> StorePage(model, pageId ?: Decl.PAGE_INSTALLED)", "\"storez\" -> StorePage(model, \"\")")'
 mutate "section dropped from Decl" 'sub(K + "/Decl.kt", "    const val SECTION_STORE = \"store\"\n", "")'
 mutate "model data loses its guidance" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"medium\": \"Q4 is", "\"mediumz\": \"Q4 is")'
